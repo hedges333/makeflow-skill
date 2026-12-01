@@ -7991,7 +7991,20 @@ def _collect_compatibility_errors():
     if "SCAR-SYS-08" not in r10_text or "mkdir" not in r10_text:
       errors.append(f"{ref_10_rel} Section 8 must document SCAR-SYS-08 and atomic directory-based locks")
 
-  # 12. SKILL.md Single-Page Size Ceiling (SCAR-PROC-99)
+  # 12. SKILL.md and rules/AGENTS.md Size Ceilings (SCAR-PROC-99, SCAR-DOC-16, GH-330)
+  agents_budget_rel = "rules/AGENTS.md"
+  agents_budget_md = repo_path(agents_budget_rel)
+  if not os.path.exists(agents_budget_md):
+    errors.append(f"Missing {agents_budget_rel}")
+  else:
+    agents_bytes = os.path.getsize(agents_budget_md)
+    if agents_bytes > 24000:
+      errors.append(
+          f"{agents_budget_rel} is {agents_bytes} bytes, exceeding SCAR-DOC-16 24000-byte limit"
+      )
+    else:
+      print(f"✔ {agents_budget_rel} size ({agents_bytes} bytes) is within 24000-byte limit.")
+
   skill_rel = "skills/makeflow/SKILL.md"
   skill_md = repo_path(skill_rel)
   if not os.path.exists(skill_md):

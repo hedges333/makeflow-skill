@@ -11,6 +11,7 @@ from typing import Optional, Tuple
 from lib.reflex import GateFailure
 
 DEFAULT_SKILL_MAX_BYTES = 24576
+DEFAULT_AGENTS_MAX_BYTES = 24000
 
 REQUIRED_PLUGIN_FILES: Tuple[str, ...] = (
     "plugin.json",
@@ -81,4 +82,39 @@ def check_skill_budget(
       trigger=f"{skill_rel} is {actual_bytes} bytes, exceeding ceiling of {max_bytes} bytes.",
       rejected="Packing verbose procedures or negative guardrails into static SKILL.md prose.",
       reflex="Move detailed rules into skills/makeflow/references/ or deterministic gates, then re-run make check-skill-budget.",
+  )
+
+
+def check_agents_budget(
+    repo_root: str, max_bytes: int = DEFAULT_AGENTS_MAX_BYTES
+) -> Optional[GateFailure]:
+  """Verifies that rules/AGENTS.md exists and stays within max_bytes.
+
+  Args:
+    repo_root: Repository root directory containing ``rules/AGENTS.md``.
+    max_bytes: Maximum allowed file size in bytes (default 24000).
+
+  Returns:
+    ``None`` when the rules file exists and is within budget; otherwise a
+    ``GateFailure`` describing the missing file or ceiling violation.
+  """
+  agents_rel = "rules/AGENTS.md"
+  agents_path = os.path.join(repo_root, agents_rel)
+  if not os.path.isfile(agents_path):
+    return GateFailure(
+        scar_id="DOC-16",
+        code="MISSING_REQUIRED_PLUGIN_FILE",
+        trigger=f"Missing {agents_rel} in {repo_root}.",
+        rejected="Evaluating plugin rule budget without rules/AGENTS.md.",
+        reflex=f"Restore {agents_rel} and re-run make check-agents-budget.",
+    )
+  actual_bytes = os.path.getsize(agents_path)
+  if actual_bytes <= max_bytes:
+    return None
+  return GateFailure(
+      scar_id="DOC-16",
+      code="AGENTS_CONTEXT_CEILING_EXCEEDED",
+      trigger=f"{agents_rel} is {actual_bytes} bytes, exceeding ceiling of {max_bytes} bytes.",
+      rejected="Packing verbose details into rules/AGENTS.md beyond the 24000-byte plugin limit.",
+      reflex="Move detailed procedures into skills/makeflow/references/, then re-run make check-agents-budget.",
   )

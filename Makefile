@@ -24,7 +24,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-intake release-intake help
+.PHONY: all validate install uninstall test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -55,6 +55,7 @@ help:
 	@echo "  make test-changelog     - Test Target 90 changelog bullet formatter and validator (GH-228)"
 	@echo "  make check-plugin-files - Check required plugin manifests and core skill files"
 	@echo "  make check-skill-budget - Check SKILL.md context size ceiling (SCAR-PROC-99)"
+	@echo "  make check-agents-budget - Check rules/AGENTS.md 24000-byte ceiling (SCAR-DOC-16)"
 	@echo "  make install            - Install plugin into ~/.gemini/config/plugins/$(PLUGIN_NAME)"
 	@echo "  make uninstall          - Remove plugin from ~/.gemini/config/plugins/$(PLUGIN_NAME)"
 
@@ -82,6 +83,9 @@ check-plugin-files:
 
 check-skill-budget:
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" skill-budget
+
+check-agents-budget:
+	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
 
 ast-lint:
 	@echo "Running structural AST scrubber..."
@@ -314,9 +318,11 @@ test: test-static
 	@echo "Testing file structure and skill context budget..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" skill-budget
+	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
+	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate
 	@echo "All tests passed."
 
-install: validate test
+install: test
 	@if command -v agy >/dev/null 2>&1; then \
 		echo "Installing with agy plugin install..."; \
 		STAGE_DIR=$$(mktemp -d) || exit $$?; \

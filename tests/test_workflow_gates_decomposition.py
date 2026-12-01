@@ -328,6 +328,34 @@ class TestPluginGatesModule(unittest.TestCase):
       self.assertEqual(budget_fail.scar_id, "PROC-99")
       self.assertEqual(budget_fail.code, "SKILL_CONTEXT_CEILING_EXCEEDED")
 
+  def test_agents_budget_check(self):
+    """Verifies rules/AGENTS.md byte ceiling and missing-file handling (GH-330)."""
+    from lib.plugin_gates import (
+        DEFAULT_AGENTS_MAX_BYTES,
+        check_agents_budget,
+    )
+
+    self.assertEqual(DEFAULT_AGENTS_MAX_BYTES, 24000)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      missing = check_agents_budget(tmpdir)
+      self.assertIsNotNone(missing)
+      self.assertEqual(missing.scar_id, "DOC-16")
+      self.assertEqual(missing.code, "MISSING_REQUIRED_PLUGIN_FILE")
+
+      agents_path = os.path.join(tmpdir, "rules", "AGENTS.md")
+      os.makedirs(os.path.dirname(agents_path), exist_ok=True)
+      with open(agents_path, "wb") as f:
+        f.write(b"a" * 100)
+      self.assertIsNone(check_agents_budget(tmpdir, max_bytes=100))
+
+      with open(agents_path, "wb") as f:
+        f.write(b"a" * 101)
+      over = check_agents_budget(tmpdir, max_bytes=100)
+      self.assertIsNotNone(over)
+      self.assertEqual(over.scar_id, "DOC-16")
+      self.assertEqual(over.code, "AGENTS_CONTEXT_CEILING_EXCEEDED")
+
 
 class TestIntakeGatesModule(unittest.TestCase):
   """Direct unit tests for lib/intake_gates.py."""
