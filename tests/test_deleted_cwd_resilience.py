@@ -134,12 +134,12 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
         with _deleted_cwd():
           defaults = config_mod.load_default_config(plugin_root=None)
           self.assertIsInstance(defaults, dict)
-          self.assertIn("models", defaults)
+          self.assertIn("workers", defaults)
           self.assertIn("scars", defaults)
 
           rel_defaults = config_mod.load_default_config(plugin_root="relative/plugin")
           self.assertIsInstance(rel_defaults, dict)
-          self.assertIn("models", rel_defaults)
+          self.assertIn("workers", rel_defaults)
 
           candidates = config_mod._iter_cascaded_config_candidates(
               [], agent="gemini", home_dir=fake_home, allow_cwd_fallback=True
@@ -434,7 +434,7 @@ class TestMcpAndScarsDeletedCwdResilience(unittest.TestCase):
           )
           self.assertFalse(resp_cfg["result"].get("isError", False))
           cfg_payload = json.loads(resp_cfg["result"]["content"][0]["text"])
-          self.assertIn("models", cfg_payload)
+          self.assertIn("workers", cfg_payload)
           self.assertIn("scars", cfg_payload)
 
 

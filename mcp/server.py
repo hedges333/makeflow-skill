@@ -326,8 +326,9 @@ def handle_tools_list(request_id):
       {
           "name": "workflow_get_config",
           "description": (
-              "Reads active workflow configuration and model assignments from"
-              " workspaceDir, user configuration, or environment variables."
+              "Reads active workflow configuration, worker execution modes, and"
+              " model assignments from workspaceDir, user configuration, or"
+              " environment variables."
           ),
           "inputSchema": {
               "type": "object",

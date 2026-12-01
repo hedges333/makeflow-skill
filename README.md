@@ -52,7 +52,7 @@ This plugin prevents those failures with four mechanisms:
 1. Makefile DAG: The agent follows a DAG (a dependency graph without loops). It cannot write code before planning, and it cannot commit before testing.
 2. Memento state files: The agent writes numbered progress cards inside `<workspace>/.workflow/state/`. Each repository keeps its own state directory, so parallel sessions in different projects never collide.
 3. Human pause gates: The agent stops at six checkpoints (Plan, Blocker Triage, Review, Commit, Push, and Landing) and waits for your approval in chat.
-4. Ephemeral subagents: Heavy file scans, test runs, and CI checks run in child workers. The main agent context stays small and avoids chat compression.
+4. Configurable worker modes: Routine phases run in `"supervisor"` mode by default to keep the prompt cache warm, while `adversarial-critic` runs in `"subagent"` mode for un-primed review.
 
 This project builds on Randal L. Schwartz's [*Synthetic Scars* series on DEV.to](https://dev.to/randalschwartz/series/44156) and public Gist `598a1f2b5760a23c1d70b57e9e85393f`. Its Just-in-Time gate reflexes draw from Francisco Grandón's (`@fgrandon`) [*Antigravity Field Notes* series](https://dev.to/fgrandon/series/45720).
 
@@ -213,15 +213,16 @@ The workflow stops at six human approval checkpoints. Reply in chat to continue:
 
 You can assign specific AI models to each worker role without editing plugin files. The plugin leaves `./agents/*.md` free of hardcoded model names so that every user controls their own cost and reasoning tiers.
 
-### Worker Subagent Roles
+### Worker Roles and Execution Modes
 
-In Google Antigravity, five specialized subagents isolate heavy operations from the main supervisor context:
+Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional `"model"` under `"workers"` in `.workflow/config.json`. Routine phases default to `"supervisor"` to preserve prompt cache warmth, while `adversarial-critic` defaults to `"subagent"` for independent review:
 
-- `archaeology-worker` (Target 15): Scans the repository for polyglot subprojects across 27 languages. Discovers existing test runners, sibling API patterns, and database configurations.
-- `tdd-worker` (Target 30): Executes Red-Green-Refactor test-driven development. Writes failing tests first, writes minimal feature code, and runs fast targeted test loops in subproject folders.
-- `adversarial-critic` (Target 40): Audits the staged Git Merkle tree diff against the Six Pillars in an isolated read-only context without authoring bias.
-- `triage-worker` (Target 70): Polls remote CI workflows, enforces 180 seconds of bot quiescence, and classifies automated review comments into the 4-part Triage Table (`Accept`, `Defend`, `Defer`, `Acknowledge`).
-- `synthetic-scar-importer` (Registry Sync): Transforms one pending upstream synthetic scar at a time into Simple English with a Socratic Probe while preserving LaTeX formulas and code blocks.
+- `archaeology-worker` (Target 15): Scans the repository for polyglot subprojects across 27 languages. Discovers existing test runners, sibling API patterns, and database configurations. Default: `"mode": "supervisor"`.
+- `tdd-worker` (Target 30): Executes Red-Green-Refactor test-driven development. Writes failing tests first, writes minimal feature code, and runs fast targeted test loops in subproject folders. Default: `"mode": "supervisor"`.
+- `adversarial-critic` (Target 40): Audits the staged Git Merkle tree diff against the Six Pillars in an isolated read-only context without authoring bias. Default: `"mode": "subagent", "model": "inherit"`.
+- `triage-worker` (Target 70): Polls remote CI workflows, enforces 180 seconds of bot quiescence, and classifies automated review comments into the 4-part Triage Table (`Accept`, `Defend`, `Defer`, `Acknowledge`). Default: `"mode": "supervisor"`.
+- `synthetic-scar-importer` (Registry Sync): Transforms one pending upstream synthetic scar at a time into Simple English while preserving LaTeX formulas and code blocks. Default: `"mode": "supervisor"`.
+- `socratic-probe-writer` (Registry Sync): Writes one to three Socratic probe questions for each transformed synthetic scar. Default: `"mode": "supervisor"`.
 
 ### 1. Workspace or Global Configuration File
 
@@ -229,12 +230,26 @@ Copy [`.workflow/config.json.example`](./.workflow/config.json.example) to `<wor
 
 ```json
 {
-  "models": {
-    "adversarial-critic": "inherit",
-    "archaeology-worker": "inherit",
-    "tdd-worker": "inherit",
-    "triage-worker": "inherit",
-    "synthetic-scar-importer": "inherit"
+  "workers": {
+    "adversarial-critic": {
+      "mode": "subagent",
+      "model": "inherit"
+    },
+    "archaeology-worker": {
+      "mode": "supervisor"
+    },
+    "tdd-worker": {
+      "mode": "supervisor"
+    },
+    "triage-worker": {
+      "mode": "supervisor"
+    },
+    "synthetic-scar-importer": {
+      "mode": "supervisor"
+    },
+    "socratic-probe-writer": {
+      "mode": "supervisor"
+    }
   },
   "review": {
     "maxReviewRounds": 3,
@@ -259,20 +274,23 @@ Copy [`.workflow/config.json.example`](./.workflow/config.json.example) to `<wor
 
 Subagent model tiers are specific to Google Antigravity (`agy`). Other platforms run as single chat sessions using the active session model.
 
-Antigravity `invoke_subagent` accepts four valid enum tiers: `inherit`, `flash_lite`, `flash`, and `pro`. When set to `inherit` (default for all roles), child subagents inherit the active model and session reasoning effort (`/effort`) from the parent chat session. When set to an abstract tier (`pro`, `flash`, `flash_lite`), Antigravity uses fixed backend presets with standard effort.
+Antigravity `invoke_subagent` accepts four valid enum tiers: `inherit`, `flash_lite`, `flash`, and `pro`. When set to `inherit` (default for subagent dispatch), child subagents inherit the active model and session reasoning effort (`/effort`) from the parent chat session. When set to an abstract tier (`pro`, `flash`, `flash_lite`), Antigravity uses fixed backend presets with standard effort.
 
-If you write concrete model names such as `gemini-4-argon-high`, `workflow_get_config` maps them to Antigravity tiers under `agyModelTiers`. You can also list custom live and test database names under `database` so hardware hooks block live databases and allow declared test databases.
+If you write concrete model names such as `gemini-4-argon-high` under `workers.<role>.model`, `workflow_get_config` maps them to Antigravity tiers under `agyModelTiers`. You can also list custom live and test database names under `database` so hardware hooks block live databases and allow declared test databases.
 
 ### 2. Environment Variables
 
-Set environment variables in your shell profile to override model roles and database guards across projects:
+Set environment variables in your shell profile to override worker modes, models, and database guards across projects:
 
 ```bash
+export MAKEFILE_WORKFLOW_CRITIC_MODE="subagent"
 export MAKEFILE_WORKFLOW_CRITIC_MODEL="gemini-4-argon-high"
-export MAKEFILE_WORKFLOW_WORKER_MODEL="gemini-3.8-flash-low"
+export MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE="supervisor"
+export MAKEFILE_WORKFLOW_TDD_MODE="supervisor"
 export MAKEFILE_WORKFLOW_TDD_MODEL="inherit"
-export MAKEFILE_WORKFLOW_TRIAGE_MODEL="gemini-3.8-flash-low"
-export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL="inherit"
+export MAKEFILE_WORKFLOW_TRIAGE_MODE="supervisor"
+export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE="supervisor"
+export MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE="supervisor"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
@@ -303,7 +321,7 @@ When your team adds branch protection or `.github/CODEOWNERS`, opt in inside `<w
 
 ### 4. Interactive IDE Model Switch Reminders
 
-Interactive IDE tools (Cursor, GitHub Copilot, ChatGPT) cannot switch models automatically through subagent calls. If `.workflow/config.json` specifies models or "inherit", the agent bypasses the model picker prompt. When unconfigured, the agent prompts you at Target 40 to select your deep-reasoning model in the UI picker and pauses before starting review. At Target 45, the agent tells you that you can switch back. Read [13. Configuration and User Preferences](./skills/makeflow/references/13_configuration_and_user_preferences.md) for full details.
+Interactive IDE tools (Cursor, GitHub Copilot, ChatGPT) cannot switch models automatically through subagent calls. If `.workflow/config.json` specifies `workers` or `"inherit"`, the agent bypasses the model picker prompt. When unconfigured, the agent prompts you at Target 40 to select your deep-reasoning model in the UI picker and pauses before starting review. At Target 45, the agent tells you that you can switch back. Read [13. Configuration and User Preferences](./skills/makeflow/references/13_configuration_and_user_preferences.md) for full details.
 
 ---
 

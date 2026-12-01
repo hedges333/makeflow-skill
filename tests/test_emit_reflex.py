@@ -2590,7 +2590,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
         "plugin.json": '{"name": "makeflow"}\n',
         "hooks.json": '{"makeflow-guard": {}}\n',
         "mcp_config.json": '{"mcpServers": {}}\n',
-        "default_config.json": '{"models": {}}\n',
+        "default_config.json": '{"workers": {}}\n',
         "LICENSE": "MIT\n",
         "README.md": "# Makeflow\n",
         "assets/logo.svg": "<svg></svg>\n",

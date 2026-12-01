@@ -8,9 +8,13 @@ This manual covers remote CI checks, review bot triage, the human landing gate, 
 
 After opening a pull request, do not merge right away. Wait for remote continuous integration (CI) workflows and review bots to finish.
 
-### 1.1 Asynchronous Subagent Delegation (`SCAR-PROC-95`, `SCAR-PROC-53`)
+### 1.1 Worker Mode Dispatch and Asynchronous Subagent Delegation (`SCAR-PROC-95`, `SCAR-PROC-53`)
 
-In multi-agent environments, the supervisor must remain at Depth 0:
+Check `workers["triage-worker"].mode` (default `"supervisor"`):
+
+- When `"supervisor"`, run Target 70 CI polling and bot triage directly in the supervisor session using single-probe `workflow_poll_ci` (`maxWaitSeconds: 1`) and timer-based wakeup without calling `invoke_subagent` or running shell `sleep` loops.
+- When `"subagent"`, delegate to an isolated child worker:
+
 1. **Never Sleep-Poll in the Supervisor**:
    Do not run blocking `time.sleep()` loops or long-running MCP tool calls directly in the supervisor context. Hanging RPC sockets block conversation turns and risk client timeouts.
 2. **Fork `triage-worker`**:
@@ -22,7 +26,7 @@ In multi-agent environments, the supervisor must remain at Depth 0:
 5. **Reactive Wakeup**:
    When CI is green and quiescence is satisfied (or if bot comments need triage), `triage-worker` classifies findings and notifies the supervisor via `send_message`. The platform delivers a reactive wakeup to resume the supervisor turn cleanly.
 6. **Card Persistence**:
-   `triage-worker` submits JSON via MCP `workflow_submit_report` (`reportType: "bot_triage"`). The server writes `70_bot_triage.json` and renders `70_bot_triage.md` atomically. In non-MCP runtimes, the supervisor writes `.workflow/state/70_bot_triage.md` from the worker receipt. Then run `make -f .workflow/state/Makefile ready-to-land` to advance to Target 75.
+   Submit JSON via MCP `workflow_submit_report` (`reportType: "bot_triage"`). The server writes `70_bot_triage.json` and renders `70_bot_triage.md` atomically. In non-MCP runtimes, write `.workflow/state/70_bot_triage.md` directly. Then run `make -f .workflow/state/Makefile ready-to-land` to advance to Target 75.
 
 ### 1.2 Single-Agent CLI Fallback & Single-Probe Inspection
 

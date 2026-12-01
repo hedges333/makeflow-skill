@@ -125,9 +125,15 @@ class TestSessionStartScript(unittest.TestCase):
       ) as fh:
         json.dump(
             {
-                "models": {
-                    "adversarial-critic": "critic-pro",
-                    "tdd-worker": "tdd-fast",
+                "workers": {
+                    "adversarial-critic": {
+                        "mode": "subagent",
+                        "model": "critic-pro",
+                    },
+                    "tdd-worker": {
+                        "mode": "subagent",
+                        "model": "tdd-fast",
+                    },
                 },
                 "ci": {"quiescenceSeconds": 45, "pollIntervalSeconds": 10},
                 "database": {
@@ -149,8 +155,10 @@ class TestSessionStartScript(unittest.TestCase):
       msg = data["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn("2 state card(s)", msg)
       self.assertIn(state_dir, msg)
-      self.assertIn("critic=critic-pro", msg)
-      self.assertIn("tdd=tdd-fast", msg)
+      self.assertIn("critic=subagent/critic-pro", msg)
+      self.assertIn("arch=supervisor", msg)
+      self.assertIn("tdd=subagent/tdd-fast", msg)
+      self.assertIn("triage=supervisor", msg)
       self.assertIn("ci.quiescence=45s", msg)
       self.assertIn("ci.poll=10s", msg)
       self.assertIn("prodDatabases=['orders_live']", msg)

@@ -1,9 +1,24 @@
 {
-  "models": {
-    "adversarial-critic": "inherit",
-    "archaeology-worker": "inherit",
-    "tdd-worker": "inherit",
-    "triage-worker": "inherit"
+  "workers": {
+    "adversarial-critic": {
+      "mode": "subagent",
+      "model": "inherit"
+    },
+    "archaeology-worker": {
+      "mode": "supervisor"
+    },
+    "tdd-worker": {
+      "mode": "supervisor"
+    },
+    "triage-worker": {
+      "mode": "supervisor"
+    },
+    "synthetic-scar-importer": {
+      "mode": "supervisor"
+    },
+    "socratic-probe-writer": {
+      "mode": "supervisor"
+    }
   },
   "review": {
     "maxReviewRounds": 3,

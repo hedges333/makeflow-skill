@@ -17,7 +17,7 @@ Follow the Makefile Workflow lifecycle when assisting in this repository:
 13. Encapsulate script logic in testable classes using the BaseScript Template Method pattern under `SCAR-ARCH-05`. Separate library modules in `lib/` without shebangs, thin CLI wrappers in `scripts/`, and unit tests in `tests/`. Enforce polyglot layer separation (`entrypoints -> library`) and Target 20 structural debt triage under `SCAR-ARCH-08`.
 14. Use atomic directory creation (`mkdir`) for mutual exclusion locks under `SCAR-SYS-08`.
 15. Never arbitrarily impose `--limit` or truncation flags before assessing the full dataset. If output volume threatens context limits, halt tool execution immediately. Interview the user to select a triage path under `SCAR-TOOL-16`.
-16. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction to Target 30 instead of Target 15.
+16. Honor `workers.<role>.mode` (`"supervisor"` default for routine phases, `"subagent"` default for `adversarial-critic`). Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction to Target 30 instead of Target 15.
 17. At Target 15, capture the Git file tree index with `make -f .workflow/state/Makefile repo-tree` under `SCAR-TOOL-16` triage before dispatching archaeology. Attach that index in the prompt, or call `workflow_repo_tree` as the read-only MCP fallback.
 18. After Target 40 review, write `.workflow/state/40_critic_review_round<N>.md` once. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.md`. At Target 45, write 1 to 2 concise sentences per pillar heading with a `file://` link to `.workflow/state/40_critic_review.md`. Present Target 42 and Target 45 proposals and NBO options in plain chat. Stop tool calls (`tool_calls: []`), and never call `ask_question`.
 19. Treat the Makeflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-124`). Do not read out-of-scope guard scripts or `.workflow/state/gate_entry.json`. Run `make -f .workflow/state/Makefile` targets directly and follow any Vector 4 Reflex on exit code `2`.
@@ -27,7 +27,7 @@ Follow the Makefile Workflow lifecycle when assisting in this repository:
 
 ## Interactive Model Switch Reminder
 
-If `.workflow/config.json` specifies models or "inherit", bypass the model picker prompt. When unconfigured, prompt the user in Copilot Chat at review boundaries:
+If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. When unconfigured, prompt the user in Copilot Chat at review boundaries:
 
 1. At Target 40, prompt the user: "Select a deep-reasoning model in Copilot Chat for the Six Pillars review." Pause (stop tool calls) before dispatching the review.
 2. At Target 45, tell the user: "Review passed. You can switch back to your default coding model."
