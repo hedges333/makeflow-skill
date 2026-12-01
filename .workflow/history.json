@@ -3471,5 +3471,26 @@
     "closes_issue": true,
     "tests_added": 14,
     "scars_earned": []
+  },
+  {
+    "id": "GH-330",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/330",
+    "title": "[REFACTOR] getting close to 24k document budget for skills/makeflow/SKILL.md",
+    "request": "Reduce rules/AGENTS.md and skills/makeflow/SKILL.md well below 24,000 bytes while preserving all invariant tokens and Simple English rules, add a pure-Python agents-budget ceiling check, and run agents-budget and validate inside Makefile test.",
+    "branch": "feat/gh-330-doc-budget",
+    "subprojects": [
+      "lib",
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-01T20:27:00Z",
+    "completed_at": "2026-12-01T21:08:00Z",
+    "commit_sha": "07dc408",
+    "pr_number": 359,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/359",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": []
   }
 ]
