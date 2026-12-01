@@ -52,13 +52,13 @@ To prevent accidental GitHub issue closures, distinguish local session tasks fro
 
 ### 1.4 Explicit Six Pillars Manual Path in Critic Dispatch (SCAR-PROC-105)
 
-When you dispatch subagents at Target 15, Target 30, or Target 40 (`adversarial-critic`), anchor explicit manual paths:
+When you run or dispatch workers at Target 15, Target 30, or Target 40 (`adversarial-critic`), anchor explicit manual paths:
 
-1. Always include the explicit workspace path `skills/makeflow/references/04_six_pillars_adversarial_review.md` in the dispatch prompt.
-2. Instruct the subagent to audit the diff against that manual and format findings under the canonical six headings.
+1. Always include the explicit workspace path `skills/makeflow/references/04_six_pillars_adversarial_review.md` in the dispatch prompt or supervisor review checklist.
+2. Instruct the critic to audit the diff against that manual and format findings under the canonical six headings.
 3. Never substitute an informal prompt summary for the explicit manual reference.
 4. Anchor explicit workspace paths in Target 15 (`archaeology-worker`: `02_archaeology_and_planning.md`, `14_design_patterns_and_architecture.md`, `09_synthetic_scars_catalog.md`, `11_polyglot_monorepos.md`). Also anchor Target 30 paths (`tdd-worker`: `.workflow/state/20_plan.md`, `03_tdd_and_code_quality.md`, `04_testing_isolation.md`, `14_design_patterns_and_architecture.md`, `09_synthetic_scars_catalog.md`, `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`, `polyglot/<lang>.md`). Pass planned slice counts, worker rounds, scar IDs, and Socratic probes.
-5. Full Plan Reading (`SCAR-PROC-160`): Instruct `tdd-worker` to read `.workflow/state/20_plan.md` in full from disk with pagination when long. Never replace `.workflow/state/20_plan.md` with a supervisor summary.
+5. Full Plan Reading (`SCAR-PROC-160`): Read `.workflow/state/20_plan.md` in full from disk with pagination when long, whether `tdd-worker` runs in `"supervisor"` or `"subagent"` mode. Never replace `.workflow/state/20_plan.md` with a summary.
 
 ### 1.5 Predetermined Subagent Tool Mounting (GH-83, GH-108)
 
@@ -111,9 +111,10 @@ To prevent ticket backlog inflation from review observations:
 
 When entering Target 40 adversarial review:
 
-1. If `.workflow/config.json` specifies models or "inherit", bypass the interactive model picker prompt.
+1. If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the interactive model picker prompt.
 2. When model selection is unconfigured in interactive IDEs, prompt the user to switch the model picker to a deep-reasoning model.
 3. Stop tool calls (`tool_calls: []`) to pause before dispatching `adversarial-critic`. Never dispatch the critic subagent in the same turn as the model picker prompt.
+4. Before dispatching `adversarial-critic` in `"subagent"` mode on long sessions, recommend running `/compact` or opening a fresh session at Target 00 (`read-init-d`) so prompt cache loss stays cheap.
 
 ### 1.10 Target 60 Pre-Push Rebase and Critic Re-Audit Invariant (GH-126)
 
@@ -152,7 +153,9 @@ When you reference plugin files, use these repository paths:
 
 ### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)
 
-When the Depth-0 supervisor dispatches a Makeflow phase subagent (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, or `triage-worker`):
+Each worker role in `workers` (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) runs in `"supervisor"` or `"subagent"` mode. Routine phases default to `"supervisor"` so the active session keeps its prompt cache warm. `adversarial-critic` defaults to `"subagent"` (`"model": "inherit"`) for independent un-primed review.
+
+When `workers.<role>.mode` is `"supervisor"`, execute the phase protocol directly in the supervisor session without calling `invoke_subagent` or arming `.workflow/state/active_subagent.json`. When the Depth-0 supervisor dispatches a Makeflow phase subagent (`workers.<role>.mode` is `"subagent"`):
 
 1. Enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` across Target 15, Target 30, Target 40, and Target 70.
 2. Never bundle or run concurrent supervisor reads, edits, or shell commands while a phase subagent executes.

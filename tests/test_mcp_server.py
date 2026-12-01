@@ -395,19 +395,23 @@ class TestMcpServer(unittest.TestCase):
         },
     )
     cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
-    self.assertIn("models", cfg_data)
+    self.assertIn("workers", cfg_data)
+    self.assertNotIn("models", cfg_data)
     self.assertIn("agyModelTiers", cfg_data)
-    for role in (
-        "adversarial-critic",
-        "archaeology-worker",
-        "tdd-worker",
-        "triage-worker",
-    ):
+    expected_workers = {
+        "adversarial-critic": {"mode": "subagent", "model": "inherit"},
+        "archaeology-worker": {"mode": "supervisor"},
+        "tdd-worker": {"mode": "supervisor"},
+        "triage-worker": {"mode": "supervisor"},
+        "synthetic-scar-importer": {"mode": "supervisor"},
+        "socratic-probe-writer": {"mode": "supervisor"},
+    }
+    for role, expected_spec in expected_workers.items():
       with self.subTest(role=role):
         self.assertEqual(
-            cfg_data["models"].get(role),
-            "inherit",
-            f"Expected default models[{role}] == 'inherit', got {cfg_data['models'].get(role)}",
+            cfg_data["workers"].get(role),
+            expected_spec,
+            f"Expected default workers[{role}] == {expected_spec}, got {cfg_data['workers'].get(role)}",
         )
         self.assertEqual(
             cfg_data["agyModelTiers"].get(role),
@@ -438,11 +442,17 @@ class TestMcpServer(unittest.TestCase):
     ) as f:
       json.dump(
           {
-              "models": {
-                  "adversarial-critic": "gemini-4-argon-high",
-                  "archaeology-worker": "gemini-3.8-flash-low",
-                  "tdd-worker": "flash_lite",
-                  "triage-worker": "pro",
+              "workers": {
+                  "adversarial-critic": {
+                      "mode": "subagent",
+                      "model": "gemini-4-argon-high",
+                  },
+                  "archaeology-worker": {
+                      "mode": "subagent",
+                      "model": "gemini-3.8-flash-low",
+                  },
+                  "tdd-worker": {"mode": "subagent", "model": "flash_lite"},
+                  "triage-worker": {"mode": "subagent", "model": "pro"},
               },
               "database": {
                   "prodDatabases": ["billing_live", 1, True, None],
@@ -466,13 +476,25 @@ class TestMcpServer(unittest.TestCase):
         },
     )
     ws_cfg = json.loads(ws_cfg_resp["result"]["content"][0]["text"])
-    self.assertEqual(ws_cfg["models"]["adversarial-critic"], "gemini-4-argon-high")
+    self.assertEqual(
+        ws_cfg["workers"]["adversarial-critic"],
+        {"mode": "subagent", "model": "gemini-4-argon-high"},
+    )
     self.assertEqual(ws_cfg["agyModelTiers"]["adversarial-critic"], "pro")
-    self.assertEqual(ws_cfg["models"]["archaeology-worker"], "gemini-3.8-flash-low")
+    self.assertEqual(
+        ws_cfg["workers"]["archaeology-worker"],
+        {"mode": "subagent", "model": "gemini-3.8-flash-low"},
+    )
     self.assertEqual(ws_cfg["agyModelTiers"]["archaeology-worker"], "flash")
-    self.assertEqual(ws_cfg["models"]["tdd-worker"], "flash_lite")
+    self.assertEqual(
+        ws_cfg["workers"]["tdd-worker"],
+        {"mode": "subagent", "model": "flash_lite"},
+    )
     self.assertEqual(ws_cfg["agyModelTiers"]["tdd-worker"], "flash_lite")
-    self.assertEqual(ws_cfg["models"]["triage-worker"], "pro")
+    self.assertEqual(
+        ws_cfg["workers"]["triage-worker"],
+        {"mode": "subagent", "model": "pro"},
+    )
     self.assertEqual(ws_cfg["agyModelTiers"]["triage-worker"], "pro")
     self.assertEqual(ws_cfg["database"]["prodDatabases"], ["billing_live"])
     self.assertEqual(
@@ -998,16 +1020,26 @@ class TestMcpServer(unittest.TestCase):
     self.assertIn("ledger_test", env_cfg["database"]["testDatabases"])
     self.assertIn("live-cluster.internal", env_cfg["database"]["prodHosts"])
     self.assertEqual(
-        env_cfg["models"]["adversarial-critic"], "gemini-4-argon-high"
+        env_cfg["workers"]["adversarial-critic"],
+        {"mode": "subagent", "model": "gemini-4-argon-high"},
     )
     self.assertEqual(env_cfg["agyModelTiers"]["adversarial-critic"], "pro")
-    self.assertEqual(env_cfg["models"]["archaeology-worker"], "flash_lite")
+    self.assertEqual(
+        env_cfg["workers"]["archaeology-worker"],
+        {"mode": "supervisor", "model": "flash_lite"},
+    )
     self.assertEqual(
         env_cfg["agyModelTiers"]["archaeology-worker"], "flash_lite"
     )
-    self.assertEqual(env_cfg["models"]["tdd-worker"], "pro")
+    self.assertEqual(
+        env_cfg["workers"]["tdd-worker"],
+        {"mode": "supervisor", "model": "pro"},
+    )
     self.assertEqual(env_cfg["agyModelTiers"]["tdd-worker"], "pro")
-    self.assertEqual(env_cfg["models"]["triage-worker"], "flash")
+    self.assertEqual(
+        env_cfg["workers"]["triage-worker"],
+        {"mode": "supervisor", "model": "flash"},
+    )
     self.assertEqual(env_cfg["agyModelTiers"]["triage-worker"], "flash")
     self.assertEqual(env_cfg["ci"]["quiescenceSeconds"], 40)
     self.assertEqual(env_cfg["ci"]["pollIntervalSeconds"], 8)
@@ -1093,7 +1125,10 @@ class TestMcpServer(unittest.TestCase):
         30,
         f"Expected default 30s poll interval, got {partial_cfg['ci']['pollIntervalSeconds']}",
     )
-    self.assertEqual(partial_cfg["models"]["adversarial-critic"], "inherit")
+    self.assertEqual(
+        partial_cfg["workers"]["adversarial-critic"],
+        {"mode": "subagent", "model": "inherit"},
+    )
     self.assertIs(partial_cfg["review"]["strictSixPillars"], True)
 
     # Test workflow_poll_ci in pure git / missing PR fallback mode
@@ -1456,7 +1491,8 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        cfg_data["models"].get("synthetic-scar-importer"), "inherit"
+        cfg_data["workers"].get("synthetic-scar-importer"),
+        {"mode": "supervisor"},
     )
     self.assertEqual(
         cfg_data["agyModelTiers"].get("synthetic-scar-importer"), "inherit"
@@ -1470,7 +1506,17 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
         "w",
         encoding="utf-8",
     ) as f:
-      json.dump({"models": {"synthetic-scar-importer": "flash"}}, f)
+      json.dump(
+          {
+              "workers": {
+                  "synthetic-scar-importer": {
+                      "mode": "subagent",
+                      "model": "flash",
+                  }
+              }
+          },
+          f,
+      )
     ws_resp = send_rpc(
         p,
         {
@@ -1485,7 +1531,8 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     ws_data = json.loads(ws_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        ws_data["models"].get("synthetic-scar-importer"), "flash"
+        ws_data["workers"].get("synthetic-scar-importer"),
+        {"mode": "subagent", "model": "flash"},
     )
     self.assertEqual(
         ws_data["agyModelTiers"].get("synthetic-scar-importer"), "flash"
@@ -1628,7 +1675,8 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     env_data = json.loads(env_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        env_data["models"].get("synthetic-scar-importer"), "flash_lite"
+        env_data["workers"].get("synthetic-scar-importer"),
+        {"mode": "supervisor", "model": "flash_lite"},
     )
     self.assertEqual(
         env_data["agyModelTiers"].get("synthetic-scar-importer"),
@@ -3074,7 +3122,7 @@ class TestMcpDualEraProtocolAndScarsSchema(unittest.TestCase):
         self.assertEqual(resp["id"], idx)
         self.assertFalse(resp["result"].get("isError"))
         parsed_cfg = json.loads(resp["result"]["content"][0]["text"])
-        self.assertIn("models", parsed_cfg)
+        self.assertIn("workers", parsed_cfg)
 
       state_resp = mcp_server.dispatch_jsonrpc_line(
           json.dumps({

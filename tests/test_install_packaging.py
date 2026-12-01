@@ -359,7 +359,7 @@ def _create_packaging_fixture(
       "plugin.json": '{"name": "makeflow", "version": "0.0.1"}\n',
       "hooks.json": '{"makeflow-guard": {}}\n',
       "mcp_config.json": '{"mcpServers": {}}\n',
-      "default_config.json": '{"models": {}}\n',
+      "default_config.json": '{"workers": {}}\n',
       "LICENSE": "MIT\n",
       "README.md": "# Makeflow\n",
       "assets/logo.svg": "<svg></svg>\n",

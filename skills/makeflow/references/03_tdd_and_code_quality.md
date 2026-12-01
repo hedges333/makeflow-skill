@@ -15,7 +15,7 @@ Follow six rules before you modify any source file:
 
 ## 2. Red-Green-Refactor TDD Loop
 
-In multi-agent runtimes, fork `tdd-worker` via `invoke_subagent` and enforce Immediate Supervisory Halt (`tool_calls: []`) until `<SYSTEM_MESSAGE>` wakeup (`SCAR-PROC-95`). Scale the slice count to the complexity tier in `.workflow/state/20_plan.md` (`SCAR-TEST-46`). Run `1` slice without padding on trivial fixes, or run ordered vertical slices sequentially for multi-behavior tasks. On multi-slice tasks, each subsequent `witness-red` archives the prior verified Green cycle into `completed_cycles` inside `.workflow/state/30_tdd_receipt.json` (which stays `[]` on single-slice tasks). Execute each slice in three ordered phases.
+Check `workers["tdd-worker"].mode` (default `"supervisor"`). When `"supervisor"`, run the TDD slices directly in the supervisor session without calling `invoke_subagent`. When `"subagent"`, apply subagent dispatch. In multi-agent runtimes, fork `tdd-worker` via `invoke_subagent` and enforce Immediate Supervisory Halt (`tool_calls: []`) until `<SYSTEM_MESSAGE>` wakeup (`SCAR-PROC-95`). Scale the slice count to the complexity tier in `.workflow/state/20_plan.md` (`SCAR-TEST-46`). Run `1` slice without padding on trivial fixes, or run ordered vertical slices sequentially for multi-behavior tasks. On multi-slice tasks, each subsequent `witness-red` archives the prior verified Green cycle into `completed_cycles` inside `.workflow/state/30_tdd_receipt.json` (which stays `[]` on single-slice tasks). Execute each slice in three ordered phases.
 
 ### Phase 1: Red (Failing Test First)
 

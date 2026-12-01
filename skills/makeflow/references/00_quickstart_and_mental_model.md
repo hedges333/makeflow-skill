@@ -25,9 +25,9 @@ Memento state files are numbered markdown cards inside `<workspace>/.workflow/st
 
 The agent never commits, pushes, or merges code on its own. At six checkpoints (Targets 20, 42, 45, 50, 60, and 75), the agent prints its findings in chat and stops tool calls until you reply.
 
-### Solution 4: Ephemeral Subagents
+### Solution 4: Configurable Worker Modes (Supervisor or Subagent)
 
-Heavy directory scans, test runs, and CI checks run inside isolated child subagents. Each worker writes a short summary and exits so that the supervisor context window stays small.
+Each workflow worker role (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) runs in `"supervisor"` or `"subagent"` mode via `"workers"` in `.workflow/config.json`. Routine phases default to `"supervisor"` so your active session keeps its prompt cache warm and avoids duplicate file reads. Independent review (`adversarial-critic`) defaults to `"subagent"` so the critic audits the diff in a fresh un-primed context.
 
 ## 3. The 14 Workflow Targets
 

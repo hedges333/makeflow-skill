@@ -1,5 +1,6 @@
 """Behavioral tests for cross-agent path registry, ScarLocations, and SQLite scar config cascade (GH-117, GH-304)."""
 
+import copy
 import inspect
 import json
 import os
@@ -449,10 +450,10 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       with open(legacy_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {
-                    "adversarial-critic": "flash",
-                    "tdd-worker": "flash_lite",
-                    "archaeology-worker": "pro",
+                "workers": {
+                    "adversarial-critic": {"mode": "subagent", "model": "flash"},
+                    "tdd-worker": {"mode": "subagent", "model": "flash_lite"},
+                    "archaeology-worker": {"mode": "subagent", "model": "pro"},
                 },
                 "ci": {"quiescenceSeconds": 90, "pollIntervalSeconds": 15},
                 "database": {
@@ -469,9 +470,9 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       with open(claude_cfg_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {
-                    "adversarial-critic": "pro",
-                    "triage-worker": "flash",
+                "workers": {
+                    "adversarial-critic": {"mode": "subagent", "model": "pro"},
+                    "triage-worker": {"mode": "subagent", "model": "flash"},
                 },
                 "ci": {"quiescenceSeconds": 60},
                 "database": {
@@ -488,7 +489,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       with open(local_cfg_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {"tdd-worker": "pro"},
+                "workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}},
                 "ci": {"quiescenceSeconds": 0},
                 "database": {
                     "testDatabases": ["local_test"],
@@ -538,10 +539,23 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
           "{plugin_root}/skills/makeflow/data/scars_registry.db",
       ]
       for cfg in (mcp_cfg, hook_cfg):
-        self.assertEqual(cfg["models"]["archaeology-worker"], "pro")
-        self.assertEqual(cfg["models"]["adversarial-critic"], "pro")
-        self.assertEqual(cfg["models"]["triage-worker"], "flash")
-        self.assertEqual(cfg["models"]["tdd-worker"], "pro")
+        self.assertEqual(
+            cfg["workers"]["archaeology-worker"],
+            {"mode": "subagent", "model": "pro"},
+        )
+        self.assertEqual(
+            cfg["workers"]["adversarial-critic"],
+            {"mode": "subagent", "model": "pro"},
+        )
+        self.assertEqual(
+            cfg["workers"]["triage-worker"],
+            {"mode": "subagent", "model": "flash"},
+        )
+        self.assertEqual(
+            cfg["workers"]["tdd-worker"],
+            {"mode": "subagent", "model": "pro"},
+        )
+        self.assertNotIn("models", cfg)
         self.assertEqual(cfg["ci"]["pollIntervalSeconds"], 15)
         self.assertEqual(cfg["ci"]["quiescenceSeconds"], 0)
         self.assertEqual(cfg["scars"]["databases"], expected_raw_dbs)
@@ -637,7 +651,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       with open(global_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {"adversarial-critic": "pro"},
+                "workers": {"adversarial-critic": {"mode": "subagent", "model": "pro"}},
                 "scars": {"databases": [global_db]},
             },
             fh,
@@ -659,7 +673,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       with open(valid_local, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {"tdd-worker": "flash"},
+                "workers": {"tdd-worker": {"mode": "subagent", "model": "flash"}},
                 "database": {"testDatabases": ["fallback_test_db"]},
                 "scars": {"databases": [fallback_db, global_db]},
             },
@@ -677,8 +691,14 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
             home_dir=fs["home"],
         )
 
-      self.assertEqual(hook_cfg["models"]["adversarial-critic"], "pro")
-      self.assertEqual(hook_cfg["models"]["tdd-worker"], "flash")
+      self.assertEqual(
+          hook_cfg["workers"]["adversarial-critic"],
+          {"mode": "subagent", "model": "pro"},
+      )
+      self.assertEqual(
+          hook_cfg["workers"]["tdd-worker"],
+          {"mode": "subagent", "model": "flash"},
+      )
       self.assertEqual(
           hook_cfg["scars"]["databases"],
           [fallback_db, global_db],
@@ -690,7 +710,10 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       second_local = os.path.join(ws_second_valid, ".workflow", "config.json")
       os.makedirs(os.path.dirname(second_local), exist_ok=True)
       with open(second_local, "w", encoding="utf-8") as fh:
-        json.dump({"models": {"tdd-worker": "pro"}}, fh)
+        json.dump(
+            {"workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}}},
+            fh,
+        )
 
       with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
         first_wins_cfg, first_wins_src = get_workflow_config(
@@ -698,7 +721,10 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
             home_dir=fs["home"],
             plugin_root=fs["plugin_root"],
         )
-      self.assertEqual(first_wins_cfg["models"]["tdd-worker"], "flash")
+      self.assertEqual(
+          first_wins_cfg["workers"]["tdd-worker"],
+          {"mode": "subagent", "model": "flash"},
+      )
       self.assertEqual(first_wins_src, f"{global_path} + {valid_local}")
 
   def test_path_deduplication_and_normalization_with_relative_tilde_and_symlinks(self):
@@ -919,7 +945,10 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
 
         # 2. Save both scopes preserving unrelated keys
         with open(local_cfg, "w", encoding="utf-8") as fh:
-          json.dump({"models": {"tdd-worker": "pro"}}, fh)
+          json.dump(
+              {"workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}}},
+              fh,
+          )
         res_both = save_planning_bdd_mode(
             "full_gherkin", "both", workspace_dir=ws_dir, agent="claude"
         )
@@ -927,7 +956,10 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
         self.assertEqual(len(res_both["updatedFiles"]), 2)
         with open(local_cfg, "r", encoding="utf-8") as fh:
           local_data = json.load(fh)
-        self.assertEqual(local_data["models"]["tdd-worker"], "pro")
+        self.assertEqual(
+            local_data["workers"]["tdd-worker"],
+            {"mode": "subagent", "model": "pro"},
+        )
         self.assertEqual(local_data["planning"]["bddMode"], "full_gherkin")
         with open(claude_cfg, "r", encoding="utf-8") as fh:
           self.assertEqual(json.load(fh)["planning"]["bddMode"], "full_gherkin")
@@ -1322,7 +1354,7 @@ class TestPathContextBoundary(unittest.TestCase):
       with open(local_cfg_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {"tdd-worker": "pro"},
+                "workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}},
                 "ci": {"quiescenceSeconds": 42},
             },
             fh,
@@ -1333,7 +1365,10 @@ class TestPathContextBoundary(unittest.TestCase):
         via_positional = resolve_workflow_config(
             fs["workspace"], "claude", fs["home"], fs["plugin_root"]
         )
-        self.assertEqual(via_ctx["models"]["tdd-worker"], "pro")
+        self.assertEqual(
+            via_ctx["workers"]["tdd-worker"],
+            {"mode": "subagent", "model": "pro"},
+        )
         self.assertEqual(via_ctx["ci"]["quiescenceSeconds"], 42)
         self.assertEqual(via_ctx["configSource"], local_cfg_path)
         self.assertEqual(via_ctx, via_positional)
@@ -1352,7 +1387,9 @@ class TestPathContextBoundary(unittest.TestCase):
           os.chdir(prev_cwd)
 
       self.assertEqual(isolated_cfg["configSource"], "defaults")
-      self.assertEqual(isolated_cfg["models"]["tdd-worker"], "inherit")
+      self.assertEqual(
+          isolated_cfg["workers"]["tdd-worker"], {"mode": "supervisor"}
+      )
 
       # 4. Validation errors (TypeError and ValueError) across all three config functions
       with self.assertRaises(TypeError):
@@ -1463,6 +1500,144 @@ class TestPathContextBoundary(unittest.TestCase):
         get_configured_scar_databases(context="bad")  # type: ignore[arg-type]
       with self.assertRaises(ValueError):
         get_configured_scar_databases(home_dir=fs["home"], context=explicit_ctx)
+
+  def test_workers_schema_defaults_normalization_and_env_overrides(self):
+    """GH-355: Verifies six-role workers schema, partial merge, invalid fallback, and env overrides."""
+    from lib.config import (
+        DEFAULT_WORKFLOW_CONFIG,
+        VALID_WORKER_MODES,
+        WORKER_MODE_ENV_MAPPINGS,
+        _normalize_workers_config,
+        load_default_config,
+    )
+
+    self.assertEqual(VALID_WORKER_MODES, ("supervisor", "subagent"))
+    self.assertNotIn("models", DEFAULT_WORKFLOW_CONFIG)
+    expected_defaults = {
+        "adversarial-critic": {"mode": "subagent", "model": "inherit"},
+        "archaeology-worker": {"mode": "supervisor"},
+        "tdd-worker": {"mode": "supervisor"},
+        "triage-worker": {"mode": "supervisor"},
+        "synthetic-scar-importer": {"mode": "supervisor"},
+        "socratic-probe-writer": {"mode": "supervisor"},
+    }
+    self.assertEqual(DEFAULT_WORKFLOW_CONFIG["workers"], expected_defaults)
+    self.assertIn("MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE", WORKER_MODE_ENV_MAPPINGS)
+
+    # Canonical defaults from disk and resolve_workflow_config
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fs = _build_mock_fs_root(tmp_root)
+      with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
+        disk_defaults = load_default_config(plugin_root=REPO_ROOT)
+        self.assertEqual(disk_defaults["workers"], expected_defaults)
+        self.assertNotIn("models", disk_defaults)
+
+        resolved_defaults = resolve_workflow_config(
+            fs["workspace"], home_dir=fs["home"], plugin_root=REPO_ROOT
+        )
+        self.assertEqual(resolved_defaults["workers"], expected_defaults)
+        self.assertNotIn("models", resolved_defaults)
+        self.assertEqual(
+            resolved_defaults["agyModelTiers"],
+            {role: "inherit" for role in expected_defaults},
+        )
+
+      # Malformed workers config falls back deterministically without mutating defaults
+      before_snapshot = copy.deepcopy(DEFAULT_WORKFLOW_CONFIG["workers"])
+      self.assertEqual(_normalize_workers_config("not-a-dict"), expected_defaults)
+      self.assertEqual(_normalize_workers_config(None), expected_defaults)
+      malformed = _normalize_workers_config({
+          "adversarial-critic": {"mode": "bogus", "model": "   "},
+          "tdd-worker": {"mode": "invalid_mode", "model": ""},
+          "archaeology-worker": "not-a-dict",
+          "triage-worker": {"mode": "SUBAGENT", "model": " pro "},
+      })
+      self.assertEqual(
+          malformed["adversarial-critic"],
+          {"mode": "subagent", "model": "inherit"},
+      )
+      self.assertEqual(
+          malformed["tdd-worker"],
+          {"mode": "supervisor", "model": "inherit"},
+      )
+      self.assertEqual(malformed["archaeology-worker"], {"mode": "supervisor"})
+      self.assertEqual(
+          malformed["triage-worker"], {"mode": "subagent", "model": "pro"}
+      )
+      self.assertEqual(DEFAULT_WORKFLOW_CONFIG["workers"], before_snapshot)
+
+      # Partial workspace override preserves unspecified roles and computes agyModelTiers
+      local_cfg_path = os.path.join(fs["workspace"], ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg_path), exist_ok=True)
+      with open(local_cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {"workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}}},
+            fh,
+        )
+      with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
+        merged_mcp = resolve_workflow_config(
+            fs["workspace"], home_dir=fs["home"], plugin_root=REPO_ROOT
+        )
+        merged_hook, _ = get_workflow_config(
+            [fs["workspace"]], home_dir=fs["home"], plugin_root=REPO_ROOT
+        )
+      for cfg in (merged_mcp, merged_hook):
+        self.assertEqual(
+            cfg["workers"]["tdd-worker"], {"mode": "subagent", "model": "pro"}
+        )
+        self.assertEqual(
+            cfg["workers"]["adversarial-critic"],
+            {"mode": "subagent", "model": "inherit"},
+        )
+        self.assertEqual(
+            cfg["workers"]["archaeology-worker"], {"mode": "supervisor"}
+        )
+      self.assertEqual(merged_mcp["agyModelTiers"]["tdd-worker"], "pro")
+      self.assertEqual(merged_mcp["agyModelTiers"]["adversarial-critic"], "inherit")
+
+      # Environment variable overrides for *_MODE and *_MODEL (including socratic-probe-writer)
+      env_with_overrides = _isolated_env(
+          fs["home"],
+          {
+              "MAKEFILE_WORKFLOW_CRITIC_MODE": "supervisor",
+              "MAKEFILE_WORKFLOW_CRITIC_MODEL": "pro",
+              "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE": "subagent",
+              "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL": "flash",
+              "MAKEFILE_WORKFLOW_TRIAGE_MODE": "invalid_ignored",
+          },
+      )
+      with mock.patch.dict(os.environ, env_with_overrides, clear=True):
+        env_mcp = resolve_workflow_config(
+            fs["workspace"], home_dir=fs["home"], plugin_root=REPO_ROOT
+        )
+        env_hook, env_src = get_workflow_config(
+            [fs["workspace"]], home_dir=fs["home"], plugin_root=REPO_ROOT
+        )
+      for cfg in (env_mcp, env_hook):
+        self.assertEqual(
+            cfg["workers"]["adversarial-critic"],
+            {"mode": "supervisor", "model": "pro"},
+        )
+        self.assertEqual(
+            cfg["workers"]["socratic-probe-writer"],
+            {"mode": "subagent", "model": "flash"},
+        )
+        self.assertEqual(cfg["workers"]["triage-worker"], {"mode": "supervisor"})
+      self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE=supervisor", env_mcp["envOverrides"])
+      self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODEL=pro", env_mcp["envOverrides"])
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE=subagent", env_mcp["envOverrides"]
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL=flash", env_mcp["envOverrides"]
+      )
+      self.assertFalse(
+          any(item.startswith("MAKEFILE_WORKFLOW_TRIAGE_MODE=") for item in env_mcp["envOverrides"])
+      )
+      self.assertEqual(env_mcp["agyModelTiers"]["adversarial-critic"], "pro")
+      self.assertEqual(env_mcp["agyModelTiers"]["socratic-probe-writer"], "flash")
+      self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE", env_src)
+      self.assertIn("MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL", env_src)
 
 
 if __name__ == "__main__":

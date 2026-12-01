@@ -4306,12 +4306,12 @@ def check_skill_target_40_model_picker(skill_text, source_rel="skills/makeflow/S
   has_bypass = (
       "bypass" in t40_lower
       and "config.json" in t40_section
-      and ("models" in t40_section or "inherit" in t40_section)
+      and ("workers" in t40_section or "inherit" in t40_section)
   )
   if not has_bypass:
     errors.append(
         f"{source_rel} Target 40 must specify bypassing model picker prompt when"
-        " .workflow/config.json specifies models or 'inherit'"
+        " .workflow/config.json specifies workers or 'inherit'"
     )
   has_pause = (
       ("pause" in t40_lower or "stop tool calls" in t40_lower or "tool_calls: []" in t40_section)
@@ -4335,11 +4335,11 @@ def check_ref_13_section_5_model_picker(ref13_text, source_rel="skills/makeflow/
   has_bypass = (
       "bypass" in sec5_lower
       and "config.json" in sec5_text
-      and ("models" in sec5_text or "inherit" in sec5_text)
+      and ("workers" in sec5_text or "inherit" in sec5_text)
   )
   if not has_bypass:
     errors.append(
-        f"{source_rel} Section 5 must document that specifying models or 'inherit' in"
+        f"{source_rel} Section 5 must document that specifying workers or 'inherit' in"
         " .workflow/config.json bypasses the model picker prompt"
     )
   has_pause = (
@@ -4360,7 +4360,7 @@ def check_agents_rule_target_40_model_picker(agents_text, source_rel="rules/AGEN
   has_bypass = (
       "bypass" in agents_text.lower()
       and "config.json" in agents_text
-      and ("models" in agents_text.lower() or "inherit" in agents_text.lower())
+      and ("workers" in agents_text.lower() or "inherit" in agents_text.lower())
   )
   has_pause = (
       "pause" in agents_text.lower()
@@ -4424,7 +4424,7 @@ def validate_target_40_model_picker_invariants():
   valid_skill = (
       "### Target 40: Review\n"
       "1. Lock Merkle tree.\n"
-      "2. If .workflow/config.json specifies models or 'inherit', bypass the model picker prompt. "
+      "2. If .workflow/config.json specifies workers or 'inherit', bypass the model picker prompt. "
       "When unconfigured in interactive IDEs, prompt the user and pause (stop tool calls) before critic dispatch.\n"
       "### Target 50: Commit"
   )
@@ -4453,7 +4453,7 @@ def validate_target_40_model_picker_invariants():
 
   valid_ref13 = (
       "## 5. Interactive IDE Prompts (Cursor, Copilot, ChatGPT)\n"
-      "If .workflow/config.json specifies models or 'inherit', bypass the model picker prompt. "
+      "If .workflow/config.json specifies workers or 'inherit', bypass the model picker prompt. "
       "When unconfigured, prompt the user to switch models and pause (stop tool calls) before critic dispatch.\n"
   )
   if check_ref_13_section_5_model_picker(valid_ref13, "valid_ref13.md"):
@@ -4480,7 +4480,7 @@ def validate_target_40_model_picker_invariants():
   if not nba_errors:
     errors.append("Negative falsification failed: rules/AGENTS.md missing bypass was not rejected")
 
-  no_pause_agents = "# Rules\nTarget 40 bypass model picker when .workflow/config.json specifies models or inherit.\n"
+  no_pause_agents = "# Rules\nTarget 40 bypass model picker when .workflow/config.json specifies workers or inherit.\n"
   npa_errors = check_agents_rule_target_40_model_picker(no_pause_agents, "no_pause_agents.md")
   if not npa_errors:
     errors.append("Negative falsification failed: rules/AGENTS.md missing pause was not rejected")
@@ -7438,17 +7438,20 @@ def _collect_compatibility_errors():
       assert "prodDatabases" in cfg_data["database"]
       assert "testDatabases" in cfg_data["database"]
       assert "prodHosts" in cfg_data["database"]
-      assert "models" in cfg_data, f"{cfg_template_rel} must declare 'models' section"
-      for role in (
-          "adversarial-critic",
-          "archaeology-worker",
-          "tdd-worker",
-          "triage-worker",
-          "synthetic-scar-importer",
-      ):
+      assert "workers" in cfg_data, f"{cfg_template_rel} must declare 'workers' section"
+      assert "models" not in cfg_data, f"{cfg_template_rel} must not declare legacy 'models' section"
+      expected_template_workers = {
+          "adversarial-critic": {"mode": "subagent", "model": "inherit"},
+          "archaeology-worker": {"mode": "supervisor"},
+          "tdd-worker": {"mode": "supervisor"},
+          "triage-worker": {"mode": "supervisor"},
+          "synthetic-scar-importer": {"mode": "supervisor"},
+          "socratic-probe-writer": {"mode": "supervisor"},
+      }
+      for role, expected_spec in expected_template_workers.items():
         assert (
-            cfg_data["models"].get(role) == "inherit"
-        ), f"{cfg_template_rel} role '{role}' must default to 'inherit', got '{cfg_data['models'].get(role)}'"
+            cfg_data["workers"].get(role) == expected_spec
+        ), f"{cfg_template_rel} role '{role}' must default to {expected_spec}, got '{cfg_data['workers'].get(role)}'"
       with open(cfg_template) as f:
         cfg_raw = f.read()
       if "Antigravity" not in cfg_raw or "inherit" not in cfg_raw:
@@ -7470,7 +7473,8 @@ def _collect_compatibility_errors():
     try:
       with open(default_cfg_path) as f:
         d_cfg = json.load(f)
-      assert "models" in d_cfg, f"{default_cfg_rel} must declare 'models'"
+      assert "workers" in d_cfg, f"{default_cfg_rel} must declare 'workers'"
+      assert "models" not in d_cfg, f"{default_cfg_rel} must not declare legacy 'models'"
       assert "review" in d_cfg, f"{default_cfg_rel} must declare 'review'"
       assert "ci" in d_cfg, f"{default_cfg_rel} must declare 'ci'"
       assert "database" in d_cfg, f"{default_cfg_rel} must declare 'database'"
@@ -7487,16 +7491,19 @@ def _collect_compatibility_errors():
   else:
     with open(ref_13) as f:
       r13_text = f.read()
+    if '"workers"' not in r13_text or "supervisor" not in r13_text or "subagent" not in r13_text:
+      errors.append(f"{ref_13_rel} must document 'workers' schema with 'supervisor' and 'subagent' modes")
     for role in (
         "adversarial-critic",
         "archaeology-worker",
         "tdd-worker",
         "triage-worker",
         "synthetic-scar-importer",
+        "socratic-probe-writer",
     ):
-      if f"`{role}`: `inherit`" not in r13_text and f'"{role}": "inherit"' not in r13_text:
-        errors.append(f"{ref_13_rel} must document 'inherit' default for {role}")
-    if "flash_lite" not in r13_text or "flash" not in r13_text or "pro" not in r13_text:
+      if role not in r13_text:
+        errors.append(f"{ref_13_rel} must document worker role '{role}'")
+    if "inherit" not in r13_text or "flash_lite" not in r13_text or "flash" not in r13_text or "pro" not in r13_text:
       errors.append(f"{ref_13_rel} must document all four Antigravity tier enums")
     if "reasoning effort" not in r13_text.lower() and "/effort" not in r13_text:
       errors.append(f"{ref_13_rel} must document reasoning effort (/effort) inheritance")
@@ -8013,6 +8020,10 @@ def _collect_compatibility_errors():
       errors.append(f"{skill_rel} Target 40 must document 'adversarial-critic' default inherit")
     if "`agyModelTiers[\"triage-worker\"]` (default `inherit`)" not in s_text:
       errors.append(f"{skill_rel} Target 70 must document 'triage-worker' default inherit")
+    if "workers" not in s_text or "supervisor" not in s_text or "/compact" not in s_text:
+      errors.append(
+          f"{skill_rel} must document configurable 'workers' modes ('supervisor'/'subagent') and '/compact' guidance before Target 40"
+      )
     if "burden" not in s_text.lower() and "feasibility" not in s_text.lower():
       errors.append(f"{skill_rel} must document testing burden balance in Target 15 / Target 20")
     if "socratic" not in s_text.lower() or "deliberation" not in s_text.lower():
@@ -8077,15 +8088,18 @@ def _collect_compatibility_errors():
     if "socratic" not in rm_text.lower() or "invariant" not in rm_text.lower():
       errors.append(f"{readme_rel} must provide Socratic ticket intake guidance")
 
+    if '"workers"' not in rm_text or '"mode": "supervisor"' not in rm_text or '"mode": "subagent"' not in rm_text:
+      errors.append(f"{readme_rel} config snippet must show 'workers' with 'supervisor' and 'subagent' modes")
     for role in (
         "adversarial-critic",
         "archaeology-worker",
         "tdd-worker",
         "triage-worker",
         "synthetic-scar-importer",
+        "socratic-probe-writer",
     ):
-      if f'"{role}": "inherit"' not in rm_text:
-        errors.append(f"{readme_rel} config snippet must show '{role}': 'inherit'")
+      if f'"{role}"' not in rm_text:
+        errors.append(f"{readme_rel} config snippet must show '{role}'")
       if role not in rm_text:
         errors.append(f"{readme_rel} must document worker role '{role}'")
 

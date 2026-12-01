@@ -6,11 +6,11 @@ This manual covers codebase archaeology, the Belnap fact table, plan file creati
 
 Do not plan code edits from guesswork. Inspect the repository first to gather facts.
 
-1. Capture the repository Git file tree index before `invoke_subagent` with `make -f .workflow/state/Makefile repo-tree` (or `git ls-files --cached --others --exclude-standard`).
+1. Capture the repository Git file tree index before reading files or calling `invoke_subagent` with `make -f .workflow/state/Makefile repo-tree` (or `git ls-files --cached --others --exclude-standard`).
 2. If `repo-tree` exits `2` (`SCAR-TOOL-16`), report the file counts and interview the user before selecting `--prefix`, `--approved-limit`, `--count-only`, or `--no-limit`.
-3. Include the captured file tree index directly in the `archaeology-worker` dispatch prompt. If the repository is empty (`0 of 0 files`), pass that index so the worker avoids blind path probing.
-4. Fork `archaeology-worker` so the supervisor context stays small. If the dispatch omits an index, the worker calls the `workflow_repo_tree` MCP tool first.
-5. Enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`SCAR-PROC-95`). Do not run concurrent supervisor file reads or shell commands while the worker runs.
+3. Check `workers["archaeology-worker"].mode` (default `"supervisor"`). When `"supervisor"`, run the archaeology scan directly in the supervisor session using the captured file tree index without calling `invoke_subagent`.
+4. When `workers["archaeology-worker"].mode` is `"subagent"`, include the captured file tree index directly in the `archaeology-worker` dispatch prompt (or pass `0 of 0 files` if empty) and fork `archaeology-worker`. If the dispatch omits an index, the worker calls the `workflow_repo_tree` MCP tool first.
+5. In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`SCAR-PROC-95`). Do not run concurrent supervisor file reads or shell commands while the worker runs.
 6. Never run live CLI or shell bug-reproduction experiments in the Depth-0 supervisor during Target 15. Direct live bug reproduction to `tdd-worker` at Target 30.
 7. Scan the repository across all 27 supported languages to find every subproject root, manifest, runtime, and test runner.
 8. Read sibling modules so that new code matches existing names, OO design patterns, error handling, and return types. Audit module size and cohesion boundaries against `skills/makeflow/references/14_design_patterns_and_architecture.md`. Record **Module Layout and Layer Separation** against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-08`), and flag structural anti-patterns with Belnap `ESTABLISHED` file evidence.

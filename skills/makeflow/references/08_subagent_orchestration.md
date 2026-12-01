@@ -2,30 +2,32 @@
 
 This manual explains how the supervisor agent delegates work to child subagents so the main context window stays small.
 
-## 1. Depth-0 Supervisor Role
+## 1. Depth-0 Supervisor and Configurable Worker Modes
 
-The main orchestrator agent runs at Depth 0 as a `make` supervisor:
+The main orchestrator agent runs at Depth 0 as a `make` supervisor.
+Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional `"model"` under `"workers"` in `.workflow/config.json`:
 
-1. Do not run large directory scans, long test suites, or full builds directly in the supervisor context.
-2. Delegate heavy commands to child subagents so the supervisor stays below 30,000 tokens and avoids chat compression.
-3. Only the supervisor writes `.workflow/state/` files directly (`SCAR-TOOL-13`). Subagents submit validated JSON reports via MCP `workflow_submit_report`. The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts (`SCAR-PROC-95`). In non-MCP runtimes, subagents return concise markdown summaries in their completion messages.
+1. Routine workflow phases (`archaeology-worker`, `tdd-worker`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) default to `"mode": "supervisor"`. Executing routine phases in the active session keeps the prompt cache warm and avoids duplicate file reads.
+2. Independent review (`adversarial-critic`) defaults to `"mode": "subagent"` with `"model": "inherit"` so the critic audits the staged diff in a fresh un-primed context.
+3. Only the supervisor writes `.workflow/state/` files directly (`SCAR-TOOL-13`). Both supervisor-mode and subagent-mode workers submit validated JSON reports via MCP `workflow_submit_report`. The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts in subagent mode (`SCAR-PROC-95`). In non-MCP runtimes, subagents return concise markdown summaries in their completion messages.
 
-## 2. Subagent Roles
+## 2. Worker Roles and Default Modes
 
-Six subagent roles handle isolated phases of the workflow:
+Six worker roles handle workflow phases and registry maintenance:
 
-- `archaeology-worker` (Target 15): Scans languages, subprojects, sibling APIs, and existing tests with read-only tools. Default tier: `inherit`.
-- `tdd-worker` (Target 30): Writes failing tests first, writes minimal feature code, runs targeted loops, and verifies full active subproject regressions via `verify-regression`. Default tier: `inherit`.
-- `adversarial-critic` (Target 40): Audits the Git tree diff in an isolated read-only context without authoring bias (optional read-only hermetic tests only when `review.allowCriticHermeticTests: true`). Default tier: `inherit`.
-- `triage-worker` (Target 70): Polls remote CI checks and review bot comments through 180 seconds of quiet time. Default tier: `inherit`.
-- `synthetic-scar-importer` (Registry Maintenance): Transforms one pending synthetic scar into open technical English and returns JSON only. Default tier: `inherit`.
-- `socratic-probe-writer` (Registry Maintenance): Writes one to three Socratic probe questions for one transformed scar and returns JSON only. Default tier: `inherit`.
+- `archaeology-worker` (Target 15): Scans languages, subprojects, sibling APIs, and existing tests with read-only tools. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `tdd-worker` (Target 30): Writes failing tests first, writes minimal feature code, runs targeted loops, and verifies full active subproject regressions via `verify-regression`. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `adversarial-critic` (Target 40): Audits the Git tree diff in an isolated read-only context without authoring bias (optional read-only hermetic tests only when `review.allowCriticHermeticTests: true`). Default mode: `subagent`, default model: `inherit`.
+- `triage-worker` (Target 70): Polls remote CI checks and review bot comments through 180 seconds of quiet time. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `synthetic-scar-importer` (Registry Maintenance): Transforms one pending synthetic scar into open technical English and returns JSON only. Default mode: `supervisor` (subagent tier default: `inherit`).
+- `socratic-probe-writer` (Registry Maintenance): Writes one to three Socratic probe questions for one transformed scar and returns JSON only. Default mode: `supervisor` (subagent tier default: `inherit`).
 
-Read [13. Configuration and User Preferences](13_configuration_and_user_preferences.md) to override model tiers per role.
+Read [13. Configuration and User Preferences](13_configuration_and_user_preferences.md) to override worker modes or model tiers per role.
 
 When dispatching `adversarial-critic` at Target 40:
-1. If `.workflow/config.json` specifies models or "inherit", bypass the model picker prompt.
+1. If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt.
 2. When model selection is unconfigured in interactive IDEs, prompt the user to select a deep-reasoning model. Stop tool calls (`tool_calls: []`) to pause before critic dispatch.
+3. On long sessions before subagent dispatch, recommend running `/compact` or opening a fresh session at Target 00 (`read-init-d`) so prompt cache expiry during review stays cheap.
 
 ## 3. Subagent Tool Permissions (GH-83, GH-108)
 

@@ -818,7 +818,12 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
       ) as f:
         json.dump(
             {
-                "models": {"adversarial-critic": "gemini-4-argon-high"},
+                "workers": {
+                    "adversarial-critic": {
+                        "mode": "subagent",
+                        "model": "gemini-4-argon-high",
+                    }
+                },
                 "ci": {
                     "quiescenceSeconds": 45,
                     "pollIntervalSeconds": 15,
@@ -891,8 +896,8 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
       for bad_cfg_raw in (
           "{not valid json",
           json.dumps(["not", "a", "dict"]),
-          json.dumps({"models": None, "database": "invalid_string"}),
-          json.dumps({"models": "bad", "database": {"prodDatabases": "not_a_list"}}),
+          json.dumps({"workers": None, "database": "invalid_string"}),
+          json.dumps({"workers": "bad", "database": {"prodDatabases": "not_a_list"}}),
       ):
         with open(
             os.path.join(ws_dir, ".workflow", "config.json"),
@@ -1778,7 +1783,7 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
     with mock.patch("os.path.isfile", return_value=True):
       with mock.patch("builtins.open", mock.mock_open(read_data="{invalid json")):
         res = self.session_start.load_default_config()
-        self.assertEqual(res["models"]["tdd-worker"], "inherit")
+        self.assertEqual(res["workers"]["tdd-worker"], {"mode": "supervisor"})
 
     # 2. UnicodeDecodeError
     with mock.patch("os.path.isfile", return_value=True):
@@ -1787,13 +1792,13 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
           side_effect=UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid byte"),
       ):
         res = self.session_start.load_default_config()
-        self.assertEqual(res["models"]["tdd-worker"], "inherit")
+        self.assertEqual(res["workers"]["tdd-worker"], {"mode": "supervisor"})
 
     # 3. OSError
     with mock.patch("os.path.isfile", return_value=True):
       with mock.patch("builtins.open", side_effect=OSError("Disk failure")):
         res = self.session_start.load_default_config()
-        self.assertEqual(res["models"]["tdd-worker"], "inherit")
+        self.assertEqual(res["workers"]["tdd-worker"], {"mode": "supervisor"})
 
   def test_load_default_config_does_not_suppress_unrelated_exceptions(self):
     with mock.patch("os.path.isfile", return_value=True):
@@ -1880,7 +1885,7 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
         with open(cfg, "w", encoding="utf-8") as f:
           f.write("{invalid json")
         cfg_dict, src = self.session_start.get_workflow_config([td])
-        self.assertEqual(cfg_dict["models"]["tdd-worker"], "inherit")
+        self.assertEqual(cfg_dict["workers"]["tdd-worker"], {"mode": "supervisor"})
         self.assertIsNone(src)
 
       # 2. UnicodeDecodeError: invalid UTF-8 bytes in config.json
@@ -1891,7 +1896,7 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
         with open(cfg, "wb") as f:
           f.write(b"\xff\xfe\x00\x01")
         cfg_dict, src = self.session_start.get_workflow_config([td])
-        self.assertEqual(cfg_dict["models"]["tdd-worker"], "inherit")
+        self.assertEqual(cfg_dict["workers"]["tdd-worker"], {"mode": "supervisor"})
         self.assertIsNone(src)
 
       # 3. OSError: file read I/O error
@@ -1903,7 +1908,9 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
           f.write("{}")
         with mock.patch("builtins.open", side_effect=OSError("Disk failure")):
           cfg_dict, src = self.session_start.get_workflow_config([td])
-          self.assertEqual(cfg_dict["models"]["tdd-worker"], "inherit")
+          self.assertEqual(
+              cfg_dict["workers"]["tdd-worker"], {"mode": "supervisor"}
+          )
           self.assertIsNone(src)
 
   def test_get_workflow_config_does_not_suppress_unrelated_exceptions(self):
@@ -1917,7 +1924,7 @@ class TestSessionStartSpecificExceptions(unittest.TestCase):
       os.makedirs(wf_dir)
       cfg = os.path.join(wf_dir, "config.json")
       with open(cfg, "w", encoding="utf-8") as f:
-        f.write('{"models": {}}')
+        f.write('{"workers": {}}')
       with mock.patch.object(
           self.session_start.json,
           "load",

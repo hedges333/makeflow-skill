@@ -15,11 +15,12 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
 3. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
 4. Project-local workspace file: `<workspace>/.workflow/config.json` (git-ignored).
 5. Environment variable overrides:
-   - `MAKEFILE_WORKFLOW_CRITIC_MODEL` for `adversarial-critic`.
-   - `MAKEFILE_WORKFLOW_WORKER_MODEL` or `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL` for `archaeology-worker`.
-   - `MAKEFILE_WORKFLOW_TDD_MODEL` for `tdd-worker`.
-   - `MAKEFILE_WORKFLOW_TRIAGE_MODEL` for `triage-worker`.
-   - `MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL` for `synthetic-scar-importer`.
+   - `MAKEFILE_WORKFLOW_CRITIC_MODE` and `MAKEFILE_WORKFLOW_CRITIC_MODEL` for `adversarial-critic`.
+   - `MAKEFILE_WORKFLOW_WORKER_MODE`, `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE`, `MAKEFILE_WORKFLOW_WORKER_MODEL`, or `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL` for `archaeology-worker`.
+   - `MAKEFILE_WORKFLOW_TDD_MODE` and `MAKEFILE_WORKFLOW_TDD_MODEL` for `tdd-worker`.
+   - `MAKEFILE_WORKFLOW_TRIAGE_MODE` and `MAKEFILE_WORKFLOW_TRIAGE_MODEL` for `triage-worker`.
+   - `MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE` and `MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL` for `synthetic-scar-importer`.
+   - `MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE` and `MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL` for `socratic-probe-writer`.
    - `MAKEFILE_WORKFLOW_PROD_DBS` for comma-separated live database names to block.
    - `MAKEFILE_WORKFLOW_TEST_DBS` for comma-separated safe test database names to allow.
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
@@ -39,11 +40,12 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
 Scalar and nested dictionary keys override earlier layers recursively. Setting `scars.databases` overrides the ordered SQLite scar database list verbatim. `MAKEFILE_WORKFLOW_SCAR_DBS` inserts environment paths before the bundled database, or appends them if the bundled database is omitted. Database protection lists combine all layers safely. `workflow_get_config` returns `configSource` (highest-precedence loaded file) and `configSources` (full loaded cascade).
 
 Canonical defaults in `./default_config.json`:
-   - `adversarial-critic`: `inherit`
-   - `archaeology-worker`: `inherit`
-   - `tdd-worker`: `inherit`
-   - `triage-worker`: `inherit`
-   - `synthetic-scar-importer`: `inherit`
+   - `workers.adversarial-critic`: `{"mode": "subagent", "model": "inherit"}`
+   - `workers.archaeology-worker`: `{"mode": "supervisor"}`
+   - `workers.tdd-worker`: `{"mode": "supervisor"}`
+   - `workers.triage-worker`: `{"mode": "supervisor"}`
+   - `workers.synthetic-scar-importer`: `{"mode": "supervisor"}`
+   - `workers.socratic-probe-writer`: `{"mode": "supervisor"}`
    - `review.allowCriticHermeticTests`: `false`. Set to `true` only to allow read-only critic hermetic tests when no automated `T30 -> T40` gate exists.
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
@@ -76,12 +78,26 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
 
 ```json
 {
-  "models": {
-    "adversarial-critic": "inherit",
-    "archaeology-worker": "inherit",
-    "tdd-worker": "inherit",
-    "triage-worker": "inherit",
-    "synthetic-scar-importer": "inherit"
+  "workers": {
+    "adversarial-critic": {
+      "mode": "subagent",
+      "model": "inherit"
+    },
+    "archaeology-worker": {
+      "mode": "supervisor"
+    },
+    "tdd-worker": {
+      "mode": "supervisor"
+    },
+    "triage-worker": {
+      "mode": "supervisor"
+    },
+    "synthetic-scar-importer": {
+      "mode": "supervisor"
+    },
+    "socratic-probe-writer": {
+      "mode": "supervisor"
+    }
   },
   "review": {
     "maxReviewRounds": 3,
@@ -161,7 +177,7 @@ Antigravity `invoke_subagent` accepts four model tier names:
 
 When set to `inherit`, subagents inherit both the model and the chat session reasoning effort (`/effort`). When set to an abstract tier (`pro`, `flash`, `flash_lite`), Antigravity uses backend tier presets with standard effort.
 
-If you put a concrete model ID such as `gemini-4-argon-high` in `models`, `workflow_get_config` normalizes it under `agyModelTiers`. Each role maps to `pro`, `flash`, `flash_lite`, or `inherit`.
+If you put a concrete model ID such as `gemini-4-argon-high` in `workers.<role>.model`, `workflow_get_config` normalizes it under `agyModelTiers`. Each role maps to `pro`, `flash`, `flash_lite`, or `inherit`.
 
 ## 4. Agent File Shadowing in Antigravity
 
@@ -177,7 +193,7 @@ If you want custom prompt rules for `adversarial-critic`, create `~/.gemini/conf
 
 Interactive chat IDEs cannot switch models through subagent API calls.
 
-If `.workflow/config.json` specifies models or 'inherit', bypass the model picker prompt. The workflow respects your pre-configured model tier without user interruption.
+If `.workflow/config.json` specifies `workers` or 'inherit', bypass the model picker prompt. The workflow respects your pre-configured worker modes and model tiers without user interruption.
 
 When model selection is unconfigured, the agent prints reminders in chat at review boundaries:
 

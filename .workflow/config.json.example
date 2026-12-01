@@ -1,11 +1,25 @@
 {
-  "$comment": "Makefile Workflow User Configuration Template. Cascades default -> legacy ~/.gemini/config/makeflow.json -> agent plugin_data/makeflow/config.json -> .workflow/config.json -> env. Subagent tiers are specific to Google Antigravity (agy). Valid tiers are inherit, flash_lite, flash, and pro. When set to inherit, subagents inherit the active model and session reasoning effort (/effort). Other platforms ignore this section.",
-  "models": {
-    "adversarial-critic": "inherit",
-    "archaeology-worker": "inherit",
-    "tdd-worker": "inherit",
-    "triage-worker": "inherit",
-    "synthetic-scar-importer": "inherit"
+  "$comment": "Makefile Workflow User Configuration Template. Cascades default -> legacy ~/.gemini/config/makeflow.json -> agent plugin_data/makeflow/config.json -> .workflow/config.json -> env. Each worker role declares mode ('supervisor' or 'subagent') and optional model ('inherit', 'flash_lite', 'flash', or 'pro' on Google Antigravity). When model is 'inherit', subagents inherit the active model and session reasoning effort (/effort).",
+  "workers": {
+    "adversarial-critic": {
+      "mode": "subagent",
+      "model": "inherit"
+    },
+    "archaeology-worker": {
+      "mode": "supervisor"
+    },
+    "tdd-worker": {
+      "mode": "supervisor"
+    },
+    "triage-worker": {
+      "mode": "supervisor"
+    },
+    "synthetic-scar-importer": {
+      "mode": "supervisor"
+    },
+    "socratic-probe-writer": {
+      "mode": "supervisor"
+    }
   },
   "review": {
     "maxReviewRounds": 3,

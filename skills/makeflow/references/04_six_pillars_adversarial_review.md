@@ -86,7 +86,8 @@ make -f .workflow/state/Makefile adversarial-review
 Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt` and that zero untracked files remain (`git status --porcelain` is clean). The tree hash and regression receipt provide an immutable cryptographic anchor.
 
 ### 3.2 Model Picker Configuration Bypass and Interactive Turn Pause (GH-81)
-If `.workflow/config.json` specifies models or "inherit", bypass the model picker prompt. The workflow honors configured model tiers automatically.
+If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. The workflow honors configured worker modes and model tiers automatically.
+Before dispatching `adversarial-critic` in `"subagent"` mode on long sessions, recommend running `/compact` or opening a fresh session at Target 00 (`read-init-d`) so prompt cache expiry stays cheap.
 When model selection is unconfigured in interactive IDE environments, prompt the human user to switch to a deep-reasoning model.
 Stop tool calls (`tool_calls: []`) to pause the turn before critic dispatch. Never dispatch `adversarial-critic` in the same turn as the model picker prompt.
 

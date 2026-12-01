@@ -37,14 +37,16 @@ DEFAULT_SCAR_DATABASES = [
 PLANNING_BDD_MODE_ENV_VAR = "MAKEFILE_WORKFLOW_PLANNING_BDD_MODE"
 CONCRETE_PLANNING_BDD_MODES = ("adaptive", "full_gherkin", "planning_only")
 VALID_PLANNING_BDD_MODES = (*CONCRETE_PLANNING_BDD_MODES, "ask")
+VALID_WORKER_MODES = ("supervisor", "subagent")
 
 DEFAULT_WORKFLOW_CONFIG = {
-    "models": {
-        "adversarial-critic": "inherit",
-        "archaeology-worker": "inherit",
-        "tdd-worker": "inherit",
-        "triage-worker": "inherit",
-        "synthetic-scar-importer": "inherit",
+    "workers": {
+        "adversarial-critic": {"mode": "subagent", "model": "inherit"},
+        "archaeology-worker": {"mode": "supervisor"},
+        "tdd-worker": {"mode": "supervisor"},
+        "triage-worker": {"mode": "supervisor"},
+        "synthetic-scar-importer": {"mode": "supervisor"},
+        "socratic-probe-writer": {"mode": "supervisor"},
     },
     "review": {
         "maxReviewRounds": 3,
@@ -87,6 +89,17 @@ ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_TDD_MODEL": "tdd-worker",
     "MAKEFILE_WORKFLOW_TRIAGE_MODEL": "triage-worker",
     "MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL": "synthetic-scar-importer",
+    "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL": "socratic-probe-writer",
+}
+
+WORKER_MODE_ENV_MAPPINGS = {
+    "MAKEFILE_WORKFLOW_CRITIC_MODE": "adversarial-critic",
+    "MAKEFILE_WORKFLOW_WORKER_MODE": "archaeology-worker",
+    "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE": "archaeology-worker",
+    "MAKEFILE_WORKFLOW_TDD_MODE": "tdd-worker",
+    "MAKEFILE_WORKFLOW_TRIAGE_MODE": "triage-worker",
+    "MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE": "synthetic-scar-importer",
+    "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE": "socratic-probe-writer",
 }
 
 DB_ENV_MAPPINGS = {
@@ -251,6 +264,67 @@ def _parse_bool_env(raw_val: Optional[str]) -> Optional[bool]:
   if lowered in ("0", "false", "no"):
     return False
   return None
+
+
+def _normalize_workers_config(raw_workers):
+  """Normalizes worker execution mode and model settings without mutating defaults.
+
+  Args:
+    raw_workers: Raw ``workers`` configuration mapping or invalid non-dict value.
+
+  Returns:
+    Fresh dictionary mapping each canonical worker role to a validated dict
+    containing ``mode`` (``supervisor`` or ``subagent``) and optional ``model``.
+  """
+  workers_dict = raw_workers if isinstance(raw_workers, dict) else {}
+  normalized = {}
+  for role, default_spec in DEFAULT_WORKFLOW_CONFIG["workers"].items():
+    entry = dict(default_spec)
+    raw_entry = workers_dict.get(role)
+    if isinstance(raw_entry, dict):
+      raw_mode = raw_entry.get("mode")
+      if isinstance(raw_mode, str):
+        cleaned_mode = raw_mode.strip().lower()
+        if cleaned_mode in VALID_WORKER_MODES:
+          entry["mode"] = cleaned_mode
+      if "model" in raw_entry:
+        raw_model = raw_entry.get("model")
+        if isinstance(raw_model, str) and raw_model.strip():
+          entry["model"] = raw_model.strip()
+        else:
+          entry["model"] = default_spec.get("model", "inherit")
+    normalized[role] = entry
+  return normalized
+
+
+def _apply_worker_env_overrides(workers_cfg):
+  """Applies validated worker mode and model env overrides onto ``workers_cfg``.
+
+  Args:
+    workers_cfg: Mutable dictionary of normalized worker role configurations.
+
+  Returns:
+    List of ``(env_var, value)`` pairs for accepted environment overrides.
+  """
+  applied = []
+  for env_var, role in WORKER_MODE_ENV_MAPPINGS.items():
+    raw_mode = os.getenv(env_var)
+    if raw_mode is not None:
+      cleaned_mode = raw_mode.strip().lower()
+      if cleaned_mode in VALID_WORKER_MODES:
+        workers_cfg.setdefault(
+            role, dict(DEFAULT_WORKFLOW_CONFIG["workers"][role])
+        )["mode"] = cleaned_mode
+        applied.append((env_var, cleaned_mode))
+  for env_var, role in ENV_MAPPINGS.items():
+    raw_model = os.getenv(env_var)
+    if raw_model and raw_model.strip():
+      cleaned_model = raw_model.strip()
+      workers_cfg.setdefault(
+          role, dict(DEFAULT_WORKFLOW_CONFIG["workers"][role])
+      )["model"] = cleaned_model
+      applied.append((env_var, cleaned_model))
+  return applied
 
 
 def _normalize_ci_config(raw_ci):
@@ -1011,12 +1085,7 @@ def get_workflow_config(
   elif len(loaded_sources) > 1:
     source = " + ".join(label for _, label in loaded_sources)
 
-  models = {}
-  raw_models = merged_cfg.get("models")
-  if isinstance(raw_models, dict):
-    for m_key, m_val in raw_models.items():
-      if isinstance(m_key, str) and isinstance(m_val, str) and m_val.strip():
-        models[m_key] = m_val.strip()
+  workers = _normalize_workers_config(merged_cfg.get("workers"))
 
   db_cfg = {
       "prodDatabases": list(union_db_cfg["prodDatabases"]),
@@ -1029,11 +1098,8 @@ def get_workflow_config(
   planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
 
   env_applied = []
-  for env_var, agent_key in ENV_MAPPINGS.items():
-    val = os.getenv(env_var)
-    if val and val.strip():
-      models[agent_key] = val.strip()
-      env_applied.append(env_var)
+  for env_var, _ in _apply_worker_env_overrides(workers):
+    env_applied.append(env_var)
 
   for env_var, _ in _apply_ci_env_overrides(ci_cfg):
     env_applied.append(env_var)
@@ -1085,7 +1151,7 @@ def get_workflow_config(
     source = (source + " + " + env_label) if source else env_label
 
   return {
-      "models": models,
+      "workers": workers,
       "planning": planning_cfg,
       "ci": ci_cfg,
       "database": db_cfg,
@@ -1327,16 +1393,15 @@ def resolve_workflow_config(
   config["configSource"] = loaded_sources[-1][0] if loaded_sources else "defaults"
   config["envOverrides"] = []
 
+  config["workers"] = _normalize_workers_config(config.get("workers"))
+  config.pop("models", None)
   config["ci"] = _normalize_ci_config(config.get("ci"))
   config["review"] = _normalize_review_config(config.get("review"))
   config["planning"] = _normalize_planning_config(config.get("planning"))
   config["testing"] = _normalize_testing_config(config.get("testing"))
 
-  for env_var, agent_key in ENV_MAPPINGS.items():
-    val = os.getenv(env_var)
-    if val:
-      config["models"][agent_key] = val.strip()
-      config["envOverrides"].append(f"{env_var}={val.strip()}")
+  for env_var, val in _apply_worker_env_overrides(config["workers"]):
+    config["envOverrides"].append(f"{env_var}={val}")
 
   for env_var, db_key in DB_ENV_MAPPINGS.items():
     vals = _parse_csv_env(env_var)
@@ -1385,6 +1450,7 @@ def resolve_workflow_config(
       )
 
   config["agyModelTiers"] = {
-      role: map_to_agy_tier(val) for role, val in config["models"].items()
+      role: map_to_agy_tier(spec.get("model", "inherit"))
+      for role, spec in config["workers"].items()
   }
   return config

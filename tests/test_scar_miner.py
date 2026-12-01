@@ -333,7 +333,7 @@ class TestSqliteScarStoreAndConfigStore(unittest.TestCase):
       with open(local_cfg_path, "w", encoding="utf-8") as fh:
         json.dump(
             {
-                "models": {"tdd-worker": "pro"},
+                "workers": {"tdd-worker": {"mode": "subagent", "model": "pro"}},
                 "ci": {"quiescenceSeconds": 0},
                 "scars": {"databases": [".workflow/scars/scars_registry.db"]},
             },
@@ -368,7 +368,10 @@ class TestSqliteScarStoreAndConfigStore(unittest.TestCase):
 
       with open(local_cfg_path, "r", encoding="utf-8") as fh:
         local_data = json.load(fh)
-      self.assertEqual(local_data["models"]["tdd-worker"], "pro")
+      self.assertEqual(
+          local_data["workers"]["tdd-worker"],
+          {"mode": "subagent", "model": "pro"},
+      )
       self.assertEqual(
           local_data["scars"]["databases"],
           [".workflow/scars/scars_registry.db", team_db_a],

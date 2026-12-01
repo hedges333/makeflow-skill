@@ -21,6 +21,31 @@ from lib.parking_state import ParkingStateStore, format_parking_status_label
 from lib.workflow_gates import refresh_state_makefile_if_ignored
 
 
+def _format_worker_summary(
+    workers: Dict[str, Any], role: str, default_mode: str = "supervisor"
+) -> str:
+  """Formats one worker role summary as ``mode`` or ``mode/model``.
+
+  Args:
+    workers: Normalized ``workers`` configuration mapping.
+    role: Canonical worker role name.
+    default_mode: Fallback mode when ``role`` is missing or malformed.
+
+  Returns:
+    Concise label such as ``supervisor`` or ``subagent/inherit``.
+  """
+  spec = workers.get(role) if isinstance(workers, dict) else None
+  if not isinstance(spec, dict):
+    return default_mode
+  mode = spec.get("mode", default_mode)
+  model = spec.get("model")
+  if mode == "subagent":
+    return f"{mode}/{model or 'inherit'}"
+  if isinstance(model, str) and model:
+    return f"{mode}/{model}"
+  return str(mode)
+
+
 def set_dynamic_terminal_title(repo_root: str) -> None:
   """Sets the dynamic terminal title for an active ticket workspace.
 
@@ -92,9 +117,13 @@ class SessionStartScript(BaseScript):
 
     state_dir = find_state_dir(workspace_paths, artifact_dir)
     cfg, cfg_source = get_workflow_config(workspace_paths)
-    models = cfg.get("models") if isinstance(cfg.get("models"), dict) else {}
-    critic_model = models.get("adversarial-critic", "inherit")
-    tdd_model = models.get("tdd-worker", "inherit")
+    workers = cfg.get("workers") if isinstance(cfg.get("workers"), dict) else {}
+    critic_summary = _format_worker_summary(
+        workers, "adversarial-critic", default_mode="subagent"
+    )
+    arch_summary = _format_worker_summary(workers, "archaeology-worker")
+    tdd_summary = _format_worker_summary(workers, "tdd-worker")
+    triage_summary = _format_worker_summary(workers, "triage-worker")
 
     notes: List[str] = []
     if is_ticket_active(state_dir):
@@ -142,7 +171,8 @@ class SessionStartScript(BaseScript):
         )
       notes.append(
           f"Makefile Workflow loaded configuration from {cfg_source} "
-          f"(critic={critic_model}, tdd={tdd_model}{ci_summary}{db_summary})."
+          f"(critic={critic_summary}, arch={arch_summary}, tdd={tdd_summary}, "
+          f"triage={triage_summary}{ci_summary}{db_summary})."
       )
 
     return notes
