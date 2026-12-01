@@ -40,28 +40,22 @@ from lib.main_sync import (
     inspect_main_sync as _main_sync_inspect,
 )
 from lib.parking_gates import (
-    ParkSessionRequest,
-    ParkingGateOutcome,
-    ResumeParkedRequest,
-    run_park_session_gate,
-    run_resume_parked_gate,
+    ParkSessionRequest, ParkingGateOutcome, ResumeParkedRequest,
+    run_park_session_gate, run_resume_parked_gate,
 )
 from lib.plan_validation import build_plan_spec_failure, validate_plan_file
 from lib.plugin_gates import (
+    DEFAULT_AGENTS_MAX_BYTES as DEFAULT_AGENTS_MAX_BYTES,
     DEFAULT_SKILL_MAX_BYTES as DEFAULT_SKILL_MAX_BYTES,
     REQUIRED_PLUGIN_FILES as REQUIRED_PLUGIN_FILES,
-    check_plugin_files,
-    check_skill_budget,
+    check_agents_budget, check_plugin_files, check_skill_budget,
 )
 from lib.reflex import GateFailure, emit_reflex
 from lib.repo_tree import (
-    DEFAULT_REPO_TREE_THRESHOLD,
-    RepoTreeCollector,
-    RepoTreeError,
+    DEFAULT_REPO_TREE_THRESHOLD, RepoTreeCollector, RepoTreeError,
 )
 from lib.state_makefile import (
-    _DEFAULT_REPO_ROOT as _DEFAULT_REPO_ROOT,
-    _SCRIPTS_DIR as _SCRIPTS_DIR,
+    _DEFAULT_REPO_ROOT as _DEFAULT_REPO_ROOT, _SCRIPTS_DIR as _SCRIPTS_DIR,
     _workflow_target_recipes as _workflow_target_recipes,
     ensure_git_exclude_workflow_dirs as ensure_git_exclude_workflow_dirs,
     generate_state_makefile as generate_state_makefile,
@@ -69,9 +63,7 @@ from lib.state_makefile import (
 )
 from lib.trial_merge import failure_from_blocked_message, verify_trial_merge_gate
 from lib.workflow_gates_cli import (
-    _env_truthy as _env_truthy,
-    hydrate_from_make_env,
-    parse_workflow_gates_args,
+    _env_truthy as _env_truthy, hydrate_from_make_env, parse_workflow_gates_args,
 )
 
 __all__ = [
@@ -88,6 +80,7 @@ __all__ = [
     "_resolve_upstream_main_branch",
     "_run_repo_git",
     "_workflow_target_recipes",
+    "DEFAULT_AGENTS_MAX_BYTES",
     "DEFAULT_SKILL_MAX_BYTES",
     "GateFailure",
     "REQUIRED_PLUGIN_FILES",
@@ -251,6 +244,10 @@ class WorkflowGatesScript(BaseScript):
 
   def _check_skill_budget(self) -> int:
     failure = check_skill_budget(self.repo_root, max_bytes=self.max_bytes)
+    return self._fail_from(failure) if failure is not None else 0
+
+  def _check_agents_budget(self) -> int:
+    failure = check_agents_budget(self.repo_root, max_bytes=self.max_bytes)
     return self._fail_from(failure) if failure is not None else 0
 
   def _check_intake(self) -> int:
@@ -774,6 +771,7 @@ class WorkflowGatesScript(BaseScript):
         "init-makefile": self._init_makefile,
         "plugin-files": self._check_plugin_files,
         "skill-budget": self._check_skill_budget,
+        "agents-budget": self._check_agents_budget,
         "intake": self._check_intake,
         "approved-tree": self._check_approved_tree,
         "commit-msg": self._check_commit_msg,

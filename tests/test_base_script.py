@@ -640,6 +640,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
                 "init-makefile",
                 "plugin-files",
                 "skill-budget",
+                "agents-budget",
                 "intake",
                 "release-intake",
                 "release-lock",
@@ -674,7 +675,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     ]
 
     total_subcommands = sum(len(subs) for _, subs in subcommand_matrix)
-    self.assertEqual(total_subcommands, 27)
+    self.assertEqual(total_subcommands, 28)
 
     orig_stdout, orig_stderr = sys.stdout, sys.stderr
     try:

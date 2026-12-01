@@ -444,6 +444,34 @@ class TestWorkflowGatesScript(unittest.TestCase):
           err_over.getvalue(),
       )
 
+  def test_agents_budget_gate(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      agents_path = os.path.join(tmpdir, "rules", "AGENTS.md")
+      os.makedirs(os.path.dirname(agents_path), exist_ok=True)
+      with open(agents_path, "w", encoding="utf-8") as f:
+        f.write("a" * 512)
+
+      err_ok = io.StringIO()
+      code_ok = WorkflowGatesScript().execute(
+          args=["--repo-root", tmpdir, "agents-budget", "--max-bytes", "1024"],
+          stdout=io.StringIO(),
+          stderr=err_ok,
+      )
+      self.assertEqual(code_ok, 0)
+      self.assertEqual(err_ok.getvalue(), "")
+
+      err_over = io.StringIO()
+      code_over = WorkflowGatesScript().execute(
+          args=["--repo-root", tmpdir, "agents-budget", "--max-bytes", "256"],
+          stdout=io.StringIO(),
+          stderr=err_over,
+      )
+      self.assertEqual(code_over, 2)
+      self.assertIn(
+          "[SCAR-ID: DOC-16] AGENTS_CONTEXT_CEILING_EXCEEDED",
+          err_over.getvalue(),
+      )
+
   def test_intake_gate(self):
     with tempfile.TemporaryDirectory() as tmpdir:
       _init_git_repo(tmpdir)

@@ -11,7 +11,7 @@ from typing import Any, List, Mapping, Optional, Tuple
 
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
 from lib.parking_gates import ParkSessionRequest, ResumeParkedRequest
-from lib.plugin_gates import DEFAULT_SKILL_MAX_BYTES
+from lib.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
 from lib.repo_tree import DEFAULT_REPO_TREE_THRESHOLD
 
 
@@ -490,6 +490,26 @@ def build_workflow_gates_parser(
       help="Emit errors as JSON.",
   )
 
+  p_agents_budget = subparsers.add_parser(
+      "agents-budget",
+      help="Verify rules/AGENTS.md stays within the 24000-byte plugin budget.",
+      description="Check that rules/AGENTS.md does not exceed the byte budget ceiling.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py agents-budget --max-bytes 24000",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_agents_budget.add_argument(
+      "--max-bytes",
+      type=int,
+      default=DEFAULT_AGENTS_MAX_BYTES,
+      help="Maximum allowed size in bytes for rules/AGENTS.md (default 24000).",
+  )
+  p_agents_budget.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit errors as JSON.",
+  )
+
   p_intake = subparsers.add_parser(
       "intake",
       help="Run Target 10 intake hygiene, git exclude, and ticket collision checks.",
@@ -861,7 +881,7 @@ def parse_workflow_gates_args(
   if not ns.gate:
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
-        "intake, check-plan, approved-tree, commit-msg, post-commit, main-sync, "
+        "agents-budget, intake, check-plan, approved-tree, commit-msg, post-commit, main-sync, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -874,7 +894,7 @@ def parse_workflow_gates_args(
       getattr(ns, "make_env", False) or getattr(ns, "sub_make_env", False)
   )
   target.gate = ns.gate
-  if ns.gate == "skill-budget":
+  if ns.gate in ("skill-budget", "agents-budget"):
     if ns.max_bytes <= 0:
       parser.error("--max-bytes must be a positive integer.")
     target.max_bytes = ns.max_bytes
