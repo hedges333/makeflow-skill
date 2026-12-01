@@ -3448,5 +3448,28 @@
     "closes_issue": true,
     "tests_added": 21,
     "scars_earned": []
+  },
+  {
+    "id": "GH-355",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/355",
+    "title": "[BUG] reconsider so many subagents",
+    "request": "Replace the flat models configuration section with a structured six-role workers block supporting supervisor and subagent execution modes, default routine workflow roles to supervisor while keeping adversarial-critic on subagent inherit, update SessionStart, MCP config, manuals, rules, adapters, and tests, and recommend /compact or read-init-d before Target 40 without a keep-alive timer.",
+    "branch": "feat/gh-355-worker-modes",
+    "subprojects": [
+      "lib",
+      "mcp",
+      "rules",
+      "skills",
+      "adapters",
+      "tests"
+    ],
+    "started_at": "2026-11-30T21:10:43Z",
+    "completed_at": "2026-12-01T20:13:36Z",
+    "commit_sha": "2a92d1e",
+    "pr_number": 358,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/358",
+    "closes_issue": true,
+    "tests_added": 14,
+    "scars_earned": []
   }
 ]

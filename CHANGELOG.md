@@ -56,6 +56,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-274: Decompose lib/workflow_gates.py into seven cohesive domain modules and unify GateFailure in lib/reflex.py.
 - GH-319: Bundle path-resolution context into frozen PathContext across lib/agent_paths.py, lib/config.py, lib/scar_locations.py, lib/scars_db.py, lib/scar_miner.py, and mcp/server.py.
 - GH-341: Classify FROM-omitted pause-gate exits structurally and require explicit FROM= on nine overloaded recovery edges into T30, T60, and T70 (lib/turn_boundary.py, lib/pre_tool_guard.py, lib/workflow_gates.py).
+- GH-355: Replace `models` config with six-role `workers` mode and model settings across `lib/config.py`, `lib/session_start.py`, `mcp/server.py`, manuals, and adapters.
 
 ### Fixed
 
