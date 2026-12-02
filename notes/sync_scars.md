@@ -41,12 +41,14 @@ Run `agy models` to list valid `MODEL` identifiers for `agy` (Antigravity CLI).
 ## Vetting Scars in `agy`
 
 A scar vetting session reviews unvetted rows in `skills/makeflow/data/scars_registry.db` before release.
-Curation flags track review decisions: `vetted = 1` marks a reviewed scar, `override = 1` keeps custom local prose, and `active = 0` hides an ignored scar.
+Curation flags track review decisions: `vetted = 1` marks a reviewed scar, `override = 1` keeps custom local prose, `override_notes` explains why an override exists, and `active = 0` hides an ignored scar.
+Populate `override_notes` only when `override = 1`.
+If upstream changes a scar, `make sync-scars` resets flags to force re-vetting while preserving `override_notes`.
 
 1. Run `make sync-scars`, `make import-scars`, and `make probe-scars` first.
 2. Start an interactive `agy` session inside this repository.
 3. Paste the vetting prompt below into `agy`.
-4. For each unvetted scar, keep the row (`vetted = 1`), revise the prose (`vetted = 1, override = 1`), or ignore it (`vetted = 1, active = 0`).
+4. For each unvetted scar, keep the row (`vetted = 1`), revise the prose (`vetted = 1, override = 1, override_notes = '<reason>'`), or ignore it (`vetted = 1, active = 0`).
 5. After vetting finishes, rebuild `scars_fts`, update `meta.db_size_bytes`, and run `make test-sync-scars test-scar-candidate`.
 
 ### Copy-Paste Vetting Prompt
@@ -54,10 +56,10 @@ Curation flags track review decisions: `vetted = 1` marks a reviewed scar, `over
 ```text
 Start an interactive scar vetting session on skills/makeflow/data/scars_registry.db.
 List scars where vetted = 0 ordered by id ASC in batches of 5.
-For each scar, show id, ss_id, title, wound, trap, reflex, and socratic_probe.
+For each scar, show id, ss_id, title, override_notes (if present), wound, trap, circuit_breaker, reflex, and socratic_probe.
 Wait for my decision on each scar:
-- approve: set vetted = 1
-- rewrite: update Simple English prose, validate with ScarCandidateValidator and validate_socratic_probe, and set vetted = 1, override = 1
+- approve: set vetted = 1 (clear override_notes to NULL if a prior override is no longer needed)
+- rewrite: update Simple English prose, validate with ScarCandidateValidator and validate_socratic_probe, set vetted = 1, override = 1, and record a concise reason in override_notes
 - ignore: set vetted = 1, active = 0
 Keep source, ss_id, raw_* fields, and raw_hash unchanged.
 After updates, run enrich_scars_cursor on changed IDs, rebuild scars_fts with populate_scars_fts, vacuum, and call update_db_size_meta.
