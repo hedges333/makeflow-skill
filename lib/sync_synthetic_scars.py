@@ -190,8 +190,8 @@ class SyncSyntheticScarsScript(BaseScript):
     reset_notices: List[str] = []
     try:
       cur.execute(
-          "SELECT id, ss_id, raw_hash, source, active, vetted, override "
-          "FROM scars"
+          "SELECT id, ss_id, raw_hash, source, active, vetted, override, "
+          "override_notes FROM scars"
       )
       reserved_ids: Set[str] = set()
       existing_by_ss_id: Dict[str, Dict[str, Any]] = {}
@@ -203,6 +203,7 @@ class SyncSyntheticScarsScript(BaseScript):
           row_active,
           row_vetted,
           row_override,
+          row_override_notes,
       ) in cur.fetchall():
         reserved_ids.add(row_id)
         src = (row_source or "upstream").strip().lower()
@@ -214,6 +215,11 @@ class SyncSyntheticScarsScript(BaseScript):
             "active": int(1 if row_active is None else row_active),
             "vetted": int(0 if row_vetted is None else row_vetted),
             "override": int(0 if row_override is None else row_override),
+            "override_notes": (
+                str(row_override_notes).strip()
+                if row_override_notes is not None
+                else ""
+            ),
         }
         if src == "makeflow":
           if row_ss_id:
@@ -263,11 +269,16 @@ class SyncSyntheticScarsScript(BaseScript):
           continue
 
         if existing["override"] == 1 or existing["active"] == 0:
+          notes_suffix = (
+              f" Previous override_notes: {existing['override_notes']}"
+              if existing["override_notes"]
+              else ""
+          )
           reset_notices.append(
               f"Notice: upstream change reset curation flags for "
               f"{existing['id']} (ss_id={raw_upstream_id}, "
               f"previous active={existing['active']}, "
-              f"override={existing['override']}).\n"
+              f"override={existing['override']}).{notes_suffix}\n"
           )
 
         title = str(item.get("title", "") or "")
@@ -300,6 +311,8 @@ class SyncSyntheticScarsScript(BaseScript):
             "raw_reflex": raw_reflex,
         })
         domain = meta["domain_category"]
+        # Intentionally leave override_notes untouched so future vetting
+        # sessions retain why Makeflow previously overrode this scar.
         cur.execute(
             """
             UPDATE scars
@@ -431,7 +444,7 @@ class SyncSyntheticScarsScript(BaseScript):
                 raw_reflex, raw_hash, wound, trap, circuit_breaker, reflex,
                 socratic_probe, source, original_id,
                 keywords, languages, frameworks, diagnostic_codes,
-                active, vetted, override
+                active, vetted, override, override_notes
             ) VALUES (
                 ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?,
@@ -439,7 +452,7 @@ class SyncSyntheticScarsScript(BaseScript):
                 ?, ?, NULL, NULL, NULL, NULL,
                 NULL, 'upstream', NULL,
                 ?, ?, ?, ?,
-                1, 0, 0
+                1, 0, 0, NULL
             )
             """,
             (

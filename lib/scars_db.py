@@ -38,6 +38,7 @@ _CURATION_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("active", "INTEGER NOT NULL DEFAULT 1"),
     ("vetted", "INTEGER NOT NULL DEFAULT 0"),
     ("override", "INTEGER NOT NULL DEFAULT 0"),
+    ("override_notes", "TEXT"),
 )
 
 _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
@@ -1190,7 +1191,7 @@ def select_scar_row_by_id(
     scar_id: Canonical Makeflow primary key in ``scars.id``.
 
   Returns:
-    Dictionary containing all 27 ``_SCARS_COLUMN_DEFS`` columns when found, or
+    Dictionary containing all 31 ``_SCARS_COLUMN_DEFS`` columns when found, or
     ``None`` when no matching row exists.
   """
   cols = [col_name for col_name, _ in _SCARS_COLUMN_DEFS]

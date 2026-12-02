@@ -648,7 +648,8 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           source="upstream",
       )
       conn.execute(
-          "UPDATE scars SET active = 1, vetted = 1, override = 1 WHERE id = 'SCAR-GIT-0018'"
+          "UPDATE scars SET active = 1, vetted = 1, override = 1, "
+          "override_notes = 'Keep trial-merge override.' WHERE id = 'SCAR-GIT-0018'"
       )
 
       # 3. Upstream row with active=0, vetted=1, changed raw_hash -> reset + stdout notice
@@ -688,7 +689,9 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           source="upstream",
       )
       conn.execute(
-          "UPDATE scars SET active = 1, vetted = 1, override = 1 WHERE id = 'SCAR-API-0011'"
+          "UPDATE scars SET active = 1, vetted = 1, override = 1, "
+          "override_notes = 'Custom workflow gate rationale for API-11.' "
+          "WHERE id = 'SCAR-API-0011'"
       )
 
       backfill_raw_hashes_if_needed(conn)
@@ -766,10 +769,10 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           [("SCAR-GIT-0099", "makeflow", "Makeflow Owned Git Rule", "MF simple wound.", 1, 1, 1)],
       )
 
-      # Unchanged upstream override preserved verbatim
+      # Unchanged upstream override preserved verbatim including override_notes
       cur.execute(
-          "SELECT wound, trap, reflex, socratic_probe, active, vetted, override "
-          "FROM scars WHERE id = 'SCAR-GIT-0018'"
+          "SELECT wound, trap, reflex, socratic_probe, active, vetted, override, "
+          "override_notes FROM scars WHERE id = 'SCAR-GIT-0018'"
       )
       self.assertEqual(
           cur.fetchone(),
@@ -781,34 +784,47 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
               1,
               1,
               1,
+              "Keep trial-merge override.",
           ),
       )
 
       # Changed previously inactive row reset to active=1, vetted=0, override=0 + NULL prose
       cur.execute(
           "SELECT raw_wound, wound, trap, circuit_breaker, reflex, socratic_probe, "
-          "active, vetted, override FROM scars WHERE id = 'SCAR-API-0010'"
+          "active, vetted, override, override_notes FROM scars WHERE id = 'SCAR-API-0010'"
       )
       self.assertEqual(
           cur.fetchone(),
-          ("New upstream wound for inactive.", None, None, None, None, None, 1, 0, 0),
+          ("New upstream wound for inactive.", None, None, None, None, None, 1, 0, 0, None),
       )
 
       # Changed previously overridden row reset to active=1, vetted=0, override=0 + NULL prose
+      # while preserving override_notes for the next vetting session
       cur.execute(
           "SELECT raw_wound, wound, trap, circuit_breaker, reflex, socratic_probe, "
-          "active, vetted, override FROM scars WHERE id = 'SCAR-API-0011'"
+          "active, vetted, override, override_notes FROM scars WHERE id = 'SCAR-API-0011'"
       )
       self.assertEqual(
           cur.fetchone(),
-          ("New upstream wound for override.", None, None, None, None, None, 1, 0, 0),
+          (
+              "New upstream wound for override.",
+              None,
+              None,
+              None,
+              None,
+              None,
+              1,
+              0,
+              0,
+              "Custom workflow gate rationale for API-11.",
+          ),
       )
 
-      # New upstream row inserted with defaults active=1, vetted=0, override=0
+      # New upstream row inserted with defaults active=1, vetted=0, override=0, override_notes=NULL
       cur.execute(
-          "SELECT active, vetted, override FROM scars WHERE ss_id = 'SCAR-API-12'"
+          "SELECT active, vetted, override, override_notes FROM scars WHERE ss_id = 'SCAR-API-12'"
       )
-      self.assertEqual(cur.fetchone(), (1, 0, 0))
+      self.assertEqual(cur.fetchone(), (1, 0, 0, None))
       conn.close()
 
       # Explicit stdout reset notices for both previously inactive and overridden rows
@@ -816,6 +832,7 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
       self.assertIn("SCAR-API-10", output)
       self.assertIn("SCAR-API-0011", output)
       self.assertIn("SCAR-API-11", output)
+      self.assertIn("Custom workflow gate rationale for API-11.", output)
 
       # Existing 4 lines + appended curation count lines
       self.assertIn("Total scars: 5", output)
@@ -1035,7 +1052,7 @@ class TestScarCurationFlagsSchemaAndQueries(unittest.TestCase):
   """Verify active, vetted, and override curation columns, selectors, counts, and query filtering (GH-343)."""
 
   def test_init_scars_db_schema_migrates_curation_columns_idempotently(self) -> None:
-    """Verify init_scars_db_schema adds active, vetted, and override with defaults without altering rows."""
+    """Verify init_scars_db_schema adds active, vetted, override, and override_notes with defaults without altering rows."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "legacy_schema.db")
       conn = sqlite3.connect(db_path)
@@ -1094,15 +1111,18 @@ class TestScarCurationFlagsSchemaAndQueries(unittest.TestCase):
       self.assertIn("active", col_info)
       self.assertIn("vetted", col_info)
       self.assertIn("override", col_info)
+      self.assertIn("override_notes", col_info)
       self.assertEqual(col_info["active"][4], "1")
       self.assertEqual(col_info["vetted"][4], "0")
       self.assertEqual(col_info["override"][4], "0")
+      self.assertIsNone(col_info["override_notes"][4])
 
       cur.execute(
-          "SELECT title, wound, active, vetted, override FROM scars WHERE id = 'SCAR-ARCH-0001'"
+          "SELECT title, wound, active, vetted, override, override_notes "
+          "FROM scars WHERE id = 'SCAR-ARCH-0001'"
       )
       self.assertEqual(
-          cur.fetchone(), ("Existing Scar", "Simple wound.", 1, 0, 0)
+          cur.fetchone(), ("Existing Scar", "Simple wound.", 1, 0, 0, None)
       )
       conn.close()
 
@@ -1417,7 +1437,7 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
       self.assertIn("Total scars:", out.getvalue())
 
   def test_bundled_scar_git_0018_vetted_override_and_vetting_notes(self) -> None:
-    """Verify bundled SCAR-GIT-0018 override prose, flags, FTS5, metadata, and notes/sync_scars.md vetting prompt (GH-343)."""
+    """Verify bundled SCAR-GIT-0018 override prose, flags, override_notes, FTS5, and notes/sync_scars.md (GH-343, GH-362)."""
     bundled = os.path.join(
         _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
     )
@@ -1440,27 +1460,51 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
 
     self.assertEqual(row["source"], "upstream")
     self.assertEqual(row["ss_id"], "SCAR-GIT-18")
-    self.assertEqual(
-        row["raw_hash"],
-        "d3e088e236bc0c46a86e1fda6620caea288c5a135e9c181404144bb012525d68",
+    expected_hash = compute_raw_fields_hash(
+        row["raw_wound"],
+        row["raw_trap"],
+        row["raw_circuit_breaker"],
+        row["raw_reflex"],
     )
+    self.assertEqual(row["raw_hash"], expected_hash)
     self.assertEqual(row["active"], 1)
     self.assertEqual(row["vetted"], 1)
     self.assertEqual(row["override"], 1)
+    self.assertIn("override_notes", row)
+    self.assertTrue((row["override_notes"] or "").strip())
+    self.assertIn("trial-merge", (row["override_notes"] or "").lower())
+    self.assertTrue((row["circuit_breaker"] or "").strip())
     self.assertNotIn("zero technical risk", (row["trap"] or "").lower())
+    self.assertNotIn("trivial-staleness", (row["reflex"] or "").lower())
     self.assertIn("trial-merge", (row["reflex"] or "").lower())
     self.assertIn("ephemeral", (row["reflex"] or "").lower())
+    self.assertIn("approved_tree.txt", row["reflex"] or "")
+    self.assertIn(r"\operatorname{IsOpenPR}(P)", row["reflex"] or "")
+    self.assertIn(r"\operatorname{Land}(P)", row["reflex"] or "")
     self.assertIn("worktree", (row["socratic_probe"] or "").lower())
     self.assertEqual(ScarCandidateValidator().validate(row), [])
     self.assertEqual(
         validate_socratic_probe(row["socratic_probe"], "SCAR-GIT-0018"), []
     )
 
-    # FTS5 query discovers updated SCAR-GIT-0018 by new combined-tree terms and ss_id
+    # FTS5 query discovers updated SCAR-GIT-0018 by combined-tree terms and ss_id
     by_trial = query_scars(bundled, query="trial-merge", limit=10)
     self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_trial])
     by_ssid = query_scars(bundled, query="SCAR-GIT-18", limit=5)
     self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_ssid])
+
+    # Project-local scar registry also includes migrated override_notes column
+    local_db = os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db")
+    if os.path.isfile(local_db):
+      local_conn = sqlite3.connect(f"file:{local_db}?mode=ro", uri=True)
+      try:
+        local_cols = {
+            r[1]
+            for r in local_conn.execute("PRAGMA table_info(scars)").fetchall()
+        }
+      finally:
+        local_conn.close()
+      self.assertIn("override_notes", local_cols)
 
     # notes/sync_scars.md documents vetting session instructions and copy-paste agy prompt
     notes_path = os.path.join(_REPO_ROOT, "notes", "sync_scars.md")
@@ -1468,6 +1512,7 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
       notes_text = fh.read()
     self.assertIn("vetted = 1", notes_text)
     self.assertIn("override = 1", notes_text)
+    self.assertIn("override_notes", notes_text)
     self.assertIn("active = 0", notes_text)
     self.assertIn("agy", notes_text)
 
