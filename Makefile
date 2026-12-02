@@ -8,6 +8,7 @@ TESTS_DIR := $(MKFILE_DIR)/tests
 PLUGIN_NAME = makeflow
 INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
+VENV_DIR ?= $(MKFILE_DIR)/.venv
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
 PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp rules skills scripts
@@ -24,13 +25,14 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall setup-venv test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
 help:
 	@echo "Available commands:"
 	@echo "  make validate           - Check plugin manifest, skills, agents, and rules with agy"
+	@echo "  make setup-venv         - Create .venv and install ruff for static analysis"
 	@echo "  make test               - Run all automated test suites and plugin structure gates"
 	@echo "  make test-static        - Run pre-flight structural static analysis"
 	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-05)"
@@ -321,6 +323,14 @@ test: test-static
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate
 	@echo "All tests passed."
+
+setup-venv:
+	@if [ ! -x "$(VENV_DIR)/bin/pip" ]; then \
+		echo "Creating virtual environment in $(VENV_DIR)..."; \
+		"$(PYTHON)" -m venv "$(VENV_DIR)"; \
+	fi
+	@echo "Installing ruff in $(VENV_DIR)..."
+	@"$(VENV_DIR)/bin/pip" install --upgrade ruff
 
 install: test
 	@if command -v agy >/dev/null 2>&1; then \
