@@ -151,4 +151,4 @@ Never connect tests or agent commands to live production databases, cloud storag
 
 ## 4. Simple English Documentation Rules
 
-Apply `skills/makeflow/references/resources/language/english/` to docs, plans, changelogs, and PR bodies: procedural sentences `<= 20` words (one instruction per sentence), descriptive sentences `<= 25` words (simple tenses, active voice), condition before command with a comma ("If the build fails, read the log."), define technical terms in under ten words at first use, and delete filler words, contractions, semicolons, and em-dashes.
+Apply these rules to docs, plans, changelogs, and PR bodies: Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point.

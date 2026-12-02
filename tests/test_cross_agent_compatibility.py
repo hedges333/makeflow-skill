@@ -5780,12 +5780,24 @@ OPEN_ENGLISH_SPEC_REQUIREMENTS = {
 OPEN_ENGLISH_REPO_TARGETS = (
     "README.md",
     "install.sh",
-    "rules/AGENTS.md",
     "scripts/session_start.py",
-    "skills/makeflow/SKILL.md",
-    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
     "agents/socratic-probe-writer.md",
     "agents/synthetic-scar-importer.md",
+)
+
+OPEN_ENGLISH_INLINE_RULE_TARGETS = (
+    "rules/AGENTS.md",
+    "skills/makeflow/SKILL.md",
+    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+)
+
+INLINE_LANGUAGE_RULE = (
+    "Be brief. Start directly with core meaning. Express one concept or thought"
+    " per sentence. Use active voice. Avoid multi-clause sentences. Keep"
+    " sentences under 25 words. Rewrite longer sentences into multiple"
+    " sentences. Do not use contractions, semicolons, or em-dashes. Omit"
+    " conversational filler, idioms, slang, emotional appeals, and figurative"
+    " expressions. Get to the point."
 )
 
 FORBIDDEN_LEGACY_ENGLISH_TOKENS = (
@@ -6233,7 +6245,7 @@ def _check_open_english_bundle(
     errs.extend(_check_prose_punctuation(rel_path, content))
 
   expected_ref = "skills/makeflow/references/resources/language/english/"
-  for rel_path in OPEN_ENGLISH_REPO_TARGETS:
+  for rel_path in OPEN_ENGLISH_REPO_TARGETS + OPEN_ENGLISH_INLINE_RULE_TARGETS:
     if rel_path not in repo_files:
       errs.append(f"Missing {rel_path}")
       continue
@@ -6243,14 +6255,20 @@ def _check_open_english_bundle(
     for bad_tok in FORBIDDEN_LEGACY_ENGLISH_TOKENS:
       if bad_tok in sanitized_text or bad_tok.lower() in sanitized_lower:
         errs.append(f"{rel_path} must not reference legacy token '{bad_tok}'")
-    if expected_ref not in rtext:
-      errs.append(f"{rel_path} must reference '{expected_ref}'")
+    if rel_path in OPEN_ENGLISH_INLINE_RULE_TARGETS:
+      if INLINE_LANGUAGE_RULE not in rtext:
+        errs.append(f"{rel_path} must include concise inline language rule")
+      if expected_ref in rtext:
+        errs.append(f"{rel_path} must not reference '{expected_ref}'")
+    else:
+      if expected_ref not in rtext:
+        errs.append(f"{rel_path} must reference '{expected_ref}'")
 
   return errs
 
 
 def validate_open_technical_english_specs():
-  """Validates open technical English specifications and removal of simple-english / ASD-STE100 (GH-152)."""
+  """Validates open technical English specifications and removal of simple-english / ASD-STE100 (GH-152, GH-356)."""
   errors = []
   base_rel = "skills/makeflow/references/resources/language/english"
   english_files = {}
@@ -6261,7 +6279,7 @@ def validate_open_technical_english_specs():
         english_files[fname] = f.read()
 
   repo_files = {}
-  for rel_path in OPEN_ENGLISH_REPO_TARGETS:
+  for rel_path in OPEN_ENGLISH_REPO_TARGETS + OPEN_ENGLISH_INLINE_RULE_TARGETS:
     fpath = repo_path(rel_path)
     if os.path.isfile(fpath):
       with open(fpath, "r", encoding="utf-8") as f:
@@ -6406,6 +6424,8 @@ def validate_open_technical_english_specs():
       rel: "Follow skills/makeflow/references/resources/language/english/ rules.\n"
       for rel in OPEN_ENGLISH_REPO_TARGETS
   }
+  for rel in OPEN_ENGLISH_INLINE_RULE_TARGETS:
+    sample_repo[rel] = f"{INLINE_LANGUAGE_RULE}\n"
 
   baseline_errs = _check_open_english_bundle(
       sample_english, sample_repo, legacy_spec_exists=False
@@ -6502,6 +6522,30 @@ def validate_open_technical_english_specs():
   ):
     errors.append(
         "Negative falsification failed: < 35 replacement dictionary rows was not rejected"
+    )
+
+  # 8. Missing inline language rule in prompt doc (GH-356)
+  missing_inline_repo = dict(sample_repo)
+  missing_inline_repo["rules/AGENTS.md"] = "Write concise docs.\n"
+  if not any(
+      "rules/AGENTS.md must include concise inline language rule" in e
+      for e in _check_open_english_bundle(sample_english, missing_inline_repo)
+  ):
+    errors.append(
+        "Negative falsification failed: missing inline language rule in rules/AGENTS.md was not rejected"
+    )
+
+  # 9. Reintroduced language spec directory pointer in prompt doc (GH-356)
+  reintroduced_ptr_repo = dict(sample_repo)
+  reintroduced_ptr_repo["skills/makeflow/SKILL.md"] += (
+      "See skills/makeflow/references/resources/language/english/.\n"
+  )
+  if not any(
+      "skills/makeflow/SKILL.md must not reference" in e
+      for e in _check_open_english_bundle(sample_english, reintroduced_ptr_repo)
+  ):
+    errors.append(
+        "Negative falsification failed: reintroduced language spec directory pointer in SKILL.md was not rejected"
     )
 
   # GH-157 in-memory baseline and 6 negative falsification checks (SCAR-TEST-11)
