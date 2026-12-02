@@ -3532,5 +3532,26 @@
     "closes_issue": true,
     "tests_added": 7,
     "scars_earned": []
+  },
+  {
+    "id": "GH-362",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/362",
+    "title": "[BUG] [P1] Bundled SCAR-GIT-0018 raw_hash mismatch breaks make test",
+    "request": "Restore Makeflow's SCAR-GIT-0018 override merged with upstream improvements, add persistent override_notes preserved across raw_hash resets, and decouple the hardcoded raw_hash pin in tests/test_sync_synthetic_scars.py.",
+    "branch": "fix/gh-362-scar-git-0018-raw-hash",
+    "subprojects": [
+      "lib",
+      "skills",
+      "notes",
+      "tests"
+    ],
+    "started_at": "2026-12-02T20:55:00Z",
+    "completed_at": "2026-12-02T21:37:27Z",
+    "commit_sha": "41736fc",
+    "pr_number": 363,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/363",
+    "closes_issue": true,
+    "tests_added": 0,
+    "scars_earned": []
   }
 ]
