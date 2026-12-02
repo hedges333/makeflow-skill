@@ -185,12 +185,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 - **Anticipation of Questions**: What questions will external human maintainers or automated bots raise? Are proactive explanations included?
 - **Documentation Content Accuracy and Code Snippet Parity (`SCAR-DOC-07`, `SCAR-PROC-159`)**: Do doc comments accurately describe every parameter, return type, raised exception, and usage example? Are documentation and README code snippets updated to match new API signatures and lifecycle invariants?
 - **Essential vs Counterfeit Invariants (`SCAR-INV-03`)**: Does the code defend essential business invariants rather than brittle implementation details?
-- **Simple English Compliance**: Do comments, plans, and commit messages adhere to Simple English (`skills/makeflow/references/resources/language/english/`)?
-  - Keep procedural sentences at 20 words or fewer.
-  - Keep descriptive sentences at 25 words or fewer.
-  - Put the condition before the command with a comma.
-  - Define technical terms simply at first use.
-  - Delete contractions, semicolons, em-dashes, and filler words.
+- **Simple English Compliance**: Do comments, plans, and commit messages follow this rule? Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Keep procedural sentences at 20 words or fewer.
 - **Socratic Probe**: What is the strongest objection an external reviewer could raise against this diff?
 
 ### 6. Immune Defenses & Crash Antibodies
