@@ -3492,5 +3492,25 @@
     "closes_issue": true,
     "tests_added": 4,
     "scars_earned": []
+  },
+  {
+    "id": "GH-356",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/356",
+    "title": "[FEAT] Use concise inline language rule instead of language spec directory pointers",
+    "request": "Replace skills/makeflow/references/resources/language/english/ directory pointers in rules/AGENTS.md, skills/makeflow/SKILL.md, and 04_six_pillars_adversarial_review.md with a concise inline language rule while preserving the six specification files on disk.",
+    "branch": "feat/gh-356-inline-language-rule",
+    "subprojects": [
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-01T21:17:00Z",
+    "completed_at": "2026-12-02T03:00:00Z",
+    "commit_sha": "545d299",
+    "pr_number": 360,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/360",
+    "closes_issue": true,
+    "tests_added": 2,
+    "scars_earned": []
   }
 ]
