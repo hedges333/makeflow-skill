@@ -3512,5 +3512,25 @@
     "closes_issue": true,
     "tests_added": 2,
     "scars_earned": []
+  },
+  {
+    "id": "GH-353",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/353",
+    "title": "[FEAT] Add make setup-venv target for ruff and enable ruff in ci.yml",
+    "request": "Add an opt-in setup-venv target in Makefile to create .venv and install ruff, run make setup-venv in .github/workflows/ci.yml before make test, and keep make test and make install zero-dependency when offline.",
+    "branch": "feat/353-setup-venv-ruff",
+    "subprojects": [
+      "build",
+      "ci",
+      "tests"
+    ],
+    "started_at": "2026-11-28T05:33:00Z",
+    "completed_at": "2026-12-02T20:52:14Z",
+    "commit_sha": "f5f64be",
+    "pr_number": 361,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/361",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": []
   }
 ]

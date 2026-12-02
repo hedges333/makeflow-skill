@@ -38,6 +38,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-343: Add `lib/trial_merge.py` and the `verify-trial-merge` gate. At Target 75, if a branch is BEHIND_CLEAN, the gate merges `origin/main` in a temporary Git worktree and runs the regression command there. It never touches your branch, index, or `approved_tree.txt`. An interrupt stops the run and writes no receipt.
 - GH-343: Add `active`, `vetted`, and `override` scar curation columns. Scar queries skip inactive scars. Old databases migrate once on the first query. If the file is read-only, the query still returns rows and leaves the file unchanged.
 - GH-343: Rewrite SCAR-GIT-0018 so it requires the Target 75 trial merge before landing a BEHIND_CLEAN branch.
+- GH-353: Add opt-in setup-venv Makefile target for ruff and run make setup-venv in .github/workflows/ci.yml.
 
 ### Changed
 
