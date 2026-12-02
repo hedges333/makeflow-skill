@@ -31,6 +31,9 @@ jobs:
     - name: Test lifecycle hooks
       run: python3 tests/test_hooks.py
 
+    - name: Set up ruff virtual environment
+      run: make setup-venv
+
     - name: Run Makefile test suite
       run: make test
 
