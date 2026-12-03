@@ -62,6 +62,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-355: Replace `models` config with six-role `workers` mode and model settings across `lib/config.py`, `lib/session_start.py`, `mcp/server.py`, manuals, and adapters.
 - GH-330: Trim `rules/AGENTS.md` and `skills/makeflow/SKILL.md` below 24,000 bytes, add `agents-budget` gate in `lib/plugin_gates.py`, and run `agents-budget` and `validate` inside `Makefile` `test`.
 - GH-356: Replace language specification directory pointers in `rules/AGENTS.md`, `skills/makeflow/SKILL.md`, and `04_six_pillars_adversarial_review.md` with a concise inline language rule.
+- GH-368: Migrate `agents/socratic-probe-writer.md` to the inline `Be brief.` language rule, move it to `OPEN_ENGLISH_INLINE_RULE_TARGETS`, and mark `skills/makeflow/references/resources/language/english/` as optional in `README.md`.
 
 ### Fixed
 

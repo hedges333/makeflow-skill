@@ -3573,5 +3573,24 @@
     "closes_issue": true,
     "tests_added": 7,
     "scars_earned": []
+  },
+  {
+    "id": "GH-368",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/368",
+    "title": "[REFACTOR] Migrate socratic-probe-writer.md to inline language rule and review OPEN_ENGLISH_REPO_TARGETS",
+    "request": "Update agents/socratic-probe-writer.md to use the inline Be brief. language rule, move it to OPEN_ENGLISH_INLINE_RULE_TARGETS, and clarify in README.md that inline rules are the default with skills/makeflow/references/resources/language/english/ as an optional detailed reference.",
+    "branch": "refactor/368-inline-language-rule",
+    "subprojects": [
+      "agents",
+      "tests"
+    ],
+    "started_at": "2026-12-03T18:40:59Z",
+    "completed_at": "2026-12-03T19:28:14Z",
+    "commit_sha": "b7ffe7e",
+    "pr_number": 369,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/369",
+    "closes_issue": true,
+    "tests_added": 0,
+    "scars_earned": []
   }
 ]
