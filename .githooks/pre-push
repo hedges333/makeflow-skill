@@ -1,0 +1,29 @@
+#!/bin/sh
+# Pre-push Git hook: run `make test` before allowing pushes to main.
+
+set -eu
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+pushing_main=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$ZERO_SHA" ]; then
+    pushing_main=1
+    break
+  fi
+done
+
+if [ "$pushing_main" -eq 0 ]; then
+  exit 0
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+make_bin="${MAKE:-make}"
+
+printf "pre-push: running 'make test' before pushing to main...\n" >&2
+status=0
+(cd "$repo_root" && "$make_bin" test) || status=$?
+if [ "$status" -ne 0 ]; then
+  printf "pre-push: 'make test' failed; aborting push to main.\n" >&2
+  exit "$status"
+fi

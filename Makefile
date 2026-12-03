@@ -25,7 +25,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall setup-venv test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -33,6 +33,7 @@ help:
 	@echo "Available commands:"
 	@echo "  make validate           - Check plugin manifest, skills, agents, and rules with agy"
 	@echo "  make setup-venv         - Create .venv and install ruff for static analysis"
+	@echo "  make setup-hooks        - Configure Git core.hooksPath to .githooks"
 	@echo "  make test               - Run all automated test suites and plugin structure gates"
 	@echo "  make test-static        - Run pre-flight structural static analysis"
 	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-05)"
@@ -331,6 +332,10 @@ setup-venv:
 	fi
 	@echo "Installing ruff in $(VENV_DIR)..."
 	@"$(VENV_DIR)/bin/pip" install --upgrade ruff
+
+setup-hooks:
+	@git -C "$(REPO_ROOT)" config core.hooksPath .githooks
+	@echo "Configured Git hooks path to .githooks in $(REPO_ROOT)."
 
 install: test
 	@if command -v agy >/dev/null 2>&1; then \
