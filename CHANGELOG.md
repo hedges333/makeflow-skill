@@ -41,6 +41,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-353: Add opt-in setup-venv Makefile target for ruff and run make setup-venv in .github/workflows/ci.yml.
 - GH-362: Add `override_notes` to the `scars` SQLite schema, preserve it across `raw_hash` resets, and print non-empty notes to stdout.
 - GH-366: Add `.githooks/pre-push` and `make setup-hooks` to run `make test` before pushing to `main`.
+- GH-344: Add progressive disclosure `docs/` guides, 60 auto-generated `docs/api/` pages, stdlib AST generator (`lib/docgen.py`, `scripts/generate_docs.py`), and `Makefile` `docs`/`docs-check`/`test-docs` targets.
 
 ### Changed
 
@@ -63,6 +64,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-330: Trim `rules/AGENTS.md` and `skills/makeflow/SKILL.md` below 24,000 bytes, add `agents-budget` gate in `lib/plugin_gates.py`, and run `agents-budget` and `validate` inside `Makefile` `test`.
 - GH-356: Replace language specification directory pointers in `rules/AGENTS.md`, `skills/makeflow/SKILL.md`, and `04_six_pillars_adversarial_review.md` with a concise inline language rule.
 - GH-368: Migrate `agents/socratic-probe-writer.md` to the inline `Be brief.` language rule, move it to `OPEN_ENGLISH_INLINE_RULE_TARGETS`, and mark `skills/makeflow/references/resources/language/english/` as optional in `README.md`.
+- GH-344: Shorten `README.md` to 125 lines, fix stale claims, audit public docstrings across 28 modules, and harden core prompts and `SCAR-PROC-159` for automatic documentation sync.
 
 ### Fixed
 

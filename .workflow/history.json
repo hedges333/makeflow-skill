@@ -3592,5 +3592,30 @@
     "closes_issue": true,
     "tests_added": 0,
     "scars_earned": []
+  },
+  {
+    "id": "GH-344",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/344",
+    "title": "[FEAT] Add docs/ directory with usage and auto-generated code docs, shorten README.md, and audit docstrings",
+    "request": "Overhaul and shorten README.md, build a progressive disclosure docs/ tree with stdlib AST API docs, audit public PEP 257 docstrings across lib/, scripts/, and mcp/, and harden core workflow prompts and SCAR-PROC-159 for automatic documentation maintenance.",
+    "branch": "feat/344-docs-readme-overhaul",
+    "subprojects": [
+      "docs",
+      "lib",
+      "scripts",
+      "mcp",
+      "skills",
+      "agents",
+      "rules",
+      "tests"
+    ],
+    "started_at": "2026-12-03T19:35:00Z",
+    "completed_at": "2026-12-03T21:03:44Z",
+    "commit_sha": "6457803",
+    "pr_number": 370,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/370",
+    "closes_issue": true,
+    "tests_added": 21,
+    "scars_earned": []
   }
 ]
