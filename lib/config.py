@@ -937,7 +937,15 @@ def _parse_csv_env(env_name):
 
 
 def deep_merge(base, override):
-  """Recursively merges override dictionary into base dictionary without mutating base."""
+  """Recursively merges override dictionary into base dictionary without mutating base.
+
+  Args:
+    base: Base dictionary providing default keys.
+    override: Override dictionary merged recursively on top of ``base``.
+
+  Returns:
+    New deep-merged dictionary.
+  """
   result = copy.deepcopy(base) if isinstance(base, dict) else {}
   if not isinstance(override, dict):
     return result
@@ -1162,7 +1170,16 @@ def get_workflow_config(
 
 
 def load_database_config(payload, agent=None, home_dir=None):
-  """Loads cascaded database isolation rules from global config, workspace config, and env."""
+  """Loads cascaded database isolation rules from global config, workspace config, and env.
+
+  Args:
+    payload: Hook payload dictionary containing optional ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Dictionary with ``prodDatabases``, ``testDatabases``, and ``prodHosts`` lists.
+  """
   workspace_paths = (payload or {}).get("workspacePaths") or []
   _, _, union_db_cfg = _load_cascaded_config_layers(
       workspace_paths, agent=agent, home_dir=home_dir
@@ -1236,6 +1253,15 @@ def is_ticket_active(state_dir):
 
 
 def find_state_dir(workspace_paths, artifact_dir):
+  """Finds an existing ``.workflow/state`` directory from workspace, CWD, or artifacts.
+
+  Args:
+    workspace_paths: Sequence of candidate workspace root paths.
+    artifact_dir: Optional artifact directory path containing a fallback ``state`` folder.
+
+  Returns:
+    Path to the first existing state directory, or ``""`` if none exists.
+  """
   if workspace_paths:
     for ws in workspace_paths:
       candidate = os.path.join(ws, ".workflow", "state")
@@ -1297,6 +1323,14 @@ def resolve_state_dir(payload):
 
 
 def resolve_workspace_dir(arguments):
+  """Resolves the target workspace root from MCP arguments, environment, or CWD.
+
+  Args:
+    arguments: Optional MCP tool arguments dictionary with ``workspaceDir``.
+
+  Returns:
+    Expanded workspace directory path, or None when running inside the plugin directory.
+  """
   ws = (arguments or {}).get("workspaceDir")
   if ws:
     return os.path.expanduser(ws)
@@ -1310,7 +1344,14 @@ def resolve_workspace_dir(arguments):
 
 
 def map_to_agy_tier(model_value):
-  """Maps a concrete model identifier to an Antigravity subagent tier."""
+  """Maps a concrete model identifier to an Antigravity subagent tier.
+
+  Args:
+    model_value: Model tier or concrete model ID string.
+
+  Returns:
+    One of ``"inherit"``, ``"flash_lite"``, ``"flash"``, or ``"pro"``.
+  """
   if not model_value:
     return "inherit"
   val = str(model_value).strip().lower()

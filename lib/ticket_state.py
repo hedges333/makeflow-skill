@@ -231,11 +231,19 @@ class TicketStateStore:
 
   @property
   def path(self) -> str:
-    """Returns the full path to 10_ticket.json inside state_dir."""
+    """Returns the full path to ``10_ticket.json`` inside ``state_dir``.
+
+    Returns:
+      File path to ``10_ticket.json``.
+    """
     return os.path.join(self.state_dir, TICKET_JSON_FILENAME)
 
   def exists(self) -> bool:
-    """Returns True when 10_ticket.json exists as a regular file."""
+    """Returns True when ``10_ticket.json`` exists as a regular file.
+
+    Returns:
+      True if ``10_ticket.json`` exists on disk, otherwise False.
+    """
     return bool(self.state_dir) and os.path.isfile(self.path)
 
   def load(self) -> Optional[TicketMetadata]:

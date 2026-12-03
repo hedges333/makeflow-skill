@@ -277,11 +277,19 @@ class ParkingStateStore:
 
   @property
   def path(self) -> str:
-    """Returns the full path to ``70_parking_state.json`` inside ``state_dir``."""
+    """Returns the full path to ``70_parking_state.json`` inside ``state_dir``.
+
+    Returns:
+      File path to ``70_parking_state.json``.
+    """
     return os.path.join(self.state_dir, PARKING_STATE_FILENAME)
 
   def exists(self) -> bool:
-    """Returns True when ``70_parking_state.json`` exists as a regular file."""
+    """Returns True when ``70_parking_state.json`` exists as a regular file.
+
+    Returns:
+      True if ``70_parking_state.json`` exists on disk, otherwise False.
+    """
     return bool(self.state_dir) and os.path.isfile(self.path)
 
   def load(self) -> Optional[ParkingState]:
@@ -303,7 +311,11 @@ class ParkingStateStore:
     return ParkingState.from_dict(data)
 
   def is_parked(self) -> bool:
-    """Returns True when a valid persisted ParkingState has ``parked=True``."""
+    """Returns True when a valid persisted ParkingState has ``parked=True``.
+
+    Returns:
+      True when the session is actively parked, otherwise False.
+    """
     state = self.load()
     return state is not None and state.parked
 

@@ -1,0 +1,29 @@
+# Polyglot Support: 27 Languages
+
+[Back to Documentation Index](index.md)
+
+At Target 15, `archaeology-worker` detects every language and subproject in the repository. If a subproject has no test suite, Makeflow creates a smoke test before editing production code. See [`11_polyglot_monorepos.md`](../skills/makeflow/references/11_polyglot_monorepos.md) for monorepo orchestration rules.
+
+| Language | Test Runner | Smoke Test File | Lint and Format | Guide |
+| :--- | :--- | :--- | :--- | :--- |
+| Python | `pytest` / `unittest` | `tests/test_smoke.py` | `ruff`, `black` | [Python Guide](../skills/makeflow/references/polyglot/python.md) |
+| TypeScript and JS | `vitest` / `node --test` | `tests/smoke.test.ts` | `eslint`, `prettier` | [TypeScript Guide](../skills/makeflow/references/polyglot/typescript_javascript.md) |
+| Rust | `cargo test` | `tests/smoke_test.rs` | `clippy`, `rustfmt` | [Rust Guide](../skills/makeflow/references/polyglot/rust.md) |
+| Go | `go test` | `smoke_test.go` | `golangci-lint`, `gofmt` | [Go Guide](../skills/makeflow/references/polyglot/go.md) |
+| Dart and Flutter | `flutter test` | `test/smoke_test.dart` | `dart analyze`, `dart format` | [Dart Guide](../skills/makeflow/references/polyglot/dart_flutter.md) |
+| PHP | `phpunit` | `tests/SmokeTest.php` | `phpstan`, `php-cs-fixer` | [PHP Guide](../skills/makeflow/references/polyglot/php.md) |
+| C and C++ | `ctest` | `tests/smoke_test.c` | `clang-tidy`, `clang-format` | [C/C++ Guide](../skills/makeflow/references/polyglot/c_cpp.md) |
+| Elixir | `mix test` | `test/smoke_test.exs` | `credo`, `mix format` | [Elixir Guide](../skills/makeflow/references/polyglot/elixir.md) |
+| Perl | `prove` | `t/00-smoke.t` | `perlcritic`, `perltidy` | [Perl Guide](../skills/makeflow/references/polyglot/perl.md) |
+| Java, Kotlin, Scala | `mvn` / `gradle` / `sbt` | `SmokeTest.java` / `kt` / `scala` | Spotless, `ktlint`, `scalafmt` | [JVM Guide](../skills/makeflow/references/polyglot/java_kotlin_scala.md) |
+| C# (.NET) | `dotnet test` | `tests/SmokeTests.cs` | `dotnet format` | [C# Guide](../skills/makeflow/references/polyglot/csharp_dotnet.md) |
+| PowerShell | `Invoke-Pester` | `tests/Smoke.Tests.ps1` | `PSScriptAnalyzer` | [PowerShell Guide](../skills/makeflow/references/polyglot/powershell.md) |
+| Swift | `swift test` | `Tests/SmokeTests/SmokeTests.swift` | `swiftlint`, `swiftformat` | [Swift Guide](../skills/makeflow/references/polyglot/swift.md) |
+| Ruby | `rspec` | `spec/smoke_spec.rb` | `rubocop` | [Ruby Guide](../skills/makeflow/references/polyglot/ruby.md) |
+| SQL and Migrations | `pg_prove` / `dbt` | `tests/test_schema.sql` | `sqlfluff` | [SQL Guide](../skills/makeflow/references/polyglot/sql_migrations.md) |
+| R, Julia, and Lua | `testthat`, `Pkg.test`, `busted` | `test-smoke.R`, `runtests.jl` | `lintr`, `JuliaFormatter` | [Scientific Guide](../skills/makeflow/references/polyglot/scientific_r_julia_lua.md) |
+| GDScript (Godot) | `godot --headless` (GUT / GdUnit4) | `test/unit/test_smoke.gd` | `gdlint`, `gdformat` | [GDScript Guide](../skills/makeflow/references/polyglot/gdscript_godot.md) |
+| Nim | `nimble test` / `testament` | `tests/t_smoke.nim` | `nim check`, `nph` / `nimpretty` | [Nim Guide](../skills/makeflow/references/polyglot/nim.md) |
+| Haxe | `haxe` (`utest`) | `test/SmokeTest.hx` | `checkstyle`, `formatter` | [Haxe Guide](../skills/makeflow/references/polyglot/haxe.md) |
+| Odin | `odin test` | `tests/smoke_test.odin` | `odin check -vet`, `odinfmt` | [Odin Guide](../skills/makeflow/references/polyglot/odin.md) |
+| D | `dub test` / `dmd -unittest` | `source/smoke_test.d` | `dscanner`, `dfmt` | [D Guide](../skills/makeflow/references/polyglot/dlang.md) |

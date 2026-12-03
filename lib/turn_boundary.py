@@ -199,7 +199,11 @@ DEFAULT_TARGETS_CONFIG = {
 
 
 def load_targets_config():
-  """Loads declarative target config from default_config.json with fallback."""
+  """Loads declarative target config from ``default_config.json`` with fallback.
+
+  Returns:
+    Dictionary mapping canonical target IDs to target transition metadata.
+  """
   cfg_path = os.path.join(
       os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
       "default_config.json",
@@ -280,7 +284,14 @@ def _unwrap_json_val(val):
 
 
 def load_transcript_steps(transcript_path):
-  """Loads JSONL steps from transcript_path safely."""
+  """Loads JSONL steps from ``transcript_path`` safely.
+
+  Args:
+    transcript_path: Path to the conversation transcript JSONL file.
+
+  Returns:
+    Ordered list of parsed step dictionaries, or an empty list if unreadable.
+  """
   if not transcript_path or not isinstance(transcript_path, str):
     return []
   if not os.path.isfile(transcript_path):
@@ -659,7 +670,15 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
 
 
 def extract_advance_target_calls(tool_calls, default_state_dir=""):
-  """Extracts normalized workflow_advance_target calls from a list of tool_calls."""
+  """Extracts normalized ``workflow_advance_target`` calls from a list of ``tool_calls``.
+
+  Args:
+    tool_calls: Sequence of serialized tool-call dictionaries from a transcript step.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    List of normalized target-transition dictionaries.
+  """
   if not isinstance(tool_calls, list):
     return []
   results = []
@@ -982,7 +1001,15 @@ def _extract_effective_advance_calls(tool_calls, default_state_dir=""):
 
 
 def is_human_approval_step(step, gate=None):
-  """Returns True if step represents an explicit human turn or artifact approval."""
+  """Returns True if ``step`` represents an explicit human turn or artifact approval.
+
+  Args:
+    step: Parsed transcript step dictionary.
+    gate: Optional canonical pause-gate target ID (for example ``T20``).
+
+  Returns:
+    True when the step counts as explicit human approval, otherwise False.
+  """
   if not isinstance(step, dict):
     return False
   step_type = step.get("type", "")
@@ -1247,7 +1274,14 @@ def detect_latest_target(steps, state_dir=None):
 
 
 def read_gate_entry(state_dir):
-  """Reads .workflow/state/gate_entry.json if it exists."""
+  """Reads ``.workflow/state/gate_entry.json`` if it exists.
+
+  Args:
+    state_dir: Path to the ``.workflow/state`` directory.
+
+  Returns:
+    Parsed gate-entry dictionary, or None when absent or unreadable.
+  """
   if not state_dir or not isinstance(state_dir, str):
     return None
   path = os.path.join(state_dir, GATE_ENTRY_FILENAME)
@@ -1262,7 +1296,14 @@ def read_gate_entry(state_dir):
 
 
 def record_gate_entry(state_dir, from_target, gate_target, transcript_path=""):
-  """Records entry into a pause gate in .workflow/state/gate_entry.json."""
+  """Records entry into a pause gate in ``.workflow/state/gate_entry.json``.
+
+  Args:
+    state_dir: Path to the ``.workflow/state`` directory.
+    from_target: Source target ID prior to entering the gate.
+    gate_target: Canonical pause-gate target ID.
+    transcript_path: Optional active transcript JSONL path.
+  """
   if (
       not state_dir
       or not isinstance(state_dir, str)
@@ -1316,7 +1357,13 @@ def record_gate_entry(state_dir, from_target, gate_target, transcript_path=""):
 
 
 def mark_gate_human_verified(state_dir, gate_target, transcript_path=""):
-  """Marks a pause gate entry as verified by an intervening human turn."""
+  """Marks a pause gate entry as verified by an intervening human turn.
+
+  Args:
+    state_dir: Path to the ``.workflow/state`` directory.
+    gate_target: Canonical pause-gate target ID to mark verified.
+    transcript_path: Optional active transcript JSONL path to record.
+  """
   entry = read_gate_entry(state_dir)
   if not entry or entry.get("gate") != gate_target:
     return
@@ -1332,7 +1379,12 @@ def mark_gate_human_verified(state_dir, gate_target, transcript_path=""):
 
 
 def clear_gate_entry(state_dir, gate_target=None):
-  """Removes .workflow/state/gate_entry.json when exiting a pause gate."""
+  """Removes ``.workflow/state/gate_entry.json`` when exiting a pause gate.
+
+  Args:
+    state_dir: Path to the ``.workflow/state`` directory.
+    gate_target: Optional gate target ID; clears only when matching if set.
+  """
   if not state_dir or not isinstance(state_dir, str):
     return
   entry = read_gate_entry(state_dir)
@@ -1387,7 +1439,17 @@ def _has_user_turn_since_entry(steps, gate, entry, default_state_dir=""):
 def evaluate_advance_target_turn_boundary(
     current_target, next_target, transcript_path, state_dir=None
 ):
-  """Verifies that a pause-gate exit occurs after an intervening human turn."""
+  """Verifies that a pause-gate exit occurs after an intervening human turn.
+
+  Args:
+    current_target: Active canonical target ID.
+    next_target: Requested next canonical target ID.
+    transcript_path: Active transcript JSONL path.
+    state_dir: Optional path to ``.workflow/state``.
+
+  Returns:
+    Tuple of ``(allowed, deny_reason)``.
+  """
   if (current_target, next_target) not in PAUSE_GATE_EXITS:
     return True, ""
 
@@ -1478,7 +1540,16 @@ def evaluate_advance_target_turn_boundary(
 
 
 def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
-  """Verifies that a pause-gated command is not run in the same turn as gate entry."""
+  """Verifies that a pause-gated command is not run in the same turn as gate entry.
+
+  Args:
+    cmd_gate: Canonical pause-gate target ID guarding the command.
+    transcript_path: Active transcript JSONL path.
+    state_dir: Optional path to ``.workflow/state``.
+
+  Returns:
+    Tuple of ``(allowed, deny_reason)``.
+  """
   if cmd_gate not in PAUSE_GATE_TARGETS:
     return True, ""
 
@@ -1742,7 +1813,17 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
 def verify_mcp_gate_exit(
     state_dir, current_target, next_target, transcript_path=""
 ):
-  """Server-side verification for workflow_advance_target pause-gate exits."""
+  """Server-side verification for ``workflow_advance_target`` pause-gate exits.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    current_target: Active canonical target ID.
+    next_target: Requested next canonical target ID.
+    transcript_path: Optional active transcript JSONL path.
+
+  Returns:
+    Tuple of ``(allowed, deny_reason)``.
+  """
   if (current_target, next_target) not in PAUSE_GATE_EXITS:
     return True, ""
 

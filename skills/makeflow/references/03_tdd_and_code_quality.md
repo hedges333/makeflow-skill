@@ -79,7 +79,7 @@ The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin ca
 
 1. Wait until `verify-green` exits 0 before touching any test file or fixture (`SCAR-TEST-49`).
 2. Remove duplicate logic in production code and test helpers, keep function interfaces clear, and verify one-way layer boundaries (`entrypoints -> library`, `SCAR-ARCH-08`).
-3. Run the code formatter and linter on the modified files.
+3. Run the code formatter and linter on the modified files. Update inline docstrings and planned `docs/` or `README.md` files (`SCAR-PROC-159`, `SCAR-DOC-16`). Run the planned documentation tree build and check command when configured.
 4. Re-run the targeted test command to make sure that tests stay green before starting the next vertical slice.
 5. After all planned slices finish, run `make -f .workflow/state/Makefile verify-regression` to execute the full active subproject regression suite and seal `.workflow/state/30_regression_receipt.json`.
 

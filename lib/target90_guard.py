@@ -72,7 +72,14 @@ _COMMIT_LONG_VALUE_FLAGS = frozenset({
 
 
 def is_target_90_next_action_text(text):
-  """Return True if 99_next_action.md text indicates Target 90 or COMPLETE state."""
+  """Return True if ``99_next_action.md`` text indicates Target 90 or COMPLETE state.
+
+  Args:
+    text: Markdown content of ``99_next_action.md``.
+
+  Returns:
+    True when Target 90 or COMPLETE markers are matched, otherwise False.
+  """
   if not text:
     return False
   return any(
@@ -211,7 +218,16 @@ def _merge_staged_scope(current_scope, new_scope):
 
 
 def update_staged_target90_scope(current_scope, subcmd, sub_args):
-  """Track staged file scope across git subcommands within one command chain."""
+  """Track staged file scope across git subcommands within one command chain.
+
+  Args:
+    current_scope: Prior staged scope tag (``"none"``, ``"path"``, ``"state"``, or ``"mixed"``).
+    subcmd: Git subcommand name (for example ``"add"`` or ``"commit"``).
+    sub_args: Tokenized arguments passed to ``subcmd``.
+
+  Returns:
+    Updated staged scope tag string.
+  """
   if subcmd == "commit" or subcmd == "reset":
     return "none"
   if subcmd in ("rm", "mv"):
@@ -252,7 +268,16 @@ def update_staged_target90_scope(current_scope, subcmd, sub_args):
 def classify_target_90_commit_subcommand(
     sub_args, is_t90_state=False, staged_scope="none"
 ):
-  """Classify one tokenized git commit subcommand as Target 90 or Target 50."""
+  """Classify one tokenized git commit subcommand as Target 90 or Target 50.
+
+  Args:
+    sub_args: Tokenized arguments passed to ``git commit``.
+    is_t90_state: True when the active workflow state is Target 90.
+    staged_scope: Tracked staged file scope prior to this commit command.
+
+  Returns:
+    True if the commit targets Target 90 ledger updates only, otherwise False.
+  """
   messages, path_args, has_all = _extract_commit_args(sub_args)
   if has_all:
     return False
@@ -284,7 +309,15 @@ def classify_target_90_commit_subcommand(
 
 
 def iter_subcommand_tokens_with_target90(cmd, is_t90_state=False):
-  """Yield (tokens, is_git_commit, is_t90_commit) across shell subcommands."""
+  """Yield ``(tokens, is_git_commit, is_t90_commit)`` across shell subcommands.
+
+  Args:
+    cmd: Raw shell command string.
+    is_t90_state: True when the active workflow state is Target 90.
+
+  Yields:
+    Tuples of ``(tokens, is_git_commit, is_t90_commit)`` for each subcommand.
+  """
   staged_scope = "none"
   for subcmd_str in _expand_shell_subcommands(cmd):
     for tokens in _tokenize_subcommand(subcmd_str):
@@ -309,7 +342,15 @@ def iter_subcommand_tokens_with_target90(cmd, is_t90_state=False):
 
 
 def is_target_90_commit_command(cmd, is_t90_state=False):
-  """Return True if cmd executes git commit(s) exclusively targeting Target 90."""
+  """Return True if ``cmd`` executes git commit(s) exclusively targeting Target 90.
+
+  Args:
+    cmd: Raw shell command string.
+    is_t90_state: True when the active workflow state is Target 90.
+
+  Returns:
+    True when at least one git commit runs and all commits are Target 90 commits.
+  """
   if not cmd:
     return False
   found_commit = False

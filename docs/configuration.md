@@ -1,0 +1,187 @@
+# Configuration and Custom Models
+
+[Back to Documentation Index](index.md)
+
+Makeflow separates user preferences from plugin code. `./agents/*.md` files omit hardcoded model names so each team controls its own worker modes, model tiers, CI waits, and database guards.
+
+## Configuration Cascade Order
+
+Makeflow merges configuration from lowest to highest precedence:
+
+1. Packaged canonical defaults in [`default_config.json`](../default_config.json).
+2. Legacy global file: `~/.gemini/config/makeflow.json`.
+3. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
+4. Project-local workspace file: `<workspace>/.workflow/config.json`.
+5. `MAKEFILE_WORKFLOW_*` environment variable overrides.
+
+### User-Global Paths by Agent
+
+| Agent | User-Global Config | User-Wide SQLite Scar Registry |
+| :--- | :--- | :--- |
+| `gemini` | `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` |
+| `claude` | `~/.claude/plugin_data/makeflow/config.json` | `~/.claude/plugin_data/makeflow/scars_registry.db` |
+| `cursor` | `~/.cursor/plugin_data/makeflow/config.json` | `~/.cursor/plugin_data/makeflow/scars_registry.db` |
+| `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` |
+| `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` |
+| `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` |
+
+---
+
+## Worker Roles and Execution Modes
+
+Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional `"model"` under `"workers"`. Routine phases default to `"supervisor"` to preserve prompt cache warmth, while `adversarial-critic` defaults to `"subagent"` for independent review:
+
+- `archaeology-worker` (Target 15): Scans the repository for polyglot subprojects across 27 languages. Discovers test runners, sibling API patterns, documentation standards, and database configurations. Default: `"mode": "supervisor"`.
+- `tdd-worker` (Target 30): Executes Red-Green-Refactor test-driven development. Writes failing tests first, writes minimal feature code, updates planned docs, and runs fast targeted test loops. Default: `"mode": "supervisor"`.
+- `adversarial-critic` (Target 40): Audits the staged Git Merkle tree diff against the Six Pillars in an isolated read-only context without authoring bias. Default: `"mode": "subagent", "model": "inherit"`.
+- `triage-worker` (Target 70): Polls remote CI workflows, enforces configured bot quiescence, and classifies automated review comments into the 4-part Triage Table (`Accept`, `Defend`, `Defer`, `Acknowledge`). Default: `"mode": "supervisor"`.
+- `synthetic-scar-importer` (Registry Sync): Transforms one pending upstream synthetic scar at a time into Simple English while preserving LaTeX formulas and code blocks. Default: `"mode": "supervisor"`.
+- `socratic-probe-writer` (Registry Sync): Writes one to three Socratic probe questions for each transformed synthetic scar. Default: `"mode": "supervisor"`.
+
+---
+
+## Full Configuration File Schema
+
+Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<workspace>/.workflow/config.json` or your agent user-global path:
+
+```json
+{
+  "workers": {
+    "adversarial-critic": {
+      "mode": "subagent",
+      "model": "inherit"
+    },
+    "archaeology-worker": {
+      "mode": "supervisor"
+    },
+    "tdd-worker": {
+      "mode": "supervisor"
+    },
+    "triage-worker": {
+      "mode": "supervisor"
+    },
+    "synthetic-scar-importer": {
+      "mode": "supervisor"
+    },
+    "socratic-probe-writer": {
+      "mode": "supervisor"
+    }
+  },
+  "review": {
+    "maxReviewRounds": 3,
+    "strictSixPillars": true,
+    "allowCriticHermeticTests": false
+  },
+  "planning": {
+    "bddMode": ""
+  },
+  "testing": {
+    "regressionCommand": "",
+    "regressionTimeoutSeconds": 300
+  },
+  "ci": {
+    "pollIntervalSeconds": 30,
+    "quiescenceSeconds": 180,
+    "enablePeerReviews": false,
+    "minApprovals": 0,
+    "requireCodeOwnerReviews": false,
+    "enableSessionParking": false,
+    "parkingCronExpression": ""
+  },
+  "database": {
+    "prodDatabases": [],
+    "testDatabases": [],
+    "prodHosts": []
+  },
+  "state": {
+    "completedCardAction": "unlink"
+  },
+  "scars": {
+    "databases": [
+      ".workflow/scars/scars_registry.db",
+      "{agent_data}/scars_registry.db",
+      "{plugin_root}/skills/makeflow/data/scars_registry.db"
+    ]
+  }
+}
+```
+
+### Antigravity Model Tiers and Reasoning Effort
+
+Subagent model tiers apply to Google Antigravity (`agy`). Other platforms run in a single chat session using the active model.
+
+Antigravity `invoke_subagent` accepts four valid enum tiers: `inherit`, `flash_lite`, `flash`, and `pro`. When set to `inherit` (default for subagent dispatch), child subagents inherit both the active model and session reasoning effort (`/effort`) from the parent session. When set to `pro`, `flash`, or `flash_lite`, Antigravity uses fixed backend presets with standard effort.
+
+If you write concrete model names such as `gemini-4-argon-high` under `workers.<role>.model`, `workflow_get_config` maps them to Antigravity tiers under `agyModelTiers`.
+
+---
+
+## Environment Variable Overrides
+
+Set environment variables in your shell profile to override settings across projects:
+
+```bash
+export MAKEFILE_WORKFLOW_CRITIC_MODE="subagent"
+export MAKEFILE_WORKFLOW_CRITIC_MODEL="inherit"
+export MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE="supervisor"
+export MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL="inherit"
+export MAKEFILE_WORKFLOW_TDD_MODE="supervisor"
+export MAKEFILE_WORKFLOW_TDD_MODEL="inherit"
+export MAKEFILE_WORKFLOW_TRIAGE_MODE="supervisor"
+export MAKEFILE_WORKFLOW_TRIAGE_MODEL="inherit"
+export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE="supervisor"
+export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL="inherit"
+export MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE="supervisor"
+export MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL="inherit"
+export MAKEFILE_WORKFLOW_PLANNING_BDD_MODE="adaptive"
+export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
+export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
+export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
+export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
+export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
+export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
+export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"
+export MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS="180"
+export MAKEFILE_WORKFLOW_CI_ENABLE_PEER_REVIEWS="false"
+export MAKEFILE_WORKFLOW_CI_MIN_APPROVALS="0"
+export MAKEFILE_WORKFLOW_CI_REQUIRE_CODEOWNER_REVIEWS="false"
+export MAKEFILE_WORKFLOW_CI_ENABLE_SESSION_PARKING="false"
+export MAKEFILE_WORKFLOW_CI_PARKING_CRON=""
+export MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION="unlink"
+export MAKEFLOW_AGENT="gemini"
+export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
+```
+
+---
+
+## Multi-Contributor Peer Reviews, CODEOWNERS, and Session Parking
+
+By default, Makeflow runs in sole-developer mode (`enablePeerReviews: false`, `enableSessionParking: false`). Target 70 verifies PR-scoped CI workflows and review bots, then advances directly to Target 75.
+
+When a team enables branch protection or `.github/CODEOWNERS`, opt in inside `<workspace>/.workflow/config.json`:
+
+```json
+{
+  "ci": {
+    "enablePeerReviews": true,
+    "minApprovals": 1,
+    "requireCodeOwnerReviews": true,
+    "enableSessionParking": true,
+    "parkingCronExpression": "*/30 * * * *"
+  }
+}
+```
+
+- `ci.enablePeerReviews`: Enforces approval counts, stale review dismissal, CODEOWNERS, `CHANGES_REQUESTED`, and unresolved review threads.
+- `ci.minApprovals` and `ci.requireCodeOwnerReviews`: Provide local policy floors when tokens cannot query GitHub branch protection settings.
+- `ci.enableSessionParking`: Parks Target 70 in `.workflow/state/70_parking_state.json`. Run `make -f .workflow/state/Makefile resume-parked` at Target 00 to re-check and advance to Target 75.
+- `ci.parkingCronExpression`: Optional background polling cron schedule while parked.
+
+---
+
+## Interactive IDE Reminders and Agent Shadowing
+
+- **Interactive IDEs (Cursor, Copilot, ChatGPT)**: If `.workflow/config.json` sets `workers` or `"inherit"`, the agent skips the model picker prompt. When unconfigured, the agent prompts you at Target 40 to switch to a deep-reasoning model and pauses. At Target 45, it notifies you when you can switch back.
+- **Agent File Shadowing in Antigravity**: Antigravity loads agent prompts in priority order from `<workspace>/.agents/agents/<name>.md`, then `~/.gemini/config/agents/<name>.md`, then the installed plugin directory.
+
+Read [`13_configuration_and_user_preferences.md`](../skills/makeflow/references/13_configuration_and_user_preferences.md) for full details.

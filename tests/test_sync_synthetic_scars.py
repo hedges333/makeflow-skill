@@ -1506,8 +1506,8 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
         local_conn.close()
       self.assertIn("override_notes", local_cols)
 
-    # notes/sync_scars.md documents vetting session instructions and copy-paste agy prompt
-    notes_path = os.path.join(_REPO_ROOT, "notes", "sync_scars.md")
+    # docs/scar-maintenance.md documents vetting session instructions and copy-paste agy prompt
+    notes_path = os.path.join(_REPO_ROOT, "docs", "scar-maintenance.md")
     with open(notes_path, "r", encoding="utf-8") as fh:
       notes_text = fh.read()
     self.assertIn("vetted = 1", notes_text)

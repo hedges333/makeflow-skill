@@ -97,6 +97,14 @@ def _parse_csv_env(env_name):
 
 
 def is_database_command(cmd):
+  """Checks whether a shell command invokes a known database tool or DB env var.
+
+  Args:
+    cmd: Raw shell command string.
+
+  Returns:
+    True when the command references a database CLI tool or database variable.
+  """
   if "DATABASE_URL" in cmd or "DB_HOST" in cmd:
     return True
   for tool in DB_TOOLS:
@@ -926,6 +934,16 @@ def _evaluate_single_subcommand(subcmd, db_cfg):
 
 
 def evaluate_database_safety(cmd, db_cfg=None):
+  """Evaluates a shell command against production database protection rules.
+
+  Args:
+    cmd: Raw shell command string to evaluate.
+    db_cfg: Optional database protection config dictionary with ``prodHosts``,
+      ``prodDatabases``, and ``testDatabases``.
+
+  Returns:
+    Tuple of ``(is_safe, deny_reason)``.
+  """
   db_cfg = db_cfg or {}
   for subcmd in _expand_shell_subcommands(cmd):
     is_safe, deny_reason = _evaluate_single_subcommand(subcmd, db_cfg)
@@ -974,6 +992,15 @@ def _evaluate_mcp_single_subcommand(subcmd, db_cfg):
 
 
 def evaluate_mcp_database_safety(cmd, db_cfg=None):
+  """Evaluates a shell command for the MCP ``workflow_safety_check`` tool.
+
+  Args:
+    cmd: Raw shell command string to evaluate.
+    db_cfg: Optional database protection config dictionary.
+
+  Returns:
+    Tuple of ``(is_safe, reason)`` where ``reason`` is ``"OK"`` or an explanation.
+  """
   db_cfg = db_cfg or {}
   last_reason = "OK"
   for subcmd in _expand_shell_subcommands(cmd):

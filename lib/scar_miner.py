@@ -795,7 +795,11 @@ class ScarMinerScript(BaseScript):
     return parser
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
-    """Parse CLI subcommand arguments into ``self.parsed_args``."""
+    """Parse CLI subcommand arguments into ``self.parsed_args``.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = self._build_parser()
     self.parsed_args = parser.parse_args(self.raw_args)
@@ -925,7 +929,11 @@ class ScarMinerScript(BaseScript):
     return 0
 
   def run(self) -> int:
-    """Dispatch the selected subcommand and return its integer exit code."""
+    """Dispatch the selected subcommand and return its integer exit code.
+
+    Returns:
+      Integer process exit status code.
+    """
     handlers = {
         "paths": self._run_paths,
         "save": self._run_save,

@@ -37,13 +37,26 @@ class LocalTicketStore:
       repo_root: Optional[str] = None,
       lock_dir: Optional[str] = None,
   ) -> None:
+    """Initializes the local ticket store for a repository.
+
+    Args:
+      repo_root: Optional repository root path (defaults to current directory).
+      lock_dir: Optional custom directory for workspace mutex locks.
+    """
     self.repo_root: str = safe_abspath(repo_root or safe_getcwd())
     self.lock_dir: Optional[str] = lock_dir
     self.tickets_dir: str = os.path.join(self.repo_root, ".workflow", "tickets")
 
   @staticmethod
   def normalize_ticket_id(ticket_id: str) -> str:
-    """Normalize '16', 'local-16', or 'LOCAL-16' to canonical 'LOCAL-16'."""
+    """Normalize ``16``, ``local-16``, or ``LOCAL-16`` to canonical ``LOCAL-16``.
+
+    Args:
+      ticket_id: Raw local ticket identifier string.
+
+    Returns:
+      Canonical uppercase ticket identifier.
+    """
     clean = (ticket_id or "").strip()
     m = _LOCAL_ID_RE.match(clean)
     if m:
@@ -58,7 +71,14 @@ class LocalTicketStore:
     return None
 
   def ticket_path(self, ticket_id: str) -> str:
-    """Return the absolute path to .workflow/tickets/<NORMALIZED_ID>.json."""
+    """Return the absolute path to ``.workflow/tickets/<NORMALIZED_ID>.json``.
+
+    Args:
+      ticket_id: Local ticket identifier string.
+
+    Returns:
+      Absolute path to the ticket JSON file.
+    """
     norm_id = self.normalize_ticket_id(ticket_id)
     return os.path.join(self.tickets_dir, f"{norm_id}.json")
 
@@ -127,7 +147,11 @@ class LocalTicketStore:
     return nums
 
   def next_ticket_id(self) -> str:
-    """Allocate the next collision-free LOCAL-<N> identifier across all sources."""
+    """Allocate the next collision-free ``LOCAL-<N>`` identifier across all sources.
+
+    Returns:
+      Next unused ``LOCAL-<N>`` identifier string.
+    """
     max_n = 0
 
     for tid in self._completed_history_ids():
@@ -167,7 +191,22 @@ class LocalTicketStore:
       blocked_by: Optional[List[str]] = None,
       ticket_id: Optional[str] = None,
   ) -> Dict[str, Any]:
-    """Create and persist a new local ticket JSON record."""
+    """Create and persist a new local ticket JSON record.
+
+    Args:
+      title: Required non-empty ticket title.
+      body: Optional ticket description body.
+      priority: Optional priority level (``P0``, ``P1``, ``P2``, ``P3``, or ``""``).
+      labels: Optional list of label strings.
+      blocked_by: Optional list of upstream blocking ticket IDs.
+      ticket_id: Optional explicit ticket ID override.
+
+    Returns:
+      Persisted ticket metadata dictionary.
+
+    Raises:
+      ValueError: If ``title`` is empty or ``priority`` is invalid.
+    """
     clean_title = (title or "").strip()
     if not clean_title:
       raise ValueError("Ticket title must not be empty.")
@@ -218,7 +257,14 @@ class LocalTicketStore:
     return ticket_data
 
   def get_ticket(self, ticket_id: str) -> Optional[Dict[str, Any]]:
-    """Read and return a local ticket record, or None if it does not exist."""
+    """Read and return a local ticket record, or None if it does not exist.
+
+    Args:
+      ticket_id: Local ticket identifier string.
+
+    Returns:
+      Parsed ticket dictionary, or None when missing or malformed.
+    """
     path = self.ticket_path(ticket_id)
     if not os.path.isfile(path):
       return None
@@ -261,7 +307,14 @@ class LocalTicketStore:
     return ticket
 
   def is_ticket_open(self, ticket_id: str) -> bool:
-    """Return True if the ticket exists with status OPEN and is not in history.json."""
+    """Return True if the ticket exists with status OPEN and is not in ``history.json``.
+
+    Args:
+      ticket_id: Local ticket identifier string.
+
+    Returns:
+      True when the ticket is open, otherwise False.
+    """
     norm_id = self.normalize_ticket_id(ticket_id)
     if norm_id in self._completed_history_ids():
       return False
@@ -275,7 +328,15 @@ class LocalTicketStore:
       status: Optional[str] = "OPEN",
       include_active: bool = False,
   ) -> List[Dict[str, Any]]:
-    """List local tickets filtered by status and active session/branch state."""
+    """List local tickets filtered by status and active session/branch state.
+
+    Args:
+      status: Status filter (``OPEN``, ``CLOSED``, or ``ALL``).
+      include_active: Include tickets with active locks or branches when True.
+
+    Returns:
+      Priority-sorted list of matching ticket dictionaries.
+    """
     if not os.path.isdir(self.tickets_dir):
       return []
 
@@ -329,7 +390,14 @@ class LocalTicketStore:
     return results
 
   def check_local_dependencies(self, ticket_id: str) -> Dict[str, Any]:
-    """Check if a local ticket is blocked by any open upstream tickets."""
+    """Check if a local ticket is blocked by any open upstream tickets.
+
+    Args:
+      ticket_id: Local ticket identifier string.
+
+    Returns:
+      Dictionary with ``blocked``, ``blocking_count``, and ``open_blockers``.
+    """
     ticket = self.get_ticket(ticket_id)
     if ticket is None:
       return {
@@ -362,6 +430,7 @@ class LocalTicketScript(BaseScript):
   """BaseScript CLI runner for local ticket management."""
 
   def __init__(self) -> None:
+    """Initializes default local ticket CLI arguments."""
     super().__init__()
     self.repo_root: str = safe_getcwd("") or ""
     self.lock_dir: Optional[str] = None
@@ -380,6 +449,11 @@ class LocalTicketScript(BaseScript):
     self.comment_file: Optional[str] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses local ticket CLI subcommands and flags.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="local_tickets.py",
@@ -578,6 +652,11 @@ class LocalTicketScript(BaseScript):
     self.blocked_by = combined_blockers
 
   def run(self) -> int:
+    """Executes the selected local ticket subcommand.
+
+    Returns:
+      Zero on success, or 1 when a ticket is not found or subcommand is invalid.
+    """
     store = LocalTicketStore(repo_root=self.repo_root, lock_dir=self.lock_dir)
 
     if self.subcommand == "next-id":

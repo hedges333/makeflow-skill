@@ -119,7 +119,15 @@ def _hash_symlink_target(path: str) -> str:
 def compute_test_tree_hash(
     repo_root: str, test_dir: str
 ) -> Tuple[str, Dict[str, str]]:
-  """Computes a deterministic SHA-256 digest and manifest over test_dir and ancestor autoload hooks."""
+  """Computes a deterministic SHA-256 digest and manifest over ``test_dir`` and autoload hooks.
+
+  Args:
+    repo_root: Repository root directory path.
+    test_dir: Test directory path (absolute or relative to ``repo_root``).
+
+  Returns:
+    Tuple of ``(sha256_hex_digest, file_hash_manifest)``.
+  """
   abs_repo = os.path.abspath(repo_root)
   abs_test_dir = (
       os.path.abspath(test_dir)
@@ -528,6 +536,7 @@ class TddGuardScript(BaseScript):
   """BaseScript runner for witness-red and verify-green TDD verification gates."""
 
   def __init__(self) -> None:
+    """Initializes default TDD guard CLI attributes."""
     super().__init__()
     self.repo_root: str = _DEFAULT_REPO_ROOT
     self.receipt_path: str = ""
@@ -541,6 +550,11 @@ class TddGuardScript(BaseScript):
     self.make_env: bool = False
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses CLI arguments for ``witness-red``, ``verify-green``, and ``verify-citation``.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="tdd_guard.py",
@@ -1709,6 +1723,14 @@ class TddGuardScript(BaseScript):
     return self._verify_citations(receipt, sealed_head)
 
   def run(self) -> int:
+    """Dispatches the active TDD guard subcommand.
+
+    Returns:
+      Process exit code (0 on pass, 2 on Vector 4 Reflex failure).
+
+    Raises:
+      ValueError: If an unsupported subcommand is configured.
+    """
     if self.subcommand == "witness-red":
       return self._witness_red()
     if self.subcommand == "verify-green":

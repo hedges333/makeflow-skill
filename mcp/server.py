@@ -114,7 +114,14 @@ DEFAULT_PLUGIN_VERSION = "0.0.1"
 
 
 def get_plugin_version(plugin_path=None):
-  """Return plugin version from plugin.json with safe fallback when unreadable."""
+  """Return plugin version from ``plugin.json`` with safe fallback when unreadable.
+
+  Args:
+    plugin_path: Optional path to ``plugin.json`` (defaults to repository root).
+
+  Returns:
+    SemVer version string from ``plugin.json``, or ``DEFAULT_PLUGIN_VERSION``.
+  """
   target = plugin_path or os.path.join(_REPO_ROOT, "plugin.json")
   try:
     with open(target, "r", encoding="utf-8") as f:
@@ -129,7 +136,11 @@ def get_plugin_version(plugin_path=None):
 
 
 def get_server_info():
-  """Return dynamic MCP serverInfo metadata backed by plugin.json."""
+  """Return dynamic MCP ``serverInfo`` metadata backed by ``plugin.json``.
+
+  Returns:
+    Dictionary containing ``name`` and ``version`` strings.
+  """
   return {
       "name": "makeflow-guard",
       "version": get_plugin_version(),
@@ -206,6 +217,14 @@ def handle_initialize(request_id, params=None):
 
 
 def handle_tools_list(request_id):
+  """Returns the JSON-RPC 2.0 response enumerating all Makeflow MCP tools.
+
+  Args:
+    request_id: Valid JSON-RPC 2.0 string or integer request identifier.
+
+  Returns:
+    JSON-RPC 2.0 response dictionary containing tool names, descriptions, and schemas.
+  """
   tools = [
       {
           "name": "workflow_get_state",

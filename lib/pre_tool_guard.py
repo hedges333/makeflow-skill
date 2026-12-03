@@ -485,7 +485,18 @@ def _evaluate_git_tokens(
 
 
 def evaluate_git_command(cmd, has_review, state_dir=None, transcript_path=""):
-  """Evaluates all subcommands with deny > force_ask > allow precedence."""
+  """Evaluates all subcommands with deny > force_ask > allow precedence.
+
+  Args:
+    cmd: Raw shell command string to inspect.
+    has_review: True when Target 45 review approval exists.
+    state_dir: Optional path to ``.workflow/state``.
+    transcript_path: Optional path to the active conversation transcript.
+
+  Returns:
+    Dictionary with ``decision`` (``"allow"``, ``"force_ask"``, or ``"deny"``)
+    and ``reason`` string.
+  """
   effective_state_dir = _resolve_effective_state_dir(state_dir)
   is_t90_state = is_target_90_state_dir(effective_state_dir)
   first_ask_reason = None

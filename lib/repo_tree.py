@@ -137,12 +137,17 @@ class RepoTreeIndex:
   top_level_counts: Dict[str, int] = field(default_factory=dict)
 
   def __post_init__(self) -> None:
+    """Normalizes mutable collection fields into immutable tuples and copied dicts."""
     object.__setattr__(self, "files", tuple(self.files))
     object.__setattr__(self, "top_level_counts", dict(self.top_level_counts))
 
   @property
   def filtered_count(self) -> int:
-    """Returns the number of files matching the active prefix filter."""
+    """Returns the number of files matching the active prefix filter.
+
+    Returns:
+      Integer count of files stored in ``self.files``.
+    """
     return len(self.files)
 
   def exceeds_threshold(
@@ -215,7 +220,11 @@ class RepoTreeIndex:
     return lines
 
   def format_count_summary(self) -> str:
-    """Formats counts and top-level directory breakdown without listing file paths."""
+    """Formats counts and top-level directory breakdown without listing file paths.
+
+    Returns:
+      Multiline summary string with total counts and directory breakdown.
+    """
     suffix = f", prefix={self.prefix}" if self.prefix else ""
     lines = [
         f"Repository Git file tree count ({self.filtered_count} of {self.total_count} files{suffix}):",

@@ -91,7 +91,14 @@ class Violation:
 
 
 def is_test_file(filepath: str) -> bool:
-  """Determines if a given file path is a test file or in a test directory."""
+  """Determines whether a file path belongs to a test file or test directory.
+
+  Args:
+    filepath: Source file path to classify.
+
+  Returns:
+    True when the path matches test naming or directory conventions.
+  """
   normalized = os.path.normpath(filepath).replace(os.sep, "/")
   basename = os.path.basename(normalized)
 
@@ -115,6 +122,13 @@ class AstScrubberVisitor(ast.NodeVisitor):
       source_lines: List[str],
       is_test: bool,
   ) -> None:
+    """Initializes the AST scrubber visitor for one file.
+
+    Args:
+      filename: Source filename reported in violations.
+      source_lines: Source file split into lines for exemption checks.
+      is_test: True when scanning a test file.
+    """
     self.filename = filename
     self.source_lines = source_lines
     self.is_test = is_test
@@ -196,6 +210,11 @@ class AstScrubberVisitor(ast.NodeVisitor):
     return None
 
   def visit_ExceptHandler(self, node: ast.ExceptHandler) -> None:
+    """Inspects an exception handler for silent swallowing or trivial fallback returns.
+
+    Args:
+      node: AST ``ExceptHandler`` node to visit.
+    """
     if self._is_line_exempt(node.lineno):
       self.generic_visit(node)
       return
@@ -250,6 +269,11 @@ class AstScrubberVisitor(ast.NodeVisitor):
     self.generic_visit(node)
 
   def visit_Import(self, node: ast.Import) -> None:
+    """Inspects an import statement for forbidden test-only imports in production files.
+
+    Args:
+      node: AST ``Import`` node to visit.
+    """
     if self.is_test or self._is_line_exempt(node.lineno):
       self.generic_visit(node)
       return
@@ -280,6 +304,11 @@ class AstScrubberVisitor(ast.NodeVisitor):
     self.generic_visit(node)
 
   def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+    """Inspects a from-import statement for forbidden test-only imports in production files.
+
+    Args:
+      node: AST ``ImportFrom`` node to visit.
+    """
     if self.is_test or self._is_line_exempt(node.lineno):
       self.generic_visit(node)
       return
@@ -578,7 +607,16 @@ def scrub_source(
     filename: str = "snippet.py",
     is_test: Optional[bool] = None,
 ) -> List[Violation]:
-  """Scrubs a Python source code string for structural violations."""
+  """Scrubs a Python source code string for structural violations.
+
+  Args:
+    source_code: Python source text to inspect.
+    filename: Display filename used in violation reports.
+    is_test: Optional test-file override; inferred from ``filename`` when None.
+
+  Returns:
+    List of detected ``Violation`` records.
+  """
   if is_test is None:
     is_test = is_test_file(filename)
 
@@ -595,7 +633,14 @@ def scrub_source(
 
 
 def scrub_file(filepath: str) -> List[Violation]:
-  """Scrubs a single Python file for structural violations."""
+  """Scrubs a single Python file for structural violations.
+
+  Args:
+    filepath: Path to the Python file on disk.
+
+  Returns:
+    List of detected ``Violation`` records, or an empty list if unreadable.
+  """
   try:
     with open(filepath, "r", encoding="utf-8", errors="replace") as f:
       content = f.read()
@@ -708,6 +753,7 @@ class AstScrubScript(BaseScript):
   """BaseScript runner for the structural AST scrubber gate."""
 
   def __init__(self) -> None:
+    """Initializes default AST scrubber CLI options."""
     super().__init__()
     self.src_dir: Optional[str] = None
     self.files: List[str] = []
@@ -717,6 +763,11 @@ class AstScrubScript(BaseScript):
     self.repo_root: str = safe_getcwd("") or ""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses CLI arguments for the AST scrubber.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="ast_scrub.py",
