@@ -92,7 +92,7 @@ make install
 
 ### Built-in Technical English and TDD Guidelines
 
-This workflow enforces clear, jargon-free technical communication using built-in open technical English standards in [`skills/makeflow/references/resources/language/english/`](./skills/makeflow/references/resources/language/english/).
+This workflow enforces clear, jargon-free technical communication using the inline `Be brief.` Simple English rules by default, with optional detailed standards in [`skills/makeflow/references/resources/language/english/`](./skills/makeflow/references/resources/language/english/).
 It also guides supervisor planning and `tdd-worker` execution with complexity-scaled test-driven development resources in [`skills/makeflow/references/resources/tdd/`](./skills/makeflow/references/resources/tdd/).
 
 ---
@@ -417,7 +417,7 @@ Unofficially, this is Jobware or Coffeeware.  If you like it, please [donate to 
 
 - Methodology: Created by [Randal L. Schwartz](https://github.com/RandalSchwartz) in the [*Synthetic Scars* series on DEV.to](https://dev.to/randalschwartz/series/44156) and GitHub Gist `598a1f2b5760a23c1d70b57e9e85393f`.
 - Plugin Packaging and Polyglot Guides: Maintained by [Mark Hedges](https://github.com/hedges333).
-- Documentation Style: Written in Simple English following the public-domain and open-source technical writing standards synthesized in [`skills/makeflow/references/resources/language/english/`](./skills/makeflow/references/resources/language/english/) (`plainlanguage.gov`, `MIL-STD-38784B`, `NASA SP-7084`, the *Google Developer Documentation Style Guide* under `CC-BY-4.0`, and *Attempto Controlled English*).
+- Documentation Style: Written in Simple English using the inline `Be brief.` rules by default, with optional detailed public-domain and open-source technical writing standards in [`skills/makeflow/references/resources/language/english/`](./skills/makeflow/references/resources/language/english/) (`plainlanguage.gov`, `MIL-STD-38784B`, `NASA SP-7084`, the *Google Developer Documentation Style Guide* under `CC-BY-4.0`, and *Attempto Controlled English*).
 - TDD Resources: Distilled in [`skills/makeflow/references/resources/tdd/`](./skills/makeflow/references/resources/tdd/) from seven license-verified open-source projects:
   - [`obra/superpowers`](https://github.com/obra/superpowers) by Jesse Vincent (`MIT`).
   - [`mattpocock/skills`](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) by Matt Pocock (`MIT`).
