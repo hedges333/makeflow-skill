@@ -5781,7 +5781,6 @@ OPEN_ENGLISH_REPO_TARGETS = (
     "README.md",
     "install.sh",
     "scripts/session_start.py",
-    "agents/socratic-probe-writer.md",
 )
 
 OPEN_ENGLISH_INLINE_RULE_TARGETS = (
@@ -5789,6 +5788,7 @@ OPEN_ENGLISH_INLINE_RULE_TARGETS = (
     "skills/makeflow/SKILL.md",
     "skills/makeflow/references/04_six_pillars_adversarial_review.md",
     "agents/synthetic-scar-importer.md",
+    "agents/socratic-probe-writer.md",
 )
 
 INLINE_LANGUAGE_RULE = (
