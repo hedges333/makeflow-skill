@@ -54,12 +54,28 @@ class ChangelogArgumentParser(SilentArgumentParser):
   """ArgumentParser subclass raising ChangelogCliError with exit_code = 2 on errors."""
 
   def error(self, message: str) -> NoReturn:
-    """Clear buffered messages and raise ChangelogCliError."""
+    """Clear buffered messages and raise ``ChangelogCliError``.
+
+    Args:
+      message: Parser error message.
+
+    Raises:
+      ChangelogCliError: Always raised with exit code 2.
+    """
     self._printed_messages.clear()
     raise ChangelogCliError(message)
 
   def exit(self, status: int = 0, message: Optional[str] = None) -> NoReturn:
-    """Raise HelpExit on status 0, or ChangelogCliError on parser errors."""
+    """Raise ``HelpExit`` on status 0, or ``ChangelogCliError`` on parser errors.
+
+    Args:
+      status: Parser exit status code.
+      message: Optional trailing parser message.
+
+    Raises:
+      HelpExit: Raised when ``status == 0``.
+      ChangelogCliError: Raised when ``status != 0``.
+    """
     if status == 0:
       super().exit(status, message)
     buffered = "".join(self._printed_messages)
@@ -289,7 +305,14 @@ class TicketTypeRegistry:
     return tuple(self._strategies.keys())
 
   def __contains__(self, ticket_type: object) -> bool:
-    """Return True when ``ticket_type`` is registered."""
+    """Return True when ``ticket_type`` is registered.
+
+    Args:
+      ticket_type: Candidate ticket type key to check.
+
+    Returns:
+      True when ``ticket_type`` is a registered string key, otherwise False.
+    """
     if not isinstance(ticket_type, str):
       return False
     return ticket_type.strip().upper() in self._strategies
@@ -813,7 +836,12 @@ class ChangelogScript(BaseScript):
   """BaseScript runner for formatting, validating, and updating ``CHANGELOG.md``."""
 
   def __init__(self, registry: Optional[TicketTypeRegistry] = None) -> None:
-    """Initialize the script runner with an optional ticket type registry."""
+    """Initialize the script runner with an optional ticket type registry.
+
+    Args:
+      registry: Optional custom ticket type registry. Uses the default registry
+        when None.
+    """
     super().__init__()
     self.registry: TicketTypeRegistry = _resolve_registry(registry)
     self.subcommand: str = ""

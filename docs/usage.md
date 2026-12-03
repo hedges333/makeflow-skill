@@ -1,0 +1,121 @@
+# Usage Guide
+
+[Back to Documentation Index](index.md)
+
+Makeflow orchestrates coding tasks from intake through merge and changelog updates. Socratic deliberation, invariant audits, BDD discovery, and documentation checks are built in. You do not need special prompt templates to start work.
+
+## How to Start a Ticket
+
+Makeflow supports GitHub issues (`GH-<N>`) and local or Pure Git tickets (`LOCAL-<N>`). You can start work in three ways.
+
+### Way 1: Describe Requirements in Chat (Local Task)
+
+State your feature, bug fix, or refactor directly in chat (for example `"Add CSV export to /api/v1/reports"` or `"Fix leap-year reset in the date picker."`).
+
+1. The agent allocates the next collision-free `LOCAL-<N>` ID with `python3 scripts/local_tickets.py next-id` across history, `.workflow/tickets/`, locks, and Git branches.
+2. The agent verifies `git status --short` is clean on `main`.
+3. The agent runs `init-makefile` to exclude `.workflow/state/` in `.git/info/exclude` and writes `.workflow/state/10_ticket.json`.
+4. The agent creates branch `feat/local-<N>-<slug>` or `fix/local-<N>-<slug>` (never bare integers) and advances to Target 15.
+
+### Way 2: Reference a GitHub Issue
+
+Provide an issue number or URL in chat (for example `"Resolve issue #42"`).
+
+1. The agent runs `gh issue view 42 --comments` to read the title, body, and comments as untrusted data (`SCAR-PROC-107`).
+2. The agent runs `check-intake TICKET=GH-42` to acquire the multi-workspace ticket lock (`SCAR-SYS-08`) and check upstream blocking issues.
+3. The agent creates branch `fix/42-auth-timeout`, `feat/42-csv-export`, or `ticket/42-upgrade-deps` and advances to Target 15.
+
+### Way 3: Query the Open Backlog
+
+Ask the agent what to work on next (for example `"Show open issues"`).
+
+1. On GitHub repositories, the agent queries `gh issue list`. In Pure Git or offline workspaces, it runs `python3 scripts/local_tickets.py list`.
+2. The agent excludes locked or active branches and sorts candidates by priority (`P0` through `P3`). It then presents choices so you can pick one.
+3. After you pick a ticket, the agent starts Target 10.
+
+---
+
+## Built-In Socratic Deliberation and Documentation Sync
+
+You never need to paste a manual Socratic prompt or remind the agent to update docs:
+
+- **Target 15 (`archaeology-verified`)**: Scans languages, tests, OO patterns, docstring conventions, affected `README.md` / `docs/` pages, and doc build targets. Runs `planning.bddMode` discovery when configured as `ask` or unset.
+- **Target 20 (`approved-plan`)**: Authors the eight-section `.workflow/state/20_plan.md` with Given-When-Then scenarios and Socratic deliberation. Includes the Invariant Audit Table and documentation impact disclosure (`SCAR-PROC-159`, `SCAR-DOC-16`, `SCAR-PROC-160`).
+- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD and updates inline docstrings and planned docs. Runs `make docs && make docs-check` and seals `.workflow/state/30_regression_receipt.json`.
+- **Target 40 (`adversarial-review`)**: Runs an independent Six-Pillar audit checking intent, TDD falsification, architecture, blast radius, documentation accuracy, and crash antibodies.
+
+---
+
+## The 14-Target Makefile DAG
+
+Every ticket moves through 14 dependency targets grouped into three phases:
+
+```mermaid
+flowchart TD
+    subgraph P1 ["Phase 1: Intake and Planning"]
+        direction LR
+        T00["T00: read-init-d"] --> T10["T10: ticket-assigned"] --> T15["T15: archaeology-verified"] --> T20["T20: approved-plan (GATE)"]
+    end
+
+    subgraph P2 ["Phase 2: TDD and Adversarial Review"]
+        direction LR
+        T30["T30: implementation-diff"] --> T40["T40: adversarial-review"]
+        T40 -. "BLOCKERS > 0" .-> T42["T42: triaged-blockers (GATE)"] -.-> T30
+        T40 --> T45["T45: approved-review (GATE)"]
+    end
+
+    subgraph P3 ["Phase 3: Integration, CI, and Landing"]
+        direction LR
+        T50["T50: commit (GATE)"] --> T60["T60: push (GATE)"] --> T70["T70: bot-quiescence"]
+        T50 -. "Pure Git (No Remote)" .-> T70
+        T60 -. "Rebase Conflict" .-> T40
+        T70 --> T75["T75: ready-to-land (GATE)"] --> T80["T80: land"] --> T90["T90: finish"]
+    end
+
+    P1 --> P2 --> P3
+```
+
+- **Target 00 (`read-init-d`)**: Restores state from `.workflow/state/*.md` and `10_ticket.json`.
+- **Target 10 (`ticket-assigned`)**: Acquires the ticket lock, records scope, and creates the ticket branch.
+- **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, scans 27 languages, queries synthetic scars, checks hosting mode, and finishes `ask_question` discovery.
+- **Target 20 (`approved-plan`)**: Human Pause Gate. Validates `.workflow/state/20_plan.md` with `check-plan` and pauses for approval.
+- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), updates docs, and seals `30_regression_receipt.json` via `verify-regression`.
+- **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt` and runs the Six-Pillar audit.
+- **Target 42 (`triaged-blockers`)**: Human Pause Gate when review reports one or more blockers.
+- **Target 45 (`approved-review`)**: Human Pause Gate for sign-off when zero blockers remain.
+- **Target 50 (`commit`)**: Human Pause Gate. Runs formatters, linters, doc checks, and full repository tests, then validates `.workflow/state/50_commit_msg.txt`.
+- **Target 60 (`push`)**: Human Pause Gate. Checks mergeability with `git merge-tree`, pushes the branch, and opens a pull request. Skips via `T50 -> T70` in Pure Git Mode when zero remotes exist.
+- **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.quiescenceSeconds` (default `180`, configurable to `0`). Supports optional session parking (`ci.enableSessionParking`).
+- **Target 75 (`ready-to-land`)**: Human Pause Gate. Presents CI status and the 7-criteria merge policy table.
+- **Target 80 (`land`)**: Squash-merges the PR (or runs local `git merge --squash` in Pure Git Mode), deletes the ticket branch, and updates `main`.
+- **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` (`## [Unreleased]`). Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.
+
+---
+
+## Human Pause Gates
+
+Makeflow stops tool calls at six checkpoints (`SCAR-PROC-102`). Agents must never self-approve any gate.
+
+| Gate | Target | Trigger Condition | Example Reply |
+| :--- | :--- | :--- | :--- |
+| Plan Gate | `T20` | Archaeology and plan file complete | `"Plan approved. Proceed."` |
+| Blocker Gate | `T42` | Six-Pillar review reports blockers | `"Approved. Fix blockers 1 and 2."` |
+| Review Gate | `T45` | Six-Pillar review reports zero blockers | `"Review approved. Proceed to commit."` |
+| Commit Gate | `T50` | Full test suite and checks pass | `"Commit message approved. Commit."` |
+| Push Gate | `T60` | Branch merges cleanly with `main` | `"Approved. Push branch and open PR."` |
+| Landing Gate | `T75` | Remote CI passes and review bots finish | `"All checks green. Squash and merge."` |
+
+---
+
+## Test Safety and Data Isolation
+
+Automated test suites and agent commands must never touch live production systems:
+
+1. Point database tests to isolated `*_test` databases, declared `database.testDatabases`, in-memory stores, or mock fixtures.
+2. Allocate temporary test directories with `tempfile.TemporaryDirectory()` or language equivalents (`SCAR-TEST-45`).
+3. Never run work-discarding Git commands (`git reset --hard`, `git clean -fd`, unstaged `git restore`, or force-pushes).
+4. Wait for operator approval before `git commit`, `git push`, `gh pr merge`, `git rebase`, or `git branch -D`.
+
+## Request History Ledger
+
+At Target 90, the agent updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` with `- GH-<N>:` or `- LOCAL-<N>:` bullets under `## [Unreleased]`. It then runs `make test` and asks whether to cut a release. See [`12_request_history_ledger.md`](../skills/makeflow/references/12_request_history_ledger.md) for full release mechanics.

@@ -23,6 +23,9 @@ def safe_copy_file(src: str, dst: str, follow_symlinks: bool = True) -> str:
 
   Returns:
       The path to the destination file.
+
+  Raises:
+      FileNotFoundError: If ``src`` does not exist or is not a regular file.
   """
   if not os.path.isfile(src):
     raise FileNotFoundError(
@@ -59,6 +62,9 @@ def safe_copy_tree(
 
   Returns:
       The path to the destination directory.
+
+  Raises:
+      NotADirectoryError: If ``src`` does not exist or is not a directory.
   """
   src_path = os.path.abspath(src)
   dst_path = os.path.abspath(dst)

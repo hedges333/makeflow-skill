@@ -8125,7 +8125,7 @@ def _collect_compatibility_errors():
     if not any("rules/AGENTS.md" in e for e in errors):
       print(f"✔ Antigravity development rules ({agents_rel}) valid.")
 
-  # 14. Built-in Technical English Guidelines & Subagent Roles in README.md (GH-152)
+  # 14. Built-in Technical English Guidelines, README.md Overhaul & Configuration Docs (GH-152, GH-344)
   readme_rel = "README.md"
   readme_path = repo_path(readme_rel)
   if not os.path.exists(readme_path):
@@ -8143,10 +8143,23 @@ def _collect_compatibility_errors():
       print("✔ Built-in Technical English guidelines documented in README.md.")
 
     if "socratic" not in rm_text.lower() or "invariant" not in rm_text.lower():
-      errors.append(f"{readme_rel} must provide Socratic ticket intake guidance")
+      errors.append(f"{readme_rel} must explain built-in Socratic deliberation and invariant auditing")
+    if "socratic intake prompt" in rm_text.lower():
+      errors.append(f"{readme_rel} must not contain obsolete 'Socratic Intake Prompt' instructions")
+    if "jira" in rm_text.lower() or "linear" in rm_text.lower():
+      errors.append(f"{readme_rel} must not claim unsupported Jira or Linear trackers")
+    if "docs/configuration.md" not in rm_text:
+      errors.append(f"{readme_rel} must link to docs/configuration.md")
 
-    if '"workers"' not in rm_text or '"mode": "supervisor"' not in rm_text or '"mode": "subagent"' not in rm_text:
-      errors.append(f"{readme_rel} config snippet must show 'workers' with 'supervisor' and 'subagent' modes")
+  cfg_doc_rel = "docs/configuration.md"
+  cfg_doc_path = repo_path(cfg_doc_rel)
+  if not os.path.exists(cfg_doc_path):
+    errors.append(f"Missing {cfg_doc_rel}")
+  else:
+    with open(cfg_doc_path) as f:
+      cfg_text = f.read()
+    if '"workers"' not in cfg_text or '"mode": "supervisor"' not in cfg_text or '"mode": "subagent"' not in cfg_text:
+      errors.append(f"{cfg_doc_rel} config snippet must show 'workers' with 'supervisor' and 'subagent' modes")
     for role in (
         "adversarial-critic",
         "archaeology-worker",
@@ -8155,23 +8168,23 @@ def _collect_compatibility_errors():
         "synthetic-scar-importer",
         "socratic-probe-writer",
     ):
-      if f'"{role}"' not in rm_text:
-        errors.append(f"{readme_rel} config snippet must show '{role}'")
-      if role not in rm_text:
-        errors.append(f"{readme_rel} must document worker role '{role}'")
+      if f'"{role}"' not in cfg_text:
+        errors.append(f"{cfg_doc_rel} config snippet must show '{role}'")
+      if role not in cfg_text:
+        errors.append(f"{cfg_doc_rel} must document worker role '{role}'")
 
-    if "triage-worker" not in rm_text or "quiescence" not in rm_text.lower() or "triage table" not in rm_text.lower():
-      errors.append(f"{readme_rel} must explain triage-worker purpose (CI polling, quiescence, triage table)")
-    if "archaeology-worker" not in rm_text or "polyglot" not in rm_text.lower():
-      errors.append(f"{readme_rel} must explain archaeology-worker purpose (discovery, polyglot scan)")
-    if "adversarial-critic" not in rm_text or "six pillars" not in rm_text.lower():
-      errors.append(f"{readme_rel} must explain adversarial-critic purpose (independent review, Six Pillars)")
-    if "tdd-worker" not in rm_text or "red-green-refactor" not in rm_text.lower():
-      errors.append(f"{readme_rel} must explain tdd-worker purpose (TDD, red-green-refactor)")
-    if "reasoning effort" not in rm_text.lower() and "/effort" not in rm_text:
-      errors.append(f"{readme_rel} must document reasoning effort inheritance for 'inherit'")
-    if "flash_lite" not in rm_text or "flash" not in rm_text or "pro" not in rm_text:
-      errors.append(f"{readme_rel} must document Antigravity valid enum tiers (inherit, flash_lite, flash, pro)")
+    if "triage-worker" not in cfg_text or "quiescence" not in cfg_text.lower() or "triage table" not in cfg_text.lower():
+      errors.append(f"{cfg_doc_rel} must explain triage-worker purpose (CI polling, quiescence, triage table)")
+    if "archaeology-worker" not in cfg_text or "polyglot" not in cfg_text.lower():
+      errors.append(f"{cfg_doc_rel} must explain archaeology-worker purpose (discovery, polyglot scan)")
+    if "adversarial-critic" not in cfg_text or "six pillars" not in cfg_text.lower():
+      errors.append(f"{cfg_doc_rel} must explain adversarial-critic purpose (independent review, Six Pillars)")
+    if "tdd-worker" not in cfg_text or "red-green-refactor" not in cfg_text.lower():
+      errors.append(f"{cfg_doc_rel} must explain tdd-worker purpose (TDD, red-green-refactor)")
+    if "reasoning effort" not in cfg_text.lower() and "/effort" not in cfg_text:
+      errors.append(f"{cfg_doc_rel} must document reasoning effort inheritance for 'inherit'")
+    if "flash_lite" not in cfg_text or "flash" not in cfg_text or "pro" not in cfg_text:
+      errors.append(f"{cfg_doc_rel} must document Antigravity valid enum tiers (inherit, flash_lite, flash, pro)")
 
   # 15. Pre-flight Static Check Integration in Makefile and scripts (SCAR-TEST-10)
   makefile_rel = "Makefile"

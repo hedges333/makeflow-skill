@@ -536,7 +536,11 @@ class SyncSyntheticScarsScript(BaseScript):
     return 0
 
   def cleanup(self, exit_code: int) -> None:
-    """Close SQLite connection if open."""
+    """Close SQLite connection if open.
+
+    Args:
+      exit_code: Process exit status produced by ``run()``.
+    """
     if self.conn is not None:
       try:
         self.conn.close()

@@ -124,22 +124,50 @@ class StreamProxy:
   """Proxy wrapper for text streams with optional isatty override."""
 
   def __init__(self, stream: TextIO, force_isatty: bool = False):
+    """Initializes the stream proxy.
+
+    Args:
+      stream: Underlying text stream object.
+      force_isatty: Force ``isatty()`` to return True when set.
+    """
     self._stream = stream
     self._force_isatty = force_isatty
 
   def isatty(self) -> bool:
+    """Reports whether the proxied stream is an interactive TTY.
+
+    Returns:
+      True when forced or when the underlying stream is a TTY.
+    """
     if self._force_isatty:
       return True
     return getattr(self._stream, "isatty", lambda: False)()
 
   def write(self, s: str) -> int:
+    """Writes text to the underlying stream.
+
+    Args:
+      s: Text string to write.
+
+    Returns:
+      Number of characters written.
+    """
     return self._stream.write(s)
 
   def flush(self) -> None:
+    """Flushes the underlying stream if supported."""
     if hasattr(self._stream, "flush"):
       self._stream.flush()
 
   def __getattr__(self, name: str) -> Any:
+    """Delegates unknown attribute lookups to the wrapped stream.
+
+    Args:
+      name: Attribute identifier to resolve.
+
+    Returns:
+      Resolved attribute from the underlying stream.
+    """
     return getattr(self._stream, name)
 
 
@@ -227,7 +255,15 @@ def detect_terminal_capability(
 
 
 def generate_escape_sequence(title: str, mechanism: str) -> str:
-  """Generates escape sequence string for setting terminal window/tab title."""
+  """Generates escape sequence string for setting terminal window/tab title.
+
+  Args:
+    title: Display title string to sanitize and encode.
+    mechanism: Terminal mechanism (``xterm_osc``, ``tmux``, or ``screen``).
+
+  Returns:
+    Formatted escape sequence string, or ``""`` when unsupported or empty.
+  """
   if not title or not mechanism:
     return ""
   safe_title = sanitize_terminal_title(title)
@@ -247,7 +283,16 @@ def detect_project_name(
     git_remote_url: Optional[str] = None,
     env: Optional[Dict[str, str]] = None,
 ) -> str:
-  """Detects project name from Git remote origin, local package manifests, or directory name."""
+  """Detects project name from Git remote origin, local package manifests, or directory name.
+
+  Args:
+    repo_root: Optional repository root directory path.
+    git_remote_url: Optional pre-fetched Git remote URL override.
+    env: Optional environment variable mapping.
+
+  Returns:
+    Detected project name string, or ``""`` for temporary directories.
+  """
   root = safe_abspath(repo_root or safe_getcwd())
 
   # Check Git remote origin URL
@@ -339,7 +384,16 @@ def detect_ticket_id(
     branch: Optional[str] = None,
     env: Optional[Dict[str, str]] = None,
 ) -> str:
-  """Detects active ticket ID from 10_ticket.json or Git branch name."""
+  """Detects active ticket ID from ``10_ticket.json`` or Git branch name.
+
+  Args:
+    repo_root: Optional repository root directory path.
+    branch: Optional active Git branch name override.
+    env: Optional environment variable mapping.
+
+  Returns:
+    Normalized ticket identifier (for example ``GH-42`` or ``LOCAL-1``), or ``""``.
+  """
   root = safe_abspath(repo_root or safe_getcwd())
 
   # 1. Structured JSON state .workflow/state/10_ticket.json
@@ -382,7 +436,16 @@ def detect_issue_tag(
     branch: Optional[str] = None,
     env: Optional[Dict[str, str]] = None,
 ) -> str:
-  """Extracts active issue tag from 10_ticket.json or Git branch slug."""
+  """Extracts active issue tag from ``10_ticket.json`` or Git branch slug.
+
+  Args:
+    repo_root: Optional repository root directory path.
+    branch: Optional active Git branch name override.
+    env: Optional environment variable mapping.
+
+  Returns:
+    Sanitized issue tag string, or ``""`` when unavailable.
+  """
   root = safe_abspath(repo_root or safe_getcwd())
 
   def _clean_tag(raw: str) -> str:
@@ -857,6 +920,7 @@ class TerminalTitleScript(BaseScript):
   """CLI runner for terminal title detection, inspection, and update (SCAR-ARCH-05)."""
 
   def __init__(self) -> None:
+    """Initializes default terminal title CLI state."""
     super().__init__()
     self.command: str = ""
     self.repo_root: str = safe_getcwd("") or ""
@@ -876,6 +940,18 @@ class TerminalTitleScript(BaseScript):
       env_override: Optional[Dict[str, str]] = None,
       mock_tty: bool = False,
   ) -> int:
+    """Runs the script lifecycle with optional environment and TTY overrides.
+
+    Args:
+      args: Optional CLI argument list.
+      stdout: Optional standard output stream override.
+      stderr: Optional standard error stream override.
+      env_override: Optional environment dictionary override for tests.
+      mock_tty: Force interactive TTY behavior when True.
+
+    Returns:
+      Integer process exit code.
+    """
     self.env_override = env_override
     self.mock_tty = mock_tty
     target_out = stdout if stdout is not None else self.stdout
@@ -883,6 +959,11 @@ class TerminalTitleScript(BaseScript):
     return super().execute(args=args, stdout=target_out, stderr=target_err)
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses CLI subcommands and options for terminal title control.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="terminal_title.py",

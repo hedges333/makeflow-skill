@@ -30,7 +30,11 @@ class SignalTrap:
 
   @classmethod
   def get_instance(cls) -> "SignalTrap":
-    """Return singleton SignalTrap instance, creating and installing if necessary."""
+    """Return singleton SignalTrap instance, creating and installing if necessary.
+
+    Returns:
+      Active process-wide ``SignalTrap`` instance.
+    """
     if cls._instance is None:
       cls._instance = cls()
       cls._instance.install()
@@ -83,7 +87,11 @@ class SignalTrap:
 
   @property
   def is_installed(self) -> bool:
-    """Return whether signal handlers are actively installed."""
+    """Return whether signal handlers are actively installed.
+
+    Returns:
+      True when signal handlers are installed, otherwise False.
+    """
     return self._installed
 
   def install(self) -> "SignalTrap":
@@ -420,7 +428,11 @@ class SignalTrap:
         sys.exit(128 + sig)
 
   def __enter__(self) -> "SignalTrap":
-    """Enter context manager, installing signal trap."""
+    """Enter context manager, installing signal trap.
+
+    Returns:
+      Installed ``SignalTrap`` instance.
+    """
     return self.install()
 
   def __exit__(
@@ -429,7 +441,13 @@ class SignalTrap:
       exc_val: Optional[BaseException],
       exc_tb: Optional[Any],
   ) -> None:
-    """Exit context manager, running cleanups if configured and restoring handlers."""
+    """Exit context manager, running cleanups if configured and restoring handlers.
+
+    Args:
+      exc_type: Exception class if an exception occurred inside the block.
+      exc_val: Exception instance if raised inside the block.
+      exc_tb: Traceback object if an exception occurred inside the block.
+    """
     if self.cleanup_on_exit:
       if not self._cleanups_executed:
         self.execute_cleanups()
@@ -442,12 +460,18 @@ class SignalTrapScript(BaseScript):
   """CLI runner for POSIX Signal Trap Worker (SCAR-SYS-07, SCAR-SYS-08, SCAR-ARCH-05)."""
 
   def __init__(self) -> None:
+    """Initializes default lockfile, lock directory, and ready file options."""
     super().__init__()
     self.lockfile: Optional[str] = None
     self.lock_dir: Optional[str] = None
     self.ready_file: Optional[str] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses CLI options for the signal trap worker.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="signal_trap.py",
@@ -480,6 +504,11 @@ class SignalTrapScript(BaseScript):
     self.ready_file = parsed.ready_file
 
   def run(self) -> int:
+    """Creates configured locks and sleeps under ``SignalTrap`` until signaled.
+
+    Returns:
+      Integer exit code (``0`` on normal exit).
+    """
     with SignalTrap() as trap:
       if self.lockfile:
         lock_path = os.path.abspath(self.lockfile)
@@ -514,7 +543,14 @@ class SignalTrapScript(BaseScript):
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-  """Run signal_trap demo worker CLI for testing and process management."""
+  """Run signal_trap demo worker CLI for testing and process management.
+
+  Args:
+    argv: Optional CLI argument sequence.
+
+  Returns:
+    Integer process exit status code.
+  """
   return SignalTrapScript().execute(
       args=list(argv) if argv is not None else None
   )

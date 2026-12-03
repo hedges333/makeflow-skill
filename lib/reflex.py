@@ -43,7 +43,17 @@ class GateFailure:
 
 
 def normalize_scar_id(raw_scar_id: str) -> Tuple[str, str]:
-  """Normalizes 'SCAR-PROC-99' or 'PROC-99' to ('SCAR-PROC-99', 'PROC-99')."""
+  """Normalizes ``SCAR-PROC-99`` or ``PROC-99`` to ``('SCAR-PROC-99', 'PROC-99')``.
+
+  Args:
+    raw_scar_id: Raw scar identifier string with or without ``SCAR-`` prefix.
+
+  Returns:
+    Tuple of ``(full_scar_id, short_scar_id)``.
+
+  Raises:
+    ReflexArgumentError: If ``raw_scar_id`` is empty after stripping prefixes.
+  """
   cleaned = (raw_scar_id or "").strip()
   while cleaned.upper().startswith("SCAR-"):
     cleaned = cleaned[5:].strip()
@@ -55,7 +65,15 @@ def normalize_scar_id(raw_scar_id: str) -> Tuple[str, str]:
 def resolve_core_scar_probe(
     scar_id: str, repo_root: Optional[str] = None
 ) -> str:
-  """Resolves the Socratic Probe for a core scar from skills/makeflow/references/scars/*.md."""
+  """Resolves the Socratic Probe for a core scar from ``skills/makeflow/references/scars/*.md``.
+
+  Args:
+    scar_id: Scar identifier (with or without ``SCAR-`` prefix).
+    repo_root: Optional repository or plugin root directory override.
+
+  Returns:
+    Socratic probe text if found, or an empty string otherwise.
+  """
   try:
     full_id, _ = normalize_scar_id(scar_id)
   except ReflexArgumentError:
@@ -109,7 +127,24 @@ def emit_reflex(
     output_json: Optional[bool] = None,
     stream: Optional[TextIO] = None,
 ) -> int:
-  """Writes a formatted Vector 4 Reflex block or JSON payload to stderr."""
+  """Writes a formatted Vector 4 Reflex block or JSON payload to stderr.
+
+  Args:
+    stderr: Optional output stream (defaults to ``sys.stderr``).
+    scar_id: Synthetic scar identifier.
+    violation_code: Machine-readable violation code.
+    trigger: Triggering condition description.
+    rejected: Rejected anti-pattern description.
+    reflex: Actionable recovery instruction.
+    as_json: Emit single-line JSON when True.
+    code: Optional keyword alias overriding ``violation_code``.
+    socratic_probe: Optional explicit Socratic probe text.
+    output_json: Optional keyword alias overriding ``as_json``.
+    stream: Optional keyword alias overriding ``stderr``.
+
+  Returns:
+    Integer Vector 4 Reflex exit code (``2``).
+  """
   target_stream = stream if stream is not None else (stderr or sys.stderr)
   use_json = output_json if output_json is not None else as_json
   full_id, short_id = normalize_scar_id(scar_id)
@@ -157,6 +192,7 @@ class EmitReflexScript(BaseScript):
   """CLI script runner for emitting Vector 4 Reflex recovery directives."""
 
   def __init__(self) -> None:
+    """Initializes default Vector 4 Reflex CLI fields."""
     super().__init__()
     self.scar_id: str = ""
     self.violation_code: str = ""
@@ -166,6 +202,11 @@ class EmitReflexScript(BaseScript):
     self.as_json: bool = False
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses named or positional Vector 4 Reflex CLI arguments.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="emit_reflex.py",
@@ -259,6 +300,11 @@ class EmitReflexScript(BaseScript):
     self.as_json = bool(ns.as_json)
 
   def run(self) -> int:
+    """Emits the configured Vector 4 Reflex to ``self.stderr``.
+
+    Returns:
+      Integer Vector 4 Reflex exit code (``2``).
+    """
     return emit_reflex(
         stderr=self.stderr,
         scar_id=self.scar_id,

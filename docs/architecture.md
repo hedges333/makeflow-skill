@@ -1,0 +1,31 @@
+# Architecture and Foundations
+
+[Back to Documentation Index](index.md)
+
+## Six Theoretical Foundations
+
+Six computer science and software design models shape Makeflow:
+
+1. **Stuart Feldman (1976)**: `make` evaluates build targets as a DAG so prerequisites complete before downstream targets run.
+2. **Fernando Flores (1986) and John Searle (1985)**: Committed speech acts model tasks as explicit requests, promises, assertions, and human declarations.
+3. **Nuel Belnap (1977)**: Four-valued logic classifies repository facts during archaeology as `ESTABLISHED`, `CONTRADICTED`, `UNKNOWN`, or `RETRACTED`.
+4. **AT&T System V `init.d`**: Lexically numbered files (`00_..` through `99_..`) restore execution state cleanly on startup.
+5. **Gang of Four (1994) and Robert Nystrom (2014)**: [`14_design_patterns_and_architecture.md`](../skills/makeflow/references/14_design_patterns_and_architecture.md) covers composition, ORMs, parameterized queries, and game frame budgets.
+6. **Francisco Grandón (`@fgrandon`, 2026)**: [*Antigravity Field Notes*](https://dev.to/fgrandon/series/45720) inspires Vector 4 Reflex gates (`SCAR-ARCH-06`) that emit exit code `2` recovery hints. This keeps [`skills/makeflow/SKILL.md`](../skills/makeflow/SKILL.md) under `24,576` bytes (`make check-skill-budget`).
+
+---
+
+## Enforcement Layers
+
+1. **Hardware Hooks ([`./hooks.json`](../hooks.json))**:
+   - `SessionStart` (`scripts/session_start.py`) restores `.workflow/state/` cards and reports active config.
+   - `PreToolUse` (`scripts/pre_tool_guard.py`) enforces production database protection, destructive Git blocks, pause-gate turn boundaries (`SCAR-PROC-102`), subagent airlocks (`SCAR-PROC-95`), and black-box harness boundaries (`SCAR-PROC-124`).
+2. **MCP Server ([`mcp/server.py`](../mcp/server.py))**:
+   - Exposes 9 deterministic tools over JSON-RPC stdio: `workflow_get_state`, `workflow_advance_target`, `workflow_verify_tree`, `workflow_safety_check`, `workflow_get_config`, `workflow_poll_ci`, `workflow_query_scars`, `workflow_repo_tree`, and `workflow_submit_report`.
+3. **Repository Module Layout (`SCAR-ARCH-05`, `SCAR-ARCH-08`)**:
+   - `lib/`: Reusable Python library modules without shebang headers (see [API Reference](api/index.md)).
+   - `scripts/`: Thin executable CLI wrappers delegating to `BaseScript` subclasses in `lib/`.
+   - `mcp/`: MCP server entrypoint.
+   - `tests/`: Zero-dependency `unittest` suites run by `make test`.
+   - `skills/makeflow/`: Core skill manifest, modular references, polyglot guides, and bundled SQLite scar database.
+   - `docs/`: Progressive disclosure user guides, maintainer runbooks, and auto-generated API docs (`make docs` and `make docs-check`).

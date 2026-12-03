@@ -184,11 +184,11 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 
 ### SCAR-PROC-159: Project-Adaptive Code Documentation Standards and Tree Verification
 
-- **Wound**: Omitting or misformatting code docstrings breaks documentation compilers and leaves maintainers without clear parameter, return, and exception contracts.
-- **Trap**: Writing ad-hoc comments or skipping documentation tree builds instead of discovering the project standard at Target 15.
-- **Circuit Breaker**: If public interfaces or module behaviors change, never advance to Target 40 with undocumented symbols or broken documentation trees.
-- **Permanent Reflex**: Discover existing project doc conventions at Target 15, or apply `skills/makeflow/references/polyglot/<lang>.md` defaults. Record the standard in `15_archaeology_receipt.md` and `20_plan.md`, and verify clean tree builds at Target 40.
-- **Socratic Probe**: Did you discover the active documentation standard at Target 15 and verify that the documentation tree builds without warnings?
+- **Wound**: Omitting code docstrings or leaving `README.md`, `docs/`, and API trees stale breaks documentation compilers and misleads maintainers.
+- **Trap**: Skipping documentation impact checks during planning or expecting users to remind the agent to maintain docs.
+- **Circuit Breaker**: If public interfaces or behavior change, never pass Target 30 with undocumented symbols, stale docs, or broken trees.
+- **Permanent Reflex**: Discover doc conventions, generator targets, and affected `README.md` or `docs/` files at Target 15. Apply `skills/makeflow/references/polyglot/<lang>.md` defaults when unconfigured. Record them in `15_archaeology_receipt.md` and `20_plan.md`. Update docstrings and docs in Target 30 Refactor, then run doc-tree checks at Target 30, Target 40, and Target 50.
+- **Socratic Probe**: Did you inventory affected docs at Target 15 and disclose updates at Target 20? Did you rebuild and verify the documentation tree cleanly at Target 30, Target 40, and Target 50?
 
 ### SCAR-PROC-160: Canonical Eight-Section Plan Contract and Full Worker Ingestion
 

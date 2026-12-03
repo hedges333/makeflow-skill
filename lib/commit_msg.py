@@ -108,6 +108,11 @@ class ValidationResult:
   changed_files: List[FileChange] = field(default_factory=list)
 
   def __bool__(self) -> bool:
+    """Returns True when commit validation succeeded.
+
+    Returns:
+      Boolean validity flag.
+    """
     return self.valid
 
 
@@ -666,7 +671,11 @@ def validate_head_commit(
 def parse_commit_header(line: str) -> Optional[HeaderInfo]:
   """Parses a single line against Conventional Commits 1.0.0 header rules.
 
-  Returns HeaderInfo on success, or None if invalid.
+  Args:
+    line: Candidate commit subject line.
+
+  Returns:
+    ``HeaderInfo`` on success, or None if invalid.
   """
   clean = line.strip("\r\n")
   match = _HEADER_RE.match(clean)
@@ -858,7 +867,16 @@ def _parse_changed_files_section(
 def validate_commit_message(
     msg: str, is_local: bool, ticket_id: Optional[str] = None
 ) -> ValidationResult:
-  """Validates a complete commit message for CC 1.0.0, trailers, and changed files."""
+  """Validates a complete commit message for CC 1.0.0, trailers, and changed files.
+
+  Args:
+    msg: Full commit message text.
+    is_local: True for local session tasks (``LOCAL-<N>``), False for remote issues.
+    ticket_id: Optional expected ticket identifier for trailer matching.
+
+  Returns:
+    ``ValidationResult`` with validity flag, errors, header, and changed files.
+  """
   errors: List[str] = []
   if not msg or not msg.strip():
     return ValidationResult(valid=False, errors=["Commit message is empty."])
@@ -963,7 +981,24 @@ def format_commit_message(
     is_local: bool = False,
     reviewed_by: Optional[str] = None,
 ) -> str:
-  """Formats a compliant Conventional Commits message with standardized trailers."""
+  """Formats a compliant Conventional Commits message with standardized trailers.
+
+  Args:
+    type_name: Canonical Conventional Commits type (for example ``feat``).
+    scope: Optional parenthesized commit scope.
+    description: Short imperative commit summary.
+    body: Optional multi-line explanatory body.
+    changed_files: Optional sequence of ``FileChange`` objects, dicts, or 3-tuples.
+    trailers: Optional extra trailer key-value pairs.
+    is_breaking: True to add the breaking change ``!`` marker.
+    issue_id: Optional remote issue identifier (for example ``42`` or ``GH-42``).
+    ticket_id: Optional local ticket identifier (for example ``LOCAL-3``).
+    is_local: True for local session tasks, False for remote issues.
+    reviewed_by: Optional reviewer trailer value.
+
+  Returns:
+    Formatted UTF-8 commit message terminated with a newline.
+  """
   clean_type = type_name.strip().lower()
   clean_scope = f"({scope.strip()})" if scope and scope.strip() else ""
   bang = "!" if is_breaking else ""
@@ -1035,6 +1070,7 @@ class CommitMsgScript(BaseScript):
   """BaseScript runner for commit message formatting and deterministic gate validation."""
 
   def __init__(self) -> None:
+    """Initializes default commit message CLI options."""
     super().__init__()
     self.subcommand: str = ""
     self.file_path: Optional[str] = None
@@ -1055,6 +1091,11 @@ class CommitMsgScript(BaseScript):
     self.out_path: Optional[str] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses CLI arguments for the ``validate`` and ``format`` subcommands.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="commit_msg.py",
@@ -1360,6 +1401,14 @@ class CommitMsgScript(BaseScript):
     return 0
 
   def run(self) -> int:
+    """Dispatches the active ``validate`` or ``format`` subcommand.
+
+    Returns:
+      Process exit code (0 on success).
+
+    Raises:
+      ValueError: If an unsupported subcommand is configured.
+    """
     if self.subcommand == "validate":
       return self._run_validate()
     if self.subcommand == "format":

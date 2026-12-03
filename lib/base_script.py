@@ -42,6 +42,12 @@ class SilentArgumentParser(argparse.ArgumentParser):
   """ArgumentParser subclass that raises HelpExit or ReflexArgumentError instead of SystemExit."""
 
   def __init__(self, *args: Any, **kwargs: Any) -> None:
+    """Initializes the parser and message buffer.
+
+    Args:
+      *args: Positional arguments forwarded to ``argparse.ArgumentParser``.
+      **kwargs: Keyword arguments forwarded to ``argparse.ArgumentParser``.
+    """
     super().__init__(*args, **kwargs)
     self._printed_messages: List[str] = []
 
@@ -52,10 +58,28 @@ class SilentArgumentParser(argparse.ArgumentParser):
       self._printed_messages.append(message)
 
   def error(self, message: str) -> NoReturn:
+    """Clears buffered output and raises ``ReflexArgumentError``.
+
+    Args:
+      message: Parser error message.
+
+    Raises:
+      ReflexArgumentError: Always raised instead of terminating the process.
+    """
     self._printed_messages.clear()
     raise ReflexArgumentError(message)
 
   def exit(self, status: int = 0, message: Optional[str] = None) -> NoReturn:
+    """Raises ``HelpExit`` on status 0 or ``ReflexArgumentError`` on failure.
+
+    Args:
+      status: Parser exit status code.
+      message: Optional trailing parser message.
+
+    Raises:
+      HelpExit: Raised when ``status == 0``.
+      ReflexArgumentError: Raised when ``status != 0``.
+    """
     buffered = "".join(self._printed_messages)
     self._printed_messages.clear()
     if status == 0:
@@ -119,6 +143,7 @@ class BaseScript:
   """Abstract base class implementing the Template Method pattern for testable CLI scripts."""
 
   def __init__(self) -> None:
+    """Initializes default standard streams and argument storage."""
     self.stdin: TextIO = sys.stdin
     self.stdout: TextIO = sys.stdout
     self.stderr: TextIO = sys.stderr
@@ -127,7 +152,10 @@ class BaseScript:
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses command line arguments.
 
-    Subclasses can override to use argparse.ArgumentParser or custom parsing logic.
+    Subclasses can override to use ``argparse.ArgumentParser`` or custom parsing logic.
+
+    Args:
+      args: Optional list of CLI argument strings.
     """
     self.raw_args = list(args) if args is not None else []
 
@@ -150,8 +178,11 @@ class BaseScript:
   def cleanup(self, exit_code: int) -> None:
     """Guaranteed post-execution cleanup hook.
 
-    Always executed in a finally block regardless of whether run() succeeded or raised
-    an unhandled exception.
+    Always executed in a finally block regardless of whether ``run()`` succeeded
+    or raised an unhandled exception.
+
+    Args:
+      exit_code: Process exit status produced by ``run()`` or exception handling.
     """
     pass
 

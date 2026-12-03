@@ -140,6 +140,7 @@ Never connect tests or agent commands to live production databases, cloud storag
 5. Anti-speculative defenses (`SCAR-ARCH-07`): Defend only against inputs reachable by verified real callers. Defer hypothetical problem-hunting.
 6. Polyglot layer separation (`SCAR-ARCH-08`): Follow `skills/makeflow/references/polyglot/<lang>.md` with one-way `entrypoints -> library` dependencies. Adapt to clean existing layouts, enforce canonical layouts for new subprojects, and offer a Target 20 user choice if an existing layout is messy.
 7. Preserve structured data (`SCAR-ARCH-10`, `SCAR-TOOL-13`): Persist upstream JSON directly via MCP `workflow_submit_report` (writing canonical `.json` and rendered `.md` atomically). Read structured fields from one shared module instead of regex-scraping Markdown.
+8. Automatic documentation sync (`SCAR-PROC-159`, `SCAR-DOC-16`): Inventory affected `README.md`, `docs/`, and doc commands at Target 15. Disclose planned updates in Target 20 `20_plan.md`. Update docstrings and docs and run doc build checks in Target 30 Refactor. Verify clean doc builds at Targets 40 and 50.
 
 ### 3.1 Temporary Script and Automation Rules (`SCAR-SH-01`, `SCAR-TOOL-07`, `SCAR-ARCH-05`)
 

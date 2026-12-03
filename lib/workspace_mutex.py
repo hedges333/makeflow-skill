@@ -36,6 +36,12 @@ class WorkspaceMutex:
       repo_root: Optional[str] = None,
       lock_dir: Optional[str] = None,
   ) -> None:
+    """Initializes the workspace mutex for a repository.
+
+    Args:
+      repo_root: Optional repository root path (defaults to current directory).
+      lock_dir: Optional lock directory override (defaults to ``~/.workflow/locks``).
+    """
     self.repo_root: str = safe_abspath(repo_root or safe_getcwd())
     raw_lock_dir = (
         lock_dir
@@ -46,7 +52,11 @@ class WorkspaceMutex:
     self.last_remote_issue: Optional[Dict[str, Any]] = None
 
   def get_repo_hash(self) -> str:
-    """Compute repository identity hash via initial git commit or repo path SHA-256."""
+    """Compute repository identity hash via initial git commit or repo path SHA-256.
+
+    Returns:
+      Hexadecimal repository identity hash string.
+    """
     try:
       proc = subprocess.run(
           ["git", "rev-list", "--max-parents=0", "HEAD"],
@@ -78,13 +88,27 @@ class WorkspaceMutex:
     return hashlib.sha256(self.repo_root.encode("utf-8")).hexdigest()
 
   def lock_path(self, ticket_id: str) -> str:
-    """Return the absolute path to the atomic directory lock."""
+    """Return the absolute path to the atomic directory lock.
+
+    Args:
+      ticket_id: Ticket identifier string.
+
+    Returns:
+      Absolute path to the ``<repo_hash>-<ticket_id>.lock`` directory.
+    """
     clean_ticket = ticket_id.strip()
     repo_hash = self.get_repo_hash()
     return os.path.join(self.lock_dir, f"{repo_hash}-{clean_ticket}.lock")
 
   def is_pid_alive(self, pid: int) -> bool:
-    """Check if process ID is actively running using POSIX signal 0."""
+    """Check if process ID is actively running using POSIX signal 0.
+
+    Args:
+      pid: Operating system process ID.
+
+    Returns:
+      True when the process exists, otherwise False.
+    """
     if pid <= 0:
       return False
     try:
@@ -204,9 +228,17 @@ class WorkspaceMutex:
       branch_name: Optional[str] = None,
       pid: Optional[int] = None,
   ) -> Dict[str, Any]:
-    """Acquire atomic directory lock for ticket.
+    """Acquire atomic directory lock for a ticket.
 
-    Returns dict with 'acquired' bool and session or collision details.
+    Args:
+      ticket_id: Ticket identifier to lock.
+      workspace_path: Optional workspace directory path (defaults to ``repo_root``).
+      branch_name: Optional active Git branch name override.
+      pid: Optional owning process ID (defaults to current PID).
+
+    Returns:
+      Dictionary with ``acquired`` boolean, ``lock_path``, and session or
+      collision details.
     """
     os.makedirs(self.lock_dir, exist_ok=True)
     lp = self.lock_path(ticket_id)
@@ -289,7 +321,14 @@ class WorkspaceMutex:
     }
 
   def release(self, ticket_id: str) -> bool:
-    """Release atomic directory lock and remove session metadata."""
+    """Release atomic directory lock and remove session metadata.
+
+    Args:
+      ticket_id: Ticket identifier whose lock should be released.
+
+    Returns:
+      True when an existing lock was removed, otherwise False.
+    """
     lp = self.lock_path(ticket_id)
     if not os.path.exists(lp):
       return False
@@ -297,7 +336,14 @@ class WorkspaceMutex:
     return not os.path.exists(lp)
 
   def release_workspace(self, workspace_path: Optional[str] = None) -> List[str]:
-    """Release all locks owned by the given workspace path."""
+    """Release all locks owned by the given workspace path.
+
+    Args:
+      workspace_path: Optional workspace path (defaults to ``repo_root``).
+
+    Returns:
+      List of released ticket identifiers or lock directory basenames.
+    """
     ws = safe_abspath(workspace_path or self.repo_root)
     released = []
     if not os.path.isdir(self.lock_dir):
@@ -315,7 +361,11 @@ class WorkspaceMutex:
     return released
 
   def register_signal_trap(self, ticket_id: str) -> None:
-    """Register lock directory with SignalTrap for cleanup on termination."""
+    """Register lock directory with ``SignalTrap`` for cleanup on termination.
+
+    Args:
+      ticket_id: Ticket identifier whose lock should be cleaned up on exit.
+    """
     lp = self.lock_path(ticket_id)
     trap = SignalTrap.get_instance()
     trap.register_lock_dir(lp)
@@ -324,7 +374,15 @@ class WorkspaceMutex:
   def check_remote(
       self, ticket_id: str, hosting_mode: str = "GITHUB"
   ) -> Dict[str, Any]:
-    """Check remote repository or tracker for concurrent work."""
+    """Check remote repository or tracker for concurrent work.
+
+    Args:
+      ticket_id: Ticket identifier to inspect.
+      hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+
+    Returns:
+      Dictionary with ``conflict`` boolean, ``hosting_mode``, and optional issue details.
+    """
     self.last_remote_issue = None
     mode = hosting_mode.upper()
     if mode == "GITHUB":
@@ -430,7 +488,15 @@ class WorkspaceMutex:
   def check_dependencies(
       self, ticket_id: str, hosting_mode: str = "GITHUB"
   ) -> Dict[str, Any]:
-    """Check if a ticket is blocked by open upstream issues."""
+    """Check if a ticket is blocked by open upstream issues.
+
+    Args:
+      ticket_id: Ticket identifier to inspect.
+      hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+
+    Returns:
+      Dictionary with ``blocked``, ``blocking_count``, ``open_blockers``, and ``hosting_mode``.
+    """
     mode = hosting_mode.upper()
     clean_ticket = (ticket_id or "").strip().upper()
     if mode != "GITHUB" or clean_ticket.startswith("LOCAL-"):
@@ -528,7 +594,14 @@ query($owner: String!, $repo: String!, $issue: Int!) {
       }
 
   def claim_issue(self, ticket_id: str) -> Dict[str, Any]:
-    """Claim a GitHub issue by assigning @me and adding in-progress label."""
+    """Claim a GitHub issue by assigning ``@me`` and adding ``in-progress`` label.
+
+    Args:
+      ticket_id: GitHub ticket identifier.
+
+    Returns:
+      Dictionary with ``claimed`` boolean, ``ticket_id``, ``issue_num``, and optional error.
+    """
     m = re.search(r"\d+", ticket_id)
     issue_num = m.group(0) if m else ticket_id
     try:
@@ -570,6 +643,7 @@ class WorkspaceMutexScript(BaseScript):
   """BaseScript lifecycle runner for WorkspaceMutex CLI commands."""
 
   def __init__(self) -> None:
+    """Initializes default workspace mutex CLI state."""
     super().__init__()
     self.repo_root: str = safe_getcwd("") or ""
     self.lock_dir: Optional[str] = None
@@ -581,6 +655,11 @@ class WorkspaceMutexScript(BaseScript):
     self.subcommand: str = ""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses workspace mutex CLI subcommands and options.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="workspace_mutex.py",
@@ -766,6 +845,11 @@ class WorkspaceMutexScript(BaseScript):
     self.as_json = bool(ns.as_json or getattr(ns, "sub_json", False))
 
   def run(self) -> int:
+    """Executes the selected workspace mutex CLI subcommand.
+
+    Returns:
+      Process exit code (0 on success, 2 on collision or blocker, 1 on failure).
+    """
     mutex = WorkspaceMutex(repo_root=self.repo_root, lock_dir=self.lock_dir)
 
     if self.subcommand == "acquire":

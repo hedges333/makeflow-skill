@@ -360,7 +360,14 @@ def normalize_domain_category(
 
 
 def resolve_category_filter_tokens(category: str) -> Tuple[str, ...]:
-  """Return canonical category and prose alias tokens without cross-domain bleed."""
+  """Return canonical category and prose alias tokens without cross-domain bleed.
+
+  Args:
+    category: Raw category code or prose alias string.
+
+  Returns:
+    Tuple of uppercase canonical category and alias tokens.
+  """
   key = str(category or "").strip().upper().replace("-", "_")
   if not key:
     return ()
@@ -498,7 +505,14 @@ def compute_canonical_scar_id(
 
 
 def parse_upstream_targets(raw_phases: Any) -> List[int]:
-  """Parse upstream workflow phases or target numbers into sorted Makeflow integers."""
+  """Parse upstream workflow phases or target numbers into sorted Makeflow integers.
+
+  Args:
+    raw_phases: String, JSON array string, iterable, or scalar phase value.
+
+  Returns:
+    Sorted list of canonical Makeflow integer target numbers.
+  """
   if raw_phases is None:
     return []
   if isinstance(raw_phases, str):

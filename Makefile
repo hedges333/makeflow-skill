@@ -25,7 +25,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars import-scars probe-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -56,6 +56,9 @@ help:
 	@echo "  make test-interpreter-invocation - Test explicit runtime interpreter invocation (SCAR-SH-01)"
 	@echo "  make test-local-tickets - Test local ticket store and CLI (GH-124, GH-197)"
 	@echo "  make test-changelog     - Test Target 90 changelog bullet formatter and validator (GH-228)"
+	@echo "  make docs               - Generate docs/api/ Markdown API reference via scripts/generate_docs.py"
+	@echo "  make docs-check         - Verify docs/api/ parity, public PEP 257 docstrings, and Markdown links"
+	@echo "  make test-docs          - Test AST API doc generator, docstring auditor, link checker, and docs accuracy"
 	@echo "  make check-plugin-files - Check required plugin manifests and core skill files"
 	@echo "  make check-skill-budget - Check SKILL.md context size ceiling (SCAR-PROC-99)"
 	@echo "  make check-agents-budget - Check rules/AGENTS.md 24000-byte ceiling (SCAR-DOC-16)"
@@ -310,6 +313,28 @@ test-changelog:
 		--rejected "Breaking ticket-prefixed CHANGELOG.md formatting, parsing, or validation." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_changelog.py, fix failing tests, and re-run make test-changelog."
 
+docs:
+	@echo "Generating API reference documentation under docs/api/..."
+	@$(PYTHON) "$(SCRIPTS_DIR)/generate_docs.py" build --repo-root "$(REPO_ROOT)"
+
+docs-check:
+	@echo "Checking generated API docs parity, public docstrings, and Markdown links..."
+	@$(PYTHON) "$(SCRIPTS_DIR)/generate_docs.py" check --repo-root "$(REPO_ROOT)" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id PROC-159 \
+		--code DOCS_CHECK_FAILED \
+		--trigger "scripts/generate_docs.py check reported API drift, docstring errors, or broken Markdown links." \
+		--rejected "Advancing with stale docs/api/ files, undocumented public symbols, or broken documentation links." \
+		--reflex "Fix reported docstrings or links, run make docs, and re-run make docs-check."
+
+test-docs:
+	@echo "Testing documentation generator, docstring auditor, link checker, and docs accuracy..."
+	@$(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_docs_and_docgen.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id PROC-159 \
+		--code DOCS_SUITE_FAILED \
+		--trigger "tests/test_docs_and_docgen.py failed." \
+		--rejected "Breaking documentation tree generation, docstring compliance, or README/docs accuracy invariants." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_docs_and_docgen.py, fix failing tests, and re-run make test-docs."
+
 test: test-static
 	@echo "Running automatic test discovery across $(TESTS_DIR)..."
 	@$(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
@@ -322,6 +347,7 @@ test: test-static
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" skill-budget
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" agents-budget
+	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" docs-check
 	@$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" validate
 	@echo "All tests passed."
 

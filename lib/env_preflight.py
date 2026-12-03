@@ -175,10 +175,16 @@ class EnvPreflightScript(BaseScript):
   """CLI runner for native runtime environment path pre-flight validation (SCAR-SYS-06, SCAR-ARCH-05)."""
 
   def __init__(self) -> None:
+    """Initializes default path list state for pre-flight checks."""
     super().__init__()
     self.paths: List[str] = []
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
+    """Parses optional directory paths to validate.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="env_preflight.py",
@@ -199,6 +205,11 @@ class EnvPreflightScript(BaseScript):
     self.paths = list(parsed.paths or [])
 
   def run(self) -> int:
+    """Validates specified or standard runtime environment paths.
+
+    Returns:
+      Zero when all checked paths are valid and writable, otherwise 1.
+    """
     errors = 0
 
     if self.paths:
@@ -229,7 +240,14 @@ class EnvPreflightScript(BaseScript):
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-  """CLI entrypoint for environment pre-flight path validation."""
+  """CLI entrypoint for environment pre-flight path validation.
+
+  Args:
+    argv: Optional CLI argument sequence.
+
+  Returns:
+    Process exit status code.
+  """
   return EnvPreflightScript().execute(
       args=list(argv) if argv is not None else None
   )

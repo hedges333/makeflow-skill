@@ -387,11 +387,19 @@ class ActiveStateStore:
 
   @property
   def path(self) -> str:
-    """Returns the full path to ``active_target.json`` inside ``state_dir``."""
+    """Returns the full path to ``active_target.json`` inside ``state_dir``.
+
+    Returns:
+      Absolute or relative file path to ``active_target.json``.
+    """
     return os.path.join(self.state_dir, ACTIVE_TARGET_FILENAME)
 
   def exists(self) -> bool:
-    """Returns True when ``active_target.json`` exists as a regular file."""
+    """Returns True when ``active_target.json`` exists as a regular file.
+
+    Returns:
+      True if ``active_target.json`` exists on disk, otherwise False.
+    """
     return bool(self.state_dir) and os.path.isfile(self.path)
 
   def load_raw(self) -> Optional[Dict[str, Any]]:

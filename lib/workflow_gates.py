@@ -67,29 +67,15 @@ from lib.workflow_gates_cli import (
 )
 
 __all__ = [
-    "_BARE_ISSUE_RE",
-    "_DEFAULT_REPO_ROOT",
-    "_GH_CLOSE_RE",
-    "_LEFTOVER_CARD_RE",
-    "_MERGE_TREE_HEADER_RE",
-    "_MERGE_TREE_STAGE_RE",
-    "_SCRIPTS_DIR",
-    "_env_truthy",
-    "_no_remote_sync_result",
-    "_parse_merge_tree_conflicts",
-    "_resolve_upstream_main_branch",
-    "_run_repo_git",
-    "_workflow_target_recipes",
-    "DEFAULT_AGENTS_MAX_BYTES",
-    "DEFAULT_SKILL_MAX_BYTES",
-    "GateFailure",
-    "REQUIRED_PLUGIN_FILES",
-    "WorkflowGatesScript",
-    "ensure_git_exclude_workflow_dirs",
-    "ephemeral_git_index",
-    "fetch_and_inspect_main_sync",
-    "generate_state_makefile",
-    "inspect_main_sync",
+    "_BARE_ISSUE_RE", "_DEFAULT_REPO_ROOT", "_GH_CLOSE_RE",
+    "_LEFTOVER_CARD_RE", "_MERGE_TREE_HEADER_RE", "_MERGE_TREE_STAGE_RE",
+    "_SCRIPTS_DIR", "_env_truthy", "_no_remote_sync_result",
+    "_parse_merge_tree_conflicts", "_resolve_upstream_main_branch",
+    "_run_repo_git", "_workflow_target_recipes", "DEFAULT_AGENTS_MAX_BYTES",
+    "DEFAULT_SKILL_MAX_BYTES", "GateFailure", "REQUIRED_PLUGIN_FILES",
+    "WorkflowGatesScript", "ensure_git_exclude_workflow_dirs",
+    "ephemeral_git_index", "fetch_and_inspect_main_sync",
+    "generate_state_makefile", "inspect_main_sync",
     "refresh_state_makefile_if_ignored",
 ]
 
@@ -126,6 +112,7 @@ class WorkflowGatesScript(BaseScript):
   """BaseScript orchestration facade for deterministic Makefile workflow gates."""
 
   def __init__(self) -> None:
+    """Initializes default workflow gate CLI attributes."""
     super().__init__()
     self.repo_root: str = _DEFAULT_REPO_ROOT
     self.lock_dir: Optional[str] = None
@@ -162,7 +149,11 @@ class WorkflowGatesScript(BaseScript):
     self.resume_request: Optional[ResumeParkedRequest] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
-    """Parses CLI arguments and hydrates Make environment variables."""
+    """Parses CLI arguments and hydrates Make environment variables.
+
+    Args:
+      args: Optional CLI argument list.
+    """
     super().parse_args(args)
     parse_workflow_gates_args(self, self.raw_args, _DEFAULT_REPO_ROOT)
 
@@ -766,7 +757,14 @@ class WorkflowGatesScript(BaseScript):
     return 0
 
   def run(self) -> int:
-    """Dispatches the parsed workflow gate subcommand and returns exit code."""
+    """Dispatches the parsed workflow gate subcommand and returns exit code.
+
+    Returns:
+      Process exit code (0 on pass, 2 on Vector 4 Reflex failure).
+
+    Raises:
+      ValueError: If an unsupported gate subcommand is selected.
+    """
     handlers = {
         "init-makefile": self._init_makefile,
         "plugin-files": self._check_plugin_files,

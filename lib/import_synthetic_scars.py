@@ -496,7 +496,11 @@ class ImportSyntheticScarsScript(BaseScript):
     return 1 if failed_ids else 0
 
   def cleanup(self, exit_code: int) -> None:
-    """Close SQLite connection if open."""
+    """Close SQLite connection if open.
+
+    Args:
+      exit_code: Process exit status produced by ``run()``.
+    """
     if self.conn is not None:
       try:
         self.conn.close()

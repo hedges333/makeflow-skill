@@ -27,7 +27,7 @@ Do not plan code edits from guesswork. Inspect the repository first to gather fa
 15. Classify the underlying failure mechanism and evaluate testing feasibility and execution burden balance (< 100 ms execution budget, hermetic fixtures) (`SCAR-TEST-11`).
 16. Discover repository-scoped hosting mode (`SCAR-GIT-30`). Check `git remote get-url origin`, `gh` binary, `gh auth status`, and `gh repo view`. If origin does not point to GitHub or CLI checks fail, record `HOSTING_MODE: PURE_GIT`.
 17. Inventory applicable manuals in `skills/makeflow/references/` (`04_testing_isolation.md`, `09_synthetic_scars_catalog.md`, `10_security_and_data_isolation.md`, `11_polyglot_monorepos.md`, `14_design_patterns_and_architecture.md`, and `resources/bdd/00_bdd_discovery_and_scenarios.md`). Discover applicable Tier 1 core scars in `skills/makeflow/references/scars/`. Run two `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`, `limit: 5`) across `.workflow/scars/scars_registry.db` and configured `scars.databases` tiers. Query detected languages and frameworks first. Then query `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
-18. Inspect the subproject for existing doc comment styles and documentation generator configs (`docs/conf.py`, `mkdocs.yml`, `typedoc.json`, `Doxyfile`, `Cargo.toml`) (`SCAR-PROC-159`). Adapt to existing conventions, or fall back to `skills/makeflow/references/polyglot/<lang>.md` defaults.
+18. Inspect the subproject for doc comment styles and generator configs (`docs/conf.py`, `mkdocs.yml`, `typedoc.json`, `Doxyfile`, `Cargo.toml`, `Makefile`) (`SCAR-PROC-159`). Also inventory affected `README.md`, `docs/`, and subproject README pages (`SCAR-DOC-16`). Adapt to existing conventions, or fall back to `skills/makeflow/references/polyglot/<lang>.md` defaults.
 19. `archaeology-worker` submits structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`). The server writes `15_archaeology_receipt.json` and renders `15_archaeology_receipt.md` atomically. In non-MCP runtimes, write `.workflow/state/15_archaeology_receipt.md` directly from the worker receipt without re-reading scanned files. If a concrete contradiction appears, re-read only that source file before drafting `.workflow/state/20_plan.md`.
 
 ### 1.1 Post-Archaeology Dependency Coupling Evaluation
@@ -71,7 +71,7 @@ Every `.workflow/state/20_plan.md` file must include these eight top-level `## `
 - List untouched files and quarantined unrelated defects.
 
 ## 4. OO Design Patterns, Module Cohesion, and Documentation Standard
-- State planned OO patterns (`14_design_patterns_and_architecture.md`), module cohesion choices, doc comment standard, and doc tree command (`SCAR-PROC-159`).
+- State planned OO patterns (`14_design_patterns_and_architecture.md`), module cohesion choices, doc comment standard, and doc tree command (`SCAR-PROC-159`). List affected docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-16`).
 
 ## 5. Testing Strategy, Commands, and Burden-Balance Analysis
 - State targeted fail-fast commands, full regression commands, smoke tests, existing test changes, DB/temp isolation, and burden-balance analysis (`SCAR-TEST-11`).
@@ -88,7 +88,7 @@ Every `.workflow/state/20_plan.md` file must include these eight top-level `## `
 
 ### 2.1 Socratic Pre-Planning Deliberation
 
-Do not draft implementation plans from passive checklists. Before writing `.workflow/state/20_plan.md`, interrogate your proposed solution with these twelve Socratic questions:
+Do not draft implementation plans from passive checklists. Before writing `.workflow/state/20_plan.md`, interrogate your proposed solution with these thirteen Socratic questions:
 
 1. **Targeted Test Loops (`SCAR-PROC-104`, `SCAR-TEST-09`)**: Will running targeted test loops with fail-fast flags (`-v -x`) isolate failures before running full test suites?
 2. **Hermetic Test Isolation (`SCAR-TEST-08`)**: Can tests run in memory, in temporary directories, or against mock fixtures without touching live databases or systems?
@@ -102,6 +102,7 @@ Do not draft implementation plans from passive checklists. Before writing `.work
 10. **Red-Green-Refactor TDD Methodology**: Does the plan sequence Red, Green, and post-green Refactor using `03_tdd_and_code_quality.md`, `04_testing_isolation.md`, and `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`? Does it scale slice count to complexity (`1` for trivial fixes, or vertical slices) and declare public seams?
 11. **OO Design Patterns and Module Cohesion**: Does the plan follow `14_design_patterns_and_architecture.md` and favor object composition over inheritance? Does it define clear module cohesion and decomposition boundaries?
 12. **Available Reference Manuals and Scar Carry-Forward**: Did you inspect applicable manuals in `skills/makeflow/references/`? Did you record their paths, scar IDs, and Socratic probes in `20_plan.md` for `tdd-worker`?
+13. **Documentation Impact and Tree Synchronization (`SCAR-DOC-16`, `SCAR-PROC-159`)**: Does `20_plan.md` list every affected docstring, `docs/` page, and `README.md` section? Does it specify the doc build and check command?
 
 ### 2.2 Socratic Invariant Audit Table
 
@@ -117,6 +118,7 @@ Include this audit table in every `.workflow/state/20_plan.md`:
 | **Minimal Scoped Edits** | What files will remain untouched, and how are unrelated defects quarantined? | List untouched modules and verify ticket scope boundaries. |
 | **OO Design Patterns and Module Cohesion** | Does each module apply object composition and clean cohesion boundaries without premature abstractions (`14_design_patterns_and_architecture.md`)? | Name planned OO patterns, module boundaries, and decomposition choices. |
 | **Code Structure and Layer Separation** | Does this change place reusable logic, thin entrypoints, and tests in idiomatic language layers without cross-entrypoint imports or unapproved reorganization? | State the layer role of each file and the structural posture (`SCAR-ARCH-08`). |
+| **Documentation Impact and Tree Synchronization** | Are affected docstrings, API docs, `docs/` pages, and `README.md` updates planned with doc-tree build checks (`SCAR-DOC-16`, `SCAR-PROC-159`)? | List affected doc files and doc build/check commands, or state `None` with rationale. |
 | **Available Reference Manuals and Scar Carry-Forward** | Were `skills/makeflow/references/` manuals and two-query MCP scars checked and carried forward to Target 30? | List consulted manual paths, scar IDs, and Socratic probes in `20_plan.md`. |
 
 ### 2.3 Required Plan Disclosures
@@ -133,7 +135,7 @@ Include these eleven items in every plan:
 5. Any existing tests that must change, paired with the technical reason for each change.
 6. Database and file isolation rules proving that tests use `*_test` databases, in-memory stores, or mocks, never production data.
 7. Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-11`): Disclose testing depth against speed and dependency constraints. Prohibit surface-only testing when hermetic boundary testing is feasible.
-8. Active Project Documentation Standard and Tree Assembly Command (`SCAR-PROC-159`): Disclose the active doc comment standard and tree assembly command in `20_plan.md` from project conventions or `skills/makeflow/references/polyglot/<lang>.md`.
+8. Active Project Documentation Standard and Tree Assembly Command (`SCAR-PROC-159`): Disclose the doc comment standard and tree command in `20_plan.md`. Use project conventions or `skills/makeflow/references/polyglot/<lang>.md`. List affected inline docstrings, API docs, `docs/` pages, and `README.md` sections, or state `None` (`SCAR-DOC-16`).
 9. OO Design Patterns and Module Cohesion: Disclose object composition, module cohesion, size, and decomposition choices from `14_design_patterns_and_architecture.md`.
 10. Red-Green-Refactor TDD Plan: Consult `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`. Declare task complexity (`Trivial`, `Moderate`, or `Complex`), worker round estimate, and pre-agreed public seams. Plan `1` slice with zero padding for trivial fixes, or `2..N` ordered vertical slices for multi-behavior tasks. Disclose failing Red tests, minimal Green steps, and post-green Refactor checks citing `03_tdd_and_code_quality.md` and `04_testing_isolation.md`.
 11. Consulted Reference Manuals and Target 30 Scar Carry-Forward: List inspected paths in `skills/makeflow/references/`. Record applicable scar IDs and Socratic probes in `20_plan.md` for `tdd-worker`.

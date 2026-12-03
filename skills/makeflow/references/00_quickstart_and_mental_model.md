@@ -15,7 +15,7 @@ AI coding agents fail on long coding tasks in four common ways:
 
 ### Solution 1: Makefile DAG
 
-Stuart Feldman created `make` in 1976 to run software builds through a DAG (a dependency graph without loops). Instead of a flat prompt list, the agent runs 15 executable targets in `.workflow/state/Makefile`. Make enforces prerequisites and auto-renders `.workflow/state/99_next_action.md` at every phase.
+Stuart Feldman created `make` in 1976 to run software builds through a DAG (a dependency graph without loops). Instead of a flat prompt list, the agent runs 14 workflow targets in `.workflow/state/Makefile`. Make enforces prerequisites and auto-renders `.workflow/state/99_next_action.md` at every phase.
 
 ### Solution 2: Memento State Files
 
@@ -55,7 +55,6 @@ flowchart LR
 Start a task or query status with direct chat prompts:
 
 - Start from requirements: `"Add CSV export to /api/reports using the makefile workflow."`
-- Start with Socratic invariant constraints: `"Does code quality improve with proper object usage and test-driven development? Can tests run in isolation without touching live systems? If you focus narrowly on this solution, will regressions be less likely?"`
 - Start from an issue: `"Resolve GitHub issue #123."`
 - View progress: `"Show the active target and readerboard."`
 - View backlog: `"List the top open issues by priority."`
