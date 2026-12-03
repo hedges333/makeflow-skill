@@ -3553,5 +3553,25 @@
     "closes_issue": true,
     "tests_added": 0,
     "scars_earned": []
+  },
+  {
+    "id": "GH-366",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/366",
+    "title": "[BUG] [P1] Fix failing make test and add push-to-main test hook",
+    "request": "Identify why make test fails after recent manual commits, update tests to match inline language rule in agents/synthetic-scar-importer.md, and add a pre-push hook running make test on pushes to main.",
+    "branch": "fix/366-make-test-and-push-hook",
+    "subprojects": [
+      ".githooks",
+      "Makefile",
+      "tests"
+    ],
+    "started_at": "2026-12-03T18:03:49Z",
+    "completed_at": "2026-12-03T18:29:45Z",
+    "commit_sha": "b4afd89",
+    "pr_number": 367,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/367",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": []
   }
 ]

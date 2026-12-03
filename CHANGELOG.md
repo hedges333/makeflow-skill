@@ -40,6 +40,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-343: Rewrite SCAR-GIT-0018 so it requires the Target 75 trial merge before landing a BEHIND_CLEAN branch.
 - GH-353: Add opt-in setup-venv Makefile target for ruff and run make setup-venv in .github/workflows/ci.yml.
 - GH-362: Add `override_notes` to the `scars` SQLite schema, preserve it across `raw_hash` resets, and print non-empty notes to stdout.
+- GH-366: Add `.githooks/pre-push` and `make setup-hooks` to run `make test` before pushing to `main`.
 
 ### Changed
 
@@ -93,3 +94,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-337: Split Target 15 BDD prompt so unset or ask asks for this turn's mode and a save choice, and concrete preferences run directly.
 - GH-328: Guard `os.getcwd` and relative `os.path.abspath` calls across MCP servers, config, scars, hooks, and CLI utilities against deleted working directories.
 - GH-362: Restore bundled `SCAR-GIT-0018` with merged upstream improvements, document `override_notes`, and verify `raw_hash` dynamically with `compute_raw_fields_hash`.
+- GH-366: Move `agents/synthetic-scar-importer.md` to `OPEN_ENGLISH_INLINE_RULE_TARGETS` in `tests/test_cross_agent_compatibility.py`.
