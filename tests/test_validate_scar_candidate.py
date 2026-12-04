@@ -450,6 +450,79 @@ class TestScarCandidateValidator(unittest.TestCase):
     errs_multiline = validate_keywords(["copy\nfile"], scar_id="SCAR-SYS-0005")
     self.assertTrue(any("SCAR-SYS-0005" in e and "single line" in e for e in errs_multiline))
 
+  def test_override_relaxes_raw_parity_but_keeps_simple_english_rules(self) -> None:
+    """Verify enforce_raw_parity=False skips raw-span and raw-circuit-breaker parity while keeping Simple English checks (GH-357)."""
+    raw_data = {
+        "raw_wound": "Raw wound with $wrong = 1$ formula.",
+        "raw_trap": "Raw trap with ```bash\ngit rebase\n``` snippet.",
+        "raw_circuit_breaker": "",
+        "raw_reflex": "Raw reflex with $$old = 0$$ formula.",
+    }
+    override_candidate = {
+        "id": "SCAR-GIT-0018",
+        "wound": "Custom wound explains $correct = 2$ directly.",
+        "trap": "Custom trap avoids wrong rebase advice.",
+        "circuit_breaker": "Stop before force pushing an open pull request.",
+        "reflex": "Verify the combined tree with $$new = 1$$ first.",
+        "socratic_probe": "Did you verify the combined tree before landing?",
+    }
+    strict_errs = self.validator.validate(override_candidate, raw_data=raw_data)
+    self.assertTrue(
+        any("circuit_breaker" in e for e in strict_errs),
+        f"Expected strict circuit_breaker error, got {strict_errs}",
+    )
+    self.assertTrue(
+        any("mismatch" in e for e in strict_errs),
+        f"Expected strict span mismatch errors, got {strict_errs}",
+    )
+
+    relaxed_errs = self.validator.validate(
+        override_candidate, raw_data=raw_data, enforce_raw_parity=False
+    )
+    self.assertEqual(relaxed_errs, [])
+
+    bad_prose = dict(
+        override_candidate,
+        wound="Don't break this rule; it matters.",
+        reflex=" ".join(["word"] * 21) + ".",
+    )
+    bad_errs = self.validator.validate(
+        bad_prose, raw_data=raw_data, enforce_raw_parity=False
+    )
+    self.assertTrue(any("contraction" in e.lower() for e in bad_errs))
+    self.assertTrue(any("semicolon" in e.lower() for e in bad_errs))
+    self.assertTrue(any("21 > 20" in e for e in bad_errs))
+
+    # Non-string circuit_breaker values fail even when enforce_raw_parity=False (BLOCKER-3)
+    for bad_cb in (["bad"], 123, {"text": "bad"}):
+      bad_cb_errs = self.validator.validate(
+          dict(override_candidate, circuit_breaker=bad_cb),
+          raw_data=raw_data,
+          enforce_raw_parity=False,
+      )
+      self.assertTrue(
+          any("circuit_breaker" in e and "string" in e.lower() for e in bad_cb_errs),
+          f"Expected non-string circuit_breaker error for {bad_cb!r}, got {bad_cb_errs}",
+      )
+
+    # Empty or None circuit_breaker passes when enforce_raw_parity=False
+    self.assertEqual(
+        self.validator.validate(
+            dict(override_candidate, circuit_breaker=""),
+            raw_data=dict(raw_data, raw_circuit_breaker="Stop upstream."),
+            enforce_raw_parity=False,
+        ),
+        [],
+    )
+    self.assertEqual(
+        self.validator.validate(
+            dict(override_candidate, circuit_breaker=None),
+            raw_data=dict(raw_data, raw_circuit_breaker="Stop upstream."),
+            enforce_raw_parity=False,
+        ),
+        [],
+    )
+
   def test_execution_time_budget(self) -> None:
     """Verify 10 candidate validations finish well under 100 ms (SCAR-TEST-11)."""
     candidate = _make_valid_candidate()

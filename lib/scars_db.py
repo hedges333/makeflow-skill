@@ -76,7 +76,8 @@ _SIMPLE_ENGLISH_COMPLETE_SQL = (
     "wound IS NOT NULL AND TRIM(wound) != '' "
     "AND trap IS NOT NULL AND TRIM(trap) != '' "
     "AND reflex IS NOT NULL AND TRIM(reflex) != '' "
-    "AND (raw_circuit_breaker IS NULL "
+    "AND (COALESCE(override, 0) = 1 "
+    "OR raw_circuit_breaker IS NULL "
     "OR TRIM(raw_circuit_breaker) = '' "
     "OR (circuit_breaker IS NOT NULL AND TRIM(circuit_breaker) != ''))"
 )
@@ -100,6 +101,23 @@ _NEEDS_PROBE_WRITER_SQL = (
 _COMPLETE_SCAR_SQL = (
     f"({_SIMPLE_ENGLISH_COMPLETE_SQL}) "
     "AND socratic_probe IS NOT NULL AND TRIM(socratic_probe) != ''"
+)
+
+_NEEDS_PROCESSING_SQL = (
+    f"(({_NEEDS_IMPORTER_SQL}) OR ({_NEEDS_PROBE_WRITER_SQL}))"
+)
+
+_NEEDS_RECONCILIATION_SQL = (
+    "COALESCE(active, 1) = 1 "
+    "AND COALESCE(override, 0) = 1 "
+    "AND COALESCE(vetted, 0) = 0"
+)
+
+_UNVETTED_COMPLETE_SQL = (
+    f"({_COMPLETE_SCAR_SQL}) "
+    "AND COALESCE(active, 1) = 1 "
+    "AND COALESCE(override, 0) = 0 "
+    "AND COALESCE(vetted, 0) = 0"
 )
 
 
@@ -1107,8 +1125,8 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
 
   Returns:
     Dictionary with keys ``total``, ``complete``, ``needs_importer``,
-    ``needs_probe_writer``, ``active``, ``inactive``, ``vetted``,
-    ``unvetted``, and ``overridden``.
+    ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
+    ``active``, ``inactive``, ``vetted``, ``unvetted``, and ``overridden``.
   """
   cur.execute("SELECT COUNT(*) FROM scars")
   total = int(cur.fetchone()[0])
@@ -1118,6 +1136,10 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
   needs_importer = int(cur.fetchone()[0])
   cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_PROBE_WRITER_SQL}")
   needs_probe_writer = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_PROCESSING_SQL}")
+  needs_processing = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_RECONCILIATION_SQL}")
+  needs_reconciliation = int(cur.fetchone()[0])
   cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(active, 1) = 1")
   active = int(cur.fetchone()[0])
   cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(active, 1) = 0")
@@ -1133,6 +1155,8 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
       "complete": complete,
       "needs_importer": needs_importer,
       "needs_probe_writer": needs_probe_writer,
+      "needs_processing": needs_processing,
+      "needs_reconciliation": needs_reconciliation,
       "active": active,
       "inactive": inactive,
       "vetted": vetted,
@@ -1182,6 +1206,85 @@ def select_scars_needing_probe_writer(
              wound, trap, circuit_breaker, reflex, socratic_probe
       FROM scars
       WHERE {_NEEDS_PROBE_WRITER_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scars_needing_processing(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Select active non-overridden scars missing prose or ``socratic_probe``.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC``.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_NEEDS_PROCESSING_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scars_needing_reconciliation(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Select active overridden scars awaiting reconciliation (``vetted = 0``).
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC`` including both new
+    ``raw_*`` fields and preserved overridden fields.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_NEEDS_RECONCILIATION_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_unvetted_complete_scars(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Select active complete non-overridden scars awaiting vetting (``vetted = 0``).
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC``.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_UNVETTED_COMPLETE_SQL}
       ORDER BY id ASC
       """
   )
@@ -1402,6 +1505,7 @@ def _query_scars_connection(
     has_mf_targets = "mf_targets" in cols
     has_raw_cb = "raw_circuit_breaker" in cols
     has_cb = "circuit_breaker" in cols
+    has_override = "override" in cols
 
     wound_expr = "s.wound"
     trap_expr = "s.trap"
@@ -1440,11 +1544,19 @@ def _query_scars_connection(
           + "AND s.socratic_probe IS NOT NULL AND TRIM(s.socratic_probe) != '' "
       )
       if has_raw_cb and has_cb:
-        sql_out += (
-            "AND (s.raw_circuit_breaker IS NULL "
-            "OR TRIM(s.raw_circuit_breaker) = '' "
-            "OR (s.circuit_breaker IS NOT NULL AND TRIM(s.circuit_breaker) != '')) "
-        )
+        if has_override:
+          sql_out += (
+              "AND (COALESCE(s.override, 0) = 1 "
+              "OR s.raw_circuit_breaker IS NULL "
+              "OR TRIM(s.raw_circuit_breaker) = '' "
+              "OR (s.circuit_breaker IS NOT NULL AND TRIM(s.circuit_breaker) != '')) "
+          )
+        else:
+          sql_out += (
+              "AND (s.raw_circuit_breaker IS NULL "
+              "OR TRIM(s.raw_circuit_breaker) = '' "
+              "OR (s.circuit_breaker IS NOT NULL AND TRIM(s.circuit_breaker) != '')) "
+          )
       if source and source.strip():
         if has_source:
           sql_out += "AND LOWER(s.source) = LOWER(?) "

@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (19 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (18 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -28,7 +28,6 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/git_safety.py`](lib/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
 | [`lib/harness_boundary.py`](lib/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-124). |
-| [`lib/import_synthetic_scars.py`](lib/import_synthetic_scars.md) | Single-purpose Simple English scar transformation CLI using agy (GH-209, GH-336). |
 | [`lib/intake_gates.py`](lib/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
 | [`lib/main_sync.py`](lib/main_sync.md) | Upstream origin/main divergence inspection and 3-way merge-tree gate (GH-274). |
@@ -46,11 +45,10 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scar_candidate.py`](lib/scar_candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
 | [`lib/scar_locations.py`](lib/scar_locations.md) | Canonical single source of truth for synthetic scar filesystem locations (GH-304). |
+| [`lib/scar_maintenance.py`](lib/scar_maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance (GH-357). |
 | [`lib/scar_metadata.py`](lib/scar_metadata.md) | Deterministic metadata extraction for synthetic scars (GH-145, GH-209). |
 | [`lib/scar_miner.py`](lib/scar_miner.md) | Target 90 Rapid-Regret Miner engine for ordered SQLite scar tiers and upstreaming (GH-117, GH-304). |
 | [`lib/scar_ontology.py`](lib/scar_ontology.md) | Canonical synthetic scar domain ontology, ID assignment, and target shifting. |
-| [`lib/scar_pipeline_runtime.py`](lib/scar_pipeline_runtime.md) | Shared CLI, tracing, circuit-breaking, and JSON formatting runtime for scar pipelines (GH-345). |
-| [`lib/scar_subagent.py`](lib/scar_subagent.md) | Subprocess collaborator for single-scar agy --agent ... --print=<prompt> calls (GH-209, GH-321, GH-336). |
 | [`lib/scars_db.py`](lib/scars_db.md) | SQLite schema, FTS5 query, enrichment, and session ledger for synthetic scars (GH-118, GH-209). |
 | [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-05). |
 | [`lib/shell_safety.py`](lib/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |
@@ -69,4 +67,3 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/workflow_gates.py`](lib/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06). |
 | [`lib/workflow_gates_cli.py`](lib/workflow_gates_cli.md) | CLI parser builder and GNU Make environment hydration for workflow_gates (GH-274). |
 | [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-08). |
-| [`lib/write_scar_probes.py`](lib/write_scar_probes.md) | Single-purpose Socratic probe generation CLI using agy (GH-209, GH-336). |

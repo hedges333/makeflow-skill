@@ -19,8 +19,6 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_WORKER_MODE`, `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE`, `MAKEFILE_WORKFLOW_WORKER_MODEL`, or `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL` for `archaeology-worker`.
    - `MAKEFILE_WORKFLOW_TDD_MODE` and `MAKEFILE_WORKFLOW_TDD_MODEL` for `tdd-worker`.
    - `MAKEFILE_WORKFLOW_TRIAGE_MODE` and `MAKEFILE_WORKFLOW_TRIAGE_MODEL` for `triage-worker`.
-   - `MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE` and `MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL` for `synthetic-scar-importer`.
-   - `MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE` and `MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL` for `socratic-probe-writer`.
    - `MAKEFILE_WORKFLOW_PROD_DBS` for comma-separated live database names to block.
    - `MAKEFILE_WORKFLOW_TEST_DBS` for comma-separated safe test database names to allow.
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
@@ -44,8 +42,6 @@ Canonical defaults in `./default_config.json`:
    - `workers.archaeology-worker`: `{"mode": "supervisor"}`
    - `workers.tdd-worker`: `{"mode": "supervisor"}`
    - `workers.triage-worker`: `{"mode": "supervisor"}`
-   - `workers.synthetic-scar-importer`: `{"mode": "supervisor"}`
-   - `workers.socratic-probe-writer`: `{"mode": "supervisor"}`
    - `review.allowCriticHermeticTests`: `false`. Set to `true` only to allow read-only critic hermetic tests when no automated `T30 -> T40` gate exists.
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
@@ -90,12 +86,6 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
       "mode": "supervisor"
     },
     "triage-worker": {
-      "mode": "supervisor"
-    },
-    "synthetic-scar-importer": {
-      "mode": "supervisor"
-    },
-    "socratic-probe-writer": {
       "mode": "supervisor"
     }
   },

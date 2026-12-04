@@ -437,7 +437,7 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           socratic_probe="Did you keep Makeflow scar?",
           source="makeflow",
       )
-      # 2. Existing upstream row needing only socratic-probe-writer
+      # 2. Existing upstream row needing only socratic_probe
       _insert_scar_row(
           conn,
           scar_id="SCAR-TEST-0001",
@@ -538,12 +538,14 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
       conn.close()
 
       # Verify explicit counts printed at exit:
-      # total=4, complete=1 (Makeflow), needs_importer=2 (NEW-01, NEW-02), needs_probe=1 (TEST-01)
+      # total=4, complete=1 (Makeflow), needs_processing=3 (NEW-01, NEW-02, TEST-01), needs_reconciliation=0
       output = out.getvalue()
       self.assertIn("Total scars: 4", output)
       self.assertIn("Complete scars: 1", output)
-      self.assertIn("Scars needing synthetic-scar-importer: 2", output)
-      self.assertIn("Scars needing socratic-probe-writer: 1", output)
+      self.assertIn("Scars needing processing: 3", output)
+      self.assertIn("Scars needing override reconciliation: 0", output)
+      self.assertNotIn("synthetic-scar-importer", output)
+      self.assertNotIn("socratic-probe-writer", output)
 
   def test_http_304_and_error_handling(self) -> None:
     """Verify HTTP 304 prints explicit counts and exits 0; HTTP 500 and bad JSON exit 1."""
@@ -798,8 +800,8 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           ("New upstream wound for inactive.", None, None, None, None, None, 1, 0, 0, None),
       )
 
-      # Changed previously overridden row reset to active=1, vetted=0, override=0 + NULL prose
-      # while preserving override_notes for the next vetting session
+      # Changed previously overridden row preserves override=1, override_notes, and custom prose
+      # while updating raw_* and raw_hash and setting vetted=0 for reconciliation (GH-357)
       cur.execute(
           "SELECT raw_wound, wound, trap, circuit_breaker, reflex, socratic_probe, "
           "active, vetted, override, override_notes FROM scars WHERE id = 'SCAR-API-0011'"
@@ -808,14 +810,14 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
           cur.fetchone(),
           (
               "New upstream wound for override.",
-              None,
-              None,
-              None,
-              None,
-              None,
+              "Custom override wound.",
+              "Custom override trap.",
+              "",
+              "Custom override reflex.",
+              "Custom override probe?",
               1,
               0,
-              0,
+              1,
               "Custom workflow gate rationale for API-11.",
           ),
       )
@@ -827,23 +829,24 @@ class TestSyncSyntheticScarsCliContract(unittest.TestCase):
       self.assertEqual(cur.fetchone(), (1, 0, 0, None))
       conn.close()
 
-      # Explicit stdout reset notices for both previously inactive and overridden rows
+      # Explicit stdout notices for both previously inactive and overridden rows
       self.assertIn("SCAR-API-0010", output)
       self.assertIn("SCAR-API-10", output)
       self.assertIn("SCAR-API-0011", output)
       self.assertIn("SCAR-API-11", output)
+      self.assertIn("reconciliation", output.lower())
       self.assertIn("Custom workflow gate rationale for API-11.", output)
 
-      # Existing 4 lines + appended curation count lines
+      # Updated pipeline and curation count lines without removed subagent names
       self.assertIn("Total scars: 5", output)
-      self.assertIn("Complete scars: 2", output)
-      self.assertIn("Scars needing synthetic-scar-importer: 3", output)
-      self.assertIn("Scars needing socratic-probe-writer: 0", output)
+      self.assertIn("Complete scars: 3", output)
+      self.assertIn("Scars needing processing: 2", output)
+      self.assertIn("Scars needing override reconciliation: 1", output)
       self.assertIn("Active scars: 5", output)
       self.assertIn("Inactive scars: 0", output)
       self.assertIn("Vetted scars: 2", output)
       self.assertIn("Unvetted scars: 3", output)
-      self.assertIn("Overridden scars: 2", output)
+      self.assertIn("Overridden scars: 3", output)
 
 
 class TestQueryScarsCircuitBreakerAndFilters(unittest.TestCase):
@@ -1355,28 +1358,56 @@ class TestScarCurationFlagsSchemaAndQueries(unittest.TestCase):
       conn.execute(
           "UPDATE scars SET active = 1, vetted = 1, override = 0 WHERE id = 'SCAR-API-0007'"
       )
+      # 8. Active unvetted override row needing reconciliation (GH-357)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-API-0008",
+          ss_id="SCAR-API-08",
+          raw_circuit_breaker="Upstream halt rule.",
+          circuit_breaker=None,
+      )
+      conn.execute(
+          "UPDATE scars SET active = 1, vetted = 0, override = 1, "
+          "override_notes = 'Reconcile upstream change.' WHERE id = 'SCAR-API-0008'"
+      )
       conn.commit()
+
+      from lib.scars_db import (
+          select_scars_needing_processing,
+          select_scars_needing_reconciliation,
+      )
 
       cur = conn.cursor()
       importer_ids = [r["id"] for r in select_scars_needing_importer(cur)]
       probe_ids = [r["id"] for r in select_scars_needing_probe_writer(cur)]
+      processing_ids = [r["id"] for r in select_scars_needing_processing(cur)]
+      reconcile_ids = [r["id"] for r in select_scars_needing_reconciliation(cur)]
       counts = count_scar_pipeline_status(cur)
       conn.close()
 
+      # Overridden scar with cleared circuit_breaker despite non-empty raw_circuit_breaker
+      # remains queryable and counted as complete (GH-357 BLOCKER-1)
+      override_hits = query_scars(db_path, query="SCAR-API-0008", limit=5)
+      self.assertEqual([h["id"] for h in override_hits], ["SCAR-API-0008"])
+
       self.assertEqual(importer_ids, ["SCAR-API-0001"])
       self.assertEqual(probe_ids, ["SCAR-API-0004"])
+      self.assertEqual(processing_ids, ["SCAR-API-0001", "SCAR-API-0004"])
+      self.assertEqual(reconcile_ids, ["SCAR-API-0008"])
       self.assertEqual(
           counts,
           {
-              "total": 7,
-              "complete": 1,
+              "total": 8,
+              "complete": 2,
               "needs_importer": 1,
               "needs_probe_writer": 1,
-              "active": 5,
+              "needs_processing": 2,
+              "needs_reconciliation": 1,
+              "active": 6,
               "inactive": 2,
               "vetted": 4,
-              "unvetted": 3,
-              "overridden": 2,
+              "unvetted": 4,
+              "overridden": 3,
           },
       )
 
@@ -1506,7 +1537,7 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
         local_conn.close()
       self.assertIn("override_notes", local_cols)
 
-    # docs/scar-maintenance.md documents vetting session instructions and copy-paste agy prompt
+    # docs/scar-maintenance.md documents interactive agy prompt and maintain_scars.py workflow
     notes_path = os.path.join(_REPO_ROOT, "docs", "scar-maintenance.md")
     with open(notes_path, "r", encoding="utf-8") as fh:
       notes_text = fh.read()
@@ -1515,6 +1546,10 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     self.assertIn("override_notes", notes_text)
     self.assertIn("active = 0", notes_text)
     self.assertIn("agy", notes_text)
+    self.assertIn("scripts/maintain_scars.py", notes_text)
+    self.assertIn("needs_reconciliation", notes_text)
+    self.assertNotIn("make import-scars", notes_text)
+    self.assertNotIn("make probe-scars", notes_text)
 
 
 class TestFts5StemmingAndFallback(unittest.TestCase):

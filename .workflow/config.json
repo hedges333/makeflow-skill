@@ -12,12 +12,6 @@
     },
     "triage-worker": {
       "mode": "supervisor"
-    },
-    "synthetic-scar-importer": {
-      "mode": "supervisor"
-    },
-    "socratic-probe-writer": {
-      "mode": "supervisor"
     }
   },
   "review": {

@@ -14,8 +14,8 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |
 | `scripts/env_preflight.py` | Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-06). |
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |
-| `scripts/import_synthetic_scars.py` | Thin CLI entrypoint for Simple English synthetic scar transformation (GH-209). |
 | `scripts/local_tickets.py` | Local Ticket Management CLI entrypoint (GH-124). |
+| `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance (GH-357). |
 | `scripts/pre_tool_guard.py` | PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |
 | `scripts/scar_miner.py` | Thin CLI entrypoint for Target 90 Rapid-Regret Miner SQLite workflows (GH-117, GH-304). |
 | `scripts/session_start.py` | SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |
@@ -26,4 +26,3 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/terminal_title.py` | Dynamic Terminal Title Utility CLI entrypoint (GH-73). |
 | `scripts/workflow_gates.py` | Workflow Gate Validator CLI entrypoint (GH-64, GH-97). |
 | `scripts/workspace_mutex.py` | Atomic Directory-Based Mutual Exclusion Lock CLI entrypoint (SCAR-SYS-08). |
-| `scripts/write_scar_probes.py` | Thin CLI entrypoint for Socratic probe generation on synthetic scars (GH-209). |

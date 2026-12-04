@@ -208,34 +208,18 @@ Makeflow preserves raw upstream phase labels in `ss_targets`. Shift-left target 
 | Human prose names (`Architecture`, `Testing`, `Process`, `Security`, `Database`, `System`, `Environment`, `Documentation`, `Tooling`) | Canonical 68-Code Key | Map human prose names to `ARCH`, `TEST`, `PROC`, `SEC`, `DB`, `SYS`, `ENV`, `DOC`, `TOOL`. |
 | Empty or unknown category | Prefix or Inferred Domain | Read valid `^SCAR-([A-Z0-9]+)-\d+$` prefix first, or infer from content. |
 
-### 4.4 Registry Sync and Three-Script Maintenance Pipeline
+### 4.4 Internal Registry Sync and Maintainer Processing Workflow
 
-Three single-purpose maintainer scripts synchronize upstream scars and populate validated fields in `skills/makeflow/data/scars_registry.db`:
+Internal `makeflow-skill` maintainers update `skills/makeflow/data/scars_registry.db` using two deterministic Python CLIs paired with one interactive `agy` session:
 
 ```bash
 make sync-scars
-make import-scars
-make probe-scars
+python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_registry.db
 ```
 
-1. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json`, updates changed matched `ss_id` rows in place, imports unseen scars deterministically, preserves `source = 'makeflow'` rows, rebuilds `scars_fts`, and prints scar counts.
-2. `scripts/import_synthetic_scars.py` (`make import-scars`): Runs `agy --agent synthetic-scar-importer ... --print=<prompt>` once per scar. It validates JSON with `ScarCandidateValidator` and `validate_keywords()` in `lib/scar_candidate.py`, preserves happy-path `keywords`, and commits each scar immediately.
-3. `scripts/write_scar_probes.py` (`make probe-scars`): Runs `agy --agent socratic-probe-writer ... --print=<prompt>` once per scar. It validates `socratic_probe` with `validate_socratic_probe()`, enriches metadata, commits immediately, and rebuilds `scars_fts` on exit.
-
-Both `make import-scars` and `make probe-scars` accept shared runtime options:
-
-- Pass `MODEL=<name>` (`--model <name>`) to override the `agy` model.
-- Pass `WORKERS=<n>` (`--workers <n>`) for bounded parallel workers (default `1`).
-- Pass `TIMEOUT=<sec>` (`--timeout <sec>`) to set the per-call timeout in seconds (default `120`).
-- Pass `MAX_RETRIES=<n>` (`--max-retries <n>`) to retry transient errors or validation errors per scar (default `2`).
-- Pass `MAX_ERRORS=<n>` (`--max-errors <n>`) to abort after consecutive transient scar failures (default `5`).
-- Pass `VERBOSE=1` (`--verbose`) to emit buffered per-scar diagnostics to `stderr` without interleaving.
-- Pass `PRINT_RESULT=1` (`--print-result`) to print each committed scar row as formatted JSON to `stdout`.
-
-Both scripts retry timeouts, rate limits, network errors, and 5xx exits up to `MAX_RETRIES` times.
-If consecutive transient failures reach `MAX_ERRORS`, the circuit breaker (a batch stop guard) halts unstarted scars and preserves committed rows.
-Each committed scar resets the consecutive transient error count to zero.
-Fatal launch, flag, model, and auth errors fail fast with zero retries.
+1. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json`, updates changed matched `ss_id` rows in place, preserves overridden custom prose with `vetted = 0` for reconciliation when an overridden scar changes upstream, imports unseen scars deterministically, preserves `source = 'makeflow'` rows, rebuilds `scars_fts`, and prints scar counts.
+2. `scripts/maintain_scars.py`: Provides deterministic `pending`, `validate`, `save`, and `finalize` subcommands backed by `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, and atomic SQLite transactions.
+3. Read `docs/scar-maintenance.md` for the copy-paste interactive `agy` processing, override reconciliation, and vetting prompt.
 
 ### 4.5 Two-Query MCP Playbook
 

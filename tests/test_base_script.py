@@ -421,8 +421,9 @@ class TestThreeLayerArchitectureInvariants(unittest.TestCase):
     self.assertNotIn("validate_scar_candidate.py", script_files)
     self.assertNotIn("enrich_scars_index.py", script_files)
     self.assertIn("sync_synthetic_scars.py", script_files)
-    self.assertIn("import_synthetic_scars.py", script_files)
-    self.assertIn("write_scar_probes.py", script_files)
+    self.assertIn("maintain_scars.py", script_files)
+    self.assertNotIn("import_synthetic_scars.py", script_files)
+    self.assertNotIn("write_scar_probes.py", script_files)
 
   def test_scripts_have_shebang_main_guard_and_zero_cross_script_imports(self):
     """Verifies every scripts/*.py file has a shebang, __main__ guard, and zero imports from other scripts."""
@@ -567,14 +568,14 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     self.assertEqual(err.getvalue(), "")
 
   def test_all_cli_scripts_root_help(self):
-    """Verifies all 16 CLI BaseScript classes return 0 and print usage on --help and -h."""
+    """Verifies all 15 CLI BaseScript classes return 0 and print usage on --help and -h."""
     from lib.ast_scrub import AstScrubScript
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
-    from lib.import_synthetic_scars import ImportSyntheticScarsScript
     from lib.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
+    from lib.scar_maintenance import MaintainScarsScript
     from lib.session_start import SessionStartScript
     from lib.signal_trap import SignalTrapScript
     from lib.static_check import StaticCheckScript
@@ -583,7 +584,6 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.terminal_title import TerminalTitleScript
     from lib.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutexScript
-    from lib.write_scar_probes import WriteScarProbesScript
 
     script_classes = [
         (CommitMsgScript, "commit_msg.py"),
@@ -596,8 +596,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (EnvPreflightScript, "env_preflight.py"),
         (AstScrubScript, "ast_scrub.py"),
         (SyncSyntheticScarsScript, "sync_synthetic_scars.py"),
-        (ImportSyntheticScarsScript, "import_synthetic_scars.py"),
-        (WriteScarProbesScript, "write_scar_probes.py"),
+        (MaintainScarsScript, "maintain_scars.py"),
         (SignalTrapScript, "signal_trap.py"),
         (ChangelogScript, "changelog.py"),
         (PreToolGuardScript, "pre_tool_guard.py"),
@@ -705,9 +704,9 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
-    from lib.import_synthetic_scars import ImportSyntheticScarsScript
     from lib.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
+    from lib.scar_maintenance import MaintainScarsScript
     from lib.session_start import SessionStartScript
     from lib.signal_trap import SignalTrapScript
     from lib.static_check import StaticCheckScript
@@ -716,7 +715,6 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.terminal_title import TerminalTitleScript
     from lib.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutexScript
-    from lib.write_scar_probes import WriteScarProbesScript
 
     expected_exit_codes = [
         (CommitMsgScript, 1),
@@ -729,8 +727,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (EnvPreflightScript, 1),
         (AstScrubScript, 1),
         (SyncSyntheticScarsScript, 2),
-        (ImportSyntheticScarsScript, 2),
-        (WriteScarProbesScript, 2),
+        (MaintainScarsScript, 2),
         (SignalTrapScript, 1),
         (ChangelogScript, 2),
         (PreToolGuardScript, 1),

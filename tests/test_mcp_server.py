@@ -403,9 +403,8 @@ class TestMcpServer(unittest.TestCase):
         "archaeology-worker": {"mode": "supervisor"},
         "tdd-worker": {"mode": "supervisor"},
         "triage-worker": {"mode": "supervisor"},
-        "synthetic-scar-importer": {"mode": "supervisor"},
-        "socratic-probe-writer": {"mode": "supervisor"},
     }
+    self.assertEqual(set(cfg_data["workers"].keys()), set(expected_workers.keys()))
     for role, expected_spec in expected_workers.items():
       with self.subTest(role=role):
         self.assertEqual(
@@ -1464,17 +1463,17 @@ class TestMcpServer(unittest.TestCase):
       self.assertIn("Pure Git Mode", res_pure["message"])
 
 
-class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
-  """Tests synthetic-scar-importer config and Simple English workflow_query_scars (GH-142)."""
+class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
+  """Tests user-facing worker config overrides and Simple English workflow_query_scars (GH-142, GH-357)."""
 
-  def test_scar_importer_config_and_simple_english_query(self):
-    """Checks synthetic-scar-importer config overrides and Simple English query fields."""
+  def test_worker_config_and_simple_english_query(self):
+    """Checks worker config overrides and Simple English query fields without removed internal scar roles."""
     tmp_dir = _make_temp_dir(self)
     p = _start_mcp_server(self, tmp_dir)
     send_rpc(
         p, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
     )
-    # 1. Default config includes synthetic-scar-importer == "inherit"
+    # 1. Default config includes triage-worker and omits removed scar subagents
     empty_ws = os.path.join(tmp_dir, "empty_ws")
     os.makedirs(empty_ws, exist_ok=True)
     cfg_resp = send_rpc(
@@ -1491,14 +1490,16 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        cfg_data["workers"].get("synthetic-scar-importer"),
+        cfg_data["workers"].get("triage-worker"),
         {"mode": "supervisor"},
     )
     self.assertEqual(
-        cfg_data["agyModelTiers"].get("synthetic-scar-importer"), "inherit"
+        cfg_data["agyModelTiers"].get("triage-worker"), "inherit"
     )
+    self.assertNotIn("synthetic-scar-importer", cfg_data["workers"])
+    self.assertNotIn("socratic-probe-writer", cfg_data["workers"])
 
-    # 2. Workspace .workflow/config.json overrides synthetic-scar-importer
+    # 2. Workspace .workflow/config.json overrides triage-worker
     custom_ws = os.path.join(tmp_dir, "custom_ws")
     os.makedirs(os.path.join(custom_ws, ".workflow"), exist_ok=True)
     with open(
@@ -1509,7 +1510,7 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
       json.dump(
           {
               "workers": {
-                  "synthetic-scar-importer": {
+                  "triage-worker": {
                       "mode": "subagent",
                       "model": "flash",
                   }
@@ -1531,11 +1532,11 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     ws_data = json.loads(ws_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        ws_data["workers"].get("synthetic-scar-importer"),
+        ws_data["workers"].get("triage-worker"),
         {"mode": "subagent", "model": "flash"},
     )
     self.assertEqual(
-        ws_data["agyModelTiers"].get("synthetic-scar-importer"), "flash"
+        ws_data["agyModelTiers"].get("triage-worker"), "flash"
     )
 
     # 3. workflow_query_scars returns Simple English transformed fields and socraticProbe
@@ -1653,9 +1654,9 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
         "Did you run the test before editing code?",
     )
 
-    # 4. Environment variable MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL override
+    # 4. Environment variable MAKEFILE_WORKFLOW_TRIAGE_MODEL override
     custom_env = dict(os.environ)
-    custom_env["MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL"] = "flash_lite"
+    custom_env["MAKEFILE_WORKFLOW_TRIAGE_MODEL"] = "flash_lite"
     p_env = _start_mcp_server(self, tmp_dir, env=custom_env)
     send_rpc(
         p_env,
@@ -1675,11 +1676,11 @@ class TestMcpServerScarImporterAndSimpleEnglish(unittest.TestCase):
     )
     env_data = json.loads(env_resp["result"]["content"][0]["text"])
     self.assertEqual(
-        env_data["workers"].get("synthetic-scar-importer"),
+        env_data["workers"].get("triage-worker"),
         {"mode": "supervisor", "model": "flash_lite"},
     )
     self.assertEqual(
-        env_data["agyModelTiers"].get("synthetic-scar-importer"),
+        env_data["agyModelTiers"].get("triage-worker"),
         "flash_lite",
     )
 

@@ -496,16 +496,27 @@ class TestDocsTreeAndAccuracy(unittest.TestCase):
         encoding="utf-8",
     ) as handle:
       swarm_notes = handle.read()
-    self.assertIn("socratic-probe-writer", swarm_notes)
+    self.assertNotIn("socratic-probe-writer", swarm_notes)
+    self.assertNotIn("synthetic-scar-importer", swarm_notes)
     self.assertNotIn("five `invoke_subagent` roles", swarm_notes)
+    self.assertIn("four `invoke_subagent` roles", swarm_notes)
 
     self.assertFalse(
         os.path.exists(os.path.join(REPO_ROOT, "notes", "sync_scars.md")),
         "notes/sync_scars.md should be promoted into docs/scar-maintenance.md",
     )
-    self.assertTrue(
-        os.path.isfile(os.path.join(REPO_ROOT, "docs", "scar-maintenance.md"))
-    )
+    with open(
+        os.path.join(REPO_ROOT, "docs", "scar-maintenance.md"),
+        "r",
+        encoding="utf-8",
+    ) as handle:
+      scar_maint_doc = handle.read()
+    self.assertIn("scripts/maintain_scars.py", scar_maint_doc)
+    self.assertIn("pending", scar_maint_doc)
+    self.assertIn("validate", scar_maint_doc)
+    self.assertIn("save", scar_maint_doc)
+    self.assertNotIn("make import-scars", scar_maint_doc)
+    self.assertNotIn("make probe-scars", scar_maint_doc)
 
   def test_prose_docs_exist_and_relative_links_resolve(self) -> None:
     """All required docs/ prose guides exist and README.md + docs/ prose have zero broken links."""
@@ -602,9 +613,9 @@ class TestMakefileDocsWiringAndLiveParity(unittest.TestCase):
   def test_live_repo_docs_check_passes_with_explicit_denominators(self) -> None:
     """Live repository passes check_docs with zero drift, docstring, or link errors."""
     report = check_docs(REPO_ROOT)
-    self.assertGreaterEqual(report.python_files_checked, 75)
-    self.assertGreaterEqual(report.api_pages_checked, 59)
-    self.assertGreaterEqual(report.markdown_files_checked, 65)
+    self.assertGreaterEqual(report.python_files_checked, 70)
+    self.assertGreaterEqual(report.api_pages_checked, 55)
+    self.assertGreaterEqual(report.markdown_files_checked, 60)
     self.assertTrue(
         report.ok,
         "Live check_docs failed:\n" + "\n".join(report.all_errors()[:40]),

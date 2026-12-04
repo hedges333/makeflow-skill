@@ -99,8 +99,8 @@ class SyncSyntheticScarsScript(BaseScript):
     self.stdout.write(
         f"Total scars: {counts['total']}\n"
         f"Complete scars: {counts['complete']}\n"
-        f"Scars needing synthetic-scar-importer: {counts['needs_importer']}\n"
-        f"Scars needing socratic-probe-writer: {counts['needs_probe_writer']}\n"
+        f"Scars needing processing: {counts['needs_processing']}\n"
+        f"Scars needing override reconciliation: {counts['needs_reconciliation']}\n"
         f"Active scars: {counts['active']}\n"
         f"Inactive scars: {counts['inactive']}\n"
         f"Vetted scars: {counts['vetted']}\n"
@@ -268,17 +268,24 @@ class SyncSyntheticScarsScript(BaseScript):
             modified = True
           continue
 
-        if existing["override"] == 1 or existing["active"] == 0:
+        if existing["override"] == 1:
           notes_suffix = (
               f" Previous override_notes: {existing['override_notes']}"
               if existing["override_notes"]
               else ""
           )
           reset_notices.append(
-              f"Notice: upstream change reset curation flags for "
+              f"Notice: upstream change flagged override for reconciliation on "
               f"{existing['id']} (ss_id={raw_upstream_id}, "
               f"previous active={existing['active']}, "
               f"override={existing['override']}).{notes_suffix}\n"
+          )
+        elif existing["active"] == 0:
+          reset_notices.append(
+              f"Notice: upstream change reset curation flags for "
+              f"{existing['id']} (ss_id={raw_upstream_id}, "
+              f"previous active={existing['active']}, "
+              f"override={existing['override']}).\n"
           )
 
         title = str(item.get("title", "") or "")
@@ -311,63 +318,114 @@ class SyncSyntheticScarsScript(BaseScript):
             "raw_reflex": raw_reflex,
         })
         domain = meta["domain_category"]
-        # Intentionally leave override_notes untouched so future vetting
-        # sessions retain why Makeflow previously overrode this scar.
-        cur.execute(
-            """
-            UPDATE scars
-            SET ss_id = ?,
-                title = ?,
-                category = ?,
-                category_slug = ?,
-                visibility = ?,
-                workflow_phases = ?,
-                ss_targets = ?,
-                mf_targets = ?,
-                applies_when = ?,
-                graduation_status = ?,
-                raw_wound = ?,
-                raw_trap = ?,
-                raw_circuit_breaker = ?,
-                raw_reflex = ?,
-                raw_hash = ?,
-                wound = NULL,
-                trap = NULL,
-                circuit_breaker = NULL,
-                reflex = NULL,
-                socratic_probe = NULL,
-                active = 1,
-                vetted = 0,
-                override = 0,
-                keywords = ?,
-                languages = ?,
-                frameworks = ?,
-                diagnostic_codes = ?
-            WHERE id = ?
-            """,
-            (
-                raw_upstream_id,
-                title,
-                domain,
-                domain.lower(),
-                visibility,
-                json.dumps(meta["workflow_phases"]),
-                ss_targets_json,
-                json.dumps(meta["mf_targets"]),
-                applies_when,
-                grad_status,
-                raw_wound,
-                raw_trap,
-                raw_breaker,
-                raw_reflex,
-                incoming_hash,
-                json.dumps(meta["keywords"]),
-                json.dumps(meta["languages"]),
-                json.dumps(meta["frameworks"]),
-                json.dumps(meta["diagnostic_codes"]),
-                existing["id"],
-            ),
-        )
+        if existing["override"] == 1:
+          # Preserve custom overridden prose, override=1, and override_notes
+          # while resetting vetted=0 so interactive reconciliation compares
+          # new upstream raw_* against Makeflow's existing override (GH-357).
+          cur.execute(
+              """
+              UPDATE scars
+              SET ss_id = ?,
+                  title = ?,
+                  category = ?,
+                  category_slug = ?,
+                  visibility = ?,
+                  workflow_phases = ?,
+                  ss_targets = ?,
+                  mf_targets = ?,
+                  applies_when = ?,
+                  graduation_status = ?,
+                  raw_wound = ?,
+                  raw_trap = ?,
+                  raw_circuit_breaker = ?,
+                  raw_reflex = ?,
+                  raw_hash = ?,
+                  vetted = 0,
+                  languages = ?,
+                  frameworks = ?,
+                  diagnostic_codes = ?
+              WHERE id = ?
+              """,
+              (
+                  raw_upstream_id,
+                  title,
+                  domain,
+                  domain.lower(),
+                  visibility,
+                  json.dumps(meta["workflow_phases"]),
+                  ss_targets_json,
+                  json.dumps(meta["mf_targets"]),
+                  applies_when,
+                  grad_status,
+                  raw_wound,
+                  raw_trap,
+                  raw_breaker,
+                  raw_reflex,
+                  incoming_hash,
+                  json.dumps(meta["languages"]),
+                  json.dumps(meta["frameworks"]),
+                  json.dumps(meta["diagnostic_codes"]),
+                  existing["id"],
+              ),
+          )
+        else:
+          # Non-overridden rows clear derived prose and reset curation flags
+          # so the next interactive processing session rewrites from raw_*.
+          cur.execute(
+              """
+              UPDATE scars
+              SET ss_id = ?,
+                  title = ?,
+                  category = ?,
+                  category_slug = ?,
+                  visibility = ?,
+                  workflow_phases = ?,
+                  ss_targets = ?,
+                  mf_targets = ?,
+                  applies_when = ?,
+                  graduation_status = ?,
+                  raw_wound = ?,
+                  raw_trap = ?,
+                  raw_circuit_breaker = ?,
+                  raw_reflex = ?,
+                  raw_hash = ?,
+                  wound = NULL,
+                  trap = NULL,
+                  circuit_breaker = NULL,
+                  reflex = NULL,
+                  socratic_probe = NULL,
+                  active = 1,
+                  vetted = 0,
+                  override = 0,
+                  keywords = ?,
+                  languages = ?,
+                  frameworks = ?,
+                  diagnostic_codes = ?
+              WHERE id = ?
+              """,
+              (
+                  raw_upstream_id,
+                  title,
+                  domain,
+                  domain.lower(),
+                  visibility,
+                  json.dumps(meta["workflow_phases"]),
+                  ss_targets_json,
+                  json.dumps(meta["mf_targets"]),
+                  applies_when,
+                  grad_status,
+                  raw_wound,
+                  raw_trap,
+                  raw_breaker,
+                  raw_reflex,
+                  incoming_hash,
+                  json.dumps(meta["keywords"]),
+                  json.dumps(meta["languages"]),
+                  json.dumps(meta["frameworks"]),
+                  json.dumps(meta["diagnostic_codes"]),
+                  existing["id"],
+              ),
+          )
         updated_count += 1
         modified = True
 

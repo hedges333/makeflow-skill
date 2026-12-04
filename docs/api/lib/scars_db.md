@@ -244,8 +244,8 @@ Args:
 
 Returns:
   Dictionary with keys ``total``, ``complete``, ``needs_importer``,
-  ``needs_probe_writer``, ``active``, ``inactive``, ``vetted``,
-  ``unvetted``, and ``overridden``.
+  ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
+  ``active``, ``inactive``, ``vetted``, ``unvetted``, and ``overridden``.
 
 ### `select_scars_needing_importer(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
 
@@ -260,6 +260,37 @@ Returns:
 ### `select_scars_needing_probe_writer(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
 
 Select scars with complete Simple English fields needing ``socratic_probe``.
+
+Args:
+  cur: Open SQLite cursor on an initialized scars database.
+
+Returns:
+  List of row dictionaries ordered by ``id ASC``.
+
+### `select_scars_needing_processing(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
+
+Select active non-overridden scars missing prose or ``socratic_probe``.
+
+Args:
+  cur: Open SQLite cursor on an initialized scars database.
+
+Returns:
+  List of row dictionaries ordered by ``id ASC``.
+
+### `select_scars_needing_reconciliation(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
+
+Select active overridden scars awaiting reconciliation (``vetted = 0``).
+
+Args:
+  cur: Open SQLite cursor on an initialized scars database.
+
+Returns:
+  List of row dictionaries ordered by ``id ASC`` including both new
+  ``raw_*`` fields and preserved overridden fields.
+
+### `select_unvetted_complete_scars(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
+
+Select active complete non-overridden scars awaiting vetting (``vetted = 0``).
 
 Args:
   cur: Open SQLite cursor on an initialized scars database.

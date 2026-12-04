@@ -1518,11 +1518,11 @@ class TestPathContextBoundary(unittest.TestCase):
         "archaeology-worker": {"mode": "supervisor"},
         "tdd-worker": {"mode": "supervisor"},
         "triage-worker": {"mode": "supervisor"},
-        "synthetic-scar-importer": {"mode": "supervisor"},
-        "socratic-probe-writer": {"mode": "supervisor"},
     }
     self.assertEqual(DEFAULT_WORKFLOW_CONFIG["workers"], expected_defaults)
-    self.assertIn("MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE", WORKER_MODE_ENV_MAPPINGS)
+    self.assertNotIn("MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE", WORKER_MODE_ENV_MAPPINGS)
+    self.assertNotIn("MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE", WORKER_MODE_ENV_MAPPINGS)
+    self.assertIn("MAKEFILE_WORKFLOW_TRIAGE_MODE", WORKER_MODE_ENV_MAPPINGS)
 
     # Canonical defaults from disk and resolve_workflow_config
     with tempfile.TemporaryDirectory() as tmp_root:
@@ -1595,14 +1595,26 @@ class TestPathContextBoundary(unittest.TestCase):
       self.assertEqual(merged_mcp["agyModelTiers"]["tdd-worker"], "pro")
       self.assertEqual(merged_mcp["agyModelTiers"]["adversarial-critic"], "inherit")
 
-      # Environment variable overrides for *_MODE and *_MODEL (including socratic-probe-writer)
+      # Legacy removed internal scar roles in user configs are ignored cleanly
+      legacy_cfg = _normalize_workers_config({
+          "synthetic-scar-importer": {"mode": "subagent", "model": "flash"},
+          "socratic-probe-writer": {"mode": "subagent", "model": "pro"},
+          "tdd-worker": {"mode": "subagent", "model": "flash"},
+      })
+      self.assertNotIn("synthetic-scar-importer", legacy_cfg)
+      self.assertNotIn("socratic-probe-writer", legacy_cfg)
+      self.assertEqual(
+          legacy_cfg["tdd-worker"], {"mode": "subagent", "model": "flash"}
+      )
+
+      # Environment variable overrides for *_MODE and *_MODEL
       env_with_overrides = _isolated_env(
           fs["home"],
           {
               "MAKEFILE_WORKFLOW_CRITIC_MODE": "supervisor",
               "MAKEFILE_WORKFLOW_CRITIC_MODEL": "pro",
-              "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE": "subagent",
-              "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL": "flash",
+              "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE": "subagent",
+              "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL": "flash",
               "MAKEFILE_WORKFLOW_TRIAGE_MODE": "invalid_ignored",
           },
       )
@@ -1619,25 +1631,25 @@ class TestPathContextBoundary(unittest.TestCase):
             {"mode": "supervisor", "model": "pro"},
         )
         self.assertEqual(
-            cfg["workers"]["socratic-probe-writer"],
+            cfg["workers"]["archaeology-worker"],
             {"mode": "subagent", "model": "flash"},
         )
         self.assertEqual(cfg["workers"]["triage-worker"], {"mode": "supervisor"})
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE=supervisor", env_mcp["envOverrides"])
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODEL=pro", env_mcp["envOverrides"])
       self.assertIn(
-          "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE=subagent", env_mcp["envOverrides"]
+          "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE=subagent", env_mcp["envOverrides"]
       )
       self.assertIn(
-          "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL=flash", env_mcp["envOverrides"]
+          "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL=flash", env_mcp["envOverrides"]
       )
       self.assertFalse(
           any(item.startswith("MAKEFILE_WORKFLOW_TRIAGE_MODE=") for item in env_mcp["envOverrides"])
       )
       self.assertEqual(env_mcp["agyModelTiers"]["adversarial-critic"], "pro")
-      self.assertEqual(env_mcp["agyModelTiers"]["socratic-probe-writer"], "flash")
+      self.assertEqual(env_mcp["agyModelTiers"]["archaeology-worker"], "flash")
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE", env_src)
-      self.assertIn("MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL", env_src)
+      self.assertIn("MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL", env_src)
 
 
 if __name__ == "__main__":

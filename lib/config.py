@@ -45,8 +45,6 @@ DEFAULT_WORKFLOW_CONFIG = {
         "archaeology-worker": {"mode": "supervisor"},
         "tdd-worker": {"mode": "supervisor"},
         "triage-worker": {"mode": "supervisor"},
-        "synthetic-scar-importer": {"mode": "supervisor"},
-        "socratic-probe-writer": {"mode": "supervisor"},
     },
     "review": {
         "maxReviewRounds": 3,
@@ -88,8 +86,6 @@ ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL": "archaeology-worker",
     "MAKEFILE_WORKFLOW_TDD_MODEL": "tdd-worker",
     "MAKEFILE_WORKFLOW_TRIAGE_MODEL": "triage-worker",
-    "MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL": "synthetic-scar-importer",
-    "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL": "socratic-probe-writer",
 }
 
 WORKER_MODE_ENV_MAPPINGS = {
@@ -98,8 +94,6 @@ WORKER_MODE_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE": "archaeology-worker",
     "MAKEFILE_WORKFLOW_TDD_MODE": "tdd-worker",
     "MAKEFILE_WORKFLOW_TRIAGE_MODE": "triage-worker",
-    "MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE": "synthetic-scar-importer",
-    "MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE": "socratic-probe-writer",
 }
 
 DB_ENV_MAPPINGS = {

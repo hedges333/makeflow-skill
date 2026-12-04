@@ -851,12 +851,16 @@ def validate_three_layer_python_architecture():
 
   for scar_cli in (
       "sync_synthetic_scars.py",
-      "import_synthetic_scars.py",
-      "write_scar_probes.py",
+      "maintain_scars.py",
   ):
     if not os.path.isfile(os.path.join(scripts_dir, scar_cli)):
       errors.append(f"Missing scripts/{scar_cli}")
-  for removed_cli in ("validate_scar_candidate.py", "enrich_scars_index.py"):
+  for removed_cli in (
+      "import_synthetic_scars.py",
+      "write_scar_probes.py",
+      "validate_scar_candidate.py",
+      "enrich_scars_index.py",
+  ):
     if os.path.exists(os.path.join(scripts_dir, removed_cli)):
       errors.append(f"Removed scripts/{removed_cli} must not exist")
 
@@ -867,20 +871,12 @@ def validate_three_layer_python_architecture():
     if len(test_py) < 18:
       errors.append(f"Expected 18 test_*.py suites in tests/, found {len(test_py)}")
 
-  importer_rel = "agents/synthetic-scar-importer.md"
-  importer_path = repo_path(importer_rel)
-  if os.path.isfile(importer_path):
-    with open(importer_path, "r", encoding="utf-8") as f:
-      imp_text = f.read()
-    for forbidden_tok in (
-        "scripts/validate_scar_candidate.py",
-        "scripts/test_scar_candidate.py",
-        "sqlite3",
-        "/tmp/",
-        "send_message",
-    ):
-      if forbidden_tok in imp_text:
-        errors.append(f"{importer_rel} must not reference '{forbidden_tok}'")
+  for removed_agent in (
+      "agents/synthetic-scar-importer.md",
+      "agents/socratic-probe-writer.md",
+  ):
+    if os.path.exists(repo_path(removed_agent)):
+      errors.append(f"Removed {removed_agent} must not exist")
 
   ci_rel = ".github/workflows/ci.yml"
   ci_path = repo_path(ci_rel)
@@ -3274,44 +3270,6 @@ def validate_subagent_tool_mounting_permissions():
               "read_resource",
           ],
       },
-      "agents/synthetic-scar-importer.md": {
-          "name": "synthetic-scar-importer",
-          "tools": [
-              "read_file",
-          ],
-          "prohibited_tools": [
-              "write_file",
-              "edit_file",
-              "run_command",
-              "send_message",
-              "search_web",
-              "schedule",
-              "generate_image",
-              "manage_task",
-              "call_mcp_tool",
-              "list_resources",
-              "read_resource",
-          ],
-      },
-      "agents/socratic-probe-writer.md": {
-          "name": "socratic-probe-writer",
-          "tools": [
-              "read_file",
-          ],
-          "prohibited_tools": [
-              "write_file",
-              "edit_file",
-              "run_command",
-              "send_message",
-              "search_web",
-              "schedule",
-              "generate_image",
-              "manage_task",
-              "call_mcp_tool",
-              "list_resources",
-              "read_resource",
-          ],
-      },
   }
 
   for rel_path, spec in expected_perms.items():
@@ -3413,11 +3371,15 @@ def validate_subagent_tool_mounting_permissions():
         "adversarial-critic",
         "triage-worker",
         "archaeology-worker",
-        "synthetic-scar-importer",
     ):
       if role_term not in ref_08_text:
         errors.append(
             f"skills/makeflow/references/08_subagent_orchestration.md must document '{role_term}'"
+        )
+    for removed_role in ("synthetic-scar-importer", "socratic-probe-writer"):
+      if removed_role in ref_08_text:
+        errors.append(
+            f"skills/makeflow/references/08_subagent_orchestration.md must not document removed '{removed_role}'"
         )
 
   ref_04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
@@ -5787,8 +5749,6 @@ OPEN_ENGLISH_INLINE_RULE_TARGETS = (
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
     "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-    "agents/synthetic-scar-importer.md",
-    "agents/socratic-probe-writer.md",
 )
 
 INLINE_LANGUAGE_RULE = (
@@ -6412,7 +6372,7 @@ def validate_open_technical_english_specs():
           "## Part VI\n"
           "Binding covers anaphora, pronoun, definite noun phrase, accessibility, recency, specificity, reflexivity, his own, and itself.\n"
           "## Part VII\n"
-          "Queries cover interrogative, imperative, wh-queries, how much, how many, socratic-probe-writer.md, and 20 words.\n"
+          "Queries cover interrogative, imperative, wh-queries, how much, how many, socratic_probe, and 20 words.\n"
           "## Part VIII\n"
           "Attachment covers prepositional, right association, binding order, `,and`, and `,or`.\n"
           "| Avoid | Use |\n"
@@ -7016,10 +6976,9 @@ TRACKED_CANONICAL_FILENAMES = (
     "terminal_title.py",
     "session_start.py",
     "sync_synthetic_scars.py",
-    "import_synthetic_scars.py",
-    "write_scar_probes.py",
+    "maintain_scars.py",
+    "scar_maintenance.py",
     "scar_metadata.py",
-    "scar_subagent.py",
     "shell_safety.py",
     "commit_msg.py",
     "base_script.py",
@@ -7489,9 +7448,10 @@ def _collect_compatibility_errors():
           "archaeology-worker": {"mode": "supervisor"},
           "tdd-worker": {"mode": "supervisor"},
           "triage-worker": {"mode": "supervisor"},
-          "synthetic-scar-importer": {"mode": "supervisor"},
-          "socratic-probe-writer": {"mode": "supervisor"},
       }
+      assert set(cfg_data["workers"].keys()) == set(expected_template_workers.keys()), (
+          f"{cfg_template_rel} workers must contain only the four user-facing roles, got {sorted(cfg_data['workers'].keys())}"
+      )
       for role, expected_spec in expected_template_workers.items():
         assert (
             cfg_data["workers"].get(role) == expected_spec
@@ -7542,11 +7502,12 @@ def _collect_compatibility_errors():
         "archaeology-worker",
         "tdd-worker",
         "triage-worker",
-        "synthetic-scar-importer",
-        "socratic-probe-writer",
     ):
       if role not in r13_text:
         errors.append(f"{ref_13_rel} must document worker role '{role}'")
+    for removed_role in ("synthetic-scar-importer", "socratic-probe-writer"):
+      if removed_role in r13_text:
+        errors.append(f"{ref_13_rel} must not document removed worker role '{removed_role}'")
     if "inherit" not in r13_text or "flash_lite" not in r13_text or "flash" not in r13_text or "pro" not in r13_text:
       errors.append(f"{ref_13_rel} must document all four Antigravity tier enums")
     if "reasoning effort" not in r13_text.lower() and "/effort" not in r13_text:
@@ -7692,12 +7653,16 @@ def _collect_compatibility_errors():
         "original_id",
         "mf_targets",
         "sync-scars",
-        "import-scars",
-        "probe-scars",
+        "maintain_scars.py",
     ):
       if required_doc_term not in r09_text:
         errors.append(
-            f"{ref_09_rel} must document GH-193 term '{required_doc_term}'"
+            f"{ref_09_rel} must document GH-193/GH-357 term '{required_doc_term}'"
+        )
+    for removed_doc_term in ("import-scars", "probe-scars"):
+      if removed_doc_term in r09_text:
+        errors.append(
+            f"{ref_09_rel} must not reference removed target '{removed_doc_term}'"
         )
     import re as _re
     if not _re.search(r"scars_fts[^\n.]*ss_id", r09_text):
@@ -8165,13 +8130,14 @@ def _collect_compatibility_errors():
         "archaeology-worker",
         "tdd-worker",
         "triage-worker",
-        "synthetic-scar-importer",
-        "socratic-probe-writer",
     ):
       if f'"{role}"' not in cfg_text:
         errors.append(f"{cfg_doc_rel} config snippet must show '{role}'")
       if role not in cfg_text:
         errors.append(f"{cfg_doc_rel} must document worker role '{role}'")
+    for removed_role in ("synthetic-scar-importer", "socratic-probe-writer"):
+      if removed_role in cfg_text:
+        errors.append(f"{cfg_doc_rel} must not document removed worker role '{removed_role}'")
 
     if "triage-worker" not in cfg_text or "quiescence" not in cfg_text.lower() or "triage table" not in cfg_text.lower():
       errors.append(f"{cfg_doc_rel} must explain triage-worker purpose (CI polling, quiescence, triage table)")
@@ -11156,7 +11122,6 @@ TEMPDIR_TEST_ISOLATION_FILES = (
     "skills/makeflow/references/04_testing_isolation.md",
     "skills/makeflow/references/polyglot/python.md",
     "agents/tdd-worker.md",
-    "agents/socratic-probe-writer.md",
 )
 
 
@@ -11306,13 +11271,6 @@ def check_tempdir_test_isolation_invariants(
     if "SCAR-TEST-45" in raw_line:
       _check_procedural_line_word_limit(tdd_rel, raw_line, "Rule 15")
 
-  # 6. agents/socratic-probe-writer.md (GH-209 read-only JSON-only contract)
-  spw_rel = "agents/socratic-probe-writer.md"
-  spw_text = files_map[spw_rel]
-  for forbidden_tok in ("/tmp/", "mktemp", "sqlite3", "send_message"):
-    if forbidden_tok in spw_text:
-      errs.append(f"{spw_rel} must not contain '{forbidden_tok}'")
-
   return errs
 
 
@@ -11402,21 +11360,6 @@ class TestTempDirTestIsolationInvariants(unittest.TestCase):
     self.assertTrue(
         any(tdd_rel in e for e in check_tempdir_test_isolation_invariants(mut_tdd)),
         "Expected agents/tdd-worker.md token rejection",
-    )
-
-    # 6. agents/socratic-probe-writer.md: reintroduce /tmp/ and sqlite3
-    spw_rel = "agents/socratic-probe-writer.md"
-    mut_spw_tmp = dict(base)
-    mut_spw_tmp[spw_rel] = mut_spw_tmp[spw_rel] + "\nUse /tmp/fixed/socratic_prompt.txt.\n"
-    self.assertTrue(
-        any("/tmp/" in e for e in check_tempdir_test_isolation_invariants(mut_spw_tmp)),
-        "Expected agents/socratic-probe-writer.md /tmp/ rejection",
-    )
-    mut_spw_sql = dict(base)
-    mut_spw_sql[spw_rel] = mut_spw_sql[spw_rel] + "\nRun sqlite3 directly.\n"
-    self.assertTrue(
-        any("sqlite3" in e for e in check_tempdir_test_isolation_invariants(mut_spw_sql)),
-        "Expected agents/socratic-probe-writer.md sqlite3 rejection",
     )
 
 

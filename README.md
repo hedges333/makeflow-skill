@@ -87,11 +87,11 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 | :--- | :--- |
 | [Documentation Index](docs/index.md) | Reading map across user guides, maintainer guides, and generated API docs. |
 | [Usage Guide](docs/usage.md) | Starting tickets (Chat/Local, GitHub, Backlog), 14-target DAG, Pure Git Mode, six pause gates, test isolation, and Target 90 history ledger. |
-| [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all six worker roles, Antigravity model tiers and `/effort` inheritance, environment variables, peer reviews, and session parking. |
+| [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all four worker roles, Antigravity model tiers and `/effort` inheritance, environment variables, peer reviews, and session parking. |
 | [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, and ChatGPT. |
 | [Polyglot Support (27 Languages)](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across 27 stacks. |
 | [Architecture and Foundations](docs/architecture.md) | Six computer science models, Vector 4 Reflex gates, MCP tools, lifecycle hooks, and repository layout. |
-| [Scar Maintenance](docs/scar-maintenance.md) | Maintainer workflow for `make sync-scars`, `make import-scars`, `make probe-scars`, and scar vetting. |
+| [Scar Maintenance](docs/scar-maintenance.md) | Internal maintainer workflow for `make sync-scars`, `scripts/maintain_scars.py`, interactive `agy` processing, and scar vetting. |
 | [API Reference](docs/api/index.md) | Auto-generated code documentation for `lib/`, `scripts/`, and `mcp/` built by `make docs` and verified by `make docs-check`. |
 
 ---
