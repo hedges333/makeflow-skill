@@ -20,5 +20,9 @@ You transform one pending synthetic scar (a recorded engineering failure pattern
 9. Preserve every display math block, inline math formula (`$...$`), LaTeX expression, and fenced code block byte-for-byte.
 10. Preserve inline code spans, file paths, CLI flags, and error codes without alteration.
 11. Never use contractions, semicolons, or em-dashes in prose outside code or math spans.
-12. Never include `socratic_probe` or modify any other fields.
-13. Return only one JSON object with keys `wound`, `trap`, `circuit_breaker`, and `reflex`.
+12. Output 5 to 10 short happy-path trigger phrases in `keywords`.
+13. Describe the normal task, API, CLI command, or file operation a developer searches before knowing the bug exists.
+14. Exclude failure words such as `error`, `bug`, `leak`, `deadlock`, `crash`, and `fail` from `keywords`.
+15. Avoid repeating words already in `title` inside `keywords` unless they name a core API or tool.
+16. Never include `socratic_probe` or modify any other fields.
+17. Return only one JSON object with keys `wound`, `trap`, `circuit_breaker`, `reflex`, and `keywords`.

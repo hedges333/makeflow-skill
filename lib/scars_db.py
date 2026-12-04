@@ -421,6 +421,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   ss_targets_json = _serialize_json_list_field(
       record.get("ss_targets"), default_none=True
   )
+  keywords_json = _serialize_json_list_field(
+      record.get("keywords"), default_none=True
+  )
 
   raw_wound = str(record.get("raw_wound") if record.get("raw_wound") is not None else wound)
   raw_trap = str(record.get("raw_trap") if record.get("raw_trap") is not None else trap)
@@ -450,8 +453,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             workflow_phases, ss_targets, applies_when, graduation_status,
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
-            source, original_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, original_id, keywords
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -473,7 +476,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             reflex = excluded.reflex,
             socratic_probe = excluded.socratic_probe,
             source = excluded.source,
-            original_id = excluded.original_id
+            original_id = excluded.original_id,
+            keywords = COALESCE(excluded.keywords, scars.keywords)
         """,
         (
             scar_id,
@@ -498,6 +502,7 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             socratic_probe,
             source,
             original_id,
+            keywords_json,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -850,6 +855,7 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
     fts_row = cur.fetchone()
     if fts_row:
       fts_sql = str(fts_row[0] or "").lower()
+      fts_sql_norm = re.sub(r"\s+", " ", fts_sql)
       cur.execute("PRAGMA table_info(scars_fts)")
       fts_cols = {r[1] for r in cur.fetchall()}
       required_fts_cols = {
@@ -872,8 +878,9 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
       }
       if (
           not required_fts_cols.issubset(fts_cols)
-          or "id unindexed" in fts_sql
-          or "original_id unindexed" in fts_sql
+          or "id unindexed" in fts_sql_norm
+          or "original_id unindexed" in fts_sql_norm
+          or "porter unicode61" not in fts_sql_norm
       ):
         cur.execute("DROP TABLE scars_fts")
 
@@ -895,7 +902,8 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
             diagnostic_codes,
             workflow_phases,
             source UNINDEXED,
-            original_id
+            original_id,
+            tokenize='porter unicode61'
         )
         """
     )
@@ -985,7 +993,7 @@ def enrich_scars_cursor(
       "id, ss_id, title, category, category_slug, workflow_phases,"
       " ss_targets, applies_when, raw_wound, raw_trap, raw_circuit_breaker,"
       " raw_reflex, wound, trap, circuit_breaker, reflex, socratic_probe,"
-      " original_id"
+      " original_id, keywords"
   )
   if scar_ids is not None:
     if not scar_ids:
@@ -1022,6 +1030,7 @@ def enrich_scars_cursor(
         "reflex": r[15],
         "socratic_probe": r[16],
         "original_id": r[17],
+        "keywords": r[18],
     }
     meta = extract_scar_metadata(scar_row)
     cur.execute(
@@ -1205,17 +1214,25 @@ def select_scar_row_by_id(
   return dict(zip(cols, row))
 
 
-def _sanitize_fts_query(query: str) -> str:
-  """Sanitize user search query for safe FTS5 MATCH evaluation."""
+def _sanitize_fts_query(query: str, *, operator: str = "AND") -> str:
+  """Sanitize user search query for safe FTS5 MATCH evaluation.
+
+  Emits both an un-starred term (so FTS5 Porter stemming runs) and a prefix
+  wildcard term per token, joined with ``AND`` (space) or ``OR``.
+  """
   tokens = re.findall(r"[a-zA-Z0-9_\-]+", query)
   if not tokens:
     return ""
-  quoted = []
+  clauses = []
   for t in tokens:
     cleaned = t.replace('"', "")
     if cleaned:
-      quoted.append(f'"{cleaned}"*')
-  return " ".join(quoted)
+      clauses.append(f'("{cleaned}" OR "{cleaned}"*)')
+  if not clauses:
+    return ""
+  if operator.upper() == "OR":
+    return " OR ".join(clauses)
+  return " AND ".join(clauses)
 
 
 def _format_scar_row(row: Any) -> Dict[str, Any]:
@@ -1596,40 +1613,51 @@ def _query_scars_connection(
     results: List[Dict[str, Any]] = []
     query_str = query or ""
 
-    if has_fts and query_str.strip():
-      sanitized = _sanitize_fts_query(query_str)
-      if sanitized:
-        sql = (
-            f"SELECT {select_fields}"
-            "FROM scars s "
-            "JOIN scars_fts fts ON s.id = fts.id "
-            "WHERE scars_fts MATCH ? "
-        )
-        params: List[Any] = [sanitized]
-        filtered_sql = _append_filters(sql, params)
-        if filtered_sql is None:
-          return []
-        if has_shadow:
-          filtered_sql += "ORDER BY rank"
-        else:
-          filtered_sql += "ORDER BY rank LIMIT ?"
-          params.append(eff_limit)
+    def _run_fts_query(fts_match: str) -> List[Dict[str, Any]]:
+      """Run one FTS5 MATCH query ordered by BM25 rank with shadowing applied."""
+      sql = (
+          f"SELECT {select_fields}"
+          "FROM scars s "
+          "JOIN scars_fts fts ON s.id = fts.id "
+          "WHERE scars_fts MATCH ? "
+      )
+      fts_params: List[Any] = [fts_match]
+      filtered_sql = _append_filters(sql, fts_params)
+      if filtered_sql is None:
+        return []
+      if has_shadow:
+        filtered_sql += "ORDER BY rank"
+      else:
+        filtered_sql += "ORDER BY rank LIMIT ?"
+        fts_params.append(eff_limit)
 
-        try:
-          _execute_query(filtered_sql, params)
-          for r in cur:
-            formatted = _format_scar_row(r)
-            if has_shadow and _is_row_shadowed(
-                formatted, shadowed_primary, shadowed_ss, shadowed_orig
-            ):
-              continue
-            results.append(formatted)
-            if len(results) >= eff_limit:
-              break
+      fts_results: List[Dict[str, Any]] = []
+      try:
+        _execute_query(filtered_sql, fts_params)
+        for r in cur:
+          formatted = _format_scar_row(r)
+          if has_shadow and _is_row_shadowed(
+              formatted, shadowed_primary, shadowed_ss, shadowed_orig
+          ):
+            continue
+          fts_results.append(formatted)
+          if len(fts_results) >= eff_limit:
+            break
+      except sqlite3.OperationalError:
+        return []
+      return fts_results
+
+    if has_fts and query_str.strip():
+      sanitized_and = _sanitize_fts_query(query_str, operator="AND")
+      if sanitized_and:
+        results = _run_fts_query(sanitized_and)
+        if results:
+          return results
+        sanitized_or = _sanitize_fts_query(query_str, operator="OR")
+        if sanitized_or and sanitized_or != sanitized_and:
+          results = _run_fts_query(sanitized_or)
           if results:
             return results
-        except sqlite3.OperationalError:
-          pass
 
     query_tokens = [
         tok.strip().lower() for tok in query_str.split() if tok.strip()
@@ -1652,71 +1680,78 @@ def _query_scars_connection(
     if not query_tokens and not has_any_filter:
       return []
 
-    params = []
-    if query_tokens:
-      sql = f"SELECT {select_fields}FROM scars s WHERE ("
-      where_clauses = []
-      for tok in query_tokens:
-        pattern = f"%{tok}%"
-        clause = (
-            f"LOWER(s.title) LIKE ? OR LOWER({wound_expr}) LIKE ? OR LOWER({trap_expr}) LIKE ?"
-            f" OR LOWER({reflex_expr}) LIKE ? OR LOWER({probe_expr}) LIKE ?"
-            " OR LOWER(s.applies_when) LIKE ? OR LOWER(s.id) LIKE ?"
-        )
-        tok_params = [
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-            pattern,
-        ]
-        if has_ss_id:
-          clause += " OR LOWER(COALESCE(s.ss_id, '')) LIKE ?"
-          tok_params.append(pattern)
-        if has_orig_id:
-          clause += " OR LOWER(COALESCE(s.original_id, '')) LIKE ?"
-          tok_params.append(pattern)
-        if has_keywords:
-          clause += " OR LOWER(COALESCE(s.keywords, '')) LIKE ?"
-          tok_params.append(pattern)
-        if has_languages:
-          clause += " OR LOWER(COALESCE(s.languages, '')) LIKE ?"
-          tok_params.append(pattern)
-        if has_frameworks:
-          clause += " OR LOWER(COALESCE(s.frameworks, '')) LIKE ?"
-          tok_params.append(pattern)
-        if has_diag_codes:
-          clause += " OR LOWER(COALESCE(s.diagnostic_codes, '')) LIKE ?"
-          tok_params.append(pattern)
-        where_clauses.append(f"({clause})")
-        params.extend(tok_params)
-      sql += " AND ".join(where_clauses) + ") "
-    else:
-      sql = f"SELECT {select_fields}FROM scars s WHERE 1=1 "
+    def _run_like_query(join_op: str) -> List[Dict[str, Any]]:
+      """Run LIKE query joining token clauses with AND or OR."""
+      like_params: List[Any] = []
+      if query_tokens:
+        sql = f"SELECT {select_fields}FROM scars s WHERE ("
+        where_clauses = []
+        for tok in query_tokens:
+          pattern = f"%{tok}%"
+          clause = (
+              f"LOWER(s.title) LIKE ? OR LOWER({wound_expr}) LIKE ? OR LOWER({trap_expr}) LIKE ?"
+              f" OR LOWER({reflex_expr}) LIKE ? OR LOWER({probe_expr}) LIKE ?"
+              " OR LOWER(s.applies_when) LIKE ? OR LOWER(s.id) LIKE ?"
+          )
+          tok_params = [
+              pattern,
+              pattern,
+              pattern,
+              pattern,
+              pattern,
+              pattern,
+              pattern,
+          ]
+          if has_ss_id:
+            clause += " OR LOWER(COALESCE(s.ss_id, '')) LIKE ?"
+            tok_params.append(pattern)
+          if has_orig_id:
+            clause += " OR LOWER(COALESCE(s.original_id, '')) LIKE ?"
+            tok_params.append(pattern)
+          if has_keywords:
+            clause += " OR LOWER(COALESCE(s.keywords, '')) LIKE ?"
+            tok_params.append(pattern)
+          if has_languages:
+            clause += " OR LOWER(COALESCE(s.languages, '')) LIKE ?"
+            tok_params.append(pattern)
+          if has_frameworks:
+            clause += " OR LOWER(COALESCE(s.frameworks, '')) LIKE ?"
+            tok_params.append(pattern)
+          if has_diag_codes:
+            clause += " OR LOWER(COALESCE(s.diagnostic_codes, '')) LIKE ?"
+            tok_params.append(pattern)
+          where_clauses.append(f"({clause})")
+          like_params.extend(tok_params)
+        sql += f" {join_op} ".join(where_clauses) + ") "
+      else:
+        sql = f"SELECT {select_fields}FROM scars s WHERE 1=1 "
 
-    filtered_sql = _append_filters(sql, params)
-    if filtered_sql is None:
-      return []
+      filtered_sql = _append_filters(sql, like_params)
+      if filtered_sql is None:
+        return []
 
-    if has_shadow:
-      filtered_sql += "ORDER BY s.id ASC"
-    else:
-      filtered_sql += "ORDER BY s.id ASC LIMIT ?"
-      params.append(eff_limit)
+      if has_shadow:
+        filtered_sql += "ORDER BY s.id ASC"
+      else:
+        filtered_sql += "ORDER BY s.id ASC LIMIT ?"
+        like_params.append(eff_limit)
 
-    _execute_query(filtered_sql, params)
-    for r in cur:
-      formatted = _format_scar_row(r)
-      if has_shadow and _is_row_shadowed(
-          formatted, shadowed_primary, shadowed_ss, shadowed_orig
-      ):
-        continue
-      results.append(formatted)
-      if len(results) >= eff_limit:
-        break
+      like_results: List[Dict[str, Any]] = []
+      _execute_query(filtered_sql, like_params)
+      for r in cur:
+        formatted = _format_scar_row(r)
+        if has_shadow and _is_row_shadowed(
+            formatted, shadowed_primary, shadowed_ss, shadowed_orig
+        ):
+          continue
+        like_results.append(formatted)
+        if len(like_results) >= eff_limit:
+          break
+      return like_results
 
+    results = _run_like_query("AND")
+    if not results and len(query_tokens) > 1:
+      results = _run_like_query("OR")
     return results
   except (sqlite3.Error, OSError, ValueError):
     return []

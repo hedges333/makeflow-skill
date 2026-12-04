@@ -1517,5 +1517,219 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     self.assertIn("agy", notes_text)
 
 
+class TestFts5StemmingAndFallback(unittest.TestCase):
+  """Verify Porter stemming, FTS5 migration, and AND-then-OR recall fallback (GH-364)."""
+
+  def test_init_schema_uses_porter_unicode61_and_migrates_legacy_fts(self) -> None:
+    """Verify init_scars_db_schema enables porter unicode61 and migrates legacy unicode61 FTS tables."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "porter_migrate.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-SYS-0008",
+          ss_id="SCAR-SYS-08",
+          title="Atomic Directory Lock",
+          category="SYS",
+          wound="Concurrent workers corrupt shared lock files.",
+          trap="Checking file existence before creating a lock.",
+          reflex="Use atomic mkdir for directory lock ownership.",
+          socratic_probe="Did you acquire the directory lock atomically?",
+      )
+      # Simulate a legacy FTS5 table built without tokenize='porter unicode61'
+      conn.execute("DROP TABLE scars_fts")
+      conn.execute(
+          """
+          CREATE VIRTUAL TABLE scars_fts USING fts5(
+              id, ss_id, title, category, applies_when,
+              wound, trap, reflex, socratic_probe,
+              keywords, languages, frameworks, diagnostic_codes,
+              workflow_phases, source UNINDEXED, original_id
+          )
+          """
+      )
+      conn.commit()
+
+      has_fts5 = init_scars_db_schema(conn)
+      self.assertTrue(has_fts5)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT sql FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      )
+      fts_sql = str(cur.fetchone()[0] or "").lower()
+      self.assertIn("porter unicode61", fts_sql)
+      cur.execute("SELECT COUNT(*) FROM scars_fts")
+      self.assertEqual(cur.fetchone()[0], 1)
+      conn.close()
+
+  def test_query_scars_porter_stemming_matches_inflections(self) -> None:
+    """Verify Porter stemming matches inflected query terms like locking against lock."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "porter_query.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-SYS-0008",
+          ss_id="SCAR-SYS-08",
+          title="Atomic Directory Lock",
+          category="SYS",
+          wound="Concurrent workers corrupt a shared lock file.",
+          trap="Checking existence before creating a lock.",
+          reflex="Use atomic mkdir for directory lock ownership.",
+          socratic_probe="Did you acquire the directory lock atomically?",
+      )
+      conn.close()
+      enrich_scars_database(db_path)
+
+      matches = query_scars(db_path, query="locking", limit=5)
+      self.assertEqual([m["id"] for m in matches], ["SCAR-SYS-0008"])
+      # Negative falsification check
+      self.assertEqual(query_scars(db_path, query="unmatched_xyz_term", limit=5), [])
+
+  def test_query_scars_strict_and_precedence_over_or_fallback(self) -> None:
+    """Verify strict AND returns exact multi-token matches without widening to OR."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "and_precedence.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-DB-0001",
+          ss_id="SCAR-DB-01",
+          title="SQLite Write Lock Contention",
+          category="DB",
+          wound="SQLite write lock fails under concurrent writers.",
+          trap="Opening SQLite without busy timeout.",
+          reflex="Set busy timeout before SQLite write lock.",
+          socratic_probe="Did you set a SQLite lock timeout?",
+      )
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-DB-0002",
+          ss_id="SCAR-DB-02",
+          title="SQLite Path Check",
+          category="DB",
+          wound="SQLite fails on missing parent directories.",
+          trap="Opening SQLite before creating directories.",
+          reflex="Create parent directories before opening SQLite.",
+          socratic_probe="Did you create the parent directory?",
+      )
+      conn.close()
+      enrich_scars_database(db_path)
+
+      matches = query_scars(db_path, query="sqlite locking", limit=5)
+      self.assertEqual([m["id"] for m in matches], ["SCAR-DB-0001"])
+
+  def test_query_scars_bm25_or_fallback_ranks_higher_overlap_first(self) -> None:
+    """Verify zero-hit strict AND falls back to BM25-ranked OR ordering higher overlap first."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "bm25_or_fallback.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-DB-0001",
+          ss_id="SCAR-DB-01",
+          title="SQLite Path Naming",
+          category="DB",
+          wound="SQLite database path uses relative directory.",
+          trap="Assuming current working directory stays fixed.",
+          reflex="Resolve absolute SQLite database path.",
+          socratic_probe="Did you resolve the absolute path?",
+      )
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-DB-0002",
+          ss_id="SCAR-DB-02",
+          title="SQLite Concurrent Write Transaction",
+          category="DB",
+          wound="Concurrent SQLite write transaction fails with busy error.",
+          trap="Running concurrent write transaction without serialization.",
+          reflex="Serialize concurrent SQLite write transaction commits.",
+          socratic_probe="Did you serialize concurrent write transactions?",
+      )
+      conn.close()
+      enrich_scars_database(db_path)
+
+      # Neither scar contains "unmatched"; SCAR-DB-0002 matches 4 of 5 tokens, SCAR-DB-0001 matches 1 of 5
+      matches = query_scars(
+          db_path,
+          query="sqlite concurrent write transaction unmatched",
+          limit=5,
+      )
+      self.assertEqual(
+          [m["id"] for m in matches],
+          ["SCAR-DB-0002", "SCAR-DB-0001"],
+      )
+
+  def test_query_scars_legacy_like_falls_back_to_or_for_partial_matches(self) -> None:
+    """Verify legacy DB without scars_fts falls back from LIKE AND to LIKE OR."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "legacy_like_or.db")
+      conn = sqlite3.connect(db_path)
+      conn.execute(
+          """
+          CREATE TABLE scars (
+              id TEXT PRIMARY KEY,
+              title TEXT,
+              category TEXT,
+              category_slug TEXT,
+              visibility TEXT,
+              workflow_phases TEXT,
+              applies_when TEXT,
+              graduation_status TEXT,
+              wound TEXT,
+              trap TEXT,
+              circuit_breaker TEXT,
+              reflex TEXT,
+              socratic_probe TEXT
+          )
+          """
+      )
+      conn.execute(
+          """
+          INSERT INTO scars VALUES (
+              'SCAR-LEG-01', 'Legacy SQLite Guard', 'DB', 'db', 'public',
+              '["Target 30: tdd"]', 'Python', 'graduated',
+              'SQLite write fails.', 'Legacy trap.', '', 'Use transaction.', 'Did you wrap writes?'
+          )
+          """
+      )
+      conn.commit()
+      conn.close()
+
+      matches = query_scars(db_path, query="sqlite unmatched", limit=5)
+      self.assertEqual([m["id"] for m in matches], ["SCAR-LEG-01"])
+      self.assertEqual(
+          query_scars(db_path, query="unmatched_alpha unmatched_beta", limit=5),
+          [],
+      )
+
+  def test_bundled_and_local_registries_use_porter_unicode61(self) -> None:
+    """Verify checked-in SQLite registries have scars_fts indexed with porter unicode61 (GH-364)."""
+    registry_paths = [
+        os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"),
+        os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db"),
+    ]
+    for reg_path in registry_paths:
+      if not os.path.isfile(reg_path):
+        continue
+      conn = sqlite3.connect(f"file:{reg_path}?mode=ro", uri=True)
+      try:
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+        ).fetchone()
+      finally:
+        conn.close()
+      self.assertIsNotNone(row, f"Missing scars_fts in {reg_path}")
+      self.assertIn(
+          "porter unicode61",
+          str(row[0] or "").lower(),
+          f"Expected porter unicode61 tokenizer in {reg_path}",
+      )
+
+
 if __name__ == "__main__":
   unittest.main()

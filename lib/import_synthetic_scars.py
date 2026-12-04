@@ -9,6 +9,7 @@ signal.
 """
 
 import argparse
+import json
 import os
 import signal
 import sqlite3
@@ -17,7 +18,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from lib.base_script import BaseScript, ScriptArgumentParser
-from lib.scar_candidate import ScarCandidateValidator
+from lib.scar_candidate import ScarCandidateValidator, validate_keywords
 from lib.scar_pipeline_runtime import (
     DEFAULT_MAX_ERRORS,
     DEFAULT_MAX_RETRIES,
@@ -51,12 +52,16 @@ from lib.signal_trap import SignalTrap
 
 SIMPLE_ENGLISH_JSON_SCHEMA: Dict[str, Any] = {
     "type": "object",
-    "required": ["wound", "trap", "circuit_breaker", "reflex"],
+    "required": ["wound", "trap", "circuit_breaker", "reflex", "keywords"],
     "properties": {
         "wound": {"type": "string"},
         "trap": {"type": "string"},
         "circuit_breaker": {"type": "string"},
         "reflex": {"type": "string"},
+        "keywords": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
     },
     "additionalProperties": False,
 }
@@ -77,7 +82,7 @@ def build_importer_prompt(
   """
   sections = [
       "Transform this synthetic scar into Open Technical English (Simple English).",
-      "Return only JSON matching the schema with wound, trap, circuit_breaker, and reflex.",
+      "Return only JSON matching the schema with wound, trap, circuit_breaker, reflex, and keywords.",
       "",
       "## Source Scar Record",
       *wrap_untrusted_scar([
@@ -274,6 +279,19 @@ class ImportSyntheticScarsScript(BaseScript):
           "reflex": payload.get("reflex"),
       }
       errors = validator.validate(candidate, raw_data=raw_data)
+      normalized_keywords: Optional[List[str]] = None
+      if "keywords" in payload:
+        kw_errors = validate_keywords(payload.get("keywords"), scar_id=scar_id)
+        errors.extend(kw_errors)
+        if not kw_errors:
+          seen_kw = set()
+          normalized_keywords = []
+          for raw_kw in payload["keywords"]:
+            cleaned_kw = raw_kw.strip()
+            low_kw = cleaned_kw.lower()
+            if cleaned_kw and low_kw not in seen_kw:
+              seen_kw.add(low_kw)
+              normalized_keywords.append(cleaned_kw)
       if not errors:
         trace.record_attempt(attempt, "ok", elapsed, "validated")
         return {
@@ -289,6 +307,7 @@ class ImportSyntheticScarsScript(BaseScript):
                     else None
                 ),
                 "reflex": str(candidate["reflex"]).strip(),
+                "keywords": normalized_keywords,
             },
         }
       trace.record_attempt(
@@ -417,20 +436,37 @@ class ImportSyntheticScarsScript(BaseScript):
             continue
 
           validated_fields = outcome["fields"]
-          cur.execute(
-              """
-              UPDATE scars
-              SET wound = ?, trap = ?, circuit_breaker = ?, reflex = ?
-              WHERE id = ?
-              """,
-              (
-                  validated_fields["wound"],
-                  validated_fields["trap"],
-                  validated_fields["circuit_breaker"],
-                  validated_fields["reflex"],
-                  scar_id,
-              ),
-          )
+          if validated_fields.get("keywords") is not None:
+            cur.execute(
+                """
+                UPDATE scars
+                SET wound = ?, trap = ?, circuit_breaker = ?, reflex = ?, keywords = ?
+                WHERE id = ?
+                """,
+                (
+                    validated_fields["wound"],
+                    validated_fields["trap"],
+                    validated_fields["circuit_breaker"],
+                    validated_fields["reflex"],
+                    json.dumps(validated_fields["keywords"]),
+                    scar_id,
+                ),
+            )
+          else:
+            cur.execute(
+                """
+                UPDATE scars
+                SET wound = ?, trap = ?, circuit_breaker = ?, reflex = ?
+                WHERE id = ?
+                """,
+                (
+                    validated_fields["wound"],
+                    validated_fields["trap"],
+                    validated_fields["circuit_breaker"],
+                    validated_fields["reflex"],
+                    scar_id,
+                ),
+            )
           enrich_scars_cursor(cur, scar_ids=[scar_id])
           self.conn.commit()
           committed_ids.append(scar_id)

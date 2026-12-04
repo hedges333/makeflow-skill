@@ -162,6 +162,40 @@ def validate_socratic_probe(
   return errors
 
 
+def validate_keywords(
+    keywords: Any, scar_id: str = "<scar>"
+) -> List[str]:
+  """Validate happy-path trigger ``keywords`` returned by the scar importer.
+
+  Args:
+    keywords: Candidate ``keywords`` list of short trigger phrases.
+    scar_id: Optional scar identifier for diagnostic messages.
+
+  Returns:
+    List of validation error strings (empty when valid).
+  """
+  if not isinstance(keywords, list):
+    return [
+        f"Scar '{scar_id}' field 'keywords' must be a list of non-empty strings."
+    ]
+  if not keywords:
+    return [
+        f"Scar '{scar_id}' field 'keywords' must be a non-empty list of strings."
+    ]
+  errors: List[str] = []
+  for idx, item in enumerate(keywords):
+    if not isinstance(item, str) or not item.strip():
+      errors.append(
+          f"Scar '{scar_id}' field 'keywords[{idx}]' must be a non-empty string."
+      )
+      continue
+    if "\n" in item or "\r" in item:
+      errors.append(
+          f"Scar '{scar_id}' field 'keywords[{idx}]' must be a single line."
+      )
+  return errors
+
+
 class ScarCandidateValidator:
   """Validate synthetic scar prose against schema, spans, and Simple English rules."""
 
