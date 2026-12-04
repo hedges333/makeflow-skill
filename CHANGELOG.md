@@ -43,6 +43,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-366: Add `.githooks/pre-push` and `make setup-hooks` to run `make test` before pushing to `main`.
 - GH-344: Add progressive disclosure `docs/` guides, 60 auto-generated `docs/api/` pages, stdlib AST generator (`lib/docgen.py`, `scripts/generate_docs.py`), and `Makefile` `docs`/`docs-check`/`test-docs` targets.
 - GH-364: Add `porter unicode61` FTS5 stemming, BM25-ranked `OR` fallback, `validate_keywords()`, happy-path `keywords` importer rules, and keyword preservation in `lib/scar_metadata.py` and `lib/scars_db.py`.
+- GH-372: Add canonical JSON stage-report adequacy validation across Targets 15, 30, 40, and 70, the `check-report` gate, canonical `70_bot_triage.json` in `resume-parked`, and `SCAR-PROC-162`.
 
 ### Changed
 

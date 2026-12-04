@@ -3639,5 +3639,32 @@
     "closes_issue": true,
     "tests_added": 10,
     "scars_earned": []
+  },
+  {
+    "id": "GH-372",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/372",
+    "title": "[FEAT] in supervisor mode, verify that targets completed adequately",
+    "request": "Enforce strict canonical JSON stage-report specifications and payload adequacy minimums across Targets 15, 30, 40, and 70 in both supervisor mode and subagent mode with zero Markdown-only fallback, add check-report CLI and Makefile gates, align resume-parked to emit 70_bot_triage.json, enrich MCP workflow_submit_report schema docs, and codify SCAR-PROC-162.",
+    "branch": "feat/372-supervisor-stage-verification",
+    "subprojects": [
+      "lib",
+      "mcp",
+      "skills",
+      "agents",
+      "rules",
+      "adapters",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-04T11:00:00Z",
+    "completed_at": "2026-12-04T21:29:45Z",
+    "commit_sha": "dce7227",
+    "pr_number": 373,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/373",
+    "closes_issue": true,
+    "tests_added": 15,
+    "scars_earned": [
+      "SCAR-PROC-162: Enforce canonical JSON stage report adequacy across Targets 15, 30, 40, and 70 in supervisor and subagent modes"
+    ]
   }
 ]
