@@ -3690,5 +3690,26 @@
     "closes_issue": true,
     "tests_added": 11,
     "scars_earned": []
+  },
+  {
+    "id": "GH-365",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/365",
+    "title": "[FEAT] Add transcript audit script to measure workflow_query_scars hit and zero-hit rates",
+    "request": "Build a standalone CLI utility in lib/transcript_audit.py and scripts/audit_transcripts.py to scan raw agy transcript.jsonl logs, extract workflow_query_scars calls and inline or spilled responses, report hit/zero-hit rates, exact zero-hit arguments, query word counts, top returned scar IDs, and optional plan/review citation comparisons.",
+    "branch": "feat/gh-365-transcript-scar-audit",
+    "subprojects": [
+      "lib",
+      "scripts",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-04T23:20:46Z",
+    "completed_at": "2026-12-04T23:52:43Z",
+    "commit_sha": "0ad600b",
+    "pr_number": 375,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/375",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": []
   }
 ]

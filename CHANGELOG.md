@@ -45,6 +45,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-364: Add `porter unicode61` FTS5 stemming, BM25-ranked `OR` fallback, `validate_keywords()`, happy-path `keywords` importer rules, and keyword preservation in `lib/scar_metadata.py` and `lib/scars_db.py`.
 - GH-372: Add canonical JSON stage-report adequacy validation across Targets 15, 30, 40, and 70, the `check-report` gate, canonical `70_bot_triage.json` in `resume-parked`, and `SCAR-PROC-162`.
 - GH-357: Add `scripts/maintain_scars.py` and `lib/scar_maintenance.py` (`pending`, `validate`, `save`, `finalize`) for interactive synthetic scar processing and override reconciliation.
+- GH-365: Add standalone `scripts/audit_transcripts.py` and `lib/transcript_audit.py` to audit `workflow_query_scars` hit rates, zero-hit queries, word counts, top scars, and Markdown citations across raw `agy` `transcript.jsonl` logs.
 
 ### Changed
 
