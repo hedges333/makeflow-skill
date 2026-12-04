@@ -44,6 +44,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-344: Add progressive disclosure `docs/` guides, 60 auto-generated `docs/api/` pages, stdlib AST generator (`lib/docgen.py`, `scripts/generate_docs.py`), and `Makefile` `docs`/`docs-check`/`test-docs` targets.
 - GH-364: Add `porter unicode61` FTS5 stemming, BM25-ranked `OR` fallback, `validate_keywords()`, happy-path `keywords` importer rules, and keyword preservation in `lib/scar_metadata.py` and `lib/scars_db.py`.
 - GH-372: Add canonical JSON stage-report adequacy validation across Targets 15, 30, 40, and 70, the `check-report` gate, canonical `70_bot_triage.json` in `resume-parked`, and `SCAR-PROC-162`.
+- GH-357: Add `scripts/maintain_scars.py` and `lib/scar_maintenance.py` (`pending`, `validate`, `save`, `finalize`) for interactive synthetic scar processing and override reconciliation.
 
 ### Changed
 
@@ -67,6 +68,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-356: Replace language specification directory pointers in `rules/AGENTS.md`, `skills/makeflow/SKILL.md`, and `04_six_pillars_adversarial_review.md` with a concise inline language rule.
 - GH-368: Migrate `agents/socratic-probe-writer.md` to the inline `Be brief.` language rule, move it to `OPEN_ENGLISH_INLINE_RULE_TARGETS`, and mark `skills/makeflow/references/resources/language/english/` as optional in `README.md`.
 - GH-344: Shorten `README.md` to 125 lines, fix stale claims, audit public docstrings across 28 modules, and harden core prompts and `SCAR-PROC-159` for automatic documentation sync.
+- GH-357: Remove internal `synthetic-scar-importer` and `socratic-probe-writer` subagents and subprocess scripts, preserve overridden prose on upstream sync hash changes, and rewrite `docs/scar-maintenance.md`.
 
 ### Fixed
 

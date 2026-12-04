@@ -3666,5 +3666,29 @@
     "scars_earned": [
       "SCAR-PROC-162: Enforce canonical JSON stage report adequacy across Targets 15, 30, 40, and 70 in supervisor and subagent modes"
     ]
+  },
+  {
+    "id": "GH-357",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/357",
+    "title": "[FEAT] Support supervisor-session mode for synthetic-scar-importer and socratic-probe-writer",
+    "request": "Replace internal per-scar synthetic-scar-importer and socratic-probe-writer subagents and subprocess pipeline with deterministic sync and scripts/maintain_scars.py CLI plus an interactive agy processing, override reconciliation, and vetting prompt; close GH-354 as WONTFIX.",
+    "branch": "feat/357-simplify-scar-import-workflow",
+    "subprojects": [
+      "lib",
+      "scripts",
+      "agents",
+      "skills",
+      "rules",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-04T22:18:33Z",
+    "completed_at": "2026-12-04T23:14:00Z",
+    "commit_sha": "54c91eb",
+    "pr_number": 374,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/374",
+    "closes_issue": true,
+    "tests_added": 11,
+    "scars_earned": []
   }
 ]
