@@ -3617,5 +3617,27 @@
     "closes_issue": true,
     "tests_added": 21,
     "scars_earned": []
+  },
+  {
+    "id": "GH-364",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/364",
+    "title": "[FEAT] Improve scars FTS5 recall with porter stemming, OR fallback, and happy-path trigger keywords",
+    "request": "Enable tokenize='porter unicode61' on scars_fts with legacy table migration, keep strict AND first with BM25-ranked OR fallback (and LIKE OR fallback), preserve happy-path keywords in extract_scar_metadata and enrich_scars_cursor, add happy-path trigger keyword rules and validation to synthetic-scar-importer, and re-index bundled and project-local SQLite scar registries.",
+    "branch": "feat/364-improve-scars-fts5-recall",
+    "subprojects": [
+      "lib",
+      "agents",
+      "docs",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-03T21:10:52Z",
+    "completed_at": "2026-12-04T10:46:42Z",
+    "commit_sha": "d589cef",
+    "pr_number": 371,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/371",
+    "closes_issue": true,
+    "tests_added": 10,
+    "scars_earned": []
   }
 ]

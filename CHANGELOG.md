@@ -42,6 +42,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-362: Add `override_notes` to the `scars` SQLite schema, preserve it across `raw_hash` resets, and print non-empty notes to stdout.
 - GH-366: Add `.githooks/pre-push` and `make setup-hooks` to run `make test` before pushing to `main`.
 - GH-344: Add progressive disclosure `docs/` guides, 60 auto-generated `docs/api/` pages, stdlib AST generator (`lib/docgen.py`, `scripts/generate_docs.py`), and `Makefile` `docs`/`docs-check`/`test-docs` targets.
+- GH-364: Add `porter unicode61` FTS5 stemming, BM25-ranked `OR` fallback, `validate_keywords()`, happy-path `keywords` importer rules, and keyword preservation in `lib/scar_metadata.py` and `lib/scars_db.py`.
 
 ### Changed
 
