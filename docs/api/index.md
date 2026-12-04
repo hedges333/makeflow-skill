@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (18 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (19 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -62,6 +62,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/tdd_guard.py`](lib/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |
 | [`lib/ticket_state.py`](lib/ticket_state.md) | Structured JSON ticket metadata modeling and persistence (GH-240). |
+| [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |
 | [`lib/trial_merge.py`](lib/trial_merge.md) | Target 75 ephemeral detached worktree trial-merge verification (GH-343). |
 | [`lib/turn_boundary.py`](lib/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |
 | [`lib/workflow_gates.py`](lib/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06). |

@@ -144,3 +144,16 @@ Start an interactive synthetic scar maintenance session on skills/makeflow/data/
    python3 scripts/maintain_scars.py finalize --db-path skills/makeflow/data/scars_registry.db
    make test-sync-scars test-scar-candidate
 ```
+
+## Auditing Transcript Scar Queries (`scripts/audit_transcripts.py`)
+
+Run `scripts/audit_transcripts.py` to measure `workflow_query_scars` hit and zero-hit rates across raw `agy` session logs (`transcript.jsonl`):
+
+```bash
+python3 scripts/audit_transcripts.py
+python3 scripts/audit_transcripts.py --path ~/.gemini/antigravity-cli/brain --top 15
+python3 scripts/audit_transcripts.py --path <transcript_or_dir> --plan .workflow/state/20_plan.md --review .workflow/state/40_critic_review.md --json
+```
+
+The script scans `~/.gemini/antigravity-cli/brain/` by default and resolves inline JSON and spilled `output.txt` responses.
+It reports total calls, hit and zero-hit rates, exact zero-hit query arguments, query word counts, top returned scar IDs, and optional citation comparisons.
