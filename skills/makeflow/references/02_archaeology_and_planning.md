@@ -28,7 +28,7 @@ Do not plan code edits from guesswork. Inspect the repository first to gather fa
 16. Discover repository-scoped hosting mode (`SCAR-GIT-30`). Check `git remote get-url origin`, `gh` binary, `gh auth status`, and `gh repo view`. If origin does not point to GitHub or CLI checks fail, record `HOSTING_MODE: PURE_GIT`.
 17. Inventory applicable manuals in `skills/makeflow/references/` (`04_testing_isolation.md`, `09_synthetic_scars_catalog.md`, `10_security_and_data_isolation.md`, `11_polyglot_monorepos.md`, `14_design_patterns_and_architecture.md`, and `resources/bdd/00_bdd_discovery_and_scenarios.md`). Discover applicable Tier 1 core scars in `skills/makeflow/references/scars/`. Run two `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`, `limit: 5`) across `.workflow/scars/scars_registry.db` and configured `scars.databases` tiers. Query detected languages and frameworks first. Then query `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
 18. Inspect the subproject for doc comment styles and generator configs (`docs/conf.py`, `mkdocs.yml`, `typedoc.json`, `Doxyfile`, `Cargo.toml`, `Makefile`) (`SCAR-PROC-159`). Also inventory affected `README.md`, `docs/`, and subproject README pages (`SCAR-DOC-16`). Adapt to existing conventions, or fall back to `skills/makeflow/references/polyglot/<lang>.md` defaults.
-19. `archaeology-worker` submits structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`). The server writes `15_archaeology_receipt.json` and renders `15_archaeology_receipt.md` atomically. In non-MCP runtimes, write `.workflow/state/15_archaeology_receipt.md` directly from the worker receipt without re-reading scanned files. If a concrete contradiction appears, re-read only that source file before drafting `.workflow/state/20_plan.md`.
+19. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "archaeology"`) in both supervisor mode and subagent mode (`SCAR-PROC-162`). The server writes `.workflow/state/15_archaeology_receipt.json` and renders `.workflow/state/15_archaeology_receipt.md` atomically without re-reading scanned files. Verify the artifact with `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` before advancing to Target 20. If a concrete contradiction appears, re-read only that source file before drafting `.workflow/state/20_plan.md`.
 
 ### 1.1 Post-Archaeology Dependency Coupling Evaluation
 
@@ -37,8 +37,26 @@ Coupling means one module depends directly on another module.
 Determine whether active code paths intersect the upstream blocker:
 
 1. If archaeology proves an active technical blocker exists, recommend halting work or switching tickets.
-2. If archaeology proves the code paths are decoupled, document the proof in `15_archaeology_receipt.md`.
+2. If archaeology proves the code paths are decoupled, document the proof in `15_archaeology_receipt.json` via `workflow_submit_report`.
 3. Proceed to Target 20 planning only if the implementation can complete safely without the upstream fix.
+
+### 1.2 Canonical Target 15 Archaeology Report Schema (`15_archaeology_receipt.json`, `SCAR-PROC-162`)
+
+Transition `T15 -> T20` (`approved-plan`) strictly requires a valid `.workflow/state/15_archaeology_receipt.json` with zero Markdown-only fallback.
+Submit all eight fields via `workflow_submit_report(reportType="archaeology", payload=...)`:
+
+| Field | Type and Adequacy Rule | Purpose |
+| :--- | :--- | :--- |
+| `ticket_id` | Non-empty string | Canonical ticket identifier (for example `GH-372` or `LOCAL-1`). |
+| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Repository hosting mode discovered under `SCAR-GIT-30`. |
+| `subprojects` | List of non-empty strings (may be `[]` for empty greenfield repos) | Detected subproject roots, runtimes, and layouts. |
+| `belnap_facts` | Non-empty list (`>= 1`) of `{claim, truth_state, evidence}` | Verified facts tagged `ESTABLISHED`, `CONTRADICTED`, `UNKNOWN`, or `RETRACTED`. |
+| `testing_strategy` | Object `{failure_mechanism, burden_balance, scenarios}` with `>= 1` scenario | Root failure mechanism, burden-balance analysis (`SCAR-TEST-11`), and acceptance scenarios. |
+| `consulted_references` | Non-empty list (`>= 1`) of reference paths | Manuals inspected during Target 15 archaeology. |
+| `applicable_scars` | List of `{id, probe}` objects | Tier 1 and SQLite scars plus Socratic probes carried into planning. |
+| `notes` | Optional string | Database isolation, doc standards, and affected doc files. |
+
+Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology` to confirm exit code `0` before entering Target 20.
 
 ## 2. Target 20: Plan File Creation (`20_plan.md`)
 

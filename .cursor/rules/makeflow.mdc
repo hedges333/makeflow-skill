@@ -29,6 +29,7 @@ Follow these steps in order for every coding task:
 19. Persist structured subagent reports as canonical `.json` with rendered `.md` views via MCP `workflow_submit_report` (`SCAR-ARCH-10`, `SCAR-TOOL-13`).
 20. Author `.workflow/state/20_plan.md` with all eight canonical sections and validate it with `check-plan` (`SCAR-PROC-160`). Read `.workflow/state/20_plan.md` in full from disk at Target 30 instead of using a summary.
 21. Complete `ask_question` discovery in Target 15 before writing `20_plan.md` (`SCAR-PROC-161`). Never call `ask_question` at any pause gate (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`).
+22. Follow the matching `agents/<role>.md` checklist in supervisor mode and submit canonical JSON stage reports (`15_archaeology_receipt.json`, `30_tdd_report.json`, `40_critic_review.json`, `70_bot_triage.json`) via `workflow_submit_report` (`SCAR-PROC-162`). Verify stage reports with `check-report` before advancing `T15 -> T20`, `T30 -> T40`, `T40 -> T42/T45`, and `T70 -> T75`.
 
 ## Model Switch Reminder
 

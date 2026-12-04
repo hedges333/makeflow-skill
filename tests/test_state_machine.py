@@ -131,6 +131,134 @@ def _write_file(path: str, content: str) -> None:
     f.write(content)
 
 
+def _write_archaeology_json(
+    state_dir: str,
+    hosting_mode: str = "GITHUB",
+    ticket_id: str = "GH-219",
+) -> None:
+  """Writes a valid canonical 15_archaeology_receipt.json and rendered .md view."""
+  from lib.state_reports import StateReportStore
+
+  res = StateReportStore(state_dir).submit(
+      "archaeology",
+      {
+          "ticket_id": ticket_id,
+          "hosting_mode": hosting_mode,
+          "subprojects": ["."],
+          "belnap_facts": [
+              {
+                  "claim": "Repository uses Python unittest.",
+                  "truth_state": "ESTABLISHED",
+                  "evidence": "README.md:1",
+              }
+          ],
+          "testing_strategy": {
+              "failure_mechanism": "Workflow state transition defect.",
+              "burden_balance": "Hermetic unittest runs in under 100ms.",
+              "scenarios": ["Valid transition advances DAG cleanly."],
+          },
+          "consulted_references": [
+              "skills/makeflow/references/02_archaeology_and_planning.md"
+          ],
+          "applicable_scars": [],
+          "notes": "",
+      },
+  )
+  if not res.ok:
+    raise AssertionError(f"Failed to seed archaeology fixture: {res.errors}")
+
+
+def _write_tdd_report_json(
+    state_dir: str,
+    ticket_id: str = "GH-219",
+) -> None:
+  """Writes a valid canonical 30_tdd_report.json and rendered .md view."""
+  from lib.state_reports import StateReportStore
+
+  res = StateReportStore(state_dir).submit(
+      "tdd_report",
+      {
+          "ticket_id": ticket_id,
+          "changed_files": ["feature.py"],
+          "test_commands_run": [
+              {"command": "python3 -m unittest", "exit_code": 0, "phase": "green"}
+          ],
+          "applied_scars": [],
+          "summary": "Implemented fixture change with green tests.",
+      },
+  )
+  if not res.ok:
+    raise AssertionError(f"Failed to seed tdd_report fixture: {res.errors}")
+
+
+def _write_critic_review_json(
+    state_dir: str,
+    verdict: str = "APPROVED",
+    blocker_count: int = 0,
+    round_num: int = 1,
+) -> None:
+  """Writes a valid promoted canonical 40_critic_review.json and rendered .md view."""
+  from lib.report_renderers import render_critic_review_markdown
+
+  blockers = [
+      {
+          "id": f"BLOCKER-{idx}",
+          "pillar": "Verification",
+          "location": "feature.py:1",
+          "wound": f"Defect {idx}.",
+          "trap": "Missed check.",
+          "diagnostic_invariant": "Enforce invariant.",
+      }
+      for idx in range(1, blocker_count + 1)
+  ]
+  payload = {
+      "round": round_num,
+      "verdict": verdict,
+      "pillars": {
+          "intent": "Scoped diff matches ticket intent cleanly.",
+          "verification": "Hermetic unit tests verify behavior cleanly.",
+          "architecture": "Changes follow existing module boundaries.",
+          "blast_radius": "Sibling callers remain unaffected.",
+          "reviewer_defense": "Documentation and error paths stay clear.",
+          "immune_defenses": "Defensive validation and clean teardown hold.",
+      },
+      "blockers": blockers,
+      "non_blocking_observations": [],
+  }
+  _write_file(
+      os.path.join(state_dir, "40_critic_review.json"),
+      json.dumps(payload, indent=2) + "\n",
+  )
+  _write_file(
+      os.path.join(state_dir, "40_critic_review.md"),
+      render_critic_review_markdown(payload),
+  )
+
+
+def _write_bot_triage_json(
+    state_dir: str,
+    hosting_mode: str = "GITHUB",
+    ready_to_land: bool = True,
+) -> None:
+  """Writes a valid canonical 70_bot_triage.json and rendered .md view."""
+  from lib.state_reports import StateReportStore
+
+  res = StateReportStore(state_dir).submit(
+      "bot_triage",
+      {
+          "hosting_mode": hosting_mode,
+          "pr_number": 219 if hosting_mode == "GITHUB" else None,
+          "ci_status": "PASSING" if ready_to_land else "PENDING",
+          "quiescence_satisfied": ready_to_land,
+          "checks": [{"name": "local-tests", "status": "PASS", "details": "ok"}],
+          "findings": [],
+          "ready_to_land": ready_to_land,
+      },
+  )
+  if not res.ok:
+    raise AssertionError(f"Failed to seed bot_triage fixture: {res.errors}")
+
+
 def _lock_approved_tree(repo_dir: str) -> str:
   """Stages tracked files and writes git write-tree to approved_tree.txt."""
   _git(repo_dir, "add", "-A")
@@ -407,10 +535,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       _assert_make_rc(self, _run_make(repo, "ticket-assigned"), 0)
       self._assert_active_readers(repo, state_dir)
 
-      _write_file(
-          os.path.join(state_dir, "15_archaeology_receipt.md"),
-          "# Receipt\nHOSTING_MODE: GITHUB\n",
-      )
+      _write_archaeology_json(state_dir, hosting_mode="GITHUB")
       _assert_make_rc(self, _run_make(repo, "archaeology-verified"), 0)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
       _assert_make_rc(
@@ -435,6 +560,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       )
 
       _write_file(os.path.join(repo, "feature.py"), "VALUE = 1\n")
+      _write_tdd_report_json(state_dir)
       _assert_make_rc(
           self,
           _run_make(repo, "verify-regression", "REGRESSION_CMD=true"),
@@ -443,7 +569,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       _lock_approved_tree(repo)
       _assert_make_rc(self, _run_make(repo, "adversarial-review"), 0)
 
-      _write_file(os.path.join(state_dir, "40_critic_review.md"), "BLOCKER 1\n")
+      _write_critic_review_json(state_dir, verdict="REJECTED", blocker_count=1, round_num=1)
       _assert_make_rc(
           self,
           _run_make(
@@ -467,6 +593,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       )
 
       _write_file(os.path.join(repo, "feature.py"), "VALUE = 2\n")
+      _write_tdd_report_json(state_dir)
       _assert_make_rc(
           self,
           _run_make(repo, "verify-regression", "REGRESSION_CMD=true"),
@@ -474,7 +601,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       )
       _lock_approved_tree(repo)
       _assert_make_rc(self, _run_make(repo, "adversarial-review"), 0)
-      _write_file(os.path.join(state_dir, "40_critic_review.md"), "0 blockers\n")
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0, round_num=2)
       _assert_make_rc(
           self,
           _run_make(
@@ -516,7 +643,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           ),
           0,
       )
-      _write_file(os.path.join(state_dir, "70_bot_triage.md"), "QUIESCENT\n")
+      _write_bot_triage_json(state_dir, hosting_mode="GITHUB", ready_to_land=True)
       _assert_make_rc(
           self,
           _run_make(repo, "ready-to-land", f"TRANSCRIPT={transcript}"),
@@ -850,9 +977,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
         self.assertIn(expected_bullet, f.read())
 
       # Keep 10_ticket.json across T15 -> T20 and confirm full structured metadata persists
-      _write_file(
-          os.path.join(state_dir, "15_archaeology_receipt.md"), "# Receipt\n"
-      )
+      _write_archaeology_json(state_dir)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
       ok2, msg2 = advance_workflow_target(
           "T15",
@@ -1683,7 +1808,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       )
       self.assertIn("INVALID_COMMIT_MESSAGE_CONTRACT", no_msg_generic.stderr)
 
-      _write_file(os.path.join(state_dir, "15_archaeology_receipt.md"), "OK\n")
+      _write_archaeology_json(state_dir)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
       _assert_make_rc(self, _run_make(tmp, "approved-plan", "FROM=T15"), 0)
       same_turn = _assert_make_rc(
@@ -1766,6 +1891,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       WorkflowGatesScript().execute(["--repo-root", tmp, "init-makefile"])
       state_dir = os.path.join(tmp, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _write_tdd_report_json(state_dir)
 
       blocked_t40 = mcp_server.handle_tools_call(
           1,
@@ -2127,9 +2253,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self.assertNotIn("--ticket $(TICKET)", mk_text)
 
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(
-          os.path.join(state_dir, "15_archaeology_receipt.md"), "# Receipt\n"
-      )
+      _write_archaeology_json(state_dir)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
 
@@ -2363,9 +2487,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
 
       # T15 -> T20 with 20_plan.md already written on disk
       strip_state_tracking()
-      _write_file(
-          os.path.join(state_dir, "15_archaeology_receipt.md"), "# Receipt\n"
-      )
+      _write_archaeology_json(state_dir)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
       self.assertEqual(infer_current_target(state_dir), "T20")
       _assert_make_rc(self, _run_make(repo, "approved-plan", "NO_FETCH=1"), 0)
@@ -2389,6 +2511,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       _write_file(
           os.path.join(state_dir, "40_critic_review.md"), "Round 1\n"
       )
+      _write_tdd_report_json(state_dir)
       _write_file(os.path.join(repo, "mod.py"), "VAL = 1\n")
       _assert_make_rc(
           self,
@@ -2633,9 +2756,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self._prepare_ticket_cards_standalone(state_dir)
 
       _assert_make_rc(self, _run_make(repo, "ticket-assigned", "NO_FETCH=1"), 0)
-      _write_file(
-          os.path.join(state_dir, "15_archaeology_receipt.md"), "# Receipt\n"
-      )
+      _write_archaeology_json(state_dir)
       _assert_make_rc(
           self, _run_make(repo, "archaeology-verified", "NO_FETCH=1"), 0
       )
@@ -3075,7 +3196,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       _append_transcript_step(
           transcript, {"step_index": 1, "type": "USER_INPUT", "content": "Go"}
       )
-      _write_file(os.path.join(state_dir, "70_bot_triage.md"), "GREEN\n")
+      _write_bot_triage_json(state_dir, hosting_mode="GITHUB", ready_to_land=True)
       _assert_make_rc(
           self,
           _run_make(
@@ -3119,8 +3240,8 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "t90": True,
               "ticket_id": "GH-219",
               "has_tag": True,
-              "session_substr": "found 5 state card(s)",
-              "mcp_substr": "Found 5 state card(s)",
+              "session_substr": "found 6 state card(s)",
+              "mcp_substr": "Found 6 state card(s)",
               "gov_decision": "allow",
           },
       )
@@ -3235,9 +3356,8 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
         "- **Title**: Pure Git Mode T60 bypass and T80 cleanup\n",
     )
     _assert_make_rc(self, _run_make(repo, "ticket-assigned", "NO_FETCH=1"), 0)
-    _write_file(
-        os.path.join(state_dir, "15_archaeology_receipt.md"),
-        f"# Receipt\nHOSTING_MODE: {receipt_mode}\n",
+    _write_archaeology_json(
+        state_dir, hosting_mode=receipt_mode, ticket_id="LOCAL-1"
     )
     _assert_make_rc(
         self, _run_make(repo, "archaeology-verified", "NO_FETCH=1"), 0
@@ -3264,6 +3384,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
         0,
     )
     _write_file(os.path.join(repo, "app.py"), "PURE_GIT = True\n")
+    _write_tdd_report_json(state_dir, ticket_id="LOCAL-1")
     _assert_make_rc(
         self,
         _run_make(repo, "verify-regression", "REGRESSION_CMD=true"),
@@ -3273,7 +3394,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
     _assert_make_rc(
         self, _run_make(repo, "adversarial-review", "NO_FETCH=1"), 0
     )
-    _write_file(os.path.join(state_dir, "40_critic_review.md"), "0 blockers\n")
+    _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0)
     _assert_make_rc(
         self,
         _run_make(
@@ -3362,15 +3483,13 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
         na_t70 = f.read()
       self.assertIn("- [-] T60: push (Skipped in Pure Git Mode)", na_t70)
       self.assertIn(
-          "Run local verification suite (make all) and write 70_bot_triage.md",
+          "Run local verification suite (make all) and submit canonical"
+          " 70_bot_triage.json via workflow_submit_report",
           na_t70,
       )
 
       # T70 -> T75 persists skippedTargets and skipped T60 marker
-      _write_file(
-          os.path.join(state_dir, "70_bot_triage.md"),
-          "LOCAL_SWEEP: PASS\n",
-      )
+      _write_bot_triage_json(state_dir, hosting_mode="PURE_GIT", ready_to_land=True)
       _assert_make_rc(
           self, _run_make(repo, "ready-to-land", f"TRANSCRIPT={transcript}"), 0
       )
@@ -3714,6 +3833,7 @@ class TestMakeAdvanceEnvSanitization(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _write_tdd_report_json(state_dir, ticket_id="GH-258")
       _write_file(
           os.path.join(state_dir, "active_target.json"),
           json.dumps({
@@ -4161,6 +4281,7 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       self.assertEqual(tuple(milestone_lines), expected_milestones)
 
       # Advancing T70 -> T75 clears parking state automatically
+      _write_bot_triage_json(state_dir, hosting_mode="GITHUB", ready_to_land=True)
       ok_adv, msg_adv = advance_workflow_target(
           "T70",
           "T75",
@@ -4188,7 +4309,7 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       )
       self.assertEqual(rc, 0)
       state_dir = os.path.join(tmp, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "15_archaeology_receipt.md"), "# Receipt\n")
+      _write_archaeology_json(state_dir, ticket_id="GH-270")
 
       for bad_plan in ("# Plan\n", "Plan\n", "## 1. Only One Heading\nText\n"):
         _write_file(os.path.join(state_dir, "20_plan.md"), bad_plan)

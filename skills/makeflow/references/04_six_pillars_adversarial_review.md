@@ -45,8 +45,8 @@ When running in an orchestrator that supports subagents, launch `adversarial-cri
    - `### 5. Reviewer Defense`
    - `### 6. Immune Defenses & Crash Antibodies`
    `Blast Radius` serves as a mandatory domain canary. The critic must write multi-sentence prose under every heading inside `.workflow/state/40_critic_review_round<N>.md`. In chat, the supervisor writes 1 to 2 concise sentences per heading and links `.workflow/state/40_critic_review.md`. Never compress findings into a six-row summary table.
-3. **Self-Contained Review Artifacts Across Rounds**:
-   `adversarial-critic` submits JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). The server writes `40_critic_review_round<N>.json` and `40_critic_review_round<N>.md` atomically. In non-MCP runtimes, save each round once as `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md`. Never write `.workflow/state/40_critic_review.md` manually or reduce it to a link stub.
+3. **Self-Contained Canonical Review Artifacts Across Rounds (`SCAR-PROC-162`)**:
+   In both subagent mode and supervisor mode, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). The server writes `40_critic_review_round<N>.json` and `40_critic_review_round<N>.md` atomically. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md`. Verify the promoted file with `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review`. Transitions `T40 -> T42` and `T40 -> T45` strictly require valid canonical `40_critic_review.json` with zero Markdown-only fallback. Never write `.workflow/state/40_critic_review.md` manually or reduce it to a link stub.
 4. **Exhaustive Round 1 Falsification & Anti-Single-Blocker Satisficing (`SCAR-PROC-115`)**:
    Finding an initial blocker does not excuse relaxing scrutiny on remaining paths. The critic must evaluate all added or modified state flags across all enclosing control structures. Never excuse a new defect because older code has similar defects.
 5. **Post-Compaction Rubric Anchoring in `00_governance.md` (`SCAR-PROC-121`)**:
@@ -62,14 +62,14 @@ In single-agent environments without subagent tools (such as Claude Code or basi
 1. Temporarily adopt the Adversarial Reviewer persona.
 2. Read the diff directly against origin/main.
 3. Audit the diff with cold detachment across all six pillars.
-4. Write the evaluation to `.workflow/state/40_critic_review.md`.
+4. Submit the evaluation via MCP `workflow_submit_report` (`reportType: "critic_review"`) and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to produce canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
 5. If blockers exist, revert to author mode to write failing reproduction tests and fixes before asking to commit.
 
 ### Dynamic Degradation Fallback Protocol (`SCAR-PROC-51`)
 If a Tier 3 or Tier 2 subagent fails due to transient network or transport errors:
 1. Do not crash or dump stack traces.
 2. Fall back seamlessly to **Tier 1 (In-Session Role Switch)**.
-3. Inspect `git diff origin/main...HEAD` directly and generate `.workflow/state/40_critic_review.md`.
+3. Inspect `git diff origin/main...HEAD` directly, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`), and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to generate canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
 4. Ensure `VERDICT: APPROVED (0 BLOCKERS)` is verified before proceeding.
 
 ---
@@ -119,6 +119,21 @@ Soft tokens (such as `REQUEST_CHANGES` or `NEEDS_WORK`) are prohibited. The crit
 
 ### 3.5 Single-Shot Subagent Lifecycle and Immediate Supervisory Halt (`SCAR-PROC-89`, `SCAR-PROC-95`)
 After dispatching `adversarial-critic` via `invoke_subagent`, enforce Immediate Supervisory Halt (`tool_calls: []`) until `<SYSTEM_MESSAGE>` wakeup (`SCAR-PROC-95`). Never negotiate with, argue with, or send updated diffs to an existing critic subagent. Each review round requires a fresh, un-primed subagent instance.
+
+### 3.6 Canonical Target 40 Critic Review Report Schema (`40_critic_review.json`, `SCAR-PROC-162`)
+
+Submit all required fields via `workflow_submit_report(reportType="critic_review", payload=...)` and promote with `make -f .workflow/state/Makefile promote-review ROUND=<N>`:
+
+| Field | Type and Adequacy Rule | Purpose |
+| :--- | :--- | :--- |
+| `round` | Positive integer (`>= 1`) | Review round number matching `40_critic_review_round<N>.json`. |
+| `verdict` | `"APPROVED"` or `"REJECTED"` | Binary verdict matching `len(blockers)` (`APPROVED` requires `0` and `REJECTED` requires `>= 1`). |
+| `pillars` | Object with all 6 keys (`intent`, `verification`, `architecture`, `blast_radius`, `reviewer_defense`, `immune_defenses`) | Non-empty unfenced multi-sentence architectural prose for every canonical pillar. |
+| `blockers` | List of `{id, pillar, location, wound, trap, diagnostic_invariant}` | Structured blockers when `verdict` is `"REJECTED"`, or an empty list when `"APPROVED"`. |
+| `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary}` | Scope-triaged observations per `SCAR-PROC-108`. |
+| `pillar_summaries` | Optional object mapping pillar keys to concise strings | One-to-two sentence summaries per pillar for Target 45 chat output. |
+
+Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review` to verify canonical `.workflow/state/40_critic_review.json` before advancing to Target 42 or Target 45.
 
 ---
 
@@ -214,7 +229,7 @@ If Target 40 yields `VERDICT: REJECTED (<N> BLOCKERS)`, enter Target 42 (`T40` t
 
 ### 5.1 The Bounded Target 42 Blocker Airlock (`SCAR-PROC-89`)
 During a critic blocker wakeup turn, the agent may execute only bounded Target 42 entry actions:
-1. Write `.workflow/state/40_critic_review_round<N>.md` once. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.md`.
+1. Submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) to write `.workflow/state/40_critic_review_round<N>.json` and `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
 2. Run `make -f .workflow/state/Makefile triaged-blockers BLOCKERS=<N>` to enter Target 42 (`T40` to `T42`) and record `.workflow/state/gate_entry.json`.
 3. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-102`).
 
@@ -247,7 +262,7 @@ After human authorization, run `make -f .workflow/state/Makefile implementation-
 
 ## 6. Target 45: Review Sign-Off Gate (`0 BLOCKERS`)
 
-If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, write `.workflow/state/40_critic_review_round<N>.md` once. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.md`. Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`:
+If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`:
 
 ### 6.1 Merkle Tree Verification
 Verify that the working tree still matches the recorded Merkle tree:

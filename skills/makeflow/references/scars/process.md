@@ -29,6 +29,7 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 | `SCAR-PROC-159` | Project-Adaptive Code Documentation Standards and Tree Verification | Code Documentation & Tree Assembly |
 | `SCAR-PROC-160` | Canonical Eight-Section Plan Contract and Full Worker Ingestion | Target 20 Plan & Target 30 Dispatch |
 | `SCAR-PROC-161` | Pause-Gate `ask_question` Focus Capture and Plan Approval Separation | Target 20 & Pause Gate HCI |
+| `SCAR-PROC-162` | Supervisor-Mode Parity and Canonical Stage Report Verification | Supervisor Mode & Stage Gate Contracts |
 
 ---
 
@@ -205,3 +206,11 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 - **Circuit Breaker**: If the workflow sits at or enters a pause gate (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`), never invoke `ask_question`.
 - **Permanent Reflex**: Complete all `ask_question` discovery during Target 15 before writing `.workflow/state/20_plan.md`, or recover `T20 -> T15` first. At every pause gate, print links in plain chat and halt with `tool_calls: []`.
 - **Socratic Probe**: Did you finish all `ask_question` discovery in Target 15 before writing `20_plan.md` and pause with `tool_calls: []` at Target 20?
+
+### SCAR-PROC-162: Supervisor-Mode Parity and Canonical Stage Report Verification
+
+- **Wound**: An agent running in supervisor mode skipped archaeology receipts or wrote stub Markdown files for TDD, review, and CI triage. Workflow transitions passed without verifying that each stage finished adequate work.
+- **Trap**: Relying on file existence checks or Markdown-only fallbacks instead of enforcing canonical JSON report schemas across both supervisor mode and subagent mode.
+- **Circuit Breaker**: If a stage lacks its validated canonical JSON report, stop immediately. Do not advance the workflow target with a Markdown stub or empty placeholder lists.
+- **Permanent Reflex**: Follow the corresponding `agents/<role>.md` checklist in supervisor mode and submit canonical JSON via MCP `workflow_submit_report`. Validate `15_archaeology_receipt.json`, `30_tdd_report.json`, `40_critic_review.json`, and `70_bot_triage.json` with `make -f .workflow/state/Makefile check-report REPORT_TYPE=<type>` before advancing `T15 -> T20`, `T30 -> T40`, `T40 -> T42/T45`, and `T70 -> T75`.
+- **Socratic Probe**: Did you complete the full role checklist and submit a schema-valid canonical JSON report via `workflow_submit_report` before advancing this target?

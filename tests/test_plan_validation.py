@@ -656,14 +656,39 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
   def test_state_machine_and_makefile_approved_plan_reject_invalid_plan(self) -> None:
     """Verifies both advance_workflow_target and make approved-plan fail closed on invalid plans."""
     from lib.state_machine import advance_workflow_target
+    from lib.state_reports import StateReportStore
     from lib.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmpdir:
       subprocess.run(["git", "init", "-q"], cwd=tmpdir, check=True, capture_output=True)
       state_dir = os.path.join(tmpdir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(os.path.join(state_dir, "15_archaeology_receipt.md"), "w", encoding="utf-8") as fh:
-        fh.write("# Archaeology\n")
+      sub = StateReportStore(state_dir).submit(
+          "archaeology",
+          {
+              "ticket_id": "GH-270",
+              "hosting_mode": "PURE_GIT",
+              "subprojects": ["."],
+              "belnap_facts": [
+                  {
+                      "claim": "Root uses Python unittest.",
+                      "truth_state": "ESTABLISHED",
+                      "evidence": "Makefile:340",
+                  }
+              ],
+              "testing_strategy": {
+                  "failure_mechanism": "Invalid plan passes T20.",
+                  "burden_balance": "Hermetic unittest runs in under 100ms.",
+                  "scenarios": ["Stub plan fails check-plan with exit 2."],
+              },
+              "consulted_references": [
+                  "skills/makeflow/references/02_archaeology_and_planning.md"
+              ],
+              "applicable_scars": [],
+              "notes": "GH-270 fixture.",
+          },
+      )
+      self.assertTrue(sub.ok, sub.errors)
       with open(os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8") as fh:
         fh.write("# Plan\n")
 

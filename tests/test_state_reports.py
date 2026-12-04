@@ -1096,6 +1096,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       outcome = promote_review_round(ws, "2")
       self.assertTrue(outcome.promoted)
       self.assertFalse(os.path.exists(canon_json))
+      # GH-372: Strict canonical JSON enforcement blocks T40 -> T45 once JSON is cleared
       ok_t45, msg_t45 = advance_workflow_target(
           "T40",
           "T45",
@@ -1103,7 +1104,8 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           workspace_dir=ws,
           state_dir=state_dir,
       )
-      self.assertTrue(ok_t45, msg_t45)
+      self.assertFalse(ok_t45, msg_t45)
+      self.assertIn("SCAR-PROC-162", msg_t45)
 
     # Case B: JSON Round 1 APPROVED -> MD-only Round 2 REJECTED
     with tempfile.TemporaryDirectory() as ws:
@@ -1137,7 +1139,8 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
           workspace_dir=ws,
           state_dir=state_dir,
       )
-      self.assertTrue(ok_t42, msg_t42)
+      self.assertFalse(ok_t42, msg_t42)
+      self.assertIn("SCAR-PROC-162", msg_t42)
 
   def test_active_state_strict_booleans_and_atomic_cleanup_on_errors(
       self,

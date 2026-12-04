@@ -9,7 +9,21 @@ Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional
 
 1. Routine workflow phases (`archaeology-worker`, `tdd-worker`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) default to `"mode": "supervisor"`. Executing routine phases in the active session keeps the prompt cache warm and avoids duplicate file reads.
 2. Independent review (`adversarial-critic`) defaults to `"mode": "subagent"` with `"model": "inherit"` so the critic audits the staged diff in a fresh un-primed context.
-3. Only the supervisor writes `.workflow/state/` files directly (`SCAR-TOOL-13`). Both supervisor-mode and subagent-mode workers submit validated JSON reports via MCP `workflow_submit_report`. The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts in subagent mode (`SCAR-PROC-95`). In non-MCP runtimes, subagents return concise markdown summaries in their completion messages.
+3. Only the supervisor writes `.workflow/state/` files directly (`SCAR-TOOL-13`). Both supervisor-mode and subagent-mode workers submit validated JSON reports via MCP `workflow_submit_report` (`SCAR-PROC-162`). The server writes canonical `.json` and rendered `.md` files atomically while the supervisor halts in subagent mode (`SCAR-PROC-95`).
+
+### 1.1 Supervisor-Mode Parity and Canonical Stage Report Verification (`SCAR-PROC-162`)
+
+Running a stage with `"mode": "supervisor"` changes only the execution location.
+It never lowers the rigor or artifact standard required by the corresponding worker in `agents/*.md`.
+
+1. Follow the exact checklist in `agents/<role>.md` when running that stage in supervisor mode.
+2. Submit the stage's canonical JSON payload via MCP `workflow_submit_report` to write `.json` and rendered `.md` atomically.
+3. Verify any stage report directly with `make -f .workflow/state/Makefile check-report REPORT_TYPE=<type>` (`archaeology`, `tdd_report`, `critic_review`, or `bot_triage`).
+4. DAG transitions enforce strict canonical JSON verification with zero Markdown-only fallback:
+   - `T15 -> T20` (`approved-plan`): requires valid `15_archaeology_receipt.json` (non-empty `belnap_facts`, `consulted_references`, and `testing_strategy.scenarios`) plus valid `20_plan.md` (`check-plan`).
+   - `T30 -> T40` (`adversarial-review`): requires valid `30_tdd_report.json` (non-empty `changed_files` and at least one passing `green` or `regression` command) plus `30_regression_receipt.json` and `approved_tree.txt`.
+   - `T40 -> T42` and `T40 -> T45`: require promoted canonical `40_critic_review.json` with all six pillars and exact verdict-to-blocker parity.
+   - `T70 -> T75` (`ready-to-land`): requires valid `70_bot_triage.json` with `ready_to_land: true`, `ci_status: "PASSING"`, `quiescence_satisfied: true`, and at least one recorded check.
 
 ## 2. Worker Roles and Default Modes
 

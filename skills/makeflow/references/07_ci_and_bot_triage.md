@@ -25,8 +25,24 @@ Check `workers["triage-worker"].mode` (default `"supervisor"`):
    `triage-worker` monitors CI completion and review bot comments in its isolated worker session using `workflow_poll_ci` or `gh pr view`.
 5. **Reactive Wakeup**:
    When CI is green and quiescence is satisfied (or if bot comments need triage), `triage-worker` classifies findings and notifies the supervisor via `send_message`. The platform delivers a reactive wakeup to resume the supervisor turn cleanly.
-6. **Card Persistence**:
-   Submit JSON via MCP `workflow_submit_report` (`reportType: "bot_triage"`). The server writes `70_bot_triage.json` and renders `70_bot_triage.md` atomically. In non-MCP runtimes, write `.workflow/state/70_bot_triage.md` directly. Then run `make -f .workflow/state/Makefile ready-to-land` to advance to Target 75.
+6. **Card Persistence (`SCAR-PROC-162`)**:
+   Submit structured JSON via MCP `workflow_submit_report` (`reportType: "bot_triage"`) in both supervisor mode and subagent mode. The server writes `.workflow/state/70_bot_triage.json` and renders `.workflow/state/70_bot_triage.md` atomically. Verify with `make -f .workflow/state/Makefile check-report REPORT_TYPE=bot_triage`. Transition `T70 -> T75` (`ready-to-land`) strictly requires valid canonical `70_bot_triage.json` declaring `ready_to_land: true` with zero Markdown-only fallback.
+
+### 1.1.1 Canonical Target 70 Bot Triage Report Schema (`70_bot_triage.json`, `SCAR-PROC-162`)
+
+Submit all seven fields via `workflow_submit_report(reportType="bot_triage", payload=...)`:
+
+| Field | Type and Adequacy Rule | Purpose |
+| :--- | :--- | :--- |
+| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Active repository hosting mode (`SCAR-GIT-30`). |
+| `pr_number` | Positive integer (`>= 1`) or `null` | Pull request number in GitHub mode, or `null` in Pure Git Mode. |
+| `ci_status` | `"PASSING"`, `"FAILING"`, or `"PENDING"` | Latest CI check status. |
+| `quiescence_satisfied` | Boolean | `true` only after the configured quiescence window finishes cleanly. |
+| `checks` | List of `{name, status, details}` (`>= 1` required when `ready_to_land` is `true`) | Executed remote CI checks or local `make all` verification checks. |
+| `findings` | List of `{source, location, summary, action, rationale, resolved}` | Triaged review comments (`action` in `Accept`, `Defend`, `Defer`, `Acknowledge`). |
+| `ready_to_land` | Boolean (`true` requires `PASSING`, `quiescence_satisfied: true`, `>= 1` check, and zero unresolved `Accept` findings) | Gate predicate enforced strictly by `T70 -> T75` (`ready-to-land`). |
+
+Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=bot_triage` to confirm exit code `0` before entering Target 75.
 
 ### 1.2 Single-Agent CLI Fallback & Single-Probe Inspection
 
