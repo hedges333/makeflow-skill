@@ -77,3 +77,14 @@ Args:
 
 Returns:
   List of validation error strings (empty when valid).
+
+### `validate_keywords(keywords: Any, scar_id: str = '<scar>') -> List[str]`
+
+Validate happy-path trigger ``keywords`` returned by the scar importer.
+
+Args:
+  keywords: Candidate ``keywords`` list of short trigger phrases.
+  scar_id: Optional scar identifier for diagnostic messages.
+
+Returns:
+  List of validation error strings (empty when valid).

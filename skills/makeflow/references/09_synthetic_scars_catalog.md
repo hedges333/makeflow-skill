@@ -164,8 +164,10 @@ Query them on demand with `workflow_query_scars` using `language` and `framework
 
 ## 4. Multi-Dimensional SQLite Registry and FTS5 Search
 
-The bundled SQLite database (`skills/makeflow/data/scars_registry.db`) stores all scars with an FTS5 (full-text search) virtual index.
+The bundled SQLite database (`skills/makeflow/data/scars_registry.db`) stores all scars with an FTS5 (full-text search) virtual index using `tokenize='porter unicode61'`.
 The `scars_fts` table indexes `id`, `ss_id`, `original_id`, `keywords`, `languages`, `frameworks`, `diagnostic_codes`, and `workflow_phases` directly.
+Queries run strict `AND` first and fall back to BM25-ranked `OR` when strict `AND` returns zero rows.
+Enrichment preserves happy-path trigger phrases stored in `keywords` instead of overwriting them with title words.
 
 ### 4.1 Multi-Dimensional Query Filters
 
@@ -216,7 +218,7 @@ make probe-scars
 ```
 
 1. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json`, updates changed matched `ss_id` rows in place, imports unseen scars deterministically, preserves `source = 'makeflow'` rows, rebuilds `scars_fts`, and prints scar counts.
-2. `scripts/import_synthetic_scars.py` (`make import-scars`): Runs `agy --agent synthetic-scar-importer ... --print=<prompt>` once per scar. It validates JSON with `ScarCandidateValidator` in `lib/scar_candidate.py` and commits each scar immediately.
+2. `scripts/import_synthetic_scars.py` (`make import-scars`): Runs `agy --agent synthetic-scar-importer ... --print=<prompt>` once per scar. It validates JSON with `ScarCandidateValidator` and `validate_keywords()` in `lib/scar_candidate.py`, preserves happy-path `keywords`, and commits each scar immediately.
 3. `scripts/write_scar_probes.py` (`make probe-scars`): Runs `agy --agent socratic-probe-writer ... --print=<prompt>` once per scar. It validates `socratic_probe` with `validate_socratic_probe()`, enriches metadata, commits immediately, and rebuilds `scars_fts` on exit.
 
 Both `make import-scars` and `make probe-scars` accept shared runtime options:

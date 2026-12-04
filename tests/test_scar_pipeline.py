@@ -41,7 +41,13 @@ from lib.scar_subagent import (
     iter_bounded_worker_results,
     wrap_untrusted_scar,
 )
-from lib.scars_db import init_scars_db_schema
+from lib.scars_db import (
+    enrich_scars_cursor,
+    enrich_scars_database,
+    init_scars_db_schema,
+    query_scars,
+    upsert_scar,
+)
 from lib.signal_trap import SignalTrap
 from lib.write_scar_probes import (
     SOCRATIC_PROBE_JSON_SCHEMA,
@@ -188,6 +194,159 @@ class TestScarMetadata(unittest.TestCase):
         "Target 30: tdd",
         _normalize_workflow_phases(["T30"], default_fallback=False),
     )
+
+  def test_extract_scar_metadata_preserves_existing_happy_path_keywords(self) -> None:
+    """Verify extract_scar_metadata preserves existing happy-path keywords without copying title words (GH-364)."""
+    meta_list = extract_scar_metadata({
+        "id": "SCAR-SYS-0005",
+        "title": "Cross-User Metadata Ownership Failure",
+        "category": "SYS",
+        "applies_when": "Promoting files across system users",
+        "keywords": ["copy file", "promote file", "preserve permissions", "Copy File"],
+        "wound": "shutil.copy2 fails with EPERM across system users.",
+        "trap": "Using copystat across users.",
+        "reflex": "Use shutil.copyfile instead.",
+    })
+    self.assertEqual(
+        meta_list["keywords"],
+        ["copy file", "promote file", "preserve permissions"],
+    )
+    self.assertNotIn("ownership", meta_list["keywords"])
+    self.assertNotIn("failure", meta_list["keywords"])
+
+    meta_json = extract_scar_metadata({
+        "id": "SCAR-SYS-0005",
+        "title": "Cross-User Metadata Ownership Failure",
+        "category": "SYS",
+        "keywords": json.dumps(["copy file", "promote file"]),
+    })
+    self.assertEqual(meta_json["keywords"], ["copy file", "promote file"])
+
+  def test_enrich_and_upsert_preserve_happy_path_keywords(self) -> None:
+    """Verify upsert_scar, enrich_scars_cursor, and enrich_scars_database preserve happy-path keywords (GH-364)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "keywords_preserve.db")
+      upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-LOCAL-SYS-0001",
+              "title": "Cross-User Metadata Ownership Failure",
+              "category": "SYS",
+              "applies_when": "Promoting files across system users",
+              "wound": "shutil.copy2 fails with EPERM across system users.",
+              "trap": "Using copystat across users.",
+              "reflex": "Use shutil.copyfile instead.",
+              "socratic_probe": "Did you use shutil.copyfile across users?",
+              "keywords": ["copy file", "promote file", "move file across users"],
+          },
+      )
+      enrich_scars_database(db_path)
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      enrich_scars_cursor(cur, scar_ids=["SCAR-LOCAL-SYS-0001"])
+      conn.commit()
+      cur.execute("SELECT keywords FROM scars WHERE id = 'SCAR-LOCAL-SYS-0001'")
+      stored_keywords = json.loads(cur.fetchone()[0])
+      conn.close()
+
+      self.assertEqual(
+          stored_keywords,
+          ["copy file", "promote file", "move file across users"],
+      )
+      matches = query_scars(db_path, query="promote file", limit=5)
+      self.assertEqual([m["id"] for m in matches], ["SCAR-LOCAL-SYS-0001"])
+
+  def test_importer_persists_happy_path_keywords_and_agent_rule(self) -> None:
+    """Verify SIMPLE_ENGLISH_JSON_SCHEMA, agent prompt rule, and importer persistence of keywords (GH-364)."""
+    self.assertIn("keywords", SIMPLE_ENGLISH_JSON_SCHEMA["properties"])
+    self.assertIn("keywords", SIMPLE_ENGLISH_JSON_SCHEMA["required"])
+
+    importer_md_path = os.path.join(
+        _REPO_ROOT, "agents", "synthetic-scar-importer.md"
+    )
+    with open(importer_md_path, "r", encoding="utf-8") as fh:
+      importer_md = fh.read()
+    self.assertIn("keywords", importer_md)
+    self.assertIn("5 to 10", importer_md)
+    self.assertIn("deadlock", importer_md)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "importer_keywords.db")
+      _seed_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-SYS-0005",
+                  "title": "Cross-User Metadata Ownership Failure",
+                  "category": "SYS",
+                  "raw_wound": "shutil.copy2 fails with EPERM across users.",
+                  "raw_trap": "Using copystat across users.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Use shutil.copyfile instead.",
+                  "socratic_probe": "Did you use shutil.copyfile across users?",
+              }
+          ],
+      )
+      responses = [
+          # Attempt 1: invalid empty keyword entry -> triggers retry
+          FakePopen(
+              stdout=json.dumps({
+                  "wound": "Metadata copy fails across users.",
+                  "trap": "Using copystat across users.",
+                  "circuit_breaker": "",
+                  "reflex": "Use shutil.copyfile instead.",
+                  "keywords": [""],
+              })
+          ),
+          # Attempt 2: valid happy-path keywords
+          FakePopen(
+              stdout=json.dumps({
+                  "wound": "Metadata copy fails across users.",
+                  "trap": "Using copystat across users.",
+                  "circuit_breaker": "",
+                  "reflex": "Use shutil.copyfile instead.",
+                  "keywords": [
+                      "copy file",
+                      "promote file",
+                      "preserve permissions",
+                      "copy file across users",
+                      "shutil.copyfile",
+                  ],
+              })
+          ),
+      ]
+      out = io.StringIO()
+      err = io.StringIO()
+      with patch(
+          "lib.scar_subagent.subprocess.Popen",
+          side_effect=lambda cmd, **kw: responses.pop(0),
+      ):
+        code = ImportSyntheticScarsScript().execute(
+            ["--db-path", db_path], stdout=out, stderr=err
+        )
+      self.assertEqual(code, 0, f"Unexpected stderr: {err.getvalue()}")
+      self.assertEqual(len(responses), 0)
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT keywords FROM scars WHERE id = 'SCAR-SYS-0005'"
+      )
+      saved_keywords = json.loads(cur.fetchone()[0])
+      conn.close()
+      self.assertEqual(
+          saved_keywords,
+          [
+              "copy file",
+              "promote file",
+              "preserve permissions",
+              "copy file across users",
+              "shutil.copyfile",
+          ],
+      )
+      # Happy-path query surfaces the scar even though the wound uses EPERM/copystat
+      hits = query_scars(db_path, query="promote file", limit=5)
+      self.assertEqual([h["id"] for h in hits], ["SCAR-SYS-0005"])
 
 
 class TestAgySubagentRunner(unittest.TestCase):

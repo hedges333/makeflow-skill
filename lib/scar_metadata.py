@@ -680,40 +680,45 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
       seen_kw.add(low)
       keywords.append(cleaned)
 
-  for pattern, synonyms in _SYNONYM_RULES:
-    if pattern.search(combined_text):
-      for syn in synonyms:
-        _add_kw(syn)
+  existing_keywords = parse_json_list(scar_row.get("keywords"))
+  if existing_keywords:
+    for kw in existing_keywords:
+      _add_kw(kw)
+  else:
+    for pattern, synonyms in _SYNONYM_RULES:
+      if pattern.search(combined_text):
+        for syn in synonyms:
+          _add_kw(syn)
 
-  no_fenced = re.sub(r"```[\s\S]*?```", " ", combined_text)
-  for inline_match in re.finditer(r"`([^`\n]{1,60})`", no_fenced):
-    span = inline_match.group(1).strip()
-    for ident in re.findall(r"[a-zA-Z_][a-zA-Z0-9_.\-]{1,40}", span):
-      cleaned_ident = ident.strip(".-_")
-      if len(cleaned_ident) >= 2 and cleaned_ident.lower() not in _STOPWORDS:
-        _add_kw(cleaned_ident)
+    no_fenced = re.sub(r"```[\s\S]*?```", " ", combined_text)
+    for inline_match in re.finditer(r"`([^`\n]{1,60})`", no_fenced):
+      span = inline_match.group(1).strip()
+      for ident in re.findall(r"[a-zA-Z_][a-zA-Z0-9_.\-]{1,40}", span):
+        cleaned_ident = ident.strip(".-_")
+        if len(cleaned_ident) >= 2 and cleaned_ident.lower() not in _STOPWORDS:
+          _add_kw(cleaned_ident)
 
-  if scar_id:
-    _add_kw(scar_id)
-  if ss_id:
-    _add_kw(ss_id)
-  if orig_id:
-    _add_kw(orig_id)
-  if cat_slug:
-    _add_kw(cat_slug.lower())
-  elif category:
-    _add_kw(category.lower())
+    if scar_id:
+      _add_kw(scar_id)
+    if ss_id:
+      _add_kw(ss_id)
+    if orig_id:
+      _add_kw(orig_id)
+    if cat_slug:
+      _add_kw(cat_slug.lower())
+    elif category:
+      _add_kw(category.lower())
 
-  for word in re.findall(
-      r"[a-zA-Z][a-zA-Z0-9_\-]{2,}", f"{title} {applies_when}"
-  ):
-    if word.lower() not in _STOPWORDS:
-      _add_kw(word.lower())
-      if len(keywords) >= 25:
-        break
+    for word in re.findall(
+        r"[a-zA-Z][a-zA-Z0-9_\-]{2,}", f"{title} {applies_when}"
+    ):
+      if word.lower() not in _STOPWORDS:
+        _add_kw(word.lower())
+        if len(keywords) >= 25:
+          break
 
-  if not keywords:
-    _add_kw("synthetic-scar")
+    if not keywords:
+      _add_kw("synthetic-scar")
 
   languages: List[str] = []
   for lang_name, lang_re in _LANGUAGE_RULES:

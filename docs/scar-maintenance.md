@@ -19,7 +19,7 @@ Run `agy models` to list valid `MODEL` identifiers for `agy` (Antigravity CLI).
 ## Steps
 
 1. **`make sync-scars`** (`scripts/sync_synthetic_scars.py`): Fetches `https://syntheticscars.org/registry.json` and updates changed `ss_id` rows in place. It inserts unseen scars, keeps `source = 'makeflow'` rows untouched, and prints counts.
-2. **`make import-scars`** (`scripts/import_synthetic_scars.py`): Runs `agy --agent synthetic-scar-importer ... --print=<prompt>` for one scar per call. It validates Simple English with `ScarCandidateValidator` and commits on the main thread without touching `socratic_probe`.
+2. **`make import-scars`** (`scripts/import_synthetic_scars.py`): Runs `agy --agent synthetic-scar-importer ... --print=<prompt>` for one scar per call. It validates Simple English with `ScarCandidateValidator` and happy-path `keywords` with `validate_keywords()`, preserves those keywords during enrichment, and commits on the main thread without touching `socratic_probe`.
 3. **`make probe-scars`** (`scripts/write_scar_probes.py`): Runs `agy --agent socratic-probe-writer ... --print=<prompt>` for one scar per call. It validates `socratic_probe` with `validate_socratic_probe()`, enriches metadata, and commits on the main thread.
 4. **`make test-sync-scars test-scar-candidate` and `make install`**: Verifies the scar suites, validates the plugin, and installs updates into `~/.gemini/config/plugins/makeflow`.
 

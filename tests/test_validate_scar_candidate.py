@@ -428,6 +428,28 @@ class TestScarCandidateValidator(unittest.TestCase):
     errs_many = validate_socratic_probe("One? Two? Three? Four?")
     self.assertTrue(any("maximum is 3" in e for e in errs_many))
 
+  def test_validate_keywords_helper(self) -> None:
+    """Verify standalone validate_keywords() rules for happy-path trigger phrases (GH-364)."""
+    validate_keywords = getattr(scar_candidate_mod, "validate_keywords")
+    self.assertEqual(
+        validate_keywords(
+            ["copy file", "promote file", "preserve permissions"],
+            scar_id="SCAR-SYS-0005",
+        ),
+        [],
+    )
+    errs_not_list = validate_keywords("copy file", scar_id="SCAR-SYS-0005")
+    self.assertTrue(any("SCAR-SYS-0005" in e and "list" in e for e in errs_not_list))
+
+    errs_empty = validate_keywords([], scar_id="SCAR-SYS-0005")
+    self.assertTrue(any("SCAR-SYS-0005" in e and "non-empty" in e for e in errs_empty))
+
+    errs_blank = validate_keywords(["copy file", "   "], scar_id="SCAR-SYS-0005")
+    self.assertTrue(any("SCAR-SYS-0005" in e and "keywords" in e for e in errs_blank))
+
+    errs_multiline = validate_keywords(["copy\nfile"], scar_id="SCAR-SYS-0005")
+    self.assertTrue(any("SCAR-SYS-0005" in e and "single line" in e for e in errs_multiline))
+
   def test_execution_time_budget(self) -> None:
     """Verify 10 candidate validations finish well under 100 ms (SCAR-TEST-11)."""
     candidate = _make_valid_candidate()
