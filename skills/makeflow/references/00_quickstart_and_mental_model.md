@@ -27,7 +27,7 @@ The agent never commits, pushes, or merges code on its own. At six checkpoints (
 
 ### Solution 4: Configurable Worker Modes (Supervisor or Subagent)
 
-Each workflow worker role (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) runs in `"supervisor"` or `"subagent"` mode via `"workers"` in `.workflow/config.json`. Routine phases default to `"supervisor"` so your active session keeps its prompt cache warm and avoids duplicate file reads. Independent review (`adversarial-critic`) defaults to `"subagent"` so the critic audits the diff in a fresh un-primed context.
+Each workflow worker role (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`) runs in `"supervisor"` or `"subagent"` mode via `"workers"` in `.workflow/config.json`. Routine phases default to `"supervisor"` so your active session keeps its prompt cache warm and avoids duplicate file reads. Independent review (`adversarial-critic`) defaults to `"subagent"` so the critic audits the diff in a fresh un-primed context.
 
 ## 3. The 14 Workflow Targets
 

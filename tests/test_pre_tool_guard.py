@@ -1755,7 +1755,7 @@ class TestSubagentHaltAirlock(unittest.TestCase):
   def test_non_phase_worker_and_missing_state_dir_do_not_write_lock(self):
     """Verifies non-phase workers and missing state dirs skip lock creation in isolated env (GH-269)."""
     with _isolated_guard_env():
-      for non_phase in ("synthetic-scar-importer", "helper-agent", ""):
+      for non_phase in ("custom-helper", "helper-agent", ""):
         with self.subTest(worker=non_phase):
           with tempfile.TemporaryDirectory() as ws_dir:
             state_dir = os.path.join(ws_dir, ".workflow", "state")

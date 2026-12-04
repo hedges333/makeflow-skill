@@ -35,8 +35,6 @@ Each worker role declares `"mode"` (`"supervisor"` or `"subagent"`) and optional
 - `tdd-worker` (Target 30): Executes Red-Green-Refactor test-driven development. Writes failing tests first, writes minimal feature code, updates planned docs, and runs fast targeted test loops. Default: `"mode": "supervisor"`.
 - `adversarial-critic` (Target 40): Audits the staged Git Merkle tree diff against the Six Pillars in an isolated read-only context without authoring bias. Default: `"mode": "subagent", "model": "inherit"`.
 - `triage-worker` (Target 70): Polls remote CI workflows, enforces configured bot quiescence, and classifies automated review comments into the 4-part Triage Table (`Accept`, `Defend`, `Defer`, `Acknowledge`). Default: `"mode": "supervisor"`.
-- `synthetic-scar-importer` (Registry Sync): Transforms one pending upstream synthetic scar at a time into Simple English while preserving LaTeX formulas and code blocks. Default: `"mode": "supervisor"`.
-- `socratic-probe-writer` (Registry Sync): Writes one to three Socratic probe questions for each transformed synthetic scar. Default: `"mode": "supervisor"`.
 
 ---
 
@@ -58,12 +56,6 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
       "mode": "supervisor"
     },
     "triage-worker": {
-      "mode": "supervisor"
-    },
-    "synthetic-scar-importer": {
-      "mode": "supervisor"
-    },
-    "socratic-probe-writer": {
       "mode": "supervisor"
     }
   },
@@ -129,10 +121,6 @@ export MAKEFILE_WORKFLOW_TDD_MODE="supervisor"
 export MAKEFILE_WORKFLOW_TDD_MODEL="inherit"
 export MAKEFILE_WORKFLOW_TRIAGE_MODE="supervisor"
 export MAKEFILE_WORKFLOW_TRIAGE_MODEL="inherit"
-export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODE="supervisor"
-export MAKEFILE_WORKFLOW_SCAR_IMPORTER_MODEL="inherit"
-export MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODE="supervisor"
-export MAKEFILE_WORKFLOW_SOCRATIC_PROBE_MODEL="inherit"
 export MAKEFILE_WORKFLOW_PLANNING_BDD_MODE="adaptive"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"

@@ -104,7 +104,7 @@ Never unilaterally append arbitrary `--limit`, `-n`, or `head -n` truncation fla
 
 ### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)
 
-Each role in `workers` (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`, `synthetic-scar-importer`, `socratic-probe-writer`) runs in `"supervisor"` or `"subagent"` mode. Routine phases default to `"supervisor"`. `adversarial-critic` defaults to `"subagent"` (`"model": "inherit"`).
+Each role in `workers` (`archaeology-worker`, `tdd-worker`, `adversarial-critic`, `triage-worker`) runs in `"supervisor"` or `"subagent"` mode. Routine phases default to `"supervisor"`. `adversarial-critic` defaults to `"subagent"` (`"model": "inherit"`).
 
 When `workers.<role>.mode` is `"supervisor"`, run the phase directly without `invoke_subagent` or `.workflow/state/active_subagent.json`. When `"subagent"`:
 

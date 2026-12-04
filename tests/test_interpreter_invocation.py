@@ -186,15 +186,19 @@ class TestInterpreterInvocation(unittest.TestCase):
           f"rules/AGENTS.md Section 3.1 Item 5 sentence exceeds 20 words ({wcount} words): '{sentence}'",
       )
 
-    # Verify the three GH-209 scar pipeline scripts exist as thin entrypoints
+    # Verify the two GH-357 scar maintenance scripts exist as thin entrypoints
     for script_rel in (
         "scripts/sync_synthetic_scars.py",
-        "scripts/import_synthetic_scars.py",
-        "scripts/write_scar_probes.py",
+        "scripts/maintain_scars.py",
     ):
       self.assertTrue(os.path.isfile(repo_path(script_rel)), f"Missing {script_rel}")
-    self.assertFalse(os.path.exists(repo_path("scripts/validate_scar_candidate.py")))
-    self.assertFalse(os.path.exists(repo_path("notes/simple_english_scar_import_goal.md")))
+    for removed_rel in (
+        "scripts/import_synthetic_scars.py",
+        "scripts/write_scar_probes.py",
+        "scripts/validate_scar_candidate.py",
+        "notes/simple_english_scar_import_goal.md",
+    ):
+      self.assertFalse(os.path.exists(repo_path(removed_rel)), f"Removed {removed_rel} must not exist")
 
 
 if __name__ == "__main__":

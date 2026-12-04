@@ -163,7 +163,7 @@ It awakens the same defensive guard in the reasoning agent.
 
 ## 6. How Subagents Formulate Socratic Probes
 
-Subagents like `synthetic-scar-importer` convert scars into Socratic probes.
+Maintainers convert synthetic scars into Socratic probes during interactive curation (`docs/scar-maintenance.md`).
 Follow these operational steps to build each probe:
 
 1. Read the wound, trap, circuit breaker, and reflex fields of the scar.

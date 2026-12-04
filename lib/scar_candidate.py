@@ -203,12 +203,18 @@ class ScarCandidateValidator:
       self,
       candidate: Dict[str, Any],
       raw_data: Optional[Dict[str, Any]] = None,
+      *,
+      enforce_raw_parity: bool = True,
   ) -> List[str]:
     """Validate candidate fields and return actionable diagnostic error strings.
 
     Args:
       candidate: Candidate dictionary containing transformed scar fields.
       raw_data: Optional dictionary supplying ``raw_*`` reference fields.
+      enforce_raw_parity: When True (default), enforce byte-for-byte code/math
+        span parity and ``circuit_breaker`` presence parity against ``raw_*``
+        fields. Set False for ``override = 1`` rows whose custom prose
+        intentionally diverges from upstream spans.
 
     Returns:
       List of diagnostic error strings (empty when candidate is valid).
@@ -227,45 +233,54 @@ class ScarCandidateValidator:
             f"Scar '{scar_id}' field '{req_field}' must be a non-empty string."
         )
 
-    raw_source = raw_data if raw_data is not None else candidate
-    raw_cb_raw = raw_source.get("raw_circuit_breaker")
-    raw_cb_str = str(raw_cb_raw or "").strip() if raw_cb_raw is not None else ""
-    trans_cb = candidate.get("circuit_breaker")
+    if enforce_raw_parity:
+      raw_source = raw_data if raw_data is not None else candidate
+      raw_cb_raw = raw_source.get("raw_circuit_breaker")
+      raw_cb_str = (
+          str(raw_cb_raw or "").strip() if raw_cb_raw is not None else ""
+      )
+      trans_cb = candidate.get("circuit_breaker")
 
-    if not raw_cb_str:
-      if "circuit_breaker" not in candidate:
-        trans_cb = ""
-      if trans_cb is None or trans_cb != "":
-        errors.append(
-            f"Scar '{scar_id}' field 'circuit_breaker' must be '' (not None or non-empty) when raw circuit breaker is empty."
-        )
-    else:
-      if not isinstance(trans_cb, str) or not trans_cb.strip():
-        errors.append(
-            f"Scar '{scar_id}' field 'circuit_breaker' must be non-empty when raw circuit breaker is non-empty."
-        )
-
-    field_pairs = (
-        ("raw_wound", "wound"),
-        ("raw_trap", "trap"),
-        ("raw_circuit_breaker", "circuit_breaker"),
-        ("raw_reflex", "reflex"),
-    )
-    for raw_key, trans_key in field_pairs:
-      raw_val = raw_source.get(raw_key)
-      raw_text = str(raw_val or "") if raw_val is not None else ""
-      trans_val = candidate.get(trans_key)
-      trans_text = str(trans_val or "") if trans_val is not None else ""
-
-      raw_spans = extract_protected_spans(raw_text)
-      trans_spans = extract_protected_spans(trans_text)
-
-      for span_kind in ("fenced_code", "display_math", "inline_math"):
-        if raw_spans[span_kind] != trans_spans[span_kind]:
+      if not raw_cb_str:
+        if "circuit_breaker" not in candidate:
+          trans_cb = ""
+        if trans_cb is None or trans_cb != "":
           errors.append(
-              f"Scar '{scar_id}' field '{trans_key}' {span_kind} mismatch: "
-              f"expected {raw_spans[span_kind]}, got {trans_spans[span_kind]}."
+              f"Scar '{scar_id}' field 'circuit_breaker' must be '' (not None or non-empty) when raw circuit breaker is empty."
           )
+      else:
+        if not isinstance(trans_cb, str) or not trans_cb.strip():
+          errors.append(
+              f"Scar '{scar_id}' field 'circuit_breaker' must be non-empty when raw circuit breaker is non-empty."
+          )
+
+      field_pairs = (
+          ("raw_wound", "wound"),
+          ("raw_trap", "trap"),
+          ("raw_circuit_breaker", "circuit_breaker"),
+          ("raw_reflex", "reflex"),
+      )
+      for raw_key, trans_key in field_pairs:
+        raw_val = raw_source.get(raw_key)
+        raw_text = str(raw_val or "") if raw_val is not None else ""
+        trans_val = candidate.get(trans_key)
+        trans_text = str(trans_val or "") if trans_val is not None else ""
+
+        raw_spans = extract_protected_spans(raw_text)
+        trans_spans = extract_protected_spans(trans_text)
+
+        for span_kind in ("fenced_code", "display_math", "inline_math"):
+          if raw_spans[span_kind] != trans_spans[span_kind]:
+            errors.append(
+                f"Scar '{scar_id}' field '{trans_key}' {span_kind} mismatch: "
+                f"expected {raw_spans[span_kind]}, got {trans_spans[span_kind]}."
+            )
+    else:
+      trans_cb = candidate.get("circuit_breaker")
+      if trans_cb is not None and not isinstance(trans_cb, str):
+        errors.append(
+            f"Scar '{scar_id}' field 'circuit_breaker' must be a string or None."
+        )
 
     for prose_field in (
         "wound",

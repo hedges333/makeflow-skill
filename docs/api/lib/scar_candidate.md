@@ -17,13 +17,17 @@ rules.
 
 Validate synthetic scar prose against schema, spans, and Simple English rules.
 
-#### `ScarCandidateValidator.validate(self, candidate: Dict[str, Any], raw_data: Optional[Dict[str, Any]] = None) -> List[str]`
+#### `ScarCandidateValidator.validate(self, candidate: Dict[str, Any], raw_data: Optional[Dict[str, Any]] = None, *, enforce_raw_parity: bool = True) -> List[str]`
 
 Validate candidate fields and return actionable diagnostic error strings.
 
 Args:
   candidate: Candidate dictionary containing transformed scar fields.
   raw_data: Optional dictionary supplying ``raw_*`` reference fields.
+  enforce_raw_parity: When True (default), enforce byte-for-byte code/math
+    span parity and ``circuit_breaker`` presence parity against ``raw_*``
+    fields. Set False for ``override = 1`` rows whose custom prose
+    intentionally diverges from upstream spans.
 
 Returns:
   List of diagnostic error strings (empty when candidate is valid).
