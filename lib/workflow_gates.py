@@ -61,6 +61,10 @@ from lib.state_makefile import (
     generate_state_makefile as generate_state_makefile,
     refresh_state_makefile_if_ignored as refresh_state_makefile_if_ignored,
 )
+from lib.state_reports import (
+    build_report_spec_failure,
+    run_check_report_gate,
+)
 from lib.trial_merge import failure_from_blocked_message, verify_trial_merge_gate
 from lib.workflow_gates_cli import (
     _env_truthy as _env_truthy, hydrate_from_make_env, parse_workflow_gates_args,
@@ -145,6 +149,7 @@ class WorkflowGatesScript(BaseScript):
     self.tree_no_limit: bool = False
     self.tree_threshold: int = DEFAULT_REPO_TREE_THRESHOLD
     self.review_round: str = ""
+    self.report_type: str = ""
     self.park_request: Optional[ParkSessionRequest] = None
     self.resume_request: Optional[ResumeParkedRequest] = None
 
@@ -165,40 +170,25 @@ class WorkflowGatesScript(BaseScript):
       self, scar_id: str, code: str, trigger: str, rejected: str, reflex: str
   ) -> int:
     return emit_reflex(
-        stderr=self.stderr,
-        scar_id=scar_id,
-        violation_code=code,
-        trigger=trigger,
-        rejected=rejected,
-        reflex=reflex,
-        as_json=self.as_json,
+        stderr=self.stderr, scar_id=scar_id, violation_code=code,
+        trigger=trigger, rejected=rejected, reflex=reflex, as_json=self.as_json,
     )
 
   def _fail_from(self, failure: GateFailure) -> int:
     return self._fail(
-        scar_id=failure.scar_id,
-        code=failure.code,
-        trigger=failure.trigger,
-        rejected=failure.rejected,
-        reflex=failure.reflex,
+        failure.scar_id, failure.code, failure.trigger,
+        failure.rejected, failure.reflex,
     )
 
   def _git(self, *git_args: str) -> subprocess.CompletedProcess:
     try:
       return subprocess.run(
-          ["git", *git_args],
-          cwd=self.repo_root,
-          capture_output=True,
-          text=True,
-          check=False,
-          timeout=15,
+          ["git", *git_args], cwd=self.repo_root,
+          capture_output=True, text=True, check=False, timeout=15,
       )
     except (subprocess.SubprocessError, OSError) as exc:
       return subprocess.CompletedProcess(
-          args=["git", *git_args],
-          returncode=128,
-          stdout="",
-          stderr=str(exc),
+          args=["git", *git_args], returncode=128, stdout="", stderr=str(exc),
       )
 
   def _init_makefile(self) -> int:
@@ -242,29 +232,18 @@ class WorkflowGatesScript(BaseScript):
     return self._fail_from(failure) if failure is not None else 0
 
   def _check_intake(self) -> int:
-    request = IntakeGateRequest(
-        repo_root=self.repo_root,
-        ticket=self.ticket,
-        lock_dir=self.lock_dir,
-        allow_blocked=self.allow_blocked,
-    )
-    failure = run_intake_gate(request, git_runner=self._git)
+    req = IntakeGateRequest(self.repo_root, self.ticket, self.lock_dir, self.allow_blocked)
+    failure = run_intake_gate(req, git_runner=self._git)
     return self._fail_from(failure) if failure is not None else 0
 
   def _release_intake(self) -> int:
-    request = ReleaseIntakeRequest(
-        repo_root=self.repo_root,
-        ticket=self.ticket,
-        lock_dir=self.lock_dir,
-        directory=self.directory,
-        stderr=getattr(self, "stderr", None),
+    req = ReleaseIntakeRequest(
+        self.repo_root, self.ticket, self.lock_dir, self.directory, getattr(self, "stderr", None)
     )
-    return run_release_intake_gate(request)
+    return run_release_intake_gate(req)
 
   def _cleanup_tdd_receipt(self, ticket_id: str) -> None:
-    cleanup_tdd_receipt(
-        self.repo_root, ticket_id, stderr=getattr(self, "stderr", None)
-    )
+    cleanup_tdd_receipt(self.repo_root, ticket_id, stderr=getattr(self, "stderr", None))
 
   def _check_approved_tree(self) -> int:
     failure = check_approved_tree(self.repo_root, git_runner=self._git)
@@ -378,6 +357,10 @@ class WorkflowGatesScript(BaseScript):
       )
     if "INVALID_PLAN_SPEC" in msg or "SCAR-PROC-160" in msg:
       return self._fail_from(build_plan_spec_failure(msg))
+    if "INVALID_STAGE_REPORT" in msg or "SCAR-PROC-162" in msg:
+      m_type = re.search(r"INVALID_STAGE_REPORT\s+\(([a-z_]+)\)", msg)
+      rtype = m_type.group(1) if m_type else ""
+      return self._fail_from(build_report_spec_failure(rtype, msg))
     if "Required state card" in msg:
       return self._fail(
           scar_id="ARCH-06",
@@ -679,8 +662,9 @@ class WorkflowGatesScript(BaseScript):
           trigger=str(exc),
           rejected="Promoting a critic review round whose source file does not exist.",
           reflex=(
-              "Write .workflow/state/40_critic_review_round<N>.md once from the "
-              "critic output, then re-run promote-review ROUND=<N>."
+              "Submit round <N> via MCP workflow_submit_report "
+              "(reportType='critic_review') to create .workflow/state/40_critic_review_round<N>.json, "
+              "then re-run promote-review ROUND=<N>."
           ),
       )
     except OSError as exc:
@@ -699,9 +683,9 @@ class WorkflowGatesScript(BaseScript):
           trigger="; ".join(outcome.validation.errors),
           rejected="Promoting a critic review missing canonical Six-Pillar headings, prose bodies, or a valid binary VERDICT.",
           reflex=(
-              "Ensure .workflow/state/40_critic_review_round<N>.md contains all "
-              "six canonical headings in order with prose bodies and one exact "
-              "VERDICT header, then re-run promote-review ROUND=<N>."
+              "Ensure the critic review payload includes all six canonical "
+              "pillars and a valid binary verdict, resubmit via workflow_submit_report "
+              "(reportType='critic_review'), then re-run promote-review ROUND=<N>."
           ),
       )
 
@@ -750,10 +734,22 @@ class WorkflowGatesScript(BaseScript):
     result = validate_plan_file(plan_path)
     if not result.valid:
       return self._fail_from(build_plan_spec_failure("; ".join(result.errors)))
-    if self.as_json:
-      self.stdout.write(json.dumps(result.to_dict()) + "\n")
-    else:
-      self.stdout.write(f"Plan validated: {plan_path}\n")
+    self.stdout.write(
+        (json.dumps(result.to_dict()) if self.as_json else f"Plan validated: {plan_path}") + "\n"
+    )
+    return 0
+
+  def _check_report(self) -> int:
+    """Validates a canonical JSON stage report in .workflow/state/ (GH-372)."""
+    failure, payload = run_check_report_gate(self.repo_root, self.report_type)
+    if failure is not None:
+      return self._fail_from(failure)
+    out = (
+        json.dumps(payload)
+        if self.as_json
+        else f"Report validated ({payload['report_type']}): {payload['path']}"
+    )
+    self.stdout.write(out + "\n")
     return 0
 
   def run(self) -> int:
@@ -783,6 +779,7 @@ class WorkflowGatesScript(BaseScript):
         "park-session": self._park_session,
         "resume-parked": self._resume_parked,
         "check-plan": self._check_plan,
+        "check-report": self._check_report,
         "terminal-title": self._gate_terminal_title,
         "release-intake": self._release_intake,
         "release-lock": self._release_intake,

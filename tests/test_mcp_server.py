@@ -2130,6 +2130,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
   def test_mcp_pause_gate_entry_and_same_turn_chaining_blocked(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
+    from lib.state_reports import StateReportStore
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as ws_dir:
@@ -2138,10 +2139,64 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
       for card in (
           "20_plan_approved.md",
           "45_review_approved.md",
-          "70_bot_triage.md",
       ):
         with open(os.path.join(state_dir, card), "w", encoding="utf-8") as f:
           f.write("# Card\n")
+      self.assertTrue(
+          StateReportStore(state_dir).submit(
+              "archaeology",
+              {
+                  "ticket_id": "GH-1",
+                  "hosting_mode": "GITHUB",
+                  "subprojects": ["."],
+                  "belnap_facts": [
+                      {"claim": "Test fixture", "truth_state": "ESTABLISHED", "evidence": "README.md:1"}
+                  ],
+                  "testing_strategy": {
+                      "failure_mechanism": "Same-turn gate exit.",
+                      "burden_balance": "Fast unittest.",
+                      "scenarios": ["Pause gate requires human turn."],
+                  },
+                  "consulted_references": ["skills/makeflow/references/02_archaeology_and_planning.md"],
+                  "applicable_scars": [],
+                  "notes": "",
+              },
+          ).ok
+      )
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
+      ) as f:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Scoped intent verified.",
+                    "verification": "Tests verified.",
+                    "architecture": "Architecture verified.",
+                    "blast_radius": "Blast radius verified.",
+                    "reviewer_defense": "Reviewer defense verified.",
+                    "immune_defenses": "Immune defenses verified.",
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            f,
+        )
+      self.assertTrue(
+          StateReportStore(state_dir).submit(
+              "bot_triage",
+              {
+                  "hosting_mode": "GITHUB",
+                  "pr_number": 1,
+                  "ci_status": "PASSING",
+                  "quiescence_satisfied": True,
+                  "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+                  "findings": [],
+                  "ready_to_land": True,
+              },
+          ).ok
+      )
 
       # 1. Enter T75 from T70 -> writes gate_entry.json
       enter_t75 = handle_tools_call(
@@ -2310,12 +2365,65 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
 
     # Verify recovering out of a pause gate clears gate_entry.json
     with tempfile.TemporaryDirectory() as ws_dir:
+      from lib.state_reports import StateReportStore
+
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
+      self.assertTrue(
+          StateReportStore(state_dir).submit(
+              "archaeology",
+              {
+                  "ticket_id": "GH-1",
+                  "hosting_mode": "GITHUB",
+                  "subprojects": ["."],
+                  "belnap_facts": [
+                      {"claim": "Test fixture", "truth_state": "ESTABLISHED", "evidence": "README.md:1"}
+                  ],
+                  "testing_strategy": {
+                      "failure_mechanism": "Same-turn gate exit.",
+                      "burden_balance": "Fast unittest.",
+                      "scenarios": ["Pause gate requires human turn."],
+                  },
+                  "consulted_references": ["skills/makeflow/references/02_archaeology_and_planning.md"],
+                  "applicable_scars": [],
+                  "notes": "",
+              },
+          ).ok
+      )
       with open(
-          os.path.join(state_dir, "70_bot_triage.md"), "w", encoding="utf-8"
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
       ) as f:
-        f.write("# Triage\n")
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Scoped intent verified.",
+                    "verification": "Tests verified.",
+                    "architecture": "Architecture verified.",
+                    "blast_radius": "Blast radius verified.",
+                    "reviewer_defense": "Reviewer defense verified.",
+                    "immune_defenses": "Immune defenses verified.",
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            f,
+        )
+      self.assertTrue(
+          StateReportStore(state_dir).submit(
+              "bot_triage",
+              {
+                  "hosting_mode": "GITHUB",
+                  "pr_number": 1,
+                  "ci_status": "PASSING",
+                  "quiescence_satisfied": True,
+                  "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+                  "findings": [],
+                  "ready_to_land": True,
+              },
+          ).ok
+      )
 
       handle_tools_call(
           401,
@@ -2455,6 +2563,7 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
   def test_mcp_main_sync_behind_clean_and_conflict_transitions(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
+    from lib.state_reports import StateReportStore
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as base_dir:
@@ -2463,14 +2572,81 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       os.makedirs(state_dir, exist_ok=True)
       for card in (
           "10_ticket.md",
-          "15_archaeology_receipt.md",
           "20_plan_approved.md",
-          "40_critic_review.md",
           "45_review_approved.md",
-          "70_bot_triage.md",
       ):
         with open(os.path.join(state_dir, card), "w", encoding="utf-8") as f:
           f.write(f"# {card}\n")
+      store = StateReportStore(state_dir)
+      self.assertTrue(
+          store.submit(
+              "archaeology",
+              {
+                  "ticket_id": "GH-1",
+                  "hosting_mode": "GITHUB",
+                  "subprojects": ["."],
+                  "belnap_facts": [
+                      {"claim": "Git repo", "truth_state": "ESTABLISHED", "evidence": "README.md:1"}
+                  ],
+                  "testing_strategy": {
+                      "failure_mechanism": "Sync drift",
+                      "burden_balance": "Fast local git fixture",
+                      "scenarios": ["Clean sync advances"],
+                  },
+                  "consulted_references": ["skills/makeflow/references/02_archaeology_and_planning.md"],
+                  "applicable_scars": [],
+                  "notes": "",
+              },
+          ).ok
+      )
+      self.assertTrue(
+          store.submit(
+              "tdd_report",
+              {
+                  "ticket_id": "GH-1",
+                  "changed_files": ["README.md"],
+                  "test_commands_run": [
+                      {"command": "python3 -m unittest", "exit_code": 0, "phase": "green"}
+                  ],
+                  "applied_scars": [],
+                  "summary": "Verified changes.",
+              },
+          ).ok
+      )
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"), "w", encoding="utf-8"
+      ) as f:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Scoped intent verified cleanly.",
+                    "verification": "Tests verified cleanly.",
+                    "architecture": "Architecture verified cleanly.",
+                    "blast_radius": "Blast radius verified cleanly.",
+                    "reviewer_defense": "Reviewer defense verified cleanly.",
+                    "immune_defenses": "Immune defenses verified cleanly.",
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            f,
+        )
+      self.assertTrue(
+          store.submit(
+              "bot_triage",
+              {
+                  "hosting_mode": "GITHUB",
+                  "pr_number": 1,
+                  "ci_status": "PASSING",
+                  "quiescence_satisfied": True,
+                  "checks": [{"name": "ci", "status": "PASS", "details": "ok"}],
+                  "findings": [],
+                  "ready_to_land": True,
+              },
+          ).ok
+      )
 
       # 1. Advance origin/main with a non-conflicting file in clone2
       with open(os.path.join(clone2, "other.txt"), "w", encoding="utf-8") as f:

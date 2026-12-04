@@ -389,6 +389,35 @@ def _register_check_plan_subparser(subparsers: Any) -> None:
   )
 
 
+def _register_check_report_subparser(subparsers: Any) -> None:
+  """Registers the check-report subparser for canonical stage report JSON validation."""
+  p_rep = subparsers.add_parser(
+      "check-report",
+      help="Validate a canonical JSON stage report against its GH-372 schema.",
+      description="Verify 15_archaeology_receipt.json, 30_tdd_report.json, 40_critic_review.json, or 70_bot_triage.json.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . check-report --type archaeology",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_rep.add_argument(
+      "--type",
+      dest="report_type",
+      default="",
+      help="Canonical report type (archaeology, tdd_report, critic_review, bot_triage).",
+  )
+  p_rep.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_rep.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate REPORT_TYPE from environment.",
+  )
+
+
 def build_workflow_gates_parser(
     default_repo_root: str,
 ) -> SilentArgumentParser:
@@ -754,6 +783,7 @@ def build_workflow_gates_parser(
   _register_promote_review_subparser(subparsers)
   _register_parking_subparsers(subparsers)
   _register_check_plan_subparser(subparsers)
+  _register_check_report_subparser(subparsers)
   return parser
 
 
@@ -814,6 +844,8 @@ def hydrate_from_make_env(
     target.tree_no_limit = True
   if not target.tree_count_only and _env_truthy("COUNT_ONLY", environ=env):
     target.tree_count_only = True
+  if not getattr(target, "report_type", "") and env.get("REPORT_TYPE", "").strip():
+    target.report_type = env["REPORT_TYPE"].strip()
 
 
 def hydrate_parking_from_env(
@@ -881,7 +913,7 @@ def parse_workflow_gates_args(
   if not ns.gate:
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
-        "agents-budget, intake, check-plan, approved-tree, commit-msg, post-commit, main-sync, "
+        "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -925,6 +957,8 @@ def parse_workflow_gates_args(
     target.tree_threshold = ns.tree_threshold
   elif ns.gate == "promote-review":
     target.review_round = str(getattr(ns, "review_round", "") or "").strip()
+  elif ns.gate == "check-report":
+    target.report_type = str(getattr(ns, "report_type", "") or "").strip()
   elif ns.gate in ("park-session", "resume-parked"):
     from_env = bool(getattr(ns, "park_from_env", False))
     pr = int(getattr(ns, "park_pr", 0) or 0)

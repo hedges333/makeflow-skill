@@ -243,6 +243,7 @@ class TestStateMakefileModule(unittest.TestCase):
       self.assertIn(".PHONY:", mk_text)
       self.assertIn("check-intake:", mk_text)
       self.assertIn("check-plan:", mk_text)
+      self.assertIn("check-report:", mk_text)
       self.assertIn("approved-plan: check-plan", mk_text)
       self.assertIn("check-approved-tree:", mk_text)
       self.assertIn("park-session:", mk_text)
@@ -737,6 +738,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
         "release-intake",
         "release-lock",
         "check-plan",
+        "check-report",
         "approved-tree",
         "commit-msg",
         "post-commit",

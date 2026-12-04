@@ -254,3 +254,53 @@ Args:
 
 Returns:
   Validated normalized critic review dictionary, or None when absent or invalid.
+
+### `validate_stage_report_file(state_dir: str, report_type: str, registry: Optional[ReportRegistry] = None) -> ReportValidationResult`
+
+Reads and validates a canonical JSON stage report on disk (GH-372, SCAR-PROC-162).
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  report_type: Canonical report type identifier (``archaeology``,
+    ``tdd_report``, ``critic_review``, or ``bot_triage``).
+  registry: Optional ``ReportRegistry`` override (defaults to
+    ``DEFAULT_REPORT_REGISTRY``).
+
+Returns:
+  ``ReportValidationResult`` failing closed when the report type is unknown
+  or the canonical JSON file is missing, unreadable, malformed, or invalid.
+
+### `validate_bot_triage_ready_for_landing(state_dir: str, registry: Optional[ReportRegistry] = None) -> ReportValidationResult`
+
+Validates ``70_bot_triage.json`` and requires ``ready_to_land == True`` (GH-372).
+
+Args:
+  state_dir: Path to ``.workflow/state``.
+  registry: Optional ``ReportRegistry`` override.
+
+Returns:
+  ``ReportValidationResult`` failing closed unless ``70_bot_triage.json`` is
+  schema-valid and declares ``ready_to_land: true``.
+
+### `build_report_spec_failure(report_type: str, trigger: str) -> GateFailure`
+
+Constructs the canonical SCAR-PROC-162 GateFailure for invalid stage reports.
+
+Args:
+  report_type: Canonical stage report type identifier (or empty string).
+  trigger: Concise validation failure message describing report defects.
+
+Returns:
+  Immutable ``GateFailure`` carrying ``PROC-162`` and ``INVALID_STAGE_REPORT``.
+
+### `run_check_report_gate(repo_root: str, report_type: str) -> Tuple[Optional[GateFailure], Dict[str, Any]]`
+
+Runs the check-report gate for a workspace and canonical report type (GH-372).
+
+Args:
+  repo_root: Workspace repository root directory.
+  report_type: Canonical report type identifier (for example ``"archaeology"``).
+
+Returns:
+  Tuple ``(failure, payload)`` where ``failure`` is None on success and
+  ``payload`` holds structured JSON verification metadata.

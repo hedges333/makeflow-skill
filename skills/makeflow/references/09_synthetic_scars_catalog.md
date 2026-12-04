@@ -84,6 +84,7 @@ Agents must use Socratic Probes during:
 | `SCAR-PROC-159` | Project-Adaptive Code Documentation Standards and Tree Verification | Process | [`scars/process.md`](./scars/process.md) |
 | `SCAR-PROC-160` | Canonical Eight-Section Plan Contract and Full Worker Ingestion | Process | [`scars/process.md`](./scars/process.md) |
 | `SCAR-PROC-161` | Pause-Gate `ask_question` Focus Capture and Plan Approval Separation | Process | [`scars/process.md`](./scars/process.md) |
+| `SCAR-PROC-162` | Supervisor-Mode Parity and Canonical Stage Report Verification | Process | [`scars/process.md`](./scars/process.md) |
 | `SCAR-TEST-05` | Isolated Test Environments | Testing | [`scars/testing.md`](./scars/testing.md) |
 | `SCAR-TEST-08` | Two-Tier Test Isolation | Testing | [`scars/testing.md`](./scars/testing.md) |
 | `SCAR-TEST-09` | Fail-Fast Targeted TDD Loop | Testing | [`scars/testing.md`](./scars/testing.md) |

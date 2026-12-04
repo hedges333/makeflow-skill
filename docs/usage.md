@@ -77,15 +77,15 @@ flowchart TD
 
 - **Target 00 (`read-init-d`)**: Restores state from `.workflow/state/*.md` and `10_ticket.json`.
 - **Target 10 (`ticket-assigned`)**: Acquires the ticket lock, records scope, and creates the ticket branch.
-- **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, scans 27 languages, queries synthetic scars, checks hosting mode, and finishes `ask_question` discovery.
+- **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, scans 27 languages, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-162`), and finishes `ask_question` discovery.
 - **Target 20 (`approved-plan`)**: Human Pause Gate. Validates `.workflow/state/20_plan.md` with `check-plan` and pauses for approval.
-- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), updates docs, and seals `30_regression_receipt.json` via `verify-regression`.
-- **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt` and runs the Six-Pillar audit.
+- **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), updates docs, submits canonical `30_tdd_report.json` (`check-report`, `SCAR-PROC-162`), and seals `30_regression_receipt.json` via `verify-regression`.
+- **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt`, runs the Six-Pillar audit, and promotes canonical `40_critic_review.json` (`promote-review`, `check-report`).
 - **Target 42 (`triaged-blockers`)**: Human Pause Gate when review reports one or more blockers.
 - **Target 45 (`approved-review`)**: Human Pause Gate for sign-off when zero blockers remain.
 - **Target 50 (`commit`)**: Human Pause Gate. Runs formatters, linters, doc checks, and full repository tests, then validates `.workflow/state/50_commit_msg.txt`.
 - **Target 60 (`push`)**: Human Pause Gate. Checks mergeability with `git merge-tree`, pushes the branch, and opens a pull request. Skips via `T50 -> T70` in Pure Git Mode when zero remotes exist.
-- **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.quiescenceSeconds` (default `180`, configurable to `0`). Supports optional session parking (`ci.enableSessionParking`).
+- **Target 70 (`bot-quiescence`)**: Polls CI checks and review bots using `ci.quiescenceSeconds` (default `180`, configurable to `0`), submits canonical `70_bot_triage.json` (`check-report`, `SCAR-PROC-162`), and supports optional session parking (`ci.enableSessionParking`).
 - **Target 75 (`ready-to-land`)**: Human Pause Gate. Presents CI status and the 7-criteria merge policy table.
 - **Target 80 (`land`)**: Squash-merges the PR (or runs local `git merge --squash` in Pure Git Mode), deletes the ticket branch, and updates `main`.
 - **Target 90 (`finish`)**: Runs `scripts/scar_miner.py` and updates `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` (`## [Unreleased]`). Runs `make test`, closes local tickets or comments on GitHub issues, and prompts to release.

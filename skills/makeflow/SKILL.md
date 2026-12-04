@@ -71,15 +71,15 @@ At turn start or after context compaction (automatic chat compression), evaluate
 | :--- | :--- | :--- | :--- |
 | `00` | `.workflow/state/*.md` unread | `read-init-d` | Read state cards in lexical order and run `read-init-d`. |
 | `10` | No ticket branch | `ticket-assigned` | Run `init-makefile`, `check-intake` (`10_ticket.json`), branch, optional `10_ticket.md`, `ticket-assigned`. |
-| `15` | No `15_archaeology_receipt.md` | `archaeology-verified` | Run `archaeology-verified`, run `archaeology-worker` per `workers` mode, write receipt. |
+| `15` | No `15_archaeology_receipt.json` | `archaeology-verified` | Run `archaeology-verified`, run `archaeology-worker` per `workers` mode, submit `15_archaeology_receipt.json`. |
 | `20` | No `20_plan_approved.md` | `approved-plan` | Write `20_plan.md`, run `approved-plan`, pause for `human-plan-approval`. |
 | `30` | Plan approved, diff incomplete | `implementation-diff` | Run `implementation-diff APPROVED=1`, run `tdd-worker` per `workers` mode, run `verify-regression`. |
-| `40` | Diff lacks `40_critic_review.md` | `adversarial-review` | Seal `30_regression_receipt.json`, lock `approved_tree.txt`, run `adversarial-review`, run `adversarial-critic`. |
+| `40` | Diff lacks `40_critic_review.json` | `adversarial-review` | Seal `30_regression_receipt.json`, lock `approved_tree.txt`, run `adversarial-review`, run `adversarial-critic`. |
 | `42` | Review has `BLOCKERS > 0` | `triaged-blockers` | Run `triaged-blockers BLOCKERS=<n>`, pause for `human-blocker-triage-approval`, return to T30. |
 | `45` | Review has `0 BLOCKERS` | `approved-review` | Run `approved-review BLOCKERS=0`, pause for `human-review-approval`. |
 | `50` | Approved review, uncommitted | `commit` | Run full tests, write `50_commit_msg.txt`, run `commit APPROVED=1`, pause for `human-commit-approval`. |
 | `60` | Committed, unpushed | `push` | Commit, run `push APPROVED=1` (or `T50 -> T70` if no remote), pause, push, open PR. |
-| `70` | PR open, CI or bots active | `bot-quiescence` | Run `bot-quiescence APPROVED=1`, poll CI/bots, write `70_bot_triage.md`, triage comments. |
+| `70` | PR open, CI or bots active | `bot-quiescence` | Run `bot-quiescence APPROVED=1`, poll CI/bots, submit `70_bot_triage.json`, triage comments. |
 | `75` | CI green, zero open comments | `ready-to-land` | Run `ready-to-land`, print CI summary and 7-criteria table, pause for `human-landing-approval`. |
 | `80` | Landing approved | `land` | Run `land APPROVED=1`, squash-merge, delete branch, fast-forward default branch. |
 | `90` | Merged and branch deleted | `finish` | Run `codified-scars-consolidated`, update `.workflow/history.*`, `.workflow/scars/`, `CHANGELOG.md`, prompt release, `finish`. |
@@ -109,7 +109,7 @@ Read `references/02`, `references/08`, `references/09`, `references/11`, and `re
 4. Do not run live bug-reproduction shell commands in the supervisor during Target 15. Defer to `tdd-worker` at Target 30.
 5. Discover hosting mode (`SCAR-GIT-30`) via remote URL, `gh auth status`, and `gh repo view`. Set `HOSTING_MODE: PURE_GIT` if non-GitHub or unauthenticated.
 6. Evaluate failure mechanisms and testing burden balance (`SCAR-TEST-11`). Run two `workflow_query_scars` calls (`workflowPhase: "Target 15: archaeology"`, `limit: 5`): active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
-7. Submit `15_archaeology_receipt.json` and `15_archaeology_receipt.md` via `workflow_submit_report` (or write `.workflow/state/15_archaeology_receipt.md` directly without re-reading scanned files). Finish all `ask_question` discovery and `planning.bddMode` confirmation in Target 15 before writing `20_plan.md` (`SCAR-PROC-161`).
+7. Submit `15_archaeology_receipt.json` and `15_archaeology_receipt.md` via `workflow_submit_report` (`reportType: "archaeology"`) with non-empty `belnap_facts`, `consulted_references`, and `testing_strategy.scenarios` without re-reading scanned files (`SCAR-PROC-162`). Follow `agents/archaeology-worker.md` in supervisor mode and verify with `make -f .workflow/state/Makefile check-report REPORT_TYPE=archaeology`. Finish all `ask_question` discovery and `planning.bddMode` confirmation in Target 15 before writing `20_plan.md` (`SCAR-PROC-161`).
 
 ### Target 20: `approved-plan`
 
@@ -129,7 +129,7 @@ Read `references/03`, `references/04_testing_isolation.md`, `references/08`, `re
 2. Check `workers["tdd-worker"].mode` (default `supervisor`). When `"supervisor"`, run TDD slices directly without `invoke_subagent`. When `"subagent"`, fork `tdd-worker` using `agyModelTiers["tdd-worker"]` (default `inherit`), then enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-95`). Run two `workflow_query_scars` calls (`workflowPhase: "Target 30: tdd"`, `limit: 5`, `refreshLoaded: true`): active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
 3. Red phase: Honor planned slice count (`1` for trivial fixes, vertical slices for multi-behavior tasks). Write failing seam tests (`red_exit != 0`) and seal `30_tdd_receipt.json` via `witness-red` (`SCAR-TEST-12`).
 4. Green phase: Write minimal code following planned OO patterns and cohesion rules (`green_exit == 0`), and replay `verify-green`.
-5. Refactor phase: Clean duplicates, run static checks (`SCAR-TEST-10`), and update docstrings and planned docs. Run the planned doc-tree build and check command (`SCAR-PROC-159`, `SCAR-DOC-16`). Submit `30_tdd_report.json` via `workflow_submit_report` (`reportType: "tdd_report"`). Run `make -f .workflow/state/Makefile verify-regression` to seal `30_regression_receipt.json` before Target 40.
+5. Refactor phase: Clean duplicates, run static checks (`SCAR-TEST-10`), and update docstrings and planned docs. Run the planned doc-tree build and check command (`SCAR-PROC-159`, `SCAR-DOC-16`). Submit `30_tdd_report.json` via `workflow_submit_report` (`reportType: "tdd_report"`) with non-empty `changed_files` and passing `test_commands_run`, and verify with `check-report REPORT_TYPE=tdd_report` (`SCAR-PROC-162`). Run `make -f .workflow/state/Makefile verify-regression` to seal `30_regression_receipt.json` before Target 40.
 
 ### Target 40, Target 42, and Target 45: Adversarial Review and Sign-Off
 
@@ -137,7 +137,7 @@ Read `references/04_six_pillars_adversarial_review.md` and `references/13`.
 
 1. Run `verify-regression`, lock the Merkle tree (`git add -A && git write-tree > .workflow/state/approved_tree.txt`), and run `make -f .workflow/state/Makefile adversarial-review`.
 2. If `.workflow/config.json` specifies `workers` or `'inherit'`, bypass the model picker prompt. When unconfigured in interactive IDEs, prompt the user to select a deep-reasoning model and stop tool calls (`tool_calls: []`) before critic dispatch.
-3. Check `workers["adversarial-critic"].mode` (default `subagent`). On long sessions before subagent dispatch, recommend `/compact` or a fresh session (`read-init-d`). When `"subagent"`, fork `adversarial-critic` using `agyModelTiers["adversarial-critic"]` (default `inherit`) with explicit path `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-105`) and `workflow_query_scars` (`workflowPhase: "Target 40: review"`), then enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-95`). When `"supervisor"`, perform the Six Pillars audit in-session. Submit `40_critic_review_round<N>.json` via `workflow_submit_report` (or write `.md`), then run `make -f .workflow/state/Makefile promote-review ROUND=<N>`.
+3. Check `workers["adversarial-critic"].mode` (default `subagent`). On long sessions before subagent dispatch, recommend `/compact` or a fresh session (`read-init-d`). When `"subagent"`, fork `adversarial-critic` using `agyModelTiers["adversarial-critic"]` (default `inherit`) with explicit path `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-105`) and `workflow_query_scars` (`workflowPhase: "Target 40: review"`), then enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-95`). When `"supervisor"`, follow `agents/adversarial-critic.md` in-session. Submit `40_critic_review_round<N>.json` via `workflow_submit_report` (`reportType: "critic_review"`), run `make -f .workflow/state/Makefile promote-review ROUND=<N>`, and verify with `check-report REPORT_TYPE=critic_review` (`SCAR-PROC-162`).
 4. At Target 42 (`BLOCKERS > 0`), run `triaged-blockers BLOCKERS=<n>`, print Blocker Digest and NBO summary in plain chat without `ask_question`, pause (`tool_calls: []`) for `human-blocker-triage-approval`, then return to `implementation-diff APPROVED=1`.
 5. At Target 45 (`0 BLOCKERS`), run `approved-review BLOCKERS=0`, print 1 to 2 concise sentences per canonical pillar heading with a `file://` link to `.workflow/state/40_critic_review.md` and any NBO matrix without `ask_question`, pause (`tool_calls: []`) for `human-review-approval`, then write `45_review_approved.md`.
 
@@ -154,9 +154,9 @@ Read `references/05` and `references/06`.
 
 Read `references/07`, `references/09`, and `references/12`.
 
-1. Run `bot-quiescence APPROVED=1` (from `T60`, or `T50` if no remote). In Pure Git Mode, run `make all`, write `70_bot_triage.md`, and run `ready-to-land`.
+1. Run `bot-quiescence APPROVED=1` (from `T60`, or `T50` if no remote). In Pure Git Mode, run `make all`, submit canonical `70_bot_triage.json` via `workflow_submit_report`, and run `ready-to-land`.
 2. Check `workers["triage-worker"].mode` (default `supervisor`). When `"supervisor"` or single-agent, call `workflow_poll_ci` with `maxWaitSeconds: 1`. When `"subagent"`, fork `triage-worker` using `agyModelTiers["triage-worker"]` (default `inherit`) and enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-95`).
-3. Triage CI failures and bot findings using `workflow_query_scars` (`workflowPhase: "Target 70: ci-triage"`) and write `70_bot_triage.md`. Return to `implementation-diff FROM=T70` if edits are needed. If `ci.enableSessionParking` is `true`, run `park-session PR=<n>` and halt until `resume-parked`.
+3. Triage CI failures and bot findings using `workflow_query_scars` (`workflowPhase: "Target 70: ci-triage"`). Submit `70_bot_triage.json` via `workflow_submit_report` (`reportType: "bot_triage"`) with `ready_to_land: true` and at least one check, and verify with `check-report REPORT_TYPE=bot_triage` before `ready-to-land` (`SCAR-PROC-162`). Return to `implementation-diff FROM=T70` if edits are needed. If `ci.enableSessionParking` is `true`, run `park-session PR=<n>` and halt until `resume-parked`.
 4. At Target 75, run `ready-to-land`, print CI status and the 7-criteria table, and pause for `human-landing-approval`.
 5. At Target 80, run `land APPROVED=1`, `gh pr merge <PR> --squash --delete-branch`, and fast-forward `main` (or `git merge --squash` + `git branch -D` in Pure Git Mode under `SCAR-GIT-25`).
 6. At Target 90, run `codified-scars-consolidated`. Run `scripts/scar_miner.py` (`--id`, `scars.databases`, optional `upstream-submit --approved`). Never edit core catalog files on `main`. Update `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` `## [Unreleased]` (`- GH-1234:` or `- LOCAL-1234:`). Run `make test` before committing/pushing. Comment `"Target 90: Workflow Complete"` via `gh issue comment --body-file` or `scripts/local_tickets.py close`, prompt via `ask_question` for release, then run `make -f .workflow/state/Makefile finish`.

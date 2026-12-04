@@ -536,8 +536,23 @@ def handle_tools_list(request_id):
                   "payload": {
                       "type": "object",
                       "description": (
-                          "Structured JSON report object matching the schema"
-                          " for reportType."
+                          "Structured JSON report matching reportType schema "
+                          "(SCAR-PROC-162). "
+                          "archaeology: ticket_id, hosting_mode (GITHUB|PURE_GIT), "
+                          "subprojects (list[str]), belnap_facts (>=1 {claim, truth_state, evidence}), "
+                          "testing_strategy ({failure_mechanism, burden_balance, scenarios (>=1)}), "
+                          "consulted_references (>=1 str), applicable_scars ([{id, probe}]), notes. "
+                          "tdd_report: ticket_id, changed_files (>=1 str), "
+                          "test_commands_run (>=1 {command, exit_code, phase} with >=1 exit_code=0 green|regression), "
+                          "applied_scars (list[str]), summary. "
+                          "critic_review: round (>=1), verdict (APPROVED|REJECTED), "
+                          "pillars ({intent, verification, architecture, blast_radius, reviewer_defense, immune_defenses}), "
+                          "blockers ([{id, pillar, location, wound, trap, diagnostic_invariant}]), "
+                          "non_blocking_observations ([{id, pillar, location, relationship, disposition, summary}]), "
+                          "optional pillar_summaries. "
+                          "bot_triage: hosting_mode, pr_number (int|null), ci_status (PASSING|FAILING|PENDING), "
+                          "quiescence_satisfied (bool), checks ([{name, status, details}], >=1 when ready_to_land=true), "
+                          "findings ([{source, location, summary, action, rationale, resolved}]), ready_to_land (bool)."
                       ),
                   },
                   "workspaceDir": {

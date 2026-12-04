@@ -81,7 +81,22 @@ The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin ca
 2. Remove duplicate logic in production code and test helpers, keep function interfaces clear, and verify one-way layer boundaries (`entrypoints -> library`, `SCAR-ARCH-08`).
 3. Run the code formatter and linter on the modified files. Update inline docstrings and planned `docs/` or `README.md` files (`SCAR-PROC-159`, `SCAR-DOC-16`). Run the planned documentation tree build and check command when configured.
 4. Re-run the targeted test command to make sure that tests stay green before starting the next vertical slice.
-5. After all planned slices finish, run `make -f .workflow/state/Makefile verify-regression` to execute the full active subproject regression suite and seal `.workflow/state/30_regression_receipt.json`.
+5. After all planned slices finish, submit `.workflow/state/30_tdd_report.json` via MCP `workflow_submit_report` (`reportType: "tdd_report"`) and run `make -f .workflow/state/Makefile check-report REPORT_TYPE=tdd_report` (`SCAR-PROC-162`). Then run `make -f .workflow/state/Makefile verify-regression` to execute the full active subproject regression suite and seal `.workflow/state/30_regression_receipt.json`.
+
+### Canonical Target 30 TDD Report Schema (`30_tdd_report.json`, `SCAR-PROC-162`)
+
+Transition `T30 -> T40` (`adversarial-review`) strictly requires a valid `.workflow/state/30_tdd_report.json` alongside `.workflow/state/30_regression_receipt.json` and `.workflow/state/approved_tree.txt`.
+Submit all five fields via `workflow_submit_report(reportType="tdd_report", payload=...)` in both supervisor mode and subagent mode:
+
+| Field | Type and Adequacy Rule | Purpose |
+| :--- | :--- | :--- |
+| `ticket_id` | Non-empty string | Canonical ticket identifier (for example `GH-372`). |
+| `changed_files` | Non-empty list (`>= 1`) of repository-relative file paths | Every source, test, and doc file modified in Target 30. |
+| `test_commands_run` | Non-empty list (`>= 1`) of `{command, exit_code, phase}` with at least one `exit_code == 0` entry in phase `"green"` or `"regression"` | Exact Red, Green, Refactor, and Regression commands run (`phase` in `red`, `green`, `refactor`, `regression`). |
+| `applied_scars` | List of non-empty scar ID strings | Synthetic scars enforced during implementation. |
+| `summary` | Non-empty string | Concise summary of slices, seams, and doc-tree checks. |
+
+Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=tdd_report` to verify exit code `0` before entering Target 40.
 
 ## 3. Targeted Subproject Test Loops and Pre-Flight Checks (`SCAR-PROC-104`, `SCAR-TEST-09`, `SCAR-TEST-10`)
 

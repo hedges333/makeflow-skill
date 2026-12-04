@@ -39,6 +39,29 @@ def _write_file(path: str, content: str) -> None:
     f.write(content)
 
 
+def _seed_tdd_report_json(state_dir: str) -> None:
+  """Seeds a valid canonical 30_tdd_report.json in state_dir for T30 -> T40."""
+  from lib.state_reports import StateReportStore
+
+  res = StateReportStore(state_dir).submit(
+      "tdd_report",
+      {
+          "ticket_id": "GH-233",
+          "changed_files": ["app.py", "tests/test_alpha.py"],
+          "test_commands_run": [
+              {
+                  "command": "python3 -m unittest discover -s tests",
+                  "exit_code": 0,
+                  "phase": "green",
+              }
+          ],
+          "applied_scars": [],
+          "summary": "Seeded canonical Target 30 TDD report for regression gate fixture.",
+      },
+  )
+  assert res.ok, res.errors
+
+
 def _init_git_repo(repo: str, branch: str = "feat/233-test") -> None:
   """Initializes a hermetic Git repository with an initial commit."""
   _git(repo, "init", "-q", "-b", "main")
@@ -156,6 +179,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
 
       # Run verify-regression via GNU Make (auto-resolves `make test`).
       res_reg = _run_make(repo, "verify-regression")
@@ -200,6 +224,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
       _lock_approved_tree(repo)
 
       cmd = f"{sys.executable} -m unittest discover -s tests -p 'test_*.py'"
@@ -241,6 +266,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
 
       # First seal a passing receipt so we can prove stale receipt removal.
       res_ok = _run_make(repo, "verify-regression")
@@ -275,6 +301,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
 
       res_ok = _run_make(repo, "verify-regression")
       self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
@@ -656,6 +683,7 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
       _lock_approved_tree(repo)
 
       pid_file = os.path.join(ext, "child.pid")
@@ -716,6 +744,7 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
 
       res_ok = _run_make(repo, "verify-regression")
       self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
@@ -754,6 +783,7 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
       )
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      _seed_tdd_report_json(state_dir)
 
       # 1. Seal backend, then check mismatched frontend and escaping subproject.
       res_seal = _run_make(
@@ -909,10 +939,11 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       "TREE_LIMIT",
       "NO_LIMIT",
       "COUNT_ONLY",
+      "REPORT_TYPE",
   )
 
   def _polluted_vars(self) -> dict:
-    """Returns a mapping polluting all 5 Make recursion and 20 Makeflow variables."""
+    """Returns a mapping polluting all 5 Make recursion and 21 Makeflow variables."""
     polluted = {k: f"polluted_{k}" for k in self._MAKE_RECURSION_VARS}
     for k in self._MAKEFLOW_EXPORTS:
       polluted[k] = f"polluted_{k}"
@@ -969,7 +1000,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       if stripped.startswith("export "):
         exported_vars.update(stripped[len("export "):].split())
 
-    self.assertEqual(len(exported_vars), 20)
+    self.assertEqual(len(exported_vars), 21)
     self.assertEqual(set(MAKEFLOW_EXPORTED_ENV_VARS), exported_vars)
 
   def test_regression_shell_strips_make_recursion_and_makeflow_exports(
@@ -1027,6 +1058,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       _write_file(
           os.path.join(inner_state_dir, "20_plan_approved.md"), "APPROVED\n"
       )
+      _seed_tdd_report_json(inner_state_dir)
       _lock_approved_tree(inner_repo)
       inner_cmd = (
           f"{shlex.quote(sys.executable)} -m unittest discover"

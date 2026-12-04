@@ -12,9 +12,11 @@ from dataclasses import dataclass
 import json
 import os
 import re
+from types import MappingProxyType
 from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from lib.active_state import stage_atomic_text
+from lib.reflex import GateFailure
 from lib.report_renderers import (
     PILLAR_KEY_ORDER,
     render_archaeology_markdown,
@@ -31,6 +33,13 @@ CRITIC_REVIEW_JSON_FILENAME = "40_critic_review.json"
 CRITIC_REVIEW_MD_FILENAME = "40_critic_review.md"
 BOT_TRIAGE_JSON_FILENAME = "70_bot_triage.json"
 BOT_TRIAGE_MD_FILENAME = "70_bot_triage.md"
+
+CANONICAL_REPORT_FILENAMES: Mapping[str, str] = MappingProxyType({
+    "archaeology": ARCHAEOLOGY_JSON_FILENAME,
+    "tdd_report": TDD_REPORT_JSON_FILENAME,
+    "critic_review": CRITIC_REVIEW_JSON_FILENAME,
+    "bot_triage": BOT_TRIAGE_JSON_FILENAME,
+})
 
 VALID_HOSTING_MODES: FrozenSet[str] = frozenset({"GITHUB", "PURE_GIT"})
 VALID_BELNAP_STATES: FrozenSet[str] = frozenset({
@@ -253,6 +262,10 @@ def validate_archaeology_payload(
   belnap_facts: List[Dict[str, str]] = []
   if not isinstance(raw_facts, list):
     errors.append("Field 'belnap_facts' must be a list of fact objects.")
+  elif len(raw_facts) == 0:
+    errors.append(
+        "Field 'belnap_facts' must contain at least one Belnap fact entry."
+    )
   else:
     for idx, item in enumerate(raw_facts):
       if not isinstance(item, dict):
@@ -307,6 +320,12 @@ def validate_archaeology_payload(
     scenarios = _validate_str_list(
         raw_strategy.get("scenarios"), "testing_strategy.scenarios", errors
     )
+    if isinstance(raw_strategy.get("scenarios"), list) and len(
+        raw_strategy.get("scenarios")
+    ) == 0:
+      errors.append(
+          "Field 'testing_strategy.scenarios' must contain at least one scenario."
+      )
     if _is_non_empty_str(fm) and _is_non_empty_str(bb):
       norm_strategy = {
           "failure_mechanism": fm.strip(),
@@ -314,9 +333,14 @@ def validate_archaeology_payload(
           "scenarios": scenarios,
       }
 
+  raw_consulted = payload.get("consulted_references")
   consulted_refs = _validate_str_list(
-      payload.get("consulted_references"), "consulted_references", errors
+      raw_consulted, "consulted_references", errors
   )
+  if isinstance(raw_consulted, list) and len(raw_consulted) == 0:
+    errors.append(
+        "Field 'consulted_references' must contain at least one consulted reference path."
+    )
 
   raw_scars = payload.get("applicable_scars")
   applicable_scars: List[Dict[str, str]] = []
@@ -386,14 +410,21 @@ def validate_tdd_report_payload(
   if not _is_non_empty_str(ticket_id):
     errors.append("Field 'ticket_id' must be a non-empty string.")
 
-  changed_files = _validate_str_list(
-      payload.get("changed_files"), "changed_files", errors
-  )
+  raw_changed = payload.get("changed_files")
+  changed_files = _validate_str_list(raw_changed, "changed_files", errors)
+  if isinstance(raw_changed, list) and len(raw_changed) == 0:
+    errors.append(
+        "Field 'changed_files' must contain at least one changed file path."
+    )
 
   raw_cmds = payload.get("test_commands_run")
   norm_cmds: List[Dict[str, Any]] = []
   if not isinstance(raw_cmds, list):
     errors.append("Field 'test_commands_run' must be a list of command entries.")
+  elif len(raw_cmds) == 0:
+    errors.append(
+        "Field 'test_commands_run' must contain at least one test command entry."
+    )
   else:
     for idx, item in enumerate(raw_cmds):
       if not isinstance(item, dict):
@@ -426,6 +457,14 @@ def validate_tdd_report_payload(
             "exit_code": exit_code,
             "phase": phase.strip(),
         })
+    if norm_cmds and not any(
+        entry["exit_code"] == 0 and entry["phase"] in ("green", "regression")
+        for entry in norm_cmds
+    ):
+      errors.append(
+          "Field 'test_commands_run' must include at least one passing "
+          "(exit_code == 0) 'green' or 'regression' command."
+      )
 
   applied_scars = _validate_str_list(
       payload.get("applied_scars"), "applied_scars", errors
@@ -736,6 +775,10 @@ def validate_bot_triage_payload(
     if quiescence is not True:
       errors.append(
           "Contradictory ready_to_land: true requires quiescence_satisfied == true."
+      )
+    if isinstance(raw_checks, list) and len(norm_checks) == 0:
+      errors.append(
+          "Contradictory ready_to_land: true requires at least one recorded check in 'checks'."
       )
     unresolved_accepts = [
         f
@@ -1109,3 +1152,163 @@ def load_critic_review(
   if res is None or not res.valid:
     return None
   return res.normalized_payload
+
+
+def validate_stage_report_file(
+    state_dir: str,
+    report_type: str,
+    registry: Optional[ReportRegistry] = None,
+) -> ReportValidationResult:
+  """Reads and validates a canonical JSON stage report on disk (GH-372, SCAR-PROC-162).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    report_type: Canonical report type identifier (``archaeology``,
+      ``tdd_report``, ``critic_review``, or ``bot_triage``).
+    registry: Optional ``ReportRegistry`` override (defaults to
+      ``DEFAULT_REPORT_REGISTRY``).
+
+  Returns:
+    ``ReportValidationResult`` failing closed when the report type is unknown
+    or the canonical JSON file is missing, unreadable, malformed, or invalid.
+  """
+  active_registry = registry if registry is not None else DEFAULT_REPORT_REGISTRY
+  clean_type = report_type.strip() if isinstance(report_type, str) else ""
+  spec = active_registry.get(clean_type)
+  if spec is None:
+    supported = ", ".join(active_registry.supported_types())
+    return ReportValidationResult(
+        valid=False,
+        errors=(
+            f"Unsupported reportType {report_type!r}. Supported: {supported}.",
+        ),
+    )
+  filename = CANONICAL_REPORT_FILENAMES.get(clean_type)
+  if not filename:
+    if spec.requires_round or "{round}" in spec.json_filename_template:
+      return ReportValidationResult(
+          valid=False,
+          errors=(
+              f"ReportType {clean_type!r} requires a round number and has no"
+              " canonical promoted filename.",
+          ),
+      )
+    filename = spec.json_filename_template
+
+  if not state_dir or not isinstance(state_dir, str):
+    return ReportValidationResult(
+        valid=False,
+        errors=(f"State directory path is missing for canonical report '{filename}'.",),
+    )
+
+  target = os.path.join(state_dir, filename)
+  if not os.path.isfile(target):
+    return ReportValidationResult(
+        valid=False,
+        errors=(
+            f"Required canonical report '{filename}' not found in '{state_dir}'.",
+        ),
+    )
+
+  try:
+    with open(target, "r", encoding="utf-8") as fh:
+      data = json.load(fh)
+  except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    return ReportValidationResult(
+        valid=False,
+        errors=(f"Malformed JSON in {filename}: {exc}",),
+    )
+
+  if not isinstance(data, dict):
+    return ReportValidationResult(
+        valid=False,
+        errors=(f"Root JSON value in {filename} must be an object.",),
+    )
+  return spec.validator(data)
+
+
+def validate_bot_triage_ready_for_landing(
+    state_dir: str,
+    registry: Optional[ReportRegistry] = None,
+) -> ReportValidationResult:
+  """Validates ``70_bot_triage.json`` and requires ``ready_to_land == True`` (GH-372).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    registry: Optional ``ReportRegistry`` override.
+
+  Returns:
+    ``ReportValidationResult`` failing closed unless ``70_bot_triage.json`` is
+    schema-valid and declares ``ready_to_land: true``.
+  """
+  res = validate_stage_report_file(state_dir, "bot_triage", registry=registry)
+  if not res.valid or res.normalized_payload is None:
+    return res
+  if res.normalized_payload.get("ready_to_land") is not True:
+    return ReportValidationResult(
+        valid=False,
+        errors=(
+            "Canonical 70_bot_triage.json must declare 'ready_to_land': true "
+            "before advancing to Target 75 (ready-to-land).",
+        ),
+    )
+  return res
+
+
+def build_report_spec_failure(report_type: str, trigger: str) -> GateFailure:
+  """Constructs the canonical SCAR-PROC-162 GateFailure for invalid stage reports.
+
+  Args:
+    report_type: Canonical stage report type identifier (or empty string).
+    trigger: Concise validation failure message describing report defects.
+
+  Returns:
+    Immutable ``GateFailure`` carrying ``PROC-162`` and ``INVALID_STAGE_REPORT``.
+  """
+  clean_type = report_type.strip() if isinstance(report_type, str) else ""
+  filename = CANONICAL_REPORT_FILENAMES.get(clean_type, "canonical stage report JSON")
+  type_arg = clean_type or "<type>"
+  return GateFailure(
+      scar_id="PROC-162",
+      code="INVALID_STAGE_REPORT",
+      trigger=trigger,
+      rejected=(
+          f"Advancing past a workflow stage without a valid canonical {filename} "
+          "report."
+      ),
+      reflex=(
+          f"Submit a schema-valid '{type_arg}' report via MCP workflow_submit_report "
+          "(or promote a critic review round with promote-review), verify with "
+          f"'make -f .workflow/state/Makefile check-report REPORT_TYPE={type_arg}', "
+          "and retry the target."
+      ),
+  )
+
+
+def run_check_report_gate(
+    repo_root: str,
+    report_type: str,
+) -> Tuple[Optional[GateFailure], Dict[str, Any]]:
+  """Runs the check-report gate for a workspace and canonical report type (GH-372).
+
+  Args:
+    repo_root: Workspace repository root directory.
+    report_type: Canonical report type identifier (for example ``"archaeology"``).
+
+  Returns:
+    Tuple ``(failure, payload)`` where ``failure`` is None on success and
+    ``payload`` holds structured JSON verification metadata.
+  """
+  state_dir = os.path.join(repo_root, ".workflow", "state")
+  clean_type = (report_type or "").strip()
+  result = validate_stage_report_file(state_dir, clean_type)
+  if not result.valid:
+    return build_report_spec_failure(clean_type, "; ".join(result.errors)), {}
+  filename = CANONICAL_REPORT_FILENAMES.get(clean_type, "")
+  report_path = os.path.join(state_dir, filename)
+  return None, {
+      "valid": True,
+      "report_type": clean_type,
+      "path": report_path,
+      "errors": [],
+  }

@@ -37,8 +37,10 @@ from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
     CRITIC_REVIEW_JSON_FILENAME,
+    TDD_REPORT_JSON_FILENAME,
     load_archaeology_hosting_mode,
-    load_critic_review_validation,
+    validate_bot_triage_ready_for_landing,
+    validate_stage_report_file,
 )
 from lib.ticket_state import (
     TICKET_JSON_FILENAME,
@@ -92,26 +94,33 @@ TARGET_NAME_TO_ID["finish"] = "T90"
 
 REQUIRED_STATE_CARDS = {
     ("T10", "T15"): "10_ticket.md",
-    ("T15", "T20"): "15_archaeology_receipt.md",
+    ("T15", "T20"): ARCHAEOLOGY_JSON_FILENAME,
     ("T20", "T30"): "20_plan_approved.md",
     ("T30", "T40"): "20_plan_approved.md",
-    ("T40", "T45"): "40_critic_review.md",
-    ("T40", "T42"): "40_critic_review.md",
+    ("T40", "T45"): CRITIC_REVIEW_JSON_FILENAME,
+    ("T40", "T42"): CRITIC_REVIEW_JSON_FILENAME,
     ("T45", "T50"): "45_review_approved.md",
-    ("T70", "T75"): "70_bot_triage.md",
+    ("T70", "T75"): BOT_TRIAGE_JSON_FILENAME,
 }
 
 ALT_STATE_CARDS = {
     ("T10", "T15"): (TICKET_JSON_FILENAME,),
-    ("T15", "T20"): (
-        ARCHAEOLOGY_JSON_FILENAME,
-        "20_plan.md",
-        "20_plan_approved.md",
-    ),
-    ("T40", "T45"): (CRITIC_REVIEW_JSON_FILENAME, "45_review_approved.md"),
-    ("T40", "T42"): (CRITIC_REVIEW_JSON_FILENAME,),
-    ("T70", "T75"): (BOT_TRIAGE_JSON_FILENAME,),
 }
+
+_STAGE_REPORT_TRANSITIONS: Dict[Tuple[str, str], str] = {
+    ("T15", "T20"): "archaeology",
+    ("T30", "T40"): "tdd_report",
+    ("T40", "T42"): "critic_review",
+    ("T40", "T45"): "critic_review",
+    ("T70", "T75"): "bot_triage",
+}
+
+_STAGE_REPORT_FILENAMES = frozenset({
+    ARCHAEOLOGY_JSON_FILENAME,
+    TDD_REPORT_JSON_FILENAME,
+    CRITIC_REVIEW_JSON_FILENAME,
+    BOT_TRIAGE_JSON_FILENAME,
+})
 
 _MILESTONE_ORDER: Tuple[Tuple[str, str, str], ...] = (
     ("T00", "read-init-d", ""),
@@ -695,7 +704,8 @@ def _render_active_lines(
     )
   elif is_pure_git_t70:
     next_summary = (
-        "Run local verification suite (make all) and write 70_bot_triage.md"
+        "Run local verification suite (make all) and submit canonical"
+        " 70_bot_triage.json via workflow_submit_report"
     )
   else:
     next_summary = _NEXT_ACTION_SUMMARIES.get(
@@ -889,14 +899,15 @@ def _format_behind_clean_notice(
 def _check_required_card(
     current: str, next_t: str, state_dir: str
 ) -> Optional[str]:
-  """Checks required or alternate state cards on disk when state_dir exists."""
+  """Checks required or alternate non-report state cards on disk when state_dir exists."""
   if not state_dir or not os.path.isdir(state_dir):
     return None
   req_card = REQUIRED_STATE_CARDS.get((current, next_t))
+  if not req_card or req_card in _STAGE_REPORT_FILENAMES:
+    return None
   alt_cards = ALT_STATE_CARDS.get((current, next_t), ())
   if (
-      req_card
-      and not os.path.isfile(os.path.join(state_dir, req_card))
+      not os.path.isfile(os.path.join(state_dir, req_card))
       and not any(
           os.path.isfile(os.path.join(state_dir, ac)) for ac in alt_cards
       )
@@ -908,63 +919,83 @@ def _check_required_card(
   return None
 
 
-def _validate_blockers_count(
-    current: str, next_t: str, ev: Dict[str, Any], state_dir: str = ""
-) -> Optional[str]:
-  """Validates blockersCount type, range, T40 routing, and 40_critic_review.json parity."""
+def _validate_stage_report_for_transition(
+    current: str, next_t: str, state_dir: str
+) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
+  """Enforces strict canonical JSON stage report validation on DAG transitions (GH-372)."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return None, None
+  report_type = _STAGE_REPORT_TRANSITIONS.get((current, next_t))
+  if not report_type:
+    return None, None
+  if report_type == "bot_triage":
+    res = validate_bot_triage_ready_for_landing(state_dir)
+  else:
+    res = validate_stage_report_file(state_dir, report_type)
+  if not res.valid:
+    details = "; ".join(res.errors)
+    return (
+        f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT ({report_type}) on"
+        f" transition {current} -> {next_t}: {details}"
+    ), None
+  return None, res.normalized_payload
+
+
+def _validate_blockers_count_basic(
+    current: str, next_t: str, ev: Dict[str, Any]
+) -> Tuple[Optional[str], Optional[int]]:
+  """Validates blockersCount type, range, and basic T40 routing without disk I/O."""
   needs_check = (current, next_t) in (
       ("T40", "T45"),
       ("T40", "T42"),
   ) or "blockersCount" in ev
   if not needs_check:
-    return None
+    return None, None
   raw = ev.get("blockersCount", 1)
   if not isinstance(raw, int) or isinstance(raw, bool) or raw < 0:
     return (
         f"BLOCKED: Invalid blockersCount '{raw}'. Must be a non-negative"
         " integer."
-    )
-  if (current, next_t) in (("T40", "T45"), ("T40", "T42")) and state_dir:
-    review_val = load_critic_review_validation(state_dir)
-    if review_val is not None:
-      if not review_val.valid or review_val.normalized_payload is None:
-        return (
-            "BLOCKED: Canonical 40_critic_review.json failed schema validation: "
-            + "; ".join(review_val.errors)
-        )
-      review_data = review_val.normalized_payload
-      actual_blockers = len(review_data["blockers"])
-      actual_verdict = str(review_data["verdict"])
-      if raw != actual_blockers:
-        return (
-            f"BLOCKED: Claimed blockersCount ({raw}) does not match canonical"
-            f" 40_critic_review.json ({actual_blockers} blocker(s),"
-            f" verdict={actual_verdict})."
-        )
-      if (current, next_t) == ("T40", "T45") and (
-          actual_verdict != "APPROVED" or actual_blockers > 0
-      ):
-        return (
-            f"BLOCKED: Canonical 40_critic_review.json verdict is"
-            f" {actual_verdict} ({actual_blockers} blocker(s)). Route to T42"
-            " (triaged-blockers) before T45."
-        )
-      if (current, next_t) == ("T40", "T42") and (
-          actual_verdict != "REJECTED" or actual_blockers == 0
-      ):
-        return (
-            f"BLOCKED: Canonical 40_critic_review.json verdict is"
-            f" {actual_verdict} ({actual_blockers} blocker(s)). Route to T45"
-            " (approved-review) instead of T42."
-        )
+    ), None
   if (current, next_t) == ("T40", "T45") and raw > 0:
     return (
         f"BLOCKED: Critic reported {raw} blocker(s). Route to T42"
         " (triaged-blockers) before T45."
-    )
+    ), None
   if (current, next_t) == ("T40", "T42") and raw == 0:
     return (
         "BLOCKED: Critic reported 0 blockers. Route to T45"
+        " (approved-review) instead of T42."
+    ), None
+  return None, raw
+
+
+def _validate_critic_review_parity(
+    current: str, next_t: str, raw: int, review_data: Dict[str, Any]
+) -> Optional[str]:
+  """Checks blockersCount and target routing against a validated 40_critic_review.json payload."""
+  actual_blockers = len(review_data["blockers"])
+  actual_verdict = str(review_data["verdict"])
+  if raw != actual_blockers:
+    return (
+        f"BLOCKED: Claimed blockersCount ({raw}) does not match canonical"
+        f" 40_critic_review.json ({actual_blockers} blocker(s),"
+        f" verdict={actual_verdict})."
+    )
+  if (current, next_t) == ("T40", "T45") and (
+      actual_verdict != "APPROVED" or actual_blockers > 0
+  ):
+    return (
+        f"BLOCKED: Canonical 40_critic_review.json verdict is"
+        f" {actual_verdict} ({actual_blockers} blocker(s)). Route to T42"
+        " (triaged-blockers) before T45."
+    )
+  if (current, next_t) == ("T40", "T42") and (
+      actual_verdict != "REJECTED" or actual_blockers == 0
+  ):
+    return (
+        f"BLOCKED: Canonical 40_critic_review.json verdict is"
+        f" {actual_verdict} ({actual_blockers} blocker(s)). Route to T45"
         " (approved-review) instead of T42."
     )
   return None
@@ -1031,14 +1062,29 @@ def _validate_transition_inputs(
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key and not ev.get(gate_key):
     return f"BLOCKED: Cannot move {current} -> {next_t} without {gate_key} = true."
-  blockers_err = _validate_blockers_count(
-      current, next_t, ev, state_dir=state_dir
+  basic_blockers_err, raw_blockers = _validate_blockers_count_basic(
+      current, next_t, ev
   )
-  if blockers_err is not None:
-    return blockers_err
+  if basic_blockers_err is not None:
+    return basic_blockers_err
   card_err = _check_required_card(current, next_t, state_dir)
   if card_err is not None:
     return card_err
+  report_err, stage_payload = _validate_stage_report_for_transition(
+      current, next_t, state_dir
+  )
+  if report_err is not None:
+    return report_err
+  if (
+      (current, next_t) in (("T40", "T45"), ("T40", "T42"))
+      and raw_blockers is not None
+      and stage_payload is not None
+  ):
+    parity_err = _validate_critic_review_parity(
+        current, next_t, raw_blockers, stage_payload
+    )
+    if parity_err is not None:
+      return parity_err
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
     approved_path = os.path.join(state_dir, "20_plan_approved.md")
