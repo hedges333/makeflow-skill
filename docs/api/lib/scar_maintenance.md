@@ -4,22 +4,27 @@
 
 [Back to API Reference](../index.md)
 
-Deterministic CLI library for interactive synthetic scar maintenance (GH-357).
+Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378).
 
 Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with four
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
 
 - ``pending``: Lists counts, ``needs_reconciliation`` (changed upstream overrides),
   ``needs_processing`` (unprocessed or probe-missing scars), and
-  ``unvetted_complete`` rows as structured JSON.
+  ``unvetted_complete`` rows (including current ``languages``) as structured JSON.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
-  ``keywords``, curation invariants, and immutable upstream column guards.
-- ``save``: Re-validates atomically, commits mutable columns only, enriches
-  metadata, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``), and
-  updates ``meta.db_size_bytes``.
-- ``finalize``: Re-enriches rows, rebuilds ``scars_fts``, vacuums, updates
-  ``meta.db_size_bytes``, and prints status counts as JSON.
+  ``keywords``, curated ``languages``, optional ``target_namespace`` and
+  ``target_domain`` rename fields, curation invariants, and immutable upstream
+  column guards.
+- ``save``: Re-validates atomically, allocates collision-free canonical IDs
+  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
+  preserving ``ss_id``, enriches metadata without overwriting curated
+  ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
+  updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
+- ``finalize``: Re-enriches rows while preserving curated ``languages``,
+  rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
+  status counts as JSON.
 
 ## Classes
 

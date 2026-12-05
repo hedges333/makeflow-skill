@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
@@ -62,14 +63,14 @@ def _seed_maintenance_db(db_path: str, rows) -> None:
             workflow_phases, ss_targets, mf_targets, applies_when,
             graduation_status, raw_wound, raw_trap, raw_circuit_breaker,
             raw_reflex, raw_hash, wound, trap, circuit_breaker, reflex,
-            socratic_probe, source, original_id, keywords,
+            socratic_probe, source, original_id, keywords, languages,
             active, vetted, override, override_notes
         ) VALUES (
             :id, :ss_id, :title, :category, :category_slug, 'public',
             :workflow_phases, :ss_targets, :mf_targets, :applies_when,
             'graduated', :raw_wound, :raw_trap, :raw_circuit_breaker,
             :raw_reflex, :raw_hash, :wound, :trap, :circuit_breaker, :reflex,
-            :socratic_probe, :source, :original_id, :keywords,
+            :socratic_probe, :source, :original_id, :keywords, :languages,
             :active, :vetted, :override, :override_notes
         )
         """,
@@ -100,6 +101,11 @@ def _seed_maintenance_db(db_path: str, rows) -> None:
             "source": row.get("source", "upstream"),
             "original_id": row.get("original_id"),
             "keywords": json.dumps(row.get("keywords", [])),
+            "languages": (
+                json.dumps(row["languages"])
+                if "languages" in row and row["languages"] is not None
+                else None
+            ),
             "active": row.get("active", 1),
             "vetted": row.get("vetted", 0),
             "override": row.get("override", 0),
@@ -171,7 +177,59 @@ class TestScarMetadata(unittest.TestCase):
         "category": "SYS",
         "keywords": json.dumps(["copy file", "promote file"]),
     })
-    self.assertEqual(meta_json["keywords"], ["copy file", "promote file"])
+    self.assertEqual(
+        meta_json["keywords"], ["copy file", "promote file"]
+    )
+
+  def test_extract_scar_metadata_ignores_fenced_bash_for_non_shell_domains(
+      self,
+  ) -> None:
+    """Verify non-shell domains default to universal despite fenced CLI examples (GH-378)."""
+    for domain in ("PROC", "GIT", "REVIEW", "HCI", "GOV", "TOOL", "CI", "DOC"):
+      with self.subTest(domain=domain):
+        meta = extract_scar_metadata({
+            "id": f"SCAR-{domain}-16",
+            "ss_id": f"SCAR-{domain}-16",
+            "title": f"Universal {domain} Workflow Gate",
+            "category": domain,
+            "raw_wound": "Operators skip checks during workflow handoffs.",
+            "raw_trap": "Running ad-hoc commands in terminal.",
+            "raw_reflex": "Run the command below.\n```bash\ngit status && gh pr view 1\n```",
+        })
+        self.assertEqual(meta["languages"], ["universal"])
+
+    ci_dart_fence = extract_scar_metadata({
+        "id": "SCAR-CI-15",
+        "ss_id": "SCAR-CI-15",
+        "title": "CI Step Order Invariant",
+        "category": "CI",
+        "raw_wound": "Pipeline runs steps out of order.",
+        "raw_trap": "Skipping cache verification.",
+        "raw_reflex": "Example command.\n```bash\ndart test\n```",
+    })
+    self.assertEqual(ci_dart_fence["languages"], ["universal"])
+
+    shell_meta = extract_scar_metadata({
+        "id": "SCAR-SH-01",
+        "ss_id": "SCAR-SH-01",
+        "title": "Prefer Temp Script Over Complex Shell Quoting",
+        "category": "SH",
+        "raw_wound": "Complex bash quoting breaks commands.",
+        "raw_trap": "Nesting quotes in sh -c.",
+        "raw_reflex": "Write a script.\n```bash\n#!/bin/bash\necho ok\n```",
+    })
+    self.assertIn("bash", shell_meta["languages"])
+
+    python_meta = extract_scar_metadata({
+        "id": "SCAR-ARCH-05",
+        "ss_id": "SCAR-ARCH-05",
+        "title": "BaseScript Template Method",
+        "category": "ARCH",
+        "raw_wound": "Procedural scripts exit the runner.",
+        "raw_trap": "Calling sys.exit directly.",
+        "raw_reflex": "Use BaseScript.\n```python\nclass S(BaseScript):\n  pass\n```",
+    })
+    self.assertIn("python", python_meta["languages"])
 
   def test_enrich_and_upsert_preserve_happy_path_keywords(self) -> None:
     """Verify upsert_scar, enrich_scars_cursor, and enrich_scars_database preserve happy-path keywords."""
@@ -206,6 +264,68 @@ class TestScarMetadata(unittest.TestCase):
       )
       matches = query_scars(db_path, query="promote file", limit=5)
       self.assertEqual([m["id"] for m in matches], ["SCAR-LOCAL-SYS-0001"])
+
+  def test_extract_enrich_upsert_and_finalize_preserve_curated_languages(self) -> None:
+    """Verify curated languages survive extract_scar_metadata, enrich, upsert, and finalize (GH-378)."""
+    meta = extract_scar_metadata({
+        "id": "SCAR-CI-0015",
+        "ss_id": "SCAR-CI-15",
+        "title": "CI Step Order Invariant",
+        "category": "CI",
+        "languages": ["universal"],
+        "raw_wound": "Example mentions dart and flutter commands in bash.",
+        "raw_trap": "Running dart test out of order.",
+        "raw_reflex": "Verify CI order before running .dart checks.",
+    })
+    self.assertEqual(meta["languages"], ["universal"])
+
+    meta_dedup = extract_scar_metadata({
+        "id": "SCAR-ARCH-0020",
+        "title": "Curated Python List",
+        "category": "ARCH",
+        "languages": json.dumps(["Python", " python "]),
+    })
+    self.assertEqual(meta_dedup["languages"], ["python"])
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "curated_langs.db")
+      upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-CI-0015",
+              "ss_id": "SCAR-CI-15",
+              "title": "CI Step Order Invariant",
+              "category": "CI",
+              "applies_when": "Running CI checks on dart or python repos",
+              "wound": "Pipeline mentions dart and bash commands out of order.",
+              "trap": "Assuming dart test runs after build.",
+              "reflex": "Enforce explicit CI stage ordering.",
+              "socratic_probe": "Did the CI pipeline enforce stage order?",
+              "keywords": ["ci pipeline", "stage order"],
+              "languages": ["universal"],
+          },
+      )
+      enrich_scars_database(db_path)
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = MaintainScarsScript().execute(
+          ["finalize", "--db-path", db_path], stdout=out, stderr=err
+      )
+      self.assertEqual(code, 0, f"Unexpected stderr: {err.getvalue()}")
+
+      conn = sqlite3.connect(db_path)
+      stored_langs = json.loads(
+          conn.execute(
+              "SELECT languages FROM scars WHERE id = 'SCAR-CI-0015'"
+          ).fetchone()[0]
+      )
+      conn.close()
+      self.assertEqual(stored_langs, ["universal"])
+      univ_matches = query_scars(
+          db_path, query="stage order", language="universal", limit=5
+      )
+      self.assertEqual([m["id"] for m in univ_matches], ["SCAR-CI-0015"])
 
 
 class TestMaintainScarsCli(unittest.TestCase):
@@ -845,6 +965,688 @@ class TestMaintainScarsCli(unittest.TestCase):
       self.assertEqual(
           [m["id"] for m in query_scars(db_path, query="override save", limit=5)],
           ["SCAR-BND-0001"],
+      )
+
+  def test_validate_curated_languages_target_namespace_and_target_domain(
+      self,
+  ) -> None:
+    """Verify Option 3 validation for languages, target_namespace, and target_domain (GH-378)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "opt3_validate.db")
+      _seed_maintenance_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-LANG-BASH-PROC-0016",
+                  "ss_id": "SCAR-PROC-16",
+                  "category": "PROC",
+                  "languages": ["bash"],
+                  "raw_wound": "Raw workflow wound.",
+                  "raw_trap": "Raw workflow trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw workflow reflex.",
+              },
+              {
+                  "id": "SCAR-ARCH-0010",
+                  "ss_id": "SCAR-ARCH-10",
+                  "category": "ARCH",
+                  "languages": ["universal"],
+                  "raw_wound": "Raw arch wound.",
+                  "raw_trap": "Raw arch trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw arch reflex.",
+              },
+          ],
+      )
+      base_proc = {
+          "id": "SCAR-LANG-BASH-PROC-0016",
+          "wound": "Simple workflow wound.",
+          "trap": "Simple workflow trap.",
+          "circuit_breaker": "",
+          "reflex": "Simple workflow reflex.",
+          "socratic_probe": "Did you check the workflow gate?",
+          "keywords": ["workflow gate", "pause check"],
+          "active": 1,
+          "vetted": 1,
+          "override": 0,
+          "override_notes": None,
+      }
+      base_arch = dict(base_proc, id="SCAR-ARCH-0010")
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      try:
+        # Valid Option 3 combinations
+        self.assertEqual(
+            validate_maintenance_records(
+                cur,
+                [dict(base_proc, languages=["universal"], target_namespace="SCAR-PROC")],
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_maintenance_records(
+                cur,
+                [
+                    dict(
+                        base_proc,
+                        languages=["universal"],
+                        target_namespace="SCAR-PROC",
+                        target_domain="PROC",
+                    )
+                ],
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_maintenance_records(
+                cur,
+                [dict(base_arch, languages=["python"], target_domain="DB")],
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_maintenance_records(
+                cur,
+                [dict(base_arch, languages=["python", "dart"])],
+            ),
+            [],
+        )
+        self.assertEqual(
+            validate_maintenance_records(
+                cur,
+                [dict(base_arch, target_domain="DB")],
+            ),
+            [],
+        )
+
+        # Invalid cases
+        invalid_cases = [
+            ("empty_langs", dict(base_proc, languages=[]), "languages"),
+            ("bad_lang", dict(base_proc, languages=["notalang"]), "notalang"),
+            (
+                "universal_mixed",
+                dict(base_proc, languages=["universal", "python"]),
+                "universal",
+            ),
+            ("bad_domain", dict(base_arch, target_domain="NOTADOMAIN"), "target_domain"),
+            (
+                "bad_namespace_digits",
+                dict(base_proc, languages=["universal"], target_namespace="SCAR-PROC-0016"),
+                "target_namespace",
+            ),
+            (
+                "domain_mismatch",
+                dict(
+                    base_proc,
+                    languages=["universal"],
+                    target_namespace="SCAR-PROC",
+                    target_domain="CI",
+                ),
+                "target_domain",
+            ),
+            (
+                "ns_univ_lang_single",
+                dict(base_arch, languages=["python"], target_namespace="SCAR-ARCH"),
+                "target_namespace",
+            ),
+            (
+                "ns_lang_vs_univ",
+                dict(
+                    base_arch,
+                    languages=["universal"],
+                    target_namespace="SCAR-LANG-PYTHON-ARCH",
+                ),
+                "target_namespace",
+            ),
+            (
+                "ns_bash_on_non_shell",
+                dict(
+                    base_proc,
+                    languages=["bash"],
+                    target_namespace="SCAR-LANG-BASH-PROC",
+                ),
+                "target_namespace",
+            ),
+            (
+                "ignore_with_rename",
+                {
+                    "id": "SCAR-ARCH-0010",
+                    "active": 0,
+                    "vetted": 1,
+                    "override": 0,
+                    "target_namespace": "SCAR-DB",
+                },
+                "active=0",
+            ),
+        ]
+        for label, rec, expected_substr in invalid_cases:
+          with self.subTest(case=label):
+            errs = validate_maintenance_records(cur, [rec])
+            self.assertTrue(
+                any(expected_substr.lower() in e.lower() for e in errs),
+                f"Expected '{expected_substr}' in {errs}",
+            )
+      finally:
+        conn.close()
+
+  def test_save_atomic_rename_collision_avoidance_fts5_and_languages_only_update(
+      self,
+  ) -> None:
+    """Verify atomic ID renaming, collision avoidance, ss_id stability, FTS5 rebuild, and renamed output (GH-378)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "atomic_rename.db")
+      _seed_maintenance_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-PROC-0016",
+                  "ss_id": "SCAR-PROC-99",
+                  "title": "Existing Occupied Slot",
+                  "category": "PROC",
+                  "languages": ["universal"],
+                  "wound": "Occupied wound.",
+                  "trap": "Occupied trap.",
+                  "circuit_breaker": "",
+                  "reflex": "Occupied reflex.",
+                  "socratic_probe": "Is slot 16 occupied?",
+                  "keywords": ["occupied slot"],
+                  "active": 1,
+                  "vetted": 1,
+              },
+              {
+                  "id": "SCAR-LANG-BASH-PROC-0016",
+                  "ss_id": "SCAR-PROC-16",
+                  "title": "Pause Gate Check",
+                  "category": "PROC",
+                  "languages": ["bash"],
+                  "raw_wound": "Raw bash fence wound.",
+                  "raw_trap": "Raw bash trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw bash reflex.\n```bash\ngit status\n```",
+              },
+              {
+                  "id": "SCAR-LANG-DART-CI-0015",
+                  "ss_id": "SCAR-CI-15",
+                  "title": "CI Pipeline Ordering",
+                  "category": "CI",
+                  "languages": ["dart"],
+                  "raw_wound": "CI runs dart test before build.",
+                  "raw_trap": "Assuming dart ordering.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Order CI build before test.",
+              },
+              {
+                  "id": "SCAR-ARCH-0005",
+                  "ss_id": "SCAR-ARCH-05",
+                  "title": "Python SQLite Transaction Scope",
+                  "category": "ARCH",
+                  "languages": ["universal"],
+                  "raw_wound": "Partial commits corrupt SQLite.",
+                  "raw_trap": "Writing without transaction.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Wrap SQLite writes in a transaction.",
+              },
+              {
+                  "id": "SCAR-ARCH-0006",
+                  "ss_id": "SCAR-ARCH-06",
+                  "title": "Keep ID On Languages Only Edit",
+                  "category": "ARCH",
+                  "languages": ["universal"],
+                  "raw_wound": "Raw arch 6 wound.",
+                  "raw_trap": "Raw arch 6 trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw arch 6 reflex.",
+              },
+          ],
+      )
+
+      # pending surfaces current languages list
+      out_p = io.StringIO()
+      self.assertEqual(
+          MaintainScarsScript().execute(
+              ["pending", "--db-path", db_path, "--mode", "unprocessed"],
+              stdout=out_p,
+              stderr=io.StringIO(),
+          ),
+          0,
+      )
+      pending_by_id = {
+          row["id"]: row for row in json.loads(out_p.getvalue())["needs_processing"]
+      }
+      self.assertEqual(pending_by_id["SCAR-LANG-BASH-PROC-0016"]["languages"], ["bash"])
+      self.assertEqual(pending_by_id["SCAR-LANG-DART-CI-0015"]["languages"], ["dart"])
+
+      batch = [
+          {
+              "id": "SCAR-LANG-BASH-PROC-0016",
+              "wound": "Skipping pause gates breaks human approval.",
+              "trap": "Agents assume bash checks prove approval.",
+              "circuit_breaker": "",
+              "reflex": "Stop at pause gates.\n```bash\ngit status\n```",
+              "socratic_probe": "Did you pause before advancing past the gate?",
+              "keywords": ["pause gate", "human approval"],
+              "languages": ["universal"],
+              "target_namespace": "SCAR-PROC",
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+          },
+          {
+              "id": "SCAR-LANG-DART-CI-0015",
+              "wound": "Pipeline stages run out of order.",
+              "trap": "Jobs assume build finished before tests.",
+              "circuit_breaker": "",
+              "reflex": "Declare stage dependencies in CI.",
+              "socratic_probe": "Does each CI job declare its build dependency?",
+              "keywords": ["ci stage order", "pipeline build"],
+              "languages": ["universal"],
+              "target_namespace": "SCAR-CI",
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+          },
+          {
+              "id": "SCAR-ARCH-0005",
+              "wound": "Unwrapped SQLite writes leave partial state.",
+              "trap": "Scripts commit each statement separately.",
+              "circuit_breaker": "",
+              "reflex": "Wrap related SQLite writes in one transaction.",
+              "socratic_probe": "Will one failure roll back every related SQLite write?",
+              "keywords": ["sqlite transaction", "atomic write"],
+              "languages": ["python"],
+              "target_domain": "DB",
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+          },
+          {
+              "id": "SCAR-ARCH-0006",
+              "wound": "Simple arch 6 wound.",
+              "trap": "Simple arch 6 trap.",
+              "circuit_breaker": "",
+              "reflex": "Simple arch 6 reflex.",
+              "socratic_probe": "Did you preserve the existing scar ID?",
+              "keywords": ["stable id", "language tag"],
+              "languages": ["python"],
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+          },
+      ]
+      batch_path = os.path.join(tmpdir, "rename_batch.json")
+      with open(batch_path, "w", encoding="utf-8") as fh:
+        json.dump(batch, fh)
+
+      out_s = io.StringIO()
+      err_s = io.StringIO()
+      code_s = MaintainScarsScript().execute(
+          ["save", "--db-path", db_path, "--input", batch_path],
+          stdout=out_s,
+          stderr=err_s,
+      )
+      self.assertEqual(code_s, 0, f"out: {out_s.getvalue()} err: {err_s.getvalue()}")
+      res = json.loads(out_s.getvalue())
+      self.assertEqual(
+          res["renamed"],
+          {
+              "SCAR-LANG-BASH-PROC-0016": "SCAR-PROC-0001",
+              "SCAR-LANG-DART-CI-0015": "SCAR-CI-0015",
+              "SCAR-ARCH-0005": "SCAR-LANG-PYTHON-DB-0005",
+          },
+      )
+      self.assertEqual(
+          res["saved"],
+          [
+              "SCAR-PROC-0001",
+              "SCAR-CI-0015",
+              "SCAR-LANG-PYTHON-DB-0005",
+              "SCAR-ARCH-0006",
+          ],
+      )
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      # Old renamed IDs no longer exist
+      for old_id in (
+          "SCAR-LANG-BASH-PROC-0016",
+          "SCAR-LANG-DART-CI-0015",
+          "SCAR-ARCH-0005",
+      ):
+        self.assertIsNone(
+            cur.execute("SELECT id FROM scars WHERE id = ?", (old_id,)).fetchone()
+        )
+      # New rows have preserved ss_id, updated category/slug, and curated languages
+      cur.execute(
+          "SELECT ss_id, category, category_slug, languages FROM scars WHERE id = 'SCAR-PROC-0001'"
+      )
+      self.assertEqual(cur.fetchone(), ("SCAR-PROC-16", "PROC", "proc", '["universal"]'))
+      cur.execute(
+          "SELECT ss_id, category, category_slug, languages FROM scars WHERE id = 'SCAR-CI-0015'"
+      )
+      self.assertEqual(cur.fetchone(), ("SCAR-CI-15", "CI", "ci", '["universal"]'))
+      cur.execute(
+          "SELECT ss_id, category, category_slug, languages FROM scars WHERE id = 'SCAR-LANG-PYTHON-DB-0005'"
+      )
+      self.assertEqual(cur.fetchone(), ("SCAR-ARCH-05", "DB", "db", '["python"]'))
+      cur.execute(
+          "SELECT ss_id, category, languages FROM scars WHERE id = 'SCAR-ARCH-0006'"
+      )
+      self.assertEqual(cur.fetchone(), ("SCAR-ARCH-06", "ARCH", '["python"]'))
+      conn.close()
+
+      # FTS5 query finds renamed universal rows and drops old IDs
+      self.assertEqual(
+          [
+              m["id"]
+              for m in query_scars(
+                  db_path, query="pause gate", language="universal", limit=5
+              )
+          ],
+          ["SCAR-PROC-0001"],
+      )
+      self.assertEqual(
+          [
+              m["id"]
+              for m in query_scars(
+                  db_path, query="ci stage order", language="universal", limit=5
+              )
+          ],
+          ["SCAR-CI-0015"],
+      )
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-LANG-BASH-PROC-0016", limit=5), []
+      )
+
+      # finalize preserves curated languages across full enrichment
+      out_f = io.StringIO()
+      self.assertEqual(
+          MaintainScarsScript().execute(
+              ["finalize", "--db-path", db_path],
+              stdout=out_f,
+              stderr=io.StringIO(),
+          ),
+          0,
+      )
+      self.assertEqual(
+          [
+              m["id"]
+              for m in query_scars(
+                  db_path, query="ci stage order", language="universal", limit=5
+              )
+          ],
+          ["SCAR-CI-0015"],
+      )
+
+  def test_rename_validation_boundaries_cli_errors_and_atomic_rollback(
+      self,
+  ) -> None:
+    """Verify helper-only non-shell rejection, active=0 boundaries, intra-batch collisions, no-op rename, CLI errors, and rollback (GH-378)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "boundaries_rollback.db")
+      _seed_maintenance_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-LANG-BASH-PROC-0016",
+                  "ss_id": "SCAR-PROC-16",
+                  "title": "First Misclassified Proc Scar",
+                  "category": "PROC",
+                  "languages": ["bash"],
+                  "raw_wound": "Raw proc 16 wound.",
+                  "raw_trap": "Raw proc 16 trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw proc 16 reflex.",
+              },
+              {
+                  "id": "SCAR-LANG-DART-PROC-0016",
+                  "ss_id": "SCAR-PROC-116",
+                  "title": "Second Misclassified Proc Scar Same Suffix",
+                  "category": "PROC",
+                  "languages": ["dart"],
+                  "raw_wound": "Raw proc 116 wound.",
+                  "raw_trap": "Raw proc 116 trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw proc 116 reflex.",
+              },
+              {
+                  "id": "SCAR-CI-0015",
+                  "ss_id": "SCAR-CI-15",
+                  "title": "Already Canonical CI Scar",
+                  "category": "CI",
+                  "languages": ["universal"],
+                  "raw_wound": "Raw ci 15 wound.",
+                  "raw_trap": "Raw ci 15 trap.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Raw ci 15 reflex.",
+              },
+          ],
+      )
+
+      base_proc = {
+          "id": "SCAR-LANG-BASH-PROC-0016",
+          "wound": "Simple proc 16 wound.",
+          "trap": "Simple proc 16 trap.",
+          "circuit_breaker": "",
+          "reflex": "Simple proc 16 reflex.",
+          "socratic_probe": "Did you check the proc gate?",
+          "keywords": ["proc gate", "workflow check"],
+          "active": 1,
+          "vetted": 1,
+          "override": 0,
+          "override_notes": None,
+      }
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      try:
+        # 1. BLOCKER-1 falsification: helper-only languages (omitted/inherited or explicit bash/sql)
+        #    MUST fail on NON_SHELL_DOMAINS renames so id never renames while keeping ["bash"]/["sql"].
+        for label, cand in (
+            ("omitted_inherited_bash", dict(base_proc, target_namespace="SCAR-PROC")),
+            (
+                "explicit_bash_ns",
+                dict(base_proc, languages=["bash"], target_namespace="SCAR-PROC"),
+            ),
+            (
+                "explicit_bash_domain",
+                dict(base_proc, languages=["bash"], target_domain="PROC"),
+            ),
+            (
+                "explicit_sql_ns",
+                dict(base_proc, languages=["sql"], target_namespace="SCAR-PROC"),
+            ),
+        ):
+          with self.subTest(blocker1_case=label):
+            errs = validate_maintenance_records(cur, [cand])
+            self.assertTrue(
+                any("languages" in e.lower() for e in errs),
+                f"Expected helper-only languages error for {label}, got {errs}",
+            )
+
+        # 2. NBO-3: invalid languages skips secondary target_namespace mismatch noise
+        bad_lang_with_ns = dict(
+            base_proc, languages=["notalang"], target_namespace="SCAR-PROC"
+        )
+        errs_nbo3 = validate_maintenance_records(cur, [bad_lang_with_ns])
+        self.assertEqual(len(errs_nbo3), 1, f"Expected single language error, got {errs_nbo3}")
+        self.assertIn("notalang", errs_nbo3[0])
+
+        # 3. active=0 boundaries: reject target_domain and mutated languages, allow unchanged languages
+        errs_ign_dom = validate_maintenance_records(
+            cur,
+            [
+                {
+                    "id": "SCAR-LANG-BASH-PROC-0016",
+                    "active": 0,
+                    "vetted": 1,
+                    "override": 0,
+                    "target_domain": "DB",
+                }
+            ],
+        )
+        self.assertTrue(any("target_domain" in e for e in errs_ign_dom))
+
+        errs_ign_mut_lang = validate_maintenance_records(
+            cur,
+            [
+                {
+                    "id": "SCAR-LANG-BASH-PROC-0016",
+                    "active": 0,
+                    "vetted": 1,
+                    "override": 0,
+                    "languages": ["universal"],
+                }
+            ],
+        )
+        self.assertTrue(any("languages" in e for e in errs_ign_mut_lang))
+
+        errs_ign_same_lang = validate_maintenance_records(
+            cur,
+            [
+                {
+                    "id": "SCAR-LANG-BASH-PROC-0016",
+                    "active": 0,
+                    "vetted": 1,
+                    "override": 0,
+                    "languages": ["bash"],
+                }
+            ],
+        )
+        self.assertEqual(errs_ign_same_lang, [])
+      finally:
+        conn.close()
+
+      # 4. CLI validate and save exit 1 with renamed: {} and zero writes on invalid Option 3 input
+      bad_cli_path = os.path.join(tmpdir, "bad_opt3.json")
+      with open(bad_cli_path, "w", encoding="utf-8") as fh:
+        json.dump(dict(base_proc, target_namespace="SCAR-PROC"), fh)
+
+      out_val = io.StringIO()
+      self.assertEqual(
+          MaintainScarsScript().execute(
+              ["validate", "--db-path", db_path, "--input", bad_cli_path],
+              stdout=out_val,
+              stderr=io.StringIO(),
+          ),
+          1,
+      )
+      self.assertFalse(json.loads(out_val.getvalue())["valid"])
+
+      out_save_bad = io.StringIO()
+      self.assertEqual(
+          MaintainScarsScript().execute(
+              ["save", "--db-path", db_path, "--input", bad_cli_path],
+              stdout=out_save_bad,
+              stderr=io.StringIO(),
+          ),
+          1,
+      )
+      bad_save_res = json.loads(out_save_bad.getvalue())
+      self.assertFalse(bad_save_res["valid"])
+      self.assertEqual(bad_save_res["saved"], [])
+      self.assertEqual(bad_save_res["renamed"], {})
+      self.assertEqual(bad_save_res["count"], 0)
+
+      # 5. Mid-transaction failure rolls back rename, category, languages, and FTS5 atomically
+      valid_batch = [
+          dict(
+              base_proc,
+              languages=["universal"],
+              target_namespace="SCAR-PROC",
+          ),
+          {
+              "id": "SCAR-LANG-DART-PROC-0016",
+              "wound": "Simple proc 116 wound.",
+              "trap": "Simple proc 116 trap.",
+              "circuit_breaker": "",
+              "reflex": "Simple proc 116 reflex.",
+              "socratic_probe": "Did you check the second proc gate?",
+              "keywords": ["second proc gate", "batch collision"],
+              "languages": ["universal"],
+              "target_namespace": "SCAR-PROC",
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+              "override_notes": None,
+          },
+          {
+              "id": "SCAR-CI-0015",
+              "wound": "Simple ci 15 wound.",
+              "trap": "Simple ci 15 trap.",
+              "circuit_breaker": "",
+              "reflex": "Simple ci 15 reflex.",
+              "socratic_probe": "Did you keep the canonical CI ID?",
+              "keywords": ["canonical ci", "noop rename"],
+              "languages": ["universal"],
+              "target_namespace": "SCAR-CI",
+              "active": 1,
+              "vetted": 1,
+              "override": 0,
+              "override_notes": None,
+          },
+      ]
+      valid_batch_path = os.path.join(tmpdir, "batch_collision_noop.json")
+      with open(valid_batch_path, "w", encoding="utf-8") as fh:
+        json.dump(valid_batch, fh)
+
+      err_rb = io.StringIO()
+      with patch(
+          "lib.scar_maintenance.populate_scars_fts",
+          side_effect=sqlite3.OperationalError("simulated FTS failure"),
+      ):
+        code_rb = MaintainScarsScript().execute(
+            ["save", "--db-path", db_path, "--input", valid_batch_path],
+            stdout=io.StringIO(),
+            stderr=err_rb,
+        )
+      self.assertEqual(code_rb, 1)
+      self.assertIn("simulated FTS failure", err_rb.getvalue())
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      self.assertEqual(
+          cur.execute(
+              "SELECT id, category, languages, vetted FROM scars ORDER BY id ASC"
+          ).fetchall(),
+          [
+              ("SCAR-CI-0015", "CI", '["universal"]', 0),
+              ("SCAR-LANG-BASH-PROC-0016", "PROC", '["bash"]', 0),
+              ("SCAR-LANG-DART-PROC-0016", "PROC", '["dart"]', 0),
+          ],
+      )
+      conn.close()
+
+      # 6. Successful save resolves intra-batch collision (0016 -> 0016 and 0001) and omits no-op rename
+      out_ok = io.StringIO()
+      err_ok = io.StringIO()
+      code_ok = MaintainScarsScript().execute(
+          ["save", "--db-path", db_path, "--input", valid_batch_path],
+          stdout=out_ok,
+          stderr=err_ok,
+      )
+      self.assertEqual(code_ok, 0, f"out: {out_ok.getvalue()} err: {err_ok.getvalue()}")
+      ok_res = json.loads(out_ok.getvalue())
+      self.assertEqual(
+          ok_res["renamed"],
+          {
+              "SCAR-LANG-BASH-PROC-0016": "SCAR-PROC-0016",
+              "SCAR-LANG-DART-PROC-0016": "SCAR-PROC-0001",
+          },
+      )
+      self.assertNotIn("SCAR-CI-0015", ok_res["renamed"])
+      self.assertEqual(
+          ok_res["saved"],
+          ["SCAR-PROC-0016", "SCAR-PROC-0001", "SCAR-CI-0015"],
+      )
+      self.assertEqual(
+          [
+              m["id"]
+              for m in query_scars(
+                  db_path, query="batch collision", language="universal", limit=5
+              )
+          ],
+          ["SCAR-PROC-0001"],
       )
 
   def test_scar_maintenance_doc_prose_within_simple_english_limit(self) -> None:

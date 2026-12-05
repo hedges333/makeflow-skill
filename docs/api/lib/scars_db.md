@@ -96,12 +96,14 @@ Raises:
 Initialize schema, upsert one scar row, enrich metadata, and rebuild FTS5.
 
 Acts as the single schema writer for all SQLite scar tiers so stored rows,
-``raw_hash`` digests, metadata columns, and ``scars_fts`` stay synchronized.
+``raw_hash`` digests, metadata columns (including curated ``keywords`` and
+``languages``), and ``scars_fts`` stay synchronized.
 
 Args:
   db_path: Filesystem path to the target SQLite scars database.
   record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
-    ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields.
+    ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
+    such as ``keywords`` and ``languages``.
 
 Returns:
   Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -216,6 +218,9 @@ Returns:
 ### `enrich_scars_cursor(cur: sqlite3.Cursor, scar_ids: Optional[Sequence[str]] = None) -> int`
 
 Populate metadata columns in ``scars`` for all or specified scar IDs.
+
+Preserves non-empty curated ``keywords`` and ``languages`` already stored on
+each row while refreshing frameworks, diagnostic codes, and Makeflow targets.
 
 Args:
   cur: Open SQLite cursor.

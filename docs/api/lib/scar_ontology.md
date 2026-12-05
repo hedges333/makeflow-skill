@@ -57,16 +57,49 @@ Args:
 Returns:
   Deduplicated tuple of uppercase category and prose-alias tokens to exclude.
 
+### `parse_canonical_namespace(namespace: str) -> Tuple[Optional[str], str]`
+
+Parse and validate a canonical scar namespace prefix.
+
+Accepts either universal/multi-language ``SCAR-{DOMAIN}`` or single-language
+``SCAR-LANG-{LANG}-{DOMAIN}`` prefixes validated against
+``DOMAIN_CATEGORY_ONTOLOGY`` and ``VALID_SCAR_LANGUAGES``.
+
+Args:
+  namespace: Candidate canonical namespace prefix string (without numeric suffix).
+
+Returns:
+  Tuple of ``(language_or_none, canonical_domain)``.
+
+Raises:
+  ValueError: If ``namespace`` is malformed, names an unknown domain or
+    language, or specifies ``universal`` inside ``SCAR-LANG-*``.
+
+### `extract_id_namespace_prefix(scar_id: str) -> str`
+
+Extract the uppercase namespace prefix from a canonical scar ID.
+
+Strips a trailing ``-<digits>`` sequence suffix when present.
+
+Args:
+  scar_id: Canonical scar identifier such as ``SCAR-LANG-BASH-PROC-0016``.
+
+Returns:
+  Uppercase namespace prefix such as ``SCAR-LANG-BASH-PROC``.
+
 ### `select_primary_language(languages: Optional[Iterable[str]], domain: str = '') -> Optional[str]`
 
 Select the single primary language for ID naming, or None if universal/multi.
 
-When more than one non-universal language is detected, incidental helper
-tags (`bash`, `sql`) are ignored if one application language remains.
+For non-shell workflow and documentation domains in ``NON_SHELL_DOMAINS``,
+helper languages (``bash``, ``sql``) are excluded so universal workflow scars
+default to ``SCAR-{DOMAIN}-{NNNN}``. When more than one non-universal
+language is detected, helper tags are ignored if one application language
+remains.
 
 Args:
-  languages: Extracted language identifiers.
-  domain: Optional canonical domain code (unused placeholder for uniform signature).
+  languages: Extracted or curated language identifiers.
+  domain: Optional canonical uppercase domain code.
 
 Returns:
   Lowercase language name for single-language scars, or None.

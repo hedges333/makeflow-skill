@@ -45,7 +45,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scar_candidate.py`](lib/scar_candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
 | [`lib/scar_locations.py`](lib/scar_locations.md) | Canonical single source of truth for synthetic scar filesystem locations (GH-304). |
-| [`lib/scar_maintenance.py`](lib/scar_maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance (GH-357). |
+| [`lib/scar_maintenance.py`](lib/scar_maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378). |
 | [`lib/scar_metadata.py`](lib/scar_metadata.md) | Deterministic metadata extraction for synthetic scars (GH-145, GH-209). |
 | [`lib/scar_miner.py`](lib/scar_miner.md) | Target 90 Rapid-Regret Miner engine for ordered SQLite scar tiers and upstreaming (GH-117, GH-304). |
 | [`lib/scar_ontology.py`](lib/scar_ontology.md) | Canonical synthetic scar domain ontology, ID assignment, and target shifting. |
@@ -57,7 +57,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/state_makefile.py`](lib/state_makefile.md) | State Makefile synthesis and .git/info/exclude bootstrap helpers (GH-274). |
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
 | [`lib/static_check.py`](lib/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-10). |
-| [`lib/sync_synthetic_scars.py`](lib/sync_synthetic_scars.md) | Single-purpose upstream synthetic scars registry synchronization CLI (GH-209). |
+| [`lib/sync_synthetic_scars.py`](lib/sync_synthetic_scars.md) | Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378). |
 | [`lib/target90_guard.py`](lib/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |
 | [`lib/tdd_guard.py`](lib/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |

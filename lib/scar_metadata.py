@@ -10,6 +10,8 @@ import re
 from typing import Any, Dict, List, Optional
 
 from lib.scar_ontology import (
+    HELPER_LANGUAGES,
+    NON_SHELL_DOMAINS,
     TARGET_INT_TO_PHASE_LABEL,
     compute_makeflow_targets,
     normalize_domain_category,
@@ -594,6 +596,11 @@ def _normalize_workflow_phases(
 def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
   """Extract structured search metadata from a synthetic scar dictionary.
 
+  Preserves non-empty curated ``keywords`` and ``languages``. When
+  ``languages`` is empty on a ``NON_SHELL_DOMAINS`` scar, strips fenced code
+  blocks and ignores ``HELPER_LANGUAGES`` so universal workflow scars default
+  to ``["universal"]``.
+
   Args:
     scar_row: Mapping containing scar identifiers, prose fields, and phases.
 
@@ -670,6 +677,18 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
   )
   combined_text = "\n".join(t for t in text_fields if t)
 
+  domain = normalize_domain_category(
+      category or cat_slug,
+      scar_id=ss_id or scar_id,
+      title=title,
+      applies_when=applies_when,
+      wound=raw_wound_val,
+      trap=raw_trap_val,
+      reflex=raw_reflex_val,
+  )
+
+  no_fenced = re.sub(r"```[\s\S]*?```", " ", combined_text)
+
   keywords: List[str] = []
   seen_kw = set()
 
@@ -690,7 +709,6 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
         for syn in synonyms:
           _add_kw(syn)
 
-    no_fenced = re.sub(r"```[\s\S]*?```", " ", combined_text)
     for inline_match in re.finditer(r"`([^`\n]{1,60})`", no_fenced):
       span = inline_match.group(1).strip()
       for ident in re.findall(r"[a-zA-Z_][a-zA-Z0-9_.\-]{1,40}", span):
@@ -721,11 +739,24 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
       _add_kw("synthetic-scar")
 
   languages: List[str] = []
-  for lang_name, lang_re in _LANGUAGE_RULES:
-    if lang_re.search(combined_text):
-      languages.append(lang_name)
-  if not languages:
-    languages.append("universal")
+  existing_languages = parse_json_list(scar_row.get("languages"))
+  if existing_languages:
+    seen_langs = set()
+    for raw_lang in existing_languages:
+      norm_lang = raw_lang.strip().lower()
+      if norm_lang and norm_lang not in seen_langs:
+        seen_langs.add(norm_lang)
+        languages.append(norm_lang)
+  else:
+    is_non_shell_domain = domain in NON_SHELL_DOMAINS
+    lang_scan_text = no_fenced if is_non_shell_domain else combined_text
+    for lang_name, lang_re in _LANGUAGE_RULES:
+      if is_non_shell_domain and lang_name in HELPER_LANGUAGES:
+        continue
+      if lang_re.search(lang_scan_text):
+        languages.append(lang_name)
+    if not languages:
+      languages.append("universal")
 
   frameworks: List[str] = []
   for fw_name, fw_re in _FRAMEWORK_RULES:
@@ -751,15 +782,6 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
     if token not in _NON_DIAG_UPPER and not token.startswith("SCAR_"):
       _add_diag(token)
 
-  domain = normalize_domain_category(
-      category or cat_slug,
-      scar_id=ss_id or scar_id,
-      title=title,
-      applies_when=applies_when,
-      wound=raw_wound_val,
-      trap=raw_trap_val,
-      reflex=raw_reflex_val,
-  )
   parsed_ints = parse_upstream_targets(raw_phases_list)
   if parsed_ints:
     mf_targets, workflow_phases = compute_makeflow_targets(

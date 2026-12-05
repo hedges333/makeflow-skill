@@ -26,6 +26,11 @@ Returns:
 
 Extract structured search metadata from a synthetic scar dictionary.
 
+Preserves non-empty curated ``keywords`` and ``languages``. When
+``languages`` is empty on a ``NON_SHELL_DOMAINS`` scar, strips fenced code
+blocks and ignores ``HELPER_LANGUAGES`` so universal workflow scars default
+to ``["universal"]``.
+
 Args:
   scar_row: Mapping containing scar identifiers, prose fields, and phases.
 

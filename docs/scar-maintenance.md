@@ -35,7 +35,7 @@ make install
 
 `scripts/maintain_scars.py` wraps `lib/scar_maintenance.py` with four deterministic subcommands:
 
-- **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `needs_reconciliation`, `needs_processing`, and `unvetted_complete`.
+- **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes its current `languages` list when populated.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
   - `unvetted_complete` lists complete rows with `vetted = 0`.
@@ -47,9 +47,10 @@ make install
   - Normal scars (`override = 0`) enforce byte-for-byte code and math span parity plus `circuit_breaker` parity against `raw_*`. They require empty or `null` `override_notes`.
   - Overridden scars (`override = 1`) require non-empty `override_notes`. They relax raw-span and raw-circuit-breaker parity while enforcing Simple English and Socratic probe rules.
   - Ignored scars (`active = 0`) require `vetted = 1`, `override = 0`, and empty or `null` `override_notes`.
+  - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), and optional `target_domain`. Validates consistency between `target_namespace`, `target_domain`, and `languages`.
   - Rejects unknown JSON keys and attempts to mutate immutable columns (`source`, `ss_id`, `original_id`, `title`, `category`, `applies_when`, `raw_*`, `raw_hash`).
-- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, commits atomically, enriches metadata via `enrich_scars_cursor()`, rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), and updates `meta.db_size_bytes`.
-- **`finalize`**: Enriches all rows, rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts.
+- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, allocates collision-free IDs inside `BEGIN TRANSACTION` when `target_namespace` or `target_domain` requests a rename. Updates `id`, `category`, `category_slug`, and curated `languages` while keeping `ss_id` unchanged. Rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), updates `meta.db_size_bytes`, and emits old-to-new mappings under `renamed`.
+- **`finalize`**: Enriches all rows while preserving curated `languages`, rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts.
 
 ## Candidate JSON Schema
 
@@ -64,12 +65,35 @@ Write one JSON object, a JSON array, or `{"scars": [...]}` to a temporary file c
   "reflex": "Concise Simple English reflex.",
   "socratic_probe": "What fails if an open pull request lags main? Did you test the combined tree?",
   "keywords": ["open pull request", "trial merge", "branch sync", "combined tree", "forward push"],
+  "languages": ["universal"],
   "active": 1,
   "vetted": 1,
   "override": 0,
   "override_notes": null
 }
 ```
+
+To rename a misclassified scar namespace or domain atomically, include `languages` plus `target_namespace` or `target_domain`:
+
+```json
+{
+  "id": "SCAR-LANG-BASH-PROC-0016",
+  "wound": "Skipping pause gates breaks human approval.",
+  "trap": "Agents assume local checks prove approval.",
+  "circuit_breaker": "",
+  "reflex": "Stop at pause gates and wait for approval.",
+  "socratic_probe": "Did you pause before advancing past the gate?",
+  "keywords": ["pause gate", "human approval"],
+  "languages": ["universal"],
+  "target_namespace": "SCAR-PROC",
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null
+}
+```
+
+Supply `target_domain` (for example `"DB"`) when changing the topic code without specifying a full `target_namespace`. Setting `languages` alone updates `languages` in place without renaming `id`.
 
 To ignore an inapplicable upstream scar, submit only its curation flags:
 
@@ -112,9 +136,10 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
 - Assign each worker one disjoint input JSON file and one temporary output JSON file.
 - Each worker evaluates every scar and flags questionable scars without writing prose.
 - Each worker writes sound scars to its output file and runs maintain_scars.py validate until exit 0.
-- Workers must never write to skills/makeflow/data/scars_registry.db directly.
+- Workers must never write to skills/makeflow/data/scars_registry.db directly and must not use worker-side lock scripts.
+- Workers may include curated languages and optional target_namespace or target_domain in candidate JSON when a scar namespace is wrong.
 - Display a brief summary in chat when each worker finishes.
-- Save validated sound batches sequentially with maintain_scars.py save --no-vacuum and delete temporary files.
+- Save validated sound batches sequentially with maintain_scars.py save --no-vacuum, report any renamed old-to-new ID mappings, and delete temporary files.
 - If any worker flags a scar, pause after saving sound scars in that wave. Present every flagged scar in chat and wait for my decision before continuing.
 
 3. Process needs_processing scars (new or changed upstream scars without an override):
@@ -130,6 +155,10 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
    - Write 5 to 10 short happy-path trigger phrases in keywords. A "happy-path trigger" is a search term that an agent might search for when expecting that its intentions are correct, while the scar shows it how those intentions may need to change. An agent will not know to search for exact scar text, because it does not yet know the scar at the time of search. The point is to derive keyword search terms based on the intention that should be corrected.
    - Describe the normal task, API, CLI command, or file operation a developer searches before knowing the bug exists.
    - Exclude failure words like error, bug, leak, deadlock, crash, or fail from keywords.
+   - Check each scar's current id namespace and languages list.
+   - If a universal workflow or CI scar uses a language namespace, set languages to ["universal"]. Also set target_namespace to "SCAR-{DOMAIN}".
+   - If the scar domain category is wrong, set target_domain to the canonical code. Alternatively, set target_namespace with the corrected domain.
+   - Never mutate the immutable category column directly.
 
 4. Derive socratic_probe semantically (read skills/makeflow/references/resources/socratic_prompting.md if needed):
    - Write 1 to 3 affirmative questions at 20 words or fewer each, ending in ?.
