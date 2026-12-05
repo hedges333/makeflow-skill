@@ -23,6 +23,7 @@ from lib.scars.ontology import DOMAIN_CATEGORY_ONTOLOGY, compute_canonical_scar_
 from lib.scars.db import (
     DEFAULT_REGISTRY_URL,
     backfill_raw_hashes_if_needed,
+    classify_upstream_lifecycle,
     compute_raw_fields_hash,
     count_scar_pipeline_status,
     enrich_scars_cursor,
@@ -104,6 +105,8 @@ class SyncSyntheticScarsScript(BaseScript):
         f"Scars needing override reconciliation: {counts['needs_reconciliation']}\n"
         f"Active scars: {counts['active']}\n"
         f"Inactive scars: {counts['inactive']}\n"
+        f"Dormant scars: {counts['dormant']}\n"
+        f"Graduated scars: {counts['graduated']}\n"
         f"Vetted scars: {counts['vetted']}\n"
         f"Unvetted scars: {counts['unvetted']}\n"
         f"Overridden scars: {counts['overridden']}\n"
@@ -192,7 +195,8 @@ class SyncSyntheticScarsScript(BaseScript):
     try:
       cur.execute(
           "SELECT id, ss_id, raw_hash, source, active, vetted, override, "
-          "override_notes, category, category_slug, languages FROM scars"
+          "override_notes, category, category_slug, languages, "
+          "graduation_status, lifecycle, enforced_by FROM scars"
       )
       reserved_ids: Set[str] = set()
       existing_by_ss_id: Dict[str, Dict[str, Any]] = {}
@@ -208,6 +212,9 @@ class SyncSyntheticScarsScript(BaseScript):
           row_category,
           row_category_slug,
           row_languages,
+          row_grad_status,
+          row_lifecycle,
+          row_enforced_by,
       ) in cur.fetchall():
         reserved_ids.add(row_id)
         src = (row_source or "upstream").strip().lower()
@@ -227,6 +234,13 @@ class SyncSyntheticScarsScript(BaseScript):
             "category": str(row_category or "").strip().upper(),
             "category_slug": str(row_category_slug or "").strip().lower(),
             "languages": parse_json_list(row_languages),
+            "graduation_status": str(row_grad_status or "").strip(),
+            "lifecycle": str(row_lifecycle or "active").strip().lower() or "active",
+            "enforced_by": (
+                str(row_enforced_by).strip()
+                if row_enforced_by is not None and str(row_enforced_by).strip()
+                else None
+            ),
         }
         if src == "makeflow":
           if row_ss_id:
@@ -265,6 +279,23 @@ class SyncSyntheticScarsScript(BaseScript):
         incoming_hash = compute_raw_fields_hash(
             raw_wound, raw_trap, raw_breaker, raw_reflex
         )
+        grad_status = str(
+            item.get("graduationStatus")
+            or item.get("graduation_status", "")
+            or ""
+        ).strip()
+        raw_lifecycle = item.get("lifecycle")
+        raw_enforced = (
+            item.get("enforcedBy")
+            if "enforcedBy" in item
+            else item.get("enforced_by")
+        )
+        derived_lifecycle, derived_enforced = classify_upstream_lifecycle(
+            grad_status,
+            lifecycle=raw_lifecycle,
+            enforced_by=raw_enforced,
+            source="upstream",
+        )
 
         if existing["raw_hash"] == incoming_hash:
           if existing["ss_id"] is None:
@@ -273,6 +304,47 @@ class SyncSyntheticScarsScript(BaseScript):
                 (raw_upstream_id, existing["id"]),
             )
             modified = True
+          if existing["override"] == 0:
+            locally_graduated = (
+                existing["lifecycle"] == "graduated"
+                and bool(existing["enforced_by"])
+            )
+            status_changed = existing["graduation_status"] != grad_status
+            upstream_enforced_changed = (
+                derived_enforced is not None
+                and existing["enforced_by"] != derived_enforced
+            )
+            if locally_graduated:
+              if status_changed:
+                cur.execute(
+                    "UPDATE scars SET graduation_status = ? WHERE id = ?",
+                    (grad_status, existing["id"]),
+                )
+                reset_notices.append(
+                    f"Notice: upstream status changed on locally graduated scar "
+                    f"{existing['id']} (ss_id={raw_upstream_id}); preserved "
+                    f"lifecycle='graduated' and enforced_by={existing['enforced_by']!r}.\n"
+                )
+                updated_count += 1
+                modified = True
+            elif status_changed or upstream_enforced_changed:
+              cur.execute(
+                  """
+                  UPDATE scars
+                  SET graduation_status = ?,
+                      lifecycle = ?,
+                      enforced_by = ?
+                  WHERE id = ?
+                  """,
+                  (
+                      grad_status,
+                      derived_lifecycle,
+                      derived_enforced,
+                      existing["id"],
+                  ),
+              )
+              updated_count += 1
+              modified = True
           continue
 
         if existing["override"] == 1:
@@ -304,11 +376,6 @@ class SyncSyntheticScarsScript(BaseScript):
         ss_targets_json = _extract_ss_targets_json(item)
         applies_when = str(
             item.get("appliesWhen") or item.get("applies_when", "") or ""
-        )
-        grad_status = str(
-            item.get("graduationStatus")
-            or item.get("graduation_status", "")
-            or ""
         )
         existing_cat = existing["category"]
         effective_category = (
@@ -392,6 +459,23 @@ class SyncSyntheticScarsScript(BaseScript):
         else:
           # Non-overridden rows clear derived prose and reset curation flags
           # so the next interactive processing session rewrites from raw_*.
+          # Preserve local Makeflow code-graduation pointers across syncs.
+          locally_graduated = (
+              existing["lifecycle"] == "graduated"
+              and bool(existing["enforced_by"])
+          )
+          target_lifecycle = (
+              "graduated" if locally_graduated else derived_lifecycle
+          )
+          target_enforced = (
+              existing["enforced_by"] if locally_graduated else derived_enforced
+          )
+          if locally_graduated:
+            reset_notices.append(
+                f"Notice: upstream change on locally graduated scar "
+                f"{existing['id']} (ss_id={raw_upstream_id}); preserved "
+                f"lifecycle='graduated' and enforced_by={existing['enforced_by']!r}.\n"
+            )
           cur.execute(
               """
               UPDATE scars
@@ -418,6 +502,8 @@ class SyncSyntheticScarsScript(BaseScript):
                   active = 1,
                   vetted = 0,
                   override = 0,
+                  lifecycle = ?,
+                  enforced_by = ?,
                   keywords = ?,
                   languages = ?,
                   frameworks = ?,
@@ -440,6 +526,8 @@ class SyncSyntheticScarsScript(BaseScript):
                   raw_breaker,
                   raw_reflex,
                   incoming_hash,
+                  target_lifecycle,
+                  target_enforced,
                   json.dumps(meta["keywords"]),
                   json.dumps(meta["languages"]),
                   json.dumps(meta["frameworks"]),
@@ -468,6 +556,18 @@ class SyncSyntheticScarsScript(BaseScript):
             item.get("graduationStatus")
             or item.get("graduation_status", "")
             or ""
+        ).strip()
+        raw_lifecycle = item.get("lifecycle")
+        raw_enforced = (
+            item.get("enforcedBy")
+            if "enforcedBy" in item
+            else item.get("enforced_by")
+        )
+        derived_lifecycle, derived_enforced = classify_upstream_lifecycle(
+            grad_status,
+            lifecycle=raw_lifecycle,
+            enforced_by=raw_enforced,
+            source="upstream",
         )
         raw_wound = str(item.get("wound", "") or "")
         raw_trap = str(item.get("trap", "") or "")
@@ -523,7 +623,8 @@ class SyncSyntheticScarsScript(BaseScript):
                 raw_reflex, raw_hash, wound, trap, circuit_breaker, reflex,
                 socratic_probe, source, original_id,
                 keywords, languages, frameworks, diagnostic_codes,
-                active, vetted, override, override_notes
+                active, vetted, override, override_notes,
+                lifecycle, enforced_by
             ) VALUES (
                 ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?,
@@ -531,7 +632,8 @@ class SyncSyntheticScarsScript(BaseScript):
                 ?, ?, NULL, NULL, NULL, NULL,
                 NULL, 'upstream', NULL,
                 ?, ?, ?, ?,
-                1, 0, 0, NULL
+                1, 0, 0, NULL,
+                ?, ?
             )
             """,
             (
@@ -555,6 +657,8 @@ class SyncSyntheticScarsScript(BaseScript):
                 json.dumps(final_meta["languages"]),
                 json.dumps(final_meta["frameworks"]),
                 json.dumps(final_meta["diagnostic_codes"]),
+                derived_lifecycle,
+                derived_enforced,
             ),
         )
         inserted_count += 1

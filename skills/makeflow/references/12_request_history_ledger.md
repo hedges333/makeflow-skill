@@ -112,6 +112,7 @@ Run these steps during Target 90 after a pull request merges:
    - Inspect resolved paths with `python3 scripts/scar_miner.py paths --workspace .`. Ask the user to pick a tier: `.workflow/scars/scars_registry.db`, user-wide `<agent_plugin_data>/scars_registry.db`, or a custom SQLite database (`--custom-db`).
    - If the user enters a custom database, offer to save it into `scars.databases`. Run `python3 scripts/scar_miner.py save-config --db <path>` for `user-global`, `project-local`, or `both` configs.
    - Persist or override the scar in SQLite via `python3 scripts/scar_miner.py save` (with optional `--id <SCAR-ID>`). Never edit Tier 1 core catalog files on `main`.
+   - Review the `D < N * C` graduation prompt in the save receipt. When a deterministic lint, test, schema gate, or hook replaces prose, run `python3 scripts/scar_miner.py graduate --tier project --id <SCAR-ID> --enforced-by <ref>` (or `--tier user` / `--tier custom --custom-db <path>`) so hot prompt queries exclude the graduated scar.
    - Offer to open a community enhancement issue on `hedges333/makeflow-skill`. Verify `gh` CLI authentication via `python3 scripts/scar_miner.py upstream-check`. Wait for explicit human approval (`SCAR-PROC-108`), then run `python3 scripts/scar_miner.py upstream-submit --approved` without integer scar IDs.
 3. Read `.workflow/history.json`, or start with `[]` when the file is new.
 4. Append the completed ticket object (including earned scar IDs in `scars_earned`) to `.workflow/history.json`.

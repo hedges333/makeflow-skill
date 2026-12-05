@@ -1,0 +1,1541 @@
+#!/usr/bin/env python3
+"""Hermetic unit tests for three-state scar lifecycle and D < N * C graduation (GH-391).
+
+Covers lib/scars/schema.py lifecycle helpers, schema migration, active-only default queries,
+opt-in dormant/graduated filters, MCP workflow_query_scars, upstream sync
+lifecycle classification, scar_miner and maintain_scars D < N * C graduation,
+and --scars=dormant CLI regression queries using in-memory and TemporaryDirectory
+SQLite databases (SCAR-TEST-08, SCAR-TEST-45).
+"""
+
+from dataclasses import FrozenInstanceError
+import io
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+  sys.path.insert(0, _REPO_ROOT)
+
+from lib.scars.db import (
+    ScarQueryFilter,
+    compute_raw_fields_hash,
+    count_scar_pipeline_status,
+    enrich_scars_cursor,
+    init_scars_db_schema,
+    populate_scars_fts,
+    query_scars,
+    upsert_scar,
+)
+from lib.scars.maintenance import MaintainScarsScript
+from lib.scars.miner import ScarMinerScript
+from lib.scars.query import _query_scars_connection
+from lib.scars.sync import SyncSyntheticScarsScript
+import mcp.server as mcp_server
+
+
+def _insert_complete_row(
+    cur: sqlite3.Cursor,
+    *,
+    scar_id: str,
+    title: str,
+    source: str = "upstream",
+    graduation_status: str = "",
+    active: int = 1,
+    lifecycle: str = "active",
+    enforced_by: str = None,
+    include_lifecycle_cols: bool = True,
+    keywords: str = '["sqlite", "lifecycle", "guard"]',
+    languages: str = '["universal"]',
+) -> None:
+  """Insert one complete scar row into an isolated test SQLite database."""
+  if include_lifecycle_cols:
+    cur.execute(
+        """
+        INSERT INTO scars (
+            id, ss_id, title, category, category_slug, visibility,
+            workflow_phases, ss_targets, mf_targets, applies_when,
+            graduation_status, raw_wound, raw_trap, raw_circuit_breaker,
+            raw_reflex, raw_hash, wound, trap, circuit_breaker, reflex,
+            socratic_probe, source, original_id, keywords, languages,
+            frameworks, diagnostic_codes, active, vetted, override,
+            override_notes, lifecycle, enforced_by
+        ) VALUES (
+            ?, ?, ?, 'TEST', 'test', 'public',
+            '["Target 30: tdd"]', '["Target 30: tdd"]', '[30]', 'Testing',
+            ?, 'Raw wound.', 'Raw trap.', '', 'Raw reflex.', 'hash',
+            'Simple wound.', 'Simple trap.', '', 'Simple reflex.',
+            'Did you verify the lifecycle guard?', ?, NULL, ?, ?,
+            '[]', '[]', ?, 1, 0, NULL, ?, ?
+        )
+        """,
+        (
+            scar_id,
+            scar_id if source == "upstream" else None,
+            title,
+            graduation_status,
+            source,
+            keywords,
+            languages,
+            active,
+            lifecycle,
+            enforced_by,
+        ),
+    )
+  else:
+    cur.execute(
+        """
+        INSERT INTO scars (
+            id, ss_id, title, category, category_slug, visibility,
+            workflow_phases, ss_targets, mf_targets, applies_when,
+            graduation_status, raw_wound, raw_trap, raw_circuit_breaker,
+            raw_reflex, raw_hash, wound, trap, circuit_breaker, reflex,
+            socratic_probe, source, original_id, keywords, languages,
+            frameworks, diagnostic_codes, active, vetted, override,
+            override_notes
+        ) VALUES (
+            ?, ?, ?, 'TEST', 'test', 'public',
+            '["Target 30: tdd"]', '["Target 30: tdd"]', '[30]', 'Testing',
+            ?, 'Raw wound.', 'Raw trap.', '', 'Raw reflex.', 'hash',
+            'Simple wound.', 'Simple trap.', '', 'Simple reflex.',
+            'Did you verify the lifecycle guard?', ?, NULL, ?, ?,
+            '[]', '[]', ?, 1, 0, NULL
+        )
+        """,
+        (
+            scar_id,
+            scar_id if source == "upstream" else None,
+            title,
+            graduation_status,
+            source,
+            keywords,
+            languages,
+            active,
+        ),
+    )
+
+
+class TestLifecycleDomainModel(unittest.TestCase):
+  """Tests lib/scars/schema.py pure lifecycle helpers and D < N * C evaluation."""
+
+  def test_normalize_and_validate_lifecycle_enforcement(self) -> None:
+    """Lifecycle normalization and enforced_by validation enforce three-state invariants."""
+    from lib.scars.schema import (
+        VALID_SCAR_LIFECYCLES,
+        normalize_lifecycle,
+        validate_lifecycle_enforcement,
+    )
+
+    self.assertEqual(VALID_SCAR_LIFECYCLES, ("active", "dormant", "graduated"))
+    self.assertEqual(normalize_lifecycle(None), "active")
+    self.assertEqual(normalize_lifecycle(""), "active")
+    self.assertEqual(normalize_lifecycle("  DORMANT "), "dormant")
+    self.assertEqual(normalize_lifecycle("Graduated"), "graduated")
+    with self.assertRaises(ValueError):
+      normalize_lifecycle("archived")
+
+    self.assertEqual(validate_lifecycle_enforcement("active", None), [])
+    self.assertEqual(validate_lifecycle_enforcement("dormant", ""), [])
+    self.assertEqual(
+        validate_lifecycle_enforcement("graduated", "lib/guards/ast_scrub.py"),
+        [],
+    )
+    self.assertTrue(validate_lifecycle_enforcement("graduated", None))
+    self.assertTrue(validate_lifecycle_enforcement("graduated", "   "))
+    self.assertTrue(
+        validate_lifecycle_enforcement("graduated", "lib/a.py\nlib/b.py")
+    )
+    self.assertTrue(
+        validate_lifecycle_enforcement("active", "lib/guards/ast_scrub.py")
+    )
+    self.assertTrue(
+        validate_lifecycle_enforcement("dormant", "lib/guards/ast_scrub.py")
+    )
+
+  def test_classify_upstream_lifecycle_separates_dormant_graduated_and_legacy(
+      self,
+  ) -> None:
+    """Upstream classification maps Dormant* and code-graduated cleanly while keeping legacy active."""
+    from lib.scars.schema import classify_upstream_lifecycle
+
+    self.assertEqual(
+        classify_upstream_lifecycle("Dormant (Model-Superseded)"),
+        ("dormant", None),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("dormant"),
+        ("dormant", None),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle(
+            "Graduated (Enforced)", enforced_by="lib/guards/turn_boundary.py"
+        ),
+        ("graduated", "lib/guards/turn_boundary.py"),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("Graduated (Deterministic)"),
+        ("graduated", "upstream:Graduated (Deterministic)"),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("code-graduated"),
+        ("graduated", "upstream:code-graduated"),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("", lifecycle="unknown_future_state"),
+        ("active", None),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("graduated", source="makeflow"),
+        ("active", None),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("graduated", source="upstream"),
+        ("active", None),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle(
+            "", lifecycle="graduated", enforced_by="lib/guards/ast_scrub.py"
+        ),
+        ("graduated", "lib/guards/ast_scrub.py"),
+    )
+
+  def test_evaluate_graduation_crossover_and_prompt(self) -> None:
+    """D < N * C evaluation returns a frozen GraduationAssessment and structured prompt."""
+    from lib.scars.schema import (
+        GraduationAssessment,
+        build_graduation_prompt,
+        evaluate_graduation_crossover,
+    )
+
+    yes = evaluate_graduation_crossover(d_cost=10.0, n_runs=50, c_cost=0.5)
+    self.assertIsInstance(yes, GraduationAssessment)
+    self.assertTrue(yes.should_graduate)
+    self.assertEqual(yes.projected_prose_cost, 25.0)
+    with self.assertRaises(FrozenInstanceError):
+      yes.should_graduate = False  # type: ignore[misc]
+
+    no = evaluate_graduation_crossover(d_cost=30.0, n_runs=50, c_cost=0.5)
+    self.assertFalse(no.should_graduate)
+    self.assertEqual(no.projected_prose_cost, 25.0)
+
+    tie = evaluate_graduation_crossover(d_cost=25.0, n_runs=50, c_cost=0.5)
+    self.assertFalse(tie.should_graduate)
+
+    with self.assertRaises(ValueError):
+      evaluate_graduation_crossover(d_cost=-1, n_runs=10, c_cost=1)
+    with self.assertRaises(ValueError):
+      evaluate_graduation_crossover(d_cost=True, n_runs=10, c_cost=1)  # type: ignore[arg-type]
+
+    prompt = build_graduation_prompt("SCAR-TEST-0001")
+    self.assertIn("D < N * C", prompt["formula"])
+    self.assertIn("lint", prompt["question"].lower())
+    self.assertIn("hook", prompt["question"].lower())
+    self.assertEqual(prompt["scarId"], "SCAR-TEST-0001")
+
+
+class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
+  """Tests SQLite lifecycle migration, active-only default queries, and opt-in filters."""
+
+  def test_init_schema_migrates_legacy_table_and_backfills_upstream_dormant(
+      self,
+  ) -> None:
+    """Legacy DB migration adds lifecycle and enforced_by and backfills Dormant* upstream rows."""
+    conn = sqlite3.connect(":memory:")
+    try:
+      cur = conn.cursor()
+      cur.execute(
+          """
+          CREATE TABLE scars (
+              id TEXT NOT NULL PRIMARY KEY,
+              ss_id TEXT,
+              title TEXT,
+              category TEXT,
+              category_slug TEXT,
+              visibility TEXT,
+              workflow_phases TEXT,
+              ss_targets TEXT,
+              mf_targets TEXT,
+              applies_when TEXT,
+              graduation_status TEXT,
+              raw_wound TEXT,
+              raw_trap TEXT,
+              raw_circuit_breaker TEXT,
+              raw_reflex TEXT,
+              raw_hash TEXT,
+              wound TEXT,
+              trap TEXT,
+              circuit_breaker TEXT,
+              reflex TEXT,
+              socratic_probe TEXT,
+              source TEXT DEFAULT 'upstream',
+              original_id TEXT,
+              keywords TEXT,
+              languages TEXT,
+              frameworks TEXT,
+              diagnostic_codes TEXT,
+              active INTEGER NOT NULL DEFAULT 1,
+              vetted INTEGER NOT NULL DEFAULT 0,
+              override INTEGER NOT NULL DEFAULT 0,
+              override_notes TEXT
+          )
+          """
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0016",
+          title="Dormant Upstream Scar",
+          source="upstream",
+          graduation_status="Dormant (Model-Superseded)",
+          include_lifecycle_cols=False,
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-CRAFT-0005",
+          title="Active Makeflow Prose Scar",
+          source="makeflow",
+          graduation_status="graduated",
+          include_lifecycle_cols=False,
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0099",
+          title="Active Upstream Scar",
+          source="upstream",
+          graduation_status="",
+          include_lifecycle_cols=False,
+      )
+      conn.commit()
+
+      init_scars_db_schema(conn)
+      cur.execute("PRAGMA table_info(scars)")
+      cols = {r[1] for r in cur.fetchall()}
+      self.assertIn("lifecycle", cols)
+      self.assertIn("enforced_by", cols)
+
+      cur.execute(
+          "SELECT id, lifecycle, enforced_by, graduation_status FROM scars ORDER BY id"
+      )
+      rows = {r[0]: (r[1], r[2], r[3]) for r in cur.fetchall()}
+      self.assertEqual(
+          rows["SCAR-TEST-0016"],
+          ("dormant", None, "Dormant (Model-Superseded)"),
+      )
+      self.assertEqual(
+          rows["SCAR-CRAFT-0005"],
+          ("active", None, "graduated"),
+      )
+      self.assertEqual(
+          rows["SCAR-TEST-0099"],
+          ("active", None, ""),
+      )
+    finally:
+      conn.close()
+
+  def test_query_defaults_to_active_and_supports_include_dormant_and_lifecycle_filters(
+      self,
+  ) -> None:
+    """Default queries return only active scars; include_dormant and lifecycle opt in."""
+    conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0101",
+          title="Active Lifecycle Guard",
+          lifecycle="active",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0102",
+          title="Dormant Lifecycle Guard",
+          graduation_status="Dormant (Model-Superseded)",
+          lifecycle="dormant",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0103",
+          title="Graduated Lifecycle Guard",
+          graduation_status="Graduated (Enforced)",
+          lifecycle="graduated",
+          enforced_by="lib/guards/ast_scrub.py",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0104",
+          title="Ignored Inactive Guard",
+          active=0,
+          lifecycle="active",
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+
+      default_rows = _query_scars_connection(conn, query="lifecycle", limit=10)
+      self.assertEqual([r["id"] for r in default_rows], ["SCAR-TEST-0101"])
+      self.assertEqual(default_rows[0]["lifecycle"], "active")
+      self.assertIsNone(default_rows[0]["enforcedBy"])
+
+      with_dormant = _query_scars_connection(
+          conn, query="lifecycle", include_dormant=True, limit=10
+      )
+      self.assertEqual(
+          sorted(r["id"] for r in with_dormant),
+          ["SCAR-TEST-0101", "SCAR-TEST-0102"],
+      )
+
+      dormant_only = _query_scars_connection(
+          conn, query_filter=ScarQueryFilter(lifecycle="dormant", limit=10)
+      )
+      self.assertEqual([r["id"] for r in dormant_only], ["SCAR-TEST-0102"])
+      self.assertEqual(dormant_only[0]["lifecycle"], "dormant")
+
+      graduated_only = _query_scars_connection(
+          conn, lifecycle="graduated", limit=10
+      )
+      self.assertEqual([r["id"] for r in graduated_only], ["SCAR-TEST-0103"])
+      self.assertEqual(graduated_only[0]["lifecycle"], "graduated")
+      self.assertEqual(
+          graduated_only[0]["enforcedBy"], "lib/guards/ast_scrub.py"
+      )
+      self.assertEqual(
+          graduated_only[0]["enforced_by"], "lib/guards/ast_scrub.py"
+      )
+
+      all_lifecycles = _query_scars_connection(
+          conn, lifecycle="all", limit=10
+      )
+      self.assertEqual(
+          sorted(r["id"] for r in all_lifecycles),
+          ["SCAR-TEST-0101", "SCAR-TEST-0102", "SCAR-TEST-0103"],
+      )
+
+      with self.assertRaises(ValueError):
+        _query_scars_connection(conn, lifecycle="bogus")
+
+      counts = count_scar_pipeline_status(cur)
+      self.assertEqual(counts["lifecycle_active"], 2)
+      self.assertEqual(counts["dormant"], 1)
+      self.assertEqual(counts["graduated"], 1)
+    finally:
+      conn.close()
+
+  def test_readonly_legacy_db_excludes_dormant_rows_without_mutating(
+      self,
+  ) -> None:
+    """Read-only legacy SQLite DB lacking lifecycle column still excludes Dormant* by default."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "legacy.db")
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          """
+          CREATE TABLE scars (
+              id TEXT NOT NULL PRIMARY KEY,
+              ss_id TEXT,
+              title TEXT,
+              category TEXT,
+              category_slug TEXT,
+              visibility TEXT,
+              workflow_phases TEXT,
+              ss_targets TEXT,
+              mf_targets TEXT,
+              applies_when TEXT,
+              graduation_status TEXT,
+              raw_wound TEXT,
+              raw_trap TEXT,
+              raw_circuit_breaker TEXT,
+              raw_reflex TEXT,
+              raw_hash TEXT,
+              wound TEXT,
+              trap TEXT,
+              circuit_breaker TEXT,
+              reflex TEXT,
+              socratic_probe TEXT,
+              source TEXT DEFAULT 'upstream',
+              original_id TEXT,
+              keywords TEXT,
+              languages TEXT,
+              frameworks TEXT,
+              diagnostic_codes TEXT,
+              active INTEGER NOT NULL DEFAULT 1,
+              vetted INTEGER NOT NULL DEFAULT 0,
+              override INTEGER NOT NULL DEFAULT 0,
+              override_notes TEXT
+          )
+          """
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0201",
+          title="Legacy Active Row",
+          graduation_status="",
+          include_lifecycle_cols=False,
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0202",
+          title="Legacy Dormant Row",
+          graduation_status="Dormant (Model-Superseded)",
+          include_lifecycle_cols=False,
+      )
+      conn.commit()
+      conn.close()
+
+      ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+      try:
+        active_rows = _query_scars_connection(
+            ro_conn, query="lifecycle", limit=10
+        )
+        self.assertEqual([r["id"] for r in active_rows], ["SCAR-TEST-0201"])
+
+        dormant_rows = _query_scars_connection(
+            ro_conn, lifecycle="dormant", limit=10
+        )
+        self.assertEqual([r["id"] for r in dormant_rows], ["SCAR-TEST-0202"])
+      finally:
+        ro_conn.close()
+
+  def test_upsert_scar_persists_lifecycle_and_enforces_graduated_reference(
+      self,
+  ) -> None:
+    """upsert_scar validates lifecycle and enforced_by and hides graduated rows from default queries."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "scars.db")
+      with self.assertRaises(ValueError):
+        upsert_scar(
+            db_path,
+            {
+                "id": "SCAR-LOCAL-TEST-0001",
+                "title": "Graduated Without Enforcer",
+                "category": "TEST",
+                "wound": "Wound.",
+                "trap": "Trap.",
+                "reflex": "Reflex.",
+                "socratic_probe": "Did you check it?",
+                "lifecycle": "graduated",
+            },
+        )
+
+      receipt = upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-LOCAL-TEST-0001",
+              "title": "Graduated With Enforcer",
+              "category": "TEST",
+              "wound": "Wound.",
+              "trap": "Trap.",
+              "reflex": "Reflex.",
+              "socratic_probe": "Did you check it?",
+              "lifecycle": "graduated",
+              "enforced_by": "lib/guards/ast_scrub.py",
+          },
+      )
+      self.assertEqual(receipt["lifecycle"], "graduated")
+      self.assertEqual(receipt["enforced_by"], "lib/guards/ast_scrub.py")
+
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-LOCAL-TEST-0001", limit=5),
+          [],
+      )
+      grad_rows = query_scars(
+          db_path,
+          query="SCAR-LOCAL-TEST-0001",
+          lifecycle="graduated",
+          limit=5,
+      )
+      self.assertEqual([r["id"] for r in grad_rows], ["SCAR-LOCAL-TEST-0001"])
+      self.assertEqual(grad_rows[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+
+
+class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
+  """Tests MCP workflow_query_scars lifecycle parameters and bundled DB migration."""
+
+  BUNDLED_DB = os.path.join(
+      _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+  )
+  LOCAL_DB = os.path.join(
+      _REPO_ROOT, ".workflow", "scars", "scars_registry.db"
+  )
+
+  def _call_mcp_query(self, arguments):
+    """Invoke MCP workflow_query_scars directly and parse JSON result or error."""
+    resp = mcp_server.handle_tools_call(1, "workflow_query_scars", arguments)
+    result = resp["result"]
+    text = result["content"][0]["text"]
+    if result.get("isError"):
+      return True, text
+    return False, json.loads(text)
+
+  def test_mcp_schema_and_handler_enforce_lifecycle_and_include_dormant(
+      self,
+  ) -> None:
+    """MCP workflow_query_scars exposes includeDormant/lifecycle and filters accurately."""
+    tools = mcp_server.handle_tools_list(1)["result"]["tools"]
+    query_tool = next(t for t in tools if t["name"] == "workflow_query_scars")
+    props = query_tool["inputSchema"]["properties"]
+    self.assertIn("includeDormant", props)
+    self.assertIn("lifecycle", props)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "mcp_scars.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur, scar_id="SCAR-TEST-0301", title="MCP Active Guard", lifecycle="active"
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0302",
+          title="MCP Dormant Guard",
+          graduation_status="Dormant (Model-Superseded)",
+          lifecycle="dormant",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0303",
+          title="MCP Graduated Guard",
+          graduation_status="Graduated (Enforced)",
+          lifecycle="graduated",
+          enforced_by="lib/guards/turn_boundary.py",
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      is_err, payload = self._call_mcp_query({
+          "dbPath": db_path,
+          "query": "lifecycle",
+          "limit": 10,
+          "refreshLoaded": True,
+      })
+      self.assertFalse(is_err, payload)
+      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0301"])
+
+      is_err, payload = self._call_mcp_query({
+          "dbPath": db_path,
+          "query": "lifecycle",
+          "includeDormant": True,
+          "limit": 10,
+          "refreshLoaded": True,
+      })
+      self.assertFalse(is_err, payload)
+      self.assertEqual(
+          sorted(s["id"] for s in payload["scars"]),
+          ["SCAR-TEST-0301", "SCAR-TEST-0302"],
+      )
+
+      is_err, payload = self._call_mcp_query({
+          "dbPath": db_path,
+          "lifecycle": "dormant",
+          "limit": 10,
+          "refreshLoaded": True,
+      })
+      self.assertFalse(is_err, payload)
+      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0302"])
+
+      is_err, payload = self._call_mcp_query({
+          "dbPath": db_path,
+          "lifecycle": "graduated",
+          "limit": 10,
+          "refreshLoaded": True,
+      })
+      self.assertFalse(is_err, payload)
+      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
+      self.assertEqual(
+          payload["scars"][0]["enforcedBy"], "lib/guards/turn_boundary.py"
+      )
+
+      is_err, msg = self._call_mcp_query({
+          "dbPath": db_path,
+          "query": "lifecycle",
+          "includeDormant": "yes",
+      })
+      self.assertTrue(is_err)
+      self.assertIn("includeDormant", msg)
+
+      is_err, msg = self._call_mcp_query({
+          "dbPath": db_path,
+          "lifecycle": "retired",
+      })
+      self.assertTrue(is_err)
+      self.assertIn("lifecycle", msg)
+
+  def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
+      self,
+  ) -> None:
+    """Bundled DB isolates the 3 upstream dormant rows while keeping 19 Makeflow scars active."""
+    conn = sqlite3.connect(f"file:{self.BUNDLED_DB}?mode=ro", uri=True)
+    try:
+      cur = conn.cursor()
+      cur.execute("PRAGMA table_info(scars)")
+      cols = {r[1] for r in cur.fetchall()}
+      self.assertIn("lifecycle", cols)
+      self.assertIn("enforced_by", cols)
+
+      cur.execute(
+          "SELECT id FROM scars WHERE lifecycle = 'dormant' ORDER BY id"
+      )
+      dormant_ids = [r[0] for r in cur.fetchall()]
+      self.assertEqual(
+          dormant_ids,
+          [
+              "SCAR-LANG-DART-ASYNC-0018",
+              "SCAR-TEST-0001",
+              "SCAR-TEST-0016",
+          ],
+      )
+
+      cur.execute(
+          "SELECT COUNT(*) FROM scars WHERE source = 'makeflow' "
+          "AND lifecycle = 'active' AND graduation_status = 'graduated'"
+      )
+      self.assertEqual(int(cur.fetchone()[0]), 19)
+    finally:
+      conn.close()
+
+    for dormant_id in (
+        "SCAR-LANG-DART-ASYNC-0018",
+        "SCAR-TEST-0001",
+        "SCAR-TEST-0016",
+    ):
+      with self.subTest(dormant_id=dormant_id):
+        self.assertEqual(
+            query_scars(self.BUNDLED_DB, query=dormant_id, limit=5),
+            [],
+        )
+        found = query_scars(
+            self.BUNDLED_DB,
+            query=dormant_id,
+            include_dormant=True,
+            limit=5,
+        )
+        self.assertEqual([r["id"] for r in found], [dormant_id])
+        self.assertEqual(found[0]["lifecycle"], "dormant")
+
+    local_conn = sqlite3.connect(f"file:{self.LOCAL_DB}?mode=ro", uri=True)
+    try:
+      cur = local_conn.cursor()
+      cur.execute("PRAGMA table_info(scars)")
+      local_cols = {r[1] for r in cur.fetchall()}
+      self.assertIn("lifecycle", local_cols)
+      self.assertIn("enforced_by", local_cols)
+      cur.execute("SELECT COUNT(*) FROM scars WHERE lifecycle != 'active'")
+      self.assertEqual(int(cur.fetchone()[0]), 0)
+    finally:
+      local_conn.close()
+
+
+class _FakeSyncResponse:
+  """Minimal HTTP response context manager for mocked upstream scar sync."""
+
+  def __init__(self, payload, status: int = 200, etag: str = '"etag-lifecycle"'):
+    self._body = json.dumps(payload).encode("utf-8")
+    self.status = status
+    self.headers = {"ETag": etag}
+
+  def read(self) -> bytes:
+    return self._body
+
+  def __enter__(self) -> "_FakeSyncResponse":
+    return self
+
+  def __exit__(self, exc_type, exc, tb) -> bool:
+    return False
+
+
+class TestSyncLifecycleClassification(unittest.TestCase):
+  """Tests SyncSyntheticScarsScript lifecycle mapping and status-only updates."""
+
+  def test_sync_maps_dormant_and_graduated_on_insert_and_status_only_update(
+      self,
+  ) -> None:
+    """Sync maps Dormant* and code-graduated upstream statuses even when raw_hash is unchanged."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "sync_lifecycle.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      raw_hash_existing = compute_raw_fields_hash(
+          "Raw wound.", "Raw trap.", "", "Raw reflex."
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0401",
+          title="Previously Active Upstream Scar",
+          source="upstream",
+          graduation_status="",
+          lifecycle="active",
+      )
+      cur.execute(
+          "UPDATE scars SET raw_hash = ? WHERE id = ?",
+          (raw_hash_existing, "SCAR-TEST-0401"),
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-CRAFT-0999",
+          title="Makeflow Authored Active Scar",
+          source="makeflow",
+          graduation_status="graduated",
+          lifecycle="active",
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      upstream_payload = {
+          "scars": [
+              {
+                  "id": "SCAR-TEST-0401",
+                  "title": "Previously Active Upstream Scar",
+                  "category": "TEST",
+                  "categorySlug": "test",
+                  "visibility": "public",
+                  "workflowPhases": ["Target 30: tdd"],
+                  "appliesWhen": "Testing",
+                  "graduationStatus": "Dormant (Model-Superseded)",
+                  "wound": "Raw wound.",
+                  "trap": "Raw trap.",
+                  "circuitBreaker": "",
+                  "reflex": "Raw reflex.",
+              },
+              {
+                  "id": "SCAR-TEST-0402",
+                  "title": "New Dormant Upstream Scar",
+                  "category": "TEST",
+                  "categorySlug": "test",
+                  "visibility": "public",
+                  "workflowPhases": ["Target 30: tdd"],
+                  "appliesWhen": "Testing",
+                  "graduationStatus": "Dormant (Model-Superseded)",
+                  "wound": "New dormant wound.",
+                  "trap": "New dormant trap.",
+                  "circuitBreaker": "",
+                  "reflex": "New dormant reflex.",
+              },
+              {
+                  "id": "SCAR-TEST-0403",
+                  "title": "New Code Graduated Upstream Scar",
+                  "category": "TEST",
+                  "categorySlug": "test",
+                  "visibility": "public",
+                  "workflowPhases": ["Target 30: tdd"],
+                  "appliesWhen": "Testing",
+                  "graduationStatus": "Graduated (Enforced)",
+                  "enforcedBy": "lib/guards/ast_scrub.py",
+                  "wound": "Enforced wound.",
+                  "trap": "Enforced trap.",
+                  "circuitBreaker": "",
+                  "reflex": "Enforced reflex.",
+              },
+          ]
+      }
+
+      stdout_buf = io.StringIO()
+      stderr_buf = io.StringIO()
+      with mock.patch(
+          "urllib.request.urlopen",
+          return_value=_FakeSyncResponse(upstream_payload),
+      ):
+        rc = SyncSyntheticScarsScript().execute(
+            args=["--db-path", db_path],
+            stdout=stdout_buf,
+            stderr=stderr_buf,
+        )
+      self.assertEqual(rc, 0, stderr_buf.getvalue())
+      out_text = stdout_buf.getvalue()
+      self.assertIn("Dormant scars: 2", out_text)
+      self.assertIn("Graduated scars: 1", out_text)
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT id, lifecycle, enforced_by, graduation_status, wound, vetted "
+          "FROM scars ORDER BY id"
+      )
+      rows = {r[0]: r[1:] for r in cur.fetchall()}
+      conn.close()
+
+      # Matched scar transitioned to dormant without wiping Simple English prose or vetted flag
+      self.assertEqual(
+          rows["SCAR-TEST-0401"],
+          ("dormant", None, "Dormant (Model-Superseded)", "Simple wound.", 1),
+      )
+      # Unmatched dormant and graduated inserts classified cleanly
+      self.assertEqual(rows["SCAR-TEST-0402"][0], "dormant")
+      self.assertEqual(rows["SCAR-TEST-0403"][0], "graduated")
+      self.assertEqual(rows["SCAR-TEST-0403"][1], "lib/guards/ast_scrub.py")
+      # Makeflow row preserved untouched
+      self.assertEqual(rows["SCAR-CRAFT-0999"][0], "active")
+      self.assertEqual(rows["SCAR-CRAFT-0999"][2], "graduated")
+
+      # Transitioned dormant scar is now excluded from default hot queries
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-TEST-0401", limit=5),
+          [],
+      )
+      dormant_hit = query_scars(
+          db_path, query="SCAR-TEST-0401", include_dormant=True, limit=5
+      )
+      self.assertEqual([r["id"] for r in dormant_hit], ["SCAR-TEST-0401"])
+
+
+class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
+  """Tests D < N * C graduation workflows and --scars=dormant CLI queries."""
+
+  def test_scar_miner_save_prompts_d_less_than_nc_and_graduate_flips_out_of_hot_queries(
+      self,
+  ) -> None:
+    """scar_miner save emits D < N * C prompt and graduate flips scars out of hot queries."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "miner.db")
+      out = io.StringIO()
+      err = io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "save",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--title",
+              "Validate Input Paths Early",
+              "--category",
+              "SYS",
+              "--wound",
+              "Invalid paths broke execution at runtime.",
+              "--trap",
+              "Callers assumed paths always existed.",
+              "--reflex",
+              "Validate every input path before running commands.",
+              "--socratic-probe",
+              "Did you validate the input path before running commands?",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, err.getvalue())
+      receipt = json.loads(out.getvalue())
+      scar_id = receipt["scarId"]
+      self.assertEqual(receipt["lifecycle"], "active")
+      self.assertIsNone(receipt["enforcedBy"])
+      self.assertEqual(receipt["graduationPrompt"]["formula"], "D < N * C")
+      self.assertIn("lint", receipt["graduationPrompt"]["question"].lower())
+
+      # Active scar appears in default hot query
+      self.assertEqual(
+          [r["id"] for r in query_scars(db_path, query=scar_id, limit=5)],
+          [scar_id],
+      )
+
+      # Saving graduated without --enforced-by must fail
+      bad_out = io.StringIO()
+      bad_err = io.StringIO()
+      bad_rc = ScarMinerScript().execute(
+          args=[
+              "save",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--title",
+              "Invalid Graduated Save",
+              "--category",
+              "SYS",
+              "--wound",
+              "Bad wound.",
+              "--trap",
+              "Bad trap.",
+              "--reflex",
+              "Good reflex.",
+              "--socratic-probe",
+              "Did you verify the reflex?",
+              "--lifecycle",
+              "graduated",
+          ],
+          stdout=bad_out,
+          stderr=bad_err,
+      )
+      self.assertNotEqual(bad_rc, 0)
+
+      # Graduate the active scar with D < N * C metrics
+      grad_out = io.StringIO()
+      grad_err = io.StringIO()
+      grad_rc = ScarMinerScript().execute(
+          args=[
+              "graduate",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--id",
+              scar_id,
+              "--enforced-by",
+              "lib/guards/turn_boundary.py",
+              "--d-cost",
+              "8",
+              "--n-runs",
+              "40",
+              "--c-cost",
+              "0.5",
+          ],
+          stdout=grad_out,
+          stderr=grad_err,
+      )
+      self.assertEqual(grad_rc, 0, grad_err.getvalue())
+      grad_receipt = json.loads(grad_out.getvalue())
+      self.assertEqual(grad_receipt["scarId"], scar_id)
+      self.assertEqual(grad_receipt["lifecycle"], "graduated")
+      self.assertEqual(
+          grad_receipt["enforcedBy"], "lib/guards/turn_boundary.py"
+      )
+      self.assertTrue(grad_receipt["assessment"]["shouldGraduate"])
+      self.assertEqual(grad_receipt["assessment"]["projectedProseCost"], 20.0)
+
+      # Graduated scar is excluded from default hot queries
+      self.assertEqual(query_scars(db_path, query=scar_id, limit=5), [])
+      grad_hits = query_scars(
+          db_path, query=scar_id, lifecycle="graduated", limit=5
+      )
+      self.assertEqual([r["id"] for r in grad_hits], [scar_id])
+      self.assertEqual(
+          grad_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
+      )
+
+  def test_maintain_scars_pending_validate_save_graduate_and_query_dormant(
+      self,
+  ) -> None:
+    """maintain_scars supports graduation_prompt, lifecycle saves, graduate, and --scars=dormant."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "maint.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0501",
+          title="Active Maint Scar",
+          lifecycle="active",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0502",
+          title="Dormant Maint Scar",
+          graduation_status="Dormant (Model-Superseded)",
+          lifecycle="dormant",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0503",
+          title="Graduated Maint Scar",
+          graduation_status="Graduated (Enforced)",
+          lifecycle="graduated",
+          enforced_by="lib/guards/ast_scrub.py",
+      )
+      cur.execute(
+          "UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0501'"
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      # 1. pending emits graduation_prompt with D < N * C
+      pend_out = io.StringIO()
+      pend_err = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["pending", "--db-path", db_path],
+          stdout=pend_out,
+          stderr=pend_err,
+      )
+      self.assertEqual(rc, 0, pend_err.getvalue())
+      pend_data = json.loads(pend_out.getvalue())
+      self.assertEqual(pend_data["graduation_prompt"]["formula"], "D < N * C")
+      self.assertEqual(
+          pend_data["unvetted_complete"][0]["lifecycle"], "active"
+      )
+
+      # 2. query --scars=dormant returns dormant rows only
+      q_out = io.StringIO()
+      q_err = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["query", "--db-path", db_path, "--scars=dormant"],
+          stdout=q_out,
+          stderr=q_err,
+      )
+      self.assertEqual(rc, 0, q_err.getvalue())
+      q_data = json.loads(q_out.getvalue())
+      self.assertEqual(q_data["lifecycle"], "dormant")
+      self.assertEqual(
+          [s["id"] for s in q_data["scars"]], ["SCAR-TEST-0502"]
+      )
+
+      # query --scars=all returns active, dormant, and graduated
+      q_all_out = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["query", "--db-path", db_path, "--scars=all"],
+          stdout=q_all_out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      self.assertEqual(
+          sorted(s["id"] for s in json.loads(q_all_out.getvalue())["scars"]),
+          ["SCAR-TEST-0501", "SCAR-TEST-0502", "SCAR-TEST-0503"],
+      )
+
+      # 3. validate rejects lifecycle='graduated' without enforced_by
+      bad_json = os.path.join(tmpdir, "bad_grad.json")
+      with open(bad_json, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "id": "SCAR-TEST-0501",
+                "wound": "Simple wound.",
+                "trap": "Simple trap.",
+                "circuit_breaker": "",
+                "reflex": "Simple reflex.",
+                "socratic_probe": "Did you verify the lifecycle guard?",
+                "keywords": ["lifecycle", "guard", "testing", "sqlite", "check"],
+                "active": 1,
+                "vetted": 1,
+                "override": 0,
+                "override_notes": None,
+                "lifecycle": "graduated",
+                "enforced_by": "",
+            },
+            fh,
+        )
+      val_out = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["validate", "--db-path", db_path, "--input", bad_json],
+          stdout=val_out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 1)
+      self.assertFalse(json.loads(val_out.getvalue())["valid"])
+
+      # 4. graduate subcommand evaluates D < N * C and flips scar out of hot queries
+      g_out = io.StringIO()
+      g_err = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--id",
+              "SCAR-TEST-0501",
+              "--enforced-by",
+              "lib/guards/turn_boundary.py",
+              "--d-cost",
+              "5",
+              "--n-runs",
+              "30",
+              "--c-cost",
+              "0.5",
+          ],
+          stdout=g_out,
+          stderr=g_err,
+      )
+      self.assertEqual(rc, 0, g_err.getvalue())
+      g_data = json.loads(g_out.getvalue())
+      self.assertEqual(g_data["id"], "SCAR-TEST-0501")
+      self.assertEqual(g_data["lifecycle"], "graduated")
+      self.assertEqual(g_data["enforced_by"], "lib/guards/turn_boundary.py")
+      self.assertTrue(g_data["assessment"]["shouldGraduate"])
+
+      # Active query now returns empty; graduated query returns both graduated scars
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-TEST-0501", limit=5), []
+      )
+      q_grad_out = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["query", "--db-path", db_path, "--scars=graduated"],
+          stdout=q_grad_out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      self.assertEqual(
+          sorted(s["id"] for s in json.loads(q_grad_out.getvalue())["scars"]),
+          ["SCAR-TEST-0501", "SCAR-TEST-0503"],
+      )
+
+
+class TestBlockerAndBoundaryRegressions(unittest.TestCase):
+  """Regression tests for Round 1 BLOCKER-1..3 and NBO-2..5 (GH-391)."""
+
+  def test_blocker1_local_graduation_survives_upstream_sync(self) -> None:
+    """Graduating an upstream scar via maintain_scars survives routine and changed syncs."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "grad_sync.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      raw_hash_v1 = compute_raw_fields_hash(
+          "Raw wound.", "Raw trap.", "", "Raw reflex."
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0601",
+          title="Locally Graduated Upstream Scar",
+          source="upstream",
+          graduation_status="",
+          lifecycle="active",
+      )
+      cur.execute(
+          "UPDATE scars SET raw_hash = ? WHERE id = ?",
+          (raw_hash_v1, "SCAR-TEST-0601"),
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      # Graduate via MaintainScarsScript (leaves override=0)
+      rc = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--id",
+              "SCAR-TEST-0601",
+              "--enforced-by",
+              "lib/guards/ast_scrub.py",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+
+      # Routine sync with identical upstream raw_hash and graduationStatus=''
+      payload_same = {
+          "scars": [{
+              "id": "SCAR-TEST-0601",
+              "title": "Locally Graduated Upstream Scar",
+              "category": "TEST",
+              "categorySlug": "test",
+              "visibility": "public",
+              "workflowPhases": ["Target 30: tdd"],
+              "appliesWhen": "Testing",
+              "graduationStatus": "",
+              "wound": "Raw wound.",
+              "trap": "Raw trap.",
+              "circuitBreaker": "",
+              "reflex": "Raw reflex.",
+          }]
+      }
+      with mock.patch(
+          "urllib.request.urlopen",
+          return_value=_FakeSyncResponse(payload_same, etag='"etag-same"'),
+      ):
+        rc_sync = SyncSyntheticScarsScript().execute(
+            args=["--db-path", db_path],
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+        )
+      self.assertEqual(rc_sync, 0)
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TEST-0601'"
+      )
+      self.assertEqual(cur.fetchone(), ("graduated", "lib/guards/ast_scrub.py"))
+      conn.close()
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-TEST-0601", limit=5), []
+      )
+
+      # Upstream prose change also preserves local graduation and emits a notice
+      payload_changed = {
+          "scars": [{
+              "id": "SCAR-TEST-0601",
+              "title": "Locally Graduated Upstream Scar",
+              "category": "TEST",
+              "categorySlug": "test",
+              "visibility": "public",
+              "workflowPhases": ["Target 30: tdd"],
+              "appliesWhen": "Testing",
+              "graduationStatus": "",
+              "wound": "Updated raw wound.",
+              "trap": "Raw trap.",
+              "circuitBreaker": "",
+              "reflex": "Raw reflex.",
+          }]
+      }
+      sync_out = io.StringIO()
+      with mock.patch(
+          "urllib.request.urlopen",
+          return_value=_FakeSyncResponse(payload_changed, etag='"etag-changed"'),
+      ):
+        rc_sync2 = SyncSyntheticScarsScript().execute(
+            args=["--db-path", db_path],
+            stdout=sync_out,
+            stderr=io.StringIO(),
+        )
+      self.assertEqual(rc_sync2, 0)
+      self.assertIn("graduated", sync_out.getvalue().lower())
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TEST-0601'"
+      )
+      self.assertEqual(cur.fetchone(), ("graduated", "lib/guards/ast_scrub.py"))
+      conn.close()
+
+  def test_blocker2_reactivated_dormant_scar_persists_across_init_schema(
+      self,
+  ) -> None:
+    """Reactivating an upstream dormant scar to active survives subsequent init_scars_db_schema calls."""
+    conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0602",
+          title="Reactivated Dormant Scar",
+          source="upstream",
+          graduation_status="Dormant (Model-Superseded)",
+          lifecycle="active",
+      )
+      conn.commit()
+
+      # Subsequent schema initialization on an already-migrated DB must NOT revert lifecycle
+      init_scars_db_schema(conn)
+      cur.execute("SELECT lifecycle FROM scars WHERE id = 'SCAR-TEST-0602'")
+      self.assertEqual(cur.fetchone()[0], "active")
+    finally:
+      conn.close()
+
+  def test_blocker3_reference_docs_include_tier_flag_on_graduate_snippets(
+      self,
+  ) -> None:
+    """Every scripts/scar_miner.py graduate snippet in reference manuals includes --tier."""
+    for rel_path in (
+        "skills/makeflow/references/09_synthetic_scars_catalog.md",
+        "skills/makeflow/references/12_request_history_ledger.md",
+    ):
+      full_path = os.path.join(_REPO_ROOT, rel_path)
+      with open(full_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+      self.assertIn("scripts/scar_miner.py graduate", content, rel_path)
+      for line in content.splitlines():
+        if "scripts/scar_miner.py graduate" in line:
+          self.assertIn("--tier", line, f"{rel_path} missing --tier: {line}")
+
+  def test_nbo2_miner_cli_lifecycle_active_overrides_json_file_dormant(
+      self,
+  ) -> None:
+    """Explicit --lifecycle active overrides lifecycle='dormant' from --json-file."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "miner_override.db")
+      json_path = os.path.join(tmpdir, "dormant_scar.json")
+      with open(json_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "title": "Override Lifecycle Flag Test",
+                "category": "SYS",
+                "wound": "Old wound.",
+                "trap": "Old trap.",
+                "reflex": "Keep checks active.",
+                "socratic_probe": "Did you keep checks active?",
+                "lifecycle": "dormant",
+            },
+            fh,
+        )
+      out = io.StringIO()
+      err = io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "save",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--json-file",
+              json_path,
+              "--lifecycle",
+              "active",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, err.getvalue())
+      self.assertEqual(json.loads(out.getvalue())["lifecycle"], "active")
+
+  def test_nbo3_mcp_whitespace_lifecycle_does_not_override_include_dormant(
+      self,
+  ) -> None:
+    """Whitespace-only lifecycle in MCP workflow_query_scars behaves as None."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "mcp_ws.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0603",
+          title="Whitespace Lifecycle Dormant Guard",
+          graduation_status="Dormant (Model-Superseded)",
+          lifecycle="dormant",
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      resp = mcp_server.handle_tools_call(
+          1,
+          "workflow_query_scars",
+          {
+              "dbPath": db_path,
+              "query": "lifecycle",
+              "includeDormant": True,
+              "lifecycle": "   ",
+              "limit": 5,
+              "refreshLoaded": True,
+          },
+      )
+      self.assertFalse(resp["result"].get("isError"), resp)
+      payload = json.loads(resp["result"]["content"][0]["text"])
+      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0603"])
+
+  def test_nbo5_boundary_crossover_partial_flags_save_lifecycle_and_tier_shadowing(
+      self,
+  ) -> None:
+    """Boundary checks cover NaN/inf/zero, partial flags, maintain save, and multi-tier shadowing."""
+    from lib.scars.schema import evaluate_graduation_crossover
+
+    for bad_val in (float("nan"), float("inf"), float("-inf")):
+      with self.subTest(bad_val=bad_val):
+        with self.assertRaises(ValueError):
+          evaluate_graduation_crossover(bad_val, 10, 1)
+    self.assertTrue(evaluate_graduation_crossover(0, 1, 1).should_graduate)
+    self.assertFalse(evaluate_graduation_crossover(0, 0, 1).should_graduate)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bundled_db = os.path.join(tmpdir, "bundled.db")
+      local_db = os.path.join(tmpdir, "local.db")
+
+      conn = sqlite3.connect(bundled_db)
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0604",
+          title="Active Bundled Scar",
+          source="upstream",
+          lifecycle="active",
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+      conn.close()
+
+      # Partial D < N * C flags rejected on both CLIs
+      self.assertNotEqual(
+          MaintainScarsScript().execute(
+              args=[
+                  "graduate",
+                  "--db-path",
+                  bundled_db,
+                  "--id",
+                  "SCAR-TEST-0604",
+                  "--enforced-by",
+                  "lib/guards/ast_scrub.py",
+                  "--d-cost",
+                  "5",
+              ],
+              stdout=io.StringIO(),
+              stderr=io.StringIO(),
+          ),
+          0,
+      )
+      self.assertNotEqual(
+          ScarMinerScript().execute(
+              args=[
+                  "graduate",
+                  "--tier",
+                  "custom",
+                  "--custom-db",
+                  bundled_db,
+                  "--id",
+                  "SCAR-TEST-0604",
+                  "--enforced-by",
+                  "lib/guards/ast_scrub.py",
+                  "--d-cost",
+                  "5",
+              ],
+              stdout=io.StringIO(),
+              stderr=io.StringIO(),
+          ),
+          0,
+      )
+
+      # Higher-precedence local graduated scar shadows lower-precedence active bundled scar
+      upsert_scar(
+          local_db,
+          {
+              "id": "SCAR-TEST-0604",
+              "title": "Graduated Local Override",
+              "category": "TEST",
+              "wound": "Simple wound.",
+              "trap": "Simple trap.",
+              "reflex": "Simple reflex.",
+              "socratic_probe": "Did you verify the lifecycle guard?",
+              "lifecycle": "graduated",
+              "enforced_by": "lib/guards/ast_scrub.py",
+          },
+      )
+      self.assertEqual(
+          query_scars([local_db, bundled_db], query="SCAR-TEST-0604", limit=5),
+          [],
+      )
+
+      # MaintainScarsScript save persists lifecycle='graduated' + enforced_by atomically
+      save_json = os.path.join(tmpdir, "save_grad.json")
+      with open(save_json, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "id": "SCAR-TEST-0604",
+                "wound": "Simple wound.",
+                "trap": "Simple trap.",
+                "circuit_breaker": "",
+                "reflex": "Simple reflex.",
+                "socratic_probe": "Did you verify the lifecycle guard?",
+                "keywords": ["lifecycle", "guard", "testing", "sqlite", "check"],
+                "active": 1,
+                "vetted": 1,
+                "override": 0,
+                "override_notes": None,
+                "lifecycle": "graduated",
+                "enforced_by": "lib/guards/turn_boundary.py",
+            },
+            fh,
+        )
+      rc_save = MaintainScarsScript().execute(
+          args=["save", "--db-path", bundled_db, "--input", save_json],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc_save, 0)
+      self.assertEqual(
+          query_scars(bundled_db, query="SCAR-TEST-0604", limit=5), []
+      )
+      grad_hits = query_scars(
+          bundled_db, query="SCAR-TEST-0604", lifecycle="graduated", limit=5
+      )
+      self.assertEqual(
+          grad_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
+      )
+
+
+if __name__ == "__main__":
+  unittest.main()

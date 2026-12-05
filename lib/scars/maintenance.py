@@ -1,16 +1,23 @@
-"""Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378).
+"""Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with four
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with six
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
 
-- ``pending``: Lists counts, ``needs_reconciliation`` (changed upstream overrides),
-  ``needs_processing`` (unprocessed or probe-missing scars), and
-  ``unvetted_complete`` rows (including current ``languages``) as structured JSON.
+- ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
+  ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
+  (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
+  (including ``languages``, ``lifecycle``, and ``enforced_by``) as structured JSON.
+- ``query``: Opens SQLite read-only and queries scars by operational lifecycle
+  cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
+  regression audits.
+- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and flips
+  a scar atomically to ``lifecycle = 'graduated'`` with a required
+  ``enforced_by`` reference so hot prompt queries exclude it.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and
-  ``target_domain`` rename fields, curation invariants, and immutable upstream
-  column guards.
+  ``target_domain`` rename fields, lifecycle and ``enforced_by`` invariants,
+  curation invariants, and immutable upstream column guards.
 - ``save``: Re-validates atomically, allocates collision-free canonical IDs
   inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
   preserving ``ss_id``, enriches metadata without overwriting curated
@@ -45,9 +52,17 @@ from lib.scars.ontology import (
     select_primary_language,
 )
 from lib.scars.db import (
+    LIFECYCLE_ACTIVE,
+    LIFECYCLE_GRADUATED,
+    VALID_QUERY_LIFECYCLES,
+    ScarQueryFilter,
+    build_graduation_prompt,
     count_scar_pipeline_status,
     enrich_scars_cursor,
+    evaluate_graduation_crossover,
     init_scars_db_schema,
+    normalize_enforced_by,
+    normalize_lifecycle,
     populate_scars_fts,
     resolve_scars_db_path,
     select_scar_row_by_id,
@@ -55,7 +70,9 @@ from lib.scars.db import (
     select_scars_needing_reconciliation,
     select_unvetted_complete_scars,
     update_db_size_meta,
+    validate_lifecycle_enforcement,
 )
+from lib.scars.query import _query_scars_connection
 
 IMMUTABLE_UPSTREAM_COLUMNS: Tuple[str, ...] = (
     "source",
@@ -87,6 +104,8 @@ ALLOWED_CANDIDATE_KEYS = frozenset(
         "vetted",
         "override",
         "override_notes",
+        "lifecycle",
+        "enforced_by",
         *IMMUTABLE_UPSTREAM_COLUMNS,
     )
 )
@@ -431,6 +450,31 @@ def _validate_single_record(
   if active is None or vetted is None or override is None:
     return None, errors
 
+  existing_lifecycle = str(existing.get("lifecycle") or LIFECYCLE_ACTIVE).strip().lower() or LIFECYCLE_ACTIVE
+  existing_enforced = existing.get("enforced_by")
+  raw_lifecycle = record.get("lifecycle") if "lifecycle" in record else existing_lifecycle
+  if "enforced_by" in record:
+    raw_enforced = record.get("enforced_by")
+  elif "lifecycle" in record and str(raw_lifecycle or "").strip().lower() != existing_lifecycle:
+    raw_enforced = None
+  else:
+    raw_enforced = existing_enforced
+
+  lifecycle_errs = validate_lifecycle_enforcement(
+      raw_lifecycle, raw_enforced, scar_id=scar_id
+  )
+  errors.extend(lifecycle_errs)
+  norm_lifecycle = (
+      normalize_lifecycle(raw_lifecycle)
+      if not lifecycle_errs
+      else existing_lifecycle
+  )
+  norm_enforced = (
+      normalize_enforced_by(raw_enforced)
+      if not lifecycle_errs
+      else None
+  )
+
   if active == 0:
     if vetted != 1:
       errors.append(
@@ -477,6 +521,8 @@ def _validate_single_record(
         "vetted": 1,
         "override": 0,
         "override_notes": None,
+        "lifecycle": norm_lifecycle,
+        "enforced_by": norm_enforced,
     }, []
 
   if override == 1 and not cleaned_notes:
@@ -580,6 +626,8 @@ def _validate_single_record(
       "vetted": vetted,
       "override": override,
       "override_notes": cleaned_notes if override == 1 else None,
+      "lifecycle": norm_lifecycle,
+      "enforced_by": norm_enforced,
   }, []
 
 
@@ -640,6 +688,15 @@ class MaintainScarsScript(BaseScript):
     self.mode: str = "all"
     self.limit: Optional[int] = None
     self.no_vacuum: bool = False
+    self.scars_lifecycle: str = LIFECYCLE_ACTIVE
+    self.query_text: str = ""
+    self.query_category: Optional[str] = None
+    self.query_language: Optional[str] = None
+    self.grad_scar_id: Optional[str] = None
+    self.enforced_by: Optional[str] = None
+    self.d_cost: Optional[float] = None
+    self.n_runs: Optional[float] = None
+    self.c_cost: Optional[float] = None
     self.conn: Optional[sqlite3.Connection] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
@@ -727,6 +784,90 @@ class MaintainScarsScript(BaseScript):
         help="Optional path to SQLite scars registry database.",
     )
 
+    query_p = subparsers.add_parser(
+        "query",
+        help="Query scars by operational lifecycle (supports --scars=dormant for regression checks).",
+    )
+    query_p.add_argument(
+        "--db-path",
+        default=None,
+        help="Optional path to SQLite scars registry database.",
+    )
+    query_p.add_argument(
+        "--scars",
+        dest="scars_lifecycle",
+        choices=VALID_QUERY_LIFECYCLES,
+        default=LIFECYCLE_ACTIVE,
+        help="Lifecycle cohort to query: active, dormant, graduated, or all (default: active).",
+    )
+    query_p.add_argument(
+        "--query",
+        dest="query_text",
+        default="",
+        help="Optional keyword or scar ID search filter.",
+    )
+    query_p.add_argument(
+        "--category",
+        default=None,
+        help="Optional canonical category code or alias filter.",
+    )
+    query_p.add_argument(
+        "--language",
+        default=None,
+        help="Optional normalized language filter.",
+    )
+    query_p.add_argument(
+        "--limit",
+        type=_parse_positive_limit,
+        default=None,
+        help="Optional maximum number of scars to return (unbounded when omitted).",
+    )
+
+    grad_p = subparsers.add_parser(
+        "graduate",
+        help="Graduate an active scar to deterministic enforcement (D < N * C) out of hot queries.",
+    )
+    grad_p.add_argument(
+        "--db-path",
+        default=None,
+        help="Optional path to SQLite scars registry database.",
+    )
+    grad_p.add_argument(
+        "--id",
+        dest="scar_id",
+        required=True,
+        help="Canonical scar ID to graduate.",
+    )
+    grad_p.add_argument(
+        "--enforced-by",
+        required=True,
+        help="Deterministic lint, test, schema gate, or hook reference enforcing the scar.",
+    )
+    grad_p.add_argument(
+        "--d-cost",
+        type=float,
+        default=None,
+        help="Optional deterministic implementation cost D for D < N * C evaluation.",
+    )
+    grad_p.add_argument(
+        "--n-runs",
+        type=float,
+        default=None,
+        help="Optional expected future runs N for D < N * C evaluation.",
+    )
+    grad_p.add_argument(
+        "--c-cost",
+        type=float,
+        default=None,
+        help="Optional per-run prose cost C for D < N * C evaluation.",
+    )
+    grad_p.add_argument(
+        "--no-vacuum",
+        action="store_true",
+        default=False,
+        help="Skip SQLite VACUUM during graduation.",
+    )
+
     parsed = parser.parse_args(self.raw_args)
     self.command = parsed.command
     self.db_path = resolve_scars_db_path(db_path=parsed.db_path)
@@ -734,6 +875,15 @@ class MaintainScarsScript(BaseScript):
     self.mode = getattr(parsed, "mode", "all")
     self.limit = getattr(parsed, "limit", None)
     self.no_vacuum = bool(getattr(parsed, "no_vacuum", False))
+    self.scars_lifecycle = getattr(parsed, "scars_lifecycle", LIFECYCLE_ACTIVE)
+    self.query_text = getattr(parsed, "query_text", "")
+    self.query_category = getattr(parsed, "category", None)
+    self.query_language = getattr(parsed, "language", None)
+    self.grad_scar_id = getattr(parsed, "scar_id", None)
+    self.enforced_by = getattr(parsed, "enforced_by", None)
+    self.d_cost = getattr(parsed, "d_cost", None)
+    self.n_runs = getattr(parsed, "n_runs", None)
+    self.c_cost = getattr(parsed, "c_cost", None)
 
   def _handle_pending(self, cur: sqlite3.Cursor) -> int:
     """Emit structured JSON listing pending queues and pipeline counts."""
@@ -766,6 +916,7 @@ class MaintainScarsScript(BaseScript):
     payload = {
         "db_path": self.db_path,
         "counts": counts,
+        "graduation_prompt": build_graduation_prompt(),
         "needs_reconciliation": reconcile_rows,
         "needs_processing": processing_rows,
         "unvetted_complete": unvetted_rows,
@@ -835,10 +986,12 @@ class MaintainScarsScript(BaseScript):
               SET active = 0,
                   vetted = 1,
                   override = 0,
-                  override_notes = NULL
+                  override_notes = NULL,
+                  lifecycle = ?,
+                  enforced_by = ?
               WHERE id = ?
               """,
-              (scar_id,),
+              (upd["lifecycle"], upd["enforced_by"], scar_id),
           )
           saved_ids.append(scar_id)
           continue
@@ -854,6 +1007,8 @@ class MaintainScarsScript(BaseScript):
             "vetted = ?",
             "override = ?",
             "override_notes = ?",
+            "lifecycle = ?",
+            "enforced_by = ?",
         ]
         params: List[Any] = [
             upd["wound"],
@@ -865,6 +1020,8 @@ class MaintainScarsScript(BaseScript):
             upd["vetted"],
             upd["override"],
             upd["override_notes"],
+            upd["lifecycle"],
+            upd["enforced_by"],
         ]
 
         if upd["keywords"] is not None:
@@ -957,11 +1114,111 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     return 0
 
+  def _handle_query(self, conn: sqlite3.Connection, cur: sqlite3.Cursor) -> int:
+    """Query scars by operational lifecycle cohort read-only and emit JSON."""
+    if self.limit is not None:
+      eff_limit = self.limit
+    else:
+      cur.execute("SELECT COUNT(*) FROM scars")
+      eff_limit = max(1, int(cur.fetchone()[0]))
+    qfilter = ScarQueryFilter(
+        query=self.query_text or "",
+        category=self.query_category,
+        language=self.query_language,
+        limit=eff_limit,
+        lifecycle=self.scars_lifecycle,
+    )
+    scars_out = _query_scars_connection(conn, query_filter=qfilter)
+    payload = {
+        "db_path": self.db_path,
+        "lifecycle": self.scars_lifecycle,
+        "totalResults": len(scars_out),
+        "scars": scars_out,
+    }
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _handle_graduate(
+      self,
+      conn: sqlite3.Connection,
+      cur: sqlite3.Cursor,
+      has_fts5: bool,
+  ) -> int:
+    """Graduate one scar to deterministic enforcement (D < N * C) atomically."""
+    scar_id = str(self.grad_scar_id or "").strip()
+    existing = select_scar_row_by_id(cur, scar_id)
+    if existing is None:
+      self.stderr.write(
+          f"Error: Scar '{scar_id}' does not exist in '{self.db_path}'.\n"
+      )
+      return 1
+
+    errs = validate_lifecycle_enforcement(
+        LIFECYCLE_GRADUATED, self.enforced_by, scar_id=scar_id
+    )
+    if errs:
+      self.stderr.write("Error: " + "; ".join(errs) + "\n")
+      return 1
+    norm_enforced = normalize_enforced_by(self.enforced_by)
+
+    metrics = (self.d_cost, self.n_runs, self.c_cost)
+    assessment = None
+    if any(m is not None for m in metrics):
+      if any(m is None for m in metrics):
+        self.stderr.write(
+            "Error: Provide all three --d-cost, --n-runs, and --c-cost flags together.\n"
+        )
+        return 1
+      try:
+        assessment = evaluate_graduation_crossover(
+            self.d_cost, self.n_runs, self.c_cost
+        ).to_dict()
+      except ValueError as exc:
+        self.stderr.write(f"Error: {exc}\n")
+        return 1
+
+    cur.execute("BEGIN TRANSACTION")
+    try:
+      cur.execute(
+          """
+          UPDATE scars
+          SET lifecycle = ?,
+              enforced_by = ?,
+              vetted = 1
+          WHERE id = ?
+          """,
+          (LIFECYCLE_GRADUATED, norm_enforced, scar_id),
+      )
+      if has_fts5:
+        populate_scars_fts(cur)
+      conn.commit()
+    except Exception as exc:  # pylint: disable=broad-except
+      conn.rollback()
+      self.stderr.write(f"Error: Failed to graduate scar '{scar_id}': {exc}\n")
+      return 1
+
+    if not self.no_vacuum:
+      conn.execute("VACUUM")
+    db_size = update_db_size_meta(conn, self.db_path)
+    payload: Dict[str, Any] = {
+        "id": scar_id,
+        "db_path": self.db_path,
+        "lifecycle": LIFECYCLE_GRADUATED,
+        "enforced_by": norm_enforced,
+        "graduation_prompt": build_graduation_prompt(scar_id),
+        "db_size_bytes": db_size,
+    }
+    if assessment is not None:
+      payload["assessment"] = assessment
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
   def run(self) -> int:
     """Execute the requested maintainer subcommand against SQLite.
 
-    Opens the SQLite file in read-only URI mode for ``pending`` and
-    ``validate`` so inspection and validation never mutate the database.
+    Opens the SQLite file in read-only URI mode for ``pending``,
+    ``validate``, and ``query`` so inspection and validation never mutate
+    the database.
 
     Returns:
       Process exit code (0 on success, 1 on missing DB or validation/IO error).
@@ -972,13 +1229,15 @@ class MaintainScarsScript(BaseScript):
       )
       return 1
 
-    if self.command in ("pending", "validate"):
+    if self.command in ("pending", "validate", "query"):
       ro_uri = f"file:{urllib.parse.quote(self.db_path, safe='/')}?mode=ro"
       try:
         self.conn = sqlite3.connect(ro_uri, uri=True)
         cur = self.conn.cursor()
         if self.command == "pending":
           return self._handle_pending(cur)
+        if self.command == "query":
+          return self._handle_query(self.conn, cur)
         return self._handle_validate(cur)
       except sqlite3.Error as exc:
         self.stderr.write(
@@ -992,6 +1251,8 @@ class MaintainScarsScript(BaseScript):
 
     if self.command == "save":
       return self._handle_save(self.conn, cur, has_fts5)
+    if self.command == "graduate":
+      return self._handle_graduate(self.conn, cur, has_fts5)
     if self.command == "finalize":
       return self._handle_finalize(self.conn, cur, has_fts5)
 

@@ -27,6 +27,10 @@ Attributes:
   socratic_probe: One to three Simple English questions ending in ``?``.
   circuit_breaker: Optional explicit halt trigger before the permanent reflex.
   applies_when: Optional trigger scope summary.
+  lifecycle: Operational lifecycle state (``active``, ``dormant``, or
+    ``graduated``).
+  enforced_by: Optional deterministic enforcement pointer required when
+    ``lifecycle`` is ``graduated``.
 
 ### `class SqliteScarStore`
 
@@ -49,6 +53,22 @@ Returns:
 Raises:
   ValueError: If validation fails, ``scar_id`` is malformed, or ``db_path``
     is invalid or points to an existing directory.
+
+#### `SqliteScarStore.set_lifecycle(self, db_path: str, scar_id: str, lifecycle: str, enforced_by: Optional[str] = None) -> Dict[str, Any]`
+
+Update operational ``lifecycle`` and ``enforced_by`` for an existing scar.
+
+Args:
+  db_path: Target SQLite scars database file path.
+  scar_id: Existing scar identifier to transition.
+  lifecycle: Target lifecycle state (``active``, ``dormant``, or ``graduated``).
+  enforced_by: Deterministic enforcement pointer (required for ``graduated``).
+
+Returns:
+  Structured receipt with ``scarId``, ``dbPath``, ``lifecycle``, and ``enforcedBy``.
+
+Raises:
+  ValueError: If path, scar ID, lifecycle invariants, or target row are invalid.
 
 ### `class ScarConfigStore`
 

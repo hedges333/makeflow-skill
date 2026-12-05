@@ -4,13 +4,114 @@
 
 [Back to API Reference](../../index.md)
 
-SQLite schema DDL, migrations, raw-hash digest, and tier ID allocation (GH-317).
+SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391).
 
-Owns canonical ``scars`` column definitions, pipeline SQL predicates, FTS5
-table creation and rebuild helpers, curation-column migrations, raw-hash
-backfills, and collision-free tier-scoped scar ID allocation.
+Owns canonical ``scars`` column definitions, three-state lifecycle and
+``D < N * C`` graduation helpers, pipeline SQL predicates, FTS5 table creation
+and rebuild helpers, curation-column migrations, raw-hash backfills, and
+collision-free tier-scoped scar ID allocation.
+
+## Classes
+
+### `class GraduationAssessment`
+
+Immutable result of evaluating the D < N * C graduation crossover law.
+
+Attributes:
+  d_cost: One-time engineering effort to build a deterministic check.
+  n_runs: Expected future runs where the prose rule would be injected.
+  c_cost: Per-run cognitive, token, or regression cost of prose guidance.
+  projected_prose_cost: Computed product ``n_runs * c_cost``.
+  should_graduate: True strictly when ``d_cost < n_runs * c_cost``.
+  formula: Canonical crossover formula string (``D < N * C``).
+  recommendation: Concise Simple English action recommendation.
+
+#### `GraduationAssessment.to_dict(self) -> Dict[str, Any]`
+
+Serialize this assessment into a JSON-ready dictionary.
+
+Returns:
+  Dictionary containing numeric inputs, product, verdict, and guidance.
 
 ## Functions
+
+### `normalize_lifecycle(value: Any, *, default: str = LIFECYCLE_ACTIVE, allow_all: bool = False) -> str`
+
+Normalize and validate a scar lifecycle token.
+
+Args:
+  value: Raw lifecycle string or None.
+  default: Default lifecycle when ``value`` is None or empty.
+  allow_all: When True, also accept ``"all"`` for query filters.
+
+Returns:
+  Normalized lowercase lifecycle string.
+
+Raises:
+  ValueError: If ``value`` is not a recognized lifecycle token.
+
+### `normalize_enforced_by(value: Any) -> Optional[str]`
+
+Normalize an optional ``enforced_by`` reference string.
+
+Args:
+  value: Optional enforcement pointer (for example ``lib/guards/ast_scrub.py``).
+
+Returns:
+  Stripped string when non-empty, or None when empty or absent.
+
+Raises:
+  ValueError: If ``value`` is neither None nor a string.
+
+### `validate_lifecycle_enforcement(lifecycle: Any, enforced_by: Any, *, scar_id: Optional[str] = None) -> List[str]`
+
+Validate invariants between ``lifecycle`` and ``enforced_by``.
+
+Args:
+  lifecycle: Candidate lifecycle value.
+  enforced_by: Candidate deterministic enforcement reference.
+  scar_id: Optional scar ID used to prefix diagnostic messages.
+
+Returns:
+  List of diagnostic error strings (empty when valid).
+
+### `classify_upstream_lifecycle(graduation_status: Any, *, lifecycle: Any = None, enforced_by: Any = None, source: str = 'upstream') -> Tuple[str, Optional[str]]`
+
+Derive canonical ``(lifecycle, enforced_by)`` from upstream or legacy metadata.
+
+Args:
+  graduation_status: Raw ``graduation_status`` or upstream ``graduationStatus`` string.
+  lifecycle: Optional explicit ``lifecycle`` value from upstream or caller.
+  enforced_by: Optional deterministic enforcement reference string.
+  source: Scar origin label (for example ``upstream``, ``makeflow``, ``local``).
+
+Returns:
+  Tuple of ``(canonical_lifecycle, normalized_enforced_by)``.
+
+### `evaluate_graduation_crossover(d_cost: float, n_runs: float, c_cost: float) -> GraduationAssessment`
+
+Evaluate the D < N * C crossover law for graduating a prose scar to code.
+
+Args:
+  d_cost: One-time cost ``D`` to build a deterministic lint, test, gate, or hook.
+  n_runs: Expected future sessions or runs ``N`` where the rule applies.
+  c_cost: Per-run prompt/attention cost ``C`` of keeping the rule in prose.
+
+Returns:
+  Frozen ``GraduationAssessment`` recording whether ``D < N * C`` holds.
+
+Raises:
+  ValueError: If any numeric input is negative, non-finite, or boolean.
+
+### `build_graduation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]`
+
+Build a structured D < N * C graduation prompt payload for CLI outputs.
+
+Args:
+  scar_id: Optional scar identifier being saved or reviewed.
+
+Returns:
+  Dictionary containing ``formula``, ``question``, ``enforcementTypes``, and optional ``scarId``.
 
 ### `compute_raw_fields_hash(raw_wound: Any, raw_trap: Any, raw_circuit_breaker: Any, raw_reflex: Any) -> str`
 

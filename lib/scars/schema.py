@@ -1,16 +1,19 @@
-"""SQLite schema DDL, migrations, raw-hash digest, and tier ID allocation (GH-317).
+"""SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391).
 
-Owns canonical ``scars`` column definitions, pipeline SQL predicates, FTS5
-table creation and rebuild helpers, curation-column migrations, raw-hash
-backfills, and collision-free tier-scoped scar ID allocation.
+Owns canonical ``scars`` column definitions, three-state lifecycle and
+``D < N * C`` graduation helpers, pipeline SQL predicates, FTS5 table creation
+and rebuild helpers, curation-column migrations, raw-hash backfills, and
+collision-free tier-scoped scar ID allocation.
 """
 
+from dataclasses import dataclass
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from lib.config.normalizers import expand_user_path
 from lib.scars.ontology import normalize_domain_category
@@ -18,11 +21,308 @@ from lib.scars.ontology import normalize_domain_category
 DEFAULT_REGISTRY_URL = "https://syntheticscars.org/registry.json"
 RAW_HASH_VERSION = "4fields-v1"
 
+LIFECYCLE_ACTIVE = "active"
+LIFECYCLE_DORMANT = "dormant"
+LIFECYCLE_GRADUATED = "graduated"
+
+VALID_SCAR_LIFECYCLES: Tuple[str, ...] = (
+    LIFECYCLE_ACTIVE,
+    LIFECYCLE_DORMANT,
+    LIFECYCLE_GRADUATED,
+)
+VALID_QUERY_LIFECYCLES: Tuple[str, ...] = (
+    *VALID_SCAR_LIFECYCLES,
+    "all",
+)
+
+_DORMANT_STATUS_RE = re.compile(r"^\s*dormant\b", re.IGNORECASE)
+_CODE_GRADUATED_STATUS_RE = re.compile(
+    r"(?:^code[\s_-]*graduated\b|^enforced\b|^graduated\s*\(\s*(?:code|enforced|deterministic|lint|hook|test|gate|schema)\b)",
+    re.IGNORECASE,
+)
+
+GRADUATION_CROSSOVER_FORMULA = "D < N * C"
+GRADUATION_CROSSOVER_QUESTION = (
+    "Does deterministic enforcement satisfy D < N * C (one-time build cost D "
+    "less than expected runs N times per-run prose cost C)? If a deterministic "
+    "lint, test, schema gate, or hook can replace this prose rule, graduate "
+    "the scar with enforced_by so hot prompt queries stop injecting it."
+)
+
+
+@dataclass(frozen=True)
+class GraduationAssessment:
+  """Immutable result of evaluating the D < N * C graduation crossover law.
+
+  Attributes:
+    d_cost: One-time engineering effort to build a deterministic check.
+    n_runs: Expected future runs where the prose rule would be injected.
+    c_cost: Per-run cognitive, token, or regression cost of prose guidance.
+    projected_prose_cost: Computed product ``n_runs * c_cost``.
+    should_graduate: True strictly when ``d_cost < n_runs * c_cost``.
+    formula: Canonical crossover formula string (``D < N * C``).
+    recommendation: Concise Simple English action recommendation.
+  """
+
+  d_cost: float
+  n_runs: float
+  c_cost: float
+  projected_prose_cost: float
+  should_graduate: bool
+  formula: str = GRADUATION_CROSSOVER_FORMULA
+  recommendation: str = ""
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serialize this assessment into a JSON-ready dictionary.
+
+    Returns:
+      Dictionary containing numeric inputs, product, verdict, and guidance.
+    """
+    return {
+        "formula": self.formula,
+        "dCost": self.d_cost,
+        "nRuns": self.n_runs,
+        "cCost": self.c_cost,
+        "projectedProseCost": self.projected_prose_cost,
+        "shouldGraduate": self.should_graduate,
+        "recommendation": self.recommendation,
+    }
+
+
+def _validate_non_negative_number(value: Any, name: str) -> float:
+  """Validate a finite non-negative numeric parameter while rejecting booleans."""
+  if isinstance(value, bool) or not isinstance(value, (int, float)):
+    raise ValueError(f"Parameter '{name}' must be a non-negative number.")
+  num = float(value)
+  if not math.isfinite(num) or num < 0.0:
+    raise ValueError(f"Parameter '{name}' must be a finite number >= 0.")
+  return num
+
+
+def normalize_lifecycle(
+    value: Any,
+    *,
+    default: str = LIFECYCLE_ACTIVE,
+    allow_all: bool = False,
+) -> str:
+  """Normalize and validate a scar lifecycle token.
+
+  Args:
+    value: Raw lifecycle string or None.
+    default: Default lifecycle when ``value`` is None or empty.
+    allow_all: When True, also accept ``"all"`` for query filters.
+
+  Returns:
+    Normalized lowercase lifecycle string.
+
+  Raises:
+    ValueError: If ``value`` is not a recognized lifecycle token.
+  """
+  allowed = VALID_QUERY_LIFECYCLES if allow_all else VALID_SCAR_LIFECYCLES
+  if value is None:
+    cleaned = default
+  elif isinstance(value, str):
+    stripped = value.strip().lower()
+    cleaned = stripped if stripped else default
+  else:
+    raise ValueError(
+        f"Invalid lifecycle {value!r}. Expected one of: {', '.join(allowed)}."
+    )
+  if cleaned not in allowed:
+    raise ValueError(
+        f"Invalid lifecycle '{value}'. Expected one of: {', '.join(allowed)}."
+    )
+  return cleaned
+
+
+def normalize_enforced_by(value: Any) -> Optional[str]:
+  """Normalize an optional ``enforced_by`` reference string.
+
+  Args:
+    value: Optional enforcement pointer (for example ``lib/guards/ast_scrub.py``).
+
+  Returns:
+    Stripped string when non-empty, or None when empty or absent.
+
+  Raises:
+    ValueError: If ``value`` is neither None nor a string.
+  """
+  if value is None:
+    return None
+  if not isinstance(value, str):
+    raise ValueError(
+        f"Field 'enforced_by' must be a string or null, got {type(value).__name__}."
+    )
+  stripped = value.strip()
+  return stripped if stripped else None
+
+
+def validate_lifecycle_enforcement(
+    lifecycle: Any,
+    enforced_by: Any,
+    *,
+    scar_id: Optional[str] = None,
+) -> List[str]:
+  """Validate invariants between ``lifecycle`` and ``enforced_by``.
+
+  Args:
+    lifecycle: Candidate lifecycle value.
+    enforced_by: Candidate deterministic enforcement reference.
+    scar_id: Optional scar ID used to prefix diagnostic messages.
+
+  Returns:
+    List of diagnostic error strings (empty when valid).
+  """
+  prefix = f"Scar '{scar_id}' " if scar_id else ""
+  errors: List[str] = []
+  try:
+    norm_lifecycle = normalize_lifecycle(lifecycle)
+  except ValueError as exc:
+    return [f"{prefix}{exc}"]
+
+  if enforced_by is not None and not isinstance(enforced_by, str):
+    return [
+        f"{prefix}field 'enforced_by' must be a string or null, got {type(enforced_by).__name__}."
+    ]
+
+  raw_enforced = enforced_by or ""
+  if "\n" in raw_enforced or "\r" in raw_enforced or "\x00" in raw_enforced:
+    errors.append(
+        f"{prefix}field 'enforced_by' must be a single line without control characters."
+    )
+    return errors
+
+  cleaned = raw_enforced.strip()
+  if norm_lifecycle == LIFECYCLE_GRADUATED and not cleaned:
+    errors.append(
+        f"{prefix}with lifecycle='graduated' requires a non-empty 'enforced_by' reference."
+    )
+  elif norm_lifecycle != LIFECYCLE_GRADUATED and cleaned:
+    errors.append(
+        f"{prefix}with lifecycle='{norm_lifecycle}' must leave 'enforced_by' empty or null."
+    )
+  return errors
+
+
+def classify_upstream_lifecycle(
+    graduation_status: Any,
+    *,
+    lifecycle: Any = None,
+    enforced_by: Any = None,
+    source: str = "upstream",
+) -> Tuple[str, Optional[str]]:
+  """Derive canonical ``(lifecycle, enforced_by)`` from upstream or legacy metadata.
+
+  Args:
+    graduation_status: Raw ``graduation_status`` or upstream ``graduationStatus`` string.
+    lifecycle: Optional explicit ``lifecycle`` value from upstream or caller.
+    enforced_by: Optional deterministic enforcement reference string.
+    source: Scar origin label (for example ``upstream``, ``makeflow``, ``local``).
+
+  Returns:
+    Tuple of ``(canonical_lifecycle, normalized_enforced_by)``.
+  """
+  clean_enforced = (
+      enforced_by.strip()
+      if isinstance(enforced_by, str) and enforced_by.strip()
+      else None
+  )
+
+  raw_status = str(graduation_status or "").strip()
+  fallback_enforced = f"upstream:{raw_status}" if raw_status else "upstream:graduated"
+
+  if isinstance(lifecycle, str) and lifecycle.strip():
+    try:
+      norm = normalize_lifecycle(lifecycle)
+    except ValueError:
+      norm = None
+    if norm is not None:
+      if norm == LIFECYCLE_GRADUATED:
+        return norm, (clean_enforced or fallback_enforced)
+      return norm, None
+
+  norm_source = str(source or "upstream").strip().lower()
+
+  if norm_source == "upstream":
+    if raw_status and _DORMANT_STATUS_RE.match(raw_status):
+      return LIFECYCLE_DORMANT, None
+    if clean_enforced is not None or (
+        raw_status and _CODE_GRADUATED_STATUS_RE.match(raw_status)
+    ):
+      return LIFECYCLE_GRADUATED, (clean_enforced or fallback_enforced)
+
+  return LIFECYCLE_ACTIVE, None
+
+
+def evaluate_graduation_crossover(
+    d_cost: float,
+    n_runs: float,
+    c_cost: float,
+) -> GraduationAssessment:
+  """Evaluate the D < N * C crossover law for graduating a prose scar to code.
+
+  Args:
+    d_cost: One-time cost ``D`` to build a deterministic lint, test, gate, or hook.
+    n_runs: Expected future sessions or runs ``N`` where the rule applies.
+    c_cost: Per-run prompt/attention cost ``C`` of keeping the rule in prose.
+
+  Returns:
+    Frozen ``GraduationAssessment`` recording whether ``D < N * C`` holds.
+
+  Raises:
+    ValueError: If any numeric input is negative, non-finite, or boolean.
+  """
+  d_val = _validate_non_negative_number(d_cost, "d_cost")
+  n_val = _validate_non_negative_number(n_runs, "n_runs")
+  c_val = _validate_non_negative_number(c_cost, "c_cost")
+  projected = n_val * c_val
+  should_grad = d_val < projected
+  if should_grad:
+    recommendation = (
+        "Graduate this scar to deterministic code (lint, test, schema gate, or hook) "
+        "and record enforced_by so hot prompt queries stop injecting prose."
+    )
+  else:
+    recommendation = (
+        "Keep this scar in active prose for now because deterministic enforcement "
+        "cost D is not strictly below N * C."
+    )
+  return GraduationAssessment(
+      d_cost=d_val,
+      n_runs=n_val,
+      c_cost=c_val,
+      projected_prose_cost=projected,
+      should_graduate=should_grad,
+      formula=GRADUATION_CROSSOVER_FORMULA,
+      recommendation=recommendation,
+  )
+
+
+def build_graduation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]:
+  """Build a structured D < N * C graduation prompt payload for CLI outputs.
+
+  Args:
+    scar_id: Optional scar identifier being saved or reviewed.
+
+  Returns:
+    Dictionary containing ``formula``, ``question``, ``enforcementTypes``, and optional ``scarId``.
+  """
+  payload: Dict[str, Any] = {
+      "formula": GRADUATION_CROSSOVER_FORMULA,
+      "question": GRADUATION_CROSSOVER_QUESTION,
+      "enforcementTypes": ["lint", "test", "schema_gate", "hook"],
+  }
+  if scar_id:
+    payload["scarId"] = scar_id
+  return payload
+
 _CURATION_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("active", "INTEGER NOT NULL DEFAULT 1"),
     ("vetted", "INTEGER NOT NULL DEFAULT 0"),
     ("override", "INTEGER NOT NULL DEFAULT 0"),
     ("override_notes", "TEXT"),
+    ("lifecycle", "TEXT NOT NULL DEFAULT 'active'"),
+    ("enforced_by", "TEXT"),
 )
 
 _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
@@ -293,17 +593,36 @@ def _rebuild_scars_not_null_table(
   cur.execute("ALTER TABLE scars__rebuild_tmp RENAME TO scars")
 
 
+def _backfill_dormant_lifecycle(cur: sqlite3.Cursor) -> int:
+  """Idempotently backfills ``lifecycle='dormant'`` for upstream ``Dormant*`` rows."""
+  cur.execute(
+      """
+      UPDATE scars
+      SET lifecycle = 'dormant'
+      WHERE LOWER(COALESCE(source, 'upstream')) = 'upstream'
+        AND LOWER(TRIM(COALESCE(graduation_status, ''))) LIKE 'dormant%'
+        AND COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') = 'active'
+      """
+  )
+  return int(cur.rowcount or 0)
+
+
 def _migrate_missing_curation_columns(conn: sqlite3.Connection) -> bool:
-  """Adds missing curation columns to a legacy ``scars`` table in place."""
+  """Adds missing curation and lifecycle columns to a legacy ``scars`` table in place."""
   try:
     cur = conn.cursor()
     cur.execute("PRAGMA table_info(scars)")
     existing_cols = {r[1] for r in cur.fetchall()}
     added = False
+    added_lifecycle = False
     for col_name, col_def in _CURATION_COLUMN_DEFS:
       if col_name not in existing_cols:
         cur.execute(f"ALTER TABLE scars ADD COLUMN {col_name} {col_def}")
         added = True
+        if col_name == "lifecycle":
+          added_lifecycle = True
+    if added_lifecycle:
+      _backfill_dormant_lifecycle(cur)
     if added:
       conn.commit()
     return added
@@ -349,9 +668,15 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
     cur.execute("PRAGMA table_info(scars)")
     existing_cols = {r[1] for r in cur.fetchall()}
 
+  added_lifecycle = False
   for col_name, col_def in _SCARS_COLUMN_DEFS[1:]:
     if col_name not in existing_cols:
       cur.execute(f"ALTER TABLE scars ADD COLUMN {col_name} {col_def}")
+      if col_name == "lifecycle":
+        added_lifecycle = True
+
+  if added_lifecycle:
+    _backfill_dormant_lifecycle(cur)
 
   cur.execute(
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_scars_ss_id "

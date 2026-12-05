@@ -157,7 +157,7 @@ Query them on demand with `workflow_query_scars` using `language` and `framework
 2. For each session lesson, draft Title, Category, Wound, Trap, optional Circuit Breaker, Permanent Reflex, and Socratic Probe.
 3. Ask where to save the scar: `.workflow/scars/scars_registry.db`, user-wide `<agent_plugin_data>/scars_registry.db`, or a custom SQLite database (`--custom-db`).
 4. If the user chooses a custom SQLite database, offer to save it into `scars.databases`. Run `python3 scripts/scar_miner.py save-config --db <path>` for `user-global`, `project-local`, or `both` configs.
-5. Save or override the scar in SQLite using `python3 scripts/scar_miner.py save`. Auto-allocated tier-scoped IDs (`SCAR-LOCAL-<CAT>-<NNNN>`, `SCAR-USER-<CAT>-<NNNN>`, `SCAR-CUSTOM-<CAT>-<NNNN>`) prevent collisions. Pass `--id <SCAR-ID>` (for example `--id SCAR-ARCH-0001`) to override a lower-precedence scar in place and refresh `scars_fts`.
+5. Save or override the scar in SQLite using `python3 scripts/scar_miner.py save`. Auto-allocated tier-scoped IDs (`SCAR-LOCAL-<CAT>-<NNNN>`, `SCAR-USER-<CAT>-<NNNN>`, `SCAR-CUSTOM-<CAT>-<NNNN>`) prevent collisions. Pass `--id <SCAR-ID>` (for example `--id SCAR-ARCH-0001`) to override a lower-precedence scar in place and refresh `scars_fts`. Evaluate the `D < N * C` graduation prompt returned in the receipt. If a deterministic lint, test, schema gate, or hook replaces prose, run `python3 scripts/scar_miner.py graduate --tier project --id <SCAR-ID> --enforced-by <ref>` (or `--tier user` / `--tier custom --custom-db <path>`) to set `lifecycle = 'graduated'` and remove it from default hot queries.
 6. Inside `makeflow-skill`, record incidental session lessons in ticket notes or `.workflow/scars/scars_registry.db` for a future feature request ticket. External user projects also record project-local scars in `.workflow/scars/scars_registry.db`.
 7. After saving locally, offer to open an enhancement issue on `hedges333/makeflow-skill`. Verify `gh` CLI access via `python3 scripts/scar_miner.py upstream-check`. Wait for explicit human approval (`SCAR-PROC-108`), then run `python3 scripts/scar_miner.py upstream-submit --approved` without integer scar IDs.
 8. Record earned scar IDs in `.workflow/history.json` and `.workflow/history.md`.
@@ -183,6 +183,8 @@ Use `workflow_query_scars` (or `lib/scars/db.py`) to filter scars by multiple di
 6. `workflowPhase`: Filter by canonical target phase label (for example `Target 20: plan` or `Target 30: tdd`).
 7. `mfTarget`: Filter by integer Makeflow target binding stored in `mf_targets` (for example `15`, `20`, `30`, or `40`).
 8. `excludeCategories`: Exclude a list of category codes, prose aliases, or `"WORKFLOW"` to omit workflow governance tags during universal queries.
+9. `includeDormant`: Set `true` to include `lifecycle = 'dormant'` scars alongside active scars for post-model-upgrade regression checks. Default queries return only `lifecycle = 'active'` scars and exclude both `dormant` and `graduated` rows.
+10. `lifecycle`: Filter explicitly by operational lifecycle (`active`, `dormant`, `graduated`, or `all`). Code-graduated scars carry a non-empty `enforcedBy` reference.
 
 ### 4.2 Reference Ontology
 
@@ -219,7 +221,7 @@ python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_r
 ```
 
 1. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json`, updates changed matched `ss_id` rows in place, preserves overridden custom prose with `vetted = 0` for reconciliation when an overridden scar changes upstream, imports unseen scars deterministically, preserves `source = 'makeflow'` rows, rebuilds `scars_fts`, and prints scar counts.
-2. `scripts/maintain_scars.py`: Provides deterministic `pending`, `validate`, `save`, and `finalize` subcommands backed by `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, and atomic SQLite transactions.
+2. `scripts/maintain_scars.py`: Provides deterministic `pending`, `query` (`--scars=active|dormant|graduated|all`), `graduate`, `validate`, `save`, and `finalize` subcommands backed by `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, `lib/scars/schema.py`, and atomic SQLite transactions.
 3. Read `docs/scar-maintenance.md` for the copy-paste interactive `agy` processing, override reconciliation, and vetting prompt.
 
 ### 4.5 Two-Query MCP Playbook
