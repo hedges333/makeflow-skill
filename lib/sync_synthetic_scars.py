@@ -1,10 +1,11 @@
-"""Single-purpose upstream synthetic scars registry synchronization CLI (GH-209).
+"""Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378).
 
 Fetches https://syntheticscars.org/registry.json, runs a lossless one-time
-4-field raw_hash backfill, updates matched ss_id rows in place without altering
-Makeflow IDs, imports unmatched ss_id rows in deterministic ascending order,
-leaves Makeflow-owned rows untouched, rebuilds FTS5, updates meta.db_size_bytes,
-and prints explicit pipeline status counts.
+4-field raw_hash backfill, updates matched ss_id rows in place while preserving
+renamed Makeflow IDs, canonical domain categories, and curated languages,
+imports unmatched ss_id rows in deterministic ascending order, leaves
+Makeflow-owned rows untouched, rebuilds FTS5, updates meta.db_size_bytes, and
+prints explicit pipeline status counts.
 """
 
 import argparse
@@ -17,8 +18,8 @@ import urllib.error
 import urllib.request
 
 from lib.base_script import BaseScript, ScriptArgumentParser
-from lib.scar_metadata import extract_scar_metadata
-from lib.scar_ontology import compute_canonical_scar_id
+from lib.scar_metadata import extract_scar_metadata, parse_json_list
+from lib.scar_ontology import DOMAIN_CATEGORY_ONTOLOGY, compute_canonical_scar_id
 from lib.scars_db import (
     DEFAULT_REGISTRY_URL,
     backfill_raw_hashes_if_needed,
@@ -191,7 +192,7 @@ class SyncSyntheticScarsScript(BaseScript):
     try:
       cur.execute(
           "SELECT id, ss_id, raw_hash, source, active, vetted, override, "
-          "override_notes FROM scars"
+          "override_notes, category, category_slug, languages FROM scars"
       )
       reserved_ids: Set[str] = set()
       existing_by_ss_id: Dict[str, Dict[str, Any]] = {}
@@ -204,6 +205,9 @@ class SyncSyntheticScarsScript(BaseScript):
           row_vetted,
           row_override,
           row_override_notes,
+          row_category,
+          row_category_slug,
+          row_languages,
       ) in cur.fetchall():
         reserved_ids.add(row_id)
         src = (row_source or "upstream").strip().lower()
@@ -220,6 +224,9 @@ class SyncSyntheticScarsScript(BaseScript):
                 if row_override_notes is not None
                 else ""
             ),
+            "category": str(row_category or "").strip().upper(),
+            "category_slug": str(row_category_slug or "").strip().lower(),
+            "languages": parse_json_list(row_languages),
         }
         if src == "makeflow":
           if row_ss_id:
@@ -303,12 +310,23 @@ class SyncSyntheticScarsScript(BaseScript):
             or item.get("graduation_status", "")
             or ""
         )
-        meta = extract_scar_metadata({
+        existing_cat = existing["category"]
+        effective_category = (
+            existing_cat
+            if existing_cat in DOMAIN_CATEGORY_ONTOLOGY
+            else raw_category
+        )
+        effective_cat_slug = (
+            existing["category_slug"] or existing_cat.lower()
+            if existing_cat in DOMAIN_CATEGORY_ONTOLOGY
+            else raw_cat_slug
+        )
+        meta_input: Dict[str, Any] = {
             "id": existing["id"],
             "ss_id": raw_upstream_id,
             "title": title,
-            "category": raw_category,
-            "category_slug": raw_cat_slug,
+            "category": effective_category,
+            "category_slug": effective_cat_slug,
             "workflow_phases": ss_targets_json,
             "ss_targets": ss_targets_json,
             "applies_when": applies_when,
@@ -316,7 +334,10 @@ class SyncSyntheticScarsScript(BaseScript):
             "raw_trap": raw_trap,
             "raw_circuit_breaker": raw_breaker,
             "raw_reflex": raw_reflex,
-        })
+        }
+        if existing["languages"]:
+          meta_input["languages"] = existing["languages"]
+        meta = extract_scar_metadata(meta_input)
         domain = meta["domain_category"]
         if existing["override"] == 1:
           # Preserve custom overridden prose, override=1, and override_notes

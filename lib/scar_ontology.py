@@ -7,7 +7,7 @@ from upstream registry schemas (`ss_id` and `ss_targets`).
 
 import json
 import re
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 DOMAIN_CATEGORY_ONTOLOGY: Dict[str, str] = {
     # Architecture, Layout, and Reuse
@@ -169,6 +169,47 @@ WORKFLOW_CATEGORY_TAGS: Tuple[str, ...] = (
     "GIT",
 )
 
+NON_SHELL_DOMAINS: FrozenSet[str] = frozenset(WORKFLOW_CATEGORY_TAGS) | frozenset({"DOC"})
+
+VALID_SCAR_LANGUAGES: FrozenSet[str] = frozenset({
+    "universal",
+    "bash",
+    "c",
+    "clojure",
+    "cpp",
+    "csharp",
+    "dart",
+    "dlang",
+    "elixir",
+    "erlang",
+    "gdscript",
+    "go",
+    "haskell",
+    "haxe",
+    "java",
+    "javascript",
+    "julia",
+    "kotlin",
+    "lua",
+    "nim",
+    "ocaml",
+    "odin",
+    "perl",
+    "php",
+    "powershell",
+    "python",
+    "r",
+    "ruby",
+    "rust",
+    "scala",
+    "sql",
+    "swift",
+    "typescript",
+    "zig",
+})
+
+HELPER_LANGUAGES: FrozenSet[str] = frozenset({"bash", "sql"})
+
 TARGET_INT_TO_PHASE_LABEL: Dict[int, str] = {
     10: "Target 10: intake",
     15: "Target 15: archaeology",
@@ -267,7 +308,9 @@ _DESIGN_UI_TEST_BUILD_DOMAINS = frozenset({
     "BUILD",
 })
 
-_HELPER_LANGUAGES = frozenset({"bash", "sql"})
+_HELPER_LANGUAGES = HELPER_LANGUAGES
+_RE_CANONICAL_NS_UNIVERSAL = re.compile(r"^SCAR-([A-Z0-9]+)$")
+_RE_CANONICAL_NS_LANG = re.compile(r"^SCAR-LANG-([A-Z0-9]+)-([A-Z0-9]+)$")
 
 _RE_CANONICAL_TARGET = re.compile(
     r"\b(?:target|t)\s*[-]?\s*(10|15|20|30|35|40|42|45|50|60|70|75|80|90)\b",
@@ -424,23 +467,91 @@ def resolve_excluded_category_tokens(
   return tuple(resolved)
 
 
+def parse_canonical_namespace(namespace: str) -> Tuple[Optional[str], str]:
+  """Parse and validate a canonical scar namespace prefix.
+
+  Accepts either universal/multi-language ``SCAR-{DOMAIN}`` or single-language
+  ``SCAR-LANG-{LANG}-{DOMAIN}`` prefixes validated against
+  ``DOMAIN_CATEGORY_ONTOLOGY`` and ``VALID_SCAR_LANGUAGES``.
+
+  Args:
+    namespace: Candidate canonical namespace prefix string (without numeric suffix).
+
+  Returns:
+    Tuple of ``(language_or_none, canonical_domain)``.
+
+  Raises:
+    ValueError: If ``namespace`` is malformed, names an unknown domain or
+      language, or specifies ``universal`` inside ``SCAR-LANG-*``.
+  """
+  if not isinstance(namespace, str) or not namespace.strip():
+    raise ValueError("Namespace must be a non-empty string.")
+  norm = namespace.strip().upper()
+
+  lang_match = _RE_CANONICAL_NS_LANG.match(norm)
+  if lang_match:
+    lang_tok = lang_match.group(1).lower()
+    domain_tok = lang_match.group(2)
+    if lang_tok == "universal" or lang_tok not in VALID_SCAR_LANGUAGES:
+      raise ValueError(
+          f"Namespace '{namespace}' contains invalid language '{lang_tok}'."
+      )
+    if domain_tok not in DOMAIN_CATEGORY_ONTOLOGY:
+      raise ValueError(
+          f"Namespace '{namespace}' contains unknown domain '{domain_tok}'."
+      )
+    return lang_tok, domain_tok
+
+  univ_match = _RE_CANONICAL_NS_UNIVERSAL.match(norm)
+  if univ_match:
+    domain_tok = univ_match.group(1)
+    if domain_tok not in DOMAIN_CATEGORY_ONTOLOGY:
+      raise ValueError(
+          f"Namespace '{namespace}' contains unknown domain '{domain_tok}'."
+      )
+    return None, domain_tok
+
+  raise ValueError(
+      f"Invalid canonical namespace '{namespace}'. Expected 'SCAR-{{DOMAIN}}' "
+      "or 'SCAR-LANG-{{LANG}}-{{DOMAIN}}'."
+  )
+
+
+def extract_id_namespace_prefix(scar_id: str) -> str:
+  """Extract the uppercase namespace prefix from a canonical scar ID.
+
+  Strips a trailing ``-<digits>`` sequence suffix when present.
+
+  Args:
+    scar_id: Canonical scar identifier such as ``SCAR-LANG-BASH-PROC-0016``.
+
+  Returns:
+    Uppercase namespace prefix such as ``SCAR-LANG-BASH-PROC``.
+  """
+  cleaned = str(scar_id or "").strip().upper()
+  return _RE_TRAILING_DIGITS.sub("", cleaned)
+
+
 def select_primary_language(
     languages: Optional[Iterable[str]],
     domain: str = "",
 ) -> Optional[str]:
   """Select the single primary language for ID naming, or None if universal/multi.
 
-  When more than one non-universal language is detected, incidental helper
-  tags (`bash`, `sql`) are ignored if one application language remains.
+  For non-shell workflow and documentation domains in ``NON_SHELL_DOMAINS``,
+  helper languages (``bash``, ``sql``) are excluded so universal workflow scars
+  default to ``SCAR-{DOMAIN}-{NNNN}``. When more than one non-universal
+  language is detected, helper tags are ignored if one application language
+  remains.
 
   Args:
-    languages: Extracted language identifiers.
-    domain: Optional canonical domain code (unused placeholder for uniform signature).
+    languages: Extracted or curated language identifiers.
+    domain: Optional canonical uppercase domain code.
 
   Returns:
     Lowercase language name for single-language scars, or None.
   """
-  _ = domain
+  norm_domain = str(domain or "").strip().upper()
   seen: Set[str] = set()
   cleaned: List[str] = []
   for lang in languages or ():
@@ -449,12 +560,15 @@ def select_primary_language(
       seen.add(norm)
       cleaned.append(norm)
 
+  if norm_domain in NON_SHELL_DOMAINS:
+    cleaned = [lang for lang in cleaned if lang not in HELPER_LANGUAGES]
+
   if not cleaned:
     return None
   if len(cleaned) == 1:
     return cleaned[0]
 
-  dominant = [lang for lang in cleaned if lang not in _HELPER_LANGUAGES]
+  dominant = [lang for lang in cleaned if lang not in HELPER_LANGUAGES]
   if len(dominant) == 1:
     return dominant[0]
   return None

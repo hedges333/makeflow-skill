@@ -29,12 +29,17 @@ from lib.base_script import BaseScript
 from lib.scar_candidate import ScarCandidateValidator, validate_socratic_probe
 from lib.scar_ontology import (
     DOMAIN_CATEGORY_ONTOLOGY,
+    NON_SHELL_DOMAINS,
     UPSTREAM_CATEGORY_MAP,
+    VALID_SCAR_LANGUAGES,
     compute_canonical_scar_id,
     compute_makeflow_targets,
+    extract_id_namespace_prefix,
     normalize_domain_category,
+    parse_canonical_namespace,
     parse_upstream_targets,
     resolve_excluded_category_tokens,
+    select_primary_language,
 )
 import lib.scars_db as scars_db_mod
 from lib.scars_db import (
@@ -1437,6 +1442,52 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     excluded = resolve_excluded_category_tokens(["WORKFLOW"])
     self.assertIn("PROC", excluded)
 
+  def test_select_primary_language_respects_non_shell_domains_and_parses_namespaces(
+      self,
+  ) -> None:
+    """Verify domain-aware primary language selection and canonical namespace parsing (GH-378)."""
+    for dom in ("PROC", "GIT", "REVIEW", "HCI", "GOV", "TOOL", "CI", "DOC"):
+      self.assertIn(dom, NON_SHELL_DOMAINS)
+      self.assertIsNone(select_primary_language(["bash"], domain=dom))
+      self.assertEqual(
+          compute_canonical_scar_id(f"SCAR-{dom}-16", dom, ["bash"], set()),
+          f"SCAR-{dom}-0016",
+      )
+
+    for shell_dom in ("SH", "SCRIPT"):
+      self.assertNotIn(shell_dom, NON_SHELL_DOMAINS)
+      self.assertEqual(select_primary_language(["bash"], domain=shell_dom), "bash")
+      self.assertEqual(
+          compute_canonical_scar_id(f"SCAR-{shell_dom}-01", shell_dom, ["bash"], set()),
+          f"SCAR-LANG-BASH-{shell_dom}-0001",
+      )
+
+    self.assertIn("universal", VALID_SCAR_LANGUAGES)
+    self.assertIn("python", VALID_SCAR_LANGUAGES)
+    self.assertIn("dart", VALID_SCAR_LANGUAGES)
+    self.assertEqual(select_primary_language(["dart"], domain="CI"), "dart")
+    self.assertEqual(parse_canonical_namespace("SCAR-PROC"), (None, "PROC"))
+    self.assertEqual(
+        parse_canonical_namespace("scar-lang-python-arch"), ("python", "ARCH")
+    )
+    self.assertEqual(
+        extract_id_namespace_prefix("SCAR-LANG-BASH-PROC-0016"),
+        "SCAR-LANG-BASH-PROC",
+    )
+    self.assertEqual(extract_id_namespace_prefix("SCAR-PROC-0016"), "SCAR-PROC")
+
+    for bad_ns in (
+        "",
+        "SCAR-UNKNOWN",
+        "SCAR-LANG-UNIVERSAL-PROC",
+        "SCAR-LANG-NOTALANG-ARCH",
+        "SCAR-PROC-0016",
+        "INVALID",
+    ):
+      with self.subTest(bad_ns=bad_ns):
+        with self.assertRaises(ValueError):
+          parse_canonical_namespace(bad_ns)
+
   def test_bundled_db_copy_preserves_makeflow_scars_on_sync(self) -> None:
     """Verify syncing against a temporary copy of bundled scars_registry.db preserves makeflow scars."""
     bundled = os.path.join(
@@ -1764,6 +1815,132 @@ class TestFts5StemmingAndFallback(unittest.TestCase):
           str(row[0] or "").lower(),
           f"Expected porter unicode61 tokenizer in {reg_path}",
       )
+
+  def test_sync_preserves_renamed_id_category_and_curated_languages_on_resync(
+      self,
+  ) -> None:
+    """Verify upstream re-sync preserves renamed id, domain category, and curated languages on raw_hash change (GH-378)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "resync_curated.db")
+      conn = sqlite3.connect(db_path)
+      init_scars_db_schema(conn)
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-PROC-0001",
+          ss_id="SCAR-PROC-16",
+          title="Pause Gate Discipline",
+          category="PROC",
+          raw_wound="Old pause wound.",
+          raw_trap="Old pause trap.",
+          raw_reflex="Old pause reflex.",
+          wound="Simple pause wound.",
+          trap="Simple pause trap.",
+          reflex="Simple pause reflex.",
+          socratic_probe="Did you pause at the gate?",
+          source="upstream",
+      )
+      conn.execute(
+          "UPDATE scars SET languages = ?, vetted = 1 WHERE id = 'SCAR-PROC-0001'",
+          (json.dumps(["universal"]),),
+      )
+
+      _insert_scar_row(
+          conn,
+          scar_id="SCAR-LANG-PYTHON-DB-0005",
+          ss_id="SCAR-ARCH-05",
+          title="SQLite Atomic Commit",
+          category="DB",
+          raw_wound="Old db wound.",
+          raw_trap="Old db trap.",
+          raw_reflex="Old db reflex.",
+          wound="Custom db wound.",
+          trap="Custom db trap.",
+          reflex="Custom db reflex.",
+          socratic_probe="Did you wrap SQLite writes?",
+          source="upstream",
+      )
+      conn.execute(
+          "UPDATE scars SET languages = ?, vetted = 1, override = 1, "
+          "override_notes = 'Moved to DB domain.' WHERE id = 'SCAR-LANG-PYTHON-DB-0005'",
+          (json.dumps(["python"]),),
+      )
+      backfill_raw_hashes_if_needed(conn)
+      conn.close()
+
+      upstream_payload = json.dumps({
+          "scars": [
+              _make_upstream_scar(
+                  ss_id="SCAR-PROC-16",
+                  title="Pause Gate Discipline",
+                  category="PROC",
+                  wound="Updated upstream wound mentioning dart and flutter.",
+                  trap="Updated trap.",
+                  reflex="Run check.\n```bash\ngit status\n```",
+              ),
+              _make_upstream_scar(
+                  ss_id="SCAR-ARCH-05",
+                  title="SQLite Atomic Commit",
+                  category="ARCH",
+                  wound="Updated upstream arch wound without language tags.",
+                  trap="Updated trap.",
+                  reflex="Updated reflex.",
+              ),
+              _make_upstream_scar(
+                  ss_id="SCAR-PROC-99",
+                  title="New Universal Workflow Rule",
+                  category="PROC",
+                  wound="Operators skip workflow verification.",
+                  trap="Assuming terminal check succeeded.",
+                  reflex="Verify state.\n```bash\ngit status && gh pr view 1\n```",
+              ),
+          ]
+      })
+
+      out = io.StringIO()
+      err = io.StringIO()
+      with patch(
+          "urllib.request.urlopen",
+          return_value=MockHTTPResponse(upstream_payload),
+      ):
+        code = SyncSyntheticScarsScript().execute(
+            ["--db-path", db_path], stdout=out, stderr=err
+        )
+      self.assertEqual(code, 0, f"Unexpected stderr: {err.getvalue()}")
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT id, ss_id, category, category_slug, languages FROM scars WHERE ss_id = 'SCAR-PROC-16'"
+      )
+      self.assertEqual(
+          cur.fetchone(),
+          ("SCAR-PROC-0001", "SCAR-PROC-16", "PROC", "proc", '["universal"]'),
+      )
+      cur.execute(
+          "SELECT id, ss_id, category, category_slug, languages FROM scars WHERE ss_id = 'SCAR-ARCH-05'"
+      )
+      self.assertEqual(
+          cur.fetchone(),
+          ("SCAR-LANG-PYTHON-DB-0005", "SCAR-ARCH-05", "DB", "db", '["python"]'),
+      )
+      cur.execute(
+          "SELECT id, category, languages FROM scars WHERE ss_id = 'SCAR-PROC-99'"
+      )
+      self.assertEqual(
+          cur.fetchone(),
+          ("SCAR-PROC-0099", "PROC", '["universal"]'),
+      )
+      conn.close()
+
+  def test_scar_maintenance_docs_cover_namespace_renaming_and_languages(
+      self,
+  ) -> None:
+    """Verify docs/scar-maintenance.md documents languages, target_namespace, target_domain, and renamed output (GH-378)."""
+    doc_path = os.path.join(_REPO_ROOT, "docs", "scar-maintenance.md")
+    with open(doc_path, "r", encoding="utf-8") as fh:
+      doc_text = fh.read()
+    for token in ("languages", "target_namespace", "target_domain", "renamed"):
+      self.assertIn(token, doc_text)
 
 
 if __name__ == "__main__":

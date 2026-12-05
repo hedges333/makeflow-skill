@@ -4,13 +4,14 @@
 
 [Back to API Reference](../index.md)
 
-Single-purpose upstream synthetic scars registry synchronization CLI (GH-209).
+Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378).
 
 Fetches https://syntheticscars.org/registry.json, runs a lossless one-time
-4-field raw_hash backfill, updates matched ss_id rows in place without altering
-Makeflow IDs, imports unmatched ss_id rows in deterministic ascending order,
-leaves Makeflow-owned rows untouched, rebuilds FTS5, updates meta.db_size_bytes,
-and prints explicit pipeline status counts.
+4-field raw_hash backfill, updates matched ss_id rows in place while preserving
+renamed Makeflow IDs, canonical domain categories, and curated languages,
+imports unmatched ss_id rows in deterministic ascending order, leaves
+Makeflow-owned rows untouched, rebuilds FTS5, updates meta.db_size_bytes, and
+prints explicit pipeline status counts.
 
 ## Classes
 

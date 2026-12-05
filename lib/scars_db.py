@@ -376,12 +376,14 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   """Initialize schema, upsert one scar row, enrich metadata, and rebuild FTS5.
 
   Acts as the single schema writer for all SQLite scar tiers so stored rows,
-  ``raw_hash`` digests, metadata columns, and ``scars_fts`` stay synchronized.
+  ``raw_hash`` digests, metadata columns (including curated ``keywords`` and
+  ``languages``), and ``scars_fts`` stay synchronized.
 
   Args:
     db_path: Filesystem path to the target SQLite scars database.
     record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
-      ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields.
+      ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
+      such as ``keywords`` and ``languages``.
 
   Returns:
     Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -442,6 +444,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   keywords_json = _serialize_json_list_field(
       record.get("keywords"), default_none=True
   )
+  languages_json = _serialize_json_list_field(
+      record.get("languages"), default_none=True
+  )
 
   raw_wound = str(record.get("raw_wound") if record.get("raw_wound") is not None else wound)
   raw_trap = str(record.get("raw_trap") if record.get("raw_trap") is not None else trap)
@@ -471,8 +476,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             workflow_phases, ss_targets, applies_when, graduation_status,
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
-            source, original_id, keywords
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, original_id, keywords, languages
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -495,7 +500,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             socratic_probe = excluded.socratic_probe,
             source = excluded.source,
             original_id = excluded.original_id,
-            keywords = COALESCE(excluded.keywords, scars.keywords)
+            keywords = COALESCE(excluded.keywords, scars.keywords),
+            languages = COALESCE(excluded.languages, scars.languages)
         """,
         (
             scar_id,
@@ -521,6 +527,7 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             source,
             original_id,
             keywords_json,
+            languages_json,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -1000,6 +1007,9 @@ def enrich_scars_cursor(
 ) -> int:
   """Populate metadata columns in ``scars`` for all or specified scar IDs.
 
+  Preserves non-empty curated ``keywords`` and ``languages`` already stored on
+  each row while refreshing frameworks, diagnostic codes, and Makeflow targets.
+
   Args:
     cur: Open SQLite cursor.
     scar_ids: Optional sequence of canonical Makeflow scar IDs to enrich.
@@ -1011,7 +1021,7 @@ def enrich_scars_cursor(
       "id, ss_id, title, category, category_slug, workflow_phases,"
       " ss_targets, applies_when, raw_wound, raw_trap, raw_circuit_breaker,"
       " raw_reflex, wound, trap, circuit_breaker, reflex, socratic_probe,"
-      " original_id, keywords"
+      " original_id, keywords, languages"
   )
   if scar_ids is not None:
     if not scar_ids:
@@ -1049,6 +1059,7 @@ def enrich_scars_cursor(
         "socratic_probe": r[16],
         "original_id": r[17],
         "keywords": r[18],
+        "languages": r[19],
     }
     meta = extract_scar_metadata(scar_row)
     cur.execute(
@@ -1229,7 +1240,7 @@ def select_scars_needing_processing(
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes
       FROM scars
       WHERE {_NEEDS_PROCESSING_SQL}
       ORDER BY id ASC
@@ -1256,7 +1267,7 @@ def select_scars_needing_reconciliation(
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes
       FROM scars
       WHERE {_NEEDS_RECONCILIATION_SQL}
       ORDER BY id ASC
@@ -1282,7 +1293,7 @@ def select_unvetted_complete_scars(
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes
       FROM scars
       WHERE {_UNVETTED_COMPLETE_SQL}
       ORDER BY id ASC

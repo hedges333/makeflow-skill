@@ -1,26 +1,31 @@
-"""Deterministic CLI library for interactive synthetic scar maintenance (GH-357).
+"""Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378).
 
 Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with four
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
 
 - ``pending``: Lists counts, ``needs_reconciliation`` (changed upstream overrides),
   ``needs_processing`` (unprocessed or probe-missing scars), and
-  ``unvetted_complete`` rows as structured JSON.
+  ``unvetted_complete`` rows (including current ``languages``) as structured JSON.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
-  ``keywords``, curation invariants, and immutable upstream column guards.
-- ``save``: Re-validates atomically, commits mutable columns only, enriches
-  metadata, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``), and
-  updates ``meta.db_size_bytes``.
-- ``finalize``: Re-enriches rows, rebuilds ``scars_fts``, vacuums, updates
-  ``meta.db_size_bytes``, and prints status counts as JSON.
+  ``keywords``, curated ``languages``, optional ``target_namespace`` and
+  ``target_domain`` rename fields, curation invariants, and immutable upstream
+  column guards.
+- ``save``: Re-validates atomically, allocates collision-free canonical IDs
+  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
+  preserving ``ss_id``, enriches metadata without overwriting curated
+  ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
+  updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
+- ``finalize``: Re-enriches rows while preserving curated ``languages``,
+  rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
+  status counts as JSON.
 """
 
 import argparse
 import json
 import os
 import sqlite3
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import urllib.parse
 
 from lib.base_script import BaseScript, ScriptArgumentParser
@@ -28,6 +33,16 @@ from lib.scar_candidate import (
     ScarCandidateValidator,
     validate_keywords,
     validate_socratic_probe,
+)
+from lib.scar_ontology import (
+    DOMAIN_CATEGORY_ONTOLOGY,
+    HELPER_LANGUAGES,
+    NON_SHELL_DOMAINS,
+    VALID_SCAR_LANGUAGES,
+    compute_canonical_scar_id,
+    extract_id_namespace_prefix,
+    parse_canonical_namespace,
+    select_primary_language,
 )
 from lib.scars_db import (
     count_scar_pipeline_status,
@@ -65,6 +80,9 @@ ALLOWED_CANDIDATE_KEYS = frozenset(
         "reflex",
         "socratic_probe",
         "keywords",
+        "languages",
+        "target_namespace",
+        "target_domain",
         "active",
         "vetted",
         "override",
@@ -96,6 +114,8 @@ def _format_pending_row(row: Dict[str, Any]) -> Dict[str, Any]:
   """Format one pending SQLite scar row dictionary for JSON serialization."""
   formatted = dict(row)
   formatted["keywords"] = _parse_json_list_field(formatted.get("keywords"))
+  parsed_langs = _parse_json_list_field(formatted.get("languages"))
+  formatted["languages"] = parsed_langs if parsed_langs else None
   return formatted
 
 
@@ -128,6 +148,146 @@ def _normalize_keywords(keywords: Sequence[str]) -> List[str]:
       seen.add(low)
       normalized.append(cleaned)
   return normalized
+
+
+def _validate_and_normalize_languages(
+    raw_languages: Any,
+    scar_id: str,
+) -> Tuple[Optional[List[str]], List[str]]:
+  """Validate curated ``languages`` list against ``VALID_SCAR_LANGUAGES``."""
+  if not isinstance(raw_languages, list) or not raw_languages:
+    return None, [
+        f"Scar '{scar_id}' field 'languages' must be a non-empty list of valid language strings."
+    ]
+  errors: List[str] = []
+  seen: Set[str] = set()
+  normalized: List[str] = []
+  for idx, item in enumerate(raw_languages):
+    if not isinstance(item, str) or not item.strip():
+      errors.append(
+          f"Scar '{scar_id}' field 'languages[{idx}]' must be a non-empty string."
+      )
+      continue
+    norm = item.strip().lower()
+    if norm not in VALID_SCAR_LANGUAGES:
+      errors.append(
+          f"Scar '{scar_id}' field 'languages[{idx}]' contains unknown language '{item}'."
+      )
+      continue
+    if norm not in seen:
+      seen.add(norm)
+      normalized.append(norm)
+  if "universal" in seen and len(normalized) > 1:
+    errors.append(
+        f"Scar '{scar_id}' field 'languages' cannot combine 'universal' with specific languages."
+    )
+  if errors:
+    return None, errors
+  return normalized, []
+
+
+def _resolve_rename_request(
+    record: Dict[str, Any],
+    existing: Dict[str, Any],
+    normalized_languages: Optional[List[str]],
+    scar_id: str,
+    *,
+    languages_invalid: bool = False,
+) -> Tuple[Optional[Dict[str, Any]], List[str]]:
+  """Validate optional ``target_namespace`` and ``target_domain`` rename fields."""
+  errors: List[str] = []
+  raw_ns = record.get("target_namespace")
+  raw_dom = record.get("target_domain")
+
+  ns_lang: Optional[str] = None
+  ns_domain: Optional[str] = None
+  if raw_ns is not None:
+    if not isinstance(raw_ns, str) or not raw_ns.strip():
+      errors.append(
+          f"Scar '{scar_id}' field 'target_namespace' must be a non-empty string or null."
+      )
+    else:
+      try:
+        ns_lang, ns_domain = parse_canonical_namespace(raw_ns)
+      except ValueError as exc:
+        errors.append(f"Scar '{scar_id}' field 'target_namespace': {exc}")
+
+  parsed_dom: Optional[str] = None
+  if raw_dom is not None:
+    if not isinstance(raw_dom, str) or not raw_dom.strip():
+      errors.append(
+          f"Scar '{scar_id}' field 'target_domain' must be a non-empty string or null."
+      )
+    else:
+      cand_dom = raw_dom.strip().upper()
+      if cand_dom not in DOMAIN_CATEGORY_ONTOLOGY:
+        errors.append(
+            f"Scar '{scar_id}' field 'target_domain' contains unknown domain '{raw_dom}'."
+        )
+      else:
+        parsed_dom = cand_dom
+
+  if ns_domain is not None and parsed_dom is not None and ns_domain != parsed_dom:
+    errors.append(
+        f"Scar '{scar_id}' field 'target_namespace' domain '{ns_domain}' "
+        f"conflicts with 'target_domain' '{parsed_dom}'."
+    )
+
+  if errors or languages_invalid:
+    return None, errors
+
+  existing_langs = [
+      str(x).strip().lower()
+      for x in _parse_json_list_field(existing.get("languages"))
+      if str(x).strip()
+  ]
+  effective_languages = (
+      normalized_languages
+      if normalized_languages is not None
+      else (existing_langs if existing_langs else ["universal"])
+  )
+
+  if raw_ns is None and raw_dom is None:
+    return {
+        "rename_requested": False,
+        "target_domain": str(existing.get("category") or "").strip().upper(),
+        "effective_languages": effective_languages,
+    }, []
+
+  resolved_domain = ns_domain or parsed_dom or str(existing.get("category") or "").strip().upper()
+  derived_primary = select_primary_language(
+      effective_languages, domain=resolved_domain
+  )
+
+  if raw_ns is not None and ns_lang is not None and derived_primary != ns_lang:
+    errors.append(
+        f"Scar '{scar_id}' field 'target_namespace' ('{raw_ns}') requires "
+        f"primary language '{ns_lang}' for domain '{resolved_domain}', but "
+        f"effective languages {effective_languages!r} resolve to {derived_primary!r}."
+    )
+  elif raw_ns is not None and ns_lang is None and derived_primary is not None:
+    errors.append(
+        f"Scar '{scar_id}' field 'target_namespace' ('{raw_ns}') is universal "
+        f"or multi-language, but effective languages {effective_languages!r} "
+        f"select single language '{derived_primary}'."
+    )
+  elif resolved_domain in NON_SHELL_DOMAINS and all(
+      lang in HELPER_LANGUAGES for lang in effective_languages
+  ):
+    errors.append(
+        f"Scar '{scar_id}' renames into non-shell domain '{resolved_domain}' "
+        f"while effective languages remain helper-only ({effective_languages!r}). "
+        "Curate 'languages' to ['universal'] or specific application languages."
+    )
+
+  if errors:
+    return None, errors
+
+  return {
+      "rename_requested": True,
+      "target_domain": resolved_domain,
+      "effective_languages": effective_languages,
+  }, []
 
 
 def _parse_positive_limit(value: str) -> int:
@@ -284,11 +444,35 @@ def _validate_single_record(
       errors.append(
           f"Scar '{scar_id}' with active=0 must leave override_notes empty or null."
       )
+    if record.get("target_namespace") is not None:
+      errors.append(
+          f"Scar '{scar_id}' with active=0 cannot set 'target_namespace'."
+      )
+    if record.get("target_domain") is not None:
+      errors.append(
+          f"Scar '{scar_id}' with active=0 cannot set 'target_domain'."
+      )
+    if "languages" in record and record["languages"] is not None:
+      existing_langs = [
+          str(x).strip().lower()
+          for x in _parse_json_list_field(existing.get("languages"))
+          if str(x).strip()
+      ]
+      norm_langs, lang_errs = _validate_and_normalize_languages(
+          record["languages"], scar_id
+      )
+      if lang_errs:
+        errors.extend(lang_errs)
+      elif norm_langs != existing_langs:
+        errors.append(
+            f"Scar '{scar_id}' with active=0 cannot mutate 'languages'."
+        )
     if errors:
       return None, errors
     return {
         "id": scar_id,
         "ignore_only": True,
+        "rename_requested": False,
         "active": 0,
         "vetted": 1,
         "override": 0,
@@ -349,9 +533,31 @@ def _validate_single_record(
           f"Scar '{scar_id}' requires non-empty 'keywords' list."
       )
 
+  normalized_languages: Optional[List[str]] = None
+  languages_invalid = False
+  if "languages" in record and record["languages"] is not None:
+    norm_langs, lang_errors = _validate_and_normalize_languages(
+        record["languages"], scar_id
+    )
+    errors.extend(lang_errors)
+    if lang_errors:
+      languages_invalid = True
+    else:
+      normalized_languages = norm_langs
+
+  rename_spec, rename_errors = _resolve_rename_request(
+      record,
+      existing,
+      normalized_languages,
+      scar_id,
+      languages_invalid=languages_invalid,
+  )
+  errors.extend(rename_errors)
+
   if errors:
     return None, errors
 
+  assert rename_spec is not None
   cb_clean = (
       str(cb_for_validation).strip()
       if isinstance(cb_for_validation, str)
@@ -366,6 +572,10 @@ def _validate_single_record(
       "reflex": str(record["reflex"]).strip(),
       "socratic_probe": str(record["socratic_probe"]).strip(),
       "keywords": normalized_keywords,
+      "languages": normalized_languages,
+      "rename_requested": rename_spec["rename_requested"],
+      "target_domain": rename_spec["target_domain"],
+      "effective_languages": rename_spec["effective_languages"],
       "active": 1,
       "vetted": vetted,
       "override": override,
@@ -600,6 +810,7 @@ class MaintainScarsScript(BaseScript):
           "valid": False,
           "checked": checked,
           "saved": [],
+          "renamed": {},
           "count": 0,
           "errors": errors,
       }
@@ -607,8 +818,14 @@ class MaintainScarsScript(BaseScript):
       return 1
 
     saved_ids: List[str] = []
+    renamed_map: Dict[str, str] = {}
     cur.execute("BEGIN TRANSACTION")
     try:
+      cur.execute("SELECT id FROM scars WHERE id IS NOT NULL")
+      reserved_ids: Set[str] = {
+          str(r[0]).strip() for r in cur.fetchall() if r and str(r[0]).strip()
+      }
+
       for upd in updates:
         scar_id = upd["id"]
         if upd["ignore_only"]:
@@ -623,65 +840,69 @@ class MaintainScarsScript(BaseScript):
               """,
               (scar_id,),
           )
-        elif upd["keywords"] is not None:
-          cur.execute(
-              """
-              UPDATE scars
-              SET wound = ?,
-                  trap = ?,
-                  circuit_breaker = ?,
-                  reflex = ?,
-                  socratic_probe = ?,
-                  keywords = ?,
-                  active = ?,
-                  vetted = ?,
-                  override = ?,
-                  override_notes = ?
-              WHERE id = ?
-              """,
-              (
-                  upd["wound"],
-                  upd["trap"],
-                  upd["circuit_breaker"],
-                  upd["reflex"],
-                  upd["socratic_probe"],
-                  json.dumps(upd["keywords"]),
-                  upd["active"],
-                  upd["vetted"],
-                  upd["override"],
-                  upd["override_notes"],
-                  scar_id,
-              ),
+          saved_ids.append(scar_id)
+          continue
+
+        final_id = scar_id
+        set_clauses = [
+            "wound = ?",
+            "trap = ?",
+            "circuit_breaker = ?",
+            "reflex = ?",
+            "socratic_probe = ?",
+            "active = ?",
+            "vetted = ?",
+            "override = ?",
+            "override_notes = ?",
+        ]
+        params: List[Any] = [
+            upd["wound"],
+            upd["trap"],
+            upd["circuit_breaker"],
+            upd["reflex"],
+            upd["socratic_probe"],
+            upd["active"],
+            upd["vetted"],
+            upd["override"],
+            upd["override_notes"],
+        ]
+
+        if upd["keywords"] is not None:
+          set_clauses.append("keywords = ?")
+          params.append(json.dumps(upd["keywords"]))
+
+        if upd["languages"] is not None:
+          set_clauses.append("languages = ?")
+          params.append(json.dumps(upd["languages"]))
+
+        if upd["rename_requested"]:
+          target_domain = upd["target_domain"]
+          eff_langs = upd["effective_languages"]
+          primary_lang = select_primary_language(eff_langs, domain=target_domain)
+          desired_prefix = (
+              f"SCAR-LANG-{primary_lang.upper()}-{target_domain}"
+              if primary_lang
+              else f"SCAR-{target_domain}"
           )
-        else:
-          cur.execute(
-              """
-              UPDATE scars
-              SET wound = ?,
-                  trap = ?,
-                  circuit_breaker = ?,
-                  reflex = ?,
-                  socratic_probe = ?,
-                  active = ?,
-                  vetted = ?,
-                  override = ?,
-                  override_notes = ?
-              WHERE id = ?
-              """,
-              (
-                  upd["wound"],
-                  upd["trap"],
-                  upd["circuit_breaker"],
-                  upd["reflex"],
-                  upd["socratic_probe"],
-                  upd["active"],
-                  upd["vetted"],
-                  upd["override"],
-                  upd["override_notes"],
-                  scar_id,
-              ),
-          )
-        saved_ids.append(scar_id)
+          if extract_id_namespace_prefix(scar_id) != desired_prefix:
+            final_id = compute_canonical_scar_id(
+                raw_id=scar_id,
+                domain=target_domain,
+                languages=eff_langs,
+                reserved_ids=reserved_ids,
+            )
+            renamed_map[scar_id] = final_id
+            set_clauses.insert(0, "id = ?")
+            params.insert(0, final_id)
+          set_clauses.extend(["category = ?", "category_slug = ?"])
+          params.extend([target_domain, target_domain.lower()])
+
+        params.append(scar_id)
+        cur.execute(
+            f"UPDATE scars SET {', '.join(set_clauses)} WHERE id = ?",
+            tuple(params),
+        )
+        saved_ids.append(final_id)
 
       enrich_scars_cursor(cur, scar_ids=saved_ids)
       if has_fts5:
@@ -699,6 +920,7 @@ class MaintainScarsScript(BaseScript):
         "valid": True,
         "db_path": self.db_path,
         "saved": saved_ids,
+        "renamed": renamed_map,
         "count": len(saved_ids),
         "db_size_bytes": db_size,
     }
