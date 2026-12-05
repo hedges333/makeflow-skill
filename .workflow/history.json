@@ -3774,5 +3774,33 @@
     "scars_earned": [
       "SCAR-GIT-31: Block agent git stash mutations and --autostash overrides in hooks and MCP while keeping read-only git stash list and git stash show allowed"
     ]
+  },
+  {
+    "id": "GH-382",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/382",
+    "title": "[FEAT] Distill distinct craft principles from upstream SCAR-PROC-160 into focused Makeflow scars",
+    "request": "Research Theorems 348.a-348.z and distill distinct universal engineering craft principles from inactive upstream SCAR-PROC-160 into focused Tier 1B Makeflow scars SCAR-CRAFT-0005 through SCAR-CRAFT-0012 in skills/makeflow/data/scars_registry.db with hermetic contract tests.",
+    "branch": "feat/382-distill-craft-scars",
+    "subprojects": [
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-05T06:43:34Z",
+    "completed_at": "2026-12-05T07:31:35Z",
+    "commit_sha": "c658a53f7194082231db5b52d64a67e6d1dd4282",
+    "pr_number": 385,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/385",
+    "closes_issue": true,
+    "tests_added": 6,
+    "scars_earned": [
+      "SCAR-CRAFT-0005: Question XY-Problem Premises Before Implementation",
+      "SCAR-CRAFT-0006: Evaluate Surrounding Legacy Code Before Copying Patterns",
+      "SCAR-CRAFT-0007: Slice Preparatory Structural Refactors from Behavioral Feature Changes",
+      "SCAR-CRAFT-0008: Keep Every Commit in a Green Testable State (git bisect Hygiene)",
+      "SCAR-CRAFT-0009: Prefer Composable Dataflow Pipelines Over Long Mutable Accumulator Loops",
+      "SCAR-CRAFT-0010: Action-Honest Function Naming (No Hidden Mutations in Read-Named Methods)",
+      "SCAR-CRAFT-0011: Upgrade Action-Heavy or Stateful Regular Expressions to Structured Parsers",
+      "SCAR-CRAFT-0012: Write Code Comments for Why, Never What"
+    ]
   }
 ]
