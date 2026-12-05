@@ -53,6 +53,20 @@ def _clean_str(value: Any) -> str:
   return str(value).strip()
 
 
+def _clean_non_neg_int(value: Any) -> int:
+  """Coerces a non-boolean non-negative integer value safely.
+
+  Args:
+    value: Candidate integer from a parsed JSON mapping.
+
+  Returns:
+    Non-negative integer value, or ``0`` when absent or invalid.
+  """
+  if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+    return value
+  return 0
+
+
 def _clean_str_tuple(raw_items: Any) -> Tuple[str, ...]:
   """Normalizes a sequence of target strings into a deduplicated tuple.
 
@@ -229,6 +243,8 @@ class ActiveTargetState:
     skipped_targets: Tuple of skipped canonical target IDs (such as ``"T60"``).
     parked: True when a Target 70 session is actively parked (GH-47).
     parking_reason: Concise human-readable reason for Target 70 parking.
+    min_review_round: Minimum critic review round allowed in Target 40 (GH-396).
+    review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
   """
 
   target: str = ""
@@ -241,6 +257,8 @@ class ActiveTargetState:
   skipped_targets: Tuple[str, ...] = ()
   parked: bool = False
   parking_reason: str = ""
+  min_review_round: int = 0
+  review_tree_sha: str = ""
 
   @classmethod
   def from_dict(cls, data: Dict[str, Any]) -> "ActiveTargetState":
@@ -276,6 +294,8 @@ class ActiveTargetState:
         skipped_targets=_clean_str_tuple(data.get("skippedTargets")),
         parked=is_parked,
         parking_reason=parking_reason,
+        min_review_round=_clean_non_neg_int(data.get("minReviewRound")),
+        review_tree_sha=_clean_str(data.get("reviewTreeSha")),
     )
 
   def _resolved_lifecycle(self) -> Tuple[str, bool, bool, str]:
@@ -358,6 +378,12 @@ class ActiveTargetState:
       payload["parked"] = True
       if effective_reason:
         payload["parkingReason"] = effective_reason
+    min_round = _clean_non_neg_int(self.min_review_round)
+    if min_round >= 1:
+      payload["minReviewRound"] = min_round
+    tree_sha = _clean_str(self.review_tree_sha)
+    if tree_sha:
+      payload["reviewTreeSha"] = tree_sha
     return payload
 
 

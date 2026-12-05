@@ -48,6 +48,7 @@ from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
     CRITIC_REVIEW_JSON_FILENAME,
+    CRITIC_REVIEW_MD_FILENAME,
     TDD_REPORT_JSON_FILENAME,
     build_report_spec_failure,
     load_archaeology_hosting_mode,
@@ -179,6 +180,9 @@ _LEFTOVER_CARD_RE = re.compile(
 )
 _HOSTING_MODE_GITHUB_RE = re.compile(
     r"(?im)^(?:[-*]\s+)?(?:\*\*)?HOSTING_MODE(?:\*\*)?:\s*`?GITHUB`?\b"
+)
+_ROUND_REVIEW_FILE_RE = re.compile(
+    r"^40_critic_review_round([1-9][0-9]*)\.(?:json|md)$"
 )
 _TARGET_ORDER_INDEX: Dict[str, int] = {
     tid: idx for idx, (tid, _, _) in enumerate(_MILESTONE_ORDER)
@@ -1157,6 +1161,157 @@ def _validate_critic_review_parity(
   return None
 
 
+def _read_approved_tree_sha(state_dir: str) -> str:
+  """Reads the locked Git tree SHA from ``approved_tree.txt`` when present.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+
+  Returns:
+    Trimmed tree SHA string, or empty string when absent or unreadable.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return ""
+  tree_path = os.path.join(state_dir, "approved_tree.txt")
+  if not os.path.isfile(tree_path):
+    return ""
+  try:
+    with open(tree_path, "r", encoding="utf-8", errors="replace") as fh:
+      return fh.read().strip()
+  except OSError:
+    return ""
+
+
+def _detect_max_critic_review_round(state_dir: str) -> int:
+  """Returns the highest critic review round recorded on disk in ``state_dir``.
+
+  Inspects promoted ``40_critic_review.json`` and historical
+  ``40_critic_review_round<N>.{json,md}`` files before stale promotion cleanup
+  runs on Target 40 entry (GH-396).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+
+  Returns:
+    Highest positive review round found on disk, or ``0`` when none exist.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return 0
+  max_round = 0
+  promoted = load_critic_review(state_dir)
+  if isinstance(promoted, dict):
+    raw_round = promoted.get("round")
+    if isinstance(raw_round, int) and not isinstance(raw_round, bool):
+      max_round = max(max_round, raw_round)
+  try:
+    names = os.listdir(state_dir)
+  except OSError:
+    return max_round
+  for fname in names:
+    match = _ROUND_REVIEW_FILE_RE.match(fname)
+    if match:
+      max_round = max(max_round, int(match.group(1)))
+  return max_round
+
+
+def _resolve_review_binding(
+    state_dir: str,
+    previous_target: str,
+    active_target: str,
+    existing_state: Optional[ActiveTargetState],
+) -> Tuple[int, str]:
+  """Computes ``(min_review_round, review_tree_sha)`` for the next state record.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    previous_target: Source target ID prior to transition.
+    active_target: Destination target ID.
+    existing_state: Loaded prior ``ActiveTargetState``, if any.
+
+  Returns:
+    Tuple ``(min_review_round, review_tree_sha)`` bound to the transition.
+  """
+  if active_target in ("T10", "T15", "T20"):
+    return 0, ""
+  prev_min = (
+      existing_state.min_review_round
+      if (existing_state is not None and not existing_state.is_complete())
+      else 0
+  )
+  prev_tree = (
+      existing_state.review_tree_sha
+      if (existing_state is not None and not existing_state.is_complete())
+      else ""
+  )
+  if active_target == "T40" and previous_target in (
+      "T30",
+      "T60",
+      "T75",
+      "T80",
+  ):
+    max_prior = _detect_max_critic_review_round(state_dir)
+    min_round = max(max_prior + 1, prev_min, 1)
+    return min_round, _read_approved_tree_sha(state_dir)
+  if active_target in ("T40", "T42", "T45"):
+    return prev_min, prev_tree
+  return prev_min, ""
+
+
+def _validate_active_review_binding(
+    current: str,
+    next_t: str,
+    state_dir: str,
+    review_data: Dict[str, Any],
+) -> Optional[TransitionOutcome]:
+  """Enforces Target 40 monotonic round floor and locked tree parity (GH-396)."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return None
+  active_state = ActiveStateStore(state_dir).load()
+  if active_state is None or active_state.is_complete():
+    return None
+  if active_state.min_review_round >= 1:
+    actual_round = review_data.get("round")
+    if (
+        not isinstance(actual_round, int)
+        or isinstance(actual_round, bool)
+        or actual_round < active_state.min_review_round
+    ):
+      msg = (
+          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f" transition {current} -> {next_t}: canonical 40_critic_review.json"
+          f" has stale round {actual_round}, expected round >="
+          f" {active_state.min_review_round}."
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=build_report_spec_failure("critic_review", msg),
+      )
+  if active_state.review_tree_sha:
+    live_tree = _read_approved_tree_sha(state_dir)
+    if not live_tree or live_tree != active_state.review_tree_sha:
+      msg = (
+          f"BLOCKED: [SCAR-GIT-23] UNAPPROVED_TREE_DRIFT on transition"
+          f" {current} -> {next_t}: approved_tree.txt ({live_tree or 'missing'})"
+          f" does not match Target 40 reviewTreeSha"
+          f" ({active_state.review_tree_sha})."
+      )
+      return _invalid_transition_outcome(
+          msg,
+          scar_id="GIT-23",
+          code="UNAPPROVED_TREE_DRIFT",
+          rejected=(
+              "Advancing past Target 40 after approved_tree.txt drifted from"
+              " the reviewed tree."
+          ),
+          reflex=(
+              "Re-run verify-regression, re-lock approved_tree.txt, and enter"
+              " Target 40 for a fresh review."
+          ),
+      )
+  return None
+
+
 def _validate_approval_for_transition(
     current: str, next_t: str, state_dir: str
 ) -> Optional[TransitionOutcome]:
@@ -1234,6 +1389,11 @@ def _validate_approval_for_transition(
           message=msg,
           failure=build_report_spec_failure("critic_review", msg),
       )
+    binding_outcome = _validate_active_review_binding(
+        current, next_t, state_dir, res.normalized_payload
+    )
+    if binding_outcome is not None:
+      return binding_outcome
   return None
 
 
@@ -1344,6 +1504,11 @@ def _validate_transition_inputs(
     )
     if parity_err is not None:
       return _invalid_transition_outcome(parity_err)
+    binding_outcome = _validate_active_review_binding(
+        current, next_t, state_dir, stage_payload
+    )
+    if binding_outcome is not None:
+      return binding_outcome
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
     plan_res = validate_plan_file(plan_path)
@@ -1522,6 +1687,8 @@ def _build_active_target_payload(
     parking_state: Optional[ParkingState] = None,
     ticket_id: str = "",
     branch: str = "",
+    min_review_round: int = 0,
+    review_tree_sha: str = "",
 ) -> Dict[str, Any]:
   """Builds the serialized payload written to active_target.json.
 
@@ -1532,6 +1699,8 @@ def _build_active_target_payload(
     parking_state: Optional ParkingState when active_target is T70.
     ticket_id: Optional canonical ticket identifier.
     branch: Optional active Git branch name.
+    min_review_round: Optional minimum critic review round floor.
+    review_tree_sha: Optional locked tree SHA bound to Target 40.
 
   Returns:
     Dictionary ready for write_active_target.
@@ -1557,6 +1726,8 @@ def _build_active_target_payload(
       skipped_targets=skipped_targets,
       parked=is_parked,
       parking_reason=parking_reason,
+      min_review_round=min_review_round,
+      review_tree_sha=review_tree_sha,
   )
   return state.to_dict()
 
@@ -1614,18 +1785,55 @@ def _sync_transition_approvals(
     store.clear_review_approval()
 
 
+def _clear_stale_promoted_critic_review(state_dir: str) -> None:
+  """Removes stale promoted critic review files while keeping round audit files.
+
+  Unlinks ``40_critic_review.json`` and ``40_critic_review.md`` on Target 40
+  entry so prior promoted verdicts cannot replay across Round 2 edits (GH-396).
+  Historical ``40_critic_review_round<N>.*`` files remain untouched.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+  """
+  if not state_dir or not os.path.isdir(state_dir):
+    return
+  for filename in (CRITIC_REVIEW_JSON_FILENAME, CRITIC_REVIEW_MD_FILENAME):
+    target_path = os.path.join(state_dir, filename)
+    if os.path.isfile(target_path):
+      try:
+        os.unlink(target_path)
+      except FileNotFoundError:
+        pass
+
+
 def _persist_active_transition(
     spec: RenderCardSpec,
     gate_key: Optional[str],
     transcript_path: str,
 ) -> None:
   """Persists approvals.json, gate_entry.json, active_target.json, and readerboard."""
+  existing_state = (
+      ActiveStateStore(spec.state_dir).load() if spec.state_dir else None
+  )
+  min_review_round, review_tree_sha = _resolve_review_binding(
+      spec.state_dir,
+      spec.previous_target,
+      spec.active_target,
+      existing_state,
+  )
   _sync_transition_approvals(
       spec.previous_target,
       spec.active_target,
       spec.state_dir,
       spec.workspace_dir,
   )
+  if spec.active_target == "T40" and spec.previous_target in (
+      "T30",
+      "T60",
+      "T75",
+      "T80",
+  ):
+    _clear_stale_promoted_critic_review(spec.state_dir)
   if spec.active_target != "T70" and spec.state_dir:
     ParkingStateStore(spec.state_dir).clear()
   if spec.active_target in PAUSE_GATE_TARGETS:
@@ -1656,6 +1864,8 @@ def _persist_active_transition(
           parking_state=parking_state,
           ticket_id=meta.get("ticket_id", ""),
           branch=branch,
+          min_review_round=min_review_round,
+          review_tree_sha=review_tree_sha,
       ),
   )
   render_next_action_card(spec, ticket_meta=meta)
@@ -1714,6 +1924,17 @@ def _restore_active_session_state(
   meta = _parse_metadata_from_files(state_dir, workspace_dir=workspace_dir)
   git_branch = _detect_git_branch(workspace_dir)
   branch = _sanitize_active_text(git_branch or meta.get("branch") or "")
+  existing_active = ActiveStateStore(state_dir).load()
+  restored_min_round = (
+      existing_active.min_review_round
+      if (existing_active is not None and not existing_active.is_complete())
+      else 0
+  )
+  restored_review_tree = (
+      existing_active.review_tree_sha
+      if (existing_active is not None and not existing_active.is_complete())
+      else ""
+  )
   write_active_target(
       state_dir,
       _build_active_target_payload(
@@ -1723,6 +1944,8 @@ def _restore_active_session_state(
           parking_state=parking_state,
           ticket_id=meta.get("ticket_id", ""),
           branch=branch,
+          min_review_round=restored_min_round,
+          review_tree_sha=restored_review_tree,
       ),
   )
   render_next_action_card(

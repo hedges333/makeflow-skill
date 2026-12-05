@@ -17,7 +17,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from lib.active_state import atomic_write_text
+from lib.active_state import ActiveStateStore, atomic_write_text
 from lib.report_renderers import (
     CANONICAL_SIX_PILLAR_HEADINGS,
     render_critic_review_markdown,
@@ -456,6 +456,44 @@ def validate_critic_review_text(text: str) -> ReviewValidationResult:
   )
 
 
+def _check_active_review_promotion_constraints(
+    state_dir: str, round_num: int
+) -> Tuple[str, ...]:
+  """Checks active Target 40 monotonic round floor and locked tree parity (GH-396).
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    round_num: Requested positive review round integer.
+
+  Returns:
+    Tuple of deterministic error messages, or empty tuple when allowed.
+  """
+  active_state = ActiveStateStore(state_dir).load()
+  if active_state is None or active_state.is_complete():
+    return ()
+  errors: List[str] = []
+  if active_state.min_review_round >= 1 and round_num < active_state.min_review_round:
+    errors.append(
+        f"Stale review round {round_num} cannot be promoted: active Target 40"
+        f" session requires round >= {active_state.min_review_round}."
+    )
+  if active_state.review_tree_sha:
+    tree_path = os.path.join(state_dir, "approved_tree.txt")
+    live_tree = ""
+    if os.path.isfile(tree_path):
+      try:
+        with open(tree_path, "r", encoding="utf-8", errors="replace") as fh:
+          live_tree = fh.read().strip()
+      except OSError:
+        live_tree = ""
+    if not live_tree or live_tree != active_state.review_tree_sha:
+      errors.append(
+          f"Locked approved_tree.txt ({live_tree or 'missing'}) does not match"
+          f" active Target 40 reviewTreeSha ({active_state.review_tree_sha})."
+      )
+  return tuple(errors)
+
+
 def promote_review_round(
     repo_root: str,
     raw_round: Any,
@@ -490,6 +528,22 @@ def promote_review_round(
   dst_path = os.path.join(state_dir, CRITIC_REVIEW_MD_FILENAME)
 
   if os.path.isfile(src_json):
+    constraint_errors = _check_active_review_promotion_constraints(
+        state_dir, round_num
+    )
+    if constraint_errors:
+      return ReviewPromotionOutcome(
+          promoted=False,
+          round_number=round_num,
+          source_path=src_json,
+          destination_path=dst_json,
+          validation=ReviewValidationResult(
+              valid=False,
+              verdict="",
+              blocker_count=None,
+              errors=constraint_errors,
+          ),
+      )
     json_val = load_critic_review_validation(state_dir, round_number=round_num)
     if (
         json_val is None
@@ -536,6 +590,23 @@ def promote_review_round(
   if not os.path.isfile(src_path):
     raise FileNotFoundError(
         f"Critic review round file not found: {src_path}"
+    )
+
+  constraint_errors = _check_active_review_promotion_constraints(
+      state_dir, round_num
+  )
+  if constraint_errors:
+    return ReviewPromotionOutcome(
+        promoted=False,
+        round_number=round_num,
+        source_path=src_path,
+        destination_path=dst_path,
+        validation=ReviewValidationResult(
+            valid=False,
+            verdict="",
+            blocker_count=None,
+            errors=constraint_errors,
+        ),
     )
 
   with open(src_path, "r", encoding="utf-8", errors="replace") as f:
