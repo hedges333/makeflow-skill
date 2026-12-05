@@ -12,16 +12,6 @@ safety checks.
 
 ## Functions
 
-### `is_database_command(cmd)`
-
-Checks whether a shell command invokes a known database tool or DB env var.
-
-Args:
-  cmd: Raw shell command string.
-
-Returns:
-  True when the command references a database CLI tool or database variable.
-
 ### `evaluate_database_safety(cmd, db_cfg = None)`
 
 Evaluates a shell command against production database protection rules.

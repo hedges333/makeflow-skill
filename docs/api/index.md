@@ -23,6 +23,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/commit_gates.py`](lib/commit_gates.md) | Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274). |
 | [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-05). |
 | [`lib/config.py`](lib/config.md) | Shared configuration, plugin root detection, and Memento state resolution helpers (GH-169, SCAR-ARCH-05). |
+| [`lib/db_safety.py`](lib/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/docgen.py`](lib/docgen.md) | Stdlib AST API documentation generator, docstring auditor, and Markdown link checker (GH-344). |
 | [`lib/env_preflight.py`](lib/env_preflight.md) | Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-06). |
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |

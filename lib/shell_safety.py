@@ -9,54 +9,22 @@ import os
 import re
 import shlex
 
-DB_TOOLS = (
-    "psql",
-    "pg_dump",
-    "pg_restore",
-    "mysql",
-    "mysqldump",
-    "mariadb",
-    "mongo",
-    "mongosh",
-    "redis-cli",
-    "sqlite3",
-    "sqlcmd",
-    "flyway",
-    "liquibase",
-    "alembic",
-    "prisma",
-    "goose",
-    "dbmate",
-)
-
-PROD_TOKEN_RE = re.compile(
-    r"(?:^|[^a-zA-Z0-9])(prod|production)(?:$|[^a-zA-Z0-9])",
-    re.IGNORECASE,
-)
-
-URI_USERINFO_RE = re.compile(r"(://)[^/\s'\";@]+@")
-
-HOST_VALUE_RE = re.compile(
-    r"(?:"
-    r"(?:^|\s)-(?:h|S)\s*['\"]?|"
-    r"--host(?:=|\s+)['\"]?|"
-    r"\b(?:DB_HOST|PGHOST|MYSQL_HOST|MARIADB_HOST|REDIS_HOST|MONGO_HOST|HOST)=['\"]?|"
-    r"://|"
-    r"@"
-    r")([a-zA-Z0-9._-]+)",
-    re.IGNORECASE,
-)
-
-QUOTED_ARG_PAT = r"(?:'[^']*'|\"(?:\\.|[^\"\\])*\")"
-
-INLINE_QUERY_RE = re.compile(
-    rf"(?:(?<=^)|(?<=\s))(?:-c|-e|--command|--execute|--eval)(?:=|\s*){QUOTED_ARG_PAT}",
-    re.IGNORECASE,
-)
-
-SQLITE_CMD_RE = re.compile(
-    rf"(\bsqlite3\b[^\n]*?\s){QUOTED_ARG_PAT}\s*$",
-    re.IGNORECASE,
+from lib.db_safety import (
+    DB_TOOLS,
+    HOST_VALUE_RE,
+    INLINE_QUERY_RE,
+    PROD_TOKEN_RE,
+    QUOTED_ARG_PAT,
+    SQLITE_CMD_RE,
+    URI_USERINFO_RE,
+    _contains_identifier,
+    _has_prod_host_token,
+    _strip_identifier,
+    evaluate_command_safety,
+    evaluate_subcommand_safety,
+    format_hook_verdict,
+    format_mcp_verdict,
+    is_database_command,
 )
 
 GIT_GLOBAL_VALUE_FLAGS = {
@@ -94,23 +62,6 @@ def _parse_csv_env(env_name):
   if not raw:
     return []
   return [item.strip() for item in raw.split(",") if item.strip()]
-
-
-def is_database_command(cmd):
-  """Checks whether a shell command invokes a known database tool or DB env var.
-
-  Args:
-    cmd: Raw shell command string.
-
-  Returns:
-    True when the command references a database CLI tool or database variable.
-  """
-  if "DATABASE_URL" in cmd or "DB_HOST" in cmd:
-    return True
-  for tool in DB_TOOLS:
-    if re.search(rf"(?:^|[^a-zA-Z0-9_-]){re.escape(tool)}(?:$|[^a-zA-Z0-9_-])", cmd):
-      return True
-  return False
 
 
 def _strip_line_continuations(cmd):
@@ -849,88 +800,11 @@ def _expand_shell_subcommands(cmd, max_depth=3):
   return expanded or [cmd]
 
 
-def _contains_identifier(cmd, name):
-  sep = r"[^a-zA-Z0-9_-]"
-  pattern = rf"(?:^|{sep}){re.escape(name)}(?:$|{sep})"
-  return re.search(pattern, cmd, re.IGNORECASE) is not None
-
-
-def _strip_identifier(cmd, name):
-  pattern = rf"(?i)(?:(?<=^)|(?<=[^a-zA-Z0-9_-])){re.escape(name)}(?=$|[^a-zA-Z0-9_-])"
-  return re.sub(pattern, " ", cmd)
-
-
-def _has_prod_host_token(cmd):
-  for match in HOST_VALUE_RE.finditer(cmd):
-    if PROD_TOKEN_RE.search(match.group(1)):
-      return True
-  return False
-
-
 def _evaluate_single_subcommand(subcmd, db_cfg):
-  if not is_database_command(subcmd):
-    return True, ""
-
-  clean_cmd = URI_USERINFO_RE.sub(r"\1", subcmd)
-
-  for host in db_cfg.get("prodHosts") or []:
-    if host and _contains_identifier(clean_cmd, host):
-      return (
-          False,
-          f"Blocked database command targeting live host '{host}'. "
-          "Do not connect to live databases. "
-          "Point tests to a *_test database or an in-memory mock.",
-      )
-
-  for db_name in db_cfg.get("prodDatabases") or []:
-    if db_name and _contains_identifier(clean_cmd, db_name):
-      return (
-          False,
-          f"Blocked database command with live database name '{db_name}'. "
-          "Do not connect to live databases. "
-          "Point tests to a *_test database or an in-memory mock.",
-      )
-
-  if _has_prod_host_token(clean_cmd):
-    return (
-        False,
-        "Blocked database command targeting a production host. "
-        "Do not connect to live databases. "
-        "Point tests to a *_test database or an in-memory mock.",
-    )
-
-  matched_test_dbs = [
-      test_db
-      for test_db in (db_cfg.get("testDatabases") or [])
-      if test_db and _contains_identifier(clean_cmd, test_db)
-  ]
-  if matched_test_dbs:
-    scrubbed = INLINE_QUERY_RE.sub(" ", clean_cmd)
-    scrubbed = SQLITE_CMD_RE.sub(r"\1", scrubbed)
-    for test_db in matched_test_dbs:
-      scrubbed = _strip_identifier(scrubbed, test_db)
-    prod_rem = PROD_TOKEN_RE.search(scrubbed)
-    if prod_rem:
-      token = prod_rem.group(1)
-      return (
-          False,
-          f"Blocked database command with production name '{token}'. "
-          "Do not connect to live databases. "
-          "Point tests to a *_test database or an in-memory mock.",
-      )
-    return True, ""
-
-  prod_match = PROD_TOKEN_RE.search(clean_cmd)
-  if prod_match:
-    token = prod_match.group(1)
-    return (
-        False,
-        f"Blocked database command with production name '{token}'. "
-        "Do not connect to live databases. "
-        "Point tests to a *_test database or an in-memory mock.",
-    )
-
-  return True, ""
+  violation_kind, detail, _ = evaluate_subcommand_safety(
+      subcmd, db_cfg, _unwrap_command_tokens, expand_fn=_expand_shell_subcommands
+  )
+  return format_hook_verdict(violation_kind, detail)
 
 
 def evaluate_database_safety(cmd, db_cfg=None):
@@ -944,51 +818,17 @@ def evaluate_database_safety(cmd, db_cfg=None):
   Returns:
     Tuple of ``(is_safe, deny_reason)``.
   """
-  db_cfg = db_cfg or {}
-  for subcmd in _expand_shell_subcommands(cmd):
-    is_safe, deny_reason = _evaluate_single_subcommand(subcmd, db_cfg)
-    if not is_safe:
-      return False, deny_reason
-  return True, ""
+  violation_kind, detail, _ = evaluate_command_safety(
+      cmd, db_cfg or {}, _expand_shell_subcommands, _unwrap_command_tokens
+  )
+  return format_hook_verdict(violation_kind, detail)
 
 
 def _evaluate_mcp_single_subcommand(subcmd, db_cfg):
-  if not is_database_command(subcmd):
-    return True, "OK"
-
-  clean_cmd = URI_USERINFO_RE.sub(r"\1", subcmd)
-
-  for host in db_cfg.get("prodHosts") or []:
-    if host and _contains_identifier(clean_cmd, host):
-      return False, f"Production database host detected: {host}"
-
-  for db_name in db_cfg.get("prodDatabases") or []:
-    if db_name and _contains_identifier(clean_cmd, db_name):
-      return False, f"Production database name detected: {db_name}"
-
-  if _has_prod_host_token(clean_cmd):
-    return False, "Production database host detected"
-
-  matched_test_dbs = [
-      test_db
-      for test_db in (db_cfg.get("testDatabases") or [])
-      if test_db and _contains_identifier(clean_cmd, test_db)
-  ]
-  if matched_test_dbs:
-    scrubbed = INLINE_QUERY_RE.sub(" ", clean_cmd)
-    scrubbed = SQLITE_CMD_RE.sub(r"\1", scrubbed)
-    for test_db in matched_test_dbs:
-      scrubbed = _strip_identifier(scrubbed, test_db)
-    prod_rem = PROD_TOKEN_RE.search(scrubbed)
-    if prod_rem:
-      return False, f"Production database name detected: {prod_rem.group(1)}"
-    return True, f"Allowed configured test database: {matched_test_dbs[0]}"
-
-  prod_match = PROD_TOKEN_RE.search(clean_cmd)
-  if prod_match:
-    return False, f"Production database name detected: {prod_match.group(1)}"
-
-  return True, "OK"
+  violation_kind, detail, matched_test_db = evaluate_subcommand_safety(
+      subcmd, db_cfg, _unwrap_command_tokens, expand_fn=_expand_shell_subcommands
+  )
+  return format_mcp_verdict(violation_kind, detail, matched_test_db)
 
 
 def evaluate_mcp_database_safety(cmd, db_cfg=None):
@@ -1001,15 +841,10 @@ def evaluate_mcp_database_safety(cmd, db_cfg=None):
   Returns:
     Tuple of ``(is_safe, reason)`` where ``reason`` is ``"OK"`` or an explanation.
   """
-  db_cfg = db_cfg or {}
-  last_reason = "OK"
-  for subcmd in _expand_shell_subcommands(cmd):
-    is_safe, reason = _evaluate_mcp_single_subcommand(subcmd, db_cfg)
-    if not is_safe:
-      return False, reason
-    if reason != "OK":
-      last_reason = reason
-  return True, last_reason
+  violation_kind, detail, matched_test_db = evaluate_command_safety(
+      cmd, db_cfg or {}, _expand_shell_subcommands, _unwrap_command_tokens
+  )
+  return format_mcp_verdict(violation_kind, detail, matched_test_db)
 
 
 def _parse_git_subcommand(git_args):

@@ -588,6 +588,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/state_machine.py",
     "lib/reflex.py",
     "lib/config.py",
+    "lib/db_safety.py",
     "lib/shell_safety.py",
     "lib/target90_guard.py",
     "lib/turn_boundary.py",
