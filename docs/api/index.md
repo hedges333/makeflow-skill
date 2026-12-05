@@ -43,6 +43,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/gates/trial_merge.py`](lib/gates/trial_merge.md) | Target 75 ephemeral detached worktree trial-merge verification (GH-343). |
 | [`lib/gates/workflow_gates.py`](lib/gates/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06). |
 | [`lib/gates/workflow_gates_cli.py`](lib/gates/workflow_gates_cli.md) | CLI parser builder and GNU Make environment hydration for workflow_gates (GH-274). |
+| [`lib/git_ancestry.py`](lib/git_ancestry.md) | Bounded read-only Git commit and patch ancestry collector (GH-393). |
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse hooks, TDD anchoring, and static analysis guard subpackage (GH-317). |
 | [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215). |

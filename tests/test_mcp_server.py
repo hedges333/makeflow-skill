@@ -128,11 +128,12 @@ class TestMcpServer(unittest.TestCase):
         "workflow_poll_ci",
         "workflow_query_scars",
         "workflow_repo_tree",
+        "workflow_git_ancestry",
         "workflow_submit_report",
     ):
       with self.subTest(tool=expected):
         self.assertIn(expected, tool_names)
-    self.assertEqual(len(tool_names), 9)
+    self.assertEqual(len(tool_names), 10)
 
   def test_safety_check_prod_and_safe_commands(self):
     """Checks workflow_safety_check blocks prod DBs and allows safe test commands."""
@@ -4953,14 +4954,14 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
   """Tests MCP tool count, expectedBranch forwarding, ci.* defaults, and PARKED state summary (GH-47)."""
 
   def test_tools_list_count_and_expected_branch_and_parked_state(self):
-    """Keeps 9 MCP tools, forwards expectedBranch, returns ci.* defaults, and surfaces PARKED state."""
+    """Keeps 10 MCP tools, forwards expectedBranch, returns ci.* defaults, and surfaces PARKED state."""
     from lib.parking_state import ParkingState, ParkingStateStore
 
     mcp_server = _load_mcp_server_module()
 
     tools_resp = mcp_server.handle_tools_list(1)
     tools = tools_resp["result"]["tools"]
-    self.assertEqual(len(tools), 9)
+    self.assertEqual(len(tools), 10)
     poll_tool = next(t for t in tools if t["name"] == "workflow_poll_ci")
     self.assertIn("expectedBranch", poll_tool["inputSchema"]["properties"])
 
@@ -5388,6 +5389,183 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
             data_refresh["scars"][0]["title"], "Project Architecture Override"
         )
         self.assertIn("replacement_shadow_token", data_refresh["scars"][0]["wound"])
+
+
+class TestMcpGitAncestryTool(unittest.TestCase):
+  """Tests read-only workflow_git_ancestry MCP tool schema, isolation, and stdio calls (GH-393)."""
+
+  @staticmethod
+  def _init_git_repo(repo_dir: str) -> None:
+    subprocess.run(
+        ["git", "init", "-q"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.email", "test@example.com"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "user.name", "Test User"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+  def test_workflow_git_ancestry_schema_and_plugin_dir_isolation(self):
+    """Checks workflow_git_ancestry inputSchema properties and workspaceDir isolation."""
+    mcp_server = _load_mcp_server_module()
+    tools_resp = mcp_server.handle_tools_list(1)
+    tools = {t["name"]: t for t in tools_resp["result"]["tools"]}
+    self.assertIn("workflow_git_ancestry", tools)
+    props = tools["workflow_git_ancestry"]["inputSchema"]["properties"]
+    for prop in (
+        "workspaceDir",
+        "paths",
+        "mode",
+        "limit",
+        "maxPatchBytes",
+        "timeoutSeconds",
+    ):
+      with self.subTest(prop=prop):
+        self.assertIn(prop, props)
+
+    with mock.patch.object(mcp_server, "resolve_workspace_dir", return_value=None):
+      blocked = mcp_server.handle_tools_call(2, "workflow_git_ancestry", {})
+      self.assertIs(blocked["result"].get("isError"), True)
+      self.assertIn("workspaceDir", blocked["result"]["content"][0]["text"])
+
+  def test_workflow_git_ancestry_stdio_oneline_patch_and_error_validation(self):
+    """Tests workflow_git_ancestry over stdio JSON-RPC for unborn, oneline, patch, and errors."""
+    non_git_cwd = _make_temp_dir(self)
+    proc = _start_mcp_server(self, non_git_cwd)
+
+    # 1. Non-Git workspace returns isError=True cleanly
+    err_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 401,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_git_ancestry",
+                "arguments": {"workspaceDir": non_git_cwd},
+            },
+        },
+    )
+    self.assertIs(err_resp["result"].get("isError"), True)
+
+    # 2. Unborn empty Git repository returns emptyRepo=True cleanly
+    empty_repo = _make_temp_dir(self)
+    self._init_git_repo(empty_repo)
+    unborn_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 402,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_git_ancestry",
+                "arguments": {"workspaceDir": empty_repo},
+            },
+        },
+    )
+    self.assertFalse(unborn_resp["result"].get("isError"))
+    unborn_data = json.loads(unborn_resp["result"]["content"][0]["text"])
+    self.assertIs(unborn_data["emptyRepo"], True)
+    self.assertEqual(unborn_data["commitCount"], 0)
+
+    # 3. Populated repo supports bounded oneline and patch modes
+    repo_dir = _make_temp_dir(self)
+    self._init_git_repo(repo_dir)
+    os.makedirs(os.path.join(repo_dir, "lib"))
+    with open(os.path.join(repo_dir, "lib", "guard.py"), "w", encoding="utf-8") as fh:
+      fh.write("SAFE = True\n")
+    subprocess.run(["git", "add", "lib/guard.py"], cwd=repo_dir, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "feat: add guard (#50)", "-q"], cwd=repo_dir, check=True, capture_output=True)
+    with open(os.path.join(repo_dir, "lib", "guard.py"), "w", encoding="utf-8") as fh:
+      fh.write("SAFE = True\nSTRICT = True\n")
+    subprocess.run(["git", "add", "lib/guard.py"], cwd=repo_dir, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "fix: tighten guard (#51)", "-q"], cwd=repo_dir, check=True, capture_output=True)
+
+    oneline_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 403,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_git_ancestry",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "paths": ["lib/guard.py"],
+                    "mode": "oneline",
+                    "limit": 1,
+                },
+            },
+        },
+    )
+    self.assertFalse(oneline_resp["result"].get("isError"))
+    oneline_data = json.loads(oneline_resp["result"]["content"][0]["text"])
+    self.assertEqual(oneline_data["commitCount"], 1)
+    self.assertEqual(oneline_data["commits"][0]["subject"], "fix: tighten guard (#51)")
+    self.assertEqual(oneline_data["commits"][0]["prNumbers"], [51])
+
+    patch_resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": 404,
+            "method": "tools/call",
+            "params": {
+                "name": "workflow_git_ancestry",
+                "arguments": {
+                    "workspaceDir": repo_dir,
+                    "paths": ["lib/guard.py"],
+                    "mode": "patch",
+                    "limit": 1,
+                    "maxPatchBytes": 4096,
+                },
+            },
+        },
+    )
+    self.assertFalse(patch_resp["result"].get("isError"))
+    patch_data = json.loads(patch_resp["result"]["content"][0]["text"])
+    self.assertEqual(patch_data["mode"], "patch")
+    self.assertIn("+STRICT = True", patch_data["patch"])
+
+    # 4. Invalid arguments reject cleanly with isError=True
+    for idx, bad_args in enumerate(
+        (
+            {"workspaceDir": repo_dir, "paths": "lib/guard.py"},
+            {"workspaceDir": repo_dir, "paths": ["../escape.py"]},
+            {"workspaceDir": repo_dir, "mode": "patch"},
+            {"workspaceDir": repo_dir, "mode": "raw"},
+            {"workspaceDir": repo_dir, "limit": 999},
+            {"workspaceDir": repo_dir, "timeoutSeconds": True},
+        ),
+        start=410,
+    ):
+      with self.subTest(bad_args=bad_args):
+        bad_resp = send_rpc(
+            proc,
+            {
+                "jsonrpc": "2.0",
+                "id": idx,
+                "method": "tools/call",
+                "params": {
+                    "name": "workflow_git_ancestry",
+                    "arguments": bad_args,
+                },
+            },
+        )
+        self.assertIs(bad_resp["result"].get("isError"), True)
 
 
 if __name__ == "__main__":

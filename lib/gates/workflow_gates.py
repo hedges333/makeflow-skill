@@ -13,19 +13,14 @@ from typing import Any, Dict, List, Optional
 
 from lib.base_script import BaseScript
 from lib.gates.commit_gates import (
-    _BARE_ISSUE_RE as _BARE_ISSUE_RE,
-    _GH_CLOSE_RE as _GH_CLOSE_RE,
-    check_approved_tree,
-    check_commit_msg,
-    check_post_commit,
+    _BARE_ISSUE_RE as _BARE_ISSUE_RE, _GH_CLOSE_RE as _GH_CLOSE_RE,
+    check_approved_tree, check_commit_msg, check_post_commit,
 )
+from lib.git_ancestry import GitAncestryRequest, run_git_ancestry_gate
 from lib.git_index import ephemeral_git_index
 from lib.gates.intake_gates import (
-    _LEFTOVER_CARD_RE as _LEFTOVER_CARD_RE,
-    IntakeGateRequest,
-    ReleaseIntakeRequest,
-    cleanup_tdd_receipt,
-    run_intake_gate,
+    _LEFTOVER_CARD_RE as _LEFTOVER_CARD_RE, IntakeGateRequest,
+    ReleaseIntakeRequest, cleanup_tdd_receipt, run_intake_gate,
     run_release_intake_gate,
 )
 from lib.gates.main_sync import (
@@ -34,8 +29,7 @@ from lib.gates.main_sync import (
     _no_remote_sync_result as _no_remote_sync_result,
     _parse_merge_tree_conflicts as _parse_merge_tree_conflicts,
     _resolve_upstream_main_branch as _resolve_upstream_main_branch,
-    _run_repo_git as _run_repo_git,
-    evaluate_main_sync_gate,
+    _run_repo_git as _run_repo_git, evaluate_main_sync_gate,
     fetch_and_inspect_main_sync as _main_sync_fetch_and_inspect,
     inspect_main_sync as _main_sync_inspect,
 )
@@ -148,6 +142,7 @@ class WorkflowGatesScript(BaseScript):
     self.tree_count_only: bool = False
     self.tree_no_limit: bool = False
     self.tree_threshold: int = DEFAULT_REPO_TREE_THRESHOLD
+    self.ancestry_request: Optional[GitAncestryRequest] = None
     self.review_round: str = ""
     self.report_type: str = ""
     self.park_request: Optional[ParkSessionRequest] = None
@@ -647,6 +642,16 @@ class WorkflowGatesScript(BaseScript):
     )
     return 0
 
+  def _git_ancestry(self) -> int:
+    """Collects bounded read-only Git commit or patch ancestry for Target 15."""
+    req = self.ancestry_request or GitAncestryRequest(repo_root=self.repo_root)
+    failure, result = run_git_ancestry_gate(req)
+    if failure is not None:
+      return self._fail_from(failure)
+    out = json.dumps(result.to_dict()) if self.as_json else result.format_text()
+    self.stdout.write(out + "\n")
+    return 0
+
   def _promote_review(self) -> int:
     """Validates and promotes a critic review round via lib/gates/review_promotion.py."""
     from lib.gates.review_promotion import promote_review_round
@@ -768,29 +773,18 @@ class WorkflowGatesScript(BaseScript):
       ValueError: If an unsupported gate subcommand is selected.
     """
     handlers = {
-        "init-makefile": self._init_makefile,
-        "plugin-files": self._check_plugin_files,
-        "skill-budget": self._check_skill_budget,
-        "agents-budget": self._check_agents_budget,
-        "intake": self._check_intake,
-        "approved-tree": self._check_approved_tree,
-        "commit-msg": self._check_commit_msg,
-        "post-commit": self._check_post_commit,
-        "main-sync": self._check_main_sync,
-        "verify-regression": self._verify_regression,
-        "check-regression": self._check_regression,
-        "verify-trial-merge": self._verify_trial_merge,
-        "repo-tree": self._repo_tree,
-        "promote-review": self._promote_review,
-        "park-session": self._park_session,
-        "resume-parked": self._resume_parked,
-        "check-plan": self._check_plan,
-        "check-report": self._check_report,
-        "terminal-title": self._gate_terminal_title,
-        "release-intake": self._release_intake,
-        "release-lock": self._release_intake,
-        "read-init-d": self._read_init_d,
-        "advance": self._advance,
+        "init-makefile": self._init_makefile, "plugin-files": self._check_plugin_files,
+        "skill-budget": self._check_skill_budget, "agents-budget": self._check_agents_budget,
+        "intake": self._check_intake, "approved-tree": self._check_approved_tree,
+        "commit-msg": self._check_commit_msg, "post-commit": self._check_post_commit,
+        "main-sync": self._check_main_sync, "verify-regression": self._verify_regression,
+        "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
+        "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
+        "promote-review": self._promote_review, "park-session": self._park_session,
+        "resume-parked": self._resume_parked, "check-plan": self._check_plan,
+        "check-report": self._check_report, "terminal-title": self._gate_terminal_title,
+        "release-intake": self._release_intake, "release-lock": self._release_intake,
+        "read-init-d": self._read_init_d, "advance": self._advance,
     }
     handler = handlers.get(self.gate)
     if handler is None:
