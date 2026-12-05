@@ -3802,5 +3802,25 @@
       "SCAR-CRAFT-0011: Upgrade Action-Heavy or Stateful Regular Expressions to Structured Parsers",
       "SCAR-CRAFT-0012: Write Code Comments for Why, Never What"
     ]
+  },
+  {
+    "id": "GH-384",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/384",
+    "title": "[BUG] Pre-tool database guard falsely blocks the word 'production' inside query and script text payloads",
+    "request": "Parse database connection targets by syntax position in lib/db_safety.py so local queries, heredocs, and inline Python scripts mentioning prod or production in text payloads stay allowed while live production targets remain strictly blocked",
+    "branch": "fix/384-db-guard-prod-payload",
+    "subprojects": [
+      "lib",
+      "tests",
+      "docs"
+    ],
+    "started_at": "2026-12-05T06:23:32Z",
+    "completed_at": "2026-12-05T07:45:00Z",
+    "commit_sha": "732b0acadb1dd489f565b145e078f520c98d5552",
+    "pr_number": 386,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/386",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": []
   }
 ]

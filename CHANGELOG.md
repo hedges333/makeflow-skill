@@ -109,3 +109,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-328: Guard `os.getcwd` and relative `os.path.abspath` calls across MCP servers, config, scars, hooks, and CLI utilities against deleted working directories.
 - GH-362: Restore bundled `SCAR-GIT-0018` with merged upstream improvements, document `override_notes`, and verify `raw_hash` dynamically with `compute_raw_fields_hash`.
 - GH-366: Move `agents/synthetic-scar-importer.md` to `OPEN_ENGLISH_INLINE_RULE_TARGETS` in `tests/test_cross_agent_compatibility.py`.
+- GH-384: Parse database connection targets in lib/db_safety.py so local queries, heredocs, and inline scripts mentioning production stay allowed while production targets stay blocked.
