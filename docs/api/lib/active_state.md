@@ -35,6 +35,8 @@ Attributes:
   skipped_targets: Tuple of skipped canonical target IDs (such as ``"T60"``).
   parked: True when a Target 70 session is actively parked (GH-47).
   parking_reason: Concise human-readable reason for Target 70 parking.
+  min_review_round: Minimum critic review round allowed in Target 40 (GH-396).
+  review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
 
 #### `ActiveTargetState.from_dict(cls, data: Dict[str, Any]) -> 'ActiveTargetState'`
 
