@@ -377,6 +377,25 @@ def _evaluate_git_tokens(
           "deny",
           f"Blocked 'git stash {verdict.detail}'. Do not delete stashed changes.",
       )
+    if verdict.rule == "git_stash_mutate":
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-31] GIT_STASH_MUTATION_BLOCKED: "
+          f"Blocked 'git stash {verdict.detail}'. Agents must not create or "
+          "mutate git stashes. Keep edits on the active feature branch, use an "
+          "ephemeral 'git worktree' for isolated verification, or ask the "
+          "operator when manual stashing is needed. Read-only 'git stash list' "
+          "and 'git stash show' remain allowed.",
+      )
+    if verdict.rule == "git_autostash":
+      return (
+          "deny",
+          "BLOCKED: [SCAR-GIT-31] GIT_STASH_MUTATION_BLOCKED: "
+          f"Blocked 'git {verdict.detail}'. Agents must not use --autostash "
+          "or autoStash config overrides. Keep edits on the active feature "
+          "branch, use an ephemeral 'git worktree' for isolated verification, "
+          "or ask the operator when manual stashing is needed.",
+      )
     if verdict.rule == "git_filter":
       return (
           "deny",

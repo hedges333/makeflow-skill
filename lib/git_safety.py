@@ -6,7 +6,7 @@ source of truth without circular dependencies on ``lib/shell_safety.py``.
 """
 
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 from lib.shell_safety import (
     _has_clean_force_config,
@@ -41,6 +41,52 @@ class GitTokenVerdict:
 
 
 _ALLOW_VERDICT = GitTokenVerdict(decision="allow", rule="ok")
+
+_AUTOSTASH_TRUTHY = frozenset({"true", "1", "yes", "on"})
+_AUTOSTASH_FALSY = frozenset({"false", "0", "no", "off"})
+
+
+def _has_autostash_config(git_configs: Sequence[str], subcmd: str) -> bool:
+  """Return True when git ``-c`` config entries enable autoStash for ``subcmd``."""
+  if subcmd == "rebase":
+    relevant_keys = ("rebase.autostash",)
+  elif subcmd == "merge":
+    relevant_keys = ("merge.autostash",)
+  else:
+    relevant_keys = ("rebase.autostash", "merge.autostash")
+
+  key_state: Dict[str, bool] = {}
+  for item in git_configs:
+    if "=" in item:
+      key, val = item.split("=", 1)
+      norm_key = key.strip().lower()
+      if norm_key in relevant_keys:
+        norm_val = val.strip().lower()
+        if norm_val in _AUTOSTASH_TRUTHY:
+          key_state[norm_key] = True
+        elif norm_val in _AUTOSTASH_FALSY:
+          key_state[norm_key] = False
+    else:
+      norm_key = item.strip().lower()
+      if norm_key in relevant_keys:
+        key_state[norm_key] = True
+  return any(key_state.values())
+
+
+def _is_autostash_enabled(
+    subcmd: str,
+    sub_args: Sequence[str],
+    git_configs: Sequence[str],
+) -> bool:
+  """Return True when ``--autostash`` or ``-c *.autoStash=true`` is active."""
+  enabled = _has_autostash_config(git_configs, subcmd)
+  _, _, ordered_opts, _, _ = _split_git_args(sub_args)
+  for opt in ordered_opts:
+    if opt == "--autostash":
+      enabled = True
+    elif opt == "--no-autostash":
+      enabled = False
+  return enabled
 
 _MCP_DENY_REASONS = {
     "git_clean": "Destructive Git command blocked: git clean",
@@ -79,7 +125,7 @@ _MCP_GATE_REASONS = {
 
 
 def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
-  """Classifies one command token sequence against all 14 Git and gh rules.
+  """Classifies one command token sequence against Git and gh safety and approval rules.
 
   Args:
     tokens: Tokenized single shell command (may include wrapper prefixes such
@@ -232,6 +278,8 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
     return _ALLOW_VERDICT
 
   if subcmd == "stash":
+    if sub_args and sub_args[0] in {"list", "show"}:
+      return _ALLOW_VERDICT
     _, _, _, pos, _ = _split_git_args(
         sub_args,
         short_value_chars="m",
@@ -243,7 +291,11 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
           rule="git_stash",
           detail=pos[0],
       )
-    return _ALLOW_VERDICT
+    return GitTokenVerdict(
+        decision="deny",
+        rule="git_stash_mutate",
+        detail=pos[0] if pos else "push",
+    )
 
   if subcmd in {"filter-branch", "filter-repo"}:
     return GitTokenVerdict(
@@ -307,7 +359,22 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
     )
 
   if subcmd == "rebase":
+    if _is_autostash_enabled("rebase", sub_args, git_configs):
+      return GitTokenVerdict(
+          decision="deny",
+          rule="git_autostash",
+          detail="rebase --autostash",
+      )
     return GitTokenVerdict(decision="force_ask", rule="git_rebase")
+
+  if subcmd in {"pull", "merge"}:
+    if _is_autostash_enabled(subcmd, sub_args, git_configs):
+      return GitTokenVerdict(
+          decision="deny",
+          rule="git_autostash",
+          detail=f"{subcmd} --autostash",
+      )
+    return _ALLOW_VERDICT
 
   if subcmd == "branch":
     long_opts, short_opts, _, _, _ = _split_git_args(
@@ -350,6 +417,20 @@ def _evaluate_git_tokens_safety(
       return False, f"Destructive Git command blocked: git reset {verdict.detail}"
     if verdict.rule == "git_stash":
       return False, f"Destructive Git command blocked: git stash {verdict.detail}"
+    if verdict.rule == "git_stash_mutate":
+      return (
+          False,
+          f"Git stash mutation blocked (SCAR-GIT-31): git stash {verdict.detail}. "
+          "Keep edits on the feature branch, use an ephemeral git worktree, "
+          "or ask the operator.",
+      )
+    if verdict.rule == "git_autostash":
+      return (
+          False,
+          f"Git autostash blocked (SCAR-GIT-31): git {verdict.detail}. "
+          "Keep edits on the feature branch, use an ephemeral git worktree, "
+          "or ask the operator.",
+      )
     if verdict.rule == "git_filter":
       return False, f"Destructive Git command blocked: git {verdict.detail}"
     if verdict.rule == "git_reflog":

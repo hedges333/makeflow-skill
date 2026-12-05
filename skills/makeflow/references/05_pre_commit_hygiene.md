@@ -16,6 +16,7 @@ Run these five checks under `set -euo pipefail` before you propose a commit:
    test -z "$(git ls-files --others --exclude-standard)"
    test "$(git write-tree)" = "$(cat .workflow/state/approved_tree.txt)"
    ```
+6. Working-tree stash hygiene (`SCAR-GIT-31`): Never run `git stash`, `git stash push`, `git stash save`, or `--autostash` to clear dirty state. Keep edits on the active feature branch, use an ephemeral `git worktree` for isolated checks, or ask the operator. Read-only `git stash list` and `git stash show` remain allowed.
 
 ## 2. Commit Message Format
 

@@ -1099,6 +1099,38 @@ def _validate_transition_inputs(
   return None
 
 
+def _check_git_stash_notice(workspace_dir: str) -> str:
+  """Returns a non-blocking notice when ``git stash list`` is non-empty (GH-379)."""
+  if (
+      not workspace_dir
+      or not os.path.isdir(workspace_dir)
+      or not os.path.exists(os.path.join(workspace_dir, ".git"))
+  ):
+    return ""
+  try:
+    proc = subprocess.run(
+        ["git", "stash", "list"],
+        cwd=workspace_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=5,
+    )
+  except (OSError, subprocess.SubprocessError):
+    return ""
+  if proc.returncode != 0:
+    return ""
+  entries = [line for line in (proc.stdout or "").splitlines() if line.strip()]
+  if not entries:
+    return ""
+  count = len(entries)
+  label = "entry" if count == 1 else "entries"
+  return (
+      f" Notice: git stash list contains {count} {label}. "
+      "Run 'git stash list' to review or clear orphaned stashes."
+  )
+
+
 def _finalize_completed_ticket(
     state_dir: str,
     workspace_dir: str,
@@ -1499,9 +1531,11 @@ def advance_workflow_target(
           f" transition {current} -> {next_t}: {post_res.reason}",
       )
 
+  stash_notice = ""
   if state_dir and os.path.isdir(state_dir):
     if bool(ev.get("complete")) and next_t == "T90":
       _finalize_completed_ticket(state_dir, eff_ws, current)
+      stash_notice = _check_git_stash_notice(eff_ws)
     else:
       skipped_targets = _resolve_skipped_targets(state_dir, next_t, current)
       _persist_active_transition(
@@ -1516,7 +1550,10 @@ def advance_workflow_target(
           transcript_path,
       )
 
-  return True, f"SUCCESS: Target transition {current} -> {next_t} passed.{sync_msg}"
+  return (
+      True,
+      f"SUCCESS: Target transition {current} -> {next_t} passed.{sync_msg}{stash_notice}",
+  )
 
 
 def _build_make_advance_env(
