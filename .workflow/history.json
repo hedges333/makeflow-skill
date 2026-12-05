@@ -3912,5 +3912,26 @@
     "closes_issue": true,
     "tests_added": 18,
     "scars_earned": []
+  },
+  {
+    "id": "GH-392",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/392",
+    "title": "feat(hooks): add deterministic PreInvocation compaction reload hook",
+    "request": "Add deterministic, fail-open PreInvocation hook in hooks.json to detect mid-session context compaction CHECKPOINT steps in transcriptPath, return {} on normal turns to preserve prompt caching, and inject target state, approvals, SCAR-PROC-102/SCAR-PROC-161 prohibitions, phase manual path, and workflow_get_state reload instructions while protecting subagent airlocks and T20 pause gates",
+    "branch": "feat/392-preinvocation-compaction-hook",
+    "subprojects": [
+      "lib",
+      "scripts",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-05T20:35:56Z",
+    "completed_at": "2026-12-05T21:33:30Z",
+    "commit_sha": "3e67d120082db3f24896f3c11dab25e5eb76ee75",
+    "pr_number": 399,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/399",
+    "closes_issue": true,
+    "tests_added": 24,
+    "scars_earned": []
   }
 ]
