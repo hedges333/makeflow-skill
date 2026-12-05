@@ -90,6 +90,8 @@ Start an interactive `agy` session in this repository after running `make sync-s
 ```text
 Start an interactive synthetic scar maintenance session on skills/makeflow/data/scars_registry.db.
 
+In all writing:  Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point.
+
 1. Run:
    python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_registry.db
    Inspect counts, needs_reconciliation, needs_processing, and unvetted_complete.
@@ -104,22 +106,22 @@ Start an interactive synthetic scar maintenance session on skills/makeflow/data/
      * ignore: set active = 0, vetted = 1, override = 0, override_notes = null
 
 3. Process needs_processing scars (new or changed upstream scars without an override):
-   - First evaluate whether the upstream scar is technically correct and relevant to makeflow-skill.
-   - If it looks wrong, misleading, or inapplicable, stop and discuss it with me before writing prose. It may need override = 1 or active = 0.
-   - For accurate scars, write wound, trap, circuit_breaker, and reflex following these prose rules:
-     Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point.
+   - First evaluate whether the upstream scar is technically correct and relevant to using makeflow-skill on user projects or to maintain the skill package itself.
+   - If it looks wrong, misleading, or inapplicable, stop and discuss it in chat before continuing or writing prose. It may need override = 1 or active = 0.
+   - If the upstream scar is sound and relevant, set active = 1, vetted = 1, override = 0, and override_notes = null autonomously without pausing for human approval.
+   - Require human-interaction vetting only when reconciling an existing override or proposing override = 1 (or active = 0).
    - Keep procedural circuit_breaker and reflex sentences at 20 words or fewer.
    - End any prose line before a display math block ($$...$$) or fenced code block (```...```) with a period (.).
    - Preserve every display math block, inline math formula ($...$), LaTeX expression, fenced code block, and inline code span byte-for-byte.
-   - Only alter code or math spans when we explicitly set override = 1 to fix wrong upstream content.
+   - Only alter code or math spans when we explicitly set override = 1 to fix incorrect or inapplicable upstream content.
    - If raw_circuit_breaker is empty and override = 0, set circuit_breaker to "".
-   - Write 5 to 10 short happy-path trigger phrases in keywords.
+   - Write 5 to 10 short happy-path trigger phrases in keywords. A "happy-path trigger" is a search term that an agent might search for when expecting that its intentions are correct, while the scar shows it how those intentions may need to change. An agent will not know to search for exact scar text, because it does not yet know the scar at the time of search. The point is to derive keyword search terms based on the intention that should be corrected.
    - Describe the normal task, API, CLI command, or file operation a developer searches before knowing the bug exists.
    - Exclude failure words like error, bug, leak, deadlock, crash, or fail from keywords.
 
 4. Derive socratic_probe semantically (read skills/makeflow/references/resources/socratic_prompting.md if needed):
    - Write 1 to 3 affirmative questions at 20 words or fewer each, ending in ?.
-   - Use zero contractions, semicolons, or em-dashes.
+   - Use zero contractions, semicolons, or em-dashes.  Be brief.
    - Craft questions that prompt an agent to explore its token space around the scar content, concrete runtime risks, and reflex tradeoffs.
    - Do not write generic compliance checks like "Did you remember to apply this rule?"
    - Do not mechanically plug field text into a fixed template.
@@ -135,10 +137,11 @@ Start an interactive synthetic scar maintenance session on skills/makeflow/data/
      python3 scripts/maintain_scars.py save --db-path skills/makeflow/data/scars_registry.db --input <tmp.json>
    - Remove the temporary file after saving. Never modify source, ss_id, original_id, title, category, applies_when, raw_*, or raw_hash.
 
-6. Vet any remaining unvetted_complete scars in batches of 5:
-   - Show id, ss_id, title, wound, trap, circuit_breaker, reflex, and socratic_probe.
-   - Wait for my decision on each scar: approve (vetted = 1), rewrite (override = 1 with override_notes), or ignore (active = 0, vetted = 1).
-   - Save every vetting decision through scripts/maintain_scars.py save.
+6. Vet any remaining unvetted_complete scars autonomously:
+   - Review each scar for technical accuracy, relevance, Simple English compliance, happy-path keywords, and Socratic probe quality.
+   - For sound scars that do not need an override, set active = 1, vetted = 1, override = 0, and override_notes = null and save through scripts/maintain_scars.py save without pausing.
+   - Pause for human-interaction vetting only when a scar looks wrong, misleading, or inapplicable and may need override = 1 (with override_notes) or active = 0.
+   - For flagged scars, show id, ss_id, title, wound, trap, circuit_breaker, reflex, socratic_probe, and your analysis, then wait for my decision before saving.
 
 7. When all queues are clear, run:
    python3 scripts/maintain_scars.py finalize --db-path skills/makeflow/data/scars_registry.db
