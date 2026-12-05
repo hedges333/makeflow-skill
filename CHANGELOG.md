@@ -50,6 +50,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-357: Add `scripts/maintain_scars.py` and `lib/scar_maintenance.py` (`pending`, `validate`, `save`, `finalize`) for interactive synthetic scar processing and override reconciliation.
 - GH-365: Add standalone `scripts/audit_transcripts.py` and `lib/transcript_audit.py` to audit `workflow_query_scars` hit rates, zero-hit queries, word counts, top scars, and Markdown citations across raw `agy` `transcript.jsonl` logs.
 - GH-382: Distill eight universal craft scars (SCAR-CRAFT-0005 through SCAR-CRAFT-0012) from upstream SCAR-PROC-160 into the bundled SQLite registry.
+- GH-391: Add three-state scar lifecycle (active, dormant, graduated), enforced_by tracking, includeDormant/lifecycle MCP filters, --scars=dormant CLI queries, and D < N * C graduation workflows.
 
 ### Changed
 

@@ -1711,7 +1711,7 @@
     "id": "GH-160",
     "issue_url": "https://github.com/hedges333/makeflow-skill/issues/160",
     "title": "[DOCS] Encapsulate full Google Developer Documentation Style Guide in 04_google_developer_style_guide.md from upstream sources",
-    "request": "Download the upstream Google Developer Documentation Style Guide into a scratch directory and convert 100% of its language, grammar, formatting, code-in-text, CLI/API, UI, error-message, link, inclusive-language, and A–Z word-list rules into skills/makeflow/references/resources/language/english/04_google_developer_style_guide.md across Parts I through VII with test regression validation.",
+    "request": "Download the upstream Google Developer Documentation Style Guide into a scratch directory and convert 100% of its language, grammar, formatting, code-in-text, CLI/API, UI, error-message, link, inclusive-language, and A\u2013Z word-list rules into skills/makeflow/references/resources/language/english/04_google_developer_style_guide.md across Parts I through VII with test regression validation.",
     "branch": "feat/160-encapsulate-google-style-guide",
     "subprojects": [
       "skills/makeflow",
@@ -3889,6 +3889,28 @@
     "pr_url": "https://github.com/hedges333/makeflow-skill/pull/390",
     "closes_issue": true,
     "tests_added": 21,
+    "scars_earned": []
+  },
+  {
+    "id": "GH-391",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/391",
+    "title": "feat(scars): implement three-state scar lifecycle and D < N * C graduation",
+    "request": "Implement explicit three-state scar lifecycle (active, dormant, graduated) and enforced_by in SQLite registries, exclude dormant and graduated scars from default workflow_query_scars prompts, add includeDormant/lifecycle and --scars=dormant filters, classify upstream Dormant* and code-graduated transitions in sync, and add D < N * C graduation checks to scar_miner and maintain_scars",
+    "branch": "feat/391-three-state-scar-lifecycle",
+    "subprojects": [
+      "lib",
+      "mcp",
+      "docs",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-05T20:23:40Z",
+    "completed_at": "2026-12-05T21:28:00Z",
+    "commit_sha": "545eb70d17a4ab8a0dbcf4626eb2b5f0ab128e09",
+    "pr_number": 398,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/398",
+    "closes_issue": true,
+    "tests_added": 18,
     "scars_earned": []
   }
 ]
