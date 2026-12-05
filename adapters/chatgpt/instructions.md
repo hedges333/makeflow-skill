@@ -9,7 +9,7 @@ Follow these rules for every coding request:
 
 1. THE 14 MAKEFILE TARGETS
 Move through these targets in dependency order:
-- Target 00 (read-init-d): If `.workflow/state/` files exist, read them in alphabetical order to restore state.
+- Target 00 (read-init-d): If `.workflow/state/` exists, call `workflow_get_state` (or read canonical JSON state files) first to restore active target, ticket, approvals, and stage reports.
 - Target 10 (ticket-assigned): Record the task scope and create branch `feat/<id>-<slug>` or `fix/<id>-<slug>` (use `feat/local-<n>-<slug>` for local tasks).
 - Target 15 (archaeology-verified): Inspect existing files, detect languages and subprojects, and find test runners. Tag facts with Belnap truth states (ESTABLISHED, CONTRADICTED, UNKNOWN, RETRACTED). Capture the Git file tree index (`make -f .workflow/state/Makefile repo-tree` or `git ls-files --cached --others --exclude-standard`) under `SCAR-TOOL-16` before dispatch. Use `workflow_repo_tree` when MCP is active.
 - Target 20 (approved-plan): Present an implementation plan. State any changes to existing tests and confirm test database isolation. Stop and wait for user approval.

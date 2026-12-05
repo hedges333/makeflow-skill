@@ -114,13 +114,17 @@ def run_park_session_gate(request: ParkSessionRequest) -> ParkingGateOutcome:
       ParkingState,
       ParkingStateStore,
       _utc_now_iso,
-      render_parked_triage_card,
+      build_parked_triage_payload,
       render_parking_receipt,
   )
   from lib.state_machine import (
       _detect_git_branch,
       _restore_active_session_state,
       infer_current_target,
+  )
+  from lib.state_reports import (
+      StateReportStore,
+      build_report_spec_failure,
   )
 
   state_dir = os.path.join(request.repo_root, ".workflow", "state")
@@ -211,13 +215,18 @@ def run_park_session_gate(request: ParkSessionRequest) -> ParkingGateOutcome:
         cron_expression=cron_expr,
     )
 
+  sub_res = StateReportStore(state_dir).submit(
+      "bot_triage", build_parked_triage_payload(state)
+  )
+  if not sub_res.ok:
+    return ParkingGateOutcome(
+        ok=False,
+        failure=build_report_spec_failure(
+            "bot_triage", "; ".join(sub_res.errors)
+        ),
+    )
   store = ParkingStateStore(state_dir)
   store.save(state)
-  _clear_stale_bot_triage_json(state_dir)
-  with open(
-      os.path.join(state_dir, "70_bot_triage.md"), "w", encoding="utf-8"
-  ) as f:
-    f.write(render_parked_triage_card(state))
   _restore_active_session_state(state_dir, "T70", request.repo_root)
 
   return ParkingGateOutcome(
@@ -225,15 +234,6 @@ def run_park_session_gate(request: ParkSessionRequest) -> ParkingGateOutcome:
       json_payload=state.to_dict(),
       text_output=render_parking_receipt(state),
   )
-
-
-def _clear_stale_bot_triage_json(state_dir: str) -> None:
-  """Removes any stale 70_bot_triage.json when writing a non-ready triage card."""
-  triage_json = os.path.join(state_dir, "70_bot_triage.json")
-  try:
-    os.unlink(triage_json)
-  except FileNotFoundError:
-    pass
 
 
 def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
@@ -252,7 +252,8 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
       ParkingState,
       ParkingStateStore,
       _utc_now_iso,
-      render_parked_triage_card,
+      build_parked_triage_payload,
+      normalize_triage_ci_status,
       render_parking_receipt,
   )
   from lib.state_machine import (
@@ -326,21 +327,37 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
         ),
     )
 
-  triage_path = os.path.join(state_dir, "70_bot_triage.md")
-
   pr_state = str(poll_res.get("prState") or "").upper()
   if pr_state in ("MERGED", "CLOSED"):
+    term_summary = str(
+        poll_res.get("message") or f"Pull request #{pr_num} is {pr_state}."
+    ).strip()
+    term_payload = {
+        "hosting_mode": "GITHUB",
+        "pr_number": pr_num if pr_num >= 1 else None,
+        "ci_status": normalize_triage_ci_status(ci_status),
+        "quiescence_satisfied": False,
+        "checks": [
+            {
+                "name": "github-pr-state",
+                "status": pr_state,
+                "details": term_summary,
+            }
+        ],
+        "findings": [],
+        "ready_to_land": False,
+        "session_status": f"PR_{pr_state}",
+        "summary": term_summary,
+    }
+    sub_res = StateReportStore(state_dir).submit("bot_triage", term_payload)
+    if not sub_res.ok:
+      return ParkingGateOutcome(
+          ok=False,
+          failure=build_report_spec_failure(
+              "bot_triage", "; ".join(sub_res.errors)
+          ),
+      )
     store.clear()
-    _clear_stale_bot_triage_json(state_dir)
-    triage_md = (
-        "# Target 70: Bot Quiescence and Peer Review Triage\n\n"
-        f"- Status: PR_{pr_state}\n"
-        f"- Pull Request: #{pr_num}\n"
-        f"- PR State: `{pr_state}`\n"
-        f"- Summary: {poll_res.get('message', f'Pull request #{pr_num} is {pr_state}.')}\n"
-    )
-    with open(triage_path, "w", encoding="utf-8") as f:
-      f.write(triage_md)
     _restore_active_session_state(state_dir, "T70", request.repo_root)
     guidance = (
         f"PR_{pr_state}: Parking cleared because PR #{pr_num} is already {pr_state}. "
@@ -383,6 +400,8 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
         ],
         "findings": [],
         "ready_to_land": True,
+        "session_status": "READY_TO_LAND",
+        "summary": summary_msg,
     }
     sub_res = StateReportStore(state_dir).submit("bot_triage", triage_payload)
     if not sub_res.ok:
@@ -428,20 +447,43 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
       or bool(poll_res.get("branchMismatch"))
   )
   if is_remediation:
+    rem_summary = str(
+        poll_res.get("message") or "Remediation required."
+    ).strip()
+    review_decision = str(poll_res.get("reviewDecision") or "NONE").strip()
+    changes_req = poll_res.get("changesRequestedBy") or []
+    failed_checks = poll_res.get("failedChecks") or []
+    rem_details = (
+        f"Review Decision: {review_decision}; "
+        f"Changes Requested By: {changes_req}; "
+        f"Failed Checks: {failed_checks}. {rem_summary}"
+    ).strip()
+    rem_payload = {
+        "hosting_mode": "GITHUB",
+        "pr_number": pr_num if pr_num >= 1 else None,
+        "ci_status": normalize_triage_ci_status(ci_status),
+        "quiescence_satisfied": False,
+        "checks": [
+            {
+                "name": "github-pr-ci",
+                "status": ci_status or "FAILURE",
+                "details": rem_details,
+            }
+        ],
+        "findings": [],
+        "ready_to_land": False,
+        "session_status": "REMEDIATION_REQUIRED",
+        "summary": rem_summary,
+    }
+    sub_res = StateReportStore(state_dir).submit("bot_triage", rem_payload)
+    if not sub_res.ok:
+      return ParkingGateOutcome(
+          ok=False,
+          failure=build_report_spec_failure(
+              "bot_triage", "; ".join(sub_res.errors)
+          ),
+      )
     store.clear()
-    _clear_stale_bot_triage_json(state_dir)
-    triage_md = (
-        "# Target 70: Bot Quiescence and Peer Review Triage\n\n"
-        "- Status: REMEDIATION_REQUIRED\n"
-        f"- Pull Request: #{pr_num}\n"
-        f"- CI Status: `{ci_status}`\n"
-        f"- Review Decision: `{poll_res.get('reviewDecision') or 'NONE'}`\n"
-        f"- Changes Requested By: {poll_res.get('changesRequestedBy') or []}\n"
-        f"- Failed Checks: {poll_res.get('failedChecks') or []}\n"
-        f"- Summary: {poll_res.get('message', 'Remediation required.')}\n"
-    )
-    with open(triage_path, "w", encoding="utf-8") as f:
-      f.write(triage_md)
     _restore_active_session_state(state_dir, "T70", request.repo_root)
     guidance = (
         "REMEDIATION_REQUIRED: Parking cleared. "
@@ -467,10 +509,17 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
       parked_at=existing.parked_at,
       last_checked_at=_utc_now_iso(),
   )
+  sub_res = StateReportStore(state_dir).submit(
+      "bot_triage", build_parked_triage_payload(refreshed)
+  )
+  if not sub_res.ok:
+    return ParkingGateOutcome(
+        ok=False,
+        failure=build_report_spec_failure(
+            "bot_triage", "; ".join(sub_res.errors)
+        ),
+    )
   store.save(refreshed)
-  _clear_stale_bot_triage_json(state_dir)
-  with open(triage_path, "w", encoding="utf-8") as f:
-    f.write(render_parked_triage_card(refreshed))
   _restore_active_session_state(state_dir, "T70", request.repo_root)
   return ParkingGateOutcome(
       ok=True,

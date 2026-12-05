@@ -4230,15 +4230,19 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
   def _write_approved_plan(
       self, repo_dir: str, plan_text: str, approved: bool = True
   ) -> None:
+    from lib.approval_state import ApprovalStateStore, compute_file_sha256
+    from lib.plan_validation import extract_planned_edit_paths
+
     state_dir = os.path.join(repo_dir, ".workflow", "state")
     os.makedirs(state_dir, exist_ok=True)
-    with open(os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8") as f:
+    plan_path = os.path.join(state_dir, "20_plan.md")
+    with open(plan_path, "w", encoding="utf-8") as f:
       f.write(plan_text)
     if approved:
-      with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
-      ) as f:
-        f.write("APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_text, plugin_root=repo_dir),
+      )
 
   def _sample_plan(self) -> str:
     return (

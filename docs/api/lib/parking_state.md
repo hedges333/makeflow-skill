@@ -154,9 +154,34 @@ Args:
 Returns:
   Formatted ``PARKED (...)`` label summarizing the primary wait condition.
 
+### `normalize_triage_ci_status(raw_ci_status: str) -> str`
+
+Maps a raw GitHub or polling CI status string to canonical bot_triage enum.
+
+Args:
+  raw_ci_status: Raw CI status token (for example ``SUCCESS``, ``FAILURE``,
+    ``ERROR``, ``PENDING``, or ``TIMEOUT``).
+
+Returns:
+  One of ``"PASSING"``, ``"FAILING"``, or ``"PENDING"``.
+
+### `build_parked_triage_payload(state: ParkingState) -> Dict[str, Any]`
+
+Builds a canonical ``bot_triage`` JSON payload from a ``ParkingState``.
+
+Args:
+  state: Active ``ParkingState`` value object.
+
+Returns:
+  Schema-valid ``bot_triage`` dictionary with ``ready_to_land=False`` and
+  ``session_status="PARKED"`` ready for ``StateReportStore.submit``.
+
 ### `render_parked_triage_card(state: ParkingState) -> str`
 
-Renders `.workflow/state/70_bot_triage.md` for a parked Target 70 session.
+Renders ``.workflow/state/70_bot_triage.md`` for a parked Target 70 session.
+
+Delegates to ``render_bot_triage_markdown(build_parked_triage_payload(state))``
+so canonical JSON submissions and direct card rendering stay single-sourced.
 
 Args:
   state: Active ParkingState value object.

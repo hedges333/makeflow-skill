@@ -75,7 +75,7 @@ flowchart TD
     P1 --> P2 --> P3
 ```
 
-- **Target 00 (`read-init-d`)**: Restores state from `.workflow/state/*.md` and `10_ticket.json`.
+- **Target 00 (`read-init-d`)**: Calls `workflow_get_state` to restore compact JSON state (`active_target.json`, `10_ticket.json`, `approvals.json`, canonical stage reports, and parking state).
 - **Target 10 (`ticket-assigned`)**: Acquires the ticket lock, records scope, and creates the ticket branch.
 - **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, scans 27 languages, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-162`), and finishes `ask_question` discovery.
 - **Target 20 (`approved-plan`)**: Human Pause Gate. Validates `.workflow/state/20_plan.md` with `check-plan` and pauses for approval.

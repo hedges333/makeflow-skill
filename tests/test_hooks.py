@@ -161,10 +161,13 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
       assert r5_missing["decision"] == "force_ask"
       assert "missing" in r5_missing["reason"]
 
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(os.path.join(state_dir, "45_review_approved.md"), "w", encoding="utf-8") as f:
-        f.write("APPROVED\n")
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
 
       r5_present = run_hook(
           PRE_TOOL,
@@ -261,8 +264,8 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
       assert r5_missing_trailer["decision"] == "deny", r5_missing_trailer
       assert "INVALID_COMMIT_MESSAGE_CONTRACT" in r5_missing_trailer["reason"]
 
-      # Also test missing review card in presence of 99_next_action.md
-      os.remove(os.path.join(state_dir, "45_review_approved.md"))
+      # Also test missing review approval in presence of 99_next_action.md
+      ApprovalStateStore(state_dir).clear_review_approval()
       r5_milestones_missing = run_hook(
           PRE_TOOL,
           {
@@ -284,9 +287,10 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
       assert "Target 90 History Ledger Gate" not in r5_milestones_missing["reason"]
       assert "missing" in r5_milestones_missing["reason"]
 
-      # Restore 45_review_approved.md
-      with open(os.path.join(state_dir, "45_review_approved.md"), "w", encoding="utf-8") as f:
-        f.write("APPROVED\n")
+      # Restore canonical review approval in approvals.json
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
 
       # 6. git push and gh pr merge always prompt with force_ask
       r6 = run_hook(
@@ -952,7 +956,7 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
         assert len(steps_empty) == 1
         msg_empty = steps_empty[0]["systemMessage"]["systemMessage"]
         assert "clean and ready for Target 10 intake" in msg_empty
-        assert "Read all state cards at Target 00" not in msg_empty
+        assert "Call workflow_get_state at Target 00" not in msg_empty
         assert "loaded configuration" not in msg_empty
 
       # 5b. Completed ticket (99_next_action.md indicating COMPLETE) reports clean intake readiness
@@ -973,7 +977,7 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
         assert len(steps_comp) == 1
         msg_comp = steps_comp[0]["systemMessage"]["systemMessage"]
         assert "clean and ready for Target 10 intake" in msg_comp
-        assert "Read all state cards at Target 00" not in msg_comp
+        assert "Call workflow_get_state at Target 00" not in msg_comp
         assert "loaded configuration" not in msg_comp
 
       # 5c. Active ticket in progress reports state cards and prompts Target 00
@@ -994,7 +998,7 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
         assert len(steps_active) == 1
         msg_active = steps_active[0]["systemMessage"]["systemMessage"]
         assert "2 state card(s)" in msg_active
-        assert "Read all state cards at Target 00" in msg_active
+        assert "Call workflow_get_state at Target 00" in msg_active
         assert "loaded configuration" not in msg_active
 
     print("✔ SessionStart hook assertions passed.")
@@ -1110,8 +1114,11 @@ class TestHooksLifecycleAndParity(unittest.TestCase):
         f.write("# Ticket\n- Ticket ID: GH-999\n")
       with open(os.path.join(plugin_state, "99_next_action.md"), "w", encoding="utf-8") as f:
         f.write("# Target 90 Finished: COMPLETE\n- Status: COMPLETE (make finish satisfied)\n- Active Target: Target 90\n")
-      with open(os.path.join(plugin_state, "45_review_approved.md"), "w", encoding="utf-8") as f:
-        f.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(plugin_state).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
 
       # 2. Test session_start: pristine workspace reports ZERO cards and does not mention plugin state cards
       res = run_hook(

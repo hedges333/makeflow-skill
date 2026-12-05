@@ -69,6 +69,10 @@ Returns:
 
 Renders ``70_bot_triage.md`` from a validated Target 70 triage payload.
 
+Renders optional ``session_status``, ``summary``, and ``parking`` fields
+deterministically while sanitizing uppercase ``COMPLETE`` whenever
+``ready_to_land`` is False.
+
 Args:
   payload: Validated Target 70 bot triage JSON dictionary.
 

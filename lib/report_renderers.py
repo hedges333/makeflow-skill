@@ -340,8 +340,17 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
   return "\n".join(lines) + "\n"
 
 
+def _sanitize_non_ready_text(value: str) -> str:
+  """Sanitizes non-ready Target 70 text so uppercase COMPLETE never appears."""
+  return value.replace("COMPLETE", "Complete")
+
+
 def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
   """Renders ``70_bot_triage.md`` from a validated Target 70 triage payload.
+
+  Renders optional ``session_status``, ``summary``, and ``parking`` fields
+  deterministically while sanitizing uppercase ``COMPLETE`` whenever
+  ``ready_to_land`` is False.
 
   Args:
     payload: Validated Target 70 bot triage JSON dictionary.
@@ -356,8 +365,22 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
   ready = bool(payload.get("ready_to_land", False))
   checks = payload.get("checks") or []
   findings = payload.get("findings") or []
+  session_status = str(payload.get("session_status") or "").strip()
+  summary = str(payload.get("summary") or "").strip()
+  parking = (
+      payload.get("parking")
+      if isinstance(payload.get("parking"), Mapping)
+      else None
+  )
 
-  pr_display = f"#{pr_number}" if pr_number is not None else "None"
+  pr_url = str(parking.get("pr_url") or "").strip() if parking else ""
+  if pr_url and pr_number is not None:
+    pr_display = f"[#{pr_number}]({pr_url})"
+  elif pr_number is not None:
+    pr_display = f"#{pr_number}"
+  else:
+    pr_display = "None"
+
   lines: List[str] = [
       "# Target 70: Bot Quiescence and Triage Report",
       "",
@@ -366,10 +389,57 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
       f"- **CI Status**: `{ci_status}`",
       f"- **Quiescence Satisfied**: `{'true' if quiescence else 'false'}`",
       f"- **Ready to Land**: `{'true' if ready else 'false'}`",
+  ]
+  if session_status:
+    lines.append(f"- **Session Status**: `{session_status}`")
+  if summary:
+    lines.append(f"- **Summary**: {_single_line_cell(summary)}")
+
+  if parking:
+    status_label = str(parking.get("status_label") or "").strip()
+    head_branch = str(parking.get("head_branch") or "").strip() or "unknown"
+    raw_ci = str(parking.get("raw_ci_status") or "").strip() or "UNKNOWN"
+    review_decision = (
+        str(parking.get("review_decision") or "").strip() or "NONE"
+    )
+    approvals_count = int(parking.get("approvals_count", 0))
+    required_approvals = int(parking.get("required_approvals", 0))
+    require_codeowners = bool(parking.get("require_code_owner_reviews", False))
+    pending_reviewers = parking.get("pending_reviewers") or []
+    reviewers_str = (
+        ", ".join(str(r) for r in pending_reviewers)
+        if pending_reviewers
+        else "None"
+    )
+    unresolved_threads = int(parking.get("unresolved_threads_count", 0))
+    parked_at = str(parking.get("parked_at") or "").strip() or "unknown"
+    last_checked = str(parking.get("last_checked_at") or "").strip() or "unknown"
+    cron_expr = str(parking.get("cron_expression") or "").strip()
+    cron_str = (
+        f"`{cron_expr}`" if cron_expr else "On-demand (Target 00 resumption)"
+    )
+    lines.extend(["", "## Parking Details", ""])
+    if status_label:
+      lines.append(f"- **Status**: {_single_line_cell(status_label)}")
+    lines.extend([
+        f"- **Head Branch**: `{_single_line_cell(head_branch)}`",
+        f"- **Raw CI Status**: `{_single_line_cell(raw_ci)}`",
+        f"- **Review Decision**: `{_single_line_cell(review_decision)}`",
+        f"- **Approvals**: {approvals_count}/{required_approvals}",
+        f"- **CODEOWNERS Required**: {'yes' if require_codeowners else 'no'}",
+        f"- **Pending Reviewers**: {_single_line_cell(reviewers_str)}",
+        f"- **Unresolved Review Threads**: {unresolved_threads}",
+        f"- **Parked At**: `{_single_line_cell(parked_at)}`",
+        f"- **Last Checked**: `{_single_line_cell(last_checked)}`",
+        f"- **Background Poll Schedule**: {cron_str}",
+        "- **Resume Command**: `make -f .workflow/state/Makefile resume-parked`",
+    ])
+
+  lines.extend([
       "",
       "## Checks",
       "",
-  ]
+  ])
   if checks:
     lines.extend([
         "| Check | Status | Details |",
@@ -407,4 +477,7 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
   else:
     lines.append("- None")
 
-  return "\n".join(lines) + "\n"
+  rendered = "\n".join(lines) + "\n"
+  if not ready:
+    return _sanitize_non_ready_text(rendered)
+  return rendered

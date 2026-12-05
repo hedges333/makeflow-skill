@@ -101,6 +101,23 @@ Args:
 Returns:
   Newline-joined unfenced planned-edit text, or ``""`` when empty.
 
+### `extract_planned_edit_paths(plan_text: str, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Extracts sorted normalized repository-relative paths from Section 3 edit prose.
+
+Reads only unfenced planned-edit text from ``extract_planned_edit_text`` so
+CommonMark code fences and ``### Untouched Files and Scope Quarantine`` never
+authorize file edits (SCAR-LOCAL-DATA-0001). Excludes external URLs,
+out-of-root absolute paths, and ``.workflow/state/*`` runtime governance paths.
+
+Args:
+  plan_text: Raw UTF-8 contents of ``.workflow/state/20_plan.md``.
+  plugin_root: Optional Makeflow repository root for stripping exact absolute
+    or ``file://`` prefixes.
+
+Returns:
+  Sorted deduplicated tuple of POSIX repository-relative paths.
+
 ### `plan_allows_edit_relpath(plan_text: str, rel_path: str, plugin_root: Optional[str] = None) -> bool`
 
 Checks whether ``plan_text`` authorizes editing ``rel_path``.
@@ -121,16 +138,18 @@ Returns:
 
 ### `resolve_approved_planned_governance_files(repo_root: str, candidate_relpaths: Sequence[str]) -> Tuple[str, ...]`
 
-Resolves sorted governance file paths authorized by an approved Target 20 plan.
+Resolves sorted governance file paths authorized by canonical ``approvals.json``.
 
-Requires a Git-backed repository (``.git`` file or directory) containing both
-``.workflow/state/20_plan.md`` and ``.workflow/state/20_plan_approved.md``.
+Requires a Git-backed repository (``.git`` file or directory), a valid
+Target 20 plan approval in ``.workflow/state/approvals.json``, and a matching
+SHA-256 digest against ``.workflow/state/20_plan.md``. Never re-parses
+``20_plan.md`` or falls back to legacy ``20_plan_approved.md`` (GH-388).
 
 Args:
   repo_root: Repository root directory to inspect.
   candidate_relpaths: Candidate POSIX relative paths (for example
-    ``CORE_GOVERNANCE_FILES``) to match against the approved plan.
+    ``CORE_GOVERNANCE_FILES``) to match against cached approved paths.
 
 Returns:
   Deterministically sorted tuple of matched POSIX relative paths, or an empty
-  tuple when any git, plan, or approval prerequisite is absent.
+  tuple when any git, plan, approval, or SHA-256 prerequisite fails.

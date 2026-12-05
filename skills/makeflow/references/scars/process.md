@@ -81,7 +81,7 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 
 - **Wound**: Multiple multi-named plan artifacts left with pending feedback requests confuse agent context after compaction and trigger duplicate execution of already-completed plans.
 - **Trap**: Creating uniquely named plan files across sessions and attempting to clean them up with shell `rm` commands that break across operating systems or trigger sandbox permission blocks.
-- **Permanent Reflex**: Mirror plans only to a single fixed path `<brain>/plan.md` at Target 20, demote it immediately at Target 30 entry using the built-in `write_file` tool with `UserFacing: false, RequestFeedback: false`, and treat `.workflow/state/20_plan_approved.md` as the canonical guard against duplicate execution.
+- **Permanent Reflex**: Mirror plans only to a single fixed path `<brain>/plan.md` at Target 20, demote it immediately at Target 30 entry using the built-in `write_file` tool with `UserFacing: false, RequestFeedback: false`, and treat `.workflow/state/approvals.json` as the canonical guard against duplicate execution.
 - **Socratic Probe**: If older plan files remain active in context, could the agent accidentally re-execute finished work after compaction? Will overwriting `<brain>/plan.md` using the built-in tool prevent duplicate prompts and OS-specific deletion failures?
 
 ### SCAR-PROC-104: Review Before Edit, Minimal Confident Edits, and Targeted Test Loops

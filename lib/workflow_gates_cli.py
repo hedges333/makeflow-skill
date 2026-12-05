@@ -56,7 +56,7 @@ def _register_parking_subparsers(subparsers: Any) -> None:
   p_park = subparsers.add_parser(
       "park-session",
       help="Persist structured PARKED state at Target 70 and emit a Parking Receipt.",
-      description="Save 70_parking_state.json, render 70_bot_triage.md and 99_next_action.md, and print a Parking Receipt.",
+      description="Save 70_parking_state.json, persist canonical 70_bot_triage.json (rendering 70_bot_triage.md), update 99_next_action.md, and print a Parking Receipt.",
       epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . park-session --pr 47 --reason 'Awaiting peer review'",
       formatter_class=argparse.RawDescriptionHelpFormatter,
   )

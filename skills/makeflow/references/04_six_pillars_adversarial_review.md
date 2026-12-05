@@ -296,4 +296,4 @@ Target 45 is an absolute turn-ending airlock:
 1. Confirm that all accepted changes are tested and staged in the working tree.
 2. Prohibit looking ahead to commit messages or pull request drafting.
 3. Stop calling tools and wait for human review approval.
-4. After approval, write `.workflow/state/45_review_approved.md`, prepare `.workflow/state/50_commit_msg.txt`, and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`).
+4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.

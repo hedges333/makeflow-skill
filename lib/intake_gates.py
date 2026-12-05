@@ -18,7 +18,9 @@ from lib.main_sync import _run_repo_git
 from lib.reflex import GateFailure
 from lib.ticket_state import canonicalize_ticket_id
 
-_LEFTOVER_CARD_RE = re.compile(r"^(?:[1-8][0-9]_.*|approved_tree\.txt$)")
+_LEFTOVER_CARD_RE = re.compile(
+    r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
+)
 
 GitRunner = Callable[..., subprocess.CompletedProcess]
 

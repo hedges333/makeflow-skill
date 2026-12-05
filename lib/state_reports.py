@@ -60,6 +60,13 @@ VALID_CI_STATUSES: FrozenSet[str] = frozenset({
     "FAILING",
     "PENDING",
 })
+VALID_BOT_TRIAGE_SESSION_STATUSES: FrozenSet[str] = frozenset({
+    "READY_TO_LAND",
+    "PARKED",
+    "REMEDIATION_REQUIRED",
+    "PR_MERGED",
+    "PR_CLOSED",
+})
 VALID_TRIAGE_ACTIONS: FrozenSet[str] = frozenset({
     "Accept",
     "Defend",
@@ -767,6 +774,51 @@ def validate_bot_triage_payload(
             "resolved": resolved,
         })
 
+  raw_session_status = payload.get("session_status")
+  clean_session_status: Optional[str] = None
+  if raw_session_status is not None:
+    if (
+        not isinstance(raw_session_status, str)
+        or raw_session_status.strip().upper()
+        not in VALID_BOT_TRIAGE_SESSION_STATUSES
+    ):
+      errors.append(
+          "Field 'session_status' must be one of "
+          f"{sorted(VALID_BOT_TRIAGE_SESSION_STATUSES)} when provided."
+      )
+    else:
+      clean_session_status = raw_session_status.strip().upper()
+
+  raw_summary = payload.get("summary")
+  clean_summary: Optional[str] = None
+  if raw_summary is not None:
+    if not isinstance(raw_summary, str):
+      errors.append("Field 'summary' must be a string when provided.")
+    else:
+      stripped_summary = raw_summary.strip()
+      if stripped_summary:
+        clean_summary = stripped_summary
+
+  raw_parking = payload.get("parking")
+  norm_parking: Optional[Dict[str, Any]] = None
+  if raw_parking is not None:
+    if not isinstance(raw_parking, dict):
+      errors.append("Field 'parking' must be an object when provided.")
+    else:
+      norm_parking = _validate_parking_metadata(raw_parking, errors)
+
+  if clean_session_status is not None and isinstance(ready_to_land, bool):
+    if ready_to_land is True and clean_session_status != "READY_TO_LAND":
+      errors.append(
+          "Contradictory session_status: ready_to_land == true requires "
+          f"session_status == 'READY_TO_LAND', got '{clean_session_status}'."
+      )
+    elif ready_to_land is False and clean_session_status == "READY_TO_LAND":
+      errors.append(
+          "Contradictory session_status: 'READY_TO_LAND' requires "
+          "ready_to_land == true."
+      )
+
   if ready_to_land is True:
     if clean_ci != "PASSING":
       errors.append(
@@ -794,18 +846,81 @@ def validate_bot_triage_payload(
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
+  normalized_out: Dict[str, Any] = {
+      "hosting_mode": hosting_mode.strip(),
+      "pr_number": pr_number,
+      "ci_status": clean_ci,
+      "quiescence_satisfied": quiescence,
+      "checks": norm_checks,
+      "findings": norm_findings,
+      "ready_to_land": ready_to_land,
+  }
+  if clean_session_status is not None:
+    normalized_out["session_status"] = clean_session_status
+  if clean_summary is not None:
+    normalized_out["summary"] = clean_summary
+  if norm_parking is not None:
+    normalized_out["parking"] = norm_parking
+
   return ReportValidationResult(
       valid=True,
-      normalized_payload={
-          "hosting_mode": hosting_mode.strip(),
-          "pr_number": pr_number,
-          "ci_status": clean_ci,
-          "quiescence_satisfied": quiescence,
-          "checks": norm_checks,
-          "findings": norm_findings,
-          "ready_to_land": ready_to_land,
-      },
+      normalized_payload=normalized_out,
   )
+
+
+def _validate_parking_metadata(
+    raw_parking: Dict[str, Any], errors: List[str]
+) -> Dict[str, Any]:
+  """Validates and normalizes optional Target 70 parking metadata inside bot_triage."""
+  str_fields = (
+      "status_label",
+      "pr_url",
+      "head_branch",
+      "reason",
+      "raw_ci_status",
+      "review_decision",
+      "parked_at",
+      "last_checked_at",
+      "cron_expression",
+  )
+  int_fields = (
+      "approvals_count",
+      "required_approvals",
+      "unresolved_threads_count",
+  )
+  list_fields = ("pending_reviewers", "changes_requested_by")
+
+  normalized: Dict[str, Any] = {}
+  for fname in str_fields:
+    if fname in raw_parking:
+      val = raw_parking[fname]
+      if not isinstance(val, str):
+        errors.append(f"Field 'parking.{fname}' must be a string.")
+      else:
+        normalized[fname] = val.strip()
+  for fname in int_fields:
+    if fname in raw_parking:
+      val = raw_parking[fname]
+      if not _is_non_bool_int(val) or val < 0:
+        errors.append(
+            f"Field 'parking.{fname}' must be a non-negative integer."
+        )
+      else:
+        normalized[fname] = val
+  if "require_code_owner_reviews" in raw_parking:
+    val = raw_parking["require_code_owner_reviews"]
+    if not isinstance(val, bool):
+      errors.append(
+          "Field 'parking.require_code_owner_reviews' must be a boolean."
+      )
+    else:
+      normalized["require_code_owner_reviews"] = val
+  for fname in list_fields:
+    if fname in raw_parking:
+      normalized[fname] = _validate_str_list(
+          raw_parking[fname], f"parking.{fname}", errors
+      )
+  return normalized
 
 
 class ReportRegistry:

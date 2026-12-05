@@ -25,6 +25,7 @@ POST_LANDING_TARGETS: FrozenSet[str] = frozenset({"T80", "T90"})
 
 INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     ACTIVE_TARGET_FILENAME,
+    "approvals.json",
     "gate_entry.json",
     "active_subagent.json",
     "loaded_scars.json",

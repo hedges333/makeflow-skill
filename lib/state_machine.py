@@ -20,6 +20,11 @@ from lib.active_state import (
     ActiveStateStore,
     ActiveTargetState,
 )
+from lib.approval_state import (
+    APPROVAL_STATE_FILENAME,
+    ApprovalStateStore,
+    compute_file_sha256,
+)
 from lib.commit_msg import validate_head_commit
 from lib.config import (
     is_ticket_active,
@@ -32,7 +37,11 @@ from lib.parking_state import (
     ParkingStateStore,
     format_parking_status_label,
 )
-from lib.plan_validation import build_plan_spec_failure, validate_plan_file
+from lib.plan_validation import (
+    build_plan_spec_failure,
+    extract_planned_edit_paths,
+    validate_plan_file,
+)
 from lib.reflex import GateFailure
 from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
@@ -41,6 +50,7 @@ from lib.state_reports import (
     TDD_REPORT_JSON_FILENAME,
     build_report_spec_failure,
     load_archaeology_hosting_mode,
+    load_critic_review,
     validate_bot_triage_ready_for_landing,
     validate_stage_report_file,
 )
@@ -97,11 +107,9 @@ TARGET_NAME_TO_ID["finish"] = "T90"
 REQUIRED_STATE_CARDS = {
     ("T10", "T15"): "10_ticket.md",
     ("T15", "T20"): ARCHAEOLOGY_JSON_FILENAME,
-    ("T20", "T30"): "20_plan_approved.md",
-    ("T30", "T40"): "20_plan_approved.md",
+    ("T20", "T30"): "20_plan.md",
     ("T40", "T45"): CRITIC_REVIEW_JSON_FILENAME,
     ("T40", "T42"): CRITIC_REVIEW_JSON_FILENAME,
-    ("T45", "T50"): "45_review_approved.md",
     ("T70", "T75"): BOT_TRIAGE_JSON_FILENAME,
 }
 
@@ -165,7 +173,9 @@ _LAST_COMPLETED_LINE_RE = re.compile(
     r"(?im)^-\s*Last Completed Step:\s*Target\s*(\d{2})\b"
 )
 _NA_BRANCH_RE = re.compile(r"(?m)^-\s*Branch:\s*`?([^`\n]+)`?\s*$")
-_LEFTOVER_CARD_RE = re.compile(r"^(?:[1-8][0-9]_.*|approved_tree\.txt$)")
+_LEFTOVER_CARD_RE = re.compile(
+    r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
+)
 _HOSTING_MODE_GITHUB_RE = re.compile(
     r"(?im)^(?:[-*]\s+)?(?:\*\*)?HOSTING_MODE(?:\*\*)?:\s*`?GITHUB`?\b"
 )
@@ -418,25 +428,27 @@ _PREREQ_CARDS_FOR_TARGET: Dict[str, Tuple[str, ...]] = {
     "T15": ("15_archaeology_receipt.md", ARCHAEOLOGY_JSON_FILENAME),
     "T20": ("20_plan.md",),
     "T40": ("40_critic_review.md", CRITIC_REVIEW_JSON_FILENAME),
-    "T45": ("45_review_approved.md",),
     "T50": ("50_commit_msg.txt",),
     "T70": ("70_bot_triage.md", BOT_TRIAGE_JSON_FILENAME),
 }
 
 
-def _infer_t30_source_from_cards(filtered: set) -> str:
-  """Infers the source target preceding T30 from remaining state cards."""
+def _infer_t30_source_from_cards(
+    filtered: set, has_review_approval: bool = False
+) -> str:
+  """Infers the source target preceding T30 from remaining state cards and approvals."""
   for card_name, target_id in (
       (BOT_TRIAGE_JSON_FILENAME, "T70"),
       ("70_bot_triage.md", "T70"),
       ("50_commit_msg.txt", "T50"),
-      ("45_review_approved.md", "T45"),
-      (CRITIC_REVIEW_JSON_FILENAME, "T42"),
-      ("40_critic_review.md", "T42"),
   ):
     if card_name in filtered:
       return target_id
-  if "20_plan_approved.md" in filtered or "20_plan.md" in filtered:
+  if has_review_approval:
+    return "T45"
+  if CRITIC_REVIEW_JSON_FILENAME in filtered or "40_critic_review.md" in filtered:
+    return "T42"
+  if "20_plan.md" in filtered:
     return "T20"
   if (
       ARCHAEOLOGY_JSON_FILENAME in filtered
@@ -451,7 +463,7 @@ def _infer_t30_source_from_cards(filtered: set) -> str:
 
 
 def _infer_target_from_cards(state_dir: str, next_target: str = "") -> str:
-  """Infers current target from state card filenames on disk.
+  """Infers current target from state card filenames and canonical approvals.json.
 
   Args:
     state_dir: Existing .workflow/state directory path.
@@ -467,24 +479,40 @@ def _infer_target_from_cards(state_dir: str, next_target: str = "") -> str:
   if next_target != "T80" and any(n.startswith("80_") for n in names):
     return "T80"
 
+  approvals = ApprovalStateStore(state_dir).load()
   filtered = names - set(_PREREQ_CARDS_FOR_TARGET.get(next_target, ()))
   if next_target == "T30":
-    return _infer_t30_source_from_cards(filtered)
+    return _infer_t30_source_from_cards(
+        filtered, has_review_approval=approvals.has_review_approval()
+    )
   if next_target == "T45" and (
       CRITIC_REVIEW_JSON_FILENAME in names
       or "40_critic_review.md" in names
-      or "45_review_approved.md" in names
+      or approvals.has_review_approval()
   ):
     return "T40"
+  if next_target == "T50":
+    review_data = load_critic_review(state_dir)
+    if (
+        approvals.has_review_approval()
+        or (review_data is not None and review_data.get("verdict") == "APPROVED")
+    ):
+      return "T45"
 
   for card_name, target_id in (
       (BOT_TRIAGE_JSON_FILENAME, "T70"),
       ("70_bot_triage.md", "T70"),
       ("50_commit_msg.txt", "T50"),
-      ("45_review_approved.md", "T45"),
-      (CRITIC_REVIEW_JSON_FILENAME, "T40"),
-      ("40_critic_review.md", "T40"),
-      ("20_plan_approved.md", "T30"),
+  ):
+    if card_name in filtered:
+      return target_id
+  if approvals.has_review_approval():
+    return "T45"
+  if CRITIC_REVIEW_JSON_FILENAME in filtered or "40_critic_review.md" in filtered:
+    return "T40"
+  if approvals.has_plan_approval():
+    return "T30"
+  for card_name, target_id in (
       ("20_plan.md", "T20"),
       (ARCHAEOLOGY_JSON_FILENAME, "T15"),
       ("15_archaeology_receipt.md", "T15"),
@@ -1128,6 +1156,86 @@ def _validate_critic_review_parity(
   return None
 
 
+def _validate_approval_for_transition(
+    current: str, next_t: str, state_dir: str
+) -> Optional[TransitionOutcome]:
+  """Enforces canonical JSON approval invariants on T30->T40 and T45->T50 (GH-388)."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return None
+  if (current, next_t) == ("T30", "T40"):
+    plan_approval = ApprovalStateStore(state_dir).load().plan
+    if plan_approval is None:
+      msg = (
+          f"BLOCKED: [SCAR-PROC-102] MISSING_PLAN_APPROVAL on transition"
+          f" {current} -> {next_t}: canonical plan approval is absent from"
+          f" '{os.path.join(state_dir, APPROVAL_STATE_FILENAME)}'."
+      )
+      return _invalid_transition_outcome(
+          msg,
+          scar_id="PROC-102",
+          code="MISSING_PLAN_APPROVAL",
+          rejected=(
+              "Advancing T30 -> T40 without a canonical Target 20 plan approval"
+              " recorded in .workflow/state/approvals.json."
+          ),
+          reflex=(
+              "Obtain explicit human plan approval and advance T20 -> T30 via"
+              " 'make -f .workflow/state/Makefile implementation-diff APPROVED=1'"
+              " before advancing to Target 40."
+          ),
+      )
+    plan_path = os.path.join(state_dir, "20_plan.md")
+    if os.path.isfile(plan_path) and not plan_approval.matches_plan_file(
+        plan_path
+    ):
+      msg = (
+          f"BLOCKED: [SCAR-PROC-102] PLAN_APPROVAL_DRIFT on transition"
+          f" {current} -> {next_t}: .workflow/state/20_plan.md changed after"
+          " human approval was recorded in approvals.json."
+      )
+      return _invalid_transition_outcome(
+          msg,
+          scar_id="PROC-102",
+          code="PLAN_APPROVAL_DRIFT",
+          rejected=(
+              "Advancing past Target 30 after modifying 20_plan.md without"
+              " renewed human approval."
+          ),
+          reflex=(
+              "Return to Target 20 (approved-plan) for fresh human approval of"
+              " the updated 20_plan.md before advancing to Target 40."
+          ),
+      )
+  elif (current, next_t) == ("T45", "T50"):
+    res = validate_stage_report_file(state_dir, "critic_review")
+    if not res.valid or res.normalized_payload is None:
+      details = "; ".join(res.errors)
+      msg = (
+          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f" transition {current} -> {next_t}: {details}"
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=build_report_spec_failure("critic_review", msg),
+      )
+    verdict = str(res.normalized_payload.get("verdict") or "")
+    blockers = res.normalized_payload.get("blockers") or []
+    if verdict != "APPROVED" or len(blockers) != 0:
+      msg = (
+          f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT (critic_review) on"
+          f" transition {current} -> {next_t}: canonical 40_critic_review.json"
+          f" has verdict={verdict} ({len(blockers)} blocker(s)), expected"
+          " APPROVED with 0 blockers."
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=build_report_spec_failure("critic_review", msg),
+      )
+  return None
+
+
 def _validate_transition_inputs(
     current: str,
     next_t: str,
@@ -1215,6 +1323,11 @@ def _validate_transition_inputs(
   card_outcome = _check_required_card(current, next_t, state_dir)
   if card_outcome is not None:
     return card_outcome
+  approval_outcome = _validate_approval_for_transition(
+      current, next_t, state_dir
+  )
+  if approval_outcome is not None:
+    return approval_outcome
   report_outcome, stage_payload = _validate_stage_report_for_transition(
       current, next_t, state_dir
   )
@@ -1232,20 +1345,18 @@ def _validate_transition_inputs(
       return _invalid_transition_outcome(parity_err)
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
-    approved_path = os.path.join(state_dir, "20_plan_approved.md")
-    if os.path.isfile(plan_path) or not os.path.isfile(approved_path):
-      plan_res = validate_plan_file(plan_path)
-      if not plan_res.valid:
-        details = "; ".join(plan_res.errors)
-        msg = (
-            f"BLOCKED: [SCAR-PROC-160] INVALID_PLAN_SPEC on transition"
-            f" {current} -> {next_t}: {details}"
-        )
-        return TransitionOutcome(
-            ok=False,
-            message=msg,
-            failure=build_plan_spec_failure(msg),
-        )
+    plan_res = validate_plan_file(plan_path)
+    if not plan_res.valid:
+      details = "; ".join(plan_res.errors)
+      msg = (
+          f"BLOCKED: [SCAR-PROC-160] INVALID_PLAN_SPEC on transition"
+          f" {current} -> {next_t}: {details}"
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=build_plan_spec_failure(msg),
+      )
   return None
 
 
@@ -1448,12 +1559,71 @@ def _build_active_target_payload(
   return state.to_dict()
 
 
+def _sync_transition_approvals(
+    previous_target: str,
+    active_target: str,
+    state_dir: str,
+    workspace_dir: str,
+) -> None:
+  """Records or clears canonical approvals in approvals.json on DAG transitions (GH-388)."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return
+  store = ApprovalStateStore(state_dir)
+  if (previous_target, active_target) == ("T20", "T30"):
+    plan_path = os.path.join(state_dir, "20_plan.md")
+    plan_sha = compute_file_sha256(plan_path)
+    if plan_sha:
+      try:
+        with open(plan_path, "r", encoding="utf-8", errors="replace") as fh:
+          plan_text = fh.read()
+      except OSError:
+        plan_text = ""
+      authorized = extract_planned_edit_paths(
+          plan_text, plugin_root=workspace_dir or None
+      )
+      store.record_plan_approval(plan_sha, authorized)
+  elif (previous_target, active_target) == ("T45", "T50"):
+    review_data = load_critic_review(state_dir)
+    review_round = (
+        int(review_data["round"])
+        if isinstance(review_data, dict) and isinstance(review_data.get("round"), int)
+        else 1
+    )
+    tree_path = os.path.join(state_dir, "approved_tree.txt")
+    locked_tree_sha = ""
+    if os.path.isfile(tree_path):
+      try:
+        with open(tree_path, "r", encoding="utf-8", errors="replace") as fh:
+          locked_tree_sha = fh.read().strip()
+      except OSError:
+        locked_tree_sha = ""
+    store.record_review_approval(review_round, locked_tree_sha)
+  elif active_target in ("T15", "T20"):
+    store.clear_all()
+  elif active_target in ("T30", "T40") and previous_target in (
+      "T42",
+      "T45",
+      "T50",
+      "T60",
+      "T70",
+      "T75",
+      "T80",
+  ):
+    store.clear_review_approval()
+
+
 def _persist_active_transition(
     spec: RenderCardSpec,
     gate_key: Optional[str],
     transcript_path: str,
 ) -> None:
-  """Persists gate_entry.json, active_target.json, and active readerboard."""
+  """Persists approvals.json, gate_entry.json, active_target.json, and readerboard."""
+  _sync_transition_approvals(
+      spec.previous_target,
+      spec.active_target,
+      spec.state_dir,
+      spec.workspace_dir,
+  )
   if spec.active_target != "T70" and spec.state_dir:
     ParkingStateStore(spec.state_dir).clear()
   if spec.active_target in PAUSE_GATE_TARGETS:
