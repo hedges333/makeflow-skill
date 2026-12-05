@@ -3933,5 +3933,25 @@
     "closes_issue": true,
     "tests_added": 24,
     "scars_earned": []
+  },
+  {
+    "id": "GH-396",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/396",
+    "title": "test(gates): add scar-as-spec gate replay and Turn-2 drift suite",
+    "request": "Add hermetic Scar-as-Spec gate replay and Turn-2 drift test suite in tests/test_scar_replay.py, clear stale promoted 40_critic_review.json/.md on T40 re-entry, and enforce monotonic min_review_round and review_tree_sha bindings across lib/active_state.py, lib/gates/state_machine.py, and lib/gates/review_promotion.py",
+    "branch": "feat/396-scar-replay-turn2-tests",
+    "subprojects": [
+      "lib",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-05T20:42:20Z",
+    "completed_at": "2026-12-05T21:46:00Z",
+    "commit_sha": "c21bfaee8b85a77298fb60684a06d51cd3db1d53",
+    "pr_number": 400,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/400",
+    "closes_issue": true,
+    "tests_added": 25,
+    "scars_earned": []
   }
 ]
