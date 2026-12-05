@@ -1550,6 +1550,78 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       )
       self.assertTrue(ok_ov, msg_ov)
 
+  def test_bot_triage_non_ready_session_status_and_parking_metadata_validation(
+      self,
+  ) -> None:
+    """GH-388: Validates optional session_status, summary, and parking fields on bot_triage."""
+    from lib.state_reports import (
+        StateReportStore,
+        validate_bot_triage_payload,
+        validate_bot_triage_ready_for_landing,
+    )
+
+    parked_payload = {
+        "hosting_mode": "GITHUB",
+        "pr_number": 47,
+        "ci_status": "PASSING",
+        "quiescence_satisfied": False,
+        "checks": [
+            {
+                "name": "github-pr-ci",
+                "status": "SUCCESS",
+                "details": "Awaiting peer review approvals: 1/2",
+            }
+        ],
+        "findings": [],
+        "ready_to_land": False,
+        "session_status": "PARKED",
+        "summary": "Waiting for COMPLETE peer review check.",
+        "parking": {
+            "status_label": "PARKED (Awaiting peer review approvals: 1/2)",
+            "pr_url": "https://github.com/org/repo/pull/47",
+            "head_branch": "feat/47-parking",
+            "reason": "Awaiting peer review approvals: 1/2",
+            "raw_ci_status": "SUCCESS",
+            "review_decision": "REVIEW_REQUIRED",
+            "approvals_count": 1,
+            "required_approvals": 2,
+            "require_code_owner_reviews": True,
+            "pending_reviewers": ["org/core"],
+            "changes_requested_by": [],
+            "unresolved_threads_count": 1,
+            "parked_at": "2026-12-05T01:00:00Z",
+            "last_checked_at": "2026-12-05T01:05:00Z",
+            "cron_expression": "*/30 * * * *",
+        },
+    }
+    res = validate_bot_triage_payload(parked_payload)
+    self.assertTrue(res.valid, res.errors)
+    self.assertEqual(res.normalized_payload["session_status"], "PARKED")
+    self.assertEqual(
+        res.normalized_payload["parking"]["approvals_count"], 1
+    )
+
+    # Contradictory session_status + ready_to_land fails closed
+    bad_ready = dict(parked_payload, ready_to_land=True, quiescence_satisfied=True)
+    res_bad = validate_bot_triage_payload(bad_ready)
+    self.assertFalse(res_bad.valid)
+
+    bad_status = dict(parked_payload, session_status="UNKNOWN_STATUS")
+    self.assertFalse(validate_bot_triage_payload(bad_status).valid)
+
+    with tempfile.TemporaryDirectory() as state_dir:
+      sub = StateReportStore(state_dir).submit("bot_triage", parked_payload)
+      self.assertTrue(sub.ok, sub.errors)
+      with open(sub.md_path, "r", encoding="utf-8") as fh:
+        md_text = fh.read()
+      self.assertIn("PARKED", md_text)
+      self.assertIn("https://github.com/org/repo/pull/47", md_text)
+      self.assertIn("1/2", md_text)
+      self.assertIn("resume-parked", md_text)
+      self.assertNotIn("COMPLETE", md_text)
+      # Non-ready canonical JSON still fails ready-for-landing check
+      self.assertFalse(validate_bot_triage_ready_for_landing(state_dir).valid)
+
 
 if __name__ == "__main__":
   unittest.main()

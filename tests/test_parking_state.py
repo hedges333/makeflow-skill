@@ -483,6 +483,12 @@ class TestParkingGatesAndLifecycle(unittest.TestCase):
       self.assertFalse(ParkingStateStore(state_dir).exists())
       self.assertEqual(read_active_target(state_dir)["target"], "T70")
       self.assertFalse(read_active_target(state_dir).get("parked", False))
+      with open(
+          os.path.join(state_dir, "70_bot_triage.json"), "r", encoding="utf-8"
+      ) as fh:
+        rem_json = json.load(fh)
+      self.assertFalse(rem_json["ready_to_land"])
+      self.assertEqual(rem_json["session_status"], "REMEDIATION_REQUIRED")
 
   def test_resume_parked_still_pending_refreshes_state_and_stays_parked(
       self,
@@ -700,6 +706,12 @@ class TestParkingGatesAndLifecycle(unittest.TestCase):
         self.assertEqual(payload["action"], f"PR_{terminal_state}")
         self.assertFalse(ParkingStateStore(state_dir).exists())
         self.assertEqual(read_active_target(state_dir)["target"], "T70")
+        with open(
+            os.path.join(state_dir, "70_bot_triage.json"), "r", encoding="utf-8"
+        ) as fh:
+          term_json = json.load(fh)
+        self.assertFalse(term_json["ready_to_land"])
+        self.assertEqual(term_json["session_status"], f"PR_{terminal_state}")
 
   def test_makefile_park_session_hydrates_metadata_and_escapes_shell_metachars(
       self,
@@ -874,12 +886,22 @@ class TestParkingGatesAndLifecycle(unittest.TestCase):
       self.assertEqual(loaded.reason, tricky_reason)
 
       with open(
+          os.path.join(state_dir, "70_bot_triage.json"), "r", encoding="utf-8"
+      ) as f:
+        triage_json = json.load(f)
+      self.assertFalse(triage_json["ready_to_land"])
+      self.assertEqual(triage_json["session_status"], "PARKED")
+      self.assertEqual(triage_json["ci_status"], "PASSING")
+      self.assertEqual(triage_json["parking"]["approvals_count"], 1)
+      self.assertEqual(triage_json["parking"]["required_approvals"], 2)
+
+      with open(
           os.path.join(state_dir, "70_bot_triage.md"), "r", encoding="utf-8"
       ) as f:
         triage_text = f.read()
       self.assertIn("https://github.com/org/repo/pull/47", triage_text)
-      self.assertIn("Approvals: 1/2", triage_text)
-      self.assertIn("CI Status: `SUCCESS`", triage_text)
+      self.assertIn("1/2", triage_text)
+      self.assertIn("`PASSING`", triage_text)
 
   def test_target_90_finish_cleans_up_parking_state_json(self) -> None:
     """Verifies Target 90 finish automatically unlinks or archives 70_parking_state.json."""

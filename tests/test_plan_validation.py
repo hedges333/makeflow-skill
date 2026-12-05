@@ -537,11 +537,48 @@ class TestPlanValidationModule(unittest.TestCase):
     self.assertEqual(extract_planned_edit_text(""), "")
     self.assertFalse(plan_allows_edit_relpath("", "lib/intake_gates.py"))
 
+  def test_extract_planned_edit_paths_ignores_fences_and_quarantine(
+      self,
+  ) -> None:
+    """GH-388: Extracts normalized planned POSIX paths while ignoring fences, URLs, and quarantine."""
+    from lib.plan_validation import extract_planned_edit_paths
+
+    plan_text = (
+        "### Specific Edits to Existing Files\n\n"
+        "- `./lib/plan_validation.py`: Update governance resolver.\n"
+        "- `lib/intake_gates.py` and `hooks.json`.\n"
+        "- Absolute ref: file:///repo/lib/state_machine.py\n"
+        "- Substring decoy: `other/lib/config.py` and `lib/config.py.bak`\n"
+        "- External URL: https://github.com/org/repo/lib/tdd_guard.py\n"
+        "- State file never authorized: `.workflow/state/approvals.json`\n"
+        "```markdown\n"
+        "- `lib/tdd_guard.py`\n"
+        "```\n\n"
+        "### New Files to Create\n\n"
+        "- `lib/approval_state.py`: Factored JSON approval store.\n\n"
+        "### Untouched Files and Scope Quarantine\n\n"
+        "- `lib/commit_gates.py`\n"
+    )
+    extracted = extract_planned_edit_paths(plan_text, plugin_root="/repo")
+    self.assertIn("lib/plan_validation.py", extracted)
+    self.assertIn("lib/intake_gates.py", extracted)
+    self.assertIn("lib/state_machine.py", extracted)
+    self.assertIn("lib/approval_state.py", extracted)
+    self.assertIn("hooks.json", extracted)
+    self.assertNotIn("lib/tdd_guard.py", extracted)
+    self.assertNotIn("lib/commit_gates.py", extracted)
+    self.assertNotIn("lib/config.py", extracted)
+    self.assertNotIn(".workflow/state/approvals.json", extracted)
+
   def test_resolve_approved_planned_governance_files_requires_git_plan_and_approval(
       self,
   ) -> None:
-    """GH-331: Requires .git, 20_plan.md, and 20_plan_approved.md before returning sorted matches."""
-    from lib.plan_validation import resolve_approved_planned_governance_files
+    """GH-331, GH-388: Requires .git, 20_plan.md, and matching canonical approvals.json."""
+    from lib.approval_state import ApprovalStateStore, compute_file_sha256
+    from lib.plan_validation import (
+        extract_planned_edit_paths,
+        resolve_approved_planned_governance_files,
+    )
 
     candidates = (
         "lib/tdd_guard.py",
@@ -564,11 +601,13 @@ class TestPlanValidationModule(unittest.TestCase):
       state_dir = os.path.join(tmpdir, ".workflow", "state")
       os.makedirs(state_dir)
       plan_path = os.path.join(state_dir, "20_plan.md")
-      approved_path = os.path.join(state_dir, "20_plan_approved.md")
       with open(plan_path, "w", encoding="utf-8") as fh:
         fh.write(plan_text)
-      with open(approved_path, "w", encoding="utf-8") as fh:
-        fh.write("approved\n")
+      store = ApprovalStateStore(state_dir)
+      store.record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_text, plugin_root=tmpdir),
+      )
 
       # Missing .git -> empty
       self.assertEqual(
@@ -582,15 +621,28 @@ class TestPlanValidationModule(unittest.TestCase):
           ("lib/intake_gates.py", "lib/plan_validation.py"),
       )
 
-      # Missing 20_plan_approved.md -> empty
-      os.unlink(approved_path)
+      # Missing approvals.json (even if legacy 20_plan_approved.md exists) -> empty
+      store.clear_all()
+      with open(
+          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("approved\n")
       self.assertEqual(
           resolve_approved_planned_governance_files(tmpdir, candidates), ()
       )
 
-      # Restore approval, remove 20_plan.md -> empty
-      with open(approved_path, "w", encoding="utf-8") as fh:
-        fh.write("approved\n")
+      # Restore canonical approval, mutate 20_plan.md -> SHA-256 drift fails closed
+      store.record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_text, plugin_root=tmpdir),
+      )
+      with open(plan_path, "a", encoding="utf-8") as fh:
+        fh.write("- `lib/commit_gates.py`\n")
+      self.assertEqual(
+          resolve_approved_planned_governance_files(tmpdir, candidates), ()
+      )
+
+      # Remove 20_plan.md -> empty
       os.unlink(plan_path)
       self.assertEqual(
           resolve_approved_planned_governance_files(tmpdir, candidates), ()
@@ -602,16 +654,55 @@ class TestPlanValidationModule(unittest.TestCase):
         fh.write(f"gitdir: {os.path.join(wt_dir, 'worktree_meta')}\n")
       state_dir = os.path.join(wt_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8") as fh:
+      wt_plan = os.path.join(state_dir, "20_plan.md")
+      with open(wt_plan, "w", encoding="utf-8") as fh:
         fh.write(plan_text)
-      with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
-      ) as fh:
-        fh.write("approved\n")
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(wt_plan),
+          extract_planned_edit_paths(plan_text, plugin_root=wt_dir),
+      )
       self.assertEqual(
           resolve_approved_planned_governance_files(wt_dir, candidates),
           ("lib/intake_gates.py", "lib/plan_validation.py"),
       )
+
+  def test_extract_planned_edit_paths_handles_posix_abs_and_file_uri_anchors(
+      self,
+  ) -> None:
+    """Verifies POSIX absolute paths and file:// #L anchors extract cleanly while rejecting out-of-root paths (GH-388)."""
+    from lib.plan_validation import extract_planned_edit_paths
+
+    plugin_root = "/repo"
+    plan_text = (
+        "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n\n"
+        "### Specific Edits to Existing Files\n\n"
+        "- /repo/lib/state_machine.py: Plain POSIX absolute path.\n"
+        "- [plan_validation.py](file:///repo/lib/plan_validation.py#L10-L20): "
+        "Clickable file URI with line anchor.\n"
+        "- [approval_state.py](file:///repo/lib/approval_state.py?raw=1): "
+        "Clickable file URI with query string.\n"
+        "- /etc/passwd: Out-of-root POSIX path must be rejected.\n"
+        "- /other/lib/config.py: Another workspace path must be rejected.\n"
+        "- file:///other/lib/tdd_guard.py#L1-L5: Out-of-root file URI rejected.\n"
+        "- https://github.com/hedges333/makeflow-skill/blob/main/lib/config.py: "
+        "External URL must be rejected.\n"
+        "- /repo/.workflow/state/approvals.json: State governance file rejected.\n\n"
+        "```python\n"
+        "# Fenced path must be ignored: /repo/lib/commit_gates.py\n"
+        "```\n\n"
+        "### Untouched Files and Scope Quarantine\n\n"
+        "- /repo/lib/regression_gate.py: Quarantined file must be ignored.\n"
+    )
+    self.assertEqual(
+        extract_planned_edit_paths(plan_text, plugin_root=plugin_root),
+        (
+            "lib/approval_state.py",
+            "lib/plan_validation.py",
+            "lib/state_machine.py",
+        ),
+    )
+    # Without plugin_root, absolute POSIX and file:// paths fail closed
+    self.assertEqual(extract_planned_edit_paths(plan_text, plugin_root=None), ())
 
 
 class TestPlanValidationGatesAndStateMachine(unittest.TestCase):

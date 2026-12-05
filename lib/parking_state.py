@@ -393,8 +393,82 @@ def format_parking_status_label(state: ParkingState) -> str:
   return f"PARKED ({_sanitize_no_complete(detail)})"
 
 
+def normalize_triage_ci_status(raw_ci_status: str) -> str:
+  """Maps a raw GitHub or polling CI status string to canonical bot_triage enum.
+
+  Args:
+    raw_ci_status: Raw CI status token (for example ``SUCCESS``, ``FAILURE``,
+      ``ERROR``, ``PENDING``, or ``TIMEOUT``).
+
+  Returns:
+    One of ``"PASSING"``, ``"FAILING"``, or ``"PENDING"``.
+  """
+  token = (raw_ci_status or "").strip().upper()
+  if token in ("SUCCESS", "PASSING"):
+    return "PASSING"
+  if token in ("FAILURE", "FAILING", "ERROR"):
+    return "FAILING"
+  return "PENDING"
+
+
+def build_parked_triage_payload(state: ParkingState) -> Dict[str, Any]:
+  """Builds a canonical ``bot_triage`` JSON payload from a ``ParkingState``.
+
+  Args:
+    state: Active ``ParkingState`` value object.
+
+  Returns:
+    Schema-valid ``bot_triage`` dictionary with ``ready_to_land=False`` and
+    ``session_status="PARKED"`` ready for ``StateReportStore.submit``.
+  """
+  status_label = format_parking_status_label(state)
+  raw_ci = _sanitize_no_complete(state.ci_status or "PENDING")
+  ci_status = normalize_triage_ci_status(raw_ci)
+  return {
+      "hosting_mode": "GITHUB",
+      "pr_number": state.pr_number if state.pr_number >= 1 else None,
+      "ci_status": ci_status,
+      "quiescence_satisfied": False,
+      "checks": [
+          {
+              "name": "github-pr-ci",
+              "status": raw_ci,
+              "details": status_label,
+          }
+      ],
+      "findings": [],
+      "ready_to_land": False,
+      "session_status": "PARKED",
+      "summary": status_label,
+      "parking": {
+          "status_label": status_label,
+          "pr_url": state.pr_url,
+          "head_branch": _sanitize_no_complete(state.head_branch or "unknown"),
+          "reason": _sanitize_no_complete(state.reason),
+          "raw_ci_status": raw_ci,
+          "review_decision": _sanitize_no_complete(
+              state.review_decision or "NONE"
+          ),
+          "approvals_count": state.approvals_count,
+          "required_approvals": state.required_approvals,
+          "require_code_owner_reviews": state.require_code_owner_reviews,
+          "pending_reviewers": list(state.pending_reviewers),
+          "changes_requested_by": list(state.changes_requested_by),
+          "unresolved_threads_count": state.unresolved_threads_count,
+          "parked_at": _sanitize_no_complete(state.parked_at or "unknown"),
+          "last_checked_at": _sanitize_no_complete(
+              state.last_checked_at or "unknown"
+          ),
+          "cron_expression": _sanitize_no_complete(state.cron_expression),
+      },
+  }
+
+
 def render_parked_triage_card(state: ParkingState) -> str:
-  """Renders `.workflow/state/70_bot_triage.md` for a parked Target 70 session.
+  """Renders ``.workflow/state/70_bot_triage.md`` for a parked Target 70 session.
+
+  Delegates to ``render_bot_triage_markdown(build_parked_triage_payload(state))``
+  so canonical JSON submissions and direct card rendering stay single-sourced.
 
   Args:
     state: Active ParkingState value object.
@@ -402,39 +476,9 @@ def render_parked_triage_card(state: ParkingState) -> str:
   Returns:
     Markdown content for ``70_bot_triage.md`` containing zero uppercase COMPLETE.
   """
-  status_label = format_parking_status_label(state)
-  pr_ref = (
-      f"[#{state.pr_number}]({state.pr_url})"
-      if state.pr_url and state.pr_number
-      else (f"#{state.pr_number}" if state.pr_number else "Unassigned")
-  )
-  reviewers_str = (
-      ", ".join(state.pending_reviewers) if state.pending_reviewers else "None"
-  )
-  cron_str = (
-      f"`{state.cron_expression}`"
-      if state.cron_expression
-      else "On-demand (Target 00 resumption)"
-  )
-  lines = [
-      "# Target 70: Bot Quiescence and Peer Review Triage",
-      "",
-      f"- Status: {status_label}",
-      f"- Pull Request: {pr_ref}",
-      f"- Head Branch: `{_sanitize_no_complete(state.head_branch or 'unknown')}`",
-      f"- CI Status: `{_sanitize_no_complete(state.ci_status or 'UNKNOWN')}`",
-      f"- Review Decision: `{_sanitize_no_complete(state.review_decision or 'NONE')}`",
-      f"- Approvals: {state.approvals_count}/{state.required_approvals}",
-      f"- CODEOWNERS Required: {'yes' if state.require_code_owner_reviews else 'no'}",
-      f"- Pending Reviewers: {_sanitize_no_complete(reviewers_str)}",
-      f"- Unresolved Review Threads: {state.unresolved_threads_count}",
-      f"- Parked At: `{_sanitize_no_complete(state.parked_at or 'unknown')}`",
-      f"- Last Checked: `{_sanitize_no_complete(state.last_checked_at or 'unknown')}`",
-      f"- Background Poll Schedule: {cron_str}",
-      "- Resume Command: `make -f .workflow/state/Makefile resume-parked`",
-      "",
-  ]
-  return "\n".join(lines)
+  from lib.report_renderers import render_bot_triage_markdown
+
+  return render_bot_triage_markdown(build_parked_triage_payload(state))
 
 
 def render_parking_receipt(state: ParkingState) -> str:

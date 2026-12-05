@@ -16,6 +16,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-05). |
 | [`lib/active_state.py`](lib/active_state.md) | Canonical active workflow target state modeling and atomic persistence (GH-281). |
 | [`lib/agent_paths.py`](lib/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304). |
+| [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388). |
 | [`lib/ast_scrub.py`](lib/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215). |
 | [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-05). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |

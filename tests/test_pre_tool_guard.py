@@ -416,12 +416,11 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
         with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
           state_dir = os.path.join(ws_dir, ".workflow", "state")
           os.makedirs(state_dir)
-          with open(
-              os.path.join(state_dir, "45_review_approved.md"),
-              "w",
-              encoding="utf-8",
-          ) as f:
-            f.write("# Approved\n")
+          from lib.approval_state import ApprovalStateStore
+
+          ApprovalStateStore(state_dir).record_review_approval(
+              review_round=1, locked_tree_sha=""
+          )
           with open(
               os.path.join(state_dir, "50_commit_msg.txt"),
               "w",
@@ -609,12 +608,11 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
 
       # Step 1: Enter T45; Step 2: USER_INPUT approves; Step 3: PLANNER_RESPONSE
@@ -856,12 +854,11 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
 
       # Step 1: Enter T75; Step 2: Single USER_INPUT approving landing;
@@ -1172,12 +1169,15 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      for card in (
-          "45_review_approved.md",
-          "70_bot_triage.md",
-      ):
-        with open(os.path.join(state_dir, card), "w", encoding="utf-8") as f:
-          f.write("# Card\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
+      with open(
+          os.path.join(state_dir, "70_bot_triage.md"), "w", encoding="utf-8"
+      ) as f:
+        f.write("# Card\n")
       with open(
           os.path.join(state_dir, "50_commit_msg.txt"), "w", encoding="utf-8"
       ) as f:
@@ -2429,12 +2429,11 @@ class TestPosixLineContinuationGuards(unittest.TestCase):
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       with open(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "w",
@@ -2593,12 +2592,11 @@ class TestPosixLineContinuationGuards(unittest.TestCase):
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       with open(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "w",
@@ -3462,11 +3460,31 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       })
       self.assertEqual(unapproved_res["decision"], "deny")
 
-      # With 20_plan.md + 20_plan_approved.md explicitly listing lib/pre_tool_guard.py, allow
+      # With legacy 20_plan_approved.md only (no approvals.json), direct edits stay denied
       with open(
           os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
       ) as f:
         f.write("APPROVED\n")
+      legacy_only_res = evaluate_tool_call({
+          "workspacePaths": [plugin_ws],
+          "toolCall": {
+              "name": "edit_file",
+              "args": {"Path": target_file},
+          },
+      })
+      self.assertEqual(legacy_only_res["decision"], "deny")
+
+      # With canonical approvals.json matching 20_plan.md SHA-256 and listing lib/pre_tool_guard.py, allow
+      from lib.approval_state import ApprovalStateStore, compute_file_sha256
+      from lib.plan_validation import extract_planned_edit_paths
+
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      with open(plan_path, "r", encoding="utf-8") as fh:
+        plan_content = fh.read()
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_content, plugin_root=plugin_ws),
+      )
       active_res = evaluate_tool_call({
           "workspacePaths": [plugin_ws],
           "toolCall": {
@@ -3475,6 +3493,39 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
           },
       })
       self.assertEqual(active_res["decision"], "allow")
+
+      # Direct writes and shell redirections to .workflow/state/approvals.json are unconditionally denied
+      approvals_write_res = evaluate_tool_call({
+          "workspacePaths": [plugin_ws],
+          "toolCall": {
+              "name": "write_file",
+              "args": {"Path": ".workflow/state/approvals.json", "Content": "{}"},
+          },
+      })
+      self.assertEqual(approvals_write_res["decision"], "deny")
+
+      approvals_shell_res = evaluate_tool_call({
+          "workspacePaths": [plugin_ws],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": "echo '{}' > .workflow/state/approvals.json"
+              },
+          },
+      })
+      self.assertEqual(approvals_shell_res["decision"], "deny")
+
+      # Mutating 20_plan.md after approval fails closed due to SHA-256 drift
+      with open(plan_path, "a", encoding="utf-8") as fh:
+        fh.write("- `lib/config.py`: Drifted edit.\n")
+      drifted_res = evaluate_tool_call({
+          "workspacePaths": [plugin_ws],
+          "toolCall": {
+              "name": "edit_file",
+              "args": {"Path": target_file},
+          },
+      })
+      self.assertEqual(drifted_res["decision"], "deny")
 
   def test_lib_harness_boundary_is_protected_governance_file(self):
     """Verifies GH-222 lib/harness_boundary.py is write-protected in GOVERNANCE_FILE_RELPATHS."""
@@ -3623,12 +3674,17 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
         cwd=repo_dir,
         check=True,
     )
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore
+
     state_dir = os.path.join(repo_dir, ".workflow", "state")
     os.makedirs(state_dir, exist_ok=True)
-    with open(
-        os.path.join(state_dir, "45_review_approved.md"), "w", encoding="utf-8"
-    ) as f:
-      f.write("APPROVED\n")
+    ActiveStateStore(state_dir).save(
+        ActiveTargetState(target="T50", target_name="commit", status="ACTIVE")
+    )
+    ApprovalStateStore(state_dir).record_review_approval(
+        review_round=1, locked_tree_sha=""
+    )
     return state_dir
 
   def test_active_remote_ticket_validates_m_multi_m_and_message_equals(self):
@@ -4598,14 +4654,16 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           "### Untouched Files and Scope Quarantine\n\n"
           "- `lib/commit_gates.py`: Untouched.\n"
       )
-      with open(
-          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
-      ) as f:
+      from lib.approval_state import ApprovalStateStore, compute_file_sha256
+      from lib.plan_validation import extract_planned_edit_paths
+
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      with open(plan_path, "w", encoding="utf-8") as f:
         f.write(plan_text)
-      with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
-      ) as f:
-        f.write("APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_text, plugin_root=plugin_ws),
+      )
 
       planned_file = os.path.join(plugin_ws, "lib", "intake_gates.py")
       quarantined_file = os.path.join(plugin_ws, "lib", "commit_gates.py")
@@ -4774,17 +4832,20 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           encoding="utf-8",
       ) as f:
         f.write("# stub\n")
-      with open(
-          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
-      ) as f:
-        f.write(
-            "### Specific Edits to Existing Files\n\n"
-            "- `lib/intake_gates.py`: Planned edit.\n"
-        )
-      with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
-      ) as f:
-        f.write("APPROVED\n")
+      from lib.approval_state import ApprovalStateStore, compute_file_sha256
+      from lib.plan_validation import extract_planned_edit_paths
+
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      plan_body = (
+          "### Specific Edits to Existing Files\n\n"
+          "- `lib/intake_gates.py`: Planned edit.\n"
+      )
+      with open(plan_path, "w", encoding="utf-8") as f:
+        f.write(plan_body)
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(plan_path),
+          extract_planned_edit_paths(plan_body, plugin_root=plugin_ws),
+      )
 
       mixed_ws = ["", "   ", None, 42, f"  {plugin_ws}  "]
       self.assertEqual(
@@ -5731,12 +5792,11 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
 
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("APPROVED\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       with open(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "w",
@@ -6056,12 +6116,11 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
 
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"),
-          "w",
-          encoding="utf-8",
-      ) as f:
-        f.write("APPROVED\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
       with open(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "w",

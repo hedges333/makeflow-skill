@@ -177,8 +177,10 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
       )
       self.assertEqual(rc_init, 0)
 
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
 
       # Run verify-regression via GNU Make (auto-resolves `make test`).
@@ -222,8 +224,10 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
       _lock_approved_tree(repo)
 
@@ -264,8 +268,10 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
 
       # First seal a passing receipt so we can prove stale receipt removal.
@@ -299,8 +305,10 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
 
       res_ok = _run_make(repo, "verify-regression")
@@ -681,8 +689,10 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
       _lock_approved_tree(repo)
 
@@ -742,8 +752,10 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
 
       res_ok = _run_make(repo, "verify-regression")
@@ -781,8 +793,10 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(state_dir)
 
       # 1. Seal backend, then check mismatched frontend and escaping subproject.
@@ -1054,10 +1068,10 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
           stdout=io.StringIO(),
           stderr=io.StringIO(),
       )
+      from lib.approval_state import ApprovalStateStore
+
       inner_state_dir = os.path.join(inner_repo, ".workflow", "state")
-      _write_file(
-          os.path.join(inner_state_dir, "20_plan_approved.md"), "APPROVED\n"
-      )
+      ApprovalStateStore(inner_state_dir).record_plan_approval("a" * 64, ())
       _seed_tdd_report_json(inner_state_dir)
       _lock_approved_tree(inner_repo)
       inner_cmd = (

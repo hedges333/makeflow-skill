@@ -154,6 +154,8 @@ class TestSessionStartScript(unittest.TestCase):
       data = json.loads(out_text)
       msg = data["injectSteps"][0]["systemMessage"]["systemMessage"]
       self.assertIn("2 state card(s)", msg)
+      self.assertIn("Call workflow_get_state at Target 00", msg)
+      self.assertIn("compact JSON state", msg)
       self.assertIn(state_dir, msg)
       self.assertIn("critic=subagent/critic-pro", msg)
       self.assertIn("arch=supervisor", msg)

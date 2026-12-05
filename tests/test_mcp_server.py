@@ -264,14 +264,16 @@ class TestMcpServer(unittest.TestCase):
     )
     self.assertIs(adv_no_card["result"]["isError"], True)
     err_msg = adv_no_card["result"]["content"][0]["text"]
-    self.assertIn("20_plan_approved.md", err_msg)
+    self.assertIn("20_plan.md", err_msg)
 
     with open(
-        os.path.join(tmp_state_dir, "20_plan_approved.md"),
+        os.path.join(tmp_state_dir, "20_plan.md"),
         "w",
         encoding="utf-8",
     ) as f:
-      f.write("# Plan Approved\n")
+      f.write(
+          "# Plan\n\n### Specific Edits to Existing Files\n\n- `lib/example.py`\n"
+      )
 
     adv_with_card = send_rpc(
         p,
@@ -291,6 +293,9 @@ class TestMcpServer(unittest.TestCase):
         },
     )
     self.assertFalse(adv_with_card["result"].get("isError"))
+    self.assertTrue(
+        os.path.isfile(os.path.join(tmp_state_dir, "approvals.json"))
+    )
 
     # 5c. Advance target: T60 -> T40 (pre-push rebase critic re-audit) and T60 invalid jumps
     adv_t60_t40 = send_rpc(
@@ -1299,7 +1304,13 @@ class TestMcpServer(unittest.TestCase):
     )
     text_ws = resp_ws.get("result", {}).get("content", [{}])[0].get("text", "")
     self.assertNotIn("GH-999", text_ws)
-    self.assertIn("does not exist", text_ws)
+    data_ws = json.loads(text_ws)
+    self.assertEqual(data_ws["status"], "MISSING_STATE_DIR")
+    self.assertIs(data_ws["readyForIntake"], True)
+    self.assertEqual(data_ws["stateFiles"], [])
+    self.assertIsNone(data_ws["active"])
+    self.assertIsNone(data_ws["ticket"])
+    self.assertIs(data_ws["approvals"]["planApproved"], False)
 
     # GH-74: workflow_get_state on empty state directory
     empty_st = os.path.join(ws_dir, ".workflow", "state")
@@ -1319,8 +1330,11 @@ class TestMcpServer(unittest.TestCase):
     text_empty_st = (
         resp_empty_st.get("result", {}).get("content", [{}])[0].get("text", "")
     )
-    self.assertIn("clean (0 state cards)", text_empty_st)
-    self.assertIn("Ready for Target 10 intake", text_empty_st)
+    data_empty_st = json.loads(text_empty_st)
+    self.assertEqual(data_empty_st["status"], "CLEAN")
+    self.assertIs(data_empty_st["readyForIntake"], True)
+    self.assertEqual(data_empty_st["stateFiles"], [])
+    self.assertIsNone(data_empty_st["parking"])
 
     # GH-74: workflow_get_state on completed ticket
     with open(
@@ -1348,8 +1362,12 @@ class TestMcpServer(unittest.TestCase):
     text_comp_st = (
         resp_comp_st.get("result", {}).get("content", [{}])[0].get("text", "")
     )
-    self.assertIn("Previous ticket is complete", text_comp_st)
-    self.assertIn("Ready for Target 10 intake", text_comp_st)
+    data_comp_st = json.loads(text_comp_st)
+    self.assertEqual(data_comp_st["status"], "COMPLETE")
+    self.assertIs(data_comp_st["readyForIntake"], True)
+    self.assertEqual(
+        data_comp_st["stateFiles"], ["10_ticket.md", "99_next_action.md"]
+    )
 
   def test_detect_hosting_mode_and_pure_git_poll_ci(self):
     """Checks detect_hosting_mode branches and poll_ci_status pure_git mode (GH-76)."""
@@ -2137,12 +2155,37 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
     with tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
       os.makedirs(state_dir)
-      for card in (
-          "20_plan_approved.md",
-          "45_review_approved.md",
-      ):
-        with open(os.path.join(state_dir, card), "w", encoding="utf-8") as f:
-          f.write("# Card\n")
+      with open(
+          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
+      ) as f:
+        f.write(
+            "# Plan\n\n"
+            "## 1. Problem Statement and Root Cause Summary\n\n"
+            "Enforce pause-gate turn boundaries cleanly.\n\n"
+            "## 2. BDD Discovery and Acceptance Criteria\n\n"
+            "- Given a pause gate entry\n"
+            "- When chaining in the same turn\n"
+            "- Then the transition is blocked\n\n"
+            "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n\n"
+            "### Specific Edits to Existing Files\n\n"
+            "- `lib/state_machine.py`\n\n"
+            "### New Files to Create\n\n"
+            "- None.\n\n"
+            "### Untouched Files and Scope Quarantine\n\n"
+            "- All unrelated modules stay untouched.\n\n"
+            "## 4. OO Design Patterns, Module Cohesion, and Documentation Standard\n\n"
+            "Composition and PEP 257 docstrings.\n\n"
+            "## 5. Testing Strategy, Commands, and Burden-Balance Analysis\n\n"
+            "Hermetic unittest via `python3 -m unittest`.\n\n"
+            "## 6. Red-Green-Refactor TDD Plan\n\n"
+            "1 slice: Red, Green, Refactor.\n\n"
+            "## 7. Socratic Invariant Audit Table\n\n"
+            "| Invariant | Inquiry | Proof |\n"
+            "| :--- | :--- | :--- |\n"
+            "| Hermetic | Isolated? | Yes. |\n\n"
+            "## 8. Consulted Reference Manuals and Target 30 Scar Carry-Forward\n\n"
+            "- `skills/makeflow/references/02_archaeology_and_planning.md`\n"
+        )
       self.assertTrue(
           StateReportStore(state_dir).submit(
               "archaeology",
@@ -2573,8 +2616,7 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       os.makedirs(state_dir, exist_ok=True)
       for card in (
           "10_ticket.md",
-          "20_plan_approved.md",
-          "45_review_approved.md",
+          "20_plan.md",
       ):
         with open(os.path.join(state_dir, card), "w", encoding="utf-8") as f:
           f.write(f"# {card}\n")
@@ -2725,16 +2767,16 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       self.assertIn("MAIN_SYNC_NOTICE", text_t70_t75)
       self.assertIn("SCAR-GIT-18", text_t70_t75)
 
-      # workflow_get_state reports MAIN_SYNC: BEHIND_CLEAN
+      # workflow_get_state reports mainSync status BEHIND_CLEAN in compact JSON
       state_behind = handle_tools_call(
           504,
           "workflow_get_state",
           {"workspaceDir": clone1},
       )
-      self.assertIn(
-          "MAIN_SYNC: BEHIND_CLEAN",
-          state_behind["result"]["content"][0]["text"],
-      )
+      behind_data = json.loads(state_behind["result"]["content"][0]["text"])
+      self.assertEqual(behind_data["status"], "ACTIVE")
+      self.assertEqual(behind_data["mainSync"]["status"], "BEHIND_CLEAN")
+      self.assertEqual(behind_data["mainSync"]["conflictingFiles"], [])
 
       # 2. Advance origin/main with a conflicting edit to shared.txt
       with open(os.path.join(clone2, "shared.txt"), "w", encoding="utf-8") as f:
@@ -2781,15 +2823,16 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
       self.assertIn("SCAR-GIT-20", err_t30_t40)
       self.assertIn("SCAR-GIT-25", err_t30_t40)
 
-      # workflow_get_state reports MAIN_SYNC: CONFLICT and shared.txt
+      # workflow_get_state reports mainSync CONFLICT and shared.txt in compact JSON
       state_conflict = handle_tools_call(
           506,
           "workflow_get_state",
           {"workspaceDir": clone1},
       )
-      state_conflict_text = state_conflict["result"]["content"][0]["text"]
-      self.assertIn("MAIN_SYNC: CONFLICT", state_conflict_text)
-      self.assertIn("shared.txt", state_conflict_text)
+      conflict_data = json.loads(state_conflict["result"]["content"][0]["text"])
+      self.assertEqual(conflict_data["status"], "ACTIVE")
+      self.assertEqual(conflict_data["mainSync"]["status"], "CONFLICT")
+      self.assertIn("shared.txt", conflict_data["mainSync"]["conflictingFiles"])
 
       # Commit shared.txt locally and test T50 -> T60 block and allowMainConflict override
       subprocess.run(
@@ -4968,7 +5011,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
             mock_poll.call_args.kwargs["expected_branch"], "feat/47-my-pr"
         )
 
-        # 3. workflow_get_state surfaces PARKED summary
+        # 3. workflow_get_state surfaces compact JSON PARKED summary
         state_dir = os.path.join(ws_dir, ".workflow", "state")
         os.makedirs(state_dir, exist_ok=True)
         with open(
@@ -4989,10 +5032,173 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
         state_resp = mcp_server.handle_tools_call(
             5, "workflow_get_state", {"workspaceDir": ws_dir}
         )
-        text = state_resp["result"]["content"][0]["text"]
-        self.assertIn("SESSION_STATUS: PARKED", text)
-        self.assertIn("PR #47", text)
-        self.assertIn("approvals=1/2", text)
+        state_data = json.loads(state_resp["result"]["content"][0]["text"])
+        self.assertEqual(state_data["status"], "PARKED")
+        self.assertIs(state_data["readyForIntake"], False)
+        self.assertIsNotNone(state_data["parking"])
+        self.assertTrue(state_data["parking"]["parked"])
+        self.assertIn("PARKED", state_data["parking"]["statusLabel"])
+        self.assertEqual(state_data["parking"]["prNumber"], 47)
+        self.assertEqual(state_data["parking"]["approvalsCount"], 1)
+        self.assertEqual(state_data["parking"]["requiredApprovals"], 2)
+
+  def test_workflow_get_state_compact_json_active_approvals_and_reports(self):
+    """Verifies workflow_get_state returns compact JSON with active, ticket, approvals, and report summaries (GH-388)."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.approval_state import ApprovalStateStore, compute_file_sha256
+    from lib.state_reports import StateReportStore
+
+    mcp_server = _load_mcp_server_module()
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "ticket_id": "GH-388",
+                "title": "Canonical JSON approvals",
+                "url": "https://github.com/hedges333/makeflow-skill/issues/388",
+            },
+            fh,
+        )
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T45",
+              target_name="review-approved",
+              previous_target="T40",
+              status="ACTIVE",
+              complete=False,
+              ticket_id="GH-388",
+              branch="feat/388-canonical-json-approvals",
+          )
+      )
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      with open(plan_path, "w", encoding="utf-8") as fh:
+        fh.write("# Plan\n\nUNIQUE_PLAN_PROSE_SHOULD_NOT_EMBED\n")
+      plan_sha = compute_file_sha256(plan_path)
+      approval_store = ApprovalStateStore(state_dir)
+      approval_store.record_plan_approval(plan_sha, ["lib/state_machine.py"])
+      approval_store.record_review_approval(2, "a" * 40)
+
+      report_store = StateReportStore(state_dir)
+      self.assertTrue(
+          report_store.submit(
+              "archaeology",
+              {
+                  "ticket_id": "GH-388",
+                  "hosting_mode": "GITHUB",
+                  "subprojects": ["."],
+                  "belnap_facts": [{
+                      "claim": "State uses JSON.",
+                      "truth_state": "ESTABLISHED",
+                      "evidence": "mcp/server.py:1",
+                  }],
+                  "testing_strategy": {
+                      "failure_mechanism": "Prose scraping.",
+                      "burden_balance": "Fast unittest.",
+                      "scenarios": ["Compact JSON state"],
+                  },
+                  "consulted_references": [
+                      "skills/makeflow/references/01_intake_and_branching.md"
+                  ],
+                  "applicable_scars": [],
+                  "notes": "",
+              },
+          ).ok
+      )
+      self.assertTrue(
+          report_store.submit(
+              "tdd_report",
+              {
+                  "ticket_id": "GH-388",
+                  "changed_files": ["lib/approval_state.py", "mcp/server.py"],
+                  "test_commands_run": [{
+                      "command": "python3 -m unittest",
+                      "exit_code": 0,
+                      "phase": "green",
+                  }],
+                  "applied_scars": ["SCAR-ARCH-10"],
+                  "summary": "Implemented canonical JSON state.",
+              },
+          ).ok
+      )
+      with open(
+          os.path.join(state_dir, "40_critic_review.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 2,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Intent verified.",
+                    "verification": "Verification verified.",
+                    "architecture": "Architecture verified.",
+                    "blast_radius": "Blast radius verified.",
+                    "reviewer_defense": "Defense verified.",
+                    "immune_defenses": "Immune defenses verified.",
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+      self.assertTrue(
+          report_store.submit(
+              "bot_triage",
+              {
+                  "hosting_mode": "GITHUB",
+                  "pr_number": 388,
+                  "ci_status": "PENDING",
+                  "quiescence_satisfied": False,
+                  "checks": [],
+                  "findings": [],
+                  "ready_to_land": False,
+                  "session_status": "PARKED",
+                  "summary": "Waiting for CI checks.",
+              },
+          ).ok
+      )
+
+      resp = mcp_server.handle_tools_call(
+          900, "workflow_get_state", {"workspaceDir": ws_dir}
+      )
+      self.assertFalse(resp["result"].get("isError"))
+      raw_text = resp["result"]["content"][0]["text"]
+      self.assertNotIn("UNIQUE_PLAN_PROSE_SHOULD_NOT_EMBED", raw_text)
+      data = json.loads(raw_text)
+      self.assertEqual(data["status"], "ACTIVE")
+      self.assertIs(data["readyForIntake"], False)
+      self.assertEqual(data["active"]["target"], "T45")
+      self.assertEqual(data["ticket"]["ticketId"], "GH-388")
+      self.assertEqual(data["ticket"]["title"], "Canonical JSON approvals")
+      self.assertTrue(data["approvals"]["planApproved"])
+      self.assertEqual(data["approvals"]["planSha256"], plan_sha)
+      self.assertEqual(
+          data["approvals"]["authorizedGovernanceFiles"],
+          ["lib/state_machine.py"],
+      )
+      self.assertTrue(data["approvals"]["reviewApproved"])
+      self.assertEqual(data["approvals"]["reviewRound"], 2)
+      self.assertEqual(data["approvals"]["lockedTreeSha"], "a" * 40)
+      self.assertTrue(data["reports"]["archaeology"]["present"])
+      self.assertEqual(data["reports"]["archaeology"]["hostingMode"], "GITHUB")
+      self.assertTrue(data["reports"]["tdd_report"]["present"])
+      self.assertEqual(data["reports"]["tdd_report"]["changedFilesCount"], 2)
+      self.assertTrue(data["reports"]["critic_review"]["present"])
+      self.assertEqual(data["reports"]["critic_review"]["round"], 2)
+      self.assertEqual(data["reports"]["critic_review"]["verdict"], "APPROVED")
+      self.assertEqual(data["reports"]["critic_review"]["blockersCount"], 0)
+      self.assertTrue(data["reports"]["bot_triage"]["present"])
+      self.assertEqual(data["reports"]["bot_triage"]["prNumber"], 388)
+      self.assertIs(data["reports"]["bot_triage"]["readyToLand"], False)
+      self.assertEqual(data["reports"]["bot_triage"]["sessionStatus"], "PARKED")
+      self.assertIn("10_ticket.json", data["stateFiles"])
+      self.assertIn("20_plan.md", data["stateFiles"])
 
   def test_ordered_sqlite_tier_overrides_shadowing_and_session_dedup(self):
     """Verifies workflow_query_scars ordered SQLite overrides, non-matching shadowing, and session dedup (GH-304)."""

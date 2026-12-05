@@ -546,8 +546,9 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       na_t20 = self._assert_active_readers(repo, state_dir)
       self.assertIn("Gate Status: AWAITING_DECLARATION", na_t20)
 
+      from lib.approval_state import ApprovalStateStore
+
       human_turn("Plan approved")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
       _assert_make_rc(
           self,
           _run_make(
@@ -558,6 +559,9 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           ),
           0,
       )
+      plan_approval = ApprovalStateStore(state_dir).load().plan
+      self.assertIsNotNone(plan_approval)
+      self.assertFalse(os.path.exists(os.path.join(state_dir, "20_plan_approved.md")))
 
       _write_file(os.path.join(repo, "feature.py"), "VALUE = 1\n")
       _write_tdd_report_json(state_dir)
@@ -615,9 +619,6 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
 
       human_turn("Review approved")
       _write_file(
-          os.path.join(state_dir, "45_review_approved.md"), "APPROVED\n"
-      )
-      _write_file(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "feat(state): execute real Makefile DAG transitions\n\n"
           "- feature.py: add state transition constant.\n\n"
@@ -627,6 +628,10 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           repo, "commit", "APPROVED=1", f"TRANSCRIPT={transcript}"
       )
       _assert_make_rc(self, r_commit, 0)
+      rev_approval = ApprovalStateStore(state_dir).load().review
+      self.assertIsNotNone(rev_approval)
+      self.assertEqual(rev_approval.review_round, 2)
+      self.assertFalse(os.path.exists(os.path.join(state_dir, "45_review_approved.md")))
 
       human_turn("Commit approved")
       _git(repo, "commit", "-q", "-F", os.path.join(state_dir, "50_commit_msg.txt"))
@@ -1771,7 +1776,9 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       )
       self.assertIn("10_ticket.md", no_card.stderr)
 
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       no_tree_named = _assert_make_rc(
           self, _run_make(tmp, "adversarial-review", "FROM=T30"), 2
       )
@@ -1794,7 +1801,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           self, _run_make(tmp, "triaged-blockers", "FROM=T40", "BLOCKERS=0"), 2
       )
 
-      _write_file(os.path.join(state_dir, "45_review_approved.md"), "OK\n")
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0)
       _lock_approved_tree(tmp)
       no_msg = _assert_make_rc(
           self, _run_make(tmp, "commit", "FROM=T45", "APPROVED=1"), 2
@@ -1889,8 +1896,10 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       _init_git_repo(tmp, branch="feat/219-mcp-make")
       WorkflowGatesScript().execute(["--repo-root", tmp, "init-makefile"])
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(tmp, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _write_tdd_report_json(state_dir)
 
       blocked_t40 = mcp_server.handle_tools_call(
@@ -1942,7 +1951,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           os.path.isfile(os.path.join(state_dir, "99_next_action.md"))
       )
 
-      _write_file(os.path.join(state_dir, "45_review_approved.md"), "OK\n")
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0)
       _lock_approved_tree(tmp)
       blocked_t50 = mcp_server.handle_tools_call(
           3,
@@ -2168,13 +2177,15 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       })
       self.assertEqual(ticket_only_res["decision"], "deny", ticket_only_res)
 
-      _write_file(
-          os.path.join(clone_dir, ".workflow", "state", "20_plan.md"),
-          "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n",
-      )
-      _write_file(
-          os.path.join(clone_dir, ".workflow", "state", "20_plan_approved.md"),
-          "APPROVED\n",
+      from lib.approval_state import ApprovalStateStore, compute_file_sha256
+      from lib.plan_validation import extract_planned_edit_paths
+
+      clone_plan_path = os.path.join(clone_dir, ".workflow", "state", "20_plan.md")
+      clone_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      _write_file(clone_plan_path, clone_plan_text)
+      ApprovalStateStore(os.path.join(clone_dir, ".workflow", "state")).record_plan_approval(
+          compute_file_sha256(clone_plan_path),
+          extract_planned_edit_paths(clone_plan_text, plugin_root=clone_dir),
       )
       active_res = guard.evaluate_tool_call({
           "workspacePaths": [clone_dir],
@@ -2203,13 +2214,12 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           os.path.join(cache_dir, ".workflow", "state", "10_ticket.md"),
           "# 10_ticket: GH-219\n",
       )
-      _write_file(
-          os.path.join(cache_dir, ".workflow", "state", "20_plan.md"),
-          "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n",
-      )
-      _write_file(
-          os.path.join(cache_dir, ".workflow", "state", "20_plan_approved.md"),
-          "APPROVED\n",
+      cache_plan_path = os.path.join(cache_dir, ".workflow", "state", "20_plan.md")
+      cache_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      _write_file(cache_plan_path, cache_plan_text)
+      ApprovalStateStore(os.path.join(cache_dir, ".workflow", "state")).record_plan_approval(
+          compute_file_sha256(cache_plan_path),
+          extract_planned_edit_paths(cache_plan_text, plugin_root=cache_dir),
       )
       cache_res = guard.evaluate_tool_call({
           "workspacePaths": [cache_dir],
@@ -2255,7 +2265,6 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       state_dir = os.path.join(repo, ".workflow", "state")
       _write_archaeology_json(state_dir)
       _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
 
       pwned = os.path.join(tmp, "pwned_marker")
       evil_dir = os.path.join(
@@ -2493,12 +2502,9 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       _assert_make_rc(self, _run_make(repo, "approved-plan", "NO_FETCH=1"), 0)
       self.assertEqual(read_active_target(state_dir)["target"], "T20")
 
-      # T20 -> T30 with 20_plan_approved.md already written on disk
+      # T20 -> T30 with 20_plan.md on disk (records approvals.json automatically)
       strip_state_tracking()
-      _write_file(
-          os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n"
-      )
-      self.assertEqual(infer_current_target(state_dir), "T30")
+      self.assertEqual(infer_current_target(state_dir), "T20")
       _assert_make_rc(
           self,
           _run_make(repo, "implementation-diff", "APPROVED=1", "NO_FETCH=1"),
@@ -2524,18 +2530,16 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       )
       self.assertEqual(read_active_target(state_dir)["target"], "T40")
 
-      # T45 -> T50 with 45_review_approved.md and 50_commit_msg.txt on disk
+      # T45 -> T50 with promoted 40_critic_review.json (APPROVED) and 50_commit_msg.txt on disk
       strip_state_tracking()
-      _write_file(
-          os.path.join(state_dir, "45_review_approved.md"), "APPROVED\n"
-      )
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0)
       _write_file(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "feat(state): support card-only inference\n\n"
           "- mod.py: add module constant.\n\n"
           "Closes #219\n",
       )
-      self.assertEqual(infer_current_target(state_dir), "T50")
+      self.assertEqual(infer_current_target(state_dir, next_target="T50"), "T45")
       _assert_make_rc(
           self, _run_make(repo, "commit", "APPROVED=1", "NO_FETCH=1"), 0
       )
@@ -2576,8 +2580,10 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self.assertFalse(os.path.exists(gate_file))
 
       # 2. Denied bundled git commit after T45 approval must leave gate_entry.json intact
-      _write_file(
-          os.path.join(state_dir, "45_review_approved.md"), "APPROVED\n"
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
       )
       record_gate_entry(state_dir, "T40", "T45", transcript_path=transcript)
       _append_transcript_step(
@@ -2636,12 +2642,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           os.path.join(state_dir, "10_ticket.md"),
           "# 10_ticket: `GH-219`\n\n- **Ticket ID**: `GH-219`\n",
       )
-      _write_file(
-          os.path.join(state_dir, "40_critic_review.md"), "0 blockers\n"
-      )
-      _write_file(
-          os.path.join(state_dir, "45_review_approved.md"), "APPROVED\n"
-      )
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0)
       _write_file(
           os.path.join(state_dir, "50_commit_msg.txt"),
           "feat(state): consecutive pause gate verification\n\n"
@@ -2792,9 +2793,6 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       with open(gate_path, "rb") as f:
         self.assertEqual(f.read(), gate_bytes)
 
-      _write_file(
-          os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n"
-      )
       _assert_make_rc(
           self,
           _run_make(
@@ -3036,9 +3034,17 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
     mcp_state = handle_tools_call(
         99, "workflow_get_state", {"workspaceDir": repo}
     )
-    self.assertIn(
-        expected["mcp_substr"], mcp_state["result"]["content"][0]["text"]
+    mcp_payload = json.loads(mcp_state["result"]["content"][0]["text"])
+    self.assertEqual(mcp_payload["status"], expected["mcp_status"])
+    self.assertIs(mcp_payload["readyForIntake"], expected["mcp_ready"])
+    self.assertEqual(
+        len(mcp_payload["stateFiles"]), expected["mcp_cards_count"]
     )
+    if "mcp_plan_approved" in expected:
+      self.assertIs(
+          mcp_payload["approvals"]["planApproved"],
+          expected["mcp_plan_approved"],
+      )
 
     gov_res = guard.evaluate_tool_call({
         "workspacePaths": [repo],
@@ -3107,7 +3113,9 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "ticket_id": "",
               "has_tag": False,
               "session_substr": "Workspace is clean and ready for Target 10 intake.",
-              "mcp_substr": "is clean (0 state cards). Ready for Target 10 intake.",
+              "mcp_status": "CLEAN",
+              "mcp_ready": True,
+              "mcp_cards_count": 0,
               "gov_decision": "deny",
           },
       )
@@ -3161,20 +3169,26 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "t90": False,
               "ticket_id": "GH-219",
               "has_tag": True,
-              "session_substr": "found 2 state card(s)",
-              "mcp_substr": "Found 2 state card(s)",
+              "session_substr": "2 state card(s)",
+              "mcp_status": "ACTIVE",
+              "mcp_ready": False,
+              "mcp_cards_count": 2,
+              "mcp_plan_approved": False,
               # GH-331: active ticket without approved 20_plan.md stays denied
               "gov_decision": "deny",
           },
       )
 
       # Approving a plan naming lib/state_machine.py unlocks planned governance writes
-      _write_file(
-          os.path.join(state_dir, "20_plan.md"),
-          "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n",
-      )
-      _write_file(
-          os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n"
+      from lib.approval_state import ApprovalStateStore, compute_file_sha256
+      from lib.plan_validation import extract_planned_edit_paths
+
+      matrix_plan = os.path.join(state_dir, "20_plan.md")
+      matrix_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      _write_file(matrix_plan, matrix_plan_text)
+      ApprovalStateStore(state_dir).record_plan_approval(
+          compute_file_sha256(matrix_plan),
+          extract_planned_edit_paths(matrix_plan_text, plugin_root=repo),
       )
       self._assert_seven_consumers(
           repo,
@@ -3186,8 +3200,11 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "t90": False,
               "ticket_id": "GH-219",
               "has_tag": True,
-              "session_substr": "found 4 state card(s)",
-              "mcp_substr": "Found 4 state card(s)",
+              "session_substr": "3 state card(s)",
+              "mcp_status": "ACTIVE",
+              "mcp_ready": False,
+              "mcp_cards_count": 3,
+              "mcp_plan_approved": True,
               "gov_decision": "allow",
           },
       )
@@ -3240,8 +3257,11 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "t90": True,
               "ticket_id": "GH-219",
               "has_tag": True,
-              "session_substr": "found 6 state card(s)",
-              "mcp_substr": "Found 6 state card(s)",
+              "session_substr": "5 state card(s)",
+              "mcp_status": "ACTIVE",
+              "mcp_ready": False,
+              "mcp_cards_count": 5,
+              "mcp_plan_approved": True,
               "gov_decision": "allow",
           },
       )
@@ -3259,7 +3279,9 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
               "ticket_id": "",
               "has_tag": False,
               "session_substr": "Workspace is clean and ready for Target 10 intake.",
-              "mcp_substr": "Previous ticket is complete",
+              "mcp_status": "COMPLETE",
+              "mcp_ready": True,
+              "mcp_cards_count": 1,
               "gov_decision": "deny",
           },
       )
@@ -3371,7 +3393,6 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
         0,
     )
     human_turn("Plan approved")
-    _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
     _assert_make_rc(
         self,
         _run_make(
@@ -3407,7 +3428,6 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
         0,
     )
     human_turn("Review approved")
-    _write_file(os.path.join(state_dir, "45_review_approved.md"), "APPROVED\n")
     local_num = "1"
     if "local-" in branch:
       tail = branch.split("local-", 1)[1].split("-", 1)[0]
@@ -3831,8 +3851,10 @@ class TestMakeAdvanceEnvSanitization(unittest.TestCase):
       WorkflowGatesScript().execute(
           ["--repo-root", repo, "init-makefile"]
       )
+      from lib.approval_state import ApprovalStateStore
+
       state_dir = os.path.join(repo, ".workflow", "state")
-      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       _write_tdd_report_json(state_dir, ticket_id="GH-258")
       _write_file(
           os.path.join(state_dir, "active_target.json"),
@@ -4462,7 +4484,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
       self.assertIsNotNone(outcome.failure)
       self.assertEqual(outcome.failure.scar_id, "ARCH-06")
       self.assertEqual(outcome.failure.code, "MISSING_REQUIRED_STATE_CARD")
-      self.assertIn("20_plan_approved.md", outcome.failure.trigger)
+      self.assertIn("20_plan.md", outcome.failure.trigger)
 
   def test_invalid_stage_report_returns_structured_gate_failure(self) -> None:
     """Missing canonical JSON report on T15->T20 emits SCAR-PROC-162 GateFailure."""
@@ -4536,9 +4558,9 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
       state_dir = os.path.join(tmp, ".workflow", "state")
       os.makedirs(state_dir)
       with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
+          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
       ) as fh:
-        fh.write("approved\n")
+        fh.write(_VALID_CANONICAL_PLAN)
 
       with mock.patch(
           "lib.state_machine.verify_mcp_gate_exit",
@@ -4706,6 +4728,192 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
       )
       self.assertTrue(ok_tuple)
       self.assertEqual(msg_tuple, outcome.message)
+
+
+class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
+  """Tests canonical JSON approval persistence, drift, rollback clearing, and cleanup (GH-388)."""
+
+  def test_plan_and_review_approval_lifecycle_drift_and_rollbacks(self) -> None:
+    """Verifies T20->T30, T30->T40 drift, T45->T50, rollback clearing, and finish cleanup."""
+    from lib.approval_state import (
+        APPROVAL_STATE_FILENAME,
+        ApprovalStateStore,
+        compute_file_sha256,
+    )
+    from lib.intake_gates import IntakeGateRequest, run_intake_gate
+    from lib.state_machine import advance_workflow_target_outcome
+
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = os.path.join(tmp, "repo")
+      os.makedirs(repo)
+      _init_git_repo(repo, branch="feat/388-approvals")
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      _write_file(
+          os.path.join(repo, ".git", "info", "exclude"),
+          ".workflow/state/\n.workflow/archive/\n",
+      )
+
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      plan_body = _VALID_CANONICAL_PLAN.replace(
+          "- `lib/example.py`: Apply minimal scoped change.",
+          "- `lib/plan_validation.py`: Keep canonical validation active.\n- `lib/state_machine.py`: Record approvals.",
+      )
+      _write_file(plan_path, plan_body)
+
+      # 1. T20 -> T30 succeeds without 20_plan_approved.md and writes approvals.json
+      out_t30 = advance_workflow_target_outcome(
+          "T20",
+          "T30",
+          evidence={"humanPlanApproved": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t30.ok, out_t30.message)
+      store = ApprovalStateStore(state_dir)
+      loaded = store.load()
+      self.assertIsNotNone(loaded.plan)
+      self.assertEqual(loaded.plan.plan_sha256, compute_file_sha256(plan_path))
+      self.assertIn("lib/plan_validation.py", loaded.plan.authorized_governance_files)
+      self.assertIn("lib/state_machine.py", loaded.plan.authorized_governance_files)
+      self.assertIsNone(loaded.review)
+
+      # 2. T30 -> T40 blocks when 20_plan.md drifted after approval
+      _write_tdd_report_json(state_dir)
+      _write_file(plan_path, plan_body + "\n- `lib/config.py`\n")
+      out_drift = advance_workflow_target_outcome(
+          "T30",
+          "T40",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_drift.ok)
+      self.assertIsNotNone(out_drift.failure)
+      self.assertEqual(out_drift.failure.code, "PLAN_APPROVAL_DRIFT")
+
+      # Restore plan -> T30 -> T40 passes
+      _write_file(plan_path, plan_body)
+      out_t40 = advance_workflow_target_outcome(
+          "T30",
+          "T40",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t40.ok, out_t40.message)
+
+      # 3. T45 -> T50 requires canonical APPROVED 40_critic_review.json and writes ReviewApproval
+      tree_sha = _lock_approved_tree(repo)
+      out_no_rev = advance_workflow_target_outcome(
+          "T45",
+          "T50",
+          evidence={"humanReviewApproved": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_no_rev.ok)
+      self.assertIsNotNone(out_no_rev.failure)
+      self.assertEqual(out_no_rev.failure.scar_id, "PROC-162")
+
+      _write_critic_review_json(state_dir, verdict="APPROVED", blocker_count=0, round_num=3)
+      out_t50 = advance_workflow_target_outcome(
+          "T45",
+          "T50",
+          evidence={"humanReviewApproved": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t50.ok, out_t50.message)
+      loaded_t50 = store.load()
+      self.assertIsNotNone(loaded_t50.plan)
+      self.assertIsNotNone(loaded_t50.review)
+      self.assertEqual(loaded_t50.review.review_round, 3)
+      self.assertEqual(loaded_t50.review.locked_tree_sha, tree_sha)
+
+      # 4. Rollback T50 -> T30 clears review approval while keeping plan approval
+      out_rb_t30 = advance_workflow_target_outcome(
+          "T50",
+          "T30",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_rb_t30.ok, out_rb_t30.message)
+      loaded_rb_t30 = store.load()
+      self.assertIsNotNone(loaded_rb_t30.plan)
+      self.assertIsNone(loaded_rb_t30.review)
+
+      # 5. Rollback T30 -> T20 clears plan approval too
+      out_rb_t20 = advance_workflow_target_outcome(
+          "T30",
+          "T20",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_rb_t20.ok, out_rb_t20.message)
+      self.assertFalse(store.exists())
+
+      # 6. T30 -> T40 rejects legacy 20_plan_approved.md when approvals.json is absent
+      _write_file(os.path.join(state_dir, "20_plan_approved.md"), "APPROVED\n")
+      out_legacy = advance_workflow_target_outcome(
+          "T30",
+          "T40",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_legacy.ok)
+      self.assertIsNotNone(out_legacy.failure)
+      self.assertEqual(out_legacy.failure.code, "MISSING_PLAN_APPROVAL")
+
+      # 7. Leftover approvals.json blocks Target 10 intake until T90 finish cleans it up
+      store.record_plan_approval(compute_file_sha256(plan_path), ("lib/state_machine.py",))
+      os.unlink(os.path.join(state_dir, "20_plan_approved.md"))
+      for stale in ("20_plan.md", "30_tdd_report.json", "30_tdd_report.md", "40_critic_review.json", "40_critic_review.md", "approved_tree.txt"):
+        p = os.path.join(state_dir, stale)
+        if os.path.exists(p):
+          os.unlink(p)
+      intake_fail = run_intake_gate(IntakeGateRequest(repo_root=repo))
+      self.assertIsNotNone(intake_fail)
+      self.assertEqual(intake_fail.code, "UNCLEAN_INTAKE_STATE")
+      self.assertIn(APPROVAL_STATE_FILENAME, intake_fail.trigger)
+
+      # 8. T90 finish cleans up approvals.json (unlink)
+      out_fin = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_fin.ok, out_fin.message)
+      self.assertFalse(store.exists())
+
+      # 9. T90 finish archives approvals.json when completedCardAction == "archive"
+      _write_file(
+          os.path.join(repo, ".workflow", "config.json"),
+          json.dumps({"state": {"completedCardAction": "archive"}}) + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticket_id": "GH-388"}) + "\n",
+      )
+      store.record_plan_approval("e" * 64, ("lib/state_machine.py",))
+      out_fin_archive = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_fin_archive.ok, out_fin_archive.message)
+      self.assertFalse(store.exists())
+      archived_approvals = os.path.join(
+          repo, ".workflow", "archive", "GH-388", APPROVAL_STATE_FILENAME
+      )
+      self.assertTrue(os.path.isfile(archived_approvals))
 
 
 if __name__ == "__main__":

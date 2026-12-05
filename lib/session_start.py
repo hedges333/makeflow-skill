@@ -129,9 +129,10 @@ class SessionStartScript(BaseScript):
     if is_ticket_active(state_dir):
       state_files = list_state_card_files(state_dir)
       notes.append(
-          f"Makefile Workflow found {len(state_files)} state card(s) in "
-          f"{state_dir}. Read all state cards at Target 00 (read-init-d) "
-          "before taking new action."
+          f"Makefile Workflow found active ticket state ({len(state_files)} "
+          f"state card(s)) in {state_dir}. Call workflow_get_state at Target "
+          "00 (read-init-d) to restore compact JSON state before taking new "
+          "action."
       )
       parking = ParkingStateStore(state_dir).load()
       if parking is not None and parking.parked:

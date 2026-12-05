@@ -19,7 +19,7 @@ Stuart Feldman created `make` in 1976 to run software builds through a DAG (a de
 
 ### Solution 2: Memento State Files
 
-Memento state files are numbered markdown cards inside `<workspace>/.workflow/state/` (`00_governance.md` through `99_next_action.md`). Because each repository stores its own `.workflow/state/` directory, sessions in separate terminal windows or projects never overwrite one another. If chat history resets or compresses, the agent reads `.workflow/state/*.md` and resumes in seconds.
+Memento state files store canonical JSON records (`active_target.json`, `approvals.json`, `10_ticket.json`, and stage report JSON files) alongside rendered markdown views inside `<workspace>/.workflow/state/`. Because each repository keeps its own `.workflow/state/` directory, sessions in separate terminal windows or projects never overwrite one another. If chat history resets or compresses, the agent calls `workflow_get_state` for compact JSON state and resumes in seconds.
 
 ### Solution 3: Human Pause Gates
 

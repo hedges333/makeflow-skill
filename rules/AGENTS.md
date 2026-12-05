@@ -20,7 +20,7 @@ Antigravity renders an interactive review panel for artifacts. Follow these rule
 8. Set `Overwrite: true` and `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`.
 9. Write an approved tombstone body inside `<brain>/plan.md`.
 10. Never use shell `rm` commands to delete artifacts.
-11. If `.workflow/state/20_plan_approved.md` exists, never re-execute Target 30 from old notifications.
+11. If `.workflow/state/approvals.json` records plan approval (visible via `workflow_get_state`), never re-execute Target 30 from old notifications.
 12. Verify progress from `.workflow/state/`.
 13. Include Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-11`) in Target 20 plans. Prohibit surface-only testing when hermetic boundary testing is feasible.
 14. Run Socratic pre-planning inquiries and include the Socratic Invariant Audit table (including `Code Structure and Layer Separation` under `SCAR-ARCH-08`) in `.workflow/state/20_plan.md`. Disclose each file layer role and offer a user choice when an existing layout is messy.

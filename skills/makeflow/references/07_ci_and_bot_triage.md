@@ -41,6 +41,9 @@ Submit all seven fields via `workflow_submit_report(reportType="bot_triage", pay
 | `checks` | List of `{name, status, details}` (`>= 1` required when `ready_to_land` is `true`) | Executed remote CI checks or local `make all` verification checks. |
 | `findings` | List of `{source, location, summary, action, rationale, resolved}` | Triaged review comments (`action` in `Accept`, `Defend`, `Defer`, `Acknowledge`). |
 | `ready_to_land` | Boolean (`true` requires `PASSING`, `quiescence_satisfied: true`, `>= 1` check, and zero unresolved `Accept` findings) | Gate predicate enforced strictly by `T70 -> T75` (`ready-to-land`). |
+| `session_status` | Optional string (`READY_TO_LAND`, `PARKED`, `REMEDIATION_REQUIRED`, `PR_MERGED`, or `PR_CLOSED`) | Explicit Target 70 outcome token (`READY_TO_LAND` requires `ready_to_land: true`; non-ready tokens require `ready_to_land: false`). |
+| `summary` | Optional non-empty string | Concise one-line status or parking summary rendered in `70_bot_triage.md`. |
+| `parking` | Optional object | Structured parking metadata (`status_label`, `pr_url`, `head_branch`, `reason`, `raw_ci_status`, `approvals_count`, `required_approvals`) recorded by `park-session` and `resume-parked`. |
 
 Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=bot_triage` to confirm exit code `0` before entering Target 75.
 
@@ -85,14 +88,15 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 4. If `CHANGES_REQUESTED`, CI `FAILURE`, or `CONFLICTING` occurs, Target 70 classifies `sessionStatus: "REMEDIATION_REQUIRED"` and routes back to Target 30 (`T70 -> T30`).
 
 #### Session Parking and Resumption
-1. When `ci.enableSessionParking` is `true` and a PR waits on peer approvals, CODEOWNERS, unresolved threads, or slow CI (`PENDING` or `TIMEOUT`), Target 70 recommends `PARKED`.
-2. Run `make -f .workflow/state/Makefile park-session PR=<num> BRANCH=<branch> REASON="<reason>"` to persist `.workflow/state/70_parking_state.json`, update `70_bot_triage.md` and `99_next_action.md`, and print a Parking Receipt.
-3. Stop tool calls after printing the Parking Receipt.
-4. On demand at Target 00, run `make -f .workflow/state/Makefile resume-parked` to probe the PR once (`max_wait_sec=1`):
-   - If ready, Makeflow clears `70_parking_state.json` and advances `T70 -> T75` (preserving mandatory `human-landing-approval` under `SCAR-PROC-102`).
-   - If remediation is required, Makeflow clears parking and prints Target 30 recovery steps (`T70 -> T30`).
-   - If still waiting, Makeflow refreshes `70_parking_state.json`, `70_bot_triage.md`, and `99_next_action.md`, then prints an updated Parking Receipt.
-5. Optional cron polling: if `ci.parkingCronExpression` is set (for example `"*/30 * * * *"`), you may schedule background checks with `schedule(CronExpression=...)`. If repeated timer conflicts occur, yield immediately (`SCAR-PROC-138`) and rely on Target 00 on-demand resumption.
+1. When `ci.enableSessionParking` is `true`, Target 70 recommends `PARKED` for waiting pull requests.
+2. Run `make -f .workflow/state/Makefile park-session PR=<num> BRANCH=<branch> REASON="<reason>"` to park the session.
+3. The gate writes `70_parking_state.json`, submits canonical `70_bot_triage.json` (`ready_to_land: false`, `session_status: "PARKED"`), and prints a Parking Receipt.
+4. Stop tool calls after printing the Parking Receipt.
+5. On demand at Target 00, run `make -f .workflow/state/Makefile resume-parked` to probe the pull request once (`max_wait_sec=1`):
+   - If ready, Makeflow clears parking and submits canonical `70_bot_triage.json` (`ready_to_land: true`, `session_status: "READY_TO_LAND"`). It then advances `T70 -> T75` for human landing approval (`SCAR-PROC-102`).
+   - If remediation is required, or if the pull request is merged or closed, Makeflow clears parking. It persists canonical `70_bot_triage.json` (`ready_to_land: false`) and prints recovery steps.
+   - If still waiting, Makeflow refreshes `70_parking_state.json`, `70_bot_triage.json`, `70_bot_triage.md`, and `99_next_action.md`. It then prints an updated Parking Receipt.
+6. For optional cron polling, set `ci.parkingCronExpression` (for example `"*/30 * * * *"`) and call `schedule(CronExpression=...)`. If repeated timer conflicts occur, yield immediately (`SCAR-PROC-138`) and use Target 00 resumption.
 
 ---
 

@@ -217,6 +217,7 @@ CORE_GOVERNANCE_FILES = (
     "scripts/emit_reflex.py",
     "lib/active_state.py",
     "lib/agent_paths.py",
+    "lib/approval_state.py",
     "lib/base_script.py",
     "lib/commit_gates.py",
     "lib/commit_msg.py",

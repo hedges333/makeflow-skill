@@ -168,4 +168,4 @@ Target 20 is a mandatory human pause gate (`SCAR-PROC-102`, `SCAR-PROC-161`).
 4. Stop execution with empty tool calls (`tool_calls: []`).
 5. Never interpret an `ask_question` reply as plan approval or demote the plan artifact before explicit human approval.
 6. Wait for explicit human approval in chat or via `/artifact` before editing any source files.
-7. After the user approves the plan, write `.workflow/state/20_plan_approved.md` and run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanPlanApproved: true`).
+7. After the user approves the plan, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanPlanApproved: true`). Makeflow automatically hashes `20_plan.md` and records canonical plan approval in `.workflow/state/approvals.json`.

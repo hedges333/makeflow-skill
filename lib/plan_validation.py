@@ -11,6 +11,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from lib.approval_state import ApprovalStateStore
 from lib.reflex import GateFailure
 
 CANONICAL_PLAN_HEADINGS: Tuple[str, ...] = (
@@ -497,6 +498,107 @@ def extract_planned_edit_text(plan_text: str) -> str:
   return "\n".join(collected)
 
 
+_PATH_TOKEN_RE = re.compile(
+    r"(?:file://[^\s`'\"<>|)]+|(?:\./|/)?[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)+|(?:hooks|plugin|default_config|mcp_config)\.json)"
+)
+_URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*://")
+_TOKEN_BOUNDARY_RE = re.compile(r"[\s`'\"<>|()\[\]]")
+
+
+def _preceding_token_has_external_scheme(text: str, start: int) -> bool:
+  """Returns True when ``start`` falls inside an external non-file URL token."""
+  idx = start
+  while idx > 0 and not _TOKEN_BOUNDARY_RE.match(text[idx - 1]):
+    idx -= 1
+  prefix = text[idx:start]
+  return bool(_URL_SCHEME_RE.match(prefix)) and not prefix.startswith("file://")
+
+
+def extract_planned_edit_paths(
+    plan_text: str, plugin_root: Optional[str] = None
+) -> Tuple[str, ...]:
+  """Extracts sorted normalized repository-relative paths from Section 3 edit prose.
+
+  Reads only unfenced planned-edit text from ``extract_planned_edit_text`` so
+  CommonMark code fences and ``### Untouched Files and Scope Quarantine`` never
+  authorize file edits (SCAR-LOCAL-DATA-0001). Excludes external URLs,
+  out-of-root absolute paths, and ``.workflow/state/*`` runtime governance paths.
+
+  Args:
+    plan_text: Raw UTF-8 contents of ``.workflow/state/20_plan.md``.
+    plugin_root: Optional Makeflow repository root for stripping exact absolute
+      or ``file://`` prefixes.
+
+  Returns:
+    Sorted deduplicated tuple of POSIX repository-relative paths.
+  """
+  edit_text = extract_planned_edit_text(plan_text)
+  if not edit_text:
+    return ()
+
+  file_uri_prefixes: List[str] = []
+  abs_prefixes: List[str] = []
+  if plugin_root:
+    for root in {
+        os.path.abspath(plugin_root).replace("\\", "/").rstrip("/"),
+        os.path.realpath(plugin_root).replace("\\", "/").rstrip("/"),
+    }:
+      if root:
+        file_uri_prefixes.append(f"file://{root}/")
+        abs_prefixes.append(f"{root}/")
+    file_uri_prefixes.sort(key=len, reverse=True)
+    abs_prefixes.sort(key=len, reverse=True)
+
+  extracted = set()
+  for match in _PATH_TOKEN_RE.finditer(edit_text):
+    start = match.start()
+    raw = match.group(0).rstrip(".,:;)")
+    # Skip tokens embedded inside external http/https/ssh/git URLs.
+    if not raw.startswith("file://") and _preceding_token_has_external_scheme(
+        edit_text, start
+    ):
+      continue
+    if raw.startswith("file://"):
+      matched_rel = ""
+      for pref in file_uri_prefixes:
+        if raw.startswith(pref):
+          matched_rel = raw[len(pref) :]
+          break
+      if not matched_rel:
+        continue
+      norm = matched_rel.split("#", 1)[0].split("?", 1)[0]
+    elif raw.startswith("/"):
+      matched_rel = ""
+      for pref in abs_prefixes:
+        if raw.startswith(pref):
+          matched_rel = raw[len(pref) :]
+          break
+      if not matched_rel:
+        continue
+      norm = matched_rel
+    else:
+      if _URL_SCHEME_RE.match(raw):
+        continue
+      norm = raw
+      for pref in abs_prefixes:
+        if norm.startswith(pref):
+          norm = norm[len(pref) :]
+          break
+    norm = norm.replace("\\", "/")
+    while norm.startswith("./"):
+      norm = norm[2:]
+    norm = norm.lstrip("/").rstrip("/")
+    if (
+        not norm
+        or norm == ".workflow/state"
+        or norm.startswith(".workflow/state/")
+        or ".." in norm.split("/")
+    ):
+      continue
+    extracted.add(norm)
+  return tuple(sorted(extracted))
+
+
 def plan_allows_edit_relpath(
     plan_text: str, rel_path: str, plugin_root: Optional[str] = None
 ) -> bool:
@@ -525,19 +627,21 @@ def plan_allows_edit_relpath(
 def resolve_approved_planned_governance_files(
     repo_root: str, candidate_relpaths: Sequence[str]
 ) -> Tuple[str, ...]:
-  """Resolves sorted governance file paths authorized by an approved Target 20 plan.
+  """Resolves sorted governance file paths authorized by canonical ``approvals.json``.
 
-  Requires a Git-backed repository (``.git`` file or directory) containing both
-  ``.workflow/state/20_plan.md`` and ``.workflow/state/20_plan_approved.md``.
+  Requires a Git-backed repository (``.git`` file or directory), a valid
+  Target 20 plan approval in ``.workflow/state/approvals.json``, and a matching
+  SHA-256 digest against ``.workflow/state/20_plan.md``. Never re-parses
+  ``20_plan.md`` or falls back to legacy ``20_plan_approved.md`` (GH-388).
 
   Args:
     repo_root: Repository root directory to inspect.
     candidate_relpaths: Candidate POSIX relative paths (for example
-      ``CORE_GOVERNANCE_FILES``) to match against the approved plan.
+      ``CORE_GOVERNANCE_FILES``) to match against cached approved paths.
 
   Returns:
     Deterministically sorted tuple of matched POSIX relative paths, or an empty
-    tuple when any git, plan, or approval prerequisite is absent.
+    tuple when any git, plan, approval, or SHA-256 prerequisite fails.
   """
   if not repo_root or not isinstance(repo_root, str):
     return ()
@@ -545,20 +649,16 @@ def resolve_approved_planned_governance_files(
   if not os.path.exists(os.path.join(abs_repo, ".git")):
     return ()
   state_dir = os.path.join(abs_repo, ".workflow", "state")
-  plan_path = os.path.join(state_dir, "20_plan.md")
-  approved_path = os.path.join(state_dir, "20_plan_approved.md")
-  if not (os.path.isfile(plan_path) and os.path.isfile(approved_path)):
+  plan_approval = ApprovalStateStore(state_dir).load().plan
+  if plan_approval is None:
     return ()
-  try:
-    with open(plan_path, "r", encoding="utf-8", errors="replace") as fh:
-      plan_text = fh.read()
-  except OSError:
+  plan_path = os.path.join(state_dir, "20_plan.md")
+  if not plan_approval.matches_plan_file(plan_path):
     return ()
 
   matched = sorted({
       rel.replace("\\", "/")
       for rel in candidate_relpaths
-      if isinstance(rel, str)
-      and plan_allows_edit_relpath(plan_text, rel, plugin_root=abs_repo)
+      if isinstance(rel, str) and plan_approval.allows_path(rel)
   })
   return tuple(matched)

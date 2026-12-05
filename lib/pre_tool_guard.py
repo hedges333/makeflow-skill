@@ -10,6 +10,7 @@ import re
 from typing import List, Optional, Tuple
 
 from lib.active_state import ActiveStateStore
+from lib.approval_state import ApprovalStateStore
 from lib.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.commit_msg import (
@@ -38,7 +39,6 @@ from lib.harness_boundary import (
     find_makeflow_plugin_root as _find_makeflow_plugin_root,
     is_plugin_cache_path as _is_plugin_cache_path,
 )
-from lib.plan_validation import plan_allows_edit_relpath
 from lib.shell_safety import (
     DB_TOOLS,
     ENV_ASSIGN_RE,
@@ -440,12 +440,12 @@ def _evaluate_git_tokens(
         return "deny", reason
     if has_review:
       reason = (
-          "Target 60 Push Gate: 45_review_approved.md is present. "
+          "Target 60 Push Gate: canonical review approval is present in .workflow/state/approvals.json. "
           "Make sure that the branch merges cleanly before you approve."
       )
     else:
       reason = (
-          "Target 60 Push Gate: 45_review_approved.md is missing in .workflow/state/. "
+          "Target 60 Push Gate: review approval is missing in .workflow/state/approvals.json. "
           "Make sure that review and commit gates passed before you approve."
       )
     return "force_ask", reason
@@ -490,12 +490,12 @@ def _evaluate_git_tokens(
         return "deny", msg_reason
     if has_review:
       reason = (
-          "Target 50 Commit Gate: 45_review_approved.md is present. "
+          "Target 50 Commit Gate: canonical review approval is present in .workflow/state/approvals.json. "
           "Approve to create the commit."
       )
     else:
       reason = (
-          "Target 50 Commit Gate: 45_review_approved.md is missing in .workflow/state/. "
+          "Target 50 Commit Gate: review approval is missing in .workflow/state/approvals.json. "
           "Make sure that Target 45 review passed before you approve."
       )
     return "force_ask", reason
@@ -550,6 +550,7 @@ STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/30_tdd_receipt.json",
     ".workflow/state/30_regression_receipt.json",
     ".workflow/state/75_trial_merge_receipt.json",
+    ".workflow/state/approvals.json",
     ".workflow/state/gate_entry.json",
     ".workflow/state/active_target.json",
     ".workflow/state/active_subagent.json",
@@ -568,6 +569,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "scripts/session_start.py",
     "lib/active_state.py",
     "lib/agent_paths.py",
+    "lib/approval_state.py",
     "lib/base_script.py",
     "lib/commit_msg.py",
     "lib/git_index.py",
@@ -991,32 +993,32 @@ def _resolve_direct_target_paths(target_path, workspace_paths):
 def _is_plan_approved_governance_edit(
     plugin_root: str, rel_to_plugin: str
 ) -> bool:
-  """Checks whether an approved Target 20 plan authorizes editing a governance file.
+  """Checks whether canonical ``approvals.json`` authorizes editing a governance file.
+
+  Verifies an active ticket in ``plugin_root/.workflow/state``, a recorded
+  ``PlanApproval`` in ``approvals.json``, SHA-256 parity with ``20_plan.md``,
+  and exact membership in ``authorized_governance_files`` without re-parsing
+  ``20_plan.md`` or falling back to legacy ``20_plan_approved.md`` (GH-388).
 
   Args:
     plugin_root: Git-backed Makeflow workspace root directory.
     rel_to_plugin: POSIX path relative to ``plugin_root``.
 
   Returns:
-    True only when ``plugin_root/.workflow/state`` has an active ticket, both
-    ``20_plan.md`` and ``20_plan_approved.md`` exist, and
-    ``plan_allows_edit_relpath`` matches ``rel_to_plugin``.
+    True only when ``plugin_root/.workflow/state`` has an active ticket, a
+    matching ``PlanApproval`` in ``approvals.json``, and ``rel_to_plugin`` is
+    listed in ``authorized_governance_files``.
   """
   checkout_state = os.path.join(plugin_root, ".workflow", "state")
   if not is_ticket_active(checkout_state):
     return False
+  plan_approval = ApprovalStateStore(checkout_state).load().plan
+  if plan_approval is None:
+    return False
   plan_path = os.path.join(checkout_state, "20_plan.md")
-  approved_path = os.path.join(checkout_state, "20_plan_approved.md")
-  if not (os.path.isfile(plan_path) and os.path.isfile(approved_path)):
+  if not plan_approval.matches_plan_file(plan_path):
     return False
-  try:
-    with open(plan_path, "r", encoding="utf-8", errors="replace") as fh:
-      plan_text = fh.read()
-  except OSError:
-    return False
-  return plan_allows_edit_relpath(
-      plan_text, rel_to_plugin, plugin_root=plugin_root
-  )
+  return plan_approval.allows_path(rel_to_plugin)
 
 
 def _check_direct_file_governance(tool_name, args, workspace_paths, state_dir):
@@ -1305,8 +1307,13 @@ def evaluate_tool_call(payload):
       return adv_deny
 
   # 4. Destructive Git guards and milestone pause gates
-  review_card = os.path.join(state_dir, "45_review_approved.md") if state_dir else ""
-  has_review = bool(review_card and os.path.isfile(review_card))
+  review_approval = (
+      ApprovalStateStore(state_dir).load().review if state_dir else None
+  )
+  has_review = bool(
+      review_approval is not None
+      and review_approval.matches_locked_tree(state_dir)
+  )
   git_res = evaluate_git_command(
       cmd, has_review, state_dir=state_dir, transcript_path=transcript_path
   )

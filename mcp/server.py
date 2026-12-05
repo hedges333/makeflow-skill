@@ -33,8 +33,9 @@ except ImportError:
   save_session_scars = None
   partition_session_scars = None
 
-from lib.active_state import list_state_card_files
+from lib.active_state import ActiveStateStore, list_state_card_files
 from lib.agent_paths import safe_abspath
+from lib.approval_state import ApprovalState, ApprovalStateStore
 from lib.config import (
     PathContext,
     _normalize_str_list,
@@ -60,8 +61,10 @@ from lib.parking_state import (
     format_parking_status_label,
 )
 from lib.state_reports import (
+    CANONICAL_REPORT_FILENAMES,
     DEFAULT_REPORT_REGISTRY,
     StateReportStore,
+    load_json_report,
 )
 from lib.ticket_state import TICKET_JSON_FILENAME
 from lib.shell_safety import (
@@ -229,8 +232,9 @@ def handle_tools_list(request_id):
       {
           "name": "workflow_get_state",
           "description": (
-              "Reads Memento state files in the workspace to find ticket ID,"
-              " branch name, active target, and completed milestones."
+              "Returns compact structured JSON summarizing workspace state"
+              " (status, active target, ticket, approvals, canonical reports,"
+              " parking state, main sync, and state files)."
           ),
           "inputSchema": {
               "type": "object",
@@ -552,7 +556,9 @@ def handle_tools_list(request_id):
                           "optional pillar_summaries. "
                           "bot_triage: hosting_mode, pr_number (int|null), ci_status (PASSING|FAILING|PENDING), "
                           "quiescence_satisfied (bool), checks ([{name, status, details}], >=1 when ready_to_land=true), "
-                          "findings ([{source, location, summary, action, rationale, resolved}]), ready_to_land (bool)."
+                          "findings ([{source, location, summary, action, rationale, resolved}]), ready_to_land (bool), "
+                          "optional session_status (READY_TO_LAND|PARKED|REMEDIATION_REQUIRED|PR_MERGED|PR_CLOSED), "
+                          "optional summary, optional parking."
                       ),
                   },
                   "workspaceDir": {
@@ -822,6 +828,201 @@ def _handle_workflow_submit_report(request_id, arguments):
   }
 
 
+def _empty_reports_summary():
+  """Returns an empty canonical stage reports presence mapping."""
+  return {
+      report_type: {"present": False}
+      for report_type in CANONICAL_REPORT_FILENAMES
+  }
+
+
+def _summarize_ticket_json(state_dir):
+  """Extracts a compact ticket summary dictionary from ``10_ticket.json``."""
+  data = load_json_report(state_dir, TICKET_JSON_FILENAME)
+  if data is None:
+    return None
+  ticket_id = str(data.get("ticket_id") or data.get("ticketId") or "").strip()
+  summary = {"ticketId": ticket_id}
+  for src_key, dst_key in (
+      ("title", "title"),
+      ("url", "url"),
+      ("branch", "branch"),
+  ):
+    val = data.get(src_key)
+    if isinstance(val, str) and val.strip():
+      summary[dst_key] = val.strip()
+  if not ticket_id and len(summary) == 1:
+    return None
+  return summary
+
+
+def _summarize_canonical_reports(state_dir):
+  """Summarizes canonical JSON stage reports without reading Markdown views."""
+  summaries = _empty_reports_summary()
+
+  arch = load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["archaeology"])
+  if arch is not None:
+    subprojects = arch.get("subprojects")
+    summaries["archaeology"] = {
+        "present": True,
+        "ticketId": str(arch.get("ticket_id") or "").strip(),
+        "hostingMode": str(arch.get("hosting_mode") or "").strip(),
+        "subprojects": list(subprojects) if isinstance(subprojects, list) else [],
+    }
+
+  tdd = load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["tdd_report"])
+  if tdd is not None:
+    changed = tdd.get("changed_files")
+    cmds = tdd.get("test_commands_run")
+    summaries["tdd_report"] = {
+        "present": True,
+        "ticketId": str(tdd.get("ticket_id") or "").strip(),
+        "changedFilesCount": len(changed) if isinstance(changed, list) else 0,
+        "testCommandsCount": len(cmds) if isinstance(cmds, list) else 0,
+        "summary": str(tdd.get("summary") or "").strip(),
+    }
+
+  critic = load_json_report(
+      state_dir, CANONICAL_REPORT_FILENAMES["critic_review"]
+  )
+  if critic is not None:
+    raw_round = critic.get("round")
+    blockers = critic.get("blockers")
+    nbos = critic.get("non_blocking_observations")
+    summaries["critic_review"] = {
+        "present": True,
+        "round": (
+            raw_round
+            if isinstance(raw_round, int) and not isinstance(raw_round, bool)
+            else None
+        ),
+        "verdict": str(critic.get("verdict") or "").strip(),
+        "blockersCount": len(blockers) if isinstance(blockers, list) else 0,
+        "nboCount": len(nbos) if isinstance(nbos, list) else 0,
+    }
+
+  triage = load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["bot_triage"])
+  if triage is not None:
+    raw_pr = triage.get("pr_number")
+    summaries["bot_triage"] = {
+        "present": True,
+        "hostingMode": str(triage.get("hosting_mode") or "").strip(),
+        "prNumber": (
+            raw_pr
+            if isinstance(raw_pr, int) and not isinstance(raw_pr, bool)
+            else None
+        ),
+        "ciStatus": str(triage.get("ci_status") or "").strip(),
+        "readyToLand": triage.get("ready_to_land") is True,
+        "sessionStatus": str(triage.get("session_status") or "").strip(),
+    }
+
+  return summaries
+
+
+def _summarize_parking(parking):
+  """Formats an active ``ParkingState`` record as a compact JSON dictionary."""
+  if parking is None or not parking.parked:
+    return None
+  return {
+      "parked": True,
+      "statusLabel": format_parking_status_label(parking),
+      "prNumber": parking.pr_number,
+      "headBranch": parking.head_branch or "",
+      "reason": parking.reason or "",
+      "ciStatus": parking.ci_status or "",
+      "approvalsCount": parking.approvals_count,
+      "requiredApprovals": parking.required_approvals,
+  }
+
+
+def _summarize_main_sync(sync):
+  """Formats ``inspect_main_sync`` output as a compact camelCase dictionary."""
+  if not isinstance(sync, dict):
+    return None
+  return {
+      "status": str(sync.get("status") or "NO_REMOTE"),
+      "upstreamRef": str(sync.get("upstream_ref") or "origin/main"),
+      "behindCount": int(sync.get("behind_count") or 0),
+      "conflictingFiles": list(sync.get("conflicting_files") or []),
+  }
+
+
+def _build_workflow_state_payload(ws, state_dir):
+  """Builds the compact structured JSON payload returned by ``workflow_get_state``.
+
+  Args:
+    ws: Resolved workspace root directory path.
+    state_dir: Resolved workflow state directory path.
+
+  Returns:
+    Compact JSON-serializable dictionary describing workspace workflow state.
+  """
+  if not os.path.isdir(state_dir):
+    return {
+        "status": "MISSING_STATE_DIR",
+        "stateDir": state_dir,
+        "readyForIntake": True,
+        "active": None,
+        "ticket": None,
+        "approvals": ApprovalState().summary_dict(),
+        "reports": _empty_reports_summary(),
+        "parking": None,
+        "mainSync": None,
+        "stateFiles": [],
+    }
+
+  files = list_state_card_files(state_dir)
+  active_record = ActiveStateStore(state_dir).load()
+  active_dict = active_record.to_dict() if active_record is not None else None
+  approvals_summary = ApprovalStateStore(state_dir).load().summary_dict()
+  reports_summary = _summarize_canonical_reports(state_dir)
+  ticket_summary = _summarize_ticket_json(state_dir)
+
+  if not files and not is_ticket_active(state_dir):
+    return {
+        "status": "CLEAN",
+        "stateDir": state_dir,
+        "readyForIntake": True,
+        "active": active_dict,
+        "ticket": ticket_summary,
+        "approvals": approvals_summary,
+        "reports": reports_summary,
+        "parking": None,
+        "mainSync": None,
+        "stateFiles": [],
+    }
+
+  if not is_ticket_active(state_dir):
+    return {
+        "status": "COMPLETE",
+        "stateDir": state_dir,
+        "readyForIntake": True,
+        "active": active_dict,
+        "ticket": ticket_summary,
+        "approvals": approvals_summary,
+        "reports": reports_summary,
+        "parking": None,
+        "mainSync": None,
+        "stateFiles": files,
+    }
+
+  parking_summary = _summarize_parking(ParkingStateStore(state_dir).load())
+  status = "PARKED" if parking_summary is not None else "ACTIVE"
+  return {
+      "status": status,
+      "stateDir": state_dir,
+      "readyForIntake": False,
+      "active": active_dict,
+      "ticket": ticket_summary,
+      "approvals": approvals_summary,
+      "reports": reports_summary,
+      "parking": parking_summary,
+      "mainSync": _summarize_main_sync(inspect_main_sync(ws)),
+      "stateFiles": files,
+  }
+
+
 def handle_tools_call(request_id, tool_name, arguments):
   """Executes a named MCP tool call and returns a JSON-RPC 2.0 response.
 
@@ -851,82 +1052,13 @@ def handle_tools_call(request_id, tool_name, arguments):
         if os.path.isabs(raw_state_dir)
         else os.path.join(ws, raw_state_dir)
     )
-    if not os.path.isdir(state_dir):
-      return {
-          "jsonrpc": "2.0",
-          "id": request_id,
-          "result": {
-              "content": [{
-                  "type": "text",
-                  "text": (
-                      f"State directory '{state_dir}' does not exist."
-                      " Ready for Target 10 intake."
-                  ),
-              }]
-          },
-      }
-
-    files = list_state_card_files(state_dir)
-    if not files:
-      return {
-          "jsonrpc": "2.0",
-          "id": request_id,
-          "result": {
-              "content": [{
-                  "type": "text",
-                  "text": (
-                      f"State directory '{state_dir}' is clean (0 state cards)."
-                      " Ready for Target 10 intake."
-                  ),
-              }]
-          },
-      }
-
-    if not is_ticket_active(state_dir):
-      return {
-          "jsonrpc": "2.0",
-          "id": request_id,
-          "result": {
-              "content": [{
-                  "type": "text",
-                  "text": (
-                      f"Previous ticket is complete in '{state_dir}'."
-                      " Ready for Target 10 intake."
-                  ),
-              }]
-          },
-      }
-
-    summary = f"Found {len(files)} state card(s) in {state_dir}:\n" + "\n".join(
-        f"- {f}" for f in files
-    )
-    parking = ParkingStateStore(state_dir).load()
-    if parking is not None and parking.parked:
-      summary += (
-          f"\nSESSION_STATUS: {format_parking_status_label(parking)}"
-          f" (PR #{parking.pr_number},"
-          f" branch={parking.head_branch or 'unknown'},"
-          f" approvals={parking.approvals_count}/{parking.required_approvals})"
-      )
-    sync = inspect_main_sync(ws)
-    sync_status = sync.get("status", "NO_REMOTE")
-    upstream_ref = sync.get("upstream_ref") or "origin/main"
-    behind_count = sync.get("behind_count", 0)
-    if sync_status == "CONFLICT":
-      files_str = ", ".join(sync.get("conflicting_files") or []) or "unknown"
-      summary += (
-          f"\nMAIN_SYNC: CONFLICT with {upstream_ref} "
-          f"(behind={behind_count}, conflicting_files=[{files_str}])"
-      )
-    elif sync_status == "BEHIND_CLEAN":
-      summary += (
-          f"\nMAIN_SYNC: BEHIND_CLEAN with {upstream_ref} "
-          f"(behind={behind_count}, conflicts=0)"
-      )
+    payload = _build_workflow_state_payload(ws, state_dir)
     return {
         "jsonrpc": "2.0",
         "id": request_id,
-        "result": {"content": [{"type": "text", "text": summary}]},
+        "result": {
+            "content": [{"type": "text", "text": json.dumps(payload, indent=2)}]
+        },
     }
 
   elif tool_name == "workflow_advance_target":

@@ -69,10 +69,10 @@ At turn start or after context compaction (automatic chat compression), evaluate
 
 | ID | State Condition | Target Name | Immediate Action |
 | :--- | :--- | :--- | :--- |
-| `00` | `.workflow/state/*.md` unread | `read-init-d` | Read state cards in lexical order and run `read-init-d`. |
+| `00` | State unread | `read-init-d` | Call `workflow_get_state` for compact JSON state and run `read-init-d`. |
 | `10` | No ticket branch | `ticket-assigned` | Run `init-makefile`, `check-intake` (`10_ticket.json`), branch, optional `10_ticket.md`, `ticket-assigned`. |
 | `15` | No `15_archaeology_receipt.json` | `archaeology-verified` | Run `archaeology-verified`, run `archaeology-worker` per `workers` mode, submit `15_archaeology_receipt.json`. |
-| `20` | No `20_plan_approved.md` | `approved-plan` | Write `20_plan.md`, run `approved-plan`, pause for `human-plan-approval`. |
+| `20` | Plan unapproved in `approvals.json` | `approved-plan` | Write `20_plan.md`, run `approved-plan`, pause for `human-plan-approval`. |
 | `30` | Plan approved, diff incomplete | `implementation-diff` | Run `implementation-diff APPROVED=1`, run `tdd-worker` per `workers` mode, run `verify-regression`. |
 | `40` | Diff lacks `40_critic_review.json` | `adversarial-review` | Seal `30_regression_receipt.json`, lock `approved_tree.txt`, run `adversarial-review`, run `adversarial-critic`. |
 | `42` | Review has `BLOCKERS > 0` | `triaged-blockers` | Run `triaged-blockers BLOCKERS=<n>`, pause for `human-blocker-triage-approval`, return to T30. |
@@ -92,7 +92,7 @@ At turn start or after context compaction (automatic chat compression), evaluate
 
 Memento state files (numbered markdown progress cards on disk) preserve progress across sessions (`references/00`, `references/01`, `references/13`).
 
-1. At Target 00, read `.workflow/state/*.md` in lexical order and load config via `workflow_get_config`.
+1. At Target 00, call `workflow_get_state` to restore compact JSON state and load config via `workflow_get_config`. Read `20_plan.md` or rendered `.md` views only when full prose is needed.
 2. Label GitHub issues `GH-<N>` and local tasks `LOCAL-<N>`. Ingest comments with `gh issue view <n> --comments` (`SCAR-PROC-107`).
 3. Clear stale `10_`..`80_` cards and `approved_tree.txt`.
 4. Run `python3 <plugin_root>/scripts/workflow_gates.py --repo-root . init-makefile` to configure `.git/info/exclude` and write `.workflow/state/Makefile`.
@@ -119,7 +119,7 @@ Read `references/02`, `references/03`, `references/04_testing_isolation.md`, `re
 2. Run two `workflow_query_scars` calls (`workflowPhase: "Target 20: plan"`, `limit: 5`): active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
 3. Write `.workflow/state/20_plan.md` using the canonical eight-section schema (`SCAR-PROC-160`). Include root cause, Given-When-Then (`planning.bddMode`), planned files, OO/cohesion, and testing burden balance (`SCAR-TEST-11`). Declare complexity tier, worker rounds, public seams, and `1` slice for trivial fixes or vertical slices. Add Section 7 Socratic Invariant Audit Table and Section 8 consulted paths, scar IDs, and Socratic probes.
 4. Run `make -f .workflow/state/Makefile approved-plan` (`check-plan`). Print the plan summary with a `file://` link in plain chat without `ask_question` (`SCAR-PROC-161`) and stop tool calls (`tool_calls: []`) for `human-plan-approval`.
-5. After human approval, write `.workflow/state/20_plan_approved.md` and run `make -f .workflow/state/Makefile implementation-diff APPROVED=1`.
+5. After human approval, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (automatically records `.workflow/state/approvals.json`).
 
 ### Target 30: `implementation-diff`
 
@@ -139,7 +139,7 @@ Read `references/04_six_pillars_adversarial_review.md` and `references/13`.
 2. If `.workflow/config.json` specifies `workers` or `'inherit'`, bypass the model picker prompt. When unconfigured in interactive IDEs, prompt the user to select a deep-reasoning model and stop tool calls (`tool_calls: []`) before critic dispatch.
 3. Check `workers["adversarial-critic"].mode` (default `subagent`). On long sessions before subagent dispatch, recommend `/compact` or a fresh session (`read-init-d`). When `"subagent"`, fork `adversarial-critic` using `agyModelTiers["adversarial-critic"]` (default `inherit`) with explicit path `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-105`) and `workflow_query_scars` (`workflowPhase: "Target 40: review"`), then enforce Immediate Supervisory Halt (`tool_calls: []`) (`SCAR-PROC-95`). When `"supervisor"`, follow `agents/adversarial-critic.md` in-session. Submit `40_critic_review_round<N>.json` via `workflow_submit_report` (`reportType: "critic_review"`), run `make -f .workflow/state/Makefile promote-review ROUND=<N>`, and verify with `check-report REPORT_TYPE=critic_review` (`SCAR-PROC-162`).
 4. At Target 42 (`BLOCKERS > 0`), run `triaged-blockers BLOCKERS=<n>`, print Blocker Digest and NBO summary in plain chat without `ask_question`, pause (`tool_calls: []`) for `human-blocker-triage-approval`, then return to `implementation-diff APPROVED=1`.
-5. At Target 45 (`0 BLOCKERS`), run `approved-review BLOCKERS=0`, print 1 to 2 concise sentences per canonical pillar heading with a `file://` link to `.workflow/state/40_critic_review.md` and any NBO matrix without `ask_question`, pause (`tool_calls: []`) for `human-review-approval`, then write `45_review_approved.md`.
+5. At Target 45 (`0 BLOCKERS`), run `approved-review BLOCKERS=0`, print 1 to 2 concise sentences per canonical pillar heading with a `file://` link to `.workflow/state/40_critic_review.md` and any NBO matrix without `ask_question`, then pause (`tool_calls: []`) for `human-review-approval`. Target 50 `commit APPROVED=1` records `.workflow/state/approvals.json` automatically.
 
 ### Target 50 and Target 60: Commit and Push Gates
 

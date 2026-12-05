@@ -528,10 +528,9 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       state_dir = os.path.join(tmp, ".workflow", "state")
       os.makedirs(state_dir, exist_ok=True)
-      with open(
-          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
-      ) as fh:
-        fh.write("# Approved\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_plan_approval("a" * 64, ())
       with open(
           os.path.join(state_dir, "30_tdd_report.md"), "w", encoding="utf-8"
       ) as fh:
@@ -573,10 +572,11 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           os.path.join(state_dir, "40_critic_review.md"), "w", encoding="utf-8"
       ) as fh:
         fh.write("VERDICT: APPROVED (0 BLOCKERS)\n")
-      with open(
-          os.path.join(state_dir, "45_review_approved.md"), "w", encoding="utf-8"
-      ) as fh:
-        fh.write("# Stale approval\n")
+      from lib.approval_state import ApprovalStateStore
+
+      ApprovalStateStore(state_dir).record_review_approval(
+          review_round=1, locked_tree_sha=""
+      )
 
       ok_45, msg_45 = advance_workflow_target(
           "T40",
@@ -964,9 +964,18 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
           with mock.patch("lib.ci_polling.poll_ci_status", return_value=poll_payload):
             res_branch = action_fn(tmp)
           self.assertTrue(res_branch.ok, res_branch)
-          self.assertFalse(
+          self.assertTrue(
               os.path.isfile(stale_json),
-              f"Stale 70_bot_triage.json must be unlinked in {branch_label}",
+              f"Canonical 70_bot_triage.json must remain persisted in {branch_label}",
+          )
+          with open(stale_json, "r", encoding="utf-8") as fh:
+            updated_triage = json.load(fh)
+          self.assertIs(updated_triage["ready_to_land"], False)
+          from lib.state_reports import validate_bot_triage_ready_for_landing
+
+          self.assertFalse(
+              validate_bot_triage_ready_for_landing(state_dir).valid,
+              f"Non-ready 70_bot_triage.json in {branch_label} must block T70->T75",
           )
 
 

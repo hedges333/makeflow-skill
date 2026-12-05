@@ -216,7 +216,7 @@ def validate_plan_artifact_lifecycle_and_demotion():
   3. rules/AGENTS.md specifies artifact demotion with UserFacing: false and RequestFeedback: false.
   4. rules/AGENTS.md explicitly prohibits shell rm commands for artifact deletion.
   5. rules/AGENTS.md specifies built-in write_file tool demotion.
-  6. rules/AGENTS.md guards against duplicate execution using 20_plan_approved.md.
+  6. rules/AGENTS.md guards against duplicate execution using approvals.json.
   7. rules/AGENTS.md specifies Overwrite: true and writing an approved tombstone body inside <brain>/plan.md.
   8. skills/makeflow/references/09_synthetic_scars_catalog.md indexes SCAR-PROC-103 pointing to scars/process.md.
   9. skills/makeflow/references/scars/process.md documents SCAR-PROC-103 with complete Four-Part Anatomy
@@ -244,8 +244,8 @@ def validate_plan_artifact_lifecycle_and_demotion():
       errors.append(f"{agents_rel} must explicitly prohibit shell rm commands for artifact deletion")
     if "write_file" not in agents_text or "built-in" not in agents_text:
       errors.append(f"{agents_rel} must specify built-in write_file tool demotion")
-    if "20_plan_approved.md" not in agents_text:
-      errors.append(f"{agents_rel} must guard against duplicate execution using 20_plan_approved.md")
+    if "approvals.json" not in agents_text:
+      errors.append(f"{agents_rel} must guard against duplicate execution using approvals.json")
     if "Overwrite: true" not in agents_text:
       errors.append(f"{agents_rel} must specify 'Overwrite: true' for plan artifact operations")
     if "tombstone" not in agents_text.lower():
@@ -280,7 +280,7 @@ def validate_plan_artifact_lifecycle_and_demotion():
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
           errors.append(f"{process_spoke_rel} SCAR-PROC-103 missing '**{field}**:'")
-      for invariant in ("<brain>/plan.md", "write_file", "UserFacing: false", "RequestFeedback: false", "20_plan_approved.md"):
+      for invariant in ("<brain>/plan.md", "write_file", "UserFacing: false", "RequestFeedback: false", "approvals.json"):
         if invariant not in scar_section:
           errors.append(f"{process_spoke_rel} SCAR-PROC-103 missing invariant '{invariant}'")
       if "shell `rm`" not in scar_section and "shell rm" not in scar_section:
