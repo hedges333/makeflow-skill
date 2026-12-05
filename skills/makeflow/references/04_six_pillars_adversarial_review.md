@@ -21,6 +21,9 @@ If the critic identifies any blocker:
 3. The agent must present the Blocker Digest to the human operator and stop tool calls.
 4. Remediation proceeds only after the human operator gives direction.
 
+### 1.3 Anti-Anchoring Review Discipline
+Handing an incumbent patch or speculative snippet to a review causes local polishing instead of structural problem solving. Inspect the problem contract, source invariants, and diagnostics first. Evaluate speculative issue snippets or author framing only afterward. Verify that the diff solves the structural root cause instead of refining an initial guess.
+
 ---
 
 ## 2. The Progressive Three-Tier Critic Hierarchy
@@ -297,3 +300,10 @@ Target 45 is an absolute turn-ending airlock:
 2. Prohibit looking ahead to commit messages or pull request drafting.
 3. Stop calling tools and wait for human review approval.
 4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
+
+### 6.5 Live Socratic Cross-Examination
+Target 45 is an interactive pause gate where the author sits live in context before commit approval.
+Operators may ask brief cross-examination questions, such as asking why a specific line or guard exists.
+Live cross-examination breaks cold pull-request habits and surfaces redundant code or weak assumptions early.
+Answer each question from verified code evidence while keeping the turn airlock intact.
+If cross-examination reveals unnecessary code or a defect, return to Target 30 (`implementation-diff FROM=T45`) before committing.
