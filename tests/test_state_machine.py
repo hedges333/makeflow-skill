@@ -4421,5 +4421,292 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       self.assertNotIn("git stash list", msg_ng)
 
 
+class TestStructuredTransitionOutcome(unittest.TestCase):
+  """Verifies structured GateFailure propagation via TransitionOutcome (GH-349)."""
+
+  def test_invalid_dag_edge_returns_structured_gate_failure(self) -> None:
+    """Blocked DAG transitions populate TransitionOutcome.failure and match tuple API."""
+    from lib.reflex import GateFailure
+    from lib.state_machine import (
+        TransitionOutcome,
+        advance_workflow_target,
+        advance_workflow_target_outcome,
+    )
+
+    outcome = advance_workflow_target_outcome("T10", "T40")
+
+    self.assertIsInstance(outcome, TransitionOutcome)
+    self.assertFalse(outcome.ok)
+    self.assertIsInstance(outcome.failure, GateFailure)
+    self.assertEqual(outcome.failure.scar_id, "ARCH-06")
+    self.assertEqual(outcome.failure.code, "INVALID_TARGET_TRANSITION")
+    self.assertIn("T10 -> T40", outcome.message)
+    self.assertEqual(advance_workflow_target("T10", "T40"), (False, outcome.message))
+
+  def test_missing_required_state_card_returns_structured_gate_failure(self) -> None:
+    """Missing prerequisite state card emits MISSING_REQUIRED_STATE_CARD GateFailure."""
+    from lib.state_machine import advance_workflow_target_outcome
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+
+      outcome = advance_workflow_target_outcome(
+          "T20",
+          "T30",
+          evidence={"humanPlanApproved": True},
+          state_dir=state_dir,
+      )
+
+      self.assertFalse(outcome.ok)
+      self.assertIsNotNone(outcome.failure)
+      self.assertEqual(outcome.failure.scar_id, "ARCH-06")
+      self.assertEqual(outcome.failure.code, "MISSING_REQUIRED_STATE_CARD")
+      self.assertIn("20_plan_approved.md", outcome.failure.trigger)
+
+  def test_invalid_stage_report_returns_structured_gate_failure(self) -> None:
+    """Missing canonical JSON report on T15->T20 emits SCAR-PROC-162 GateFailure."""
+    from lib.state_machine import advance_workflow_target_outcome
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+
+      outcome = advance_workflow_target_outcome(
+          "T15", "T20", evidence={}, state_dir=state_dir
+      )
+
+      self.assertFalse(outcome.ok)
+      self.assertIsNotNone(outcome.failure)
+      self.assertEqual(outcome.failure.scar_id, "PROC-162")
+      self.assertEqual(outcome.failure.code, "INVALID_STAGE_REPORT")
+      self.assertIn("archaeology", outcome.failure.reflex)
+
+  def test_invalid_plan_spec_returns_structured_gate_failure(self) -> None:
+    """Malformed 20_plan.md on T15->T20 emits SCAR-PROC-160 INVALID_PLAN_SPEC."""
+    from lib.state_machine import advance_workflow_target_outcome
+    from lib.state_reports import StateReportStore
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+      StateReportStore(state_dir).submit(
+          "archaeology",
+          {
+              "ticket_id": "GH-349",
+              "hosting_mode": "GITHUB",
+              "subprojects": ["."],
+              "belnap_facts": [
+                  {
+                      "claim": "State machine exists.",
+                      "truth_state": "ESTABLISHED",
+                      "evidence": "lib/state_machine.py",
+                  }
+              ],
+              "testing_strategy": {
+                  "failure_mechanism": "Lossy flattening",
+                  "burden_balance": "Hermetic unittest",
+                  "scenarios": ["Structured failure preserved"],
+              },
+              "consulted_references": [
+                  "skills/makeflow/references/02_archaeology_and_planning.md"
+              ],
+              "applicable_scars": [],
+          },
+      )
+      with open(os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8") as fh:
+        fh.write("# Incomplete plan stub\n")
+
+      outcome = advance_workflow_target_outcome(
+          "T15", "T20", evidence={}, state_dir=state_dir
+      )
+
+      self.assertFalse(outcome.ok)
+      self.assertIsNotNone(outcome.failure)
+      self.assertEqual(outcome.failure.scar_id, "PROC-160")
+      self.assertEqual(outcome.failure.code, "INVALID_PLAN_SPEC")
+
+  def test_pause_gate_turn_boundary_violation_returns_structured_gate_failure(
+      self,
+  ) -> None:
+    """Same-turn pause-gate exit populates SCAR-PROC-102 structured GateFailure."""
+    from lib.state_machine import advance_workflow_target_outcome
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+      with open(
+          os.path.join(state_dir, "20_plan_approved.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("approved\n")
+
+      with mock.patch(
+          "lib.state_machine.verify_mcp_gate_exit",
+          return_value=(
+              False,
+              "BLOCKED: [SCAR-PROC-102] Same-turn pause gate exit denied.",
+          ),
+      ):
+        outcome = advance_workflow_target_outcome(
+            "T20",
+            "T30",
+            evidence={"humanPlanApproved": True},
+            state_dir=state_dir,
+        )
+
+      self.assertFalse(outcome.ok)
+      self.assertIsNotNone(outcome.failure)
+      self.assertEqual(outcome.failure.scar_id, "PROC-102")
+      self.assertEqual(outcome.failure.code, "PAUSE_GATE_TURN_BOUNDARY_VIOLATION")
+      self.assertIn("Same-turn pause gate exit denied", outcome.failure.trigger)
+
+  def test_post_commit_drift_returns_structured_gate_failure(self) -> None:
+    """T50->T60 post-commit drift codes map to matching structured GateFailures."""
+    from lib.commit_msg import HeadCommitCheckResult
+    from lib.state_machine import advance_workflow_target_outcome
+
+    cases = [
+        ("GIT-25", "UNAPPROVED_TREE_DRIFT", "approved_tree.txt"),
+        ("GIT-20", "COMMIT_MESSAGE_DRIFT", "git commit --amend -F"),
+        ("GIT-20", "INVALID_COMMIT_MESSAGE_CONTRACT", "05_pre_commit_hygiene.md"),
+    ]
+    for expected_scar, expected_code, expected_reflex_substr in cases:
+      with self.subTest(code=expected_code):
+        with tempfile.TemporaryDirectory() as tmp:
+          os.makedirs(os.path.join(tmp, ".git"))
+          state_dir = os.path.join(tmp, ".workflow", "state")
+          os.makedirs(state_dir)
+          fake_head = HeadCommitCheckResult(
+              ok=False,
+              reason=f"Simulated {expected_code}",
+              violation_code=expected_code,
+              scar_id=expected_scar,
+          )
+          with (
+              mock.patch(
+                  "lib.state_machine.inspect_main_sync",
+                  return_value={"status": "UP_TO_DATE", "behind_count": 0},
+              ),
+              mock.patch(
+                  "lib.state_machine.verify_mcp_gate_exit",
+                  return_value=(True, "OK"),
+              ),
+              mock.patch(
+                  "lib.state_machine.validate_head_commit",
+                  return_value=fake_head,
+              ),
+          ):
+            outcome = advance_workflow_target_outcome(
+                "T50",
+                "T60",
+                evidence={"humanCommitApproved": True, "skipMainFetch": True},
+                workspace_dir=tmp,
+                state_dir=state_dir,
+            )
+          self.assertFalse(outcome.ok)
+          self.assertIsNotNone(outcome.failure)
+          self.assertEqual(outcome.failure.scar_id, expected_scar)
+          self.assertEqual(outcome.failure.code, expected_code)
+          self.assertIn(expected_reflex_substr, outcome.failure.reflex)
+
+  def test_upstream_main_conflict_returns_structured_gate_failure(self) -> None:
+    """3-way upstream conflict emits UPSTREAM_MAIN_CONFLICT with target-aware reflex."""
+    from lib.state_machine import advance_workflow_target_outcome
+
+    with tempfile.TemporaryDirectory() as tmp:
+      sync_payload = {
+          "status": "CONFLICT",
+          "upstream_ref": "origin/main",
+          "behind_count": 2,
+          "conflicting_files": ["lib/a.py"],
+      }
+      with mock.patch(
+          "lib.state_machine.inspect_main_sync", return_value=sync_payload
+      ):
+        outcome = advance_workflow_target_outcome(
+            "T70",
+            "T75",
+            evidence={"skipMainFetch": True},
+            workspace_dir=tmp,
+        )
+
+      self.assertFalse(outcome.ok)
+      self.assertIsNotNone(outcome.failure)
+      self.assertEqual(outcome.failure.scar_id, "GIT-20")
+      self.assertEqual(outcome.failure.code, "UPSTREAM_MAIN_CONFLICT")
+      self.assertIn("lib/a.py", outcome.failure.trigger)
+      self.assertIn("git merge origin/main", outcome.failure.reflex)
+
+  def test_trial_merge_failure_is_preserved_verbatim_in_outcome(self) -> None:
+    """T70->T75 preserves the exact upstream TrialMergeDecision.failure object."""
+    from lib.reflex import GateFailure
+    from lib.state_machine import advance_workflow_target_outcome
+    from lib.trial_merge import TrialMergeDecision
+
+    upstream_failure = GateFailure(
+        scar_id="GIT-18",
+        code="MISSING_REGRESSION_COMMAND",
+        trigger="No regression command configured.",
+        rejected="Landing without combined-tree regression tests.",
+        reflex="Configure testing.regressionCommand in .workflow/config.json.",
+    )
+    fake_decision = TrialMergeDecision(
+        ok=False,
+        status="MISSING_REGRESSION_COMMAND",
+        failure=upstream_failure,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      with (
+          mock.patch(
+              "lib.state_machine.inspect_main_sync",
+              return_value={
+                  "status": "BEHIND_CLEAN",
+                  "upstream_ref": "origin/main",
+                  "behind_count": 1,
+                  "conflicting_files": [],
+              },
+          ),
+          mock.patch(
+              "lib.state_machine.ensure_trial_merge_verified",
+              return_value=fake_decision,
+          ),
+      ):
+        outcome = advance_workflow_target_outcome(
+            "T70",
+            "T75",
+            evidence={"skipMainFetch": True},
+            workspace_dir=tmp,
+        )
+
+      self.assertFalse(outcome.ok)
+      self.assertEqual(outcome.failure, upstream_failure)
+      self.assertIn("MISSING_REGRESSION_COMMAND", outcome.message)
+
+  def test_passing_transition_returns_none_failure(self) -> None:
+    """Successful transitions return TransitionOutcome(ok=True, failure=None)."""
+    from lib.state_machine import (
+        advance_workflow_target,
+        advance_workflow_target_outcome,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+
+      outcome = advance_workflow_target_outcome(
+          "T00", "T10", evidence={}, state_dir=state_dir
+      )
+
+      self.assertTrue(outcome.ok)
+      self.assertIsNone(outcome.failure)
+      self.assertTrue(outcome.message.startswith("SUCCESS:"))
+      ok_tuple, msg_tuple = advance_workflow_target(
+          "T00", "T10", evidence={}, state_dir=state_dir
+      )
+      self.assertTrue(ok_tuple)
+      self.assertEqual(msg_tuple, outcome.message)
+
+
 if __name__ == "__main__":
   unittest.main()

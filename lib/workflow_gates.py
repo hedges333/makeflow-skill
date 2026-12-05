@@ -65,7 +65,7 @@ from lib.state_reports import (
     build_report_spec_failure,
     run_check_report_gate,
 )
-from lib.trial_merge import failure_from_blocked_message, verify_trial_merge_gate
+from lib.trial_merge import verify_trial_merge_gate
 from lib.workflow_gates_cli import (
     _env_truthy as _env_truthy, hydrate_from_make_env, parse_workflow_gates_args,
 )
@@ -319,8 +319,16 @@ class WorkflowGatesScript(BaseScript):
       self.stdout.write(decision.notice + "\n")
     return 0
 
-  def _emit_advance_reflex(self, msg: str) -> int:
-    """Emits a Vector 4 Reflex with exit code 2 for a blocked transition."""
+  def _emit_advance_reflex(
+      self, msg: str, failure: Optional[GateFailure] = None
+  ) -> int:
+    """Emits a Vector 4 Reflex with exit code 2 for a blocked transition.
+
+    Prefers structured ``failure`` when provided and falls back to legacy
+    substring classification only for string-only callers.
+    """
+    if failure is not None:
+      return self._fail_from(failure)
     if "SCAR-PROC-102" in msg:
       return self._fail(
           scar_id="PROC-102",
@@ -329,8 +337,6 @@ class WorkflowGatesScript(BaseScript):
           rejected="Advancing past a human pause gate without explicit human approval in a new turn.",
           reflex="Stop tool calls, present the proposal in chat, and wait for a human USER_INPUT turn.",
       )
-    if (tm_failure := failure_from_blocked_message(msg)) is not None:
-      return self._fail_from(tm_failure)
     if "UNAPPROVED_TREE_DRIFT" in msg:
       return self._fail(
           scar_id="GIT-25",
@@ -505,7 +511,7 @@ class WorkflowGatesScript(BaseScript):
     from lib import turn_boundary as tb
     from lib.state_machine import (
         TARGET_NAME_TO_ID,
-        advance_workflow_target,
+        advance_workflow_target_outcome,
         infer_current_target,
     )
 
@@ -539,16 +545,16 @@ class WorkflowGatesScript(BaseScript):
         return rc_msg
 
     ev = self._build_advance_evidence(current, next_t, complete)
-    ok, msg = advance_workflow_target(
+    outcome = advance_workflow_target_outcome(
         current,
         next_t,
         evidence=ev,
         workspace_dir=self.repo_root,
         state_dir=state_dir,
     )
-    if not ok:
-      return self._emit_advance_reflex(msg)
-    self.stdout.write(msg + "\n")
+    if not outcome.ok:
+      return self._emit_advance_reflex(outcome.message, failure=outcome.failure)
+    self.stdout.write(outcome.message + "\n")
     return 0
 
   def _read_init_d(self) -> int:
@@ -701,10 +707,10 @@ class WorkflowGatesScript(BaseScript):
   def _emit_parking_outcome(self, outcome: ParkingGateOutcome) -> int:
     """Emits JSON or text output for a parking gate outcome, failing closed on error."""
     if not outcome.ok:
-      if outcome.advance_error:
-        return self._emit_advance_reflex(outcome.advance_error)
       if outcome.failure is not None:
         return self._fail_from(outcome.failure)
+      if outcome.advance_error:
+        return self._emit_advance_reflex(outcome.advance_error)
       return self._fail(
           scar_id="PROC-102",
           code="PARKING_GATE_FAILED",

@@ -9,6 +9,7 @@ immutability (SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25,
 SCAR-SYS-07, SCAR-TEST-08, SCAR-TEST-45).
 """
 
+import io
 import json
 import os
 import signal
@@ -621,6 +622,165 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
     self.assertIn(
         ".workflow/state/75_trial_merge_receipt.json", STATE_GOVERNANCE_RELPATHS
     )
+
+
+class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
+  """Verifies WorkflowGatesScript emits exact upstream trial-merge reflexes (GH-349)."""
+
+  @staticmethod
+  def _seed_ready_bot_triage(repo_root: str) -> None:
+    """Seeds a valid canonical 70_bot_triage.json ready for T70 -> T75."""
+    from lib.state_reports import StateReportStore
+
+    state_dir = os.path.join(repo_root, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    res = StateReportStore(state_dir).submit(
+        "bot_triage",
+        {
+            "hosting_mode": "GITHUB",
+            "pr_number": 349,
+            "ci_status": "PASSING",
+            "quiescence_satisfied": True,
+            "checks": [
+                {"name": "ci", "status": "SUCCESS", "details": "All passed"}
+            ],
+            "findings": [],
+            "ready_to_land": True,
+        },
+    )
+    assert res.ok, res.errors
+
+  def test_advance_ready_to_land_preserves_missing_regression_command_reflex(
+      self,
+  ) -> None:
+    """T70->T75 emits MISSING_REGRESSION_COMMAND with config reflex, not merge reflex."""
+    from lib.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir, regression_cmd="")
+      work = repos["work"]
+      self._seed_ready_bot_triage(work)
+      _advance_main(repos, "ok.py", "OK = 1\n", "chore: advance")
+      _git(work, "fetch", "origin", "main")
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              work,
+              "advance",
+              "--from",
+              "T70",
+              "--to",
+              "T75",
+              "--no-fetch",
+              "--json",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+
+      self.assertEqual(rc, 2)
+      payload = json.loads(err.getvalue())
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["violation_code"], "MISSING_REGRESSION_COMMAND")
+      self.assertIn("testing.regressionCommand", payload["reflex"])
+      self.assertNotIn("git merge origin/main", payload["reflex"])
+      self.assertNotIn("rewind T30 -> T40", payload["reflex"])
+
+  def test_advance_ready_to_land_preserves_worktree_error_reflex(self) -> None:
+    """T70->T75 emits TRIAL_MERGE_WORKTREE_ERROR with its exact worktree reflex."""
+    from lib.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      self._seed_ready_bot_triage(work)
+      _advance_main(repos, "ok.py", "OK = 1\n", "chore: advance")
+      _git(work, "fetch", "origin", "main")
+
+      real_run_git = trial_merge_mod._run_repo_git
+
+      def _fail_worktree_add(cwd, *git_args, **kwargs):
+        if git_args and git_args[0] == "worktree" and "add" in git_args:
+          return subprocess.CompletedProcess(
+              args=["git", *git_args],
+              returncode=128,
+              stdout="",
+              stderr="fatal: simulated worktree permission denied",
+          )
+        return real_run_git(cwd, *git_args, **kwargs)
+
+      out, err = io.StringIO(), io.StringIO()
+      with patch.object(
+          trial_merge_mod, "_run_repo_git", side_effect=_fail_worktree_add
+      ):
+        rc = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                work,
+                "advance",
+                "--from",
+                "T70",
+                "--to",
+                "T75",
+                "--no-fetch",
+                "--json",
+            ],
+            stdout=out,
+            stderr=err,
+        )
+
+      self.assertEqual(rc, 2)
+      payload = json.loads(err.getvalue())
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["violation_code"], "TRIAL_MERGE_WORKTREE_ERROR")
+      self.assertIn("Inspect git worktree state and permissions", payload["reflex"])
+      self.assertNotIn("rewind T30 -> T40", payload["reflex"])
+
+  def test_advance_ready_to_land_preserves_semantic_conflict_reflex(self) -> None:
+    """T70->T75 emits TRIAL_MERGE_SEMANTIC_CONFLICT with upstream semantic reflex."""
+    from lib.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      self._seed_ready_bot_triage(work)
+      _advance_main(
+          repos,
+          "shared.py",
+          "def compute(x):\n  return x + 100\n",
+          "fix: change compute contract",
+      )
+      _git(work, "fetch", "origin", "main")
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              work,
+              "advance",
+              "--from",
+              "T70",
+              "--to",
+              "T75",
+              "--no-fetch",
+              "--json",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+
+      self.assertEqual(rc, 2)
+      payload = json.loads(err.getvalue())
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["violation_code"], "TRIAL_MERGE_SEMANTIC_CONFLICT")
+      self.assertIn("git merge origin/main", payload["reflex"])
+      self.assertIn("Target 40 adversarial review", payload["reflex"])
+
+  def test_trial_merge_module_removes_prose_scraping_helper(self) -> None:
+    """lib.trial_merge no longer exposes failure_from_blocked_message."""
+    self.assertFalse(hasattr(trial_merge_mod, "failure_from_blocked_message"))
 
 
 if __name__ == "__main__":

@@ -50,8 +50,10 @@ Attributes:
   ok: True when the parking gate succeeds and False when it fails closed.
   json_payload: Optional JSON dictionary emitted in JSON output mode.
   text_output: Human-readable receipt or guidance emitted in text mode.
-  failure: Populated ``GateFailure`` when ``ok`` is False without an advance error.
-  advance_error: State-machine transition error forwarded to ``_emit_advance_reflex``.
+  failure: Populated ``GateFailure`` when ``ok`` is False (including blocked
+    state-machine transitions).
+  advance_error: State-machine transition error message retained for legacy
+    fallback when ``failure`` is absent.
 
 ## Functions
 
