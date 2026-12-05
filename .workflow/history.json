@@ -3842,5 +3842,29 @@
     "closes_issue": true,
     "tests_added": 15,
     "scars_earned": []
+  },
+  {
+    "id": "GH-388",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/388",
+    "title": "refactor(state): convert approval markers and parking triage to canonical JSON",
+    "request": "Replace manual Markdown approval markers (20_plan_approved.md and 45_review_approved.md) with canonical approvals.json in lib/approval_state.py, route non-ready Target 70 parking outcomes through StateReportStore keeping 70_bot_triage.json canonical, and convert workflow_get_state to compact structured JSON",
+    "branch": "feat/388-canonical-json-approvals",
+    "subprojects": [
+      "lib",
+      "mcp",
+      "skills",
+      "rules",
+      "docs",
+      "adapters",
+      "tests"
+    ],
+    "started_at": "2026-12-05T09:00:00Z",
+    "completed_at": "2026-12-05T10:00:08Z",
+    "commit_sha": "e8a34dc75f48be07c888a3a071bc47f55cec68cd",
+    "pr_number": 389,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/389",
+    "closes_issue": true,
+    "tests_added": 21,
+    "scars_earned": []
   }
 ]
