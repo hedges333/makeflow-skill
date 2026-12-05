@@ -3751,5 +3751,28 @@
     "closes_issue": true,
     "tests_added": 6,
     "scars_earned": []
+  },
+  {
+    "id": "GH-379",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/379",
+    "title": "[FEAT] Block agent git stash creation to prevent one-way stash cruft buildup",
+    "request": "Block agent git stash mutations and --autostash overrides in hooks and MCP while allowing read-only git stash list/show, add a non-blocking Target 90 finish stash notice, codify SCAR-GIT-31 in manuals and bundled scars_registry.db, and add hermetic tests.",
+    "branch": "feat/gh-379-block-agent-git-stash",
+    "subprojects": [
+      "lib",
+      "skills",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-05T02:17:05Z",
+    "completed_at": "2026-12-05T02:53:00Z",
+    "commit_sha": "775e2a0",
+    "pr_number": 381,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/381",
+    "closes_issue": true,
+    "tests_added": 3,
+    "scars_earned": [
+      "SCAR-GIT-31: Block agent git stash mutations and --autostash overrides in hooks and MCP while keeping read-only git stash list and git stash show allowed"
+    ]
   }
 ]

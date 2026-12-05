@@ -8,6 +8,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Added
 
+- GH-379: Block agent `git stash` mutations and `--autostash` overrides in hooks and MCP, add Target 90 `finish` stash notices, and codify `SCAR-GIT-31`.
 - GH-378: Add curated `languages`, `target_namespace`, `target_domain`, atomic ID renaming, and non-shell language filtering in `maintain_scars` and `sync_synthetic_scars`.
 
 - GH-219: Add `lib/state_machine.py` to execute 15 Makefile workflow targets and auto-render `.workflow/state/99_next_action.md`.
