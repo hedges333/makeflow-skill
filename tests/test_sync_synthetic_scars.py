@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Hermetic unit tests for scar sync, SQLite FTS5 query, and ontology (GH-118, GH-209).
 
-Verifies SyncSyntheticScarsScript (lib/sync_synthetic_scars.py), slimmed
-lib/scars_db.py helpers, query_scars() conditional circuit_breaker filtering,
+Verifies SyncSyntheticScarsScript (lib/scars/sync.py), slimmed
+lib/scars/db.py helpers, query_scars() conditional circuit_breaker filtering,
 lossless 4-field raw_hash backfill, in-place ss_id updates, deterministic
 unmatched imports, Makeflow scar preservation, and ontology mapping.
 Zero live network calls and zero mutations to bundled scars_registry.db
@@ -26,8 +26,8 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 from lib.base_script import BaseScript
-from lib.scar_candidate import ScarCandidateValidator, validate_socratic_probe
-from lib.scar_ontology import (
+from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
+from lib.scars.ontology import (
     DOMAIN_CATEGORY_ONTOLOGY,
     NON_SHELL_DOMAINS,
     UPSTREAM_CATEGORY_MAP,
@@ -41,8 +41,8 @@ from lib.scar_ontology import (
     resolve_excluded_category_tokens,
     select_primary_language,
 )
-import lib.scars_db as scars_db_mod
-from lib.scars_db import (
+import lib.scars.db as scars_db_mod
+from lib.scars.db import (
     RAW_HASH_VERSION,
     backfill_raw_hashes_if_needed,
     compute_raw_fields_hash,
@@ -60,7 +60,7 @@ from lib.scars_db import (
     select_scars_needing_probe_writer,
     verify_scar_transformation,
 )
-from lib.sync_synthetic_scars import SyncSyntheticScarsScript
+from lib.scars.sync import SyncSyntheticScarsScript
 
 
 class MockHTTPResponse:
@@ -180,10 +180,10 @@ def _insert_scar_row(
 
 
 class TestScarsDbModuleSlimming(unittest.TestCase):
-  """Verify GH-209 / GH-202 module split invariants on lib/scars_db.py."""
+  """Verify GH-209 / GH-202 module split invariants on lib/scars/db.py."""
 
   def test_scars_db_drops_cli_and_obsolete_symbols(self) -> None:
-    """Verify lib/scars_db.py removed CLI classes, argparse, BaseScript, and migrate_scars_ontology."""
+    """Verify lib/scars/db.py removed CLI classes, argparse, BaseScript, and migrate_scars_ontology."""
     for removed_sym in (
         "SyncSyntheticScarsScript",
         "EnrichScarsIndexScript",
@@ -193,22 +193,23 @@ class TestScarsDbModuleSlimming(unittest.TestCase):
     ):
       self.assertFalse(
           hasattr(scars_db_mod, removed_sym),
-          f"lib/scars_db.py must not define removed symbol '{removed_sym}'",
+          f"lib/scars/db.py must not define removed symbol '{removed_sym}'",
       )
 
-    scars_db_path = os.path.join(_REPO_ROOT, "lib", "scars_db.py")
-    with open(scars_db_path, "r", encoding="utf-8") as fh:
-      tree = ast.parse(fh.read(), filename=scars_db_path)
-    imported_modules = set()
-    for node in ast.walk(tree):
-      if isinstance(node, ast.Import):
-        for alias in node.names:
-          imported_modules.add(alias.name.split(".")[0])
-      elif isinstance(node, ast.ImportFrom) and node.module:
-        imported_modules.add(node.module)
-    self.assertNotIn("argparse", imported_modules)
-    self.assertNotIn("lib.base_script", imported_modules)
-    self.assertNotIn("urllib.request", imported_modules)
+    for submod in ("db.py", "schema.py", "paths.py", "indexing.py", "query.py", "session.py", "spans.py"):
+      scars_db_path = os.path.join(_REPO_ROOT, "lib", "scars", submod)
+      with open(scars_db_path, "r", encoding="utf-8") as fh:
+        tree = ast.parse(fh.read(), filename=scars_db_path)
+      imported_modules = set()
+      for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+          for alias in node.names:
+            imported_modules.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+          imported_modules.add(node.module)
+      self.assertNotIn("argparse", imported_modules)
+      self.assertNotIn("lib.base_script", imported_modules)
+      self.assertNotIn("urllib.request", imported_modules)
 
 
 class TestSyncSyntheticScarsCliContract(unittest.TestCase):
@@ -1030,7 +1031,7 @@ class TestQueryScarsCircuitBreakerAndFilters(unittest.TestCase):
       self.assertIn("SCAR-ARCH-0001", updated)
 
   def test_extract_protected_spans_and_verify_scar_transformation(self) -> None:
-    """Verify span extraction and transformation verification helpers in lib/scars_db.py."""
+    """Verify span extraction and transformation verification helpers in lib/scars/db.py."""
     spans = extract_protected_spans(
         "Check `inline $x$` and $a + b$ and $$E = mc^2$$ and ```py\nx=1\n```."
     )
@@ -1377,7 +1378,7 @@ class TestScarCurationFlagsSchemaAndQueries(unittest.TestCase):
       )
       conn.commit()
 
-      from lib.scars_db import (
+      from lib.scars.db import (
           select_scars_needing_processing,
           select_scars_needing_reconciliation,
       )

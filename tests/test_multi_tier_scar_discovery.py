@@ -15,10 +15,10 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.agent_paths import AgentPathRegistry, PathContext
-from lib.scar_candidate import ScarCandidateValidator, validate_socratic_probe
-import lib.scars_db as scars_db_mod
-from lib.scars_db import (
+from lib.config.agent_paths import AgentPathRegistry, PathContext
+from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
+import lib.scars.db as scars_db_mod
+from lib.scars.db import (
     compute_raw_fields_hash,
     next_tier_scar_id,
     query_scars,
@@ -26,7 +26,7 @@ from lib.scars_db import (
     resolve_scars_db_paths,
     upsert_scar,
 )
-from lib.sync_synthetic_scars import SyncSyntheticScarsScript
+from lib.scars.sync import SyncSyntheticScarsScript
 from mcp import server as mcp_server
 
 
@@ -106,7 +106,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
   """Tests ordered SQLite multi-tier discovery, same-ID overrides, and namespace-safe shadowing (GH-304)."""
 
   def test_obsolete_markdown_tier_query_helpers_removed(self):
-    """Verifies Markdown tier query helpers were removed from lib/scars_db.py."""
+    """Verifies Markdown tier query helpers were removed from lib/scars/db.py."""
     for removed in (
         "resolve_scar_markdown_dirs",
         "_infer_markdown_dir_tier",
@@ -115,7 +115,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
     ):
       self.assertFalse(
           hasattr(scars_db_mod, removed),
-          f"Obsolete Markdown helper '{removed}' must be removed from lib/scars_db.py",
+          f"Obsolete Markdown helper '{removed}' must be removed from lib/scars/db.py",
       )
 
   def test_resolve_scars_db_path_supports_codex_via_agent_paths(self):

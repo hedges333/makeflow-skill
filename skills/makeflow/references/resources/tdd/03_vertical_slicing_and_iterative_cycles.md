@@ -76,6 +76,6 @@ Execute each Target 30 slice in four strict phases.
 
 ### Multi-slice receipt continuity
 
-When you start Slice 2 with `witness-red` after Slice 1 passed `verify-green`, `lib/tdd_guard.py` archives Slice 1 into `completed_cycles`.
+When you start Slice 2 with `witness-red` after Slice 1 passed `verify-green`, `lib/guards/tdd_guard.py` archives Slice 1 into `completed_cycles`.
 On a single-slice trivial task, `completed_cycles` remains `[]` with zero extra commands.
 Never skip post-green Refactor, and seal `.workflow/state/30_regression_receipt.json` with `verify-regression` once all slices finish.

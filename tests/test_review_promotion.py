@@ -24,14 +24,14 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.review_promotion import (
+from lib.gates.review_promotion import (
     CANONICAL_SIX_PILLAR_HEADINGS,
     ReviewValidationResult,
     parse_round_number,
     promote_review_round,
     validate_critic_review_text,
 )
-from lib.workflow_gates import WorkflowGatesScript, generate_state_makefile
+from lib.gates.workflow_gates import WorkflowGatesScript, generate_state_makefile
 
 
 def _build_valid_review(
@@ -277,13 +277,13 @@ class TestCriticReviewValidation(unittest.TestCase):
         "BLOCKERS:\n"
         "  - ID: BLOCKER-1\n"
         "    PILLAR: Architecture\n"
-        "    LOCATION: lib/review_promotion.py:128\n"
+        "    LOCATION: lib/gates/review_promotion.py:128\n"
         "    WOUND: Fenced verdict rejected.\n"
         "    TRAP: Discarded all fences.\n"
         "    DIAGNOSTIC_INVARIANT: Accept trailing verdict fence.\n"
         "  - ID: BLOCKER-2\n"
         "    PILLAR: Architecture\n"
-        "    LOCATION: lib/review_promotion.py:164\n"
+        "    LOCATION: lib/gates/review_promotion.py:164\n"
         "    WOUND: Subheading broke prose scan.\n"
         "    TRAP: Matched h4-h6 as section boundary.\n"
         "    DIAGNOSTIC_INVARIANT: Skip h4-h6 subheadings.\n"
@@ -644,7 +644,7 @@ class TestWorkflowGatesPromoteReviewCli(unittest.TestCase):
             args.append("--json")
           out, err = io.StringIO(), io.StringIO()
           with mock.patch(
-              "lib.review_promotion.safe_copy_file", side_effect=io_err
+              "lib.gates.review_promotion.safe_copy_file", side_effect=io_err
           ):
             rc = WorkflowGatesScript().execute(
                 args=args, stdout=out, stderr=err

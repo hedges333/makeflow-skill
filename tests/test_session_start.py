@@ -30,7 +30,7 @@ from lib.session_start import (
     set_dynamic_terminal_title,
 )
 from lib.ticket_state import TICKET_JSON_FILENAME
-from lib.workflow_gates import refresh_state_makefile_if_ignored
+from lib.gates.workflow_gates import refresh_state_makefile_if_ignored
 
 
 _LIB_SESSION_START_PATH = os.path.join(_REPO_ROOT, "lib", "session_start.py")

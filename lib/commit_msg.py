@@ -16,10 +16,10 @@ import subprocess
 import sys
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
-from lib.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.reflex import emit_reflex
-from lib.shell_safety import GIT_GLOBAL_VALUE_FLAGS, _unwrap_command_tokens
+from lib.guards.shell_safety import GIT_GLOBAL_VALUE_FLAGS, _unwrap_command_tokens
 from lib.state_reports import load_archaeology_hosting_mode
 from lib.ticket_state import TicketStateStore
 

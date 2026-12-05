@@ -98,7 +98,7 @@ Never unilaterally append arbitrary `--limit`, `-n`, or `head -n` truncation fla
 
 1. Root manifests: `./hooks.json`, `./plugin.json`, `./mcp_config.json`, `./default_config.json`. MCP server: `./mcp/server.py`.
 2. CLI entrypoints: `./scripts/*.py` (`scripts/pre_tool_guard.py`, `scripts/workflow_gates.py`, `scripts/tdd_guard.py`, `scripts/emit_reflex.py`, `scripts/session_start.py`).
-3. Shared libraries: `./lib/*.py` (`lib/pre_tool_guard.py`, `lib/workflow_gates.py`, `lib/regression_gate.py`, `lib/shell_safety.py`, `lib/config.py`). `scripts/pre_tool_guard.py` delegates to `lib/pre_tool_guard.py`, which delegates to `lib/shell_safety.py` and `lib/config.py`.
+3. Shared libraries: `./lib/` and domain subpackages (`lib/config/`, `lib/scars/`, `lib/gates/`, `lib/guards/`), including `lib/guards/pre_tool_guard.py`, `lib/gates/workflow_gates.py`, `lib/guards/regression_gate.py`, `lib/guards/shell_safety.py`, and `lib/config/__init__.py`. `scripts/pre_tool_guard.py` delegates to `lib/guards/pre_tool_guard.py`, which delegates to `lib/guards/shell_safety.py` and `lib/config/`.
 4. Rules and docs: `./rules/AGENTS.md`, `./skills/makeflow/SKILL.md`, and `skills/makeflow/references/`.
 5. Non-existent paths: No `hooks/` directory exists in this repository.
 

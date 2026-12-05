@@ -153,12 +153,12 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_scenario_1_clean_regression_pass_and_index_untouched(self) -> None:
     """Scenario 1: clean suite seals receipt without mutating real .git/index."""
-    from lib.regression_gate import (
+    from lib.guards.regression_gate import (
         DEFAULT_REGRESSION_RECEIPT_REL,
         compute_working_tree_hash,
     )
-    from lib.state_machine import read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -211,8 +211,8 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_one_step_explicit_regression_cmd_via_make_and_mcp(self) -> None:
     """Passing REGRESSION_CMD or MCP evidence.regressionCmd verifies and advances."""
-    from lib.state_machine import read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
     import mcp.server as mcp_server
 
     with tempfile.TemporaryDirectory() as repo:
@@ -257,8 +257,8 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_scenario_2_cross_file_regression_blocked_and_stale_unlinked(self) -> None:
     """Scenario 2: failing second test file blocks verify-regression and T30 -> T40."""
-    from lib.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -295,7 +295,7 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_scenario_3_post_verification_code_drift_rejected(self) -> None:
     """Scenario 3: source edit after verify-regression fails with REGRESSION_TREE_DRIFT."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -328,8 +328,8 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_scenario_4_tampered_or_forged_receipt_rejected(self) -> None:
     """Scenario 4: altering sealed fields, seal, toolchain, or Makefile fails."""
-    from lib.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -398,12 +398,12 @@ class TestRegressionGateCoreAndMake(unittest.TestCase):
 
   def test_scenario_5_workspace_mutation_timeout_and_subproject_escape(self) -> None:
     """Scenario 5: test workspace mutation, timeout, and subproject escape rejected."""
-    from lib.regression_gate import (
+    from lib.guards.regression_gate import (
         DEFAULT_REGRESSION_RECEIPT_REL,
         resolve_regression_command,
         run_verify_regression,
     )
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -489,7 +489,7 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
             res_sh["decision"], "deny", f"Shell '{shell_cmd}' must be denied"
         )
 
-      # Direct write_file and shell write to lib/regression_gate.py in a makeflow repo without active ticket
+      # Direct write_file and shell write to lib/guards/regression_gate.py in a makeflow repo without active ticket
       fake_plugin = os.path.join(ws, "makeflow_checkout")
       os.makedirs(os.path.join(fake_plugin, ".git"), exist_ok=True)
       _write_file(
@@ -500,20 +500,20 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
           "workspacePaths": [fake_plugin],
           "toolCall": {
               "name": "run_command",
-              "args": {"CommandLine": "echo '# hack' > lib/regression_gate.py"},
+              "args": {"CommandLine": "echo '# hack' > lib/guards/regression_gate.py"},
           },
       })
       self.assertEqual(
           res_plugin_sh["decision"],
           "deny",
-          "Shell write to lib/regression_gate.py in Makeflow plugin repo must be denied",
+          "Shell write to lib/guards/regression_gate.py in Makeflow plugin repo must be denied",
       )
       res_lib = guard.evaluate_tool_call({
           "workspacePaths": [fake_plugin],
           "toolCall": {
               "name": "write_file",
               "args": {
-                  "Path": os.path.join(fake_plugin, "lib", "regression_gate.py")
+                  "Path": os.path.join(fake_plugin, "lib", "guards", "regression_gate.py")
               },
           },
       })
@@ -522,7 +522,7 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
   def test_scenario_7_config_defaults_and_normalization(self) -> None:
     """Scenario 7: default_config.json and resolve_workflow_config normalize fields."""
     from lib.config import resolve_workflow_config
-    from lib.regression_gate import resolve_regression_command
+    from lib.guards.regression_gate import resolve_regression_command
 
     with tempfile.TemporaryDirectory() as ws:
       cfg_default = resolve_workflow_config(workspace_dir=ws)
@@ -578,9 +578,9 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
 
   def test_scenario_8_cleanup_and_archive_lifecycle(self) -> None:
     """Scenario 8: release-intake and finish unlink or archive 30_regression_receipt.json."""
-    from lib.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
-    from lib.state_machine import advance_workflow_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL
+    from lib.gates.state_machine import advance_workflow_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     for action in ("unlink", "archive"):
       # A. release-intake path
@@ -654,11 +654,11 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
 
   def test_blocker1_mcp_make_advance_timeout_and_process_group_cleanup(self) -> None:
     """BLOCKER-1: run_makefile_advance aligns timeout and kills child process groups."""
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         _resolve_make_advance_timeout,
         run_makefile_advance,
     )
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as ext:
       _init_git_repo(repo)
@@ -707,7 +707,7 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
       )
 
       with mock.patch(
-          "lib.state_machine._resolve_make_advance_timeout", return_value=0.6
+          "lib.gates.state_machine._resolve_make_advance_timeout", return_value=0.6
       ):
         ok, msg = run_makefile_advance(
             "T30",
@@ -741,8 +741,8 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
 
   def test_blocker2_mid_phase_head_drift_rejected(self) -> None:
     """BLOCKER-2: moving Git HEAD without changing tree fails with REGRESSION_HEAD_DRIFT."""
-    from lib.regression_gate import verify_regression_receipt
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import verify_regression_receipt
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -780,7 +780,7 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
 
   def test_blocker3_subproject_validation_dedup_and_clean_json(self) -> None:
     """BLOCKER-3: validates SUBPROJECT, deduplicates absolute paths, and emits clean JSON."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as ext:
       _init_git_repo(repo)
@@ -892,8 +892,8 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
 
   def test_nbo4_missing_regression_command_and_stale_approved_tree(self) -> None:
     """NBO #4: tests MISSING_REGRESSION_COMMAND and stale approved_tree.txt mismatch."""
-    from lib.regression_gate import verify_regression_receipt
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.regression_gate import verify_regression_receipt
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -1005,7 +1005,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
   def test_makefile_export_contract_covers_all_workflow_exports(self) -> None:
     """MAKEFLOW_EXPORTED_ENV_VARS matches every export directive in generate_state_makefile (GH-258)."""
     from lib.config import MAKEFLOW_EXPORTED_ENV_VARS
-    from lib.workflow_gates import generate_state_makefile
+    from lib.gates.workflow_gates import generate_state_makefile
 
     makefile_text = generate_state_makefile(REPO_ROOT)
     exported_vars = set()
@@ -1021,12 +1021,12 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       self,
   ) -> None:
     """_run_regression_shell strips all 5 Make recursion and 20 Makeflow exports while keeping user vars (GH-258)."""
-    from lib.regression_gate import _run_regression_shell
+    from lib.guards.regression_gate import _run_regression_shell
 
     polluted = self._polluted_vars()
     with mock.patch.dict(os.environ, polluted, clear=False):
       os.environ.pop("PYTHONDONTWRITEBYTECODE", None)
-      with mock.patch("lib.regression_gate.subprocess.Popen") as popen_mock:
+      with mock.patch("lib.guards.regression_gate.subprocess.Popen") as popen_mock:
         dummy_proc = mock.MagicMock()
         dummy_proc.communicate.return_value = ("ok", "")
         dummy_proc.returncode = 0
@@ -1050,8 +1050,8 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       self,
   ) -> None:
     """Real GNU Make verify-regression REGRESSION_CMD='make test' isolates nested workflow_advance_target (GH-258)."""
-    from lib.state_machine import read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmpdir:
       outer_repo = os.path.join(tmpdir, "outer_repo")
@@ -1089,7 +1089,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
           f"REPO_ROOT = {repr(REPO_ROOT)}\n"
           "if REPO_ROOT not in sys.path:\n"
           "  sys.path.insert(0, REPO_ROOT)\n\n"
-          "from lib.state_machine import read_active_target\n"
+          "from lib.gates.state_machine import read_active_target\n"
           "import mcp.server as mcp_server\n\n"
           "class TestNestedMcpAdvance(unittest.TestCase):\n"
           "  def test_nested_advance_succeeds_under_outer_make(self):\n"
@@ -1204,7 +1204,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: Same-size rewrite with matching mtime across second rollover updates tree hash."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -1241,7 +1241,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: Force-added tracked-but-ignored files stay hashed and reflect edits."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -1269,7 +1269,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
 
   def test_working_tree_hash_matches_symlinks_and_executable_bits(self) -> None:
     """GH-249: Symlinks (120000) and executable mode bits (100755) match native git write-tree."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -1303,7 +1303,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: Unmerged conflict stages (1/2/3) and git add -N seed cleanly without mutating .git/index."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo, branch="main")
@@ -1359,7 +1359,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: Empty repo returns empty tree SHA and hashes untracked-only files without creating .git/index."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     empty_tree_sha = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
     with tempfile.TemporaryDirectory() as repo:
@@ -1384,7 +1384,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: core.splitIndex=true hashes accurately with zero .git/index or .git/sharedindex.* side effects."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo)
@@ -1417,7 +1417,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       self,
   ) -> None:
     """GH-249: Nonexistent or non-Git directories raise RuntimeError."""
-    from lib.regression_gate import compute_working_tree_hash
+    from lib.guards.regression_gate import compute_working_tree_hash
 
     with tempfile.TemporaryDirectory() as tmp:
       missing_dir = os.path.join(tmp, "does-not-exist")
@@ -1431,7 +1431,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
 
   def test_git_index_governance_registration_and_module_hygiene(self) -> None:
     """GH-249 / SCAR-TEST-12 / SCAR-ARCH-08: lib/git_index.py has no shebang and is registered in governance guards."""
-    from lib.tdd_guard import CORE_GOVERNANCE_FILES
+    from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
 
     guard = _load_pre_tool_guard()
     self.assertIn("lib/git_index.py", CORE_GOVERNANCE_FILES)
@@ -1461,12 +1461,12 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
   ) -> None:
     """GH-331 Scenario 5: Self-hosting verify-regression passes and check-regression detects installed plugin tampering."""
     import shutil
-    from lib.regression_gate import (
+    from lib.guards.regression_gate import (
         run_verify_regression,
         verify_regression_receipt,
     )
-    from lib.tdd_guard import CORE_GOVERNANCE_FILES
-    from lib.workflow_gates import REQUIRED_PLUGIN_FILES
+    from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
+    from lib.gates.workflow_gates import REQUIRED_PLUGIN_FILES
 
     with tempfile.TemporaryDirectory() as tmpdir:
       installed_plugin = os.path.join(tmpdir, "installed_plugin")
@@ -1506,15 +1506,15 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       _git(workspace_repo, "add", "-A")
       _git(workspace_repo, "commit", "-q", "-m", "chore: seed makeflow checkout")
 
-      # Apply a Target 30 edit to workspace lib/intake_gates.py before verify-regression
+      # Apply a Target 30 edit to workspace lib/gates/intake_gates.py before verify-regression
       with open(
-          os.path.join(workspace_repo, "lib", "intake_gates.py"),
+          os.path.join(workspace_repo, "lib", "gates", "intake_gates.py"),
           "a",
           encoding="utf-8",
       ) as f:
         f.write("\n# TARGET_30_EDIT = True\n")
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
         ok_run, run_payload = run_verify_regression(workspace_repo)
         self.assertTrue(ok_run, run_payload)
 
@@ -1523,7 +1523,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
 
         # Tamper executing installed plugin (not workspace!) -> check-regression must fail
         with open(
-            os.path.join(installed_plugin, "lib", "tdd_guard.py"),
+            os.path.join(installed_plugin, "lib", "guards", "tdd_guard.py"),
             "a",
             encoding="utf-8",
         ) as f:

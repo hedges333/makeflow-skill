@@ -15,7 +15,7 @@ import re
 import subprocess
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from lib.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.workspace_mutex import WorkspaceMutex
 

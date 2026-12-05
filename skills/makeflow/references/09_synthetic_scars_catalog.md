@@ -173,7 +173,7 @@ Enrichment preserves happy-path trigger phrases stored in `keywords` instead of 
 
 ### 4.1 Multi-Dimensional Query Filters
 
-Use `workflow_query_scars` (or `lib/scars_db.py`) to filter scars by multiple dimensions:
+Use `workflow_query_scars` (or `lib/scars/db.py`) to filter scars by multiple dimensions:
 
 1. `query`: Search by canonical `id`, upstream `ss_id`, `original_id`, or technical keywords.
 2. `category`: Filter by canonical domain code (for example `UI`, `RIV`, `ARCH`), prose name, or language tag.

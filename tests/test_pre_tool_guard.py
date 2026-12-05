@@ -16,7 +16,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.turn_boundary import (
+from lib.guards.turn_boundary import (
     ACTIVE_SUBAGENT_FILENAME,
     MAKEFLOW_PHASE_WORKERS,
     SUPERVISOR_INSPECTION_TOOLS,
@@ -506,13 +506,13 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
 
   def test_gate_entry_json_recorded_and_protected_from_self_modification(self):
     """Verifies gate_entry.json persistence and self-modification protection in isolation (GH-269)."""
-    self.assertIn("lib/turn_boundary.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/turn_boundary.py", GOVERNANCE_FILE_RELPATHS)
     self.assertIn(".workflow/state/gate_entry.json", GOVERNANCE_FILE_RELPATHS)
 
     for bad_cmd in (
         "rm -f .workflow/state/gate_entry.json",
         "echo '{}' > .workflow/state/gate_entry.json",
-        "sed -i 's/False/True/' lib/turn_boundary.py",
+        "sed -i 's/False/True/' lib/guards/turn_boundary.py",
     ):
       safe, reason = evaluate_self_modification_safety(bad_cmd)
       self.assertFalse(safe)
@@ -552,7 +552,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
       self.assertFalse(entry["humanTurnVerified"])
 
   def test_declarative_targets_config_and_no_approval_token_scraping(self):
-    import lib.turn_boundary as turn_boundary
+    import lib.guards.turn_boundary as turn_boundary
 
     self.assertFalse(hasattr(turn_boundary, "_GATE_APPROVAL_TOKENS"))
     self.assertTrue(hasattr(turn_boundary, "DEFAULT_TARGETS_CONFIG"))
@@ -2766,10 +2766,11 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
           "plugins",
           "makeflow",
           "lib",
+          "guards",
           "tdd_guard.py",
       )
       checkout_lib_target = os.path.join(
-          plugin_checkout, "lib", "tdd_guard.py"
+          plugin_checkout, "lib", "guards", "tdd_guard.py"
       )
       checkout_lib_dir = os.path.join(plugin_checkout, "lib")
 
@@ -2777,11 +2778,11 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
           "echo 'all:' > .workflow/state/Makefile",
           "rm -f .workflow/state/30_regression_receipt.json",
           "rm -f .workflow/state/30_tdd_receipt.json",
-          "rm ~/.gemini/config/plugins/makeflow/lib/tdd_guard.py",
+          "rm ~/.gemini/config/plugins/makeflow/lib/guards/tdd_guard.py",
           f"echo '# hack' > {cache_target}",
           f"echo '# hack' > {checkout_lib_target}",
           f"rm -rf {checkout_lib_dir}",
-          f"cd {plugin_checkout} && echo '# hack' > lib/tdd_guard.py",
+          f"cd {plugin_checkout} && echo '# hack' > lib/guards/tdd_guard.py",
       ]
       for cmd in denied_commands:
         res = evaluate_tool_call({
@@ -2813,7 +2814,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
-      os.makedirs(os.path.join(plugin_ws, "lib"), exist_ok=True)
+      os.makedirs(os.path.join(plugin_ws, "lib", "guards"), exist_ok=True)
       os.makedirs(os.path.join(plugin_ws, "scripts"), exist_ok=True)
       os.makedirs(
           os.path.join(plugin_ws, ".workflow", "state"), exist_ok=True
@@ -2822,7 +2823,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
       denied_commands = [
           "echo '# hack' > lib/base_script.py",
           "rm scripts/tdd_guard.py",
-          "truncate -s 0 lib/regression_gate.py",
+          "truncate -s 0 lib/guards/regression_gate.py",
           "sed -i 's/a/b/' lib/base_script.py",
           "echo 'x' | tee lib/base_script.py",
           "mv evil.py lib/base_script.py",
@@ -2860,7 +2861,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
-      os.makedirs(os.path.join(plugin_ws, "lib"), exist_ok=True)
+      os.makedirs(os.path.join(plugin_ws, "lib", "guards"), exist_ok=True)
       os.makedirs(os.path.join(plugin_ws, "scripts"), exist_ok=True)
       os.makedirs(
           os.path.join(plugin_ws, ".workflow", "state"), exist_ok=True
@@ -2874,7 +2875,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
       file_link = os.path.join(consumer_ws, "alias_guard")
       dir_link = os.path.join(consumer_ws, "alias_lib")
       state_link = os.path.join(consumer_ws, "alias_mk")
-      os.symlink(os.path.join(plugin_ws, "lib", "tdd_guard.py"), file_link)
+      os.symlink(os.path.join(plugin_ws, "lib", "guards", "tdd_guard.py"), file_link)
       os.symlink(os.path.join(plugin_ws, "lib"), dir_link)
       os.symlink(
           os.path.join(consumer_ws, ".workflow", "state", "Makefile"),
@@ -2882,11 +2883,11 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
       )
 
       plugin_denied = [
-          "echo '# hack' > lib/./tdd_guard.py",
+          "echo '# hack' > lib/./guards/tdd_guard.py",
           "rm lib/../lib/base_script.py",
           "rm -rf lib/.",
           "rm -rf scripts/.",
-          "cd lib && echo '# hack' > tdd_guard.py",
+          "cd lib/guards && echo '# hack' > tdd_guard.py",
           "cd lib && rm -rf .",
           "cd .workflow/state && echo 'all:' > Makefile",
       ]
@@ -2953,17 +2954,17 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
       consumer_ws = os.path.join(parent_dir, "consumer_repo")
       plugin_dir = os.path.join(parent_dir, "makeflow_plugin")
       os.makedirs(os.path.join(consumer_ws, "lib"), exist_ok=True)
-      os.makedirs(os.path.join(plugin_dir, "lib"), exist_ok=True)
+      os.makedirs(os.path.join(plugin_dir, "lib", "guards"), exist_ok=True)
       with open(
           os.path.join(plugin_dir, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
 
       chained_cmds = [
-          "cd .. && cd makeflow_plugin && rm lib/tdd_guard.py",
-          f"cd {parent_dir} && cd makeflow_plugin && echo '# hack' > lib/tdd_guard.py",
-          "pushd .. && pushd makeflow_plugin && rm lib/tdd_guard.py",
-          "cd .. && cd makeflow_plugin && cd lib && echo '# hack' > tdd_guard.py",
+          "cd .. && cd makeflow_plugin && rm lib/guards/tdd_guard.py",
+          f"cd {parent_dir} && cd makeflow_plugin && echo '# hack' > lib/guards/tdd_guard.py",
+          "pushd .. && pushd makeflow_plugin && rm lib/guards/tdd_guard.py",
+          "cd .. && cd makeflow_plugin && cd lib/guards && echo '# hack' > tdd_guard.py",
       ]
       for cmd in chained_cmds:
         res = evaluate_tool_call({
@@ -2991,7 +2992,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
         tempfile.TemporaryDirectory() as consumer_ws,
     ):
       os.makedirs(os.path.join(plugin_ws, ".git"), exist_ok=True)
-      os.makedirs(os.path.join(plugin_ws, "lib"), exist_ok=True)
+      os.makedirs(os.path.join(plugin_ws, "lib", "guards"), exist_ok=True)
       os.makedirs(os.path.join(plugin_ws, "scripts"), exist_ok=True)
       with open(
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
@@ -3073,7 +3074,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
             f.write(manifest_content)
 
         for cmd in (
-            "echo '# hack' > lib/tdd_guard.py",
+            "echo '# hack' > lib/guards/tdd_guard.py",
             "rm -rf scripts/",
         ):
           res = evaluate_tool_call({
@@ -3091,7 +3092,7 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
 
     with mock.patch("os.path.isfile", return_value=False):
       ok_repo, _ = evaluate_self_modification_safety(
-          "echo '# hack' > lib/tdd_guard.py",
+          "echo '# hack' > lib/guards/tdd_guard.py",
           workspace_paths=[REPO_ROOT],
       )
       self.assertFalse(ok_repo)
@@ -3133,14 +3134,14 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
           "toolCall": {
               "name": "run_command",
               "args": {
-                  "CommandLine": 'sh -c "echo x > lib/tdd_guard.py"',
+                  "CommandLine": 'sh -c "echo x > lib/guards/tdd_guard.py"',
               },
           },
       })
       self.assertEqual(
           plugin_sh_res["decision"],
           "deny",
-          f"Expected deny for sh -c lib/tdd_guard.py redir, got {plugin_sh_res}",
+          f"Expected deny for sh -c lib/guards/tdd_guard.py redir, got {plugin_sh_res}",
       )
 
       consumer_sh_res = evaluate_tool_call({
@@ -3162,18 +3163,18 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
     """Expands tilde workspace roots when detecting mv and cp directory destinations (GH-242)."""
     with _isolated_guard_env() as (_hook_cwd, fake_home, _clean_env):
       plugin_ws = os.path.join(fake_home, "plugin_repo")
-      os.makedirs(os.path.join(plugin_ws, "lib"), exist_ok=True)
+      os.makedirs(os.path.join(plugin_ws, "lib", "guards"), exist_ok=True)
       with open(
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
       os.symlink(
-          os.path.join(plugin_ws, "lib"),
+          os.path.join(plugin_ws, "lib", "guards"),
           os.path.join(plugin_ws, "lib_alias"),
       )
 
       for cmd in (
-          "mv tdd_guard.py lib/.",
+          "mv tdd_guard.py lib/guards/.",
           "cp tdd_guard.py lib_alias",
       ):
         res = evaluate_tool_call({
@@ -3188,6 +3189,82 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
             "deny",
             f"Expected deny for tilde workspace cmd={cmd!r}, got {res}",
         )
+
+  def test_subpackage_mv_cp_dest_dirs_and_mv_source_protection(self):
+    """Denies mv/cp into absent governance subpackage dirs and mv away from protected sources (GH-317 BLOCKER-1, NBO-4)."""
+    with (
+        _isolated_guard_env(),
+        tempfile.TemporaryDirectory() as plugin_ws,
+        tempfile.TemporaryDirectory() as consumer_ws,
+    ):
+      with open(
+          os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
+      ) as f:
+        json.dump({"name": "makeflow", "version": "1.0.0"}, f)
+      os.makedirs(
+          os.path.join(plugin_ws, ".workflow", "state"), exist_ok=True
+      )
+      os.makedirs(
+          os.path.join(consumer_ws, ".workflow", "state"), exist_ok=True
+      )
+
+      # Subpackage directories intentionally do NOT exist on disk yet.
+      plugin_denied = [
+          "mkdir -p lib/guards && cp /tmp/tdd_guard.py lib/guards",
+          "cp /tmp/defaults.py lib/config",
+          "mv /tmp/state_machine.py lib/gates",
+          f"cp /tmp/tdd_guard.py {plugin_ws}/lib/guards",
+          "mv lib/guards/tdd_guard.py /tmp/moved.py",
+          "mv lib/guards /tmp/moved_guards",
+          "mv lib/scars /tmp/moved_scars",
+          "mv lib/config/defaults.py /tmp/moved_defaults.py",
+          "mv .workflow/state/Makefile /tmp/moved.mk",
+      ]
+      for cmd in plugin_denied:
+        with self.subTest(kind="plugin_denied", cmd=cmd):
+          res = evaluate_tool_call({
+              "workspacePaths": [plugin_ws],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": cmd},
+              },
+          })
+          self.assertEqual(
+              res["decision"],
+              "deny",
+              f"Expected deny in plugin workspace for cmd={cmd!r}, got {res}",
+          )
+
+      consumer_allowed = [
+          "mkdir -p lib/guards && cp /tmp/tdd_guard.py lib/guards",
+          "mv lib/guards/tdd_guard.py /tmp/moved.py",
+          "mv lib/guards /tmp/moved_guards",
+      ]
+      for cmd in consumer_allowed:
+        with self.subTest(kind="consumer_allowed", cmd=cmd):
+          res = evaluate_tool_call({
+              "workspacePaths": [consumer_ws],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": cmd},
+              },
+          })
+          self.assertEqual(
+              res["decision"],
+              "allow",
+              f"Expected allow in consumer workspace for cmd={cmd!r}, got {res}",
+          )
+
+      consumer_state_denied = evaluate_tool_call({
+          "workspacePaths": [consumer_ws],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "mv .workflow/state/Makefile /tmp/moved.mk"},
+          },
+      })
+      self.assertEqual(
+          consumer_state_denied["decision"], "deny", consumer_state_denied
+      )
 
   def test_workflow_state_directory_deletion_denied_in_consumer_and_plugin_repos(
       self,
@@ -3286,11 +3363,11 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
 
 
 class TestPreToolGuardScriptExecution(unittest.TestCase):
-  """Hermetic in-memory tests for PreToolGuardScript(BaseScript) and lib/pre_tool_guard.py (GH-204)."""
+  """Hermetic in-memory tests for PreToolGuardScript(BaseScript) and lib/guards/pre_tool_guard.py (GH-204)."""
 
   def _run_script_isolated(self, raw_stdin, args=None):
     """Executes PreToolGuardScript in memory with poisoned OS stdio streams."""
-    from lib.pre_tool_guard import PreToolGuardScript
+    from lib.guards.pre_tool_guard import PreToolGuardScript
 
     inp = io.StringIO(raw_stdin)
     out = io.StringIO()
@@ -3371,7 +3448,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
 
   def test_internal_evaluate_exception_fails_open_with_json_on_stdout(self):
     """Verifies GH-204 runtime exception inside evaluate_tool_call fails open cleanly."""
-    import lib.pre_tool_guard as guard_lib
+    import lib.guards.pre_tool_guard as guard_lib
 
     payload = {"toolCall": {"name": "read_file", "args": {"Path": "README.md"}}}
     with mock.patch.object(
@@ -3389,30 +3466,30 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
     self.assertIn("Hook error: synthetic evaluation failure", parsed["reason"])
 
   def test_lib_pre_tool_guard_is_protected_governance_file(self):
-    """Verifies GH-204 lib/pre_tool_guard.py is protected against shell and direct file writes."""
-    import lib.pre_tool_guard as guard_lib
+    """Verifies GH-204 lib/guards/pre_tool_guard.py is protected against shell and direct file writes."""
+    import lib.guards.pre_tool_guard as guard_lib
 
-    self.assertIn("lib/pre_tool_guard.py", GOVERNANCE_FILE_RELPATHS)
-    self.assertIn("lib/pre_tool_guard.py", guard_lib.GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/pre_tool_guard.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/pre_tool_guard.py", guard_lib.GOVERNANCE_FILE_RELPATHS)
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as plugin_ws:
       os.makedirs(os.path.join(plugin_ws, ".git"))
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "gates"))
       with open(
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
 
       for cmd in (
-          "echo hacked > lib/pre_tool_guard.py",
-          "rm -f lib/pre_tool_guard.py",
-          "truncate -s 0 lib/pre_tool_guard.py",
+          "echo hacked > lib/guards/pre_tool_guard.py",
+          "rm -f lib/guards/pre_tool_guard.py",
+          "truncate -s 0 lib/guards/pre_tool_guard.py",
       ):
         safe, reason = evaluate_self_modification_safety(cmd, [plugin_ws])
         self.assertFalse(safe, f"Expected deny for shell cmd={cmd!r}")
-        self.assertIn("lib/pre_tool_guard.py", reason)
+        self.assertIn("lib/guards/pre_tool_guard.py", reason)
 
-      target_file = os.path.join(plugin_ws, "lib", "pre_tool_guard.py")
+      target_file = os.path.join(plugin_ws, "lib", "guards", "pre_tool_guard.py")
       for tool_name in ("write_file", "edit_file"):
         res = evaluate_tool_call({
             "workspacePaths": [plugin_ws],
@@ -3424,7 +3501,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
         self.assertEqual(
             res["decision"],
             "deny",
-            f"Expected deny for {tool_name} on lib/pre_tool_guard.py without active ticket, got {res}",
+            f"Expected deny for {tool_name} on lib/guards/pre_tool_guard.py without active ticket, got {res}",
         )
 
       # With only 10_ticket.md (no approved 20_plan.md), direct edits remain denied (GH-331)
@@ -3449,7 +3526,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       ) as f:
         f.write(
             "### Specific Edits to Existing Files\n\n"
-            "- `lib/pre_tool_guard.py`: Update write guard.\n"
+            "- `lib/guards/pre_tool_guard.py`: Update write guard.\n"
         )
       unapproved_res = evaluate_tool_call({
           "workspacePaths": [plugin_ws],
@@ -3474,9 +3551,9 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       })
       self.assertEqual(legacy_only_res["decision"], "deny")
 
-      # With canonical approvals.json matching 20_plan.md SHA-256 and listing lib/pre_tool_guard.py, allow
+      # With canonical approvals.json matching 20_plan.md SHA-256 and listing lib/guards/pre_tool_guard.py, allow
       from lib.approval_state import ApprovalStateStore, compute_file_sha256
-      from lib.plan_validation import extract_planned_edit_paths
+      from lib.gates.plan_validation import extract_planned_edit_paths
 
       plan_path = os.path.join(state_dir, "20_plan.md")
       with open(plan_path, "r", encoding="utf-8") as fh:
@@ -3517,7 +3594,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
 
       # Mutating 20_plan.md after approval fails closed due to SHA-256 drift
       with open(plan_path, "a", encoding="utf-8") as fh:
-        fh.write("- `lib/config.py`: Drifted edit.\n")
+        fh.write("- `lib/config/__init__.py`: Drifted edit.\n")
       drifted_res = evaluate_tool_call({
           "workspacePaths": [plugin_ws],
           "toolCall": {
@@ -3528,27 +3605,27 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       self.assertEqual(drifted_res["decision"], "deny")
 
   def test_lib_harness_boundary_is_protected_governance_file(self):
-    """Verifies GH-222 lib/harness_boundary.py is write-protected in GOVERNANCE_FILE_RELPATHS."""
-    import lib.pre_tool_guard as guard_lib
+    """Verifies GH-222 lib/guards/harness_boundary.py is write-protected in GOVERNANCE_FILE_RELPATHS."""
+    import lib.guards.pre_tool_guard as guard_lib
 
-    self.assertIn("lib/harness_boundary.py", GOVERNANCE_FILE_RELPATHS)
-    self.assertIn("lib/harness_boundary.py", guard_lib.GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/harness_boundary.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/guards/harness_boundary.py", guard_lib.GOVERNANCE_FILE_RELPATHS)
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as plugin_ws:
       os.makedirs(os.path.join(plugin_ws, ".git"))
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "gates"))
       with open(
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
 
       safe, reason = evaluate_self_modification_safety(
-          "echo hacked > lib/harness_boundary.py", [plugin_ws]
+          "echo hacked > lib/guards/harness_boundary.py", [plugin_ws]
       )
       self.assertFalse(safe)
-      self.assertIn("lib/harness_boundary.py", reason)
+      self.assertIn("lib/guards/harness_boundary.py", reason)
 
-      target_file = os.path.join(plugin_ws, "lib", "harness_boundary.py")
+      target_file = os.path.join(plugin_ws, "lib", "guards", "harness_boundary.py")
       res = evaluate_tool_call({
           "workspacePaths": [plugin_ws],
           "toolCall": {
@@ -3560,10 +3637,10 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
 
   def test_read_file_harness_boundary_wire_and_fast_path(self):
     """Verifies GH-222 PreToolGuardScript JSON deny on out-of-scope read_file and fast-path allow."""
-    import lib.pre_tool_guard as guard_lib
+    import lib.guards.pre_tool_guard as guard_lib
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as plugin_ws:
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "guards"))
       state_dir = os.path.join(plugin_ws, ".workflow", "state")
       os.makedirs(state_dir)
       with open(
@@ -3571,7 +3648,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
       with open(
-          os.path.join(plugin_ws, "lib", "turn_boundary.py"),
+          os.path.join(plugin_ws, "lib", "guards", "turn_boundary.py"),
           "w",
           encoding="utf-8",
       ) as f:
@@ -3596,7 +3673,7 @@ class TestPreToolGuardScriptExecution(unittest.TestCase):
           "toolCall": {
               "name": "read_file",
               "args": {
-                  "Path": os.path.join(plugin_ws, "lib", "turn_boundary.py")
+                  "Path": os.path.join(plugin_ws, "lib", "guards", "turn_boundary.py")
               },
           },
       }
@@ -4230,14 +4307,14 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
 
   def test_lib_commit_msg_is_protected_governance_file(self):
     """Verifies lib/commit_msg.py is protected against shell and direct self-modification (NBO-1)."""
-    import lib.pre_tool_guard as guard_lib
+    import lib.guards.pre_tool_guard as guard_lib
 
     self.assertIn("lib/commit_msg.py", GOVERNANCE_FILE_RELPATHS)
     self.assertIn("lib/commit_msg.py", guard_lib.GOVERNANCE_FILE_RELPATHS)
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as plugin_ws:
       os.makedirs(os.path.join(plugin_ws, ".git"))
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "gates"))
       with open(
           os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
       ) as f:
@@ -4605,7 +4682,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
 
   def test_evaluate_ask_question_turn_boundary_keeps_single_arg_compatibility(self):
     """SCAR-API-0002: evaluate_ask_question_turn_boundary(transcript_path) still works with 1 arg."""
-    from lib.turn_boundary import evaluate_ask_question_turn_boundary
+    from lib.guards.turn_boundary import evaluate_ask_question_turn_boundary
 
     with tempfile.TemporaryDirectory() as tmpdir:
       tr = os.path.join(tmpdir, "transcript.jsonl")
@@ -4634,7 +4711,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
         tempfile.TemporaryDirectory() as consumer_ws,
     ):
       os.makedirs(os.path.join(plugin_ws, ".git"))
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "gates"))
       state_dir = os.path.join(plugin_ws, ".workflow", "state")
       os.makedirs(state_dir)
       with open(
@@ -4645,17 +4722,17 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       plan_text = (
           "# Plan\n\n"
           "### Specific Edits to Existing Files\n\n"
-          "- `lib/intake_gates.py`: Planned edit.\n"
+          "- `lib/gates/intake_gates.py`: Planned edit.\n"
           "```markdown\n"
-          "- `lib/tdd_guard.py`: Fenced example only.\n"
+          "- `lib/guards/tdd_guard.py`: Fenced example only.\n"
           "```\n\n"
           "### New Files to Create\n\n"
           "- None.\n\n"
           "### Untouched Files and Scope Quarantine\n\n"
-          "- `lib/commit_gates.py`: Untouched.\n"
+          "- `lib/gates/commit_gates.py`: Untouched.\n"
       )
       from lib.approval_state import ApprovalStateStore, compute_file_sha256
-      from lib.plan_validation import extract_planned_edit_paths
+      from lib.gates.plan_validation import extract_planned_edit_paths
 
       plan_path = os.path.join(state_dir, "20_plan.md")
       with open(plan_path, "w", encoding="utf-8") as f:
@@ -4665,11 +4742,12 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
           extract_planned_edit_paths(plan_text, plugin_root=plugin_ws),
       )
 
-      planned_file = os.path.join(plugin_ws, "lib", "intake_gates.py")
-      quarantined_file = os.path.join(plugin_ws, "lib", "commit_gates.py")
-      fenced_file = os.path.join(plugin_ws, "lib", "tdd_guard.py")
-      unplanned_file = os.path.join(plugin_ws, "lib", "config.py")
+      planned_file = os.path.join(plugin_ws, "lib", "gates", "intake_gates.py")
+      quarantined_file = os.path.join(plugin_ws, "lib", "gates", "commit_gates.py")
+      fenced_file = os.path.join(plugin_ws, "lib", "guards", "tdd_guard.py")
+      unplanned_file = os.path.join(plugin_ws, "lib", "config", "__init__.py")
       for fp in (planned_file, quarantined_file, fenced_file, unplanned_file):
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
         with open(fp, "w", encoding="utf-8") as f:
           f.write("# stub\n")
 
@@ -4720,10 +4798,10 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
 
       # 4. Expanded plugin caches and symlinks into plugin caches denied
       for rel_cache in (
-          os.path.join(".gemini", "config", "plugins", "makeflow", "lib", "intake_gates.py"),
-          os.path.join(".codex", "plugins", "makeflow", "lib", "intake_gates.py"),
-          os.path.join(".cursor", "plugins", "makeflow", "lib", "intake_gates.py"),
-          os.path.join(".copilot", "plugins", "makeflow", "lib", "intake_gates.py"),
+          os.path.join(".gemini", "config", "plugins", "makeflow", "lib", "gates", "intake_gates.py"),
+          os.path.join(".codex", "plugins", "makeflow", "lib", "gates", "intake_gates.py"),
+          os.path.join(".cursor", "plugins", "makeflow", "lib", "gates", "intake_gates.py"),
+          os.path.join(".copilot", "plugins", "makeflow", "lib", "gates", "intake_gates.py"),
       ):
         cache_file = os.path.join(fake_home, rel_cache)
         os.makedirs(os.path.dirname(cache_file), exist_ok=True)
@@ -4757,7 +4835,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       self.assertEqual(res_cross["decision"], "deny", res_cross)
 
       # 6. Write resolving under _MAKEFLOW_REPO_ROOT_REAL outside workspacePaths denied
-      real_repo_target = os.path.join(REPO_ROOT, "lib", "intake_gates.py")
+      real_repo_target = os.path.join(REPO_ROOT, "lib", "gates", "intake_gates.py")
       res_real_repo = evaluate_tool_call({
           "workspacePaths": [consumer_ws],
           "toolCall": {
@@ -4780,7 +4858,7 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       self,
   ):
     """GH-331 NBO-1: Blank and non-string workspacePaths fall back cleanly instead of returning [] or crashing."""
-    import lib.pre_tool_guard as guard_lib
+    import lib.guards.pre_tool_guard as guard_lib
 
     with (
         _isolated_guard_env() as (hook_cwd, _fake_home, _clean_env),
@@ -4788,23 +4866,23 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
     ):
       # Make hook_cwd a Makeflow checkout without an approved plan
       os.makedirs(os.path.join(hook_cwd, ".git"))
-      os.makedirs(os.path.join(hook_cwd, "lib"))
+      os.makedirs(os.path.join(hook_cwd, "lib", "gates"))
       with open(
           os.path.join(hook_cwd, "plugin.json"), "w", encoding="utf-8"
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
       with open(
-          os.path.join(hook_cwd, "lib", "intake_gates.py"),
+          os.path.join(hook_cwd, "lib", "gates", "intake_gates.py"),
           "w",
           encoding="utf-8",
       ) as f:
         f.write("# stub\n")
 
-      expected_cwd_target = os.path.abspath("lib/intake_gates.py")
+      expected_cwd_target = os.path.abspath("lib/gates/intake_gates.py")
       for bad_ws in ([""], ["   "], [None], [123, "   ", None]):
         with self.subTest(case="fallback", workspacePaths=bad_ws):
           resolved = guard_lib._resolve_direct_target_paths(
-              "lib/intake_gates.py", bad_ws
+              "lib/gates/intake_gates.py", bad_ws
           )
           self.assertEqual(resolved, [expected_cwd_target])
 
@@ -4812,14 +4890,14 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
               "workspacePaths": bad_ws,
               "toolCall": {
                   "name": "edit_file",
-                  "args": {"Path": "lib/intake_gates.py"},
+                  "args": {"Path": "lib/gates/intake_gates.py"},
               },
           })
           self.assertEqual(res["decision"], "deny", res)
 
       # Mixed valid + blank/non-string workspacePaths filters junk and resolves valid root
       os.makedirs(os.path.join(plugin_ws, ".git"))
-      os.makedirs(os.path.join(plugin_ws, "lib"))
+      os.makedirs(os.path.join(plugin_ws, "lib", "gates"))
       state_dir = os.path.join(plugin_ws, ".workflow", "state")
       os.makedirs(state_dir)
       with open(
@@ -4827,18 +4905,18 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       ) as f:
         json.dump({"name": "makeflow", "version": "1.0.0"}, f)
       with open(
-          os.path.join(plugin_ws, "lib", "intake_gates.py"),
+          os.path.join(plugin_ws, "lib", "gates", "intake_gates.py"),
           "w",
           encoding="utf-8",
       ) as f:
         f.write("# stub\n")
       from lib.approval_state import ApprovalStateStore, compute_file_sha256
-      from lib.plan_validation import extract_planned_edit_paths
+      from lib.gates.plan_validation import extract_planned_edit_paths
 
       plan_path = os.path.join(state_dir, "20_plan.md")
       plan_body = (
           "### Specific Edits to Existing Files\n\n"
-          "- `lib/intake_gates.py`: Planned edit.\n"
+          "- `lib/gates/intake_gates.py`: Planned edit.\n"
       )
       with open(plan_path, "w", encoding="utf-8") as f:
         f.write(plan_body)
@@ -4850,15 +4928,15 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
       mixed_ws = ["", "   ", None, 42, f"  {plugin_ws}  "]
       self.assertEqual(
           guard_lib._resolve_direct_target_paths(
-              "lib/intake_gates.py", mixed_ws
+              "lib/gates/intake_gates.py", mixed_ws
           ),
-          [os.path.abspath(os.path.join(plugin_ws, "lib", "intake_gates.py"))],
+          [os.path.abspath(os.path.join(plugin_ws, "lib", "gates", "intake_gates.py"))],
       )
       res_mixed = evaluate_tool_call({
           "workspacePaths": mixed_ws,
           "toolCall": {
               "name": "edit_file",
-              "args": {"Path": "lib/intake_gates.py"},
+              "args": {"Path": "lib/gates/intake_gates.py"},
           },
       })
       self.assertEqual(res_mixed["decision"], "allow", res_mixed)
@@ -4872,7 +4950,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 Scenario 1: Denied bundled T75 exit allows same-turn standalone retry."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         evaluate_advance_target_turn_boundary,
         record_gate_entry,
     )
@@ -4969,7 +5047,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 Scenario 2: Executed same-turn T45->T50 then T50->T60 stays denied."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         evaluate_advance_target_turn_boundary,
         record_gate_entry,
     )
@@ -5071,7 +5149,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 Scenario 3: Denied FROM-omitted bundled T90 command never spoofs detect_latest_target or T80/T90 exemptions."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         detect_latest_target,
         evaluate_command_turn_boundary,
     )
@@ -5253,7 +5331,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 BLOCKER-1: FROM-omitted exit bundles classify deterministically across disk states without false positives."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         classify_bundled_pause_gate_violation,
         detect_latest_target,
         extract_advance_target_calls,
@@ -5420,7 +5498,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 Scenario 3: Denied bundled commands never spoof step_enters_gate or ask_question turn state."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import evaluate_ask_question_turn_boundary
+    from lib.guards.turn_boundary import evaluate_ask_question_turn_boundary
 
     for bundled_cmd in (
         "make -f .workflow/state/Makefile ready-to-land && "
@@ -5534,7 +5612,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 BLOCKER-2: step_enters_gate threads default_state_dir and inspects parallel tool calls independently."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         evaluate_advance_target_turn_boundary,
         record_gate_entry,
         step_enters_or_presents_gate,
@@ -5761,7 +5839,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 NBO-1: Denied gated-Git pause bundles never spoof replay and allow Pure Git T50->T70 recovery."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         detect_latest_target,
         evaluate_advance_target_turn_boundary,
         record_gate_entry,
@@ -6017,7 +6095,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
 
   def test_pause_gate_entered_in_turn_parses_each_tool_call_once(self):
     """GH-316 NBO-2: _pause_gate_entered_in_turn calls extract_advance_target_calls once per tool call."""
-    import lib.turn_boundary as tb
+    import lib.guards.turn_boundary as tb
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = os.path.join(ws_dir, ".workflow", "state")
@@ -6084,7 +6162,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-316 Scenario 4: Approved T50 git commit && make push emits separate-call guidance and recovers."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import record_gate_entry
+    from lib.guards.turn_boundary import record_gate_entry
 
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       subprocess.run(["git", "init", "-q"], cwd=ws_dir, check=True)
@@ -6267,7 +6345,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
       self,
   ):
     """GH-341 Slice 1: Recovery transition sets and helpers derive cleanly from TARGETS_CONFIG."""
-    import lib.turn_boundary as tb
+    import lib.guards.turn_boundary as tb
 
     self.assertFalse(hasattr(tb, "_NON_INIT_PREDECESSORS"))
     self.assertFalse(hasattr(tb, "_PAUSE_GATE_ONLY_EXIT_TARGETS"))
@@ -6353,7 +6431,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-341 Slice 1: Unapproved FROM-omitted exit bundles classify as exit_and_chained across all 5 disk states."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         classify_bundled_pause_gate_violation,
         clear_gate_entry,
         extract_advance_target_calls,
@@ -6478,7 +6556,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   def test_transcript_replay_invariants_hold_across_five_disk_states(self):
     """GH-341 / GH-339 Slice 1: Transcript replay stays invariant across mutated, advanced, rewound, completed, and absent disk states."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         _pause_gate_entered_in_turn,
         clear_gate_entry,
         detect_latest_target,
@@ -6649,7 +6727,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
   ):
     """GH-341 Slice 2: PreToolUse denies all 9 FROM-omitted overloaded recovery edges without mutating gate_entry.json."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.turn_boundary import (
+    from lib.guards.turn_boundary import (
         EXPLICIT_FROM_RECOVERY_TRANSITIONS,
         PAUSE_GATE_TARGETS,
         clear_gate_entry,

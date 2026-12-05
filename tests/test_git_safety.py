@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for shared Git/gh safety classification in lib/git_safety.py (GH-213)."""
+"""Unit tests for shared Git/gh safety classification in lib/guards/git_safety.py (GH-213)."""
 
 import ast
 from dataclasses import FrozenInstanceError
@@ -12,8 +12,8 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-import lib.git_safety as git_safety  # noqa: E402
-from lib.git_safety import (  # noqa: E402
+import lib.guards.git_safety as git_safety  # noqa: E402
+from lib.guards.git_safety import (  # noqa: E402
     GitTokenVerdict,
     _evaluate_git_tokens_safety,
     classify_git_tokens,
@@ -439,16 +439,16 @@ class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
       )
 
   def test_lib_git_safety_has_no_shebang_header(self):
-    """Verifies lib/git_safety.py complies with SCAR-ARCH-05 zero-shebang library rule."""
-    mod_path = os.path.join(REPO_ROOT, "lib", "git_safety.py")
+    """Verifies lib/guards/git_safety.py complies with SCAR-ARCH-05 zero-shebang library rule."""
+    mod_path = os.path.join(REPO_ROOT, "lib", "guards", "git_safety.py")
     with open(mod_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
     self.assertFalse(first_line.startswith("#!"))
 
   def test_scar_git_31_codified_in_manuals_and_bundled_registry(self):
     """Verifies SCAR-GIT-31 appears in manuals and SCAR-GIT-0031 is queryable in bundled SQLite (GH-379)."""
-    from lib.scar_candidate import ScarCandidateValidator, validate_socratic_probe
-    from lib.scars_db import query_scars
+    from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
+    from lib.scars.db import query_scars
 
     for rel_path in (
         "skills/makeflow/references/scars/git_and_shell.md",

@@ -12,8 +12,9 @@ import os
 import re
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
-from lib.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
+from lib.python_files import SKIP_SCAN_DIRS
 
 SOURCE_PACKAGES: Tuple[str, ...] = ("lib", "scripts", "mcp")
 API_ROOT_REL = "docs/api"
@@ -192,7 +193,7 @@ def extract_module_doc(source: str, rel_path: str) -> ModuleDoc:
 
   Args:
     source: UTF-8 Python module source code.
-    rel_path: POSIX-style relative module path (for example ``lib/config.py``).
+    rel_path: POSIX-style relative module path (for example ``lib/config/loader.py``).
 
   Returns:
     ``ModuleDoc`` containing the module docstring, public classes, and public
@@ -251,21 +252,41 @@ def extract_module_doc(source: str, rel_path: str) -> ModuleDoc:
   )
 
 
+def _iter_package_python_files(
+    repo_root: str, package_dir: str
+) -> List[Tuple[str, str]]:
+  """Collects sorted ``(rel_path, abs_path)`` pairs recursively under one package directory."""
+  abs_root = safe_abspath(repo_root)
+  abs_dir = os.path.join(abs_root, package_dir)
+  if not os.path.isdir(abs_dir):
+    return []
+  found: List[Tuple[str, str]] = []
+  for current_root, dirs, filenames in os.walk(abs_dir, followlinks=False):
+    dirs[:] = sorted(d for d in dirs if d not in SKIP_SCAN_DIRS)
+    for fname in sorted(filenames):
+      if not fname.endswith(".py"):
+        continue
+      abs_path = os.path.join(current_root, fname)
+      if not os.path.isfile(abs_path):
+        continue
+      rel_path = os.path.relpath(abs_path, abs_root).replace(os.sep, "/")
+      found.append((rel_path, abs_path))
+  return sorted(found, key=lambda item: item[0])
+
+
+def _module_api_subpath(rel_path: str) -> str:
+  """Converts a POSIX module relative path such as ``lib/sub/mod.py`` to ``lib/sub/mod.md``."""
+  norm = rel_path.replace("\\", "/")
+  stem, _ = os.path.splitext(norm)
+  return f"{stem}.md"
+
+
 def _discover_package_modules(
     repo_root: str, package_dir: str
 ) -> List[ModuleDoc]:
-  """Parses all top-level ``*.py`` files inside one source package directory."""
-  abs_dir = os.path.join(repo_root, package_dir)
-  if not os.path.isdir(abs_dir):
-    return []
+  """Parses all ``*.py`` files recursively inside one source package directory."""
   modules: List[ModuleDoc] = []
-  for fname in sorted(os.listdir(abs_dir)):
-    if not fname.endswith(".py"):
-      continue
-    rel_path = f"{package_dir}/{fname}"
-    abs_path = os.path.join(abs_dir, fname)
-    if not os.path.isfile(abs_path):
-      continue
+  for rel_path, abs_path in _iter_package_python_files(repo_root, package_dir):
     with open(abs_path, "r", encoding="utf-8") as handle:
       source = handle.read()
     modules.append(extract_module_doc(source, rel_path))
@@ -362,9 +383,9 @@ def _render_api_index(
       f"- [CLI Entrypoints (`scripts/`)](scripts/index.md) ({len(scripts_mods)} scripts)",
   ]
   for mod in mcp_mods:
-    stem = os.path.splitext(os.path.basename(mod.rel_path))[0]
+    subpath = _module_api_subpath(mod.rel_path)
     lines.append(
-        f"- [MCP Server (`{mod.rel_path}`)](mcp/{stem}.md): {_summary_line(mod.docstring)}"
+        f"- [MCP Server (`{mod.rel_path}`)]({subpath}): {_summary_line(mod.docstring)}"
     )
   lines.extend([
       "",
@@ -374,9 +395,9 @@ def _render_api_index(
       "| :--- | :--- |",
   ])
   for mod in lib_mods:
-    stem = os.path.splitext(os.path.basename(mod.rel_path))[0]
+    subpath = _module_api_subpath(mod.rel_path)
     lines.append(
-        f"| [`{mod.rel_path}`](lib/{stem}.md) | {_summary_line(mod.docstring)} |"
+        f"| [`{mod.rel_path}`]({subpath}) | {_summary_line(mod.docstring)} |"
     )
   lines.append("")
   return "\n".join(lines)
@@ -398,22 +419,17 @@ def render_api_tree(repo_root: str) -> Dict[str, str]:
   mcp_mods = _discover_package_modules(repo_root, "mcp")
 
   files: Dict[str, str] = {}
-  files[f"{API_ROOT_REL}/index.md"] = _render_api_index(
+  index_rel = f"{API_ROOT_REL}/index.md"
+  files[index_rel] = _render_api_index(
       lib_mods, scripts_mods, mcp_mods
   )
   files[f"{API_ROOT_REL}/scripts/index.md"] = _render_scripts_index(scripts_mods)
 
-  for mod in lib_mods:
-    stem = os.path.splitext(os.path.basename(mod.rel_path))[0]
-    files[f"{API_ROOT_REL}/lib/{stem}.md"] = _render_module_page(
-        mod, "../index.md"
-    )
-
-  for mod in mcp_mods:
-    stem = os.path.splitext(os.path.basename(mod.rel_path))[0]
-    files[f"{API_ROOT_REL}/mcp/{stem}.md"] = _render_module_page(
-        mod, "../index.md"
-    )
+  for mod in list(lib_mods) + list(mcp_mods):
+    subpath = _module_api_subpath(mod.rel_path)
+    page_rel = f"{API_ROOT_REL}/{subpath}"
+    back_link = "../" * subpath.count("/") + "index.md"
+    files[page_rel] = _render_module_page(mod, back_link)
 
   return dict(sorted(files.items()))
 
@@ -457,6 +473,17 @@ def build_api_docs(repo_root: str) -> List[str]:
     os.makedirs(os.path.dirname(abs_path), exist_ok=True)
     with open(abs_path, "w", encoding="utf-8") as handle:
       handle.write(content)
+
+  api_abs = os.path.join(repo_root, API_ROOT_REL)
+  if os.path.isdir(api_abs):
+    for current_root, _, _ in os.walk(api_abs, topdown=False):
+      if current_root == api_abs:
+        continue
+      try:
+        if not os.listdir(current_root):
+          os.rmdir(current_root)
+      except OSError:
+        pass
 
   return sorted(expected.keys())
 
@@ -739,19 +766,11 @@ def check_docs(repo_root: str) -> DocsCheckReport:
   python_files = 0
   docstring_errors: List[str] = []
   for pkg in SOURCE_PACKAGES:
-    pkg_dir = os.path.join(repo_root, pkg)
-    if not os.path.isdir(pkg_dir):
-      continue
-    for fname in sorted(os.listdir(pkg_dir)):
-      if not fname.endswith(".py"):
-        continue
-      abs_path = os.path.join(pkg_dir, fname)
-      if not os.path.isfile(abs_path):
-        continue
+    for rel_path, abs_path in _iter_package_python_files(repo_root, pkg):
       python_files += 1
       with open(abs_path, "r", encoding="utf-8") as handle:
         source = handle.read()
-      docstring_errors.extend(audit_public_docstrings(source, f"{pkg}/{fname}"))
+      docstring_errors.extend(audit_public_docstrings(source, rel_path))
 
   expected = render_api_tree(repo_root)
   existing = _collect_existing_api_files(repo_root)

@@ -66,7 +66,7 @@ Follow three rules when launching background subagents:
 
 ### 4.1 Deterministic Supervisory Halt Airlock (`SCAR-PROC-95`)
 
-The `PreToolUse` hook in `./hooks.json` runs `scripts/pre_tool_guard.py` and `lib/turn_boundary.py` across eight supervisor tools:
+The `PreToolUse` hook in `./hooks.json` runs `scripts/pre_tool_guard.py` and `lib/guards/turn_boundary.py` across eight supervisor tools:
 
 1. When `invoke_subagent` starts `archaeology-worker`, `tdd-worker`, `adversarial-critic`, or `triage-worker`, the hook writes `.workflow/state/active_subagent.json`.
 2. The lock file records `supervisorConversationId`, `typeName`, and `dispatchedStepIdx` from `transcriptPath`.

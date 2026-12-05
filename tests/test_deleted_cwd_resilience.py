@@ -2,7 +2,7 @@
 
 Exercises both real OS deleted working directories (ENOENT from Linux kernel)
 and injected FileNotFoundError via mock.patch('os.getcwd') to verify upstream
-path safety across lib/agent_paths.py, lib/config.py, lib/scars_db.py,
+path safety across lib/config/agent_paths.py, lib/config/loader.py, lib/scars/db.py,
 lib/ci_polling.py, mcp/server.py, hook hot paths, and CLI utilities.
 """
 
@@ -20,18 +20,18 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-import lib.agent_paths as agent_paths_mod
-import lib.ast_scrub as ast_scrub_mod
+import lib.config.agent_paths as agent_paths_mod
+import lib.guards.ast_scrub as ast_scrub_mod
 import lib.ci_polling as ci_polling_mod
 import lib.commit_msg as commit_msg_mod
 import lib.config as config_mod
-import lib.harness_boundary as harness_boundary_mod
+import lib.guards.harness_boundary as harness_boundary_mod
 import lib.local_tickets as local_tickets_mod
-import lib.pre_tool_guard as pre_tool_guard_mod
-import lib.scar_miner as scar_miner_mod
-import lib.scars_db as scars_db_mod
+import lib.guards.pre_tool_guard as pre_tool_guard_mod
+import lib.scars.miner as scar_miner_mod
+import lib.scars.db as scars_db_mod
 import lib.session_start as session_start_mod
-import lib.static_check as static_check_mod
+import lib.guards.static_check as static_check_mod
 import lib.terminal_title as terminal_title_mod
 import lib.workspace_mutex as workspace_mutex_mod
 import mcp.server as mcp_server_mod
@@ -53,12 +53,12 @@ def _deleted_cwd():
 
 
 class TestSafeCwdAndConfigResilience(unittest.TestCase):
-  """Slice 1: Verifies safe_getcwd, safe_abspath, and lib/config.py under deleted CWD."""
+  """Slice 1: Verifies safe_getcwd, safe_abspath, and lib/config/loader.py under deleted CWD."""
 
   def test_safe_getcwd_exported_and_returns_live_cwd(self):
-    """Verifies safe_getcwd is exported from lib.agent_paths and returns current directory."""
+    """Verifies safe_getcwd is exported from lib.config.agent_paths and returns current directory."""
     safe_getcwd = getattr(agent_paths_mod, "safe_getcwd", None)
-    self.assertIsNotNone(safe_getcwd, "safe_getcwd must be exported by lib.agent_paths")
+    self.assertIsNotNone(safe_getcwd, "safe_getcwd must be exported by lib.config.agent_paths")
     expected = os.getcwd()
     self.assertEqual(safe_getcwd(), expected)
 
@@ -88,7 +88,7 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
   def test_safe_abspath_handles_absolute_relative_and_empty_paths_under_deleted_cwd(self):
     """Verifies safe_abspath normalizes paths safely with or without base_dir when CWD is deleted."""
     safe_abspath = getattr(agent_paths_mod, "safe_abspath", None)
-    self.assertIsNotNone(safe_abspath, "safe_abspath must be exported by lib.agent_paths")
+    self.assertIsNotNone(safe_abspath, "safe_abspath must be exported by lib.config.agent_paths")
 
     with tempfile.TemporaryDirectory() as live_dir:
       orig_cwd = os.getcwd()
@@ -117,7 +117,7 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
       self.assertEqual(safe_abspath(None), "")
 
   def test_config_five_cwd_resolvers_tolerate_real_deleted_cwd(self):
-    """Verifies all five lib/config.py CWD resolvers degrade cleanly under real kernel ENOENT."""
+    """Verifies all five lib/config/loader.py CWD resolvers degrade cleanly under real kernel ENOENT."""
     with tempfile.TemporaryDirectory() as tmp_root:
       fake_home = os.path.join(tmp_root, "home")
       artifact_dir = os.path.join(tmp_root, "artifact")
@@ -161,7 +161,7 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
           self.assertIn("scars", resolved)
 
   def test_config_five_cwd_resolvers_tolerate_mocked_os_getcwd_enoent(self):
-    """Verifies all five lib/config.py CWD resolvers handle mocked os.getcwd FileNotFoundError."""
+    """Verifies all five lib/config/loader.py CWD resolvers handle mocked os.getcwd FileNotFoundError."""
     with tempfile.TemporaryDirectory() as fake_home:
       clean_env = {
           k: v

@@ -122,6 +122,63 @@ class TestAstExtractorAndDocGen(unittest.TestCase):
         with open(os.path.join(tmpdir, rel_path), "r", encoding="utf-8") as handle:
           self.assertEqual(handle.read(), content)
 
+  def test_render_build_and_check_docs_supports_nested_lib_subpackages(self) -> None:
+    """Recursively discovers nested lib subpackages, computes relative back-links, audits docstrings, and prunes empty stale dirs (GH-317)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      _write_text(
+          os.path.join(tmpdir, "lib", "__init__.py"),
+          '"""Root lib package."""\n',
+      )
+      _write_text(
+          os.path.join(tmpdir, "lib", "subpkg", "__init__.py"),
+          '"""Nested subpackage."""\n',
+      )
+      _write_text(
+          os.path.join(tmpdir, "lib", "subpkg", "helper.py"),
+          '"""Nested helper module."""\n\ndef double(value: int) -> int:\n'
+          '  """Doubles an integer.\n\n  Args:\n    value: Input integer.\n\n  Returns:\n    Doubled integer.\n  """\n'
+          "  return value * 2\n",
+      )
+      _write_text(
+          os.path.join(tmpdir, "lib", "subpkg", "__pycache__", "ignored.py"),
+          "def broken(:\n",
+      )
+      _write_text(os.path.join(tmpdir, "scripts", "cli.py"), '#!/usr/bin/env python3\n"""CLI wrapper."""\n')
+      _write_text(os.path.join(tmpdir, "mcp", "server.py"), '"""MCP server."""\n')
+      _write_text(os.path.join(tmpdir, "README.md"), "# Demo\n\nSee [API](docs/api/index.md).\n")
+
+      stale_dir = os.path.join(tmpdir, "docs", "api", "lib", "removed_pkg")
+      stale_page = os.path.join(stale_dir, "old.md")
+      _write_text(stale_page, "# Old\n")
+
+      expected = render_api_tree(tmpdir)
+      self.assertIn("docs/api/lib/subpkg/__init__.md", expected)
+      self.assertIn("docs/api/lib/subpkg/helper.md", expected)
+      self.assertIn("[Back to API Reference](../../index.md)", expected["docs/api/lib/subpkg/helper.md"])
+      self.assertIn("[`lib/subpkg/helper.py`](lib/subpkg/helper.md)", expected["docs/api/index.md"])
+      self.assertNotIn("ignored", "\n".join(expected.keys()))
+
+      build_api_docs(tmpdir)
+      self.assertFalse(os.path.exists(stale_page))
+      self.assertFalse(os.path.exists(stale_dir))
+
+      report_ok = check_docs(tmpdir)
+      self.assertTrue(report_ok.ok, report_ok.all_errors())
+      self.assertEqual(report_ok.python_files_checked, 5)
+
+      # Undocumented function inside nested subpackage must be caught by check_docs.
+      _write_text(
+          os.path.join(tmpdir, "lib", "subpkg", "helper.py"),
+          '"""Nested helper module."""\n\ndef double(value: int) -> int:\n  return value * 2\n',
+      )
+      build_api_docs(tmpdir)
+      report_bad = check_docs(tmpdir)
+      self.assertFalse(report_bad.ok)
+      self.assertTrue(
+          any("lib/subpkg/helper.py" in err for err in report_bad.docstring_errors),
+          report_bad.docstring_errors,
+      )
+
   def test_cli_build_and_check_detects_drift_and_passes_when_synced(self) -> None:
     """GenerateDocsScript build writes docs/api and check fails when a generated file drifts."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -416,17 +473,17 @@ class TestDocstringAuditorAndLinkChecker(unittest.TestCase):
       self.assertTrue(report.link_errors)
 
   def test_repo_public_docstrings_are_compliant(self) -> None:
-    """All public symbols in lib/, scripts/, and mcp/ pass PEP 257 Google-style checks."""
+    """All public symbols in lib/, scripts/, and mcp/ (including nested subpackages) pass PEP 257 Google-style checks."""
+    from lib.python_files import collect_python_files
+
     all_issues = []
     for pkg in ("lib", "scripts", "mcp"):
       pkg_dir = os.path.join(REPO_ROOT, pkg)
-      for fname in sorted(os.listdir(pkg_dir)):
-        if not fname.endswith(".py"):
-          continue
-        abs_path = os.path.join(pkg_dir, fname)
+      for abs_path in collect_python_files(pkg_dir, base_dir=REPO_ROOT):
+        rel_path = os.path.relpath(abs_path, REPO_ROOT).replace(os.sep, "/")
         with open(abs_path, "r", encoding="utf-8") as handle:
           source = handle.read()
-        all_issues.extend(audit_public_docstrings(source, f"{pkg}/{fname}"))
+        all_issues.extend(audit_public_docstrings(source, rel_path))
     self.assertEqual(
         all_issues,
         [],

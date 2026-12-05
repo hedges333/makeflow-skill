@@ -35,7 +35,7 @@ from lib.commit_msg import (
     parse_commit_header,
     validate_commit_message,
 )
-from lib.workflow_gates import WorkflowGatesScript
+from lib.gates.workflow_gates import WorkflowGatesScript
 
 
 class TestConventionalCommitsHeaderParsing(unittest.TestCase):

@@ -16,8 +16,8 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 STATIC_CHECK = os.path.join(REPO_ROOT, "scripts", "static_check.py")
 
-from lib import ast_scrub  # noqa: E402
-from lib import static_check  # noqa: E402
+from lib.guards import ast_scrub  # noqa: E402
+from lib.guards import static_check  # noqa: E402
 from scripts import ast_scrub as ast_scrub_script  # noqa: E402
 from scripts import static_check as static_check_script  # noqa: E402
 

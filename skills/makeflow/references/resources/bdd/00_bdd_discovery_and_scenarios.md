@@ -32,7 +32,7 @@ Follow four scenario quality rules:
 
 Apply proportional BDD ceremony so simple bug fixes stay fast while complex features receive structured discovery.
 Configure `planning.bddMode` in `.workflow/config.json`, `<agent_plugin_data>/config.json`, or `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE`.
-`lib/config.py` splits valid values into concrete auto-run modes (`CONCRETE_PLANNING_BDD_MODES`) and prompt-triggering values (`""` and `ask`).
+`lib/config/defaults.py` splits valid values into concrete auto-run modes (`CONCRETE_PLANNING_BDD_MODES`) and prompt-triggering values (`""` and `ask`).
 
 | `planning.bddMode` value | Category | Planning and testing behavior |
 | :--- | :--- | :--- |

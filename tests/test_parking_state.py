@@ -23,13 +23,13 @@ from lib.parking_state import (  # noqa: E402
     render_parked_triage_card,
     render_parking_receipt,
 )
-from lib.state_machine import (  # noqa: E402
+from lib.gates.state_machine import (  # noqa: E402
     advance_workflow_target,
     read_active_target,
     write_active_target,
 )
-from lib.turn_boundary import read_gate_entry  # noqa: E402
-from lib.workflow_gates import (  # noqa: E402
+from lib.guards.turn_boundary import read_gate_entry  # noqa: E402
+from lib.gates.workflow_gates import (  # noqa: E402
     WorkflowGatesScript,
     generate_state_makefile,
 )

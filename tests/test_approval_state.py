@@ -47,9 +47,9 @@ class TestApprovalStateAndStore(unittest.TestCase):
     plan = PlanApproval.from_dict({
         "plan_sha256": "A" * 64,
         "authorized_governance_files": [
-            "./lib/state_machine.py",
+            "./lib/gates/state_machine.py",
             "lib\\approval_state.py",
-            "lib/state_machine.py",
+            "lib/gates/state_machine.py",
             ".workflow/state/approvals.json",
             ".workflow/state/Makefile",
             "../outside.py",
@@ -61,14 +61,14 @@ class TestApprovalStateAndStore(unittest.TestCase):
     self.assertEqual(plan.plan_sha256, "a" * 64)
     self.assertEqual(
         plan.authorized_governance_files,
-        ("lib/approval_state.py", "lib/state_machine.py"),
+        ("lib/approval_state.py", "lib/gates/state_machine.py"),
     )
     self.assertTrue(plan.allows_path("lib/approval_state.py"))
-    self.assertTrue(plan.allows_path("./lib/state_machine.py"))
+    self.assertTrue(plan.allows_path("./lib/gates/state_machine.py"))
     self.assertFalse(plan.allows_path(".workflow/state/approvals.json"))
     self.assertFalse(plan.allows_path("../outside.py"))
     self.assertFalse(plan.allows_path("lib/../secrets.py"))
-    self.assertFalse(plan.allows_path("lib/config.py"))
+    self.assertFalse(plan.allows_path("lib/config/loader.py"))
 
     with self.assertRaises(dataclasses.FrozenInstanceError):
       plan.plan_sha256 = "b" * 64  # type: ignore[misc]
@@ -109,7 +109,7 @@ class TestApprovalStateAndStore(unittest.TestCase):
 
       # Mutating 20_plan.md invalidates the SHA-256 match
       with open(plan_path, "a", encoding="utf-8") as fh:
-        fh.write("- `lib/pre_tool_guard.py`\n")
+        fh.write("- `lib/guards/pre_tool_guard.py`\n")
       self.assertFalse(approval.matches_plan_file(plan_path))
 
   def test_review_approval_matches_locked_tree_when_present(self) -> None:
@@ -151,7 +151,7 @@ class TestApprovalStateAndStore(unittest.TestCase):
       tree = "d" * 40
       after_plan = store.record_plan_approval(
           plan_sha256=sha,
-          authorized_governance_files=("lib/state_machine.py", "lib/approval_state.py"),
+          authorized_governance_files=("lib/gates/state_machine.py", "lib/approval_state.py"),
           approved_at="2026-12-05T01:00:00Z",
       )
       self.assertTrue(store.exists())
@@ -180,7 +180,7 @@ class TestApprovalStateAndStore(unittest.TestCase):
       self.assertEqual(summary["planSha256"], sha)
       self.assertEqual(
           summary["authorizedGovernanceFiles"],
-          ["lib/approval_state.py", "lib/state_machine.py"],
+          ["lib/approval_state.py", "lib/gates/state_machine.py"],
       )
       self.assertTrue(summary["reviewApproved"])
       self.assertEqual(summary["reviewRound"], 2)

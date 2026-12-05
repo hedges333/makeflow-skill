@@ -1,0 +1,1080 @@
+"""Multi-dimensional SQLite scar query engine, pipeline selectors, and tier shadowing (GH-317).
+
+Provides the frozen ``ScarQueryFilter`` value object, pipeline status counters
+and row selectors, FTS5/LIKE query execution with legacy curation column
+migration, and namespace-safe cross-tier shadowing (``SCAR-LOCAL-DATA-0002``).
+"""
+
+from dataclasses import dataclass
+import os
+import re
+import sqlite3
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
+
+from lib.scars.metadata import _normalize_workflow_phases, parse_json_list
+from lib.scars.ontology import (
+    TARGET_INT_TO_PHASE_LABEL,
+    resolve_category_filter_tokens,
+    resolve_excluded_category_tokens,
+)
+from lib.scars.schema import (
+    _COMPLETE_SCAR_SQL,
+    _NEEDS_IMPORTER_SQL,
+    _NEEDS_PROBE_WRITER_SQL,
+    _NEEDS_PROCESSING_SQL,
+    _NEEDS_RECONCILIATION_SQL,
+    _SCARS_COLUMN_DEFS,
+    _UNVETTED_COMPLETE_SQL,
+    _migrate_missing_curation_columns,
+)
+
+
+@dataclass(frozen=True)
+class ScarQueryFilter:
+  """Immutable multi-dimensional filter specification for scar registry queries.
+
+  Attributes:
+    query: Optional keyword or scar ID search string.
+    category: Optional category code or prose alias filter.
+    language: Optional normalized language tag filter.
+    limit: Maximum number of matching scars to return.
+    source: Optional source filter (``makeflow``, ``upstream``, ``local``,
+      ``user``, or ``custom``).
+    framework: Optional framework or library filter.
+    diagnostic_code: Optional compiler or runtime diagnostic code filter.
+    workflow_phase: Optional workflow phase label filter.
+    mf_target: Optional Makeflow integer target filter.
+    exclude_categories: Optional tuple of excluded category tokens.
+  """
+
+  query: str = ""
+  category: Optional[str] = None
+  language: Optional[str] = None
+  limit: int = 3
+  source: Optional[str] = None
+  framework: Optional[str] = None
+  diagnostic_code: Optional[str] = None
+  workflow_phase: Optional[str] = None
+  mf_target: Optional[int] = None
+  exclude_categories: Tuple[str, ...] = ()
+
+
+def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
+  """Counts total, complete, pipeline-pending, and curation-flagged scars.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    Dictionary with keys ``total``, ``complete``, ``needs_importer``,
+    ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
+    ``active``, ``inactive``, ``vetted``, ``unvetted``, and ``overridden``.
+  """
+  cur.execute("SELECT COUNT(*) FROM scars")
+  total = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_COMPLETE_SCAR_SQL}")
+  complete = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_IMPORTER_SQL}")
+  needs_importer = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_PROBE_WRITER_SQL}")
+  needs_probe_writer = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_PROCESSING_SQL}")
+  needs_processing = int(cur.fetchone()[0])
+  cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_NEEDS_RECONCILIATION_SQL}")
+  needs_reconciliation = int(cur.fetchone()[0])
+  cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(active, 1) = 1")
+  active = int(cur.fetchone()[0])
+  cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(active, 1) = 0")
+  inactive = int(cur.fetchone()[0])
+  cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(vetted, 0) = 1")
+  vetted = int(cur.fetchone()[0])
+  cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(vetted, 0) = 0")
+  unvetted = int(cur.fetchone()[0])
+  cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(override, 0) = 1")
+  overridden = int(cur.fetchone()[0])
+  return {
+      "total": total,
+      "complete": complete,
+      "needs_importer": needs_importer,
+      "needs_probe_writer": needs_probe_writer,
+      "needs_processing": needs_processing,
+      "needs_reconciliation": needs_reconciliation,
+      "active": active,
+      "inactive": inactive,
+      "vetted": vetted,
+      "unvetted": unvetted,
+      "overridden": overridden,
+  }
+
+
+def select_scars_needing_importer(cur: sqlite3.Cursor) -> List[Dict[str, Any]]:
+  """Selects scars needing Simple English transformation ordered by ``id ASC``.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries containing raw and transformed scar fields.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe
+      FROM scars
+      WHERE {_NEEDS_IMPORTER_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scars_needing_probe_writer(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Selects scars with complete Simple English fields needing ``socratic_probe``.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC``.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe
+      FROM scars
+      WHERE {_NEEDS_PROBE_WRITER_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scars_needing_processing(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Selects active non-overridden scars missing prose or ``socratic_probe``.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC``.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, languages, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_NEEDS_PROCESSING_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scars_needing_reconciliation(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Selects active overridden scars awaiting reconciliation (``vetted = 0``).
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC`` including both new
+    ``raw_*`` fields and preserved overridden fields.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, languages, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_NEEDS_RECONCILIATION_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_unvetted_complete_scars(
+    cur: sqlite3.Cursor,
+) -> List[Dict[str, Any]]:
+  """Selects active complete non-overridden scars awaiting vetting (``vetted = 0``).
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+
+  Returns:
+    List of row dictionaries ordered by ``id ASC``.
+  """
+  cur.execute(
+      f"""
+      SELECT id, ss_id, title, category, applies_when, source, raw_hash,
+             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
+             wound, trap, circuit_breaker, reflex, socratic_probe,
+             keywords, languages, active, vetted, override, override_notes
+      FROM scars
+      WHERE {_UNVETTED_COMPLETE_SQL}
+      ORDER BY id ASC
+      """
+  )
+  cols = [desc[0] for desc in cur.description]
+  return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def select_scar_row_by_id(
+    cur: sqlite3.Cursor,
+    scar_id: str,
+) -> Optional[Dict[str, Any]]:
+  """Selects all canonical ``scars`` columns for a single committed scar ID.
+
+  Args:
+    cur: Open SQLite cursor on an initialized scars database.
+    scar_id: Canonical Makeflow primary key in ``scars.id``.
+
+  Returns:
+    Dictionary containing all 31 ``_SCARS_COLUMN_DEFS`` columns when found, or
+    ``None`` when no matching row exists.
+  """
+  cols = [col_name for col_name, _ in _SCARS_COLUMN_DEFS]
+  cur.execute(
+      f"SELECT {', '.join(cols)} FROM scars WHERE id = ?",
+      (scar_id,),
+  )
+  row = cur.fetchone()
+  if row is None:
+    return None
+  return dict(zip(cols, row))
+
+
+def _sanitize_fts_query(query: str, *, operator: str = "AND") -> str:
+  """Sanitizes user search query for safe FTS5 MATCH evaluation."""
+  tokens = re.findall(r"[a-zA-Z0-9_\-]+", query)
+  if not tokens:
+    return ""
+  clauses = []
+  for t in tokens:
+    cleaned = t.replace('"', "")
+    if cleaned:
+      clauses.append(f'("{cleaned}" OR "{cleaned}"*)')
+  if not clauses:
+    return ""
+  if operator.upper() == "OR":
+    return " OR ".join(clauses)
+  return " AND ".join(clauses)
+
+
+def _format_scar_row(row: Any) -> Dict[str, Any]:
+  """Formats a SQLite row tuple into a structured scar dictionary."""
+  phases = parse_json_list(row[5] or "[]")
+
+  socratic_probe = row[12] if len(row) > 12 and row[12] is not None else ""
+  source = row[13] if len(row) > 13 and row[13] is not None else "upstream"
+  orig_id = row[14] if len(row) > 14 and row[14] is not None else None
+  raw_hash = row[15] if len(row) > 15 and row[15] is not None else None
+  keywords = parse_json_list(row[16]) if len(row) > 16 else []
+  languages = parse_json_list(row[17]) if len(row) > 17 else []
+  frameworks = parse_json_list(row[18]) if len(row) > 18 else []
+  diag_codes = parse_json_list(row[19]) if len(row) > 19 else []
+  ss_id = row[20] if len(row) > 20 and row[20] is not None else None
+  ss_targets = parse_json_list(row[21]) if len(row) > 21 else []
+  mf_targets_raw = parse_json_list(row[22]) if len(row) > 22 else []
+  mf_targets: List[int] = []
+  for item in mf_targets_raw:
+    try:
+      mf_targets.append(int(item))
+    except (TypeError, ValueError):
+      continue
+
+  return {
+      "id": row[0],
+      "ssId": ss_id,
+      "ss_id": ss_id,
+      "title": row[1],
+      "category": row[2],
+      "categorySlug": row[3],
+      "visibility": row[4],
+      "workflowPhases": phases,
+      "workflow_phases": phases,
+      "ssTargets": ss_targets,
+      "ss_targets": ss_targets,
+      "mfTargets": mf_targets,
+      "mf_targets": mf_targets,
+      "appliesWhen": row[6],
+      "graduationStatus": row[7],
+      "wound": row[8],
+      "trap": row[9],
+      "circuitBreaker": row[10],
+      "reflex": row[11],
+      "socraticProbe": socratic_probe,
+      "socratic_probe": socratic_probe,
+      "source": source,
+      "originalId": orig_id,
+      "original_id": orig_id,
+      "rawHash": raw_hash,
+      "raw_hash": raw_hash,
+      "keywords": keywords,
+      "languages": languages,
+      "frameworks": frameworks,
+      "diagnosticCodes": diag_codes,
+      "diagnostic_codes": diag_codes,
+  }
+
+
+def _is_row_shadowed(
+    row: Dict[str, Any],
+    shadowed_primary_ids: Set[str],
+    shadowed_ss_ids: Set[str],
+    shadowed_original_ids: Set[str],
+) -> bool:
+  """Returns True when a lower-precedence row is shadowed by higher-precedence tier IDs."""
+  row_id = str(row.get("id") or "").strip().upper()
+  raw_ss = row.get("ssId") if "ssId" in row else row.get("ss_id")
+  row_ss_id = str(raw_ss or "").strip().upper()
+  raw_orig = (
+      row.get("originalId") if "originalId" in row else row.get("original_id")
+  )
+  row_orig_id = str(raw_orig or "").strip().upper()
+
+  if row_id and (
+      row_id in shadowed_primary_ids
+      or row_id in shadowed_ss_ids
+      or row_id in shadowed_original_ids
+  ):
+    return True
+  if row_ss_id and (
+      row_ss_id in shadowed_primary_ids or row_ss_id in shadowed_ss_ids
+  ):
+    return True
+  if row_orig_id and (
+      row_orig_id in shadowed_primary_ids
+      or row_orig_id in shadowed_original_ids
+  ):
+    return True
+  return False
+
+
+def _inspect_scars_table_capabilities(
+    cur: sqlite3.Cursor,
+) -> Optional[Dict[str, Any]]:
+  """Inspects available columns and builds the canonical SELECT projection."""
+  cur.execute(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='scars'"
+  )
+  if not cur.fetchone():
+    return None
+
+  cur.execute("PRAGMA table_info(scars)")
+  cols = {r[1] for r in cur.fetchall()}
+  for req_col in ("wound", "trap", "reflex", "socratic_probe"):
+    if req_col not in cols:
+      return None
+
+  caps: Dict[str, Any] = {
+      "has_source": "source" in cols,
+      "has_orig_id": "original_id" in cols,
+      "has_raw_hash": "raw_hash" in cols,
+      "has_keywords": "keywords" in cols,
+      "has_languages": "languages" in cols,
+      "has_frameworks": "frameworks" in cols,
+      "has_diag_codes": "diagnostic_codes" in cols,
+      "has_ss_id": "ss_id" in cols,
+      "has_ss_targets": "ss_targets" in cols,
+      "has_mf_targets": "mf_targets" in cols,
+      "has_raw_cb": "raw_circuit_breaker" in cols,
+      "has_cb": "circuit_breaker" in cols,
+      "has_override": "override" in cols,
+  }
+  cb_expr = "COALESCE(s.circuit_breaker, '')" if caps["has_cb"] else "''"
+  source_col = "s.source" if caps["has_source"] else "'upstream' AS source"
+  orig_id_col = (
+      "s.original_id" if caps["has_orig_id"] else "NULL AS original_id"
+  )
+  raw_hash_col = "s.raw_hash" if caps["has_raw_hash"] else "NULL AS raw_hash"
+  keywords_col = (
+      "s.keywords" if caps["has_keywords"] else "'[]' AS keywords"
+  )
+  languages_col = (
+      "s.languages" if caps["has_languages"] else "'[]' AS languages"
+  )
+  frameworks_col = (
+      "s.frameworks" if caps["has_frameworks"] else "'[]' AS frameworks"
+  )
+  diag_codes_col = (
+      "s.diagnostic_codes"
+      if caps["has_diag_codes"]
+      else "'[]' AS diagnostic_codes"
+  )
+  ss_id_col = "s.ss_id" if caps["has_ss_id"] else "NULL AS ss_id"
+  ss_targets_col = (
+      "s.ss_targets" if caps["has_ss_targets"] else "'[]' AS ss_targets"
+  )
+  mf_targets_col = (
+      "s.mf_targets" if caps["has_mf_targets"] else "'[]' AS mf_targets"
+  )
+
+  caps["select_fields"] = (
+      "s.id, s.title, s.category, s.category_slug, s.visibility,"
+      " s.workflow_phases, s.applies_when, s.graduation_status, s.wound,"
+      f" s.trap, {cb_expr}, s.reflex, s.socratic_probe,"
+      f" {source_col}, {orig_id_col}, {raw_hash_col},"
+      f" {keywords_col}, {languages_col}, {frameworks_col}, {diag_codes_col},"
+      f" {ss_id_col}, {ss_targets_col}, {mf_targets_col} "
+  )
+  return caps
+
+
+def _append_filter_clauses(
+    base_sql: str,
+    params_list: List[Any],
+    caps: Dict[str, Any],
+    qfilter: ScarQueryFilter,
+    excluded_tokens: Sequence[str],
+) -> Optional[str]:
+  """Appends completeness, source, category, language, framework, diagnostic, and phase filters."""
+  sql_out = (
+      base_sql
+      + "AND COALESCE(s.active, 1) = 1 "
+      + "AND s.wound IS NOT NULL AND TRIM(s.wound) != '' "
+      + "AND s.trap IS NOT NULL AND TRIM(s.trap) != '' "
+      + "AND s.reflex IS NOT NULL AND TRIM(s.reflex) != '' "
+      + "AND s.socratic_probe IS NOT NULL AND TRIM(s.socratic_probe) != '' "
+  )
+  if caps["has_raw_cb"] and caps["has_cb"]:
+    if caps["has_override"]:
+      sql_out += (
+          "AND (COALESCE(s.override, 0) = 1 "
+          "OR s.raw_circuit_breaker IS NULL "
+          "OR TRIM(s.raw_circuit_breaker) = '' "
+          "OR (s.circuit_breaker IS NOT NULL AND TRIM(s.circuit_breaker) != '')) "
+      )
+    else:
+      sql_out += (
+          "AND (s.raw_circuit_breaker IS NULL "
+          "OR TRIM(s.raw_circuit_breaker) = '' "
+          "OR (s.circuit_breaker IS NOT NULL AND TRIM(s.circuit_breaker) != '')) "
+      )
+
+  if qfilter.source and qfilter.source.strip():
+    if caps["has_source"]:
+      sql_out += "AND LOWER(s.source) = LOWER(?) "
+      params_list.append(qfilter.source.strip())
+    elif qfilter.source.strip().lower() != "upstream":
+      return None
+
+  if qfilter.category and qfilter.category.strip():
+    cat_tokens = resolve_category_filter_tokens(qfilter.category.strip())
+    if cat_tokens:
+      placeholders = ", ".join(["?"] * len(cat_tokens))
+      lowered_tokens = [tok.lower() for tok in cat_tokens]
+      sql_out += (
+          f"AND (LOWER(s.category) IN ({placeholders}) "
+          f"OR LOWER(s.category_slug) IN ({placeholders})) "
+      )
+      params_list.extend(lowered_tokens)
+      params_list.extend(lowered_tokens)
+    else:
+      sql_out += (
+          "AND (LOWER(s.category) = LOWER(?) "
+          "OR LOWER(s.category_slug) = LOWER(?)) "
+      )
+      params_list.extend([qfilter.category.strip(), qfilter.category.strip()])
+
+  if excluded_tokens:
+    ex_placeholders = ", ".join(["?"] * len(excluded_tokens))
+    lowered_excluded = [tok.lower() for tok in excluded_tokens]
+    sql_out += (
+        f"AND LOWER(COALESCE(s.category, '')) NOT IN ({ex_placeholders}) "
+        f"AND LOWER(COALESCE(s.category_slug, '')) NOT IN ({ex_placeholders}) "
+    )
+    params_list.extend(lowered_excluded)
+    params_list.extend(lowered_excluded)
+
+  if qfilter.language and qfilter.language.strip():
+    lang_clean = qfilter.language.strip().lower()
+    lang_substr = f"%{lang_clean}%"
+    if caps["has_languages"]:
+      lang_json_tok = f'%"{lang_clean}"%'
+      sql_out += (
+          "AND (LOWER(COALESCE(s.languages, '')) LIKE ? "
+          "OR ((s.languages IS NULL OR s.languages = '' OR s.languages = '[]') "
+          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
+          "OR LOWER(s.reflex) LIKE ?))) "
+      )
+      params_list.extend(
+          [lang_json_tok, lang_substr, lang_substr, lang_substr]
+      )
+    else:
+      sql_out += (
+          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
+          "OR LOWER(s.reflex) LIKE ?) "
+      )
+      params_list.extend([lang_substr, lang_substr, lang_substr])
+
+  if qfilter.framework and qfilter.framework.strip():
+    fw_clean = qfilter.framework.strip().lower()
+    fw_substr = f"%{fw_clean}%"
+    if caps["has_frameworks"]:
+      fw_json_tok = f'%"{fw_clean}"%'
+      sql_out += (
+          "AND (LOWER(COALESCE(s.frameworks, '')) LIKE ? "
+          "OR ((s.frameworks IS NULL OR s.frameworks = '' OR s.frameworks = '[]') "
+          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
+          "OR LOWER(s.wound) LIKE ? OR LOWER(s.reflex) LIKE ?))) "
+      )
+      params_list.extend(
+          [fw_json_tok, fw_substr, fw_substr, fw_substr, fw_substr]
+      )
+    else:
+      sql_out += (
+          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
+          "OR LOWER(s.wound) LIKE ? OR LOWER(s.reflex) LIKE ?) "
+      )
+      params_list.extend([fw_substr, fw_substr, fw_substr, fw_substr])
+
+  if qfilter.diagnostic_code and qfilter.diagnostic_code.strip():
+    diag_clean = qfilter.diagnostic_code.strip().lower()
+    diag_substr = f"%{diag_clean}%"
+    if caps["has_diag_codes"]:
+      diag_json_tok = f'%"{diag_clean}"%'
+      sql_out += (
+          "AND (LOWER(COALESCE(s.diagnostic_codes, '')) LIKE ? "
+          "OR ((s.diagnostic_codes IS NULL OR s.diagnostic_codes = '' OR s.diagnostic_codes = '[]') "
+          "AND (LOWER(s.title) LIKE ? OR LOWER(s.wound) LIKE ? "
+          "OR LOWER(s.trap) LIKE ? OR LOWER(s.reflex) LIKE ?))) "
+      )
+      params_list.extend(
+          [diag_json_tok, diag_substr, diag_substr, diag_substr, diag_substr]
+      )
+    else:
+      sql_out += (
+          "AND (LOWER(s.title) LIKE ? OR LOWER(s.wound) LIKE ? "
+          "OR LOWER(s.trap) LIKE ? OR LOWER(s.reflex) LIKE ?) "
+      )
+      params_list.extend([diag_substr, diag_substr, diag_substr, diag_substr])
+
+  if qfilter.workflow_phase and qfilter.workflow_phase.strip():
+    wp_clean = qfilter.workflow_phase.strip().lower()
+    wp_substr = f"%{wp_clean}%"
+    norm_wp = _normalize_workflow_phases(
+        [qfilter.workflow_phase.strip()],
+        default_fallback=False,
+    )
+    if norm_wp:
+      norm_substr = f"%{norm_wp[0].lower()}%"
+      sql_out += (
+          "AND (LOWER(COALESCE(s.workflow_phases, '')) LIKE ? "
+          "OR LOWER(COALESCE(s.workflow_phases, '')) LIKE ?) "
+      )
+      params_list.extend([wp_substr, norm_substr])
+    else:
+      sql_out += "AND LOWER(COALESCE(s.workflow_phases, '')) LIKE ? "
+      params_list.append(wp_substr)
+
+  if qfilter.mf_target is not None:
+    target_int = int(qfilter.mf_target)
+    if caps["has_mf_targets"]:
+      sql_out += (
+          "AND (',' || REPLACE(REPLACE(REPLACE(COALESCE(s.mf_targets, ''),"
+          " ' ', ''), '[', ''), ']', '') || ',') LIKE ? "
+      )
+      params_list.append(f"%,{target_int},%")
+    else:
+      phase_label = TARGET_INT_TO_PHASE_LABEL.get(target_int)
+      if phase_label:
+        sql_out += (
+            "AND (LOWER(COALESCE(s.workflow_phases, '')) LIKE ? "
+            "OR LOWER(COALESCE(s.workflow_phases, '')) LIKE ?) "
+        )
+        params_list.extend(
+            [f"%{phase_label.lower()}%", f"%t{target_int}%"]
+        )
+      else:
+        sql_out += "AND LOWER(COALESCE(s.workflow_phases, '')) LIKE ? "
+        params_list.append(f"%{target_int}%")
+
+  return sql_out
+
+
+def _execute_with_curation_migration(
+    conn: sqlite3.Connection,
+    cur: sqlite3.Cursor,
+    sql_stmt: str,
+    sql_params: List[Any],
+) -> None:
+  """Executes a scar query with one-shot legacy curation column migration."""
+  try:
+    cur.execute(sql_stmt, sql_params)
+  except sqlite3.OperationalError as exc:
+    if "no such column" not in str(exc).lower():
+      raise
+    if _migrate_missing_curation_columns(conn):
+      cur.execute(sql_stmt, sql_params)
+      return
+    fallback_sql = sql_stmt.replace("AND COALESCE(s.active, 1) = 1 ", "")
+    if fallback_sql != sql_stmt:
+      cur.execute(fallback_sql, sql_params)
+      return
+    raise
+
+
+def _resolve_query_filter(
+    *,
+    query: str = "",
+    category: Optional[str] = None,
+    language: Optional[str] = None,
+    limit: int = 3,
+    source: Optional[str] = None,
+    framework: Optional[str] = None,
+    diagnostic_code: Optional[str] = None,
+    workflow_phase: Optional[str] = None,
+    mf_target: Optional[int] = None,
+    exclude_categories: Optional[Iterable[str]] = None,
+    query_filter: Optional[ScarQueryFilter] = None,
+) -> ScarQueryFilter:
+  """Resolves either a ScarQueryFilter object or legacy keyword filters."""
+  if query_filter is not None:
+    if not isinstance(query_filter, ScarQueryFilter):
+      raise TypeError("query_filter must be a ScarQueryFilter instance.")
+    has_legacy = any((
+        query != "",
+        category is not None,
+        language is not None,
+        limit != 3,
+        source is not None,
+        framework is not None,
+        diagnostic_code is not None,
+        workflow_phase is not None,
+        mf_target is not None,
+        exclude_categories is not None,
+    ))
+    if has_legacy:
+      raise ValueError(
+          "Pass either query_filter or individual filter arguments, not both."
+      )
+    excluded_tokens = resolve_excluded_category_tokens(
+        query_filter.exclude_categories
+    )
+    return ScarQueryFilter(
+        query=query_filter.query or "",
+        category=query_filter.category,
+        language=query_filter.language,
+        limit=max(1, query_filter.limit),
+        source=query_filter.source,
+        framework=query_filter.framework,
+        diagnostic_code=query_filter.diagnostic_code,
+        workflow_phase=query_filter.workflow_phase,
+        mf_target=query_filter.mf_target,
+        exclude_categories=tuple(excluded_tokens),
+    )
+
+  excluded_tokens = resolve_excluded_category_tokens(exclude_categories)
+  return ScarQueryFilter(
+      query=query or "",
+      category=category,
+      language=language,
+      limit=max(1, limit),
+      source=source,
+      framework=framework,
+      diagnostic_code=diagnostic_code,
+      workflow_phase=workflow_phase,
+      mf_target=mf_target,
+      exclude_categories=tuple(excluded_tokens),
+  )
+
+
+def _query_scars_connection(
+    conn: sqlite3.Connection,
+    query: str = "",
+    category: Optional[str] = None,
+    language: Optional[str] = None,
+    limit: int = 3,
+    source: Optional[str] = None,
+    framework: Optional[str] = None,
+    diagnostic_code: Optional[str] = None,
+    workflow_phase: Optional[str] = None,
+    mf_target: Optional[int] = None,
+    exclude_categories: Optional[Iterable[str]] = None,
+    shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    *,
+    query_filter: Optional[ScarQueryFilter] = None,
+) -> List[Dict[str, Any]]:
+  """Executes multi-dimensional FTS5/LIKE scar query on an open SQLite connection."""
+  qfilter = _resolve_query_filter(
+      query=query,
+      category=category,
+      language=language,
+      limit=limit,
+      source=source,
+      framework=framework,
+      diagnostic_code=diagnostic_code,
+      workflow_phase=workflow_phase,
+      mf_target=mf_target,
+      exclude_categories=exclude_categories,
+      query_filter=query_filter,
+  )
+  excluded_tokens = set(qfilter.exclude_categories)
+  eff_limit = qfilter.limit
+  if shadowed_sets is not None:
+    shadowed_primary, shadowed_ss, shadowed_orig = shadowed_sets
+  else:
+    shadowed_primary, shadowed_ss, shadowed_orig = set(), set(), set()
+  has_shadow = bool(shadowed_primary or shadowed_ss or shadowed_orig)
+
+  try:
+    cur = conn.cursor()
+    caps = _inspect_scars_table_capabilities(cur)
+    if caps is None:
+      return []
+    select_fields = caps["select_fields"]
+
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+    )
+    has_fts = cur.fetchone() is not None
+
+    def _collect_rows() -> List[Dict[str, Any]]:
+      matched: List[Dict[str, Any]] = []
+      for r in cur:
+        formatted = _format_scar_row(r)
+        if has_shadow and _is_row_shadowed(
+            formatted, shadowed_primary, shadowed_ss, shadowed_orig
+        ):
+          continue
+        matched.append(formatted)
+        if len(matched) >= eff_limit:
+          break
+      return matched
+
+    def _run_fts_query(fts_match: str) -> List[Dict[str, Any]]:
+      sql = (
+          f"SELECT {select_fields}"
+          "FROM scars s "
+          "JOIN scars_fts fts ON s.id = fts.id "
+          "WHERE scars_fts MATCH ? "
+      )
+      fts_params: List[Any] = [fts_match]
+      filtered_sql = _append_filter_clauses(
+          sql, fts_params, caps, qfilter, excluded_tokens
+      )
+      if filtered_sql is None:
+        return []
+      if has_shadow:
+        filtered_sql += "ORDER BY rank"
+      else:
+        filtered_sql += "ORDER BY rank LIMIT ?"
+        fts_params.append(eff_limit)
+      try:
+        _execute_with_curation_migration(conn, cur, filtered_sql, fts_params)
+        return _collect_rows()
+      except sqlite3.OperationalError:
+        return []
+
+    if has_fts and qfilter.query.strip():
+      sanitized_and = _sanitize_fts_query(qfilter.query, operator="AND")
+      if sanitized_and:
+        results = _run_fts_query(sanitized_and)
+        if results:
+          return results
+        sanitized_or = _sanitize_fts_query(qfilter.query, operator="OR")
+        if sanitized_or and sanitized_or != sanitized_and:
+          results = _run_fts_query(sanitized_or)
+          if results:
+            return results
+
+    query_tokens = [
+        tok.strip().lower() for tok in qfilter.query.split() if tok.strip()
+    ]
+    has_any_filter = (
+        qfilter.mf_target is not None
+        or bool(excluded_tokens)
+        or any(
+            bool(f and str(f).strip())
+            for f in (
+                qfilter.category,
+                qfilter.language,
+                qfilter.source,
+                qfilter.framework,
+                qfilter.diagnostic_code,
+                qfilter.workflow_phase,
+            )
+        )
+    )
+    if not query_tokens and not has_any_filter:
+      return []
+
+    def _run_like_query(join_op: str) -> List[Dict[str, Any]]:
+      like_params: List[Any] = []
+      if query_tokens:
+        sql = f"SELECT {select_fields}FROM scars s WHERE ("
+        where_clauses = []
+        for tok in query_tokens:
+          pattern = f"%{tok}%"
+          clause = (
+              "LOWER(s.title) LIKE ? OR LOWER(s.wound) LIKE ? OR LOWER(s.trap) LIKE ?"
+              " OR LOWER(s.reflex) LIKE ? OR LOWER(s.socratic_probe) LIKE ?"
+              " OR LOWER(s.applies_when) LIKE ? OR LOWER(s.id) LIKE ?"
+          )
+          tok_params = [pattern] * 7
+          for cap_key, col_name in (
+              ("has_ss_id", "ss_id"),
+              ("has_orig_id", "original_id"),
+              ("has_keywords", "keywords"),
+              ("has_languages", "languages"),
+              ("has_frameworks", "frameworks"),
+              ("has_diag_codes", "diagnostic_codes"),
+          ):
+            if caps[cap_key]:
+              clause += f" OR LOWER(COALESCE(s.{col_name}, '')) LIKE ?"
+              tok_params.append(pattern)
+          where_clauses.append(f"({clause})")
+          like_params.extend(tok_params)
+        sql += f" {join_op} ".join(where_clauses) + ") "
+      else:
+        sql = f"SELECT {select_fields}FROM scars s WHERE 1=1 "
+
+      filtered_sql = _append_filter_clauses(
+          sql, like_params, caps, qfilter, excluded_tokens
+      )
+      if filtered_sql is None:
+        return []
+      if has_shadow:
+        filtered_sql += "ORDER BY s.id ASC"
+      else:
+        filtered_sql += "ORDER BY s.id ASC LIMIT ?"
+        like_params.append(eff_limit)
+
+      _execute_with_curation_migration(conn, cur, filtered_sql, like_params)
+      return _collect_rows()
+
+    results = _run_like_query("AND")
+    if not results and len(query_tokens) > 1:
+      results = _run_like_query("OR")
+    return results
+  except (sqlite3.Error, OSError, ValueError):
+    return []
+
+
+def _query_single_scars_db(
+    db_path: str,
+    query: str = "",
+    category: Optional[str] = None,
+    language: Optional[str] = None,
+    limit: int = 3,
+    source: Optional[str] = None,
+    framework: Optional[str] = None,
+    diagnostic_code: Optional[str] = None,
+    workflow_phase: Optional[str] = None,
+    mf_target: Optional[int] = None,
+    exclude_categories: Optional[Iterable[str]] = None,
+    shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    *,
+    query_filter: Optional[ScarQueryFilter] = None,
+) -> List[Dict[str, Any]]:
+  """Queries a single file-backed SQLite scars database for complete processed scars only."""
+  if not db_path or not os.path.isfile(db_path):
+    return []
+
+  qfilter = _resolve_query_filter(
+      query=query,
+      category=category,
+      language=language,
+      limit=limit,
+      source=source,
+      framework=framework,
+      diagnostic_code=diagnostic_code,
+      workflow_phase=workflow_phase,
+      mf_target=mf_target,
+      exclude_categories=exclude_categories,
+      query_filter=query_filter,
+  )
+  conn = None
+  try:
+    conn = sqlite3.connect(db_path)
+    return _query_scars_connection(
+        conn=conn,
+        shadowed_sets=shadowed_sets,
+        query_filter=qfilter,
+    )
+  except (sqlite3.Error, OSError, ValueError):
+    return []
+  finally:
+    if conn:
+      conn.close()
+
+
+def _collect_db_scar_keys(
+    db_path: str,
+) -> Tuple[Set[str], Set[str], Set[str]]:
+  """Collects normalized uppercase ``(primary_ids, ss_ids, original_ids)`` from one DB."""
+  if not db_path or not os.path.isfile(db_path):
+    return set(), set(), set()
+  conn = None
+  try:
+    conn = sqlite3.connect(db_path)
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='scars'"
+    )
+    if not cur.fetchone():
+      return set(), set(), set()
+    cur.execute("PRAGMA table_info(scars)")
+    cols = {r[1] for r in cur.fetchall()}
+    if "id" not in cols:
+      return set(), set(), set()
+    has_ss = "ss_id" in cols
+    has_orig = "original_id" in cols
+    select_cols = ["id"]
+    if has_ss:
+      select_cols.append("ss_id")
+    if has_orig:
+      select_cols.append("original_id")
+    cur.execute(f"SELECT {', '.join(select_cols)} FROM scars")
+    primary_ids: Set[str] = set()
+    ss_ids: Set[str] = set()
+    original_ids: Set[str] = set()
+    for row in cur.fetchall():
+      if row[0] is not None and str(row[0]).strip():
+        primary_ids.add(str(row[0]).strip().upper())
+      col_idx = 1
+      if has_ss:
+        if row[col_idx] is not None and str(row[col_idx]).strip():
+          ss_ids.add(str(row[col_idx]).strip().upper())
+        col_idx += 1
+      if has_orig:
+        if row[col_idx] is not None and str(row[col_idx]).strip():
+          original_ids.add(str(row[col_idx]).strip().upper())
+    return primary_ids, ss_ids, original_ids
+  except (sqlite3.Error, OSError, ValueError):
+    return set(), set(), set()
+  finally:
+    if conn:
+      conn.close()
+
+
+def query_scars(
+    db_path: Union[str, Sequence[str]],
+    query: str = "",
+    category: Optional[str] = None,
+    language: Optional[str] = None,
+    limit: int = 3,
+    source: Optional[str] = None,
+    framework: Optional[str] = None,
+    diagnostic_code: Optional[str] = None,
+    workflow_phase: Optional[str] = None,
+    mf_target: Optional[int] = None,
+    exclude_categories: Optional[Iterable[str]] = None,
+    *,
+    query_filter: Optional[ScarQueryFilter] = None,
+) -> List[Dict[str, Any]]:
+  """Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
+
+  Returns only complete processed scars (non-empty ``wound``, ``trap``,
+  ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
+  ``raw_circuit_breaker`` is non-empty). Sibling rows inside the same SQLite
+  database never shadow one another. Between tiers, higher-precedence primary
+  IDs shadow matching lower-precedence rows across all sources while upstream
+  ``ss_id`` and Makeflow legacy ``original_id`` namespaces stay distinct.
+
+  Args:
+    db_path: Single SQLite database file path or ordered sequence of paths.
+    query: Optional keyword or scar ID search string.
+    category: Optional category code or prose alias filter.
+    language: Optional normalized language tag filter.
+    limit: Maximum number of matching scars to return.
+    source: Optional source filter (``makeflow``, ``upstream``, ``local``,
+      ``user``, or ``custom``).
+    framework: Optional framework or library filter.
+    diagnostic_code: Optional compiler or runtime diagnostic code filter.
+    workflow_phase: Optional workflow phase label filter.
+    mf_target: Optional Makeflow integer target filter.
+    exclude_categories: Optional iterable of category codes, prose aliases, or
+      ``WORKFLOW`` to exclude from results.
+    query_filter: Optional ``ScarQueryFilter`` value object carrying all query
+      filter fields. Mutually exclusive with legacy filter keyword arguments.
+
+  Returns:
+    List of structured scar dictionaries up to ``limit``.
+
+  Raises:
+    ValueError: If ``query_filter`` is combined with legacy filter arguments.
+  """
+  qfilter = _resolve_query_filter(
+      query=query,
+      category=category,
+      language=language,
+      limit=limit,
+      source=source,
+      framework=framework,
+      diagnostic_code=diagnostic_code,
+      workflow_phase=workflow_phase,
+      mf_target=mf_target,
+      exclude_categories=exclude_categories,
+      query_filter=query_filter,
+  )
+  if not db_path:
+    return []
+  if isinstance(db_path, str):
+    raw_paths = [db_path]
+  else:
+    raw_paths = [str(p) for p in db_path if p]
+
+  existing_paths = [p for p in raw_paths if os.path.isfile(p)]
+  if not existing_paths:
+    return []
+
+  eff_limit = qfilter.limit
+  combined: List[Dict[str, Any]] = []
+  shadowed_primary_ids: Set[str] = set()
+  shadowed_ss_ids: Set[str] = set()
+  shadowed_original_ids: Set[str] = set()
+
+  for idx, single_path in enumerate(existing_paths):
+    remaining = eff_limit - len(combined)
+    if remaining <= 0:
+      break
+    tier_filter = ScarQueryFilter(
+        query=qfilter.query,
+        category=qfilter.category,
+        language=qfilter.language,
+        limit=remaining,
+        source=qfilter.source,
+        framework=qfilter.framework,
+        diagnostic_code=qfilter.diagnostic_code,
+        workflow_phase=qfilter.workflow_phase,
+        mf_target=qfilter.mf_target,
+        exclude_categories=qfilter.exclude_categories,
+    )
+    db_matches = _query_single_scars_db(
+        db_path=single_path,
+        shadowed_sets=(
+            shadowed_primary_ids,
+            shadowed_ss_ids,
+            shadowed_original_ids,
+        ),
+        query_filter=tier_filter,
+    )
+    for row in db_matches:
+      combined.append(row)
+      if len(combined) >= eff_limit:
+        return combined
+
+    if idx < len(existing_paths) - 1:
+      tier_primary, tier_ss, tier_orig = _collect_db_scar_keys(single_path)
+      shadowed_primary_ids.update(tier_primary)
+      shadowed_ss_ids.update(tier_ss)
+      shadowed_original_ids.update(tier_orig)
+
+  return combined

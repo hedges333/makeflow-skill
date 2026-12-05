@@ -24,7 +24,7 @@ for _p in (_REPO_ROOT, _SCRIPTS_DIR):
 
 from lib.local_tickets import LocalTicketScript, LocalTicketStore
 from lib.signal_trap import SignalTrap
-from lib.workflow_gates import WorkflowGatesScript
+from lib.gates.workflow_gates import WorkflowGatesScript
 from lib.workspace_mutex import WorkspaceMutex
 
 

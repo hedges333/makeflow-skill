@@ -15,7 +15,7 @@ import time
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 import urllib.parse
 
-from lib.agent_paths import PathContext
+from lib.config.agent_paths import PathContext
 from lib.config import (
     _parse_non_negative_int,
     _parse_positive_int,

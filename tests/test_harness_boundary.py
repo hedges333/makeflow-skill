@@ -14,7 +14,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.harness_boundary import (
+from lib.guards.harness_boundary import (
     HARNESS_INTERNAL_RELPATHS,
     POST_PLAN_TARGETS,
     PRE_IMPLEMENTATION_TARGETS,
@@ -163,7 +163,7 @@ def _read_payload(ws_dir, target_path, arg_key="Path", conversation_id="sup-1"):
 
 
 class TestBlackBoxHarnessBoundary(unittest.TestCase):
-  """Comprehensive boundary tests for lib/harness_boundary.py (GH-222)."""
+  """Comprehensive boundary tests for lib/guards/harness_boundary.py (GH-222)."""
 
   def test_all_14_targets_phase_window_and_completed_session(self):
     """Allows T00-T20 and inactive/completed sessions while guarding T30-T90."""
@@ -185,7 +185,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
 
     with _isolated_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = _init_makeflow_checkout(ws_dir, target="T00")
-      gov_file = os.path.join(ws_dir, "lib", "turn_boundary.py")
+      gov_file = os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")
       lock_file = os.path.join(state_dir, "gate_entry.json")
 
       for tid in sorted(expected_pre):
@@ -242,7 +242,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           os.path.join(ws_dir, "plugin.json"),
           json.dumps({"name": "makeflow", "version": "1.0.0"}) + "\n",
       )
-      gov_file = os.path.join(ws_dir, "lib", "turn_boundary.py")
+      gov_file = os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")
       _write_file(gov_file, "# turn boundary\n")
       ok, reason = evaluate_harness_read_boundary(
           _read_payload(ws_dir, gov_file),
@@ -258,22 +258,22 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           ws_dir, target="T30", plan_text="# Plan\n\nEdit `README.md` only.\n"
       )
       guarded_samples = (
-          "lib/turn_boundary.py",
+          "lib/guards/turn_boundary.py",
           "scripts/pre_tool_guard.py",
-          "lib/pre_tool_guard.py",
-          "lib/workflow_gates.py",
+          "lib/guards/pre_tool_guard.py",
+          "lib/gates/workflow_gates.py",
           "lib/commit_msg.py",
-          "lib/tdd_guard.py",
+          "lib/guards/tdd_guard.py",
           "default_config.json",
           "hooks.json",
-          "lib/harness_boundary.py",
+          "lib/guards/harness_boundary.py",
           "mcp/server.py",
           "mcp_config.json",
           "lib/session_start.py",
           "scripts/session_start.py",
           "lib/workspace_mutex.py",
           "scripts/workspace_mutex.py",
-          "lib/review_promotion.py",
+          "lib/gates/review_promotion.py",
           "lib/ticket_state.py",
       )
       for rel in guarded_samples:
@@ -302,7 +302,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           ok, reason = evaluate_harness_read_boundary(
               _read_payload(
                   ws_dir,
-                  os.path.join(ws_dir, "lib", "turn_boundary.py"),
+                  os.path.join(ws_dir, "lib", "guards", "turn_boundary.py"),
                   arg_key=arg_key,
               ),
               state_dir,
@@ -387,20 +387,20 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       ws_real = os.path.realpath(ws_dir)
       plan_text = (
           "# Plan\n"
-          "- Edit `lib/config.py` for settings.\n"
-          "- Update ./lib/shell_safety.py safely.\n"
-          f"- Inspect [workflow_gates](file://{ws_real}/lib/workflow_gates.py#L1-L20).\n"
+          "- Edit `lib/config/__init__.py` for settings.\n"
+          "- Update ./lib/guards/shell_safety.py safely.\n"
+          f"- Inspect [workflow_gates](file://{ws_real}/lib/gates/workflow_gates.py#L1-L20).\n"
           "| lib/reflex.py | Edit | Library |\n"
-          "- Unrelated path traps: other/lib/commit_msg.py, lib/tdd_guard.py.bak,\n"
-          "  mylib/git_index.py, lib/git_safety.py2,\n"
+          "- Unrelated path traps: other/lib/commit_msg.py, lib/guards/tdd_guard.py.bak,\n"
+          "  mylib/git_index.py, lib/guards/git_safety.py2,\n"
           f"  file://{ws_real}/other/lib/base_script.py.\n"
       )
       state_dir = _init_makeflow_checkout(ws_dir, target="T30", plan_text=plan_text)
 
       allowed_relpaths = (
-          "lib/config.py",
-          "lib/shell_safety.py",
-          "lib/workflow_gates.py",
+          "lib/config/__init__.py",
+          "lib/guards/shell_safety.py",
+          "lib/gates/workflow_gates.py",
           "lib/reflex.py",
       )
       for rel in allowed_relpaths:
@@ -414,11 +414,11 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertTrue(ok, f"Expected allow for planned {rel}, got {reason}")
 
       denied_relpaths = (
-          "lib/turn_boundary.py",
+          "lib/guards/turn_boundary.py",
           "lib/commit_msg.py",
-          "lib/tdd_guard.py",
+          "lib/guards/tdd_guard.py",
           "lib/git_index.py",
-          "lib/git_safety.py",
+          "lib/guards/git_safety.py",
           "lib/base_script.py",
       )
       for rel in denied_relpaths:
@@ -448,8 +448,8 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           ".workflow/\n",
       )
       _run_git(ws_dir, "rm", "-r", "--cached", "--ignore-unmatch", ".workflow")
-      # Remove lib/harness_boundary.py before initial commit so we can test it as untracked
-      untracked_rel = "lib/harness_boundary.py"
+      # Remove lib/guards/harness_boundary.py before initial commit so we can test it as untracked
+      untracked_rel = "lib/guards/harness_boundary.py"
       os.unlink(os.path.join(ws_dir, untracked_rel))
       _run_git(ws_dir, "rm", "--cached", "--ignore-unmatch", untracked_rel)
       _run_git(ws_dir, "commit", "-m", "chore: initial fixture")
@@ -467,16 +467,16 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       _write_file(os.path.join(ws_dir, "lib", "reflex.py"), "# staged change\n")
       _run_git(ws_dir, "add", "lib/reflex.py")
 
-      # Unstaged change: lib/config.py
-      _write_file(os.path.join(ws_dir, "lib", "config.py"), "# unstaged change\n")
+      # Unstaged change: lib/config/__init__.py
+      _write_file(os.path.join(ws_dir, "lib", "config", "__init__.py"), "# unstaged change\n")
 
-      # Untracked new file: lib/harness_boundary.py
+      # Untracked new file: lib/guards/harness_boundary.py
       _write_file(os.path.join(ws_dir, untracked_rel), "# untracked new file\n")
 
       for rel in (
           "lib/commit_msg.py",
           "lib/reflex.py",
-          "lib/config.py",
+          "lib/config/__init__.py",
           untracked_rel,
       ):
         with self.subTest(git_in_scope=rel):
@@ -491,18 +491,18 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
 
       # Untouched file absent from plan and Git diff stays denied
       ok, reason = evaluate_harness_read_boundary(
-          _read_payload(ws_dir, os.path.join(ws_dir, "lib", "turn_boundary.py")),
+          _read_payload(ws_dir, os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")),
           state_dir,
           [ws_dir],
       )
-      self.assertFalse(ok, "Expected untouched lib/turn_boundary.py to stay denied")
+      self.assertFalse(ok, "Expected untouched lib/guards/turn_boundary.py to stay denied")
       self.assertIn("[SCAR-ID: PROC-124]", reason)
 
   def test_child_subagent_isolation_and_empty_supervisor_cid_guard(self):
     """Allows verified child subagents while denying Depth-0 supervisor and empty supervisorConversationId."""
     with _isolated_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = _init_makeflow_checkout(ws_dir, target="T30", plan_text="# Plan\n")
-      gov_file = os.path.join(ws_dir, "lib", "turn_boundary.py")
+      gov_file = os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")
       lock_file = os.path.join(state_dir, "gate_entry.json")
 
       _write_file(
@@ -576,7 +576,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       )
       _write_file(
           os.path.join(state_dir, "20_plan.md"),
-          "# Plan\n- `lib/turn_boundary.py`\n",
+          "# Plan\n- `lib/guards/turn_boundary.py`\n",
       )
       _write_file(
           os.path.join(state_dir, "99_next_action.md"),
@@ -584,9 +584,9 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       )
 
       consumer_files = (
-          os.path.join(consumer_ws, "lib", "config.py"),
+          os.path.join(consumer_ws, "lib", "config", "__init__.py"),
           os.path.join(consumer_ws, "scripts", "workflow_gates.py"),
-          os.path.join(consumer_ws, "lib", "turn_boundary.py"),
+          os.path.join(consumer_ws, "lib", "guards", "turn_boundary.py"),
       )
       for fpath in consumer_files:
         _write_file(fpath, "# consumer app code\n")
@@ -599,7 +599,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
         )
 
       # Installed plugin cache governance files are denied even from a consumer repo
-      # and even when lib/turn_boundary.py is mentioned in 20_plan.md
+      # and even when lib/guards/turn_boundary.py is mentioned in 20_plan.md
       cache_denied = (
           os.path.join(
               fake_home,
@@ -608,6 +608,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
               "plugins",
               "makeflow",
               "lib",
+              "guards",
               "turn_boundary.py",
           ),
           os.path.join(
@@ -666,7 +667,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
         tempfile.TemporaryDirectory() as external_dir,
     ):
       state_dir = _init_makeflow_checkout(ws_dir, target="T30", plan_text="# Plan\n")
-      gov_file = os.path.join(ws_dir, "lib", "turn_boundary.py")
+      gov_file = os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")
       lock_file = os.path.join(state_dir, "gate_entry.json")
       readme_file = os.path.join(ws_dir, "README.md")
 
@@ -678,9 +679,9 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       os.symlink(readme_file, readme_link)
 
       denied_paths = (
-          "lib/turn_boundary.py",
-          "./lib/./turn_boundary.py",
-          "lib/../lib/turn_boundary.py",
+          "lib/guards/turn_boundary.py",
+          "./lib/./guards/turn_boundary.py",
+          "lib/../lib/guards/turn_boundary.py",
           ".workflow/state/../state/gate_entry.json",
           gov_link,
           lock_link,
@@ -800,6 +801,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           "plugins",
           "makeflow",
           "lib",
+          "guards",
           "turn_boundary.py",
       )
       _write_file(makeflow_no_manifest, "# makeflow without plugin.json\n")
@@ -821,7 +823,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           json.dumps({"name": "makeflow", "version": "1.0.0"}) + "\n",
       )
       makeflow_with_manifest = os.path.join(
-          makeflow_with_manifest_dir, "lib", "turn_boundary.py"
+          makeflow_with_manifest_dir, "lib", "guards", "turn_boundary.py"
       )
       _write_file(makeflow_with_manifest, "# makeflow with plugin.json\n")
       ok, reason = evaluate_harness_read_boundary(
@@ -872,12 +874,12 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       )
 
       ok, reason = evaluate_harness_read_boundary(
-          _read_payload(ws_dir, os.path.join(ws_dir, "lib", "turn_boundary.py")),
+          _read_payload(ws_dir, os.path.join(ws_dir, "lib", "guards", "turn_boundary.py")),
           state_dir,
           [ws_dir],
       )
       self.assertFalse(
-          ok, "Expected untouched lib/turn_boundary.py to stay denied"
+          ok, "Expected untouched lib/guards/turn_boundary.py to stay denied"
       )
       self.assertIn("[SCAR-ID: PROC-124]", reason)
 
@@ -895,7 +897,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
                 "conversationId": "sup-1",
                 "toolCall": {
                     "name": "read_file",
-                    "args": {"Path": "lib/turn_boundary.py"},
+                    "args": {"Path": "lib/guards/turn_boundary.py"},
                 },
             }
             ok, reason = evaluate_harness_read_boundary(
@@ -913,9 +915,9 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
     """Verifies MCP transitive internals are denied out-of-scope at T30 and allowed via plan, Git diff, or child subagent (GH-300)."""
     target_relpaths = (
         "lib/ci_polling.py",
-        "lib/scars_db.py",
-        "lib/scar_metadata.py",
-        "lib/scar_ontology.py",
+        "lib/scars/db.py",
+        "lib/scars/metadata.py",
+        "lib/scars/ontology.py",
     )
     with _isolated_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = _init_makeflow_checkout(
@@ -1024,9 +1026,9 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertIn("[SCAR-ID: PROC-124]", reason_sup)
 
   def test_plan_path_helpers_reexported_from_plan_validation(self):
-    """GH-331 / SCAR-API-0002: harness_boundary re-exports canonical plan helpers from lib.plan_validation."""
-    import lib.harness_boundary as hb
-    import lib.plan_validation as pv
+    """GH-331 / SCAR-API-0002: harness_boundary re-exports canonical plan helpers from lib.gates.plan_validation."""
+    import lib.guards.harness_boundary as hb
+    import lib.gates.plan_validation as pv
 
     self.assertIs(hb.plan_mentions_relpath, pv.plan_mentions_relpath)
     self.assertIs(hb.plan_allows_edit_relpath, pv.plan_allows_edit_relpath)
@@ -1038,8 +1040,8 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
         tempfile.TemporaryDirectory() as ws_dir,
     ):
       for rel_cache in (
-          os.path.join(".codex", "plugins", "makeflow", "lib", "tdd_guard.py"),
-          os.path.join(".cursor", "plugins", "makeflow", "lib", "config.py"),
+          os.path.join(".codex", "plugins", "makeflow", "lib", "guards", "tdd_guard.py"),
+          os.path.join(".cursor", "plugins", "makeflow", "lib", "config", "__init__.py"),
           os.path.join(
               ".copilot", "plugins", "makeflow", "scripts", "pre_tool_guard.py"
           ),

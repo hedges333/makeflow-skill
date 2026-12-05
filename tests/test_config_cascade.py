@@ -14,8 +14,8 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
 import lib.config as config_mod
-import lib.scar_locations as scar_locations_mod
-from lib.agent_paths import (
+import lib.config.scar_locations as scar_locations_mod
+from lib.config.agent_paths import (
     AGENT_ALIASES,
     SUPPORTED_AGENTS,
     AgentPathProfile,
@@ -37,7 +37,7 @@ from lib.config import (
     resolve_workflow_config,
 )
 from lib.reflex import resolve_core_scar_probe
-from lib.scar_locations import (
+from lib.config.scar_locations import (
     ScarLocations,
     get_configured_scar_databases,
     resolve_scar_locations,
@@ -75,8 +75,8 @@ class TestAgentPathRegistry(unittest.TestCase):
   """Tests canonical cross-agent path profiles for all six supported agents."""
 
   def test_lib_agent_paths_and_scar_locations_have_no_shebang(self):
-    """Verifies lib/agent_paths.py and lib/scar_locations.py obey SCAR-ARCH-05 with zero shebang header."""
-    for rel in ("lib/agent_paths.py", "lib/scar_locations.py"):
+    """Verifies lib/config/agent_paths.py and lib/config/scar_locations.py obey SCAR-ARCH-05 with zero shebang header."""
+    for rel in ("lib/config/agent_paths.py", "lib/config/scar_locations.py"):
       with self.subTest(rel=rel):
         with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fh:
           first_line = fh.readline()

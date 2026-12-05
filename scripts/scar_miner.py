@@ -8,7 +8,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.scar_miner import (  # noqa: E402
+from lib.scars.miner import (  # noqa: E402
     TIER_ID_PREFIXES,
     UPSTREAM_REPO,
     MinedScarRecord,

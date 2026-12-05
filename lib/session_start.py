@@ -9,7 +9,7 @@ import os
 from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import list_state_card_files
-from lib.agent_paths import safe_getcwd
+from lib.config.agent_paths import safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.config import (
     find_state_dir,
@@ -18,7 +18,7 @@ from lib.config import (
     is_ticket_active,
 )
 from lib.parking_state import ParkingStateStore, format_parking_status_label
-from lib.workflow_gates import refresh_state_makefile_if_ignored
+from lib.gates.workflow_gates import refresh_state_makefile_if_ignored
 
 
 def _format_worker_summary(

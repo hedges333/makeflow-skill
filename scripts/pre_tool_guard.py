@@ -2,7 +2,7 @@
 """PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-05).
 
 Delegates all guard logic and fail-open stream handling to
-``lib.pre_tool_guard.PreToolGuardScript`` while preserving backward-compatible
+``lib.guards.pre_tool_guard.PreToolGuardScript`` while preserving backward-compatible
 module re-exports for test suites.
 """
 
@@ -15,7 +15,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.pre_tool_guard import (  # noqa: E402
+from lib.guards.pre_tool_guard import (  # noqa: E402
     DB_TOOLS,
     ENV_ASSIGN_RE,
     GIT_GLOBAL_VALUE_FLAGS,

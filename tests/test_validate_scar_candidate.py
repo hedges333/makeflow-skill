@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit tests for lib/scar_candidate.py (GH-146, GH-209).
+"""Hermetic unit tests for lib/scars/candidate.py (GH-146, GH-209).
 
 Validates synthetic scar prose against Simple English rules, contraction bans,
 sentence word count limits, standalone math/code sentence splitting, byte-for-byte
@@ -16,8 +16,8 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-import lib.scar_candidate as scar_candidate_mod
-from lib.scar_candidate import (
+import lib.scars.candidate as scar_candidate_mod
+from lib.scars.candidate import (
     _CONTRACTION_RE,
     ScarCandidateValidator,
     count_words_in_sentence,
@@ -50,7 +50,7 @@ class TestScarCandidateValidator(unittest.TestCase):
     self.validator = ScarCandidateValidator()
 
   def test_obsolete_cli_classes_removed(self) -> None:
-    """Verify deleted CLI wrapper classes are absent from lib.scar_candidate."""
+    """Verify deleted CLI wrapper classes are absent from lib.scars.candidate."""
     for removed_name in (
         "ScarCandidateCliError",
         "CandidateArgumentParser",
@@ -59,7 +59,7 @@ class TestScarCandidateValidator(unittest.TestCase):
     ):
       self.assertFalse(
           hasattr(scar_candidate_mod, removed_name),
-          f"Removed symbol '{removed_name}' should not exist in lib.scar_candidate",
+          f"Removed symbol '{removed_name}' should not exist in lib.scars.candidate",
       )
     self.assertIsNotNone(_CONTRACTION_RE)
 

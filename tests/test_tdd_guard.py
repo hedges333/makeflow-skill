@@ -21,14 +21,14 @@ for _p in (_REPO_ROOT, _SCRIPTS_DIR):
     sys.path.insert(0, _p)
 
 from lib.base_script import BaseScript
-from lib.tdd_guard import (
+from lib.guards.tdd_guard import (
     CORE_GOVERNANCE_FILES,
     TddGuardScript,
     _archive_verified_cycle,
     compute_test_tree_hash,
     compute_toolchain_hash,
 )
-from lib.workflow_gates import REQUIRED_PLUGIN_FILES, WorkflowGatesScript
+from lib.gates.workflow_gates import REQUIRED_PLUGIN_FILES, WorkflowGatesScript
 
 
 def _init_fixture_repo(repo_dir: str) -> str:
@@ -761,7 +761,7 @@ class TestTddGuardScript(unittest.TestCase):
           raise OSError("/bin/sh launch failed")
         return real_popen(cmd_args, *args, **kwargs)
 
-      with mock.patch("lib.tdd_guard.subprocess.Popen", side_effect=_fail_sh_popen):
+      with mock.patch("lib.guards.tdd_guard.subprocess.Popen", side_effect=_fail_sh_popen):
         err_sh_os = io.StringIO()
         code_sh_os = TddGuardScript().execute(
             args=[
@@ -784,7 +784,7 @@ class TestTddGuardScript(unittest.TestCase):
 
       # Git OSError resilience
       with mock.patch(
-          "lib.tdd_guard.subprocess.run", side_effect=OSError("git binary missing")
+          "lib.guards.tdd_guard.subprocess.run", side_effect=OSError("git binary missing")
       ):
         err_os = io.StringIO()
         code_os = TddGuardScript().execute(
@@ -1289,7 +1289,7 @@ class TestTddGuardScript(unittest.TestCase):
 
       _fix_calc_bug(tmpdir)
       with mock.patch(
-          "lib.tdd_guard.os.replace",
+          "lib.guards.tdd_guard.os.replace",
           side_effect=OSError("simulated atomic replace failure"),
       ):
         err_rep = io.StringIO()
@@ -1339,7 +1339,7 @@ class TestTddGuardScript(unittest.TestCase):
 
       # 1. Collision rollback path (_record_collision) with secondary I/O write error
       with mock.patch(
-          "lib.tdd_guard.os.replace", side_effect=OSError("read-only disk")
+          "lib.guards.tdd_guard.os.replace", side_effect=OSError("read-only disk")
       ):
         err_col = io.StringIO()
         code_col = TddGuardScript().execute(
@@ -1362,7 +1362,7 @@ class TestTddGuardScript(unittest.TestCase):
       ) as f:
         f.write("def add(a: int, b: int) -> int:\n  return a - b - 10\n")
       with mock.patch(
-          "lib.tdd_guard.os.replace", side_effect=OSError("read-only disk")
+          "lib.guards.tdd_guard.os.replace", side_effect=OSError("read-only disk")
       ):
         err_reg = io.StringIO()
         code_reg = TddGuardScript().execute(
@@ -2354,9 +2354,15 @@ class TestTddGuardScript(unittest.TestCase):
         src_path = os.path.join(_SCRIPTS_DIR, fname)
         dst_path = os.path.join(scripts_dir, fname)
         shutil.copyfile(src_path, dst_path)
-      for fname in ("base_script.py", "tdd_guard.py", "workflow_gates.py", "reflex.py"):
+      for fname in (
+          "base_script.py",
+          "guards/tdd_guard.py",
+          "gates/workflow_gates.py",
+          "reflex.py",
+      ):
         src_path = os.path.join(_REPO_ROOT, "lib", fname)
         dst_path = os.path.join(lib_dir, fname)
+        os.makedirs(os.path.dirname(dst_path), exist_ok=True)
         shutil.copyfile(src_path, dst_path)
 
       with open(os.path.join(tmpdir, "spec.txt"), "w", encoding="utf-8") as f:
@@ -2427,9 +2433,15 @@ class TestTddGuardScript(unittest.TestCase):
         src_path = os.path.join(_SCRIPTS_DIR, fname)
         dst_path = os.path.join(scripts_dir, fname)
         shutil.copyfile(src_path, dst_path)
-      for fname in ("base_script.py", "tdd_guard.py", "workflow_gates.py", "reflex.py"):
+      for fname in (
+          "base_script.py",
+          "guards/tdd_guard.py",
+          "gates/workflow_gates.py",
+          "reflex.py",
+      ):
         src_path = os.path.join(_REPO_ROOT, "lib", fname)
         dst_path = os.path.join(lib_dir, fname)
+        os.makedirs(os.path.dirname(dst_path), exist_ok=True)
         shutil.copyfile(src_path, dst_path)
 
       # Add a non-governance file in lib/ (e.g. lib/safe_copy.py)
@@ -2602,7 +2614,7 @@ class TestTddGuardMakeEnvSanitization(unittest.TestCase):
 
       polluted = self._polluted_vars()
       with mock.patch.dict(os.environ, polluted, clear=False):
-        with mock.patch("lib.tdd_guard.subprocess.Popen") as popen_mock:
+        with mock.patch("lib.guards.tdd_guard.subprocess.Popen") as popen_mock:
           dummy_proc = mock.MagicMock()
           dummy_proc.communicate.return_value = ("ok", "")
           dummy_proc.returncode = 0
@@ -3219,7 +3231,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       self._copy_core_governance_files(fake_plugin_root)
       _init_fixture_repo(consumer_dir)
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", fake_plugin_root):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", fake_plugin_root):
         cmd = _unit_test_cmd()
         err_red = io.StringIO()
         rc_red = TddGuardScript().execute(
@@ -3237,9 +3249,9 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc_red, 0, err_red.getvalue())
 
-        # Tamper with active Makeflow installation's lib/tdd_guard.py
+        # Tamper with active Makeflow installation's lib/guards/tdd_guard.py
         with open(
-            os.path.join(fake_plugin_root, "lib", "tdd_guard.py"),
+            os.path.join(fake_plugin_root, "lib", "guards", "tdd_guard.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -3282,7 +3294,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       _seed_required_plugin_files(plugin_dir)
       self._copy_core_governance_files(plugin_dir)
       with open(
-          os.path.join(plugin_dir, "lib", "tdd_guard.py"), "a", encoding="utf-8"
+          os.path.join(plugin_dir, "lib", "guards", "tdd_guard.py"), "a", encoding="utf-8"
       ) as f:
         f.write("\n# DISTINCT_PLUGIN_FIXTURE = True\n")
 
@@ -4231,7 +4243,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self, repo_dir: str, plan_text: str, approved: bool = True
   ) -> None:
     from lib.approval_state import ApprovalStateStore, compute_file_sha256
-    from lib.plan_validation import extract_planned_edit_paths
+    from lib.gates.plan_validation import extract_planned_edit_paths
 
     state_dir = os.path.join(repo_dir, ".workflow", "state")
     os.makedirs(state_dir, exist_ok=True)
@@ -4249,20 +4261,20 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         "# Target 20 Implementation Plan: GH-331\n\n"
         "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n\n"
         "### Specific Edits to Existing Files\n\n"
-        "- `lib/intake_gates.py`: Planned self-hosting edit.\n"
+        "- `lib/gates/intake_gates.py`: Planned self-hosting edit.\n"
         "```markdown\n"
-        "- `lib/tdd_guard.py`: Fenced example must not be exempted.\n"
+        "- `lib/guards/tdd_guard.py`: Fenced example must not be exempted.\n"
         "```\n\n"
         "### New Files to Create\n\n"
         "- None.\n\n"
         "### Untouched Files and Scope Quarantine\n\n"
-        "- `lib/commit_gates.py`: Strictly untouched.\n"
+        "- `lib/gates/commit_gates.py`: Strictly untouched.\n"
     )
 
   def test_installed_plugin_self_hosting_planned_edit_passes_green_and_citation(
       self,
   ):
-    """Scenario 1: Planned edit to lib/intake_gates.py passes under distinct installed plugin."""
+    """Scenario 1: Planned edit to lib/gates/intake_gates.py passes under distinct installed plugin."""
     with tempfile.TemporaryDirectory() as tmpdir:
       installed_plugin = os.path.join(tmpdir, "installed_plugin")
       workspace_repo = os.path.join(tmpdir, "makeflow_workspace")
@@ -4272,7 +4284,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self._seed_plugin_checkout(workspace_repo)
       self._write_approved_plan(workspace_repo, self._sample_plan())
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
         err_red = io.StringIO()
         rc_red = TddGuardScript().execute(
             args=[
@@ -4292,12 +4304,12 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         with open(_receipt_path(workspace_repo), "r", encoding="utf-8") as f:
           red_rec = json.load(f)
         self.assertEqual(
-            red_rec.get("planned_governance_files"), ["lib/intake_gates.py"]
+            red_rec.get("planned_governance_files"), ["lib/gates/intake_gates.py"]
         )
 
         # Modify planned governance file and fix test defect
         with open(
-            os.path.join(workspace_repo, "lib", "intake_gates.py"),
+            os.path.join(workspace_repo, "lib", "gates", "intake_gates.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -4346,7 +4358,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self._seed_plugin_checkout(workspace_repo)
       self._write_approved_plan(workspace_repo, self._sample_plan())
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
         self.assertEqual(
             TddGuardScript().execute(
                 args=[
@@ -4365,9 +4377,9 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         )
         _fix_calc_bug(workspace_repo)
 
-        # Tamper with executing plugin's lib/intake_gates.py (same relpath as planned edit!)
+        # Tamper with executing plugin's lib/gates/intake_gates.py (same relpath as planned edit!)
         with open(
-            os.path.join(installed_plugin, "lib", "intake_gates.py"),
+            os.path.join(installed_plugin, "lib", "gates", "intake_gates.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -4404,7 +4416,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self._seed_plugin_checkout(workspace_repo)
       self._write_approved_plan(workspace_repo, self._sample_plan())
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
         self.assertEqual(
             TddGuardScript().execute(
                 args=[
@@ -4423,8 +4435,8 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         )
         _fix_calc_bug(workspace_repo)
 
-        # 1. Quarantined lib/commit_gates.py modified -> fail
-        commit_path = os.path.join(workspace_repo, "lib", "commit_gates.py")
+        # 1. Quarantined lib/gates/commit_gates.py modified -> fail
+        commit_path = os.path.join(workspace_repo, "lib", "gates", "commit_gates.py")
         with open(commit_path, "r", encoding="utf-8") as f:
           orig_commit = f.read()
         with open(commit_path, "a", encoding="utf-8") as f:
@@ -4444,11 +4456,11 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             err_q.getvalue(),
         )
 
-        # 2. Mutating 20_plan.md post-witness to add lib/commit_gates.py STILL fails
+        # 2. Mutating 20_plan.md post-witness to add lib/gates/commit_gates.py STILL fails
         expanded_plan = self._sample_plan().replace(
-            "- `lib/intake_gates.py`: Planned self-hosting edit.",
-            "- `lib/intake_gates.py`: Planned self-hosting edit.\n"
-            "- `lib/commit_gates.py`: Smuggled post-witness.",
+            "- `lib/gates/intake_gates.py`: Planned self-hosting edit.",
+            "- `lib/gates/intake_gates.py`: Planned self-hosting edit.\n"
+            "- `lib/gates/commit_gates.py`: Smuggled post-witness.",
         )
         self._write_approved_plan(workspace_repo, expanded_plan)
         err_post = io.StringIO()
@@ -4465,11 +4477,11 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             err_post.getvalue(),
         )
 
-        # Restore lib/commit_gates.py, tamper fenced lib/tdd_guard.py -> fail
+        # Restore lib/gates/commit_gates.py, tamper fenced lib/guards/tdd_guard.py -> fail
         with open(commit_path, "w", encoding="utf-8") as f:
           f.write(orig_commit)
         with open(
-            os.path.join(workspace_repo, "lib", "tdd_guard.py"),
+            os.path.join(workspace_repo, "lib", "guards", "tdd_guard.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -4494,7 +4506,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self._seed_plugin_checkout(tmpdir)
       self._write_approved_plan(tmpdir, self._sample_plan())
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", tmpdir):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", tmpdir):
         self.assertEqual(
             TddGuardScript().execute(
                 args=[
@@ -4513,7 +4525,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         )
 
         with open(
-            os.path.join(tmpdir, "lib", "intake_gates.py"),
+            os.path.join(tmpdir, "lib", "gates", "intake_gates.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -4533,7 +4545,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
 
         # Unplanned file edit still fails in same-root mode
         with open(
-            os.path.join(tmpdir, "lib", "commit_gates.py"),
+            os.path.join(tmpdir, "lib", "gates", "commit_gates.py"),
             "a",
             encoding="utf-8",
         ) as f:
@@ -4554,7 +4566,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
 
   def test_receipt_planned_governance_files_seal_tampering_and_compat(self):
     """Tampering planned_governance_files in 30_tdd_receipt.json fails seal validation; 7-arg seal stays compatible."""
-    from lib.tdd_guard import _compute_receipt_seal
+    from lib.guards.tdd_guard import _compute_receipt_seal
 
     # Backward-compatible 7-arg signature (SCAR-API-0002)
     seal_7 = _compute_receipt_seal("abc", "tests", "h1", {}, "true", 1, "th1")
@@ -4569,7 +4581,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
         "true",
         1,
         "th1",
-        planned_governance_files=("lib/intake_gates.py",),
+        planned_governance_files=("lib/gates/intake_gates.py",),
     )
     self.assertEqual(seal_7, seal_empty)
     self.assertNotEqual(seal_7, seal_nonempty)
@@ -4583,7 +4595,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
       self._seed_plugin_checkout(workspace_repo)
       self._write_approved_plan(workspace_repo, self._sample_plan())
 
-      with mock.patch("lib.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
+      with mock.patch("lib.guards.tdd_guard._DEFAULT_REPO_ROOT", installed_plugin):
         self.assertEqual(
             TddGuardScript().execute(
                 args=[
@@ -4608,8 +4620,8 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             {
                 **orig_receipt,
                 "planned_governance_files": [
-                    "lib/intake_gates.py",
-                    "lib/commit_gates.py",
+                    "lib/gates/intake_gates.py",
+                    "lib/gates/commit_gates.py",
                 ],
             },
             {**orig_receipt, "planned_governance_files": []},
@@ -4617,7 +4629,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
                 **orig_receipt,
                 "planned_governance_files": ["not_a_core_file.py"],
             },
-            {**orig_receipt, "planned_governance_files": "lib/intake_gates.py"},
+            {**orig_receipt, "planned_governance_files": "lib/gates/intake_gates.py"},
             {
                 k: v
                 for k, v in orig_receipt.items()

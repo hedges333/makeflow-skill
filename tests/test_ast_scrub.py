@@ -31,8 +31,8 @@ if _REPO_ROOT not in sys.path:
 
 # Note: In the Red phase, ast_scrub does not exist yet.
 try:
-  import lib.ast_scrub as ast_scrub
-  from lib.ast_scrub import (
+  import lib.guards.ast_scrub as ast_scrub
+  from lib.guards.ast_scrub import (
       AstScrubScript,
       AstScrubberVisitor,
       Violation,

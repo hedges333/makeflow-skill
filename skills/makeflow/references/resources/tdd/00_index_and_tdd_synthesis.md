@@ -34,7 +34,7 @@ The supervisor then passes that budget inside the Target 30 `tdd-worker` dispatc
 4. If scope expands materially beyond the plan, stop and escalate with `RETRACTED_PREMISE`.
 5. If a planned slice proves redundant during execution, collapse it and document the reason.
 
-### Forensic cycle history in `lib/tdd_guard.py`
+### Forensic cycle history in `lib/guards/tdd_guard.py`
 
 On a 1 slice trivial task, `.workflow/state/30_tdd_receipt.json` records `completed_cycles: []` with zero extra commands.
 On a multi-slice task, running `witness-red` for the next slice archives the previous verified Green cycle into `completed_cycles`.
