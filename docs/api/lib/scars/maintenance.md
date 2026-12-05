@@ -4,19 +4,26 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378).
+Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with four
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with six
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
 
-- ``pending``: Lists counts, ``needs_reconciliation`` (changed upstream overrides),
-  ``needs_processing`` (unprocessed or probe-missing scars), and
-  ``unvetted_complete`` rows (including current ``languages``) as structured JSON.
+- ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
+  ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
+  (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
+  (including ``languages``, ``lifecycle``, and ``enforced_by``) as structured JSON.
+- ``query``: Opens SQLite read-only and queries scars by operational lifecycle
+  cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
+  regression audits.
+- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and flips
+  a scar atomically to ``lifecycle = 'graduated'`` with a required
+  ``enforced_by`` reference so hot prompt queries exclude it.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and
-  ``target_domain`` rename fields, curation invariants, and immutable upstream
-  column guards.
+  ``target_domain`` rename fields, lifecycle and ``enforced_by`` invariants,
+  curation invariants, and immutable upstream column guards.
 - ``save``: Re-validates atomically, allocates collision-free canonical IDs
   inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
   preserving ``ss_id``, enriches metadata without overwriting curated
@@ -47,8 +54,9 @@ Args:
 
 Execute the requested maintainer subcommand against SQLite.
 
-Opens the SQLite file in read-only URI mode for ``pending`` and
-``validate`` so inspection and validation never mutate the database.
+Opens the SQLite file in read-only URI mode for ``pending``,
+``validate``, and ``query`` so inspection and validation never mutate
+the database.
 
 Returns:
   Process exit code (0 on success, 1 on missing DB or validation/IO error).

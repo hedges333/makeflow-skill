@@ -18,8 +18,11 @@ from lib.scars.schema import (
     _serialize_json_list_field,
     compute_raw_fields_hash,
     init_scars_db_schema,
+    normalize_enforced_by,
+    normalize_lifecycle,
     populate_scars_fts,
     update_db_size_meta,
+    validate_lifecycle_enforcement,
 )
 
 
@@ -207,6 +210,18 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   source = str(record.get("source") or "local").strip().lower()
   visibility = str(record.get("visibility") or source).strip()
   graduation_status = str(record.get("graduation_status") or source).strip()
+  lifecycle = normalize_lifecycle(record.get("lifecycle"))
+  raw_enforced = (
+      record.get("enforced_by")
+      if "enforced_by" in record
+      else record.get("enforcedBy")
+  )
+  lifecycle_errors = validate_lifecycle_enforcement(
+      lifecycle, raw_enforced, scar_id=scar_id
+  )
+  if lifecycle_errors:
+    raise ValueError("; ".join(lifecycle_errors))
+  enforced_by = normalize_enforced_by(raw_enforced)
 
   raw_ss_id = record.get("ss_id") if "ss_id" in record else record.get("ssId")
   ss_id = (
@@ -274,8 +289,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             workflow_phases, ss_targets, applies_when, graduation_status,
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
-            source, original_id, keywords, languages
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, original_id, keywords, languages, lifecycle, enforced_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -299,7 +314,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             source = excluded.source,
             original_id = excluded.original_id,
             keywords = COALESCE(excluded.keywords, scars.keywords),
-            languages = COALESCE(excluded.languages, scars.languages)
+            languages = COALESCE(excluded.languages, scars.languages),
+            lifecycle = excluded.lifecycle,
+            enforced_by = excluded.enforced_by
         """,
         (
             scar_id,
@@ -326,6 +343,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             original_id,
             keywords_json,
             languages_json,
+            lifecycle,
+            enforced_by,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -342,6 +361,8 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
         "db_path": abs_db_path,
         "category": domain,
         "source": source,
+        "lifecycle": lifecycle,
+        "enforced_by": enforced_by,
         "raw_hash": raw_hash,
         "updated": existed,
     }

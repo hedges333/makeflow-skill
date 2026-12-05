@@ -18,7 +18,9 @@ if _REPO_ROOT not in sys.path:
 
 try:
   from lib.scars.db import (
+      VALID_QUERY_LIFECYCLES,
       load_session_scars,
+      normalize_lifecycle,
       partition_session_scars,
       query_scars,
       resolve_scars_db_path,
@@ -26,6 +28,8 @@ try:
       save_session_scars,
   )
 except ImportError:
+  VALID_QUERY_LIFECYCLES = ("active", "dormant", "graduated", "all")
+  normalize_lifecycle = None
   query_scars = None
   resolve_scars_db_path = None
   resolve_scars_db_paths = None
@@ -475,6 +479,23 @@ def handle_tools_list(request_id):
                   "refreshLoaded": {
                       "type": "boolean",
                       "description": "Set true to re-emit full scar text even if already loaded in this session",
+                  },
+                  "includeDormant": {
+                      "type": "boolean",
+                      "description": (
+                          "Set true to include dormant scars alongside active"
+                          " scars for post-model-upgrade regression checks"
+                          " (still excludes code-graduated scars)"
+                      ),
+                  },
+                  "lifecycle": {
+                      "type": "string",
+                      "enum": list(VALID_QUERY_LIFECYCLES),
+                      "description": (
+                          "Optional explicit scar lifecycle filter ('active',"
+                          " 'dormant', 'graduated', or 'all'). Defaults to"
+                          " 'active' only."
+                      ),
                   },
               },
           },
@@ -1321,6 +1342,45 @@ def handle_tools_call(request_id, tool_name, arguments):
       exclude_categories = [
           item.strip() for item in exclude_categories_raw if item.strip()
       ]
+    if "includeDormant" in arguments:
+      include_dormant_raw = arguments.get("includeDormant")
+    elif "include_dormant" in arguments:
+      include_dormant_raw = arguments.get("include_dormant")
+    else:
+      include_dormant_raw = None
+    if include_dormant_raw is None:
+      include_dormant = False
+    elif isinstance(include_dormant_raw, bool):
+      include_dormant = include_dormant_raw
+    else:
+      return _error_result(
+          request_id,
+          f"Invalid 'includeDormant' argument '{include_dormant_raw}'. Provide a boolean.",
+      )
+
+    lifecycle_raw = arguments.get("lifecycle")
+    lifecycle = None
+    if lifecycle_raw is not None:
+      if not isinstance(lifecycle_raw, str):
+        return _error_result(
+            request_id,
+            f"Invalid 'lifecycle' argument '{lifecycle_raw}'. Expected one of: {', '.join(VALID_QUERY_LIFECYCLES)}.",
+        )
+      lifecycle_trimmed = lifecycle_raw.strip()
+      if lifecycle_trimmed:
+        if normalize_lifecycle is not None:
+          try:
+            lifecycle = normalize_lifecycle(lifecycle_trimmed, allow_all=True)
+          except ValueError as exc:
+            return _error_result(request_id, str(exc))
+        else:
+          lifecycle = lifecycle_trimmed.lower()
+          if lifecycle not in VALID_QUERY_LIFECYCLES:
+            return _error_result(
+                request_id,
+                f"Invalid lifecycle '{lifecycle_raw}'. Expected one of: {', '.join(VALID_QUERY_LIFECYCLES)}.",
+            )
+
     if (
         not query
         and not any(
@@ -1336,6 +1396,7 @@ def handle_tools_call(request_id, tool_name, arguments):
         )
         and mf_target is None
         and not exclude_categories
+        and lifecycle is None
     ):
       return _error_result(
           request_id,
@@ -1452,6 +1513,8 @@ def handle_tools_call(request_id, tool_name, arguments):
         workflow_phase=workflow_phase,
         mf_target=mf_target,
         exclude_categories=exclude_categories,
+        include_dormant=include_dormant,
+        lifecycle=lifecycle,
     )
 
     if not raw_results:

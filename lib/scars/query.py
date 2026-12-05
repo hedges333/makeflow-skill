@@ -18,6 +18,9 @@ from lib.scars.ontology import (
     resolve_excluded_category_tokens,
 )
 from lib.scars.schema import (
+    LIFECYCLE_ACTIVE,
+    LIFECYCLE_DORMANT,
+    LIFECYCLE_GRADUATED,
     _COMPLETE_SCAR_SQL,
     _NEEDS_IMPORTER_SQL,
     _NEEDS_PROBE_WRITER_SQL,
@@ -26,6 +29,7 @@ from lib.scars.schema import (
     _SCARS_COLUMN_DEFS,
     _UNVETTED_COMPLETE_SQL,
     _migrate_missing_curation_columns,
+    normalize_lifecycle,
 )
 
 
@@ -45,6 +49,10 @@ class ScarQueryFilter:
     workflow_phase: Optional workflow phase label filter.
     mf_target: Optional Makeflow integer target filter.
     exclude_categories: Optional tuple of excluded category tokens.
+    include_dormant: When True and ``lifecycle`` is None, include dormant rows
+      alongside active rows while still excluding graduated rows.
+    lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
+      ``graduated``, or ``all``). Defaults to active-only when None.
   """
 
   query: str = ""
@@ -57,6 +65,8 @@ class ScarQueryFilter:
   workflow_phase: Optional[str] = None
   mf_target: Optional[int] = None
   exclude_categories: Tuple[str, ...] = ()
+  include_dormant: bool = False
+  lifecycle: Optional[str] = None
 
 
 def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
@@ -68,8 +78,13 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
   Returns:
     Dictionary with keys ``total``, ``complete``, ``needs_importer``,
     ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
-    ``active``, ``inactive``, ``vetted``, ``unvetted``, and ``overridden``.
+    ``active``, ``inactive``, ``vetted``, ``unvetted``, ``overridden``,
+    ``lifecycle_active``, ``dormant``, and ``graduated``.
   """
+  cur.execute("PRAGMA table_info(scars)")
+  cols = {r[1] for r in cur.fetchall()}
+  has_lifecycle = "lifecycle" in cols
+
   cur.execute("SELECT COUNT(*) FROM scars")
   total = int(cur.fetchone()[0])
   cur.execute(f"SELECT COUNT(*) FROM scars WHERE {_COMPLETE_SCAR_SQL}")
@@ -92,6 +107,30 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
   unvetted = int(cur.fetchone()[0])
   cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(override, 0) = 1")
   overridden = int(cur.fetchone()[0])
+  if has_lifecycle:
+    cur.execute(
+        "SELECT COUNT(*) FROM scars "
+        "WHERE COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') = 'active'"
+    )
+    lifecycle_active = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT COUNT(*) FROM scars "
+        "WHERE LOWER(COALESCE(lifecycle, '')) = 'dormant'"
+    )
+    dormant = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT COUNT(*) FROM scars "
+        "WHERE LOWER(COALESCE(lifecycle, '')) = 'graduated'"
+    )
+    graduated = int(cur.fetchone()[0])
+  else:
+    cur.execute(
+        "SELECT COUNT(*) FROM scars "
+        "WHERE LOWER(TRIM(COALESCE(graduation_status, ''))) LIKE 'dormant%'"
+    )
+    dormant = int(cur.fetchone()[0])
+    graduated = 0
+    lifecycle_active = max(0, total - dormant)
   return {
       "total": total,
       "complete": complete,
@@ -104,6 +143,9 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
       "vetted": vetted,
       "unvetted": unvetted,
       "overridden": overridden,
+      "lifecycle_active": lifecycle_active,
+      "dormant": dormant,
+      "graduated": graduated,
   }
 
 
@@ -155,6 +197,22 @@ def select_scars_needing_probe_writer(
   return [dict(zip(cols, row)) for row in cur.fetchall()]
 
 
+def _pending_lifecycle_cols_sql(cur: sqlite3.Cursor) -> str:
+  """Returns SQL projection for ``lifecycle`` and ``enforced_by`` safe on legacy DBs."""
+  cur.execute("PRAGMA table_info(scars)")
+  cols = {r[1] for r in cur.fetchall()}
+  lc_sql = (
+      "COALESCE(NULLIF(TRIM(lifecycle), ''), 'active') AS lifecycle"
+      if "lifecycle" in cols
+      else (
+          "CASE WHEN LOWER(TRIM(COALESCE(graduation_status, ''))) LIKE 'dormant%' "
+          "THEN 'dormant' ELSE 'active' END AS lifecycle"
+      )
+  )
+  enf_sql = "enforced_by" if "enforced_by" in cols else "NULL AS enforced_by"
+  return f"{lc_sql}, {enf_sql}"
+
+
 def select_scars_needing_processing(
     cur: sqlite3.Cursor,
 ) -> List[Dict[str, Any]]:
@@ -166,12 +224,14 @@ def select_scars_needing_processing(
   Returns:
     List of row dictionaries ordered by ``id ASC``.
   """
+  lc_cols = _pending_lifecycle_cols_sql(cur)
   cur.execute(
       f"""
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, languages, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes,
+             {lc_cols}
       FROM scars
       WHERE {_NEEDS_PROCESSING_SQL}
       ORDER BY id ASC
@@ -193,12 +253,14 @@ def select_scars_needing_reconciliation(
     List of row dictionaries ordered by ``id ASC`` including both new
     ``raw_*`` fields and preserved overridden fields.
   """
+  lc_cols = _pending_lifecycle_cols_sql(cur)
   cur.execute(
       f"""
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, languages, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes,
+             {lc_cols}
       FROM scars
       WHERE {_NEEDS_RECONCILIATION_SQL}
       ORDER BY id ASC
@@ -219,12 +281,14 @@ def select_unvetted_complete_scars(
   Returns:
     List of row dictionaries ordered by ``id ASC``.
   """
+  lc_cols = _pending_lifecycle_cols_sql(cur)
   cur.execute(
       f"""
       SELECT id, ss_id, title, category, applies_when, source, raw_hash,
              raw_wound, raw_trap, raw_circuit_breaker, raw_reflex,
              wound, trap, circuit_breaker, reflex, socratic_probe,
-             keywords, languages, active, vetted, override, override_notes
+             keywords, languages, active, vetted, override, override_notes,
+             {lc_cols}
       FROM scars
       WHERE {_UNVETTED_COMPLETE_SQL}
       ORDER BY id ASC
@@ -245,10 +309,12 @@ def select_scar_row_by_id(
     scar_id: Canonical Makeflow primary key in ``scars.id``.
 
   Returns:
-    Dictionary containing all 31 ``_SCARS_COLUMN_DEFS`` columns when found, or
+    Dictionary containing all available canonical columns when found, or
     ``None`` when no matching row exists.
   """
-  cols = [col_name for col_name, _ in _SCARS_COLUMN_DEFS]
+  cur.execute("PRAGMA table_info(scars)")
+  existing_cols = {r[1] for r in cur.fetchall()}
+  cols = [col_name for col_name, _ in _SCARS_COLUMN_DEFS if col_name in existing_cols]
   cur.execute(
       f"SELECT {', '.join(cols)} FROM scars WHERE id = ?",
       (scar_id,),
@@ -256,7 +322,13 @@ def select_scar_row_by_id(
   row = cur.fetchone()
   if row is None:
     return None
-  return dict(zip(cols, row))
+  result = dict(zip(cols, row))
+  if "lifecycle" not in result:
+    grad = str(result.get("graduation_status") or "").strip().lower()
+    result["lifecycle"] = "dormant" if grad.startswith("dormant") else "active"
+  if "enforced_by" not in result:
+    result["enforced_by"] = None
+  return result
 
 
 def _sanitize_fts_query(query: str, *, operator: str = "AND") -> str:
@@ -297,6 +369,14 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       mf_targets.append(int(item))
     except (TypeError, ValueError):
       continue
+  raw_lifecycle = row[23] if len(row) > 23 and row[23] is not None else LIFECYCLE_ACTIVE
+  lifecycle = str(raw_lifecycle).strip().lower() or LIFECYCLE_ACTIVE
+  raw_enforced = row[24] if len(row) > 24 and row[24] is not None else None
+  enforced_by = (
+      str(raw_enforced).strip()
+      if raw_enforced is not None and str(raw_enforced).strip()
+      else None
+  )
 
   return {
       "id": row[0],
@@ -314,6 +394,9 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       "mf_targets": mf_targets,
       "appliesWhen": row[6],
       "graduationStatus": row[7],
+      "lifecycle": lifecycle,
+      "enforcedBy": enforced_by,
+      "enforced_by": enforced_by,
       "wound": row[8],
       "trap": row[9],
       "circuitBreaker": row[10],
@@ -396,6 +479,8 @@ def _inspect_scars_table_capabilities(
       "has_raw_cb": "raw_circuit_breaker" in cols,
       "has_cb": "circuit_breaker" in cols,
       "has_override": "override" in cols,
+      "has_lifecycle": "lifecycle" in cols,
+      "has_enforced_by": "enforced_by" in cols,
   }
   cb_expr = "COALESCE(s.circuit_breaker, '')" if caps["has_cb"] else "''"
   source_col = "s.source" if caps["has_source"] else "'upstream' AS source"
@@ -424,6 +509,17 @@ def _inspect_scars_table_capabilities(
   mf_targets_col = (
       "s.mf_targets" if caps["has_mf_targets"] else "'[]' AS mf_targets"
   )
+  lifecycle_col = (
+      "COALESCE(NULLIF(TRIM(s.lifecycle), ''), 'active')"
+      if caps["has_lifecycle"]
+      else (
+          "CASE WHEN LOWER(TRIM(COALESCE(s.graduation_status, ''))) LIKE 'dormant%' "
+          "THEN 'dormant' ELSE 'active' END AS lifecycle"
+      )
+  )
+  enforced_by_col = (
+      "s.enforced_by" if caps["has_enforced_by"] else "NULL AS enforced_by"
+  )
 
   caps["select_fields"] = (
       "s.id, s.title, s.category, s.category_slug, s.visibility,"
@@ -431,7 +527,8 @@ def _inspect_scars_table_capabilities(
       f" s.trap, {cb_expr}, s.reflex, s.socratic_probe,"
       f" {source_col}, {orig_id_col}, {raw_hash_col},"
       f" {keywords_col}, {languages_col}, {frameworks_col}, {diag_codes_col},"
-      f" {ss_id_col}, {ss_targets_col}, {mf_targets_col} "
+      f" {ss_id_col}, {ss_targets_col}, {mf_targets_col},"
+      f" {lifecycle_col}, {enforced_by_col} "
   )
   return caps
 
@@ -452,6 +549,35 @@ def _append_filter_clauses(
       + "AND s.reflex IS NOT NULL AND TRIM(s.reflex) != '' "
       + "AND s.socratic_probe IS NOT NULL AND TRIM(s.socratic_probe) != '' "
   )
+  if caps["has_lifecycle"]:
+    lifecycle_expr = "COALESCE(LOWER(NULLIF(TRIM(s.lifecycle), '')), 'active')"
+    if qfilter.lifecycle is None:
+      if qfilter.include_dormant:
+        sql_out += f"AND {lifecycle_expr} IN ('active', 'dormant') "
+      else:
+        sql_out += f"AND {lifecycle_expr} = 'active' "
+    elif qfilter.lifecycle == LIFECYCLE_ACTIVE:
+      sql_out += f"AND {lifecycle_expr} = 'active' "
+    elif qfilter.lifecycle == LIFECYCLE_DORMANT:
+      sql_out += f"AND {lifecycle_expr} = 'dormant' "
+    elif qfilter.lifecycle == LIFECYCLE_GRADUATED:
+      sql_out += f"AND {lifecycle_expr} = 'graduated' "
+  else:
+    if qfilter.lifecycle is None:
+      if not qfilter.include_dormant:
+        sql_out += (
+            "AND LOWER(TRIM(COALESCE(s.graduation_status, ''))) NOT LIKE 'dormant%' "
+        )
+    elif qfilter.lifecycle == LIFECYCLE_ACTIVE:
+      sql_out += (
+          "AND LOWER(TRIM(COALESCE(s.graduation_status, ''))) NOT LIKE 'dormant%' "
+      )
+    elif qfilter.lifecycle == LIFECYCLE_DORMANT:
+      sql_out += (
+          "AND LOWER(TRIM(COALESCE(s.graduation_status, ''))) LIKE 'dormant%' "
+      )
+    elif qfilter.lifecycle == LIFECYCLE_GRADUATED:
+      return None
   if caps["has_raw_cb"] and caps["has_cb"]:
     if caps["has_override"]:
       sql_out += (
@@ -642,6 +768,8 @@ def _resolve_query_filter(
     workflow_phase: Optional[str] = None,
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
+    include_dormant: bool = False,
+    lifecycle: Optional[str] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> ScarQueryFilter:
   """Resolves either a ScarQueryFilter object or legacy keyword filters."""
@@ -659,6 +787,8 @@ def _resolve_query_filter(
         workflow_phase is not None,
         mf_target is not None,
         exclude_categories is not None,
+        bool(include_dormant),
+        lifecycle is not None,
     ))
     if has_legacy:
       raise ValueError(
@@ -666,6 +796,12 @@ def _resolve_query_filter(
       )
     excluded_tokens = resolve_excluded_category_tokens(
         query_filter.exclude_categories
+    )
+    norm_lifecycle = (
+        normalize_lifecycle(query_filter.lifecycle, allow_all=True)
+        if query_filter.lifecycle is not None
+        and str(query_filter.lifecycle).strip()
+        else None
     )
     return ScarQueryFilter(
         query=query_filter.query or "",
@@ -678,9 +814,16 @@ def _resolve_query_filter(
         workflow_phase=query_filter.workflow_phase,
         mf_target=query_filter.mf_target,
         exclude_categories=tuple(excluded_tokens),
+        include_dormant=bool(query_filter.include_dormant),
+        lifecycle=norm_lifecycle,
     )
 
   excluded_tokens = resolve_excluded_category_tokens(exclude_categories)
+  norm_lifecycle = (
+      normalize_lifecycle(lifecycle, allow_all=True)
+      if lifecycle is not None and str(lifecycle).strip()
+      else None
+  )
   return ScarQueryFilter(
       query=query or "",
       category=category,
@@ -692,6 +835,8 @@ def _resolve_query_filter(
       workflow_phase=workflow_phase,
       mf_target=mf_target,
       exclude_categories=tuple(excluded_tokens),
+      include_dormant=bool(include_dormant),
+      lifecycle=norm_lifecycle,
   )
 
 
@@ -708,6 +853,8 @@ def _query_scars_connection(
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
     shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    include_dormant: bool = False,
+    lifecycle: Optional[str] = None,
     *,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -723,6 +870,8 @@ def _query_scars_connection(
       workflow_phase=workflow_phase,
       mf_target=mf_target,
       exclude_categories=exclude_categories,
+      include_dormant=include_dormant,
+      lifecycle=lifecycle,
       query_filter=query_filter,
   )
   excluded_tokens = set(qfilter.exclude_categories)
@@ -799,6 +948,7 @@ def _query_scars_connection(
     ]
     has_any_filter = (
         qfilter.mf_target is not None
+        or qfilter.lifecycle is not None
         or bool(excluded_tokens)
         or any(
             bool(f and str(f).strip())
@@ -880,6 +1030,8 @@ def _query_single_scars_db(
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
     shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    include_dormant: bool = False,
+    lifecycle: Optional[str] = None,
     *,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -898,6 +1050,8 @@ def _query_single_scars_db(
       workflow_phase=workflow_phase,
       mf_target=mf_target,
       exclude_categories=exclude_categories,
+      include_dormant=include_dormant,
+      lifecycle=lifecycle,
       query_filter=query_filter,
   )
   conn = None
@@ -976,6 +1130,8 @@ def query_scars(
     workflow_phase: Optional[str] = None,
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
+    include_dormant: bool = False,
+    lifecycle: Optional[str] = None,
     *,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -983,7 +1139,9 @@ def query_scars(
 
   Returns only complete processed scars (non-empty ``wound``, ``trap``,
   ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
-  ``raw_circuit_breaker`` is non-empty). Sibling rows inside the same SQLite
+  ``raw_circuit_breaker`` is non-empty). Defaults to ``lifecycle = 'active'``
+  so dormant and code-graduated scars stay out of hot prompts unless opted in
+  via ``include_dormant`` or ``lifecycle``. Sibling rows inside the same SQLite
   database never shadow one another. Between tiers, higher-precedence primary
   IDs shadow matching lower-precedence rows across all sources while upstream
   ``ss_id`` and Makeflow legacy ``original_id`` namespaces stay distinct.
@@ -1002,6 +1160,10 @@ def query_scars(
     mf_target: Optional Makeflow integer target filter.
     exclude_categories: Optional iterable of category codes, prose aliases, or
       ``WORKFLOW`` to exclude from results.
+    include_dormant: When True and ``lifecycle`` is None, include dormant scars
+      alongside active scars while still excluding graduated scars.
+    lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
+      ``graduated``, or ``all``).
     query_filter: Optional ``ScarQueryFilter`` value object carrying all query
       filter fields. Mutually exclusive with legacy filter keyword arguments.
 
@@ -1009,7 +1171,8 @@ def query_scars(
     List of structured scar dictionaries up to ``limit``.
 
   Raises:
-    ValueError: If ``query_filter`` is combined with legacy filter arguments.
+    ValueError: If ``query_filter`` is combined with legacy filter arguments or
+      ``lifecycle`` is invalid.
   """
   qfilter = _resolve_query_filter(
       query=query,
@@ -1022,6 +1185,8 @@ def query_scars(
       workflow_phase=workflow_phase,
       mf_target=mf_target,
       exclude_categories=exclude_categories,
+      include_dormant=include_dormant,
+      lifecycle=lifecycle,
       query_filter=query_filter,
   )
   if not db_path:
@@ -1056,6 +1221,8 @@ def query_scars(
         workflow_phase=qfilter.workflow_phase,
         mf_target=qfilter.mf_target,
         exclude_categories=qfilter.exclude_categories,
+        include_dormant=qfilter.include_dormant,
+        lifecycle=qfilter.lifecycle,
     )
     db_matches = _query_single_scars_db(
         db_path=single_path,

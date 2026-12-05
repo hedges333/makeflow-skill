@@ -28,6 +28,10 @@ Attributes:
   workflow_phase: Optional workflow phase label filter.
   mf_target: Optional Makeflow integer target filter.
   exclude_categories: Optional tuple of excluded category tokens.
+  include_dormant: When True and ``lifecycle`` is None, include dormant rows
+    alongside active rows while still excluding graduated rows.
+  lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
+    ``graduated``, or ``all``). Defaults to active-only when None.
 
 ## Functions
 
@@ -41,7 +45,8 @@ Args:
 Returns:
   Dictionary with keys ``total``, ``complete``, ``needs_importer``,
   ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
-  ``active``, ``inactive``, ``vetted``, ``unvetted``, and ``overridden``.
+  ``active``, ``inactive``, ``vetted``, ``unvetted``, ``overridden``,
+  ``lifecycle_active``, ``dormant``, and ``graduated``.
 
 ### `select_scars_needing_importer(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
 
@@ -103,16 +108,18 @@ Args:
   scar_id: Canonical Makeflow primary key in ``scars.id``.
 
 Returns:
-  Dictionary containing all 31 ``_SCARS_COLUMN_DEFS`` columns when found, or
+  Dictionary containing all available canonical columns when found, or
   ``None`` when no matching row exists.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: int = 3, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, *, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: int = 3, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: bool = False, lifecycle: Optional[str] = None, *, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
 Returns only complete processed scars (non-empty ``wound``, ``trap``,
 ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
-``raw_circuit_breaker`` is non-empty). Sibling rows inside the same SQLite
+``raw_circuit_breaker`` is non-empty). Defaults to ``lifecycle = 'active'``
+so dormant and code-graduated scars stay out of hot prompts unless opted in
+via ``include_dormant`` or ``lifecycle``. Sibling rows inside the same SQLite
 database never shadow one another. Between tiers, higher-precedence primary
 IDs shadow matching lower-precedence rows across all sources while upstream
 ``ss_id`` and Makeflow legacy ``original_id`` namespaces stay distinct.
@@ -131,6 +138,10 @@ Args:
   mf_target: Optional Makeflow integer target filter.
   exclude_categories: Optional iterable of category codes, prose aliases, or
     ``WORKFLOW`` to exclude from results.
+  include_dormant: When True and ``lifecycle`` is None, include dormant scars
+    alongside active scars while still excluding graduated scars.
+  lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
+    ``graduated``, or ``all``).
   query_filter: Optional ``ScarQueryFilter`` value object carrying all query
     filter fields. Mutually exclusive with legacy filter keyword arguments.
 
@@ -138,4 +149,5 @@ Returns:
   List of structured scar dictionaries up to ``limit``.
 
 Raises:
-  ValueError: If ``query_filter`` is combined with legacy filter arguments.
+  ValueError: If ``query_filter`` is combined with legacy filter arguments or
+    ``lifecycle`` is invalid.

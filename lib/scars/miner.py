@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
@@ -26,7 +27,21 @@ from lib.config import (
 from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
 from lib.config.scar_locations import resolve_scar_locations
 from lib.scars.ontology import normalize_domain_category
-from lib.scars.db import next_tier_scar_id, upsert_scar
+from lib.scars.db import (
+    LIFECYCLE_ACTIVE,
+    LIFECYCLE_GRADUATED,
+    VALID_SCAR_LIFECYCLES,
+    build_graduation_prompt,
+    evaluate_graduation_crossover,
+    init_scars_db_schema,
+    next_tier_scar_id,
+    normalize_enforced_by,
+    normalize_lifecycle,
+    populate_scars_fts,
+    update_db_size_meta,
+    upsert_scar,
+    validate_lifecycle_enforcement,
+)
 
 UPSTREAM_REPO = "hedges333/makeflow-skill"
 
@@ -118,6 +133,10 @@ class MinedScarRecord:
     socratic_probe: One to three Simple English questions ending in ``?``.
     circuit_breaker: Optional explicit halt trigger before the permanent reflex.
     applies_when: Optional trigger scope summary.
+    lifecycle: Operational lifecycle state (``active``, ``dormant``, or
+      ``graduated``).
+    enforced_by: Optional deterministic enforcement pointer required when
+      ``lifecycle`` is ``graduated``.
   """
 
   title: str
@@ -128,6 +147,8 @@ class MinedScarRecord:
   socratic_probe: str
   circuit_breaker: str = ""
   applies_when: str = ""
+  lifecycle: str = LIFECYCLE_ACTIVE
+  enforced_by: str = ""
 
 
 def validate_mined_scar(record: MinedScarRecord) -> List[str]:
@@ -180,6 +201,11 @@ def validate_mined_scar(record: MinedScarRecord) -> List[str]:
     if err not in errors:
       errors.append(err)
   for err in validate_socratic_probe(record.socratic_probe, scar_id="SCAR-DRAFT"):
+    if err not in errors:
+      errors.append(err)
+  for err in validate_lifecycle_enforcement(
+      record.lifecycle, record.enforced_by, scar_id="SCAR-DRAFT"
+  ):
     if err not in errors:
       errors.append(err)
   return errors
@@ -260,6 +286,8 @@ class SqliteScarStore:
     final_id = validated_id or next_tier_scar_id(
         abs_db_path, domain, tier=canonical_tier
     )
+    norm_lifecycle = normalize_lifecycle(record.lifecycle)
+    norm_enforced = normalize_enforced_by(record.enforced_by)
     upsert_receipt = upsert_scar(
         abs_db_path,
         {
@@ -276,6 +304,8 @@ class SqliteScarStore:
             "reflex": record.reflex.strip(),
             "socratic_probe": record.socratic_probe.strip(),
             "source": source_label,
+            "lifecycle": norm_lifecycle,
+            "enforced_by": norm_enforced,
         },
     )
     return {
@@ -284,7 +314,72 @@ class SqliteScarStore:
         "dbPath": upsert_receipt["db_path"],
         "tier": canonical_tier,
         "source": source_label,
+        "lifecycle": norm_lifecycle,
+        "enforcedBy": norm_enforced,
         "updated": bool(upsert_receipt["updated"]),
+        "graduationPrompt": build_graduation_prompt(final_id),
+    }
+
+  def set_lifecycle(
+      self,
+      db_path: str,
+      scar_id: str,
+      lifecycle: str,
+      enforced_by: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Update operational ``lifecycle`` and ``enforced_by`` for an existing scar.
+
+    Args:
+      db_path: Target SQLite scars database file path.
+      scar_id: Existing scar identifier to transition.
+      lifecycle: Target lifecycle state (``active``, ``dormant``, or ``graduated``).
+      enforced_by: Deterministic enforcement pointer (required for ``graduated``).
+
+    Returns:
+      Structured receipt with ``scarId``, ``dbPath``, ``lifecycle``, and ``enforcedBy``.
+
+    Raises:
+      ValueError: If path, scar ID, lifecycle invariants, or target row are invalid.
+    """
+    clean_db_path = _validate_path_string(db_path, "db_path")
+    abs_db_path = os.path.abspath(os.path.expanduser(clean_db_path))
+    if not os.path.isfile(abs_db_path):
+      raise ValueError(f"Scars database not found at '{abs_db_path}'.")
+
+    validated_id = validate_scar_id(scar_id)
+    errors = validate_lifecycle_enforcement(
+        lifecycle, enforced_by, scar_id=validated_id
+    )
+    if errors:
+      raise ValueError("; ".join(errors))
+    norm_lifecycle = normalize_lifecycle(lifecycle)
+    norm_enforced = normalize_enforced_by(enforced_by)
+
+    conn = sqlite3.connect(abs_db_path)
+    try:
+      has_fts5 = init_scars_db_schema(conn)
+      cur = conn.cursor()
+      cur.execute("SELECT 1 FROM scars WHERE id = ?", (validated_id,))
+      if cur.fetchone() is None:
+        raise ValueError(
+            f"Scar '{validated_id}' does not exist in '{abs_db_path}'."
+        )
+      cur.execute(
+          "UPDATE scars SET lifecycle = ?, enforced_by = ? WHERE id = ?",
+          (norm_lifecycle, norm_enforced, validated_id),
+      )
+      if has_fts5:
+        populate_scars_fts(cur)
+      conn.commit()
+      update_db_size_meta(conn, abs_db_path)
+    finally:
+      conn.close()
+
+    return {
+        "scarId": validated_id,
+        "dbPath": abs_db_path,
+        "lifecycle": norm_lifecycle,
+        "enforcedBy": norm_enforced,
     }
 
 
@@ -688,6 +783,17 @@ def _add_scar_record_args(parser: ScriptArgumentParser) -> None:
       default="",
       help="Optional trigger scope summary.",
   )
+  parser.add_argument(
+      "--lifecycle",
+      choices=VALID_SCAR_LIFECYCLES,
+      default=None,
+      help="Operational lifecycle state (defaults to JSON payload or active).",
+  )
+  parser.add_argument(
+      "--enforced-by",
+      default="",
+      help="Deterministic enforcement pointer required when lifecycle is graduated.",
+  )
 
 
 class ScarMinerScript(BaseScript):
@@ -744,6 +850,54 @@ class ScarMinerScript(BaseScript):
     save_p.add_argument("--agent", default=None, help="Agent name override.")
     save_p.add_argument("--home", default=None, help="Home directory override.")
     _add_scar_record_args(save_p)
+
+    grad_p = subparsers.add_parser(
+        "graduate",
+        help="Graduate an active scar to deterministic enforcement (D < N * C) so hot queries exclude it.",
+    )
+    grad_p.add_argument(
+        "--tier",
+        required=True,
+        choices=("project", "user", "custom"),
+        help="Target storage tier.",
+    )
+    grad_p.add_argument("--workspace", default=None, help="Project root directory.")
+    grad_p.add_argument(
+        "--custom-db",
+        default=None,
+        help="Custom SQLite database path for custom tier.",
+    )
+    grad_p.add_argument(
+        "--id",
+        dest="scar_id",
+        required=True,
+        help="Existing scar ID to graduate out of hot prose queries.",
+    )
+    grad_p.add_argument(
+        "--enforced-by",
+        required=True,
+        help="Deterministic lint, test, schema gate, or hook reference enforcing the rule.",
+    )
+    grad_p.add_argument(
+        "--d-cost",
+        type=float,
+        default=None,
+        help="Optional deterministic implementation cost D for D < N * C evaluation.",
+    )
+    grad_p.add_argument(
+        "--n-runs",
+        type=float,
+        default=None,
+        help="Optional expected future runs N for D < N * C evaluation.",
+    )
+    grad_p.add_argument(
+        "--c-cost",
+        type=float,
+        default=None,
+        help="Optional per-run prose cost C for D < N * C evaluation.",
+    )
+    grad_p.add_argument("--agent", default=None, help="Agent name override.")
+    grad_p.add_argument("--home", default=None, help="Home directory override.")
 
     cfg_p = subparsers.add_parser(
         "save-config",
@@ -837,6 +991,12 @@ class ScarMinerScript(BaseScript):
             ns.socratic_probe, "socratic_probe", "socraticProbe"
         ),
         applies_when=_field(ns.applies_when, "applies_when", "appliesWhen"),
+        lifecycle=(
+            ns.lifecycle
+            if ns.lifecycle is not None
+            else (_field("", "lifecycle") or LIFECYCLE_ACTIVE)
+        ),
+        enforced_by=_field(ns.enforced_by, "enforced_by", "enforcedBy"),
     )
 
   def _emit_json(self, data: Dict[str, Any]) -> None:
@@ -864,8 +1024,8 @@ class ScarMinerScript(BaseScript):
     self._emit_json(payload)
     return 0
 
-  def _run_save(self) -> int:
-    ns = self.parsed_args
+  def _resolve_tier_db_path(self, ns: Any) -> str:
+    """Resolve the destination SQLite DB path for a CLI tier argument."""
     if ns.tier == "project":
       ws = ns.workspace or safe_getcwd()
       if not ws:
@@ -880,21 +1040,50 @@ class ScarMinerScript(BaseScript):
           )
       )
       assert locations.project_db is not None
-      target_db = locations.project_db
-    elif ns.tier == "user":
+      return locations.project_db
+    if ns.tier == "user":
       locations = resolve_scar_locations(
           context=PathContext(agent=ns.agent, home_dir=ns.home)
       )
-      target_db = locations.user_db
-    else:
-      if not ns.custom_db or not ns.custom_db.strip():
-        raise ValueError("--custom-db is required when --tier is 'custom'.")
-      target_db = expand_user_path(ns.custom_db.strip(), home_dir=ns.home)
+      return locations.user_db
+    if not ns.custom_db or not ns.custom_db.strip():
+      raise ValueError("--custom-db is required when --tier is 'custom'.")
+    return expand_user_path(ns.custom_db.strip(), home_dir=ns.home)
 
+  def _run_save(self) -> int:
+    ns = self.parsed_args
+    target_db = self._resolve_tier_db_path(ns)
     record = self._load_record_from_args()
     receipt = SqliteScarStore().save_scar(
         target_db, record, tier=ns.tier, scar_id=ns.scar_id
     )
+    self._emit_json(receipt)
+    return 0
+
+  def _run_graduate(self) -> int:
+    ns = self.parsed_args
+    target_db = self._resolve_tier_db_path(ns)
+    metrics = (ns.d_cost, ns.n_runs, ns.c_cost)
+    assessment = None
+    if any(m is not None for m in metrics):
+      if any(m is None for m in metrics):
+        raise ValueError(
+            "Provide all three --d-cost, --n-runs, and --c-cost flags together for D < N * C evaluation."
+        )
+      assessment = evaluate_graduation_crossover(
+          ns.d_cost, ns.n_runs, ns.c_cost
+      ).to_dict()
+
+    receipt = SqliteScarStore().set_lifecycle(
+        target_db,
+        ns.scar_id,
+        LIFECYCLE_GRADUATED,
+        enforced_by=ns.enforced_by,
+    )
+    receipt["tier"] = ns.tier
+    receipt["graduationPrompt"] = build_graduation_prompt(receipt["scarId"])
+    if assessment is not None:
+      receipt["assessment"] = assessment
     self._emit_json(receipt)
     return 0
 
@@ -937,6 +1126,7 @@ class ScarMinerScript(BaseScript):
     handlers = {
         "paths": self._run_paths,
         "save": self._run_save,
+        "graduate": self._run_graduate,
         "save-config": self._run_save_config,
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,
