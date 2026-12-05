@@ -8,6 +8,8 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Added
 
+- GH-378: Add curated `languages`, `target_namespace`, `target_domain`, atomic ID renaming, and non-shell language filtering in `maintain_scars` and `sync_synthetic_scars`.
+
 - GH-219: Add `lib/state_machine.py` to execute 15 Makefile workflow targets and auto-render `.workflow/state/99_next_action.md`.
 - GH-211: Add `CHANGELOG.md` and the two-stage Target 90 release workflow.
 - GH-211: Add `lib/target90_guard.py` for shared hook and MCP Target 90 gating.

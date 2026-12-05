@@ -3731,5 +3731,25 @@
     "closes_issue": true,
     "tests_added": 1,
     "scars_earned": []
+  },
+  {
+    "id": "GH-378",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/378",
+    "title": "[FEAT] Support agent-driven scar namespace renaming and curated languages in maintain_scars",
+    "request": "Support curated languages, target_namespace, and target_domain in maintain_scars with atomic ID renaming, preserve curated languages and renamed IDs across enrich/finalize/sync, tighten non-shell language tagging, and update docs and hermetic tests.",
+    "branch": "feat/gh-378-scar-namespace-renaming",
+    "subprojects": [
+      "lib",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-05T01:29:42Z",
+    "completed_at": "2026-12-05T02:14:00Z",
+    "commit_sha": "042c41b",
+    "pr_number": 380,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/380",
+    "closes_issue": true,
+    "tests_added": 6,
+    "scars_earned": []
   }
 ]
