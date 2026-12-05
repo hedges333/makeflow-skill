@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for POSIX line continuation handling in lib/shell_safety.py (GH-279)."""
+"""Unit tests for POSIX line continuation handling in lib/guards/shell_safety.py (GH-279)."""
 
 import os
 import sys
@@ -9,7 +9,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-import lib.shell_safety as shell_safety  # noqa: E402
+import lib.guards.shell_safety as shell_safety  # noqa: E402
 
 
 class TestShellSafetyLineContinuations(unittest.TestCase):

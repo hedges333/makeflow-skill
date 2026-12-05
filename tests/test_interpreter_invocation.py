@@ -168,7 +168,7 @@ class TestInterpreterInvocation(unittest.TestCase):
         self.assertIn(layer, text, f"{rel} must document '{layer}' layer separation")
 
     # Verify rules/AGENTS.md Section 3.1 Item 5 procedural sentence length (<= 20 words)
-    from lib.scar_candidate import count_words_in_sentence, mask_code_and_math_spans, split_into_sentences
+    from lib.scars.candidate import count_words_in_sentence, mask_code_and_math_spans, split_into_sentences
 
     agents_path = repo_path("rules/AGENTS.md")
     with open(agents_path, "r", encoding="utf-8") as f:

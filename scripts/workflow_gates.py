@@ -8,7 +8,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.workflow_gates import (  # noqa: E402
+from lib.gates.workflow_gates import (  # noqa: E402
     DEFAULT_SKILL_MAX_BYTES,
     REQUIRED_PLUGIN_FILES,
     WorkflowGatesScript,

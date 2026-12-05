@@ -21,14 +21,14 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.scar_candidate import (
+from lib.scars.candidate import (
     ScarCandidateValidator,
     validate_keywords,
     validate_socratic_probe,
 )
-from lib.scar_maintenance import MaintainScarsScript
-from lib.scars_db import compute_raw_fields_hash, query_scars
-from lib.sync_synthetic_scars import SyncSyntheticScarsScript
+from lib.scars.maintenance import MaintainScarsScript
+from lib.scars.db import compute_raw_fields_hash, query_scars
+from lib.scars.sync import SyncSyntheticScarsScript
 
 BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"

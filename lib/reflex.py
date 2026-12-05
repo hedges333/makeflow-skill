@@ -14,7 +14,7 @@ import sys
 from typing import Dict, List, Optional, TextIO, Tuple
 
 from lib.base_script import BaseScript, ReflexArgumentError, SilentArgumentParser
-from lib.scar_locations import resolve_scar_locations
+from lib.config.scar_locations import resolve_scar_locations
 
 REFLEX_EXIT_CODE = 2
 _HEAVY_BORDER = "=" * 80

@@ -1815,7 +1815,7 @@ class TestMcpServerMultiDimensionalQueryScars(unittest.TestCase):
   def test_workflow_query_scars_multidimensional_filters(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
-    from lib.scars_db import enrich_scars_database, init_scars_db_schema
+    from lib.scars.db import enrich_scars_database, init_scars_db_schema
     from mcp.server import handle_tools_call, handle_tools_list
 
     tools_resp = handle_tools_list(1)
@@ -2009,7 +2009,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
   def test_workflow_query_scars_mf_target_and_ss_id_fields(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
-    from lib.scars_db import enrich_scars_database, init_scars_db_schema
+    from lib.scars.db import enrich_scars_database, init_scars_db_schema
     from mcp.server import handle_tools_call, handle_tools_list
 
     tools_resp = handle_tools_list(1)
@@ -2168,7 +2168,7 @@ class TestMcpPauseGateTurnBoundary(unittest.TestCase):
             "- Then the transition is blocked\n\n"
             "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n\n"
             "### Specific Edits to Existing Files\n\n"
-            "- `lib/state_machine.py`\n\n"
+            "- `lib/gates/state_machine.py`\n\n"
             "### New Files to Create\n\n"
             "- None.\n\n"
             "### Untouched Files and Scope Quarantine\n\n"
@@ -2924,7 +2924,7 @@ def _build_scars_fixture_db(db_path):
   """
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scars_db import enrich_scars_database, init_scars_db_schema
+  from lib.scars.db import enrich_scars_database, init_scars_db_schema
 
   conn = sqlite3.connect(db_path)
   init_scars_db_schema(conn)
@@ -3484,7 +3484,7 @@ class TestMcpDualEraProtocolAndScarsSchema(unittest.TestCase):
       self.assertEqual(missing_engine_resp["id"], 620)
       self.assertIs(missing_engine_resp["result"].get("isError"), True)
       fallback_msg = missing_engine_resp["result"]["content"][0]["text"]
-      self.assertIn("lib/scars_db.py", fallback_msg)
+      self.assertIn("lib/scars/db.py", fallback_msg)
       self.assertNotIn("scripts/sync_synthetic_scars.py", fallback_msg)
 
   def test_stdio_subprocess_wire_sequence_never_emits_null_id(self):
@@ -3646,7 +3646,7 @@ class TestMcpDynamicVersionAndTarget90Parity(unittest.TestCase):
   def test_workflow_safety_check_target90_changelog_and_release_parity(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
-    from lib.git_safety import evaluate_git_safety
+    from lib.guards.git_safety import evaluate_git_safety
     from mcp.server import handle_tools_call
 
     for cmd in (
@@ -4477,7 +4477,7 @@ class TestMcpPureGitTransitions(unittest.TestCase):
   ):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
-    from lib.state_machine import read_active_target
+    from lib.gates.state_machine import read_active_target
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -5080,7 +5080,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
         fh.write("# Plan\n\nUNIQUE_PLAN_PROSE_SHOULD_NOT_EMBED\n")
       plan_sha = compute_file_sha256(plan_path)
       approval_store = ApprovalStateStore(state_dir)
-      approval_store.record_plan_approval(plan_sha, ["lib/state_machine.py"])
+      approval_store.record_plan_approval(plan_sha, ["lib/gates/state_machine.py"])
       approval_store.record_review_approval(2, "a" * 40)
 
       report_store = StateReportStore(state_dir)
@@ -5180,7 +5180,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
       self.assertEqual(data["approvals"]["planSha256"], plan_sha)
       self.assertEqual(
           data["approvals"]["authorizedGovernanceFiles"],
-          ["lib/state_machine.py"],
+          ["lib/gates/state_machine.py"],
       )
       self.assertTrue(data["approvals"]["reviewApproved"])
       self.assertEqual(data["approvals"]["reviewRound"], 2)
@@ -5202,7 +5202,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
 
   def test_ordered_sqlite_tier_overrides_shadowing_and_session_dedup(self):
     """Verifies workflow_query_scars ordered SQLite overrides, non-matching shadowing, and session dedup (GH-304)."""
-    from lib.scars_db import upsert_scar
+    from lib.scars.db import upsert_scar
 
     mcp_server = _load_mcp_server_module()
 

@@ -22,7 +22,7 @@ for _p in (_REPO_ROOT, _SCRIPTS_DIR):
     sys.path.insert(0, _p)
 
 from lib.signal_trap import SignalTrap
-from lib.workflow_gates import WorkflowGatesScript
+from lib.gates.workflow_gates import WorkflowGatesScript
 from lib.workspace_mutex import WorkspaceMutex, WorkspaceMutexScript
 
 

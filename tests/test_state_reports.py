@@ -9,9 +9,9 @@ Verifies:
 3. Extensible `lib/state_reports.py` (`ReportSpec`, `ReportRegistry`,
    `StateReportStore`, strict schema/contradiction validation, zero-partial-write
    guarantees, and GH-270 periphery registration).
-4. JSON-first consumers (`lib/config.py`, `lib/target90_guard.py`,
-   `lib/pre_tool_guard.py`, `lib/workspace_mutex.py`, `lib/commit_msg.py`,
-   `lib/review_promotion.py`, `lib/state_machine.py`) and `mcp/server.py`
+4. JSON-first consumers (`lib/config/loader.py`, `lib/guards/target90_guard.py`,
+   `lib/guards/pre_tool_guard.py`, `lib/workspace_mutex.py`, `lib/commit_msg.py`,
+   `lib/gates/review_promotion.py`, `lib/gates/state_machine.py`) and `mcp/server.py`
    `workflow_submit_report` tool with path containment and child subagent
    airlock pass-through.
 """
@@ -456,7 +456,7 @@ class TestReportRenderersAndStateReports(unittest.TestCase):
   ) -> None:
     """Rendered critic review Markdown passes validate_critic_review_text even with embedded fences (SCAR-LOCAL-DATA-0001)."""
     from lib.report_renderers import render_critic_review_markdown
-    from lib.review_promotion import validate_critic_review_text
+    from lib.gates.review_promotion import validate_critic_review_text
 
     embedded_fence = (
         "Verified round-trip snippet:\n"
@@ -852,7 +852,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
 
   def test_child_subagent_mcp_submit_report_passes_airlock(self) -> None:
     """Child subagents calling workflow_submit_report pass the PreToolUse airlock."""
-    from lib.pre_tool_guard import evaluate_tool_call
+    from lib.guards.pre_tool_guard import evaluate_tool_call
 
     with tempfile.TemporaryDirectory() as ws:
       state_dir = os.path.join(ws, ".workflow", "state")
@@ -895,7 +895,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
     """Authoritative active_target.json defeats poisoned 99_next_action.md across all consumers."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.config import is_ticket_active
-    from lib.target90_guard import is_target_90_state_dir
+    from lib.guards.target90_guard import is_target_90_state_dir
     from lib.ticket_state import TicketStateStore
     from lib.workspace_mutex import WorkspaceMutex
 
@@ -959,7 +959,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       self,
   ) -> None:
     """promote_review_round validates 40_critic_review_round<N>.json first and copies via safe_copy_file."""
-    from lib.review_promotion import promote_review_round, validate_critic_review_text
+    from lib.gates.review_promotion import promote_review_round, validate_critic_review_text
     from lib.state_reports import StateReportStore
 
     with tempfile.TemporaryDirectory() as ws:
@@ -1008,12 +1008,12 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       self,
   ) -> None:
     """finish persists COMPLETE active_target.json and T40->T42/T45 enforces 40_critic_review.json parity."""
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         advance_workflow_target,
         read_active_target,
     )
     from lib.state_reports import StateReportStore
-    from lib.review_promotion import promote_review_round
+    from lib.gates.review_promotion import promote_review_round
 
     with tempfile.TemporaryDirectory() as ws:
       state_dir = os.path.join(ws, ".workflow", "state")
@@ -1067,8 +1067,8 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   def test_mixed_mode_md_promotion_clears_stale_canonical_json(self) -> None:
     """BLOCKER-1: MD-only round promotion unlinks stale 40_critic_review.json across both transitions."""
     from lib.report_renderers import render_critic_review_markdown
-    from lib.review_promotion import promote_review_round
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.review_promotion import promote_review_round
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
     # Case A: JSON Round 1 REJECTED -> MD-only Round 2 APPROVED
@@ -1231,7 +1231,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   ) -> None:
     """BLOCKER-3: _is_post_landing_target trusts active_target.json over poisoned 99_next_action.md."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.pre_tool_guard import _is_post_landing_target
+    from lib.guards.pre_tool_guard import _is_post_landing_target
 
     with tempfile.TemporaryDirectory() as ws:
       state_dir = os.path.join(ws, ".workflow", "state")
@@ -1271,7 +1271,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   def test_resolve_skipped_targets_ignores_completed_active_target(self) -> None:
     """NBO-1: Completed Pure Git ticket skippedTargets never leaks into a new ticket."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.state_machine import _resolve_skipped_targets
+    from lib.gates.state_machine import _resolve_skipped_targets
 
     with tempfile.TemporaryDirectory() as ws:
       state_dir = os.path.join(ws, ".workflow", "state")
@@ -1363,8 +1363,8 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
   ) -> None:
     """BLOCKER-2 (GH-281): Completed active_target.json never triggers T80/T90 SCAR-PROC-102 exemptions."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.state_machine import advance_workflow_target
-    from lib.turn_boundary import (
+    from lib.gates.state_machine import advance_workflow_target
+    from lib.guards.turn_boundary import (
         detect_latest_target,
         evaluate_command_turn_boundary,
     )
@@ -1484,7 +1484,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       self,
   ) -> None:
     """NBO-2: SCAR-GIT-30 T50 -> T70 block message cites the actual JSON or legacy .md receipt file."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
     # 1. Canonical JSON receipt declaring GITHUB names 15_archaeology_receipt.json

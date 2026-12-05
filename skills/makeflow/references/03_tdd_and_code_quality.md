@@ -41,41 +41,48 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `scripts/workflow_gates.py`
 - `scripts/emit_reflex.py`
 - `lib/active_state.py`
-- `lib/agent_paths.py`
 - `lib/approval_state.py`
 - `lib/base_script.py`
-- `lib/commit_gates.py`
 - `lib/commit_msg.py`
-- `lib/config.py`
-- `lib/db_safety.py`
+- `lib/config/__init__.py`
+- `lib/config/agent_paths.py`
+- `lib/config/defaults.py`
+- `lib/config/loader.py`
+- `lib/config/normalizers.py`
+- `lib/config/paths.py`
+- `lib/config/planning.py`
+- `lib/config/scar_locations.py`
+- `lib/gates/__init__.py`
+- `lib/gates/commit_gates.py`
+- `lib/gates/intake_gates.py`
+- `lib/gates/main_sync.py`
+- `lib/gates/parking_gates.py`
+- `lib/gates/plan_validation.py`
+- `lib/gates/plugin_gates.py`
+- `lib/gates/state_makefile.py`
+- `lib/gates/trial_merge.py`
+- `lib/gates/workflow_gates.py`
+- `lib/gates/workflow_gates_cli.py`
 - `lib/git_index.py`
-- `lib/intake_gates.py`
-- `lib/main_sync.py`
-- `lib/parking_gates.py`
-- `lib/plan_validation.py`
-- `lib/plugin_gates.py`
+- `lib/guards/__init__.py`
+- `lib/guards/db_safety.py`
+- `lib/guards/regression_gate.py`
+- `lib/guards/shell_safety.py`
+- `lib/guards/tdd_guard.py`
 - `lib/reflex.py`
-- `lib/regression_gate.py`
 - `lib/repo_tree.py`
 - `lib/report_renderers.py`
-- `lib/scar_locations.py`
-- `lib/shell_safety.py`
 - `lib/signal_trap.py`
-- `lib/state_makefile.py`
 - `lib/state_reports.py`
-- `lib/tdd_guard.py`
 - `lib/ticket_state.py`
-- `lib/trial_merge.py`
-- `lib/workflow_gates.py`
-- `lib/workflow_gates_cli.py`
 
 The tree hash covers untracked fixtures such as `conftest.py` and ignores cache folders such as `__pycache__` and `.pytest_cache`. Dual-anchor toolchain hashing protects the executing plugin root unconditionally with zero exemptions. Inside a Makeflow checkout, `witness-red` also hashes unplanned workspace governance files and seals approved `planned_governance_files` from `.workflow/state/20_plan.md` into `30_tdd_receipt.json`. The `verify-green` gate verifies the receipt seal, Git `HEAD`, test tree hash, and dual-anchor governance toolchain using only sealed exemptions before replaying the command. It also verifies that `.workflow/state/Makefile` matches the canonical template. Tampering returns a Vector 4 Reflex (a runtime recovery directive) with exit code `2` and appends to `forensic_log`.
 
-The `verify-regression` gate in `lib/regression_gate.py` runs the full active subproject regression suite. It seals `.workflow/state/30_regression_receipt.json` over the live working-tree hash, Git `HEAD`, command, dual-anchor toolchain hash, and Makefile digest. If tests fail or mutate workspace files, `verify-regression` exits with code `2` and removes stale receipts. Before Target 40, `check-regression` verifies the sealed receipt against live ground truth and `.workflow/state/approved_tree.txt`.
+The `verify-regression` gate in `lib/guards/regression_gate.py` runs the full active subproject regression suite. It seals `.workflow/state/30_regression_receipt.json` over the live working-tree hash, Git `HEAD`, command, dual-anchor toolchain hash, and Makefile digest. If tests fail or mutate workspace files, `verify-regression` exits with code `2` and removes stale receipts. Before Target 40, `check-regression` verifies the sealed receipt against live ground truth and `.workflow/state/approved_tree.txt`.
 
 The `verify-citation` gate reads cited specification lines directly from immutable Git blobs at witnessed `HEAD`. It also verifies governance toolchain integrity. If a cited file does not exist in the witnessed `HEAD` commit, the gate rejects it with `UNCOMMITTED_WITNESS_FILE`. If a citation points to a blank line or comment line, the gate rejects it with `TRIVIAL_WITNESS_LINE`. Both violations return exit code `2` and roll back Green verification.
 
-The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin caches, cross-workspace Makeflow checkouts, and symlinks into caches or `.workflow/state/*`. Inside an active Git-backed Makeflow workspace, direct file tools can edit a protected governance file only when an approved `.workflow/state/20_plan.md` lists it under planned edits. The hook also blocks shell redirection (`>`, `>>`), `truncate`, `sed -i`, `rm`, and `unlink` on protected files. Protected targets include `lib/approval_state.py`, `lib/regression_gate.py`, `lib/state_machine.py`, `.workflow/state/approvals.json`, `.workflow/state/30_regression_receipt.json`, `.workflow/state/active_target.json`, `.workflow/state/active_subagent.json`, and `.workflow/state/Makefile`.
+The `scripts/pre_tool_guard.py` hook blocks direct writes to installed plugin caches, cross-workspace Makeflow checkouts, and symlinks into caches or `.workflow/state/*`. Inside an active Git-backed Makeflow workspace, direct file tools can edit a protected governance file only when an approved `.workflow/state/20_plan.md` lists it under planned edits. The hook also blocks shell redirection (`>`, `>>`), `truncate`, `sed -i`, `rm`, and `unlink` on protected files. Protected targets include `lib/approval_state.py`, `lib/guards/regression_gate.py`, `lib/gates/state_machine.py`, `.workflow/state/approvals.json`, `.workflow/state/30_regression_receipt.json`, `.workflow/state/active_target.json`, `.workflow/state/active_subagent.json`, and `.workflow/state/Makefile`.
 
 ### Phase 3: Refactor
 

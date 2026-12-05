@@ -7,7 +7,8 @@
 Shared Python file discovery and ignored directory rules (GH-275).
 
 Provides canonical directory exclusion rules and recursive Python file
-collection shared by ``lib/static_check.py`` and ``lib/ast_scrub.py``.
+collection shared by ``lib/guards/static_check.py`` and
+``lib/guards/ast_scrub.py``.
 
 ## Functions
 

@@ -14,7 +14,7 @@ import re
 from typing import Dict, List, NoReturn, Optional, Tuple
 
 from lib.base_script import BaseScript, SilentArgumentParser
-from lib.scar_candidate import (
+from lib.scars.candidate import (
     _CONTRACTION_RE,
     count_words_in_sentence,
     mask_code_and_math_spans,

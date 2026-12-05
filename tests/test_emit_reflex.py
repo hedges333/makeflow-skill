@@ -20,7 +20,7 @@ if _REPO_ROOT not in sys.path:
 
 from lib.base_script import BaseScript
 from lib.reflex import EmitReflexScript
-from lib.workflow_gates import WorkflowGatesScript
+from lib.gates.workflow_gates import WorkflowGatesScript
 
 # we factored it down, and it's okay if it grows a little, but that should be the hard limit.
 # if it fails, it's time to reassess and refactor.
@@ -181,7 +181,7 @@ class TestEmitReflexScript(unittest.TestCase):
   def test_emit_reflex_arch_09_upstream_root_cause_probe(self):
     """Verifies ARCH-09 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-232)."""
     from lib.reflex import emit_reflex, resolve_core_scar_probe
-    from lib.scar_candidate import validate_socratic_probe
+    from lib.scars.candidate import validate_socratic_probe
 
     probe = resolve_core_scar_probe("ARCH-09", repo_root=_REPO_ROOT)
     self.assertEqual(
@@ -226,7 +226,7 @@ class TestEmitReflexScript(unittest.TestCase):
   def test_emit_reflex_arch_10_structured_data_probe(self):
     """Verifies ARCH-10 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-240)."""
     from lib.reflex import emit_reflex, resolve_core_scar_probe
-    from lib.scar_candidate import validate_socratic_probe
+    from lib.scars.candidate import validate_socratic_probe
 
     probe = resolve_core_scar_probe("ARCH-10", repo_root=_REPO_ROOT)
     self.assertEqual(
@@ -906,7 +906,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
     # 2. Subprocess TimeoutExpired in _git() returns exit code 2 with Vector 4 Reflex
     with tempfile.TemporaryDirectory() as tmpdir:
       with mock.patch(
-          "lib.workflow_gates.subprocess.run",
+          "lib.gates.workflow_gates.subprocess.run",
           side_effect=subprocess.TimeoutExpired(
               cmd=["git", "status"], timeout=15
           ),
@@ -1016,7 +1016,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       self,
   ):
     """Verifies stale active_subagent.json is unlinked cleanly across intake, release-intake, and finish (GH-220)."""
-    from lib.state_machine import write_active_target
+    from lib.gates.state_machine import write_active_target
 
     with tempfile.TemporaryDirectory() as tmpdir, tempfile.TemporaryDirectory() as lockdir:
       _init_git_repo(tmpdir)
@@ -1302,7 +1302,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
 
   def test_main_sync_gate_and_inspection(self):
     import hashlib
-    from lib.workflow_gates import (
+    from lib.gates.workflow_gates import (
         fetch_and_inspect_main_sync,
         generate_state_makefile,
         inspect_main_sync,
@@ -1961,7 +1961,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
 
   def test_inspect_main_sync_detects_racy_git_same_size_rewrite_conflict(self):
     """GH-249 / SCAR-GIT-20: inspect_main_sync detects CONFLICT on racy-git same-size rewrite without mutating .git/index."""
-    from lib.workflow_gates import inspect_main_sync
+    from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
       t0 = int(time.time()) - 5
@@ -2014,7 +2014,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       self,
   ):
     """GH-249 / SCAR-GIT-20: inspect_main_sync handles core.splitIndex=true without creating .git/sharedindex.* files."""
-    from lib.workflow_gates import inspect_main_sync
+    from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
       clone1 = self._setup_upstream_conflict_fixture(base_dir)
@@ -2061,7 +2061,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
 
   def test_inspect_main_sync_falls_back_to_head_when_ephemeral_index_fails(self):
     """GH-249 / SCAR-TEST-24: inspect_main_sync preserves local_tree='HEAD' fallback on RuntimeError/OSError."""
-    from lib.workflow_gates import inspect_main_sync
+    from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
       clone1 = self._setup_upstream_conflict_fixture(base_dir)
@@ -2073,7 +2073,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           OSError("simulated temporary dir failure"),
       ):
         with mock.patch(
-            "lib.workflow_gates.ephemeral_git_index",
+            "lib.gates.workflow_gates.ephemeral_git_index",
             side_effect=injected_exc,
         ):
           result = inspect_main_sync(clone1)

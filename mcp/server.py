@@ -17,7 +17,7 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 try:
-  from lib.scars_db import (
+  from lib.scars.db import (
       load_session_scars,
       partition_session_scars,
       query_scars,
@@ -34,7 +34,7 @@ except ImportError:
   partition_session_scars = None
 
 from lib.active_state import ActiveStateStore, list_state_card_files
-from lib.agent_paths import safe_abspath
+from lib.config.agent_paths import safe_abspath
 from lib.approval_state import ApprovalState, ApprovalStateStore
 from lib.config import (
     PathContext,
@@ -52,7 +52,7 @@ from lib.ci_polling import (
     detect_hosting_mode,
     poll_ci_status,
 )
-from lib.git_safety import (
+from lib.guards.git_safety import (
     _evaluate_git_tokens_safety,
     evaluate_git_safety,
 )
@@ -67,7 +67,7 @@ from lib.state_reports import (
     load_json_report,
 )
 from lib.ticket_state import TICKET_JSON_FILENAME
-from lib.shell_safety import (
+from lib.guards.shell_safety import (
     DB_TOOLS,
     ENV_ASSIGN_RE,
     GIT_GLOBAL_VALUE_FLAGS,
@@ -96,7 +96,7 @@ from lib.shell_safety import (
     evaluate_mcp_database_safety as evaluate_database_safety,
     is_database_command,
 )
-from lib.state_machine import (
+from lib.gates.state_machine import (
     ALL_TARGETS,
     GATE_EVIDENCE_KEYS,
     REQUIRED_STATE_CARDS,
@@ -109,7 +109,7 @@ from lib.repo_tree import (
     RepoTreeCollector,
     RepoTreeError,
 )
-from lib.workflow_gates import (
+from lib.gates.workflow_gates import (
     inspect_main_sync,
 )
 
@@ -1353,7 +1353,7 @@ def handle_tools_call(request_id, tool_name, arguments):
     if resolve_scars_db_path is None or query_scars is None:
       return _error_result(
           request_id,
-          "Scars query engine is unavailable. Ensure lib/scars_db.py is present.",
+          "Scars query engine is unavailable. Ensure lib/scars/db.py is present.",
       )
 
     ctx = PathContext(workspace_dir=ws, plugin_root=_REPO_ROOT)

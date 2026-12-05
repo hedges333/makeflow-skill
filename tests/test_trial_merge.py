@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hermetic unit and Git worktree tests for Target 75 trial-merge verification (GH-343).
 
-Covers lib/main_sync.py SHA reporting and lib/trial_merge.py ephemeral detached
+Covers lib/gates/main_sync.py SHA reporting and lib/gates/trial_merge.py ephemeral detached
 git worktree verification, receipt caching and staleness invalidation, semantic
 conflict detection on BEHIND_CLEAN branches, fail-closed missing regression
 command handling, SignalTrap/exception worktree cleanup, and live workspace
@@ -24,9 +24,9 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.main_sync import inspect_main_sync
-import lib.trial_merge as trial_merge_mod
-from lib.trial_merge import (
+from lib.gates.main_sync import inspect_main_sync
+import lib.gates.trial_merge as trial_merge_mod
+from lib.gates.trial_merge import (
     DEFAULT_TRIAL_MERGE_RECEIPT_REL,
     TrialMergeDecision,
     ensure_trial_merge_verified,
@@ -430,7 +430,7 @@ class TestTrialMergeEngine(unittest.TestCase):
               sys.executable,
               "-c",
               "import sys; sys.path.insert(0, sys.argv[1]);"
-              "from lib.trial_merge import run_trial_merge_verification;"
+              "from lib.gates.trial_merge import run_trial_merge_verification;"
               "run_trial_merge_verification(sys.argv[2])",
               _REPO_ROOT,
               work,
@@ -499,7 +499,7 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
 
   def test_ready_to_land_and_land_pass_with_trial_merge_receipt(self) -> None:
     """Verify T70->T75 and T75->T80 pass on BEHIND_CLEAN with a passing trial-merge."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir)
@@ -526,7 +526,7 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
 
   def test_ready_to_land_blocks_on_semantic_conflict(self) -> None:
     """Verify T70->T75 fails closed with TRIAL_MERGE_SEMANTIC_CONFLICT after a semantic break."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir)
@@ -545,7 +545,7 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
 
   def test_land_blocks_with_missing_regression_command(self) -> None:
     """Verify T75->T80 fails closed with MISSING_REGRESSION_COMMAND when none is configured."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir, regression_cmd="")
@@ -563,7 +563,7 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
 
   def test_behind_clean_notice_keeps_scar_git_18_reference(self) -> None:
     """Verify the open-PR notice mentions the trial-merge and keeps SCAR-GIT-18."""
-    from lib.state_machine import _format_behind_clean_notice
+    from lib.gates.state_machine import _format_behind_clean_notice
 
     text = _format_behind_clean_notice("T70", "T75", "origin/main", 2)
     self.assertIn("SCAR-GIT-18", text)
@@ -573,7 +573,7 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
       self,
   ) -> None:
     """Verify T75 and T80 Make timeouts add 5 seconds to the regression timeout."""
-    from lib.state_machine import _resolve_make_advance_timeout
+    from lib.gates.state_machine import _resolve_make_advance_timeout
 
     with tempfile.TemporaryDirectory() as tmpdir:
       self.assertEqual(_resolve_make_advance_timeout("T75", {}, tmpdir), 305.0)
@@ -598,14 +598,14 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
 
   def test_makefile_and_receipt_cleanup_and_governance_registration(self) -> None:
     """Verify Makefile recipe, intake cleanup, and governance tables know the trial-merge."""
-    from lib.intake_gates import cleanup_tdd_receipt
-    from lib.state_makefile import generate_state_makefile
-    from lib.harness_boundary import HARNESS_INTERNAL_RELPATHS
-    from lib.pre_tool_guard import (
+    from lib.gates.intake_gates import cleanup_tdd_receipt
+    from lib.gates.state_makefile import generate_state_makefile
+    from lib.guards.harness_boundary import HARNESS_INTERNAL_RELPATHS
+    from lib.guards.pre_tool_guard import (
         GOVERNANCE_FILE_RELPATHS,
         STATE_GOVERNANCE_RELPATHS,
     )
-    from lib.tdd_guard import CORE_GOVERNANCE_FILES
+    from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
 
     with tempfile.TemporaryDirectory() as tmpdir:
       self.assertIn("verify-trial-merge:", generate_state_makefile(tmpdir))
@@ -616,9 +616,9 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
         fh.write("{}")
       cleanup_tdd_receipt(tmpdir, "LOCAL-1")
       self.assertFalse(os.path.exists(receipt))
-    self.assertIn("lib/trial_merge.py", CORE_GOVERNANCE_FILES)
-    self.assertIn("lib/trial_merge.py", GOVERNANCE_FILE_RELPATHS)
-    self.assertIn("lib/trial_merge.py", HARNESS_INTERNAL_RELPATHS)
+    self.assertIn("lib/gates/trial_merge.py", CORE_GOVERNANCE_FILES)
+    self.assertIn("lib/gates/trial_merge.py", GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/gates/trial_merge.py", HARNESS_INTERNAL_RELPATHS)
     self.assertIn(
         ".workflow/state/75_trial_merge_receipt.json", STATE_GOVERNANCE_RELPATHS
     )
@@ -654,7 +654,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
       self,
   ) -> None:
     """T70->T75 emits MISSING_REGRESSION_COMMAND with config reflex, not merge reflex."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir, regression_cmd="")
@@ -690,7 +690,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
 
   def test_advance_ready_to_land_preserves_worktree_error_reflex(self) -> None:
     """T70->T75 emits TRIAL_MERGE_WORKTREE_ERROR with its exact worktree reflex."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir)
@@ -740,7 +740,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
 
   def test_advance_ready_to_land_preserves_semantic_conflict_reflex(self) -> None:
     """T70->T75 emits TRIAL_MERGE_SEMANTIC_CONFLICT with upstream semantic reflex."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir)
@@ -779,7 +779,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
       self.assertIn("Target 40 adversarial review", payload["reflex"])
 
   def test_trial_merge_module_removes_prose_scraping_helper(self) -> None:
-    """lib.trial_merge no longer exposes failure_from_blocked_message."""
+    """lib.gates.trial_merge no longer exposes failure_from_blocked_message."""
     self.assertFalse(hasattr(trial_merge_mod, "failure_from_blocked_message"))
 
 

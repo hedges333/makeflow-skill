@@ -22,7 +22,7 @@ from lib.session_start import (  # noqa: E402
     set_dynamic_terminal_title,
 )
 from lib.ticket_state import TICKET_JSON_FILENAME  # noqa: E402
-from lib.workflow_gates import refresh_state_makefile_if_ignored  # noqa: E402
+from lib.gates.workflow_gates import refresh_state_makefile_if_ignored  # noqa: E402
 
 # Built-in technical English specifications live in skills/makeflow/references/resources/language/english/
 

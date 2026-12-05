@@ -1249,7 +1249,7 @@ class TestTarget90ChangelogAndReleaseHook(unittest.TestCase):
   def test_shared_target90_guard_helpers(self):
     if REPO_ROOT not in sys.path:
       sys.path.insert(0, REPO_ROOT)
-    from lib.target90_guard import is_target_90_commit_command
+    from lib.guards.target90_guard import is_target_90_commit_command
 
     for cmd in (
         "git commit -m 'docs(changelog): update unreleased notes'",
@@ -1548,9 +1548,9 @@ class TestPreToolGuardSelfModification(unittest.TestCase):
         "echo 'bad' 1> hooks.json",
         "true >| .workflow/state/Makefile",
         "echo 'x' &> scripts/workflow_gates.py",
-        "echo 'x' > lib/tdd_guard.py",
-        "echo 'x' > lib/target90_guard.py",
-        "echo 'x' > lib/git_safety.py",
+        "echo 'x' > lib/guards/tdd_guard.py",
+        "echo 'x' > lib/guards/target90_guard.py",
+        "echo 'x' > lib/guards/git_safety.py",
     ]
     for cmd, res in self._run_commands_isolated(bad_commands):
       self.assertEqual(res["decision"], "deny", f"Expected deny for cmd={cmd!r}")
@@ -1578,12 +1578,12 @@ class TestPreToolGuardSelfModification(unittest.TestCase):
         "sed -i 's/foo/bar/' scripts/workflow_gates.py",
         "sed -i.bak 's/foo/bar/' hooks.json",
         "sed -i 's/foo/bar/' .workflow/state/Makefile",
-        "rm -f lib/target90_guard.py",
-        "truncate -s 0 lib/target90_guard.py",
-        "sed -i 's/foo/bar/' lib/target90_guard.py",
-        "rm -f lib/git_safety.py",
-        "truncate -s 0 lib/git_safety.py",
-        "sed -i 's/foo/bar/' lib/git_safety.py",
+        "rm -f lib/guards/target90_guard.py",
+        "truncate -s 0 lib/guards/target90_guard.py",
+        "sed -i 's/foo/bar/' lib/guards/target90_guard.py",
+        "rm -f lib/guards/git_safety.py",
+        "truncate -s 0 lib/guards/git_safety.py",
+        "sed -i 's/foo/bar/' lib/guards/git_safety.py",
     ]
     for cmd, res in self._run_commands_isolated(bad_commands):
       self.assertEqual(res["decision"], "deny", f"Expected deny for cmd={cmd!r}")
@@ -1624,17 +1624,17 @@ class TestPreToolGuardSelfModification(unittest.TestCase):
     """Verifies copying and moving files over protected governance targets is denied in isolation (GH-269)."""
     denied_commands = [
         "cp evil.py scripts/tdd_guard.py",
-        "cp evil.py lib/workflow_gates.py",
+        "cp evil.py lib/gates/workflow_gates.py",
         "cp fake_makefile .workflow/state/Makefile",
         "cp fake_receipt.json .workflow/state/30_tdd_receipt.json",
         "mv evil.py scripts/workflow_gates.py",
         "mv evil.py lib/base_script.py",
         "mv evil.py scripts/emit_reflex.py",
         "mv evil.py hooks.json",
-        "cp evil.py lib/target90_guard.py",
-        "mv evil.py lib/target90_guard.py",
-        "cp evil.py lib/git_safety.py",
-        "mv evil.py lib/git_safety.py",
+        "cp evil.py lib/guards/target90_guard.py",
+        "mv evil.py lib/guards/target90_guard.py",
+        "cp evil.py lib/guards/git_safety.py",
+        "mv evil.py lib/guards/git_safety.py",
     ]
     for cmd, res in self._run_commands_isolated(denied_commands):
       self.assertEqual(res["decision"], "deny", f"Expected deny for cmd={cmd!r}")

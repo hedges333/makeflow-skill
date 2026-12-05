@@ -23,14 +23,14 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 NEW_EXTRACTED_MODULES = (
-    "lib/main_sync.py",
-    "lib/state_makefile.py",
-    "lib/plan_validation.py",
-    "lib/plugin_gates.py",
-    "lib/intake_gates.py",
-    "lib/commit_gates.py",
-    "lib/parking_gates.py",
-    "lib/workflow_gates_cli.py",
+    "lib/gates/main_sync.py",
+    "lib/gates/state_makefile.py",
+    "lib/gates/plan_validation.py",
+    "lib/gates/plugin_gates.py",
+    "lib/gates/intake_gates.py",
+    "lib/gates/commit_gates.py",
+    "lib/gates/parking_gates.py",
+    "lib/gates/workflow_gates_cli.py",
 )
 
 EXPECTED_REEXPORT_SYMBOLS = (
@@ -86,11 +86,11 @@ def _init_minimal_git_repo(repo_dir):
 
 
 class TestMainSyncModule(unittest.TestCase):
-  """Direct unit tests for lib/main_sync.py."""
+  """Direct unit tests for lib/gates/main_sync.py."""
 
   def test_no_remote_and_merge_tree_conflict_parsing(self):
     """Verifies NO_REMOTE defaults and 3-way merge-tree conflict parsing."""
-    from lib.main_sync import (
+    from lib.gates.main_sync import (
         _no_remote_sync_result,
         _parse_merge_tree_conflicts,
     )
@@ -142,7 +142,7 @@ class TestMainSyncModule(unittest.TestCase):
 
   def test_evaluate_main_sync_gate_decisions(self):
     """Verifies evaluate_main_sync_gate across all upstream sync statuses."""
-    from lib.main_sync import evaluate_main_sync_gate
+    from lib.gates.main_sync import evaluate_main_sync_gate
     from lib.reflex import GateFailure
 
     up_to_date = {
@@ -198,7 +198,7 @@ class TestMainSyncModule(unittest.TestCase):
 
   def test_inspect_and_fetch_main_sync_injectable_hooks(self):
     """Verifies non-existent path returns NO_REMOTE and inspect_fn injection works."""
-    from lib.main_sync import (
+    from lib.gates.main_sync import (
         fetch_and_inspect_main_sync,
         inspect_main_sync,
     )
@@ -217,7 +217,7 @@ class TestMainSyncModule(unittest.TestCase):
         called.append(root)
         return {"status": "UP_TO_DATE", "upstream_ref": "origin/main"}
 
-      with mock.patch("lib.main_sync._run_repo_git") as mock_git:
+      with mock.patch("lib.gates.main_sync._run_repo_git") as mock_git:
         mock_git.side_effect = [
             _completed(["git", "remote"], 0, stdout="https://example/repo.git\n"),
             _completed(["git", "symbolic-ref"], 0, stdout="origin/main\n"),
@@ -229,11 +229,11 @@ class TestMainSyncModule(unittest.TestCase):
 
 
 class TestStateMakefileModule(unittest.TestCase):
-  """Direct unit tests for lib/state_makefile.py."""
+  """Direct unit tests for lib/gates/state_makefile.py."""
 
   def test_generate_state_makefile_and_exclude_refresh(self):
     """Verifies Makefile synthesis, .git/info/exclude update, and ignored refresh."""
-    from lib.state_makefile import (
+    from lib.gates.state_makefile import (
         ensure_git_exclude_workflow_dirs,
         generate_state_makefile,
         refresh_state_makefile_if_ignored,
@@ -278,11 +278,11 @@ class TestStateMakefileModule(unittest.TestCase):
 
 
 class TestPluginGatesModule(unittest.TestCase):
-  """Direct unit tests for lib/plugin_gates.py."""
+  """Direct unit tests for lib/gates/plugin_gates.py."""
 
   def test_plugin_files_and_skill_budget_checks(self):
     """Verifies REQUIRED_PLUGIN_FILES completeness and SKILL.md byte ceiling."""
-    from lib.plugin_gates import (
+    from lib.gates.plugin_gates import (
         DEFAULT_SKILL_MAX_BYTES,
         REQUIRED_PLUGIN_FILES,
         check_plugin_files,
@@ -332,7 +332,7 @@ class TestPluginGatesModule(unittest.TestCase):
 
   def test_agents_budget_check(self):
     """Verifies rules/AGENTS.md byte ceiling and missing-file handling (GH-330)."""
-    from lib.plugin_gates import (
+    from lib.gates.plugin_gates import (
         DEFAULT_AGENTS_MAX_BYTES,
         check_agents_budget,
     )
@@ -360,11 +360,11 @@ class TestPluginGatesModule(unittest.TestCase):
 
 
 class TestIntakeGatesModule(unittest.TestCase):
-  """Direct unit tests for lib/intake_gates.py."""
+  """Direct unit tests for lib/gates/intake_gates.py."""
 
   def test_request_dataclasses_are_frozen(self):
     """Verifies SCAR-ARCH-0014 frozen parameter objects reject mutation."""
-    from lib.intake_gates import IntakeGateRequest, ReleaseIntakeRequest
+    from lib.gates.intake_gates import IntakeGateRequest, ReleaseIntakeRequest
 
     req = IntakeGateRequest(repo_root="/nonexistent/example", ticket="GH-274")
     with self.assertRaises(FrozenInstanceError):
@@ -376,7 +376,7 @@ class TestIntakeGatesModule(unittest.TestCase):
 
   def test_run_intake_gate_and_cleanup_with_injected_git_runner(self):
     """Verifies intake hygiene checks, stale subagent removal, and receipt cleanup."""
-    from lib.intake_gates import (
+    from lib.gates.intake_gates import (
         IntakeGateRequest,
         ReleaseIntakeRequest,
         cleanup_tdd_receipt,
@@ -458,11 +458,11 @@ class TestIntakeGatesModule(unittest.TestCase):
 
 
 class TestCommitGatesModule(unittest.TestCase):
-  """Direct unit tests for lib/commit_gates.py."""
+  """Direct unit tests for lib/gates/commit_gates.py."""
 
   def test_check_approved_tree_with_injected_git_runner(self):
     """Verifies approved_tree.txt missing, drift, mismatch, and exact match cases."""
-    from lib.commit_gates import check_approved_tree
+    from lib.gates.commit_gates import check_approved_tree
 
     with tempfile.TemporaryDirectory() as tmpdir:
       state_dir = os.path.join(tmpdir, ".workflow", "state")
@@ -501,7 +501,7 @@ class TestCommitGatesModule(unittest.TestCase):
 
   def test_check_commit_msg_and_post_commit(self):
     """Verifies commit-msg validation for local tasks and post-commit failure reporting."""
-    from lib.commit_gates import check_commit_msg, check_post_commit
+    from lib.gates.commit_gates import check_commit_msg, check_post_commit
 
     with tempfile.TemporaryDirectory() as tmpdir:
       state_dir = os.path.join(tmpdir, ".workflow", "state")
@@ -512,7 +512,7 @@ class TestCommitGatesModule(unittest.TestCase):
       with open(msg_path, "w", encoding="utf-8") as f:
         f.write("feat(core): demo\n\nCloses #12\n")
       with mock.patch(
-          "lib.commit_gates.detect_commit_context",
+          "lib.gates.commit_gates.detect_commit_context",
           return_value=(True, "LOCAL-7"),
       ):
         local_fail = check_commit_msg(tmpdir)
@@ -527,7 +527,7 @@ class TestCommitGatesModule(unittest.TestCase):
             "Ticket: LOCAL-7\n"
         )
       with mock.patch(
-          "lib.commit_gates.detect_commit_context",
+          "lib.gates.commit_gates.detect_commit_context",
           return_value=(True, "LOCAL-7"),
       ):
         self.assertIsNone(check_commit_msg(tmpdir))
@@ -538,11 +538,11 @@ class TestCommitGatesModule(unittest.TestCase):
 
 
 class TestParkingGatesModule(unittest.TestCase):
-  """Direct unit tests for lib/parking_gates.py."""
+  """Direct unit tests for lib/gates/parking_gates.py."""
 
   def test_request_and_outcome_dataclasses_are_frozen(self):
     """Verifies SCAR-ARCH-0014 frozen dataclasses reject mutation."""
-    from lib.parking_gates import (
+    from lib.gates.parking_gates import (
         ParkSessionRequest,
         ParkingGateOutcome,
         ResumeParkedRequest,
@@ -562,7 +562,7 @@ class TestParkingGatesModule(unittest.TestCase):
 
   def test_park_and_resume_gate_behaviors_and_errors(self):
     """Verifies direct execution of run_park_session_gate and run_resume_parked_gate."""
-    from lib.parking_gates import (
+    from lib.gates.parking_gates import (
         ParkSessionRequest,
         ResumeParkedRequest,
         run_park_session_gate,
@@ -570,7 +570,7 @@ class TestParkingGatesModule(unittest.TestCase):
     )
     from lib.parking_state import ParkingStateStore
     from lib.reflex import GateFailure
-    from lib.state_machine import write_active_target
+    from lib.gates.state_machine import write_active_target
 
     with tempfile.TemporaryDirectory() as tmpdir:
       state_dir = os.path.join(tmpdir, ".workflow", "state")
@@ -633,12 +633,12 @@ class TestParkingGatesModule(unittest.TestCase):
 
   def test_park_session_returns_park_poll_error_without_mutating_state(self):
     """Verifies PARK_POLL_ERROR fails closed without creating parking artifacts."""
-    from lib.parking_gates import (
+    from lib.gates.parking_gates import (
         ParkSessionRequest,
         run_park_session_gate,
     )
     from lib.reflex import GateFailure
-    from lib.state_machine import write_active_target
+    from lib.gates.state_machine import write_active_target
 
     with tempfile.TemporaryDirectory() as tmpdir:
       state_dir = os.path.join(tmpdir, ".workflow", "state")
@@ -684,8 +684,8 @@ class TestParkingGatesModule(unittest.TestCase):
 
   def test_emit_parking_outcome_forwards_advance_error_to_advance_reflex(self):
     """Verifies _emit_parking_outcome forwards advance_error via _emit_advance_reflex."""
-    from lib.parking_gates import ParkingGateOutcome
-    import lib.workflow_gates as wg
+    from lib.gates.parking_gates import ParkingGateOutcome
+    import lib.gates.workflow_gates as wg
 
     script = wg.WorkflowGatesScript()
     out = io.StringIO()
@@ -716,9 +716,9 @@ class TestParkingGatesModule(unittest.TestCase):
       self,
   ):
     """Verifies _emit_parking_outcome emits structured failure directly without scraping."""
-    from lib.parking_gates import ParkingGateOutcome
+    from lib.gates.parking_gates import ParkingGateOutcome
     from lib.reflex import GateFailure
-    import lib.workflow_gates as wg
+    import lib.gates.workflow_gates as wg
 
     script = wg.WorkflowGatesScript()
     script.as_json = True
@@ -755,11 +755,11 @@ class TestParkingGatesModule(unittest.TestCase):
   def test_resume_parked_gate_propagates_structured_transition_failure(self):
     """Verifies run_resume_parked_gate carries TransitionOutcome.failure on blocked T70->T75."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.parking_gates import ResumeParkedRequest, run_resume_parked_gate
+    from lib.gates.parking_gates import ResumeParkedRequest, run_resume_parked_gate
     from lib.parking_state import ParkingState, ParkingStateStore
     from lib.reflex import GateFailure
-    from lib.state_machine import TransitionOutcome
-    import lib.workflow_gates as wg
+    from lib.gates.state_machine import TransitionOutcome
+    import lib.gates.workflow_gates as wg
 
     upstream_failure = GateFailure(
         scar_id="GIT-18",
@@ -813,7 +813,7 @@ class TestParkingGatesModule(unittest.TestCase):
               },
           ),
           mock.patch(
-              "lib.state_machine.advance_workflow_target_outcome",
+              "lib.gates.state_machine.advance_workflow_target_outcome",
               return_value=blocked_outcome,
           ) as mock_adv,
       ):
@@ -841,12 +841,12 @@ class TestParkingGatesModule(unittest.TestCase):
 
 
 class TestWorkflowGatesCliModule(unittest.TestCase):
-  """Direct unit tests for lib/workflow_gates_cli.py."""
+  """Direct unit tests for lib/gates/workflow_gates_cli.py."""
 
   def test_parser_supports_all_20_subcommands_and_env_hydration(self):
     """Verifies all 20 subcommands parse and Make/parking env hydration validates env."""
     from lib.base_script import ReflexArgumentError
-    from lib.workflow_gates_cli import (
+    from lib.gates.workflow_gates_cli import (
         _env_truthy,
         build_workflow_gates_parser,
         hydrate_from_make_env,
@@ -944,16 +944,16 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
 
   def test_reexport_bijection_and_object_identity_parity(self):
     """SCAR-API-02 / SCAR-GENUI-0008: asserts 1-to-1 re-exports and identity."""
-    import lib.commit_gates as commit_gates
-    import lib.intake_gates as intake_gates
-    import lib.main_sync as main_sync
-    import lib.plugin_gates as plugin_gates
-    import lib.state_makefile as state_makefile
-    import lib.workflow_gates as wg
-    import lib.workflow_gates_cli as wg_cli
+    import lib.gates.commit_gates as commit_gates
+    import lib.gates.intake_gates as intake_gates
+    import lib.gates.main_sync as main_sync
+    import lib.gates.plugin_gates as plugin_gates
+    import lib.gates.state_makefile as state_makefile
+    import lib.gates.workflow_gates as wg
+    import lib.gates.workflow_gates_cli as wg_cli
 
     missing = [sym for sym in EXPECTED_REEXPORT_SYMBOLS if not hasattr(wg, sym)]
-    self.assertEqual(missing, [], f"Missing re-exports on lib.workflow_gates: {missing}")
+    self.assertEqual(missing, [], f"Missing re-exports on lib.gates.workflow_gates: {missing}")
 
     self.assertIs(
         wg.refresh_state_makefile_if_ignored,
@@ -979,13 +979,13 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
     """BLOCKER-1 / NBO-1: single canonical GateFailure in lib.reflex and consolidated git runner."""
     from typing import get_type_hints
 
-    import lib.commit_gates as commit_gates
-    import lib.intake_gates as intake_gates
-    import lib.main_sync as main_sync
-    import lib.parking_gates as parking_gates
-    import lib.plugin_gates as plugin_gates
+    import lib.gates.commit_gates as commit_gates
+    import lib.gates.intake_gates as intake_gates
+    import lib.gates.main_sync as main_sync
+    import lib.gates.parking_gates as parking_gates
+    import lib.gates.plugin_gates as plugin_gates
     import lib.reflex as reflex
-    import lib.workflow_gates as wg
+    import lib.gates.workflow_gates as wg
 
     self.assertIs(reflex.GateFailure, plugin_gates.GateFailure)
     self.assertIs(reflex.GateFailure, commit_gates.GateFailure)
@@ -1014,15 +1014,15 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
 
   def test_post_commit_and_main_sync_fail_closed_when_failure_is_none(self):
     """NBO-2 / BLOCKER-1: ok=False with failure=None must fail closed with exit 2 and Reflex."""
-    from lib.commit_gates import PostCommitResult
-    from lib.main_sync import MainSyncDecision
-    import lib.workflow_gates as wg
+    from lib.gates.commit_gates import PostCommitResult
+    from lib.gates.main_sync import MainSyncDecision
+    import lib.gates.workflow_gates as wg
 
     with tempfile.TemporaryDirectory() as tmpdir:
       out = io.StringIO()
       err = io.StringIO()
       with mock.patch(
-          "lib.workflow_gates.check_post_commit",
+          "lib.gates.workflow_gates.check_post_commit",
           return_value=PostCommitResult(ok=False, failure=None),
       ):
         rc = wg.WorkflowGatesScript().execute(
@@ -1038,10 +1038,10 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       out_ms = io.StringIO()
       err_ms = io.StringIO()
       with mock.patch(
-          "lib.workflow_gates.inspect_main_sync",
+          "lib.gates.workflow_gates.inspect_main_sync",
           return_value={"status": "CONFLICT"},
       ), mock.patch(
-          "lib.workflow_gates.evaluate_main_sync_gate",
+          "lib.gates.workflow_gates.evaluate_main_sync_gate",
           return_value=MainSyncDecision(
               ok=False, sync={"status": "CONFLICT"}, failure=None
           ),
@@ -1056,12 +1056,12 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       self.assertIn("[SCAR-ID:", err_ms.getvalue())
       self.assertIn("REFLEX (ACTION):", err_ms.getvalue())
 
-      from lib.parking_gates import ParkingGateOutcome
+      from lib.gates.parking_gates import ParkingGateOutcome
 
       out_pk = io.StringIO()
       err_pk = io.StringIO()
       with mock.patch(
-          "lib.workflow_gates.run_park_session_gate",
+          "lib.gates.workflow_gates.run_park_session_gate",
           return_value=ParkingGateOutcome(ok=False, failure=None),
       ):
         rc_pk = wg.WorkflowGatesScript().execute(
@@ -1075,12 +1075,12 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       self.assertIn("REFLEX (ACTION):", err_pk.getvalue())
 
   def test_monkeypatch_compatibility_on_workflow_gates(self):
-    """SCAR-API-02: mock.patch on lib.workflow_gates.subprocess.run and ephemeral_git_index still works."""
-    import lib.workflow_gates as wg
+    """SCAR-API-02: mock.patch on lib.gates.workflow_gates.subprocess.run and ephemeral_git_index still works."""
+    import lib.gates.workflow_gates as wg
 
     with tempfile.TemporaryDirectory() as tmpdir:
       with mock.patch(
-          "lib.workflow_gates.subprocess.run",
+          "lib.gates.workflow_gates.subprocess.run",
           side_effect=subprocess.TimeoutExpired(cmd=["git", "status"], timeout=15),
       ):
         err = io.StringIO()
@@ -1100,9 +1100,9 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       captured["ephemeral_index_fn"] = ephemeral_index_fn
       return {"status": "NO_REMOTE"}
 
-    with mock.patch("lib.workflow_gates.ephemeral_git_index", sentinel):
+    with mock.patch("lib.gates.workflow_gates.ephemeral_git_index", sentinel):
       with mock.patch(
-          "lib.workflow_gates._main_sync_inspect",
+          "lib.gates.workflow_gates._main_sync_inspect",
           side_effect=_fake_main_sync_inspect,
       ):
         wg.inspect_main_sync("/nonexistent/demo")
@@ -1190,16 +1190,16 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
           mods.add(node.module)
       return mods
 
-    sm_imports = _imported_modules("lib/state_machine.py")
-    self.assertNotIn("lib.workflow_gates", sm_imports)
-    self.assertIn("lib.main_sync", sm_imports)
+    sm_imports = _imported_modules("lib/gates/state_machine.py")
+    self.assertNotIn("lib.gates.workflow_gates", sm_imports)
+    self.assertIn("lib.gates.main_sync", sm_imports)
 
     for rel_path in NEW_EXTRACTED_MODULES:
       imports = _imported_modules(rel_path)
       self.assertNotIn(
-          "lib.workflow_gates",
+          "lib.gates.workflow_gates",
           imports,
-          f"{rel_path} must not import lib.workflow_gates (SCAR-ARCH-08)",
+          f"{rel_path} must not import lib.gates.workflow_gates (SCAR-ARCH-08)",
       )
       for mod in imports:
         self.assertFalse(
@@ -1209,9 +1209,9 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
 
   def test_governance_registries_include_all_extracted_modules(self):
     """SCAR-TEST-12 / SCAR-PROC-124: all seven extracted modules are governance-protected."""
-    from lib.harness_boundary import HARNESS_INTERNAL_RELPATHS
-    from lib.pre_tool_guard import GOVERNANCE_FILE_RELPATHS
-    from lib.tdd_guard import CORE_GOVERNANCE_FILES
+    from lib.guards.harness_boundary import HARNESS_INTERNAL_RELPATHS
+    from lib.guards.pre_tool_guard import GOVERNANCE_FILE_RELPATHS
+    from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
 
     for rel_path in NEW_EXTRACTED_MODULES:
       self.assertIn(rel_path, GOVERNANCE_FILE_RELPATHS)
@@ -1219,14 +1219,27 @@ class TestWorkflowGatesCompatibilityAndArchitecture(unittest.TestCase):
       self.assertIn(rel_path, HARNESS_INTERNAL_RELPATHS)
 
   def test_workflow_gates_facade_size_reduced(self):
-    """Verifies lib/workflow_gates.py is slimmed down to a concise facade."""
-    wg_path = os.path.join(_REPO_ROOT, "lib", "workflow_gates.py")
+    """Verifies lib/gates/workflow_gates.py is slimmed down to a concise facade."""
+    wg_path = os.path.join(_REPO_ROOT, "lib", "gates", "workflow_gates.py")
     with open(wg_path, "r", encoding="utf-8") as f:
       line_count = sum(1 for _ in f)
     self.assertLess(
         line_count,
         800,
-        f"Expected slimmed lib/workflow_gates.py (< 800 lines), got {line_count}",
+        f"Expected slimmed lib/gates/workflow_gates.py (< 800 lines), got {line_count}",
+    )
+
+  def test_gates_subpackage_anchors_default_repo_root_to_plugin_root(self):
+    """GH-317: lib/gates/state_makefile.py anchors _DEFAULT_REPO_ROOT to PLUGIN_ROOT."""
+    from lib.config.defaults import PLUGIN_ROOT
+    from lib.gates import state_makefile
+
+    self.assertEqual(
+        os.path.realpath(state_makefile._DEFAULT_REPO_ROOT),
+        os.path.realpath(PLUGIN_ROOT),
+    )
+    self.assertTrue(
+        os.path.isfile(os.path.join(state_makefile._SCRIPTS_DIR, "workflow_gates.py"))
     )
 
 

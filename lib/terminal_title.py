@@ -15,7 +15,7 @@ import sys
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, TextIO, Tuple
 
-from lib.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.ticket_state import TicketStateStore
 

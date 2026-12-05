@@ -8,7 +8,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.tdd_guard import (  # noqa: E402
+from lib.guards.tdd_guard import (  # noqa: E402
     AUTOLOAD_HOOK_FILENAMES,
     CORE_GOVERNANCE_FILES,
     DEFAULT_RECEIPT_REL,

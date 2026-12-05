@@ -20,7 +20,7 @@ from lib.repo_tree import (  # noqa: E402
     RepoTreeError,
     RepoTreeIndex,
 )
-from lib.workflow_gates import (  # noqa: E402
+from lib.gates.workflow_gates import (  # noqa: E402
     WorkflowGatesScript,
     generate_state_makefile,
 )

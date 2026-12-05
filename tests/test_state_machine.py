@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit and GNU Make integration tests for lib/state_machine.py (GH-219)."""
+"""Hermetic unit and GNU Make integration tests for lib/gates/state_machine.py (GH-219)."""
 
 import importlib.util
 import io
@@ -278,17 +278,17 @@ def _append_transcript_step(transcript_path: str, step: dict) -> None:
 
 
 class TestStateMachineArchitectureAndBootstrap(unittest.TestCase):
-  """Tests lib/state_machine.py exports, init-makefile exclude, and SessionStart."""
+  """Tests lib/gates/state_machine.py exports, init-makefile exclude, and SessionStart."""
 
   def test_state_machine_constants_and_library_hygiene(self) -> None:
     """Verifies canonical DAG constants, zero shebang, and MCP re-exports."""
-    sm_path = os.path.join(REPO_ROOT, "lib", "state_machine.py")
+    sm_path = os.path.join(REPO_ROOT, "lib", "gates", "state_machine.py")
     self.assertTrue(os.path.isfile(sm_path))
     with open(sm_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
     self.assertFalse(first_line.startswith("#!"))
 
-    from lib import state_machine
+    from lib.gates import state_machine
     import mcp.server as mcp_server
 
     self.assertEqual(len(state_machine.ALL_TARGETS), 14)
@@ -305,7 +305,7 @@ class TestStateMachineArchitectureAndBootstrap(unittest.TestCase):
 
   def test_init_makefile_configures_exclude_in_repo_and_worktree(self) -> None:
     """Verifies one-step init-makefile excludes workflow dirs and passes intake."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "main_repo")
@@ -388,7 +388,7 @@ class TestStateMachineArchitectureAndBootstrap(unittest.TestCase):
       self,
   ) -> None:
     """Verifies SessionStart writes Makefile only when .workflow/state/ is ignored."""
-    from lib.workflow_gates import (
+    from lib.gates.workflow_gates import (
         ensure_git_exclude_workflow_dirs,
         refresh_state_makefile_if_ignored,
     )
@@ -487,9 +487,9 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_full_15_target_make_execution_and_archive_finish(self) -> None:
     """Runs all 15 Makefile targets end-to-end with archive card cleanup."""
     from lib.config import is_ticket_active
-    from lib.state_machine import read_active_target
-    from lib.target90_guard import is_target_90_state_dir
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.guards.target90_guard import is_target_90_state_dir
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -701,7 +701,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
 
   def test_local_ticket_without_url_and_delete_card_action(self) -> None:
     """Verifies no-URL ticket formatting and unlink/delete card cleanup on finish."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.terminal_title import detect_issue_tag, detect_ticket_id
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -751,7 +751,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
 
   def test_finalize_completed_ticket_gh235_resets_terminal_title(self) -> None:
     """GH-235: _finalize_completed_ticket resets terminal title for non-temp workspaces."""
-    from lib.state_machine import _finalize_completed_ticket
+    from lib.gates.state_machine import _finalize_completed_ticket
 
     with tempfile.TemporaryDirectory(prefix="makeflow_sm_finish_") as parent:
       ws = os.path.join(parent, "my-app")
@@ -776,7 +776,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       self,
   ) -> None:
     """GH-235: _finalize_completed_ticket never updates terminal title for temp workspaces."""
-    from lib.state_machine import _finalize_completed_ticket
+    from lib.gates.state_machine import _finalize_completed_ticket
 
     with tempfile.TemporaryDirectory() as tmp:
       ws = os.path.join(tmp, "repo")
@@ -795,7 +795,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
 
   def test_finalize_completed_ticket_gh235_error_boundaries(self) -> None:
     """GH-235 / SCAR-TEST-24 / SCAR-AST-01: tolerates ImportError/OSError; propagates fatal bugs."""
-    from lib.state_machine import _finalize_completed_ticket
+    from lib.gates.state_machine import _finalize_completed_ticket
 
     with tempfile.TemporaryDirectory(prefix="makeflow_sm_err_") as parent:
       ws = os.path.join(parent, "my-app")
@@ -831,7 +831,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_finalize_completed_ticket_sets_done_terminal_title(self) -> None:
     """GH-325: _finalize_completed_ticket sets '{dir}/: {ticket_id} DONE' or falls back cleanly."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.state_machine import _finalize_completed_ticket
+    from lib.gates.state_machine import _finalize_completed_ticket
 
     # 1. Canonical ticket IDs from 10_ticket.json (GitHub, local, and external keys)
     for raw_ticket_id, expected_title in (
@@ -908,7 +908,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_advance_to_finish_sets_done_terminal_title(self) -> None:
     """GH-325: advance_workflow_target T80 -> T90 complete=True sets '{dir}/: {ticket_id} DONE'."""
     from lib.active_state import ActiveStateStore
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
 
     with tempfile.TemporaryDirectory(prefix="makeflow_sm_adv_done_") as parent:
       ws = os.path.join(parent, "my-app")
@@ -942,8 +942,8 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       self,
   ) -> None:
     """Verifies backticked IDs, bracketed titles, URL round-trip, and NBO-1."""
-    from lib.state_machine import advance_workflow_target, read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import advance_workflow_target, read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "repo")
@@ -1010,7 +1010,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       self,
   ) -> None:
     """GH-240: 10_ticket.json satisfies T10->T15, suppresses duplicate ID bullets, refreshes title."""
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         _format_ticket_bullet,
         advance_workflow_target,
         infer_current_target,
@@ -1093,7 +1093,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
     """GH-240: check-intake persists 10_ticket.json from GitHub, LocalTicketStore, or fallback."""
     from lib.local_tickets import LocalTicketStore
     from lib.ticket_state import TicketStateStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     # 1. GitHub issue mode: check_remote fetches full metadata and saves 10_ticket.json before title refresh
     with tempfile.TemporaryDirectory() as tmp:
@@ -1286,7 +1286,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_intake_canonicalizes_bare_github_and_prefix_variants(self) -> None:
     """GH-271: Online GitHub intake canonicalizes 100, #100, and gh-100 to GH-100."""
     from lib.ticket_state import TicketStateStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     real_run = subprocess.run
@@ -1375,7 +1375,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_intake_offline_fallback_canonicalizes_bare_ticket_id(self) -> None:
     """GH-271: Offline fallback intake with bare 100 persists GH-100 and canonical lock."""
     from lib.ticket_state import TicketStateStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     with tempfile.TemporaryDirectory(prefix="makeflow_gh271_offline_") as tmp:
@@ -1415,7 +1415,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_intake_reentrant_bare_and_canonical_preserves_github_metadata(self) -> None:
     """GH-271: Reentrant intake with 100 or GH-100 succeeds and preserves GitHub metadata."""
     from lib.ticket_state import TicketStateStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     real_run = subprocess.run
     gh_issue = {
@@ -1521,7 +1521,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
   def test_intake_cross_workspace_collision_and_local_store_non_collision(self) -> None:
     """GH-271: Workspace A --ticket 100 collides with Workspace B --ticket GH-100 and avoids LOCAL-100."""
     from lib.local_tickets import LocalTicketStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory(prefix="makeflow_gh271_collision_") as tmp:
       ws_a = os.path.join(tmp, "ws-a")
@@ -1576,7 +1576,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
     """GH-271: Lowercase local-5 stays in PURE_GIT mode without gh calls; PROJ-123 stays verbatim."""
     from lib.local_tickets import LocalTicketStore
     from lib.ticket_state import TicketStateStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     real_run = subprocess.run
@@ -1677,7 +1677,7 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
       self,
   ) -> None:
     """GH-271: release-intake --ticket 100 removes GH-100 lock and archives receipts under GH-100."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     with tempfile.TemporaryDirectory(prefix="makeflow_gh271_release_") as tmp:
@@ -1759,7 +1759,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
 
   def test_makefile_and_generic_advance_prerequisite_reflexes(self) -> None:
     """Verifies exit code 2 and Vector 4 Reflex probes on gate violations."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       _init_git_repo(tmp)
@@ -1829,7 +1829,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies push blocks on upstream main conflict unless ALLOW_MAIN_CONFLICT=1."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       bare = os.path.join(tmp, "origin.git")
@@ -1889,8 +1889,8 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies MCP workflow_advance_target runs GNU Make prerequisites on disk."""
-    from lib.state_machine import read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
     import mcp.server as mcp_server
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -1993,17 +1993,17 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies PreToolUse guards Make advance commands and governance files."""
-    from lib.turn_boundary import read_gate_entry, record_gate_entry
+    from lib.guards.turn_boundary import read_gate_entry, record_gate_entry
     guard = _load_script_module("pre_tool_guard_sm", PRE_TOOL_SCRIPT)
 
-    self.assertIn("lib/state_machine.py", guard.GOVERNANCE_FILE_RELPATHS)
+    self.assertIn("lib/gates/state_machine.py", guard.GOVERNANCE_FILE_RELPATHS)
     self.assertIn(
         ".workflow/state/active_target.json", guard.GOVERNANCE_FILE_RELPATHS
     )
 
     for bad_shell in (
         "echo '{}' > .workflow/state/active_target.json",
-        "rm -f lib/state_machine.py",
+        "rm -f lib/gates/state_machine.py",
     ):
       safe, _ = guard.evaluate_self_modification_safety(bad_shell)
       self.assertFalse(safe, bad_shell)
@@ -2158,7 +2158,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "workspacePaths": [clone_dir],
           "toolCall": {
               "name": "write_file",
-              "args": {"Path": "lib/state_machine.py", "Content": "# x\n"},
+              "args": {"Path": "lib/gates/state_machine.py", "Content": "# x\n"},
           },
       })
       self.assertEqual(inactive_res["decision"], "deny")
@@ -2172,16 +2172,16 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "workspacePaths": [clone_dir],
           "toolCall": {
               "name": "write_file",
-              "args": {"Path": "lib/state_machine.py", "Content": "# x\n"},
+              "args": {"Path": "lib/gates/state_machine.py", "Content": "# x\n"},
           },
       })
       self.assertEqual(ticket_only_res["decision"], "deny", ticket_only_res)
 
       from lib.approval_state import ApprovalStateStore, compute_file_sha256
-      from lib.plan_validation import extract_planned_edit_paths
+      from lib.gates.plan_validation import extract_planned_edit_paths
 
       clone_plan_path = os.path.join(clone_dir, ".workflow", "state", "20_plan.md")
-      clone_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      clone_plan_text = "### Specific Edits to Existing Files\n\n- `lib/gates/state_machine.py`\n"
       _write_file(clone_plan_path, clone_plan_text)
       ApprovalStateStore(os.path.join(clone_dir, ".workflow", "state")).record_plan_approval(
           compute_file_sha256(clone_plan_path),
@@ -2191,7 +2191,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "workspacePaths": [clone_dir],
           "toolCall": {
               "name": "write_file",
-              "args": {"Path": "lib/state_machine.py", "Content": "# x\n"},
+              "args": {"Path": "lib/gates/state_machine.py", "Content": "# x\n"},
           },
       })
       self.assertEqual(active_res["decision"], "allow", active_res)
@@ -2215,7 +2215,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "# 10_ticket: GH-219\n",
       )
       cache_plan_path = os.path.join(cache_dir, ".workflow", "state", "20_plan.md")
-      cache_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      cache_plan_text = "### Specific Edits to Existing Files\n\n- `lib/gates/state_machine.py`\n"
       _write_file(cache_plan_path, cache_plan_text)
       ApprovalStateStore(os.path.join(cache_dir, ".workflow", "state")).record_plan_approval(
           compute_file_sha256(cache_plan_path),
@@ -2226,17 +2226,17 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           "toolCall": {
               "name": "edit_file",
               "args": {
-                  "Path": os.path.join(cache_dir, "lib", "state_machine.py")
+                  "Path": os.path.join(cache_dir, "lib", "gates", "state_machine.py")
               },
           },
       })
       self.assertEqual(cache_res["decision"], "deny")
 
-      # 3. External consumer repo with .git/ directory: allow its own lib/config.py etc.
+      # 3. External consumer repo with .git/ directory: allow its own lib/config/__init__.py etc.
       consumer = os.path.join(tmp, "consumer_app")
       os.makedirs(consumer)
       _init_git_repo(consumer)
-      for rel in ("lib/config.py", "lib/state_machine.py", "hooks.json"):
+      for rel in ("lib/config/__init__.py", "lib/gates/state_machine.py", "hooks.json"):
         cons_res = guard.evaluate_tool_call({
             "workspacePaths": [consumer],
             "toolCall": {
@@ -2250,7 +2250,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies BLOCKER-2 passes transcript paths safely via environment."""
-    from lib.workflow_gates import WorkflowGatesScript, generate_state_makefile
+    from lib.gates.workflow_gates import WorkflowGatesScript, generate_state_makefile
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -2309,8 +2309,8 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
 
   def test_strict_blockers_count_and_invalid_targets_never_raise(self) -> None:
     """Verifies BLOCKER-3 strict blockersCount and target validation without raising."""
-    from lib.state_machine import advance_workflow_target, run_makefile_advance
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import advance_workflow_target, run_makefile_advance
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -2379,7 +2379,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
 
   def test_prefix_env_make_pause_gate_bundling_and_turn_boundary(self) -> None:
     """Verifies BLOCKER-4 prefix KEY=VALUE make detection and override precedence."""
-    from lib.turn_boundary import read_gate_entry
+    from lib.guards.turn_boundary import read_gate_entry
     guard = _load_script_module("pre_tool_guard_b4", PRE_TOOL_SCRIPT)
 
     with tempfile.TemporaryDirectory() as ws:
@@ -2455,8 +2455,8 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 2 BLOCKER-1 card-only transitions without self-collision."""
-    from lib.state_machine import infer_current_target, read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import infer_current_target, read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "fresh_repo")
@@ -2549,7 +2549,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 2 BLOCKER-2 Part A zero disk mutation on denied commands."""
-    from lib.turn_boundary import record_gate_entry
+    from lib.guards.turn_boundary import record_gate_entry
     guard = _load_script_module("pre_tool_guard_r2a", PRE_TOOL_SCRIPT)
 
     with tempfile.TemporaryDirectory() as ws:
@@ -2615,13 +2615,13 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 2 BLOCKER-2 Part B T45 -> T50 -> T60 PreToolUse + make."""
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         RenderCardSpec,
         read_active_target,
         render_next_action_card,
     )
-    from lib.turn_boundary import record_gate_entry
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.guards.turn_boundary import record_gate_entry
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     guard = _load_script_module("pre_tool_guard_r2b", PRE_TOOL_SCRIPT)
 
@@ -2745,8 +2745,8 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 3 BLOCKER-1 non-destructive read-init-d on active state."""
-    from lib.state_machine import read_active_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "repo")
@@ -2823,7 +2823,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 3 BLOCKER-2 gate_entry protection and CLI extraction."""
-    from lib.turn_boundary import read_gate_entry, record_gate_entry
+    from lib.guards.turn_boundary import read_gate_entry, record_gate_entry
     guard = _load_script_module("pre_tool_guard_r3b2", PRE_TOOL_SCRIPT)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -2944,7 +2944,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       self,
   ) -> None:
     """Verifies Round 3 BLOCKER-3 Chesterton's Fence against CMD/SCARS leakage."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "tdd_repo")
@@ -3003,7 +3003,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
   ) -> None:
     """Asserts all 7 state consumers match expected lifecycle contract."""
     from lib.config import is_ticket_active
-    from lib.target90_guard import is_target_90_state_dir
+    from lib.guards.target90_guard import is_target_90_state_dir
     from lib.terminal_title import detect_issue_tag, detect_ticket_id
     from lib.workspace_mutex import WorkspaceMutex
     from mcp.server import handle_tools_call
@@ -3050,7 +3050,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
         "workspacePaths": [repo],
         "toolCall": {
             "name": "write_file",
-            "args": {"Path": "lib/state_machine.py", "Content": "# edit\n"},
+            "args": {"Path": "lib/gates/state_machine.py", "Content": "# edit\n"},
         },
     })
     self.assertEqual(gov_res["decision"], expected["gov_decision"], gov_res)
@@ -3060,7 +3060,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
   ) -> None:
     """Verifies Round 4 2-ticket x 4-state x 7-consumer lifecycle matrix."""
     from lib.config import is_ticket_active
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from mcp.server import handle_tools_call
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -3179,12 +3179,12 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           },
       )
 
-      # Approving a plan naming lib/state_machine.py unlocks planned governance writes
+      # Approving a plan naming lib/gates/state_machine.py unlocks planned governance writes
       from lib.approval_state import ApprovalStateStore, compute_file_sha256
-      from lib.plan_validation import extract_planned_edit_paths
+      from lib.gates.plan_validation import extract_planned_edit_paths
 
       matrix_plan = os.path.join(state_dir, "20_plan.md")
-      matrix_plan_text = "### Specific Edits to Existing Files\n\n- `lib/state_machine.py`\n"
+      matrix_plan_text = "### Specific Edits to Existing Files\n\n- `lib/gates/state_machine.py`\n"
       _write_file(matrix_plan, matrix_plan_text)
       ApprovalStateStore(state_dir).record_plan_approval(
           compute_file_sha256(matrix_plan),
@@ -3340,7 +3340,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       remote_spec: tuple = (),
   ) -> tuple:
     """Initializes a temp repo advanced through T45 -> T50 for transition tests."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     repo = os.path.join(tmp, name)
     os.makedirs(repo)
@@ -3452,7 +3452,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       self,
   ) -> None:
     """GH-248: Verifies remote-less T50->T70->T75->T80->T90, turn boundary, and squash cleanup."""
-    from lib.state_machine import read_active_target
+    from lib.gates.state_machine import read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
       repo, state_dir, transcript, human_turn = self._setup_pure_git_repo_at_t50(
@@ -3594,7 +3594,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       self,
   ) -> None:
     """GH-248: Verifies read-init-d preserves skippedTargets and T70->T30 recovery clears it."""
-    from lib.state_machine import read_active_target
+    from lib.gates.state_machine import read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
       repo, state_dir, transcript, human_turn = self._setup_pure_git_repo_at_t50(
@@ -3640,7 +3640,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       self,
   ) -> None:
     """GH-248: Blocks T50->T70 whenever any Git remote exists or receipt declares GITHUB."""
-    from lib.state_machine import advance_workflow_target, read_active_target
+    from lib.gates.state_machine import advance_workflow_target, read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
       # 1. Repo with bare origin remote blocks T50 -> T70 and enforces T50 -> T60
@@ -3755,7 +3755,7 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
 
 
 class TestMakeAdvanceEnvSanitization(unittest.TestCase):
-  """Tests GNU Make and Makeflow environment sanitization in lib/state_machine.py (GH-258)."""
+  """Tests GNU Make and Makeflow environment sanitization in lib/gates/state_machine.py (GH-258)."""
 
   _MAKE_RECURSION_VARS = (
       "MAKEFLAGS",
@@ -3789,7 +3789,7 @@ class TestMakeAdvanceEnvSanitization(unittest.TestCase):
 
   def test_build_make_advance_env_strips_make_and_makeflow_vars(self) -> None:
     """_build_make_advance_env strips all 5 Make recursion and 20 Makeflow vars before setting transition vars (GH-258)."""
-    from lib.state_machine import _build_make_advance_env
+    from lib.gates.state_machine import _build_make_advance_env
 
     polluted = {k: f"stale_{k}" for k in self._MAKE_RECURSION_VARS}
     for k in self._MAKEFLOW_EXPORTS:
@@ -3831,8 +3831,8 @@ class TestMakeAdvanceEnvSanitization(unittest.TestCase):
       self,
   ) -> None:
     """run_makefile_advance('T30', 'T40', ...) ignores inherited MAKEFLAGS, MFLAGS, and MAKELEVEL (GH-258)."""
-    from lib.state_machine import read_active_target, run_makefile_advance
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import read_active_target, run_makefile_advance
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as repo:
       _init_git_repo(repo, branch="feat/258-make-advance")
@@ -3920,7 +3920,7 @@ class TestExplicitFromOnOverloadedRecoveryEdges(unittest.TestCase):
 
   def _make_repo(self, repo: str, source: str) -> str:
     """Creates a hermetic repo whose active_target.json sits at source."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     _init_git_repo(repo, branch="feat/341-explicit-from")
     WorkflowGatesScript().execute(["--repo-root", repo, "init-makefile"])
@@ -4006,7 +4006,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
       with_github_origin: bool = True,
   ) -> tuple:
     """Initializes a repo ready for Target 50 commit and exit transitions."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     _init_git_repo(repo_dir, branch="main")
     if with_github_origin:
@@ -4054,7 +4054,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
 
   def test_t50_to_t60_blocks_invalid_head_message_drift_and_tree_drift(self):
     """T50 -> T60 rejects bad HEAD msg, 50_commit_msg drift, and HEAD^{tree} drift, then passes when clean."""
-    from lib.state_machine import advance_workflow_target, read_active_target
+    from lib.gates.state_machine import advance_workflow_target, read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "repo")
@@ -4128,7 +4128,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
       self,
   ):
     """Preserves SCAR-GIT-30 precedence on T50 -> T70 and enforces post-commit HEAD checks."""
-    from lib.state_machine import advance_workflow_target, read_active_target
+    from lib.gates.state_machine import advance_workflow_target, read_active_target
 
     with tempfile.TemporaryDirectory() as tmp:
       # 1. Repo with remote AND invalid HEAD -> SCAR-GIT-30 fires FIRST
@@ -4179,7 +4179,7 @@ class TestPostCommitTarget50ExitGate(unittest.TestCase):
       self,
   ):
     """Tests scripts/workflow_gates.py post-commit and make check-post-commit target."""
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "repo")
@@ -4218,7 +4218,7 @@ class TestParkedSessionStateMachine(unittest.TestCase):
   ) -> None:
     """Renders PARKED in 99_next_action.md without COMPLETE, restores at T00, and clears on T75."""
     from lib.parking_state import ParkingState, ParkingStateStore
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         ALL_TARGETS,
         advance_workflow_target,
         read_active_target,
@@ -4319,8 +4319,8 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       self,
   ) -> None:
     """GH-270 / SCAR-PROC-160: stub or non-canonical plans fail closed on T15->T20."""
-    from lib.state_machine import advance_workflow_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import advance_workflow_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       _init_git_repo(tmp, branch="feat/270-invalid-plan")
@@ -4369,8 +4369,8 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       self,
   ):
     """Verifies Target 90 finish emits a non-blocking notice only when git stash list is non-empty (GH-379)."""
-    from lib.state_machine import advance_workflow_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import advance_workflow_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     with tempfile.TemporaryDirectory() as tmp:
       _init_git_repo(tmp, branch="main")
@@ -4449,7 +4449,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
   def test_invalid_dag_edge_returns_structured_gate_failure(self) -> None:
     """Blocked DAG transitions populate TransitionOutcome.failure and match tuple API."""
     from lib.reflex import GateFailure
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         TransitionOutcome,
         advance_workflow_target,
         advance_workflow_target_outcome,
@@ -4467,7 +4467,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
   def test_missing_required_state_card_returns_structured_gate_failure(self) -> None:
     """Missing prerequisite state card emits MISSING_REQUIRED_STATE_CARD GateFailure."""
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
       state_dir = os.path.join(tmp, ".workflow", "state")
@@ -4488,7 +4488,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
   def test_invalid_stage_report_returns_structured_gate_failure(self) -> None:
     """Missing canonical JSON report on T15->T20 emits SCAR-PROC-162 GateFailure."""
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
       state_dir = os.path.join(tmp, ".workflow", "state")
@@ -4506,7 +4506,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
   def test_invalid_plan_spec_returns_structured_gate_failure(self) -> None:
     """Malformed 20_plan.md on T15->T20 emits SCAR-PROC-160 INVALID_PLAN_SPEC."""
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
     from lib.state_reports import StateReportStore
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -4522,7 +4522,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
                   {
                       "claim": "State machine exists.",
                       "truth_state": "ESTABLISHED",
-                      "evidence": "lib/state_machine.py",
+                      "evidence": "lib/gates/state_machine.py",
                   }
               ],
               "testing_strategy": {
@@ -4552,7 +4552,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
       self,
   ) -> None:
     """Same-turn pause-gate exit populates SCAR-PROC-102 structured GateFailure."""
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
       state_dir = os.path.join(tmp, ".workflow", "state")
@@ -4563,7 +4563,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
         fh.write(_VALID_CANONICAL_PLAN)
 
       with mock.patch(
-          "lib.state_machine.verify_mcp_gate_exit",
+          "lib.gates.state_machine.verify_mcp_gate_exit",
           return_value=(
               False,
               "BLOCKED: [SCAR-PROC-102] Same-turn pause gate exit denied.",
@@ -4585,7 +4585,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
   def test_post_commit_drift_returns_structured_gate_failure(self) -> None:
     """T50->T60 post-commit drift codes map to matching structured GateFailures."""
     from lib.commit_msg import HeadCommitCheckResult
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     cases = [
         ("GIT-25", "UNAPPROVED_TREE_DRIFT", "approved_tree.txt"),
@@ -4606,15 +4606,15 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
           )
           with (
               mock.patch(
-                  "lib.state_machine.inspect_main_sync",
+                  "lib.gates.state_machine.inspect_main_sync",
                   return_value={"status": "UP_TO_DATE", "behind_count": 0},
               ),
               mock.patch(
-                  "lib.state_machine.verify_mcp_gate_exit",
+                  "lib.gates.state_machine.verify_mcp_gate_exit",
                   return_value=(True, "OK"),
               ),
               mock.patch(
-                  "lib.state_machine.validate_head_commit",
+                  "lib.gates.state_machine.validate_head_commit",
                   return_value=fake_head,
               ),
           ):
@@ -4633,7 +4633,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
   def test_upstream_main_conflict_returns_structured_gate_failure(self) -> None:
     """3-way upstream conflict emits UPSTREAM_MAIN_CONFLICT with target-aware reflex."""
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
       sync_payload = {
@@ -4643,7 +4643,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
           "conflicting_files": ["lib/a.py"],
       }
       with mock.patch(
-          "lib.state_machine.inspect_main_sync", return_value=sync_payload
+          "lib.gates.state_machine.inspect_main_sync", return_value=sync_payload
       ):
         outcome = advance_workflow_target_outcome(
             "T70",
@@ -4662,8 +4662,8 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
   def test_trial_merge_failure_is_preserved_verbatim_in_outcome(self) -> None:
     """T70->T75 preserves the exact upstream TrialMergeDecision.failure object."""
     from lib.reflex import GateFailure
-    from lib.state_machine import advance_workflow_target_outcome
-    from lib.trial_merge import TrialMergeDecision
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.gates.trial_merge import TrialMergeDecision
 
     upstream_failure = GateFailure(
         scar_id="GIT-18",
@@ -4681,7 +4681,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       with (
           mock.patch(
-              "lib.state_machine.inspect_main_sync",
+              "lib.gates.state_machine.inspect_main_sync",
               return_value={
                   "status": "BEHIND_CLEAN",
                   "upstream_ref": "origin/main",
@@ -4690,7 +4690,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
               },
           ),
           mock.patch(
-              "lib.state_machine.ensure_trial_merge_verified",
+              "lib.gates.state_machine.ensure_trial_merge_verified",
               return_value=fake_decision,
           ),
       ):
@@ -4707,7 +4707,7 @@ class TestStructuredTransitionOutcome(unittest.TestCase):
 
   def test_passing_transition_returns_none_failure(self) -> None:
     """Successful transitions return TransitionOutcome(ok=True, failure=None)."""
-    from lib.state_machine import (
+    from lib.gates.state_machine import (
         advance_workflow_target,
         advance_workflow_target_outcome,
     )
@@ -4740,8 +4740,8 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
         ApprovalStateStore,
         compute_file_sha256,
     )
-    from lib.intake_gates import IntakeGateRequest, run_intake_gate
-    from lib.state_machine import advance_workflow_target_outcome
+    from lib.gates.intake_gates import IntakeGateRequest, run_intake_gate
+    from lib.gates.state_machine import advance_workflow_target_outcome
 
     with tempfile.TemporaryDirectory() as tmp:
       repo = os.path.join(tmp, "repo")
@@ -4757,7 +4757,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       plan_path = os.path.join(state_dir, "20_plan.md")
       plan_body = _VALID_CANONICAL_PLAN.replace(
           "- `lib/example.py`: Apply minimal scoped change.",
-          "- `lib/plan_validation.py`: Keep canonical validation active.\n- `lib/state_machine.py`: Record approvals.",
+          "- `lib/gates/plan_validation.py`: Keep canonical validation active.\n- `lib/gates/state_machine.py`: Record approvals.",
       )
       _write_file(plan_path, plan_body)
 
@@ -4774,13 +4774,13 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       loaded = store.load()
       self.assertIsNotNone(loaded.plan)
       self.assertEqual(loaded.plan.plan_sha256, compute_file_sha256(plan_path))
-      self.assertIn("lib/plan_validation.py", loaded.plan.authorized_governance_files)
-      self.assertIn("lib/state_machine.py", loaded.plan.authorized_governance_files)
+      self.assertIn("lib/gates/plan_validation.py", loaded.plan.authorized_governance_files)
+      self.assertIn("lib/gates/state_machine.py", loaded.plan.authorized_governance_files)
       self.assertIsNone(loaded.review)
 
       # 2. T30 -> T40 blocks when 20_plan.md drifted after approval
       _write_tdd_report_json(state_dir)
-      _write_file(plan_path, plan_body + "\n- `lib/config.py`\n")
+      _write_file(plan_path, plan_body + "\n- `lib/config/__init__.py`\n")
       out_drift = advance_workflow_target_outcome(
           "T30",
           "T40",
@@ -4869,7 +4869,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       self.assertEqual(out_legacy.failure.code, "MISSING_PLAN_APPROVAL")
 
       # 7. Leftover approvals.json blocks Target 10 intake until T90 finish cleans it up
-      store.record_plan_approval(compute_file_sha256(plan_path), ("lib/state_machine.py",))
+      store.record_plan_approval(compute_file_sha256(plan_path), ("lib/gates/state_machine.py",))
       os.unlink(os.path.join(state_dir, "20_plan_approved.md"))
       for stale in ("20_plan.md", "30_tdd_report.json", "30_tdd_report.md", "40_critic_review.json", "40_critic_review.md", "approved_tree.txt"):
         p = os.path.join(state_dir, stale)
@@ -4900,7 +4900,7 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
           os.path.join(state_dir, "10_ticket.json"),
           json.dumps({"ticket_id": "GH-388"}) + "\n",
       )
-      store.record_plan_approval("e" * 64, ("lib/state_machine.py",))
+      store.record_plan_approval("e" * 64, ("lib/gates/state_machine.py",))
       out_fin_archive = advance_workflow_target_outcome(
           "T90",
           "T90",

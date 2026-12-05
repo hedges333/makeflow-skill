@@ -2,9 +2,9 @@
 """Hermetic governance file parity and AST import-closure tests (GH-296).
 
 Verifies bidirectional parity between `CORE_GOVERNANCE_FILES` in
-`lib/tdd_guard.py` and `skills/makeflow/references/03_tdd_and_code_quality.md`,
-cross-list subset invariants across `lib/pre_tool_guard.py` and
-`lib/harness_boundary.py`, `hooks.json` entrypoint registration, and
+`lib/guards/tdd_guard.py` and `skills/makeflow/references/03_tdd_and_code_quality.md`,
+cross-list subset invariants across `lib/guards/pre_tool_guard.py` and
+`lib/guards/harness_boundary.py`, `hooks.json` entrypoint registration, and
 zero-allowlist top-level Python AST import closure.
 """
 
@@ -22,15 +22,15 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.harness_boundary import (
+from lib.guards.harness_boundary import (
     HARNESS_INTERNAL_RELPATHS,
     RUNTIME_LOCK_STATE_RELPATHS,
 )
-from lib.pre_tool_guard import (
+from lib.guards.pre_tool_guard import (
     GOVERNANCE_FILE_RELPATHS,
     STATE_GOVERNANCE_RELPATHS,
 )
-from lib.tdd_guard import CORE_GOVERNANCE_FILES
+from lib.guards.tdd_guard import CORE_GOVERNANCE_FILES
 
 _TDD_DOC_RELPATH = os.path.join(
     "skills", "makeflow", "references", "03_tdd_and_code_quality.md"
@@ -696,14 +696,14 @@ class TestGovernanceParity(unittest.TestCase):
     """Verifies doc parser flags missing, stale, and duplicate paths in inline and bullet docs (GH-296)."""
     expected = {
         "scripts/tdd_guard.py",
-        "lib/tdd_guard.py",
+        "lib/guards/tdd_guard.py",
         "lib/git_index.py",
     }
 
     inline_doc = (
         "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
         "The seal also hashes core governance files: `scripts/tdd_guard.py`, "
-        "`lib/tdd_guard.py`, and `lib/stale_guard.py`. "
+        "`lib/guards/tdd_guard.py`, and `lib/stale_guard.py`. "
         "The tree hash ignores `conftest.py`.\n\n"
         "### Phase 3: Refactor\n"
     )
@@ -715,8 +715,8 @@ class TestGovernanceParity(unittest.TestCase):
         "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
         "The seal also hashes these core governance files:\n\n"
         "- `scripts/tdd_guard.py`\n"
-        "- `lib/tdd_guard.py`\n"
-        "- `lib/tdd_guard.py`\n"
+        "- `lib/guards/tdd_guard.py`\n"
+        "- `lib/guards/tdd_guard.py`\n"
         "- `lib/stale_guard.py`\n\n"
         "The tree hash ignores `conftest.py`.\n"
     )
@@ -742,7 +742,7 @@ class TestGovernanceParity(unittest.TestCase):
 
     malformed_inline_doc = (
         "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
-        "The seal also hashes core governance files: lib/tdd_guard.py without backticks.\n"
+        "The seal also hashes core governance files: lib/guards/tdd_guard.py without backticks.\n"
     )
     with self.assertRaisesRegex(ValueError, "inline core governance file list"):
       _parse_documented_core_governance_files(malformed_inline_doc)
@@ -867,7 +867,7 @@ class TestGovernanceParity(unittest.TestCase):
         "mcp/server.py",
         "scripts/commit_msg.py",
         "scripts/workspace_mutex.py",
-        "lib/review_promotion.py",
+        "lib/gates/review_promotion.py",
     }
     missing_expected_seeds = sorted(expected_non_hook_seeds - non_hook_seeds)
     self.assertEqual(
@@ -997,6 +997,26 @@ class TestGovernanceParity(unittest.TestCase):
         json.dump({"other": {}}, handle)
       with self.assertRaisesRegex(ValueError, "mcpServers"):
         _discover_mcp_config_scripts(tmpdir)
+
+  def test_guards_subpackage_anchors_repo_roots_and_protects_subpackage_dirs(
+      self,
+  ) -> None:
+    """Verifies lib/guards/ roots equal PLUGIN_ROOT and rm -rf on lib subpackages is blocked (GH-317)."""
+    from lib.config.defaults import PLUGIN_ROOT
+    from lib.guards import harness_boundary, pre_tool_guard, static_check, tdd_guard
+
+    expected_root = os.path.realpath(PLUGIN_ROOT)
+    self.assertEqual(os.path.realpath(harness_boundary._REPO_ROOT), expected_root)
+    self.assertEqual(os.path.realpath(tdd_guard._DEFAULT_REPO_ROOT), expected_root)
+    self.assertEqual(os.path.realpath(static_check.REPO_ROOT), expected_root)
+
+    for subpkg in ("lib/config", "lib/scars", "lib/gates", "lib/guards"):
+      with self.subTest(subpkg=subpkg):
+        is_safe, reason = pre_tool_guard.evaluate_self_modification_safety(
+            f"rm -rf {subpkg}", workspace_paths=[REPO_ROOT]
+        )
+        self.assertFalse(is_safe, f"Expected rm -rf {subpkg} to be blocked")
+        self.assertIn(subpkg, reason)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ Six computer science and software design models shape Makeflow:
    - Exposes 9 deterministic tools over JSON-RPC stdio: `workflow_get_state` (compact JSON summary of active target, ticket, approvals, reports, parking, and main sync), `workflow_advance_target`, `workflow_verify_tree`, `workflow_safety_check`, `workflow_get_config`, `workflow_poll_ci`, `workflow_query_scars`, `workflow_repo_tree`, and `workflow_submit_report`.
    - Persists human plan and review approvals automatically in `.workflow/state/approvals.json` (`lib/approval_state.py`) and enforces strict canonical JSON stage report validation (`check-report`, `SCAR-PROC-162`) across `15_archaeology_receipt.json`, `30_tdd_report.json`, `40_critic_review.json`, and `70_bot_triage.json` in both supervisor and subagent modes.
 3. **Repository Module Layout (`SCAR-ARCH-05`, `SCAR-ARCH-08`)**:
-   - `lib/`: Reusable Python library modules without shebang headers (see [API Reference](api/index.md)).
+   - `lib/`: Reusable Python library modules and domain subpackages (`lib/config/`, `lib/scars/`, `lib/gates/`, `lib/guards/`) without shebang headers (see [API Reference](api/index.md)).
    - `scripts/`: Thin executable CLI wrappers delegating to `BaseScript` subclasses in `lib/`.
    - `mcp/`: MCP server entrypoint.
    - `tests/`: Zero-dependency `unittest` suites run by `make test`.

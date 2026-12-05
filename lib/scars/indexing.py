@@ -1,0 +1,349 @@
+"""Synthetic scar FTS5 indexing, metadata enrichment, and upsert writer (GH-317).
+
+Provides deterministic metadata enrichment over SQLite cursors and databases,
+re-exports ``populate_scars_fts``, and implements the single-writer
+``upsert_scar`` pipeline keeping rows, metadata, and ``scars_fts`` synchronized.
+"""
+
+import json
+import os
+import sqlite3
+from typing import Any, Dict, Optional, Sequence
+
+from lib.scars.metadata import extract_scar_metadata
+from lib.scars.ontology import normalize_domain_category
+from lib.scars.paths import resolve_scars_db_path
+from lib.scars.schema import (
+    RAW_HASH_VERSION,
+    _serialize_json_list_field,
+    compute_raw_fields_hash,
+    init_scars_db_schema,
+    populate_scars_fts,
+    update_db_size_meta,
+)
+
+
+def enrich_scars_cursor(
+    cur: sqlite3.Cursor,
+    scar_ids: Optional[Sequence[str]] = None,
+) -> int:
+  """Populates metadata columns in ``scars`` for all or specified scar IDs.
+
+  Preserves non-empty curated ``keywords`` and ``languages`` already stored on
+  each row while refreshing frameworks, diagnostic codes, and Makeflow targets.
+
+  Args:
+    cur: Open SQLite cursor.
+    scar_ids: Optional sequence of canonical Makeflow scar IDs to enrich.
+
+  Returns:
+    Number of enriched rows.
+  """
+  base_cols = (
+      "id, ss_id, title, category, category_slug, workflow_phases,"
+      " ss_targets, applies_when, raw_wound, raw_trap, raw_circuit_breaker,"
+      " raw_reflex, wound, trap, circuit_breaker, reflex, socratic_probe,"
+      " original_id, keywords, languages"
+  )
+  if scar_ids is not None:
+    if not scar_ids:
+      return 0
+    placeholders = ", ".join(["?"] * len(scar_ids))
+    cur.execute(
+        f"SELECT {base_cols} FROM scars WHERE id IN ({placeholders})",
+        tuple(scar_ids),
+    )
+  else:
+    cur.execute(f"SELECT {base_cols} FROM scars")
+  rows = cur.fetchall()
+  enriched_count = 0
+  for r in rows:
+    raw_ss_targets = r[6]
+    if raw_ss_targets is None:
+      raw_ss_targets = r[5]
+    scar_row = {
+        "id": r[0],
+        "ss_id": r[1],
+        "title": r[2],
+        "category": r[3],
+        "category_slug": r[4],
+        "workflow_phases": r[5],
+        "ss_targets": raw_ss_targets,
+        "applies_when": r[7],
+        "raw_wound": r[8],
+        "raw_trap": r[9],
+        "raw_circuit_breaker": r[10],
+        "raw_reflex": r[11],
+        "wound": r[12],
+        "trap": r[13],
+        "circuit_breaker": r[14],
+        "reflex": r[15],
+        "socratic_probe": r[16],
+        "original_id": r[17],
+        "keywords": r[18],
+        "languages": r[19],
+    }
+    meta = extract_scar_metadata(scar_row)
+    cur.execute(
+        """
+        UPDATE scars
+        SET keywords = ?,
+            languages = ?,
+            frameworks = ?,
+            diagnostic_codes = ?,
+            workflow_phases = ?,
+            ss_targets = ?,
+            mf_targets = ?
+        WHERE id = ?
+        """,
+        (
+            json.dumps(meta["keywords"]),
+            json.dumps(meta["languages"]),
+            json.dumps(meta["frameworks"]),
+            json.dumps(meta["diagnostic_codes"]),
+            json.dumps(meta["workflow_phases"]),
+            raw_ss_targets,
+            json.dumps(meta["mf_targets"]),
+            r[0],
+        ),
+    )
+    enriched_count += 1
+  return enriched_count
+
+
+def enrich_scars_database(db_path: str) -> Dict[str, Any]:
+  """Enriches metadata columns and rebuilds FTS5 index for all scars in ``db_path``.
+
+  Args:
+    db_path: Path to SQLite scars registry database.
+
+  Returns:
+    Summary dictionary with ``db_path``, ``enriched``, ``enriched_scars``, and
+    ``total_scars``.
+  """
+  resolved_path = resolve_scars_db_path(db_path=db_path)
+  if not os.path.isfile(resolved_path):
+    return {
+        "db_path": resolved_path,
+        "enriched": 0,
+        "enriched_scars": 0,
+        "total_scars": 0,
+    }
+
+  conn = sqlite3.connect(resolved_path)
+  try:
+    has_fts5 = init_scars_db_schema(conn)
+    cur = conn.cursor()
+    cur.execute("BEGIN TRANSACTION")
+    enriched_count = enrich_scars_cursor(cur)
+    if has_fts5:
+      populate_scars_fts(cur)
+    conn.commit()
+    update_db_size_meta(conn, resolved_path)
+    return {
+        "db_path": resolved_path,
+        "enriched": enriched_count,
+        "enriched_scars": enriched_count,
+        "total_scars": enriched_count,
+    }
+  finally:
+    conn.close()
+
+
+def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
+  """Initializes schema, upserts one scar row, enriches metadata, and rebuilds FTS5.
+
+  Acts as the single schema writer for all SQLite scar tiers so stored rows,
+  ``raw_hash`` digests, metadata columns (including curated ``keywords`` and
+  ``languages``), and ``scars_fts`` stay synchronized.
+
+  Args:
+    db_path: Filesystem path to the target SQLite scars database.
+    record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
+      ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
+      such as ``keywords`` and ``languages``.
+
+  Returns:
+    Dictionary with ``id``, ``db_path``, ``category``, ``source``,
+    ``raw_hash``, and ``updated`` (True when an existing row was overwritten).
+
+  Raises:
+    ValueError: If ``db_path``, ``id``, or ``title`` is invalid or ``db_path``
+      points to an existing directory.
+  """
+  if not isinstance(db_path, str) or not db_path.strip() or "\x00" in db_path:
+    raise ValueError("db_path must be a non-empty filesystem path.")
+  abs_db_path = os.path.abspath(os.path.expanduser(db_path.strip()))
+  if os.path.isdir(abs_db_path):
+    raise ValueError(
+        f"Target scar database path '{abs_db_path}' is a directory."
+    )
+
+  scar_id = str(record.get("id") or "").strip()
+  if not scar_id:
+    raise ValueError("Scar record must include a non-empty 'id'.")
+  title = str(record.get("title") or "").strip()
+  if not title:
+    raise ValueError("Scar record must include a non-empty 'title'.")
+
+  wound = str(record.get("wound") or "").strip()
+  trap = str(record.get("trap") or "").strip()
+  circuit_breaker = str(record.get("circuit_breaker") or "").strip()
+  reflex = str(record.get("reflex") or "").strip()
+  socratic_probe = str(record.get("socratic_probe") or "").strip()
+  applies_when = str(record.get("applies_when") or "").strip()
+
+  domain = normalize_domain_category(
+      str(record.get("category") or ""),
+      scar_id=scar_id,
+      title=title,
+      wound=wound,
+      trap=trap,
+      reflex=reflex,
+  )
+  category_slug = (
+      str(record.get("category_slug") or domain.lower()).strip().lower()
+  )
+  source = str(record.get("source") or "local").strip().lower()
+  visibility = str(record.get("visibility") or source).strip()
+  graduation_status = str(record.get("graduation_status") or source).strip()
+
+  raw_ss_id = record.get("ss_id") if "ss_id" in record else record.get("ssId")
+  ss_id = (
+      str(raw_ss_id).strip()
+      if raw_ss_id is not None and str(raw_ss_id).strip()
+      else None
+  )
+  raw_orig = (
+      record.get("original_id")
+      if "original_id" in record
+      else record.get("originalId")
+  )
+  original_id = (
+      str(raw_orig).strip()
+      if raw_orig is not None and str(raw_orig).strip()
+      else None
+  )
+
+  workflow_phases_json = _serialize_json_list_field(
+      record.get("workflow_phases"), default_none=False
+  )
+  ss_targets_json = _serialize_json_list_field(
+      record.get("ss_targets"), default_none=True
+  )
+  keywords_json = _serialize_json_list_field(
+      record.get("keywords"), default_none=True
+  )
+  languages_json = _serialize_json_list_field(
+      record.get("languages"), default_none=True
+  )
+
+  raw_wound = str(
+      record.get("raw_wound") if record.get("raw_wound") is not None else wound
+  )
+  raw_trap = str(
+      record.get("raw_trap") if record.get("raw_trap") is not None else trap
+  )
+  raw_cb = str(
+      record.get("raw_circuit_breaker")
+      if record.get("raw_circuit_breaker") is not None
+      else circuit_breaker
+  )
+  raw_reflex = str(
+      record.get("raw_reflex")
+      if record.get("raw_reflex") is not None
+      else reflex
+  )
+  raw_hash = compute_raw_fields_hash(raw_wound, raw_trap, raw_cb, raw_reflex)
+
+  parent_dir = os.path.dirname(abs_db_path)
+  if parent_dir:
+    os.makedirs(parent_dir, exist_ok=True)
+
+  conn = sqlite3.connect(abs_db_path)
+  try:
+    has_fts5 = init_scars_db_schema(conn)
+    cur = conn.cursor()
+    cur.execute("SELECT 1 FROM scars WHERE id = ?", (scar_id,))
+    existed = cur.fetchone() is not None
+
+    cur.execute(
+        """
+        INSERT INTO scars (
+            id, ss_id, title, category, category_slug, visibility,
+            workflow_phases, ss_targets, applies_when, graduation_status,
+            raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
+            wound, trap, circuit_breaker, reflex, socratic_probe,
+            source, original_id, keywords, languages
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            ss_id = excluded.ss_id,
+            title = excluded.title,
+            category = excluded.category,
+            category_slug = excluded.category_slug,
+            visibility = excluded.visibility,
+            workflow_phases = excluded.workflow_phases,
+            ss_targets = excluded.ss_targets,
+            applies_when = excluded.applies_when,
+            graduation_status = excluded.graduation_status,
+            raw_wound = excluded.raw_wound,
+            raw_trap = excluded.raw_trap,
+            raw_circuit_breaker = excluded.raw_circuit_breaker,
+            raw_reflex = excluded.raw_reflex,
+            raw_hash = excluded.raw_hash,
+            wound = excluded.wound,
+            trap = excluded.trap,
+            circuit_breaker = excluded.circuit_breaker,
+            reflex = excluded.reflex,
+            socratic_probe = excluded.socratic_probe,
+            source = excluded.source,
+            original_id = excluded.original_id,
+            keywords = COALESCE(excluded.keywords, scars.keywords),
+            languages = COALESCE(excluded.languages, scars.languages)
+        """,
+        (
+            scar_id,
+            ss_id,
+            title,
+            domain,
+            category_slug,
+            visibility,
+            workflow_phases_json,
+            ss_targets_json,
+            applies_when,
+            graduation_status,
+            raw_wound,
+            raw_trap,
+            raw_cb,
+            raw_reflex,
+            raw_hash,
+            wound,
+            trap,
+            circuit_breaker,
+            reflex,
+            socratic_probe,
+            source,
+            original_id,
+            keywords_json,
+            languages_json,
+        ),
+    )
+    enrich_scars_cursor(cur, scar_ids=[scar_id])
+    if has_fts5:
+      populate_scars_fts(cur)
+    cur.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('raw_hash_version', ?)",
+        (RAW_HASH_VERSION,),
+    )
+    conn.commit()
+    update_db_size_meta(conn, abs_db_path)
+    return {
+        "id": scar_id,
+        "db_path": abs_db_path,
+        "category": domain,
+        "source": source,
+        "raw_hash": raw_hash,
+        "updated": existed,
+    }
+  finally:
+    conn.close()

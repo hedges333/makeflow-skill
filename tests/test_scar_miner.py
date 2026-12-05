@@ -18,9 +18,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.agent_paths import AgentPathRegistry
+from lib.config.agent_paths import AgentPathRegistry
 from lib.config import DEFAULT_BUNDLED_SCAR_DB_TOKEN, DEFAULT_SCAR_DATABASES
-from lib.scar_miner import (
+from lib.scars.miner import (
     TIER_ID_PREFIXES,
     UPSTREAM_REPO,
     MinedScarRecord,
@@ -31,7 +31,7 @@ from lib.scar_miner import (
     validate_mined_scar,
     validate_scar_id,
 )
-from lib.scars_db import next_tier_scar_id, query_scars
+from lib.scars.db import next_tier_scar_id, query_scars
 
 
 def _sample_record(
@@ -72,8 +72,8 @@ class TestScarMinerLayerSeparation(unittest.TestCase):
   """Tests SCAR-ARCH-05, SCAR-ARCH-08, and SCAR-ARCH-0002 invariants."""
 
   def test_lib_scar_miner_has_no_shebang_and_no_dead_passthrough_shim(self):
-    """Verifies lib/scar_miner.py has no shebang and SqliteScarStore omits pass-through allocate_scar_id."""
-    lib_path = os.path.join(REPO_ROOT, "lib", "scar_miner.py")
+    """Verifies lib/scars/miner.py has no shebang and SqliteScarStore omits pass-through allocate_scar_id."""
+    lib_path = os.path.join(REPO_ROOT, "lib", "scars", "miner.py")
     with open(lib_path, "r", encoding="utf-8") as fh:
       first_line = fh.readline()
     self.assertFalse(first_line.startswith("#!"))

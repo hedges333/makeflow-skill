@@ -33,7 +33,7 @@ make install
 
 ## Deterministic Maintainer CLI (`scripts/maintain_scars.py`)
 
-`scripts/maintain_scars.py` wraps `lib/scar_maintenance.py` with four deterministic subcommands:
+`scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with four deterministic subcommands:
 
 - **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes its current `languages` list when populated.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.

@@ -1,0 +1,516 @@
+"""Cascaded workflow configuration loader with injectable PathContext and env (GH-317).
+
+Separates file-cascade discovery and JSON I/O from pure section normalization.
+``WorkflowConfigLoader`` accepts an explicit ``PathContext`` and ``env``
+mapping so tests run hermetically without mutating ``os.environ``.
+"""
+
+import copy
+from dataclasses import replace
+import json
+import os
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+
+from lib.config.agent_paths import (
+    AgentPathRegistry,
+    PathContext,
+    resolve_path_context,
+    safe_abspath,
+    safe_getcwd,
+)
+from lib.config.defaults import (
+    DB_ENV_MAPPINGS,
+    DEFAULT_WORKFLOW_CONFIG,
+    PLANNING_BDD_MODE_ENV_VAR,
+    PLUGIN_ROOT,
+    SCARS_ENV_VAR,
+    VALID_PLANNING_BDD_MODES,
+    map_to_agy_tier,
+)
+from lib.config.normalizers import (
+    _apply_ci_env_overrides,
+    _apply_worker_env_overrides,
+    _normalize_ci_config,
+    _normalize_planning_config,
+    _normalize_review_config,
+    _normalize_scars_config,
+    _normalize_testing_config,
+    _normalize_workers_config,
+    _parse_csv_env,
+    _union_str_lists,
+    deep_merge,
+    expand_user_path,
+)
+from lib.config.paths import (
+    insert_scar_databases_before_bundled,
+    is_plugin_dir,
+    resolve_workspace_dir,
+)
+
+
+def _iter_cascaded_config_candidates(
+    workspace_paths, agent=None, home_dir=None, allow_cwd_fallback=True
+):
+  """Builds ordered ``(path, label, layer_kind)`` config candidates from lowest to highest precedence."""
+  profile = AgentPathRegistry(home_dir=home_dir).get_profile(agent)
+  candidates = []
+  seen_paths = set()
+
+  def _add(path, label, layer_kind):
+    if not path:
+      return
+    abs_path = safe_abspath(expand_user_path(path, home_dir=home_dir))
+    if abs_path not in seen_paths:
+      seen_paths.add(abs_path)
+      candidates.append((abs_path, label or abs_path, layer_kind))
+
+  for legacy_path in profile.legacy_config_paths:
+    _add(legacy_path, "~/.gemini/config/makeflow.json", "legacy")
+
+  _add(profile.global_config_path, profile.global_config_path, "user_global")
+
+  local_candidates = []
+  for ws in workspace_paths or []:
+    local_candidates.append(os.path.join(ws, ".workflow", "config.json"))
+  if allow_cwd_fallback and not workspace_paths:
+    cwd = safe_getcwd()
+    if cwd and not is_plugin_dir(cwd):
+      local_candidates.append(os.path.join(cwd, ".workflow", "config.json"))
+
+  for local_path in local_candidates:
+    if os.path.isfile(local_path):
+      _add(local_path, local_path, "project_local")
+
+  return candidates
+
+
+def _load_cascaded_config_layers(
+    workspace_paths, agent=None, home_dir=None, allow_cwd_fallback=True
+):
+  """Loads existing config files in cascade order and computes merged layers."""
+  candidates = _iter_cascaded_config_candidates(
+      workspace_paths,
+      agent=agent,
+      home_dir=home_dir,
+      allow_cwd_fallback=allow_cwd_fallback,
+  )
+  loaded_layers = []
+  loaded_sources = []
+  db_lists_by_key = {
+      "prodDatabases": [],
+      "testDatabases": [],
+      "prodHosts": [],
+  }
+
+  loaded_project_local = False
+  for cfg_path, label, layer_kind in candidates:
+    if layer_kind == "project_local" and loaded_project_local:
+      continue
+    if not os.path.isfile(cfg_path):
+      continue
+    try:
+      with open(cfg_path, "r", encoding="utf-8") as f:
+        loaded = json.load(f)
+      if isinstance(loaded, dict):
+        if layer_kind == "project_local":
+          loaded_project_local = True
+        loaded_layers.append((layer_kind, loaded))
+        loaded_sources.append((cfg_path, label))
+        raw_db = loaded.get("database")
+        if isinstance(raw_db, dict):
+          for db_key in ("prodDatabases", "testDatabases", "prodHosts"):
+            if db_key in raw_db:
+              db_lists_by_key[db_key].append(raw_db[db_key])
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+      pass
+
+  union_db_cfg = {
+      db_key: _union_str_lists(*db_lists_by_key[db_key])
+      for db_key in ("prodDatabases", "testDatabases", "prodHosts")
+  }
+  return loaded_layers, loaded_sources, union_db_cfg
+
+
+def load_default_config(plugin_root=None):
+  """Loads canonical default_config.json from repository, plugin_root, or install root.
+
+  Args:
+    plugin_root: Optional Makeflow plugin root directory override.
+
+  Returns:
+    Parsed default workflow configuration dictionary.
+  """
+  if plugin_root:
+    candidates = [
+        os.path.join(
+            safe_abspath(os.path.expanduser(plugin_root)),
+            "default_config.json",
+        )
+    ]
+  else:
+    candidates = [
+        os.path.join(PLUGIN_ROOT, "default_config.json"),
+    ]
+    cwd = safe_getcwd()
+    if cwd:
+      candidates.append(os.path.join(cwd, "default_config.json"))
+    candidates.append(
+        os.path.expanduser(
+            "~/.gemini/config/plugins/makeflow/default_config.json"
+        )
+    )
+  for path in candidates:
+    if os.path.isfile(path):
+      try:
+        with open(path, "r", encoding="utf-8") as f:
+          data = json.load(f)
+        if isinstance(data, dict):
+          return data
+      except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        pass
+  return copy.deepcopy(DEFAULT_WORKFLOW_CONFIG)
+
+
+class WorkflowConfigLoader:
+  """Composes ``PathContext`` and an injectable ``env`` mapping to resolve workflow config."""
+
+  def __init__(
+      self,
+      *,
+      context: Optional[PathContext] = None,
+      env: Optional[Mapping[str, str]] = None,
+  ) -> None:
+    """Initializes a workflow configuration loader with optional path and env overrides.
+
+    Args:
+      context: Optional bundled ``PathContext`` controlling workspace, agent,
+        home directory, and plugin root resolution.
+      env: Optional environment variable mapping. Defaults to ``os.environ``.
+    """
+    self.context = context if context is not None else PathContext()
+    self._env = env
+
+  @property
+  def env(self) -> Mapping[str, str]:
+    """Returns the active environment mapping for override resolution.
+
+    Returns:
+      Injected environment mapping or live ``os.environ``.
+    """
+    return os.environ if self._env is None else self._env
+
+  def get_workflow_config(
+      self, workspace_paths: Optional[Sequence[str]] = None
+  ) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Resolves normalized hook workflow configuration and source label.
+
+    Args:
+      workspace_paths: Optional sequence of candidate workspace root paths.
+
+    Returns:
+      Tuple of ``(config_dict, source_label)`` where ``source_label`` is
+      ``None`` when no config file or environment override applies.
+    """
+    ctx = self.context
+    env_map = self.env
+    ws_paths = (
+        list(workspace_paths)
+        if workspace_paths is not None
+        else ([ctx.workspace_dir] if ctx.workspace_dir else [])
+    )
+
+    merged_cfg = load_default_config(plugin_root=ctx.plugin_root)
+    loaded_layers, loaded_sources, union_db_cfg = _load_cascaded_config_layers(
+        ws_paths, agent=ctx.agent, home_dir=ctx.home_dir
+    )
+    for _, layer_data in loaded_layers:
+      merged_cfg = deep_merge(merged_cfg, layer_data)
+
+    source = None
+    if len(loaded_sources) == 1:
+      source = loaded_sources[0][1]
+    elif len(loaded_sources) > 1:
+      source = " + ".join(label for _, label in loaded_sources)
+
+    workers = _normalize_workers_config(merged_cfg.get("workers"))
+    db_cfg = {
+        "prodDatabases": list(union_db_cfg["prodDatabases"]),
+        "testDatabases": list(union_db_cfg["testDatabases"]),
+        "prodHosts": list(union_db_cfg["prodHosts"]),
+    }
+    scars_cfg = _normalize_scars_config(
+        merged_cfg.get("scars"), home_dir=ctx.home_dir
+    )
+    ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
+    planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
+
+    env_applied = []
+    for env_var, _ in _apply_worker_env_overrides(workers, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_ci_env_overrides(ci_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, db_key in DB_ENV_MAPPINGS.items():
+      val = env_map.get(env_var)
+      if val:
+        items = [x.strip() for x in val.split(",") if x.strip()]
+        if items:
+          db_cfg[db_key] = _union_str_lists(db_cfg[db_key], items)
+          env_applied.append(env_var)
+
+    env_scar_dbs = _parse_csv_env(SCARS_ENV_VAR, env=env_map)
+    if env_scar_dbs:
+      first_ws = ws_paths[0] if ws_paths else None
+      scars_cfg["databases"] = insert_scar_databases_before_bundled(
+          scars_cfg["databases"],
+          env_scar_dbs,
+          context=replace(ctx, workspace_dir=first_ws),
+      )
+      env_applied.append(SCARS_ENV_VAR)
+
+    state_cfg = {"completedCardAction": "unlink"}
+    raw_state = merged_cfg.get("state")
+    if isinstance(raw_state, dict):
+      action = raw_state.get("completedCardAction")
+      if action in ("unlink", "archive"):
+        state_cfg["completedCardAction"] = action
+
+    env_card_action = env_map.get("MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION")
+    if env_card_action and env_card_action.strip() in ("unlink", "archive"):
+      state_cfg["completedCardAction"] = env_card_action.strip()
+      env_applied.append("MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION")
+
+    env_bdd_mode = env_map.get(PLANNING_BDD_MODE_ENV_VAR)
+    if env_bdd_mode is not None:
+      cleaned_bdd = env_bdd_mode.strip().lower()
+      if cleaned_bdd in VALID_PLANNING_BDD_MODES:
+        planning_cfg["bddMode"] = cleaned_bdd
+        env_applied.append(PLANNING_BDD_MODE_ENV_VAR)
+
+    if env_applied:
+      env_label = "env (" + ", ".join(env_applied) + ")"
+      source = (source + " + " + env_label) if source else env_label
+
+    return {
+        "workers": workers,
+        "planning": planning_cfg,
+        "ci": ci_cfg,
+        "database": db_cfg,
+        "state": state_cfg,
+        "scars": scars_cfg,
+        "configSources": [path for path, _ in loaded_sources],
+    }, source
+
+  def load_database_config(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> Dict[str, Any]:
+    """Loads cascaded database isolation rules from global, workspace, and env layers.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Dictionary with ``prodDatabases``, ``testDatabases``, and ``prodHosts`` lists.
+    """
+    ctx = self.context
+    env_map = self.env
+    workspace_paths = (payload or {}).get("workspacePaths") or []
+    _, _, union_db_cfg = _load_cascaded_config_layers(
+        workspace_paths, agent=ctx.agent, home_dir=ctx.home_dir
+    )
+    db_cfg = {
+        "prodDatabases": list(union_db_cfg["prodDatabases"]),
+        "testDatabases": list(union_db_cfg["testDatabases"]),
+        "prodHosts": list(union_db_cfg["prodHosts"]),
+    }
+
+    for env_var, key in DB_ENV_MAPPINGS.items():
+      vals = _parse_csv_env(env_var, env=env_map)
+      if vals:
+        db_cfg[key] = _union_str_lists(db_cfg[key], vals)
+
+    return db_cfg
+
+  def resolve_workflow_config(self) -> Dict[str, Any]:
+    """Resolves full cascaded workflow configuration including ``agyModelTiers``.
+
+    Returns:
+      Normalized workflow configuration dictionary including ``configSource``,
+      ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+    """
+    ctx = self.context
+    env_map = self.env
+    allow_cwd_fallback = ctx.workspace_dir != ""
+    ws = (
+        ctx.workspace_dir
+        if ctx.workspace_dir is not None
+        else resolve_workspace_dir({}, env=env_map)
+    )
+    ws_list = [ws] if ws else []
+
+    config = load_default_config(plugin_root=ctx.plugin_root)
+    loaded_layers, loaded_sources, union_db_cfg = _load_cascaded_config_layers(
+        ws_list,
+        agent=ctx.agent,
+        home_dir=ctx.home_dir,
+        allow_cwd_fallback=allow_cwd_fallback,
+    )
+    for _, layer_data in loaded_layers:
+      config = deep_merge(config, layer_data)
+
+    config["database"] = {
+        "prodDatabases": list(union_db_cfg["prodDatabases"]),
+        "testDatabases": list(union_db_cfg["testDatabases"]),
+        "prodHosts": list(union_db_cfg["prodHosts"]),
+    }
+    config["scars"] = _normalize_scars_config(
+        config.get("scars"), home_dir=ctx.home_dir
+    )
+    config["configSources"] = [path for path, _ in loaded_sources]
+    config["configSource"] = (
+        loaded_sources[-1][0] if loaded_sources else "defaults"
+    )
+    config["envOverrides"] = []
+
+    config["workers"] = _normalize_workers_config(config.get("workers"))
+    config.pop("models", None)
+    config["ci"] = _normalize_ci_config(config.get("ci"))
+    config["review"] = _normalize_review_config(config.get("review"))
+    config["planning"] = _normalize_planning_config(config.get("planning"))
+    config["testing"] = _normalize_testing_config(config.get("testing"))
+
+    for env_var, val in _apply_worker_env_overrides(
+        config["workers"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, db_key in DB_ENV_MAPPINGS.items():
+      vals = _parse_csv_env(env_var, env=env_map)
+      if vals:
+        config["database"][db_key] = _union_str_lists(
+            config["database"][db_key], vals
+        )
+        config["envOverrides"].append(f"{env_var}={','.join(vals)}")
+
+    env_scar_dbs = _parse_csv_env(SCARS_ENV_VAR, env=env_map)
+    if env_scar_dbs:
+      config["scars"]["databases"] = insert_scar_databases_before_bundled(
+          config["scars"]["databases"],
+          env_scar_dbs,
+          context=replace(ctx, workspace_dir=ws),
+      )
+      config["envOverrides"].append(
+          f"{SCARS_ENV_VAR}={','.join(env_scar_dbs)}"
+      )
+
+    for env_var, num in _apply_ci_env_overrides(config["ci"], env=env_map):
+      config["envOverrides"].append(f"{env_var}={num}")
+
+    if "state" not in config or not isinstance(config["state"], dict):
+      config["state"] = {"completedCardAction": "unlink"}
+    else:
+      action = config["state"].get("completedCardAction", "unlink")
+      if action not in ("unlink", "archive"):
+        action = "unlink"
+      config["state"]["completedCardAction"] = action
+
+    env_card_action = env_map.get("MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION")
+    if env_card_action and env_card_action.strip() in ("unlink", "archive"):
+      config["state"]["completedCardAction"] = env_card_action.strip()
+      config["envOverrides"].append(
+          f"MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION={env_card_action.strip()}"
+      )
+
+    env_bdd_mode = env_map.get(PLANNING_BDD_MODE_ENV_VAR)
+    if env_bdd_mode is not None:
+      cleaned_bdd = env_bdd_mode.strip().lower()
+      if cleaned_bdd in VALID_PLANNING_BDD_MODES:
+        config["planning"]["bddMode"] = cleaned_bdd
+        config["envOverrides"].append(
+            f"{PLANNING_BDD_MODE_ENV_VAR}={cleaned_bdd}"
+        )
+
+    config["agyModelTiers"] = {
+        role: map_to_agy_tier(spec.get("model", "inherit"))
+        for role, spec in config["workers"].items()
+    }
+    return config
+
+
+def get_workflow_config(
+    workspace_paths, agent=None, home_dir=None, plugin_root=None
+):
+  """Resolves normalized hook workflow configuration and source label.
+
+  Cascades ``default_config.json`` -> legacy ``~/.gemini/config/makeflow.json``
+  -> active agent user-global ``config.json`` -> project-local
+  ``.workflow/config.json`` -> environment overrides.
+
+  Args:
+    workspace_paths: List of candidate workspace root paths.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for isolated testing.
+    plugin_root: Optional plugin root directory override.
+
+  Returns:
+    Tuple of ``(config_dict, source_label)`` where ``source_label`` is ``None``
+    when no config file or environment override applies.
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir, plugin_root=plugin_root)
+  return WorkflowConfigLoader(context=ctx).get_workflow_config(workspace_paths)
+
+
+def load_database_config(payload, agent=None, home_dir=None):
+  """Loads cascaded database isolation rules from global config, workspace config, and env.
+
+  Args:
+    payload: Hook payload dictionary containing optional ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Dictionary with ``prodDatabases``, ``testDatabases``, and ``prodHosts`` lists.
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir)
+  return WorkflowConfigLoader(context=ctx).load_database_config(payload)
+
+
+def resolve_workflow_config(
+    workspace_dir=None,
+    agent=None,
+    home_dir=None,
+    plugin_root=None,
+    *,
+    context: Optional[PathContext] = None,
+):
+  """Resolves cascaded workflow configuration from global, workspace, and env layers.
+
+  Precedence order:
+    ``default_config.json`` -> legacy ``~/.gemini/config/makeflow.json`` ->
+    active agent user-global ``config.json`` -> project-local
+    ``.workflow/config.json`` -> ``MAKEFILE_WORKFLOW_*`` environment variables.
+
+  Args:
+    workspace_dir: Optional project root directory path.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for isolated testing.
+    plugin_root: Optional plugin root directory override.
+    context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+  Returns:
+    Normalized workflow configuration dictionary including ``configSource``,
+    ``configSources``, ``envOverrides``, ``scars``, and ``agyModelTiers``.
+
+  Raises:
+    TypeError: If ``context`` is not ``None`` and not a ``PathContext``.
+    ValueError: If ``context`` is mixed with any legacy path keyword argument.
+  """
+  ctx = resolve_path_context(
+      context,
+      workspace_dir=workspace_dir,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  return WorkflowConfigLoader(context=ctx).resolve_workflow_config()

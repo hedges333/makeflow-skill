@@ -132,7 +132,7 @@ Use `python3 scripts/local_tickets.py` to manage local tickets:
 
 ## 3. Live Readerboard (`99_next_action.md`)
 
-Running `make -f .workflow/state/Makefile <target>` auto-renders `<workspace>/.workflow/state/99_next_action.md` and updates `.workflow/state/active_target.json` via `lib/state_machine.py`. Do not hand-edit `99_next_action.md`. Active targets never write uppercase `COMPLETE` until `make -f .workflow/state/Makefile finish` runs.
+Running `make -f .workflow/state/Makefile <target>` auto-renders `<workspace>/.workflow/state/99_next_action.md` and updates `.workflow/state/active_target.json` via `lib/gates/state_machine.py`. Do not hand-edit `99_next_action.md`. Active targets never write uppercase `COMPLETE` until `make -f .workflow/state/Makefile finish` runs.
 
 ```markdown
 # 99_next_action: Live Memento Readerboard

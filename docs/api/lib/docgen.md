@@ -101,7 +101,7 @@ Extracts public API metadata from Python source text using ``ast``.
 
 Args:
   source: UTF-8 Python module source code.
-  rel_path: POSIX-style relative module path (for example ``lib/config.py``).
+  rel_path: POSIX-style relative module path (for example ``lib/config/loader.py``).
 
 Returns:
   ``ModuleDoc`` containing the module docstring, public classes, and public

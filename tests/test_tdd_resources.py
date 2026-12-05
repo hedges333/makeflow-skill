@@ -12,13 +12,13 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
-from lib.scar_candidate import (
+from lib.scars.candidate import (
     ScarCandidateValidator,
     count_words_in_sentence,
     split_into_sentences,
     validate_socratic_probe,
 )
-from lib.scars_db import compute_raw_fields_hash, query_scars
+from lib.scars.db import compute_raw_fields_hash, query_scars
 from tests.test_cross_agent_compatibility import check_scar_catalog_routing
 
 TDD_RESOURCES_DIR = os.path.join(

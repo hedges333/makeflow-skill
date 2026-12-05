@@ -18,7 +18,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from lib.active_state import ActiveStateStore
-from lib.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.signal_trap import SignalTrap
 from lib.ticket_state import TicketStateStore

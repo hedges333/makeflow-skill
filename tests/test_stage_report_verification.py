@@ -5,8 +5,8 @@ Covers:
 1. Payload adequacy minimums and canonical disk report validators in
    ``lib/state_reports.py`` (Slice 1).
 2. Strict canonical JSON enforcement across ``T15->T20``, ``T30->T40``,
-   ``T40->T42/T45``, and ``T70->T75`` in ``lib/state_machine.py`` plus
-   ``resume-parked`` JSON emission in ``lib/parking_gates.py`` (Slice 2).
+   ``T40->T42/T45``, and ``T70->T75`` in ``lib/gates/state_machine.py`` plus
+   ``resume-parked`` JSON emission in ``lib/gates/parking_gates.py`` (Slice 2).
 3. ``check-report`` CLI, GNU Make recipe, ``REPORT_TYPE`` hydration, and MCP
    ``workflow_submit_report`` payload schema guidance (Slice 3).
 4. ``SCAR-PROC-162`` specifications and supervisor-mode parity contracts (Slice 4).
@@ -39,7 +39,7 @@ Strict stage report verification fixture.
 Root Python 3 plugin adapting to the clean existing layout.
 
 ### Specific Edits to Existing Files
-- `lib/state_machine.py`: Enforce canonical JSON stage reports.
+- `lib/gates/state_machine.py`: Enforce canonical JSON stage reports.
 
 ### New Files to Create
 - None required in this fixture.
@@ -132,7 +132,7 @@ def make_valid_critic_review_payload(
         {
             "id": "BLOCKER-1",
             "pillar": "Verification",
-            "location": "lib/state_machine.py:100",
+            "location": "lib/gates/state_machine.py:100",
             "wound": "Missing JSON check.",
             "trap": "Accepted Markdown stub.",
             "diagnostic_invariant": "Require canonical JSON report on disk.",
@@ -467,7 +467,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
 
   def test_t15_to_t20_rejects_md_only_or_missing_archaeology_json(self) -> None:
     """T15 -> T20 fails closed even when 20_plan.md and 15_archaeology_receipt.md exist without JSON."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -522,7 +522,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
 
   def test_t30_to_t40_requires_valid_tdd_report_json(self) -> None:
     """T30 -> T40 fails closed when 30_tdd_report.json is missing or inadequate."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -562,7 +562,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
 
   def test_t40_to_t42_and_t45_reject_md_only_critic_review(self) -> None:
     """T40 -> T42 and T40 -> T45 fail closed when 40_critic_review.json is absent."""
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -617,8 +617,8 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
   ) -> None:
     """BLOCKER-1: Malformed or schema-invalid 40_critic_review.json on T40->T42/T45 emits PROC-162."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.state_machine import advance_workflow_target
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.state_machine import advance_workflow_target
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     bad_payloads = (
         ("malformed_json", "{not valid json"),
@@ -724,9 +724,9 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
   ) -> None:
     """T70 -> T75 rejects MD-only or not-ready JSON; resume-parked writes valid 70_bot_triage.json."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.parking_gates import ResumeParkedRequest, run_resume_parked_gate
+    from lib.gates.parking_gates import ResumeParkedRequest, run_resume_parked_gate
     from lib.parking_state import ParkingState, ParkingStateStore
-    from lib.state_machine import advance_workflow_target
+    from lib.gates.state_machine import advance_workflow_target
     from lib.state_reports import StateReportStore, validate_bot_triage_ready_for_landing
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -810,7 +810,7 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
   ) -> None:
     """NBO-1 & NBO-2: Whitespace ciStatus normalizes, submit failure keeps parking state, non-ready clears stale JSON."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.parking_gates import (
+    from lib.gates.parking_gates import (
         ParkSessionRequest,
         ResumeParkedRequest,
         run_park_session_gate,
@@ -986,7 +986,7 @@ class TestCheckReportCliMakeAndMcpSchema(unittest.TestCase):
     """check-report CLI and Makefile target return 0 on valid JSON and 2 with PROC-162 on invalid/missing."""
     from lib.config import MAKEFLOW_EXPORTED_ENV_VARS, sanitize_make_subprocess_env
     from lib.state_reports import StateReportStore
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     self.assertIn("REPORT_TYPE", MAKEFLOW_EXPORTED_ENV_VARS)
     cleaned_env = sanitize_make_subprocess_env({"REPORT_TYPE": "archaeology", "KEEP": "1"})
@@ -1211,7 +1211,7 @@ class TestStageReportSpecAndSupervisorParityContract(unittest.TestCase):
     self.assertNotIn("write `.workflow/state/40_critic_review_round<N>.md` once.", review_doc)
 
     with open(
-        os.path.join(REPO_ROOT, "lib/state_machine.py"), "r", encoding="utf-8"
+        os.path.join(REPO_ROOT, "lib/gates/state_machine.py"), "r", encoding="utf-8"
     ) as fh:
       sm_src = fh.read()
     self.assertNotIn("write 70_bot_triage.md", sm_src)

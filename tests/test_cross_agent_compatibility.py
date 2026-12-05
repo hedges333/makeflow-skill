@@ -23,7 +23,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
-from lib.scar_candidate import ScarCandidateValidator, split_into_sentences, validate_socratic_probe
+from lib.scars.candidate import ScarCandidateValidator, split_into_sentences, validate_socratic_probe
 
 
 def repo_path(*parts):
@@ -810,14 +810,14 @@ def validate_three_layer_python_architecture():
   if not os.path.isdir(lib_dir) or not os.path.isfile(os.path.join(lib_dir, "__init__.py")):
     errors.append("Missing lib/__init__.py shared library package")
   else:
-    for fname in sorted(os.listdir(lib_dir)):
-      if not fname.endswith(".py"):
-        continue
-      fpath = os.path.join(lib_dir, fname)
+    from lib.python_files import collect_python_files
+
+    for fpath in collect_python_files(lib_dir, base_dir=REPO_ROOT):
+      rel = os.path.relpath(fpath, REPO_ROOT).replace(os.sep, "/")
       with open(fpath, "r", encoding="utf-8") as f:
         first_line = f.readline()
       if first_line.startswith("#!"):
-        errors.append(f"lib/{fname} must not have an executable shebang header")
+        errors.append(f"{rel} must not have an executable shebang header")
 
   if not os.path.isdir(scripts_dir):
     errors.append("Missing scripts/ directory")
@@ -958,7 +958,7 @@ def _check_polyglot_directory_structure_guides(
   """Validates Idiomatic Directory and Module Structure sections across all 21 polyglot guides (GH-174)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       count_words_in_sentence,
       mask_code_and_math_spans,
       split_into_sentences,
@@ -2704,7 +2704,7 @@ def validate_tdd_guard_scar():
       mk_text = f.read()
     errors.extend(check_makefile_test_discovery(mk_text, ("test-tdd-guard",)))
 
-  for script_rel in ("scripts/tdd_guard.py", "lib/tdd_guard.py", "tests/test_tdd_guard.py"):
+  for script_rel in ("scripts/tdd_guard.py", "lib/guards/tdd_guard.py", "tests/test_tdd_guard.py"):
     script_path = repo_path(script_rel)
     if not os.path.exists(script_path):
       errors.append(f"Missing {script_rel}")
@@ -2732,13 +2732,13 @@ def validate_tdd_guard_scar():
       if req_token not in tdd_doc_text:
         errors.append(f"{tdd_doc_rel} must document '{req_token}'")
 
-  tdd_guard_py = repo_path("lib/tdd_guard.py")
+  tdd_guard_py = repo_path("lib/guards/tdd_guard.py")
   if os.path.exists(tdd_guard_py):
     with open(tdd_guard_py, "r", encoding="utf-8") as f:
       guard_code = f.read()
     for req_token in ("verify-citation", "UNCOMMITTED_WITNESS_FILE", "TRIVIAL_WITNESS_LINE"):
       if req_token not in guard_code:
-        errors.append(f"lib/tdd_guard.py must implement '{req_token}'")
+        errors.append(f"lib/guards/tdd_guard.py must implement '{req_token}'")
 
   # Negative Falsification Checks
   mock_corrupted = "### SCAR-TEST-12: Receipts\n- **Wound**: Tampered\n"
@@ -2785,7 +2785,7 @@ def check_ref14_basescript_ast_lint_note(ref14_text: str) -> list[str]:
   """Verifies Reference 14 Section 4 documents ast-lint (SCAR-AST-01) compatibility in Simple English."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import count_words_in_sentence, split_into_sentences
+  from lib.scars.candidate import count_words_in_sentence, split_into_sentences
 
   rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
   errs: list[str] = []
@@ -2900,7 +2900,7 @@ def validate_ast_scrubber_scar_ast_01():
       if expected_dir_tok not in ast_lint_block:
         errors.append(f"{mk_rel} 'ast-lint:' must scrub $({expected_dir_tok})")
 
-  gates_rel = "lib/state_makefile.py"
+  gates_rel = "lib/gates/state_makefile.py"
   gates_path = repo_path(gates_rel)
   if not os.path.exists(gates_path):
     errors.append(f"Missing {gates_rel}")
@@ -2939,7 +2939,7 @@ def validate_ast_scrubber_scar_ast_01():
       ref14_text = f.read()
     errors.extend(check_ref14_basescript_ast_lint_note(ref14_text))
 
-  for script_rel in ("scripts/ast_scrub.py", "lib/ast_scrub.py", "tests/test_ast_scrub.py"):
+  for script_rel in ("scripts/ast_scrub.py", "lib/guards/ast_scrub.py", "tests/test_ast_scrub.py"):
     script_path = repo_path(script_rel)
     if not os.path.exists(script_path):
       errors.append(f"Missing {script_rel}")
@@ -3322,11 +3322,11 @@ def validate_subagent_tool_mounting_permissions():
   ):
     errors.append("Negative falsification failed to catch omitted required tool 'send_message'")
 
-  # Verify scripts/workflow_gates.py, lib/workflow_gates.py, and lib/workflow_gates_cli.py do NOT contain subagent-def or _gate_subagent_def
+  # Verify scripts/workflow_gates.py, lib/gates/workflow_gates.py, and lib/gates/workflow_gates_cli.py do NOT contain subagent-def or _gate_subagent_def
   for gates_rel in (
       "scripts/workflow_gates.py",
-      "lib/workflow_gates.py",
-      "lib/workflow_gates_cli.py",
+      "lib/gates/workflow_gates.py",
+      "lib/gates/workflow_gates_cli.py",
   ):
     gates_script = repo_path(gates_rel)
     if not os.path.exists(gates_script):
@@ -4451,31 +4451,31 @@ def validate_target_40_model_picker_invariants():
 
 
 def check_mcp_t60_transitions(server_text, state_machine_text=None):
-  """Checks VALID_TRANSITIONS['T60'] across lib/turn_boundary.py, lib/state_machine.py, and mcp/server.py."""
+  """Checks VALID_TRANSITIONS['T60'] across lib/guards/turn_boundary.py, lib/gates/state_machine.py, and mcp/server.py."""
   errors = []
   if state_machine_text is not None:
     if not re.search(
-        r"from\s+lib\.state_machine\s+import\b[^;]*\bVALID_TRANSITIONS\b",
+        r"from\s+lib\.gates\.state_machine\s+import\b[^;]*\bVALID_TRANSITIONS\b",
         server_text,
         re.DOTALL,
     ):
       errors.append(
-          "mcp/server.py must import and re-export VALID_TRANSITIONS from lib.state_machine"
+          "mcp/server.py must import and re-export VALID_TRANSITIONS from lib.gates.state_machine"
       )
     if not re.search(
-        r"from\s+lib\.turn_boundary\s+import\b[^;]*\bVALID_TRANSITIONS\b",
+        r"from\s+lib\.guards\.turn_boundary\s+import\b[^;]*\bVALID_TRANSITIONS\b",
         state_machine_text,
         re.DOTALL,
     ):
       errors.append(
-          "lib/state_machine.py must import VALID_TRANSITIONS from lib.turn_boundary"
+          "lib/gates/state_machine.py must import VALID_TRANSITIONS from lib.guards.turn_boundary"
       )
-    from lib.state_machine import VALID_TRANSITIONS as sm_transitions
-    from lib.turn_boundary import VALID_TRANSITIONS as tb_transitions
+    from lib.gates.state_machine import VALID_TRANSITIONS as sm_transitions
+    from lib.guards.turn_boundary import VALID_TRANSITIONS as tb_transitions
 
     if sm_transitions != tb_transitions:
       errors.append(
-          "lib/state_machine.py VALID_TRANSITIONS diverged from lib/turn_boundary.py"
+          "lib/gates/state_machine.py VALID_TRANSITIONS diverged from lib/guards/turn_boundary.py"
       )
     targets = set(sm_transitions.get("T60", ()))
     if "T40" not in targets:
@@ -4613,10 +4613,10 @@ def validate_target_60_rebase_critic_reaudit_invariants():
   """
   errors = []
 
-  # 1. mcp/server.py + lib/state_machine.py
+  # 1. mcp/server.py + lib/gates/state_machine.py
   server_rel = "mcp/server.py"
   server_path = repo_path(server_rel)
-  sm_rel = "lib/state_machine.py"
+  sm_rel = "lib/gates/state_machine.py"
   sm_path = repo_path(sm_rel)
   if not os.path.exists(server_path):
     errors.append(f"Missing {server_rel}")
@@ -6040,7 +6040,7 @@ INDEX_SECTION_REQUIRED_TOKENS = {
     "## 3. Operational modes, token preservation, and validator word-counting rules": (
         "Plain Mode",
         "Strict Mode",
-        "lib/scar_candidate.py",
+        "lib/scars/candidate.py",
         "mask_code_and_math_spans",
         "split_into_sentences",
         "count_words_in_sentence",
@@ -6839,7 +6839,7 @@ def validate_open_technical_english_specs():
       "Enforce 20 words, 25 words, 6 sentences, 3 words, and 10 words limits.\n"
       "Rule 8 bans contractions and Rule 9 bans semicolons and em-dashes.\n\n"
       "## 3. Operational modes, token preservation, and validator word-counting rules\n"
-      "Cover Plain Mode, Strict Mode, and lib/scar_candidate.py mechanics.\n"
+      "Cover Plain Mode, Strict Mode, and lib/scars/candidate.py mechanics.\n"
       "Functions mask_code_and_math_spans, split_into_sentences, and count_words_in_sentence use "
       "__FENCED_CODE__, __INLINE_CODE__, __DISPLAY_MATH__, and __INLINE_MATH__ inside ScarCandidateValidator.\n\n"
       "## 4. Algorithmic sentence-splitting and compression recipes\n"
@@ -7007,13 +7007,13 @@ _CANONICAL_PATH_MAP_REQUIRED_TOKENS = (
     "mcp/server.py",
     "scripts/pre_tool_guard.py",
     "scripts/workflow_gates.py",
-    "lib/shell_safety.py",
-    "lib/config.py",
-    "lib/workflow_gates.py",
+    "lib/guards/shell_safety.py",
+    "lib/config/__init__.py",
+    "lib/gates/workflow_gates.py",
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
     "hooks/",
-    "lib/pre_tool_guard.py",
+    "lib/guards/pre_tool_guard.py",
 )
 
 
@@ -7060,7 +7060,7 @@ def check_canonical_repo_paths_and_qualified_refs(
       lib_guard_lines = [
           line
           for line in sec_1_12.splitlines()
-          if "lib/pre_tool_guard.py" in line
+          if "lib/guards/pre_tool_guard.py" in line
       ]
       if any(
           re.search(
@@ -7070,7 +7070,7 @@ def check_canonical_repo_paths_and_qualified_refs(
           for line in lib_guard_lines
       ):
         errs.append(
-            f"{agents_rel} Section 1.12 must list 'lib/pre_tool_guard.py' as an existing library module, not non-existent"
+            f"{agents_rel} Section 1.12 must list 'lib/guards/pre_tool_guard.py' as an existing library module, not non-existent"
         )
 
   for rel_path, content in sorted(repo_files.items()):
@@ -7138,7 +7138,7 @@ def validate_canonical_repo_paths_and_qualified_refs() -> list[str]:
           "1. Root manifests: `./hooks.json`, `./plugin.json`, `./mcp_config.json`, and `./default_config.json`.\n"
           "2. MCP server: `./mcp/server.py`.\n"
           "3. CLI wrappers: `scripts/pre_tool_guard.py` and `scripts/workflow_gates.py`.\n"
-          "4. Shared libraries: `lib/pre_tool_guard.py`, `lib/workflow_gates.py`, `lib/shell_safety.py`, and `lib/config.py`.\n"
+          "4. Shared libraries: `lib/guards/pre_tool_guard.py`, `lib/gates/workflow_gates.py`, `lib/guards/shell_safety.py`, and `lib/config/__init__.py`.\n"
           "5. Rules and docs: `./rules/AGENTS.md` and `./skills/makeflow/SKILL.md`.\n"
           "6. Non-existent paths: No `hooks/` directory exists.\n"
       ),
@@ -7188,26 +7188,26 @@ def validate_canonical_repo_paths_and_qualified_refs() -> list[str]:
         "Negative falsification failed: omitted hooks/ non-existence note in rules/AGENTS.md was not rejected"
     )
 
-  # 2b) Falsely marking lib/pre_tool_guard.py as non-existent (GH-204)
+  # 2b) Falsely marking lib/guards/pre_tool_guard.py as non-existent (GH-204)
   bad_lib_guard_absent = dict(sample_files)
   bad_lib_guard_absent["rules/AGENTS.md"] = sample_files[
       "rules/AGENTS.md"
   ].replace(
       "No `hooks/` directory exists.",
-      "No `hooks/` directory or `lib/pre_tool_guard.py` file exists.",
+      "No `hooks/` directory or `lib/guards/pre_tool_guard.py` file exists.",
   )
   if not any(
-      "lib/pre_tool_guard.py" in e
+      "lib/guards/pre_tool_guard.py" in e
       for e in check_canonical_repo_paths_and_qualified_refs(
           bad_lib_guard_absent
       )
   ):
     errors.append(
-        "Negative falsification failed: false lib/pre_tool_guard.py non-existence note in rules/AGENTS.md was not rejected"
+        "Negative falsification failed: false lib/guards/pre_tool_guard.py non-existence note in rules/AGENTS.md was not rejected"
     )
 
   # 2c) Omitting individual required tokens from Section 1.12 when heading exists
-  for omitted_tok in ("./default_config.json", "lib/config.py", "lib/pre_tool_guard.py"):
+  for omitted_tok in ("./default_config.json", "lib/config/__init__.py", "lib/guards/pre_tool_guard.py"):
     bad_omitted_tok = dict(sample_files)
     bad_omitted_tok["rules/AGENTS.md"] = sample_files["rules/AGENTS.md"].replace(
         omitted_tok,
@@ -8690,7 +8690,7 @@ def _check_polyglot_documentation_standards_guides(
   """Validates Code Documentation Standards and Tree Assembly sections across all 21 polyglot guides (GH-44)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       count_words_in_sentence,
       mask_code_and_math_spans,
       split_into_sentences,
@@ -9021,7 +9021,7 @@ def check_scar_proc_159_documentation_standards(
     )
 
   # 5. Six Pillars Manual & Critic Agent (Pillars 1, 5, 6)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       count_words_in_sentence,
       mask_code_and_math_spans,
   )
@@ -9411,7 +9411,7 @@ def check_target_90_resolution_comment_invariants(
   """Validates Target 90 ticket resolution comment instructions across skill and reference manuals (GH-197)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       count_words_in_sentence,
       mask_code_and_math_spans,
       split_into_sentences,
@@ -9792,7 +9792,7 @@ def check_target_90_changelog_and_release_invariants(
   """Validates Keep-a-Changelog workflow, Target 90 release prompting, and manifest metadata (GH-211)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       _CONTRACTION_RE,
       count_words_in_sentence,
       mask_code_and_math_spans,
@@ -10190,7 +10190,7 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
           f"Expected {expected_tok} rejection for {bad_line!r} in CHANGELOG.md, got: {errs_prose}",
       )
 
-    from lib.scar_candidate import _CONTRACTION_RE
+    from lib.scars.candidate import _CONTRACTION_RE
 
     self.assertIsNotNone(_CONTRACTION_RE.search("cannot't"))
     self.assertIsNotNone(_CONTRACTION_RE.search("didn't"))
@@ -10815,7 +10815,7 @@ def check_target_30_regression_gate_invariants(
       "skills/makeflow/references/03_tdd_and_code_quality.md": (
           "verify-regression",
           "30_regression_receipt.json",
-          "lib/regression_gate.py",
+          "lib/guards/regression_gate.py",
       ),
       "skills/makeflow/references/04_six_pillars_adversarial_review.md": (
           "verify-regression",
@@ -11131,7 +11131,7 @@ def check_tempdir_test_isolation_invariants(
   """Verifies GH-215 SCAR-TEST-45 and SCAR-TEST-22 invariants across docs and agents."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
-  from lib.scar_candidate import (
+  from lib.scars.candidate import (
       ScarCandidateValidator,
       count_words_in_sentence,
       mask_code_and_math_spans,
@@ -11416,7 +11416,7 @@ def _extract_agent_frontmatter_tools(text: str) -> tuple[str, str]:
 
 def _check_section_simple_english(label: str, text: str) -> list[str]:
   """Checks zero contractions, semicolons, and em-dashes in prose outside code spans."""
-  from lib.scar_candidate import _CONTRACTION_RE
+  from lib.scars.candidate import _CONTRACTION_RE
 
   errs = _check_prose_punctuation(label, text)
   in_fence = False

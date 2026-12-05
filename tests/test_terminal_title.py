@@ -1230,7 +1230,7 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
   """Tests for workflow_gates.py terminal-title delegation and option forwarding."""
 
   def test_workflow_gates_forwards_options_to_terminal_title(self):
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     script = WorkflowGatesScript()
     out = io.StringIO()
@@ -1254,7 +1254,7 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
     self.assertTrue(data["success"])
 
   def test_workflow_gates_forwards_issue_tag(self):
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     script = WorkflowGatesScript()
     out = io.StringIO()
@@ -1282,7 +1282,7 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
     self.assertTrue(data["success"])
 
   def test_workflow_gates_release_intake_restores_title(self):
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
 
     script = WorkflowGatesScript()
     out = io.StringIO()
@@ -1314,8 +1314,8 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
   def test_release_intake_preserves_title_when_active_or_complete(self):
     """GH-325: release-intake skips terminal title reset during active or complete states."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
-    from lib.intake_gates import ReleaseIntakeRequest, run_release_intake_gate
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.intake_gates import ReleaseIntakeRequest, run_release_intake_gate
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutex
 
     with tempfile.TemporaryDirectory(
@@ -1442,8 +1442,8 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
 
   def test_release_intake_help_documents_idle_only_title_restoration(self):
     """GH-325: release-intake CLI help states terminal title restoration runs only when idle."""
-    from lib.workflow_gates import WorkflowGatesScript
-    from lib.workflow_gates_cli import build_workflow_gates_parser
+    from lib.gates.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates_cli import build_workflow_gates_parser
 
     parser = build_workflow_gates_parser("/nonexistent/repo")
     top_help = " ".join(parser.format_help().split()).lower()

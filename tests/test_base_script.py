@@ -364,23 +364,23 @@ class TestThreeLayerArchitectureInvariants(unittest.TestCase):
   """Verifies GH-169 / SCAR-ARCH-05 three-layer separation of lib/, scripts/, and tests/."""
 
   def test_lib_package_exists_and_has_no_shebangs(self):
-    """Verifies lib/__init__.py exists and no file in lib/*.py starts with a shebang (#!)."""
+    """Verifies lib/__init__.py exists and no file under lib/ (recursively) starts with a shebang (#!)."""
+    from lib.python_files import collect_python_files
+
     self.assertTrue(os.path.isdir(_LIB_DIR), "lib/ directory must exist")
     self.assertTrue(
         os.path.isfile(os.path.join(_LIB_DIR, "__init__.py")),
         "lib/__init__.py must exist",
     )
-    py_files = sorted(
-        f for f in os.listdir(_LIB_DIR) if f.endswith(".py")
-    )
+    py_files = collect_python_files(_LIB_DIR, base_dir=_REPO_ROOT)
     self.assertGreaterEqual(len(py_files), 17, "Expected all shared library modules in lib/")
-    for fname in py_files:
-      fpath = os.path.join(_LIB_DIR, fname)
+    for fpath in py_files:
+      rel = os.path.relpath(fpath, _REPO_ROOT).replace(os.sep, "/")
       with open(fpath, "r", encoding="utf-8") as fh:
         first_line = fh.readline()
       self.assertFalse(
           first_line.startswith("#!"),
-          f"Library module lib/{fname} must not have an executable shebang header",
+          f"Library module {rel} must not have an executable shebang header",
       )
 
   def test_lib_base_script_exports_argument_parser_primitives(self):
@@ -569,20 +569,20 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
 
   def test_all_cli_scripts_root_help(self):
     """Verifies all 15 CLI BaseScript classes return 0 and print usage on --help and -h."""
-    from lib.ast_scrub import AstScrubScript
+    from lib.guards.ast_scrub import AstScrubScript
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
-    from lib.pre_tool_guard import PreToolGuardScript
+    from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
-    from lib.scar_maintenance import MaintainScarsScript
+    from lib.scars.maintenance import MaintainScarsScript
     from lib.session_start import SessionStartScript
     from lib.signal_trap import SignalTrapScript
-    from lib.static_check import StaticCheckScript
-    from lib.sync_synthetic_scars import SyncSyntheticScarsScript
-    from lib.tdd_guard import TddGuardScript
+    from lib.guards.static_check import StaticCheckScript
+    from lib.scars.sync import SyncSyntheticScarsScript
+    from lib.guards.tdd_guard import TddGuardScript
     from lib.terminal_title import TerminalTitleScript
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutexScript
 
     script_classes = [
@@ -626,9 +626,9 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     """Verifies all 27 subcommands across the 6 multi-command CLI scripts support --help and -h."""
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
-    from lib.tdd_guard import TddGuardScript
+    from lib.guards.tdd_guard import TddGuardScript
     from lib.terminal_title import TerminalTitleScript
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutexScript
 
     subcommand_matrix = [
@@ -700,20 +700,20 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
 
   def test_unknown_flag_falsification_across_cli_scripts(self):
     """Verifies passing --unknown-flag-xyz fails with non-zero exit code and Error: on stderr."""
-    from lib.ast_scrub import AstScrubScript
+    from lib.guards.ast_scrub import AstScrubScript
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
-    from lib.pre_tool_guard import PreToolGuardScript
+    from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
-    from lib.scar_maintenance import MaintainScarsScript
+    from lib.scars.maintenance import MaintainScarsScript
     from lib.session_start import SessionStartScript
     from lib.signal_trap import SignalTrapScript
-    from lib.static_check import StaticCheckScript
-    from lib.sync_synthetic_scars import SyncSyntheticScarsScript
-    from lib.tdd_guard import TddGuardScript
+    from lib.guards.static_check import StaticCheckScript
+    from lib.scars.sync import SyncSyntheticScarsScript
+    from lib.guards.tdd_guard import TddGuardScript
     from lib.terminal_title import TerminalTitleScript
-    from lib.workflow_gates import WorkflowGatesScript
+    from lib.gates.workflow_gates import WorkflowGatesScript
     from lib.workspace_mutex import WorkspaceMutexScript
 
     expected_exit_codes = [

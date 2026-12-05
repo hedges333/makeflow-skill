@@ -1,0 +1,305 @@
+"""Pure workflow configuration normalizers, parsers, and env override helpers (GH-317).
+
+Normalizes workers, CI, review, testing, planning, and scars configuration
+sections deterministically without mutating inputs. Environment override
+helpers accept an optional ``env`` mapping so unit tests run hermetically
+without touching ``os.environ``.
+"""
+
+import copy
+import math
+import os
+from typing import Mapping, Optional
+
+from lib.config.defaults import (
+    CI_BOOL_ENV_MAPPINGS,
+    CI_ENV_MAPPINGS,
+    CI_STR_ENV_MAPPINGS,
+    DEFAULT_SCAR_DATABASES,
+    DEFAULT_WORKFLOW_CONFIG,
+    ENV_MAPPINGS,
+    VALID_PLANNING_BDD_MODES,
+    VALID_WORKER_MODES,
+    WORKER_MODE_ENV_MAPPINGS,
+    _CI_BOOL_DEFAULTS,
+    _CI_FIELD_SPECS,
+    _CI_STR_DEFAULTS,
+)
+
+
+def _parse_int_min(val, default, min_val):
+  """Parses a non-boolean integer or ASCII digit string >= min_val."""
+  if isinstance(val, int) and not isinstance(val, bool) and val >= min_val:
+    return val
+  if isinstance(val, str):
+    stripped = val.strip()
+    if stripped.isascii() and stripped.isdigit():
+      num = int(stripped)
+      if num >= min_val:
+        return num
+  return default
+
+
+def _parse_non_negative_int(val, default):
+  """Parses an integer >= 0 while rejecting booleans and non-ASCII digits."""
+  return _parse_int_min(val, default, 0)
+
+
+def _parse_positive_int(val, default):
+  """Parses an integer >= 1 while rejecting booleans and non-ASCII digits."""
+  return _parse_int_min(val, default, 1)
+
+
+def _parse_bool_env(raw_val: Optional[str]) -> Optional[bool]:
+  """Parses a boolean environment variable string."""
+  if raw_val is None:
+    return None
+  lowered = raw_val.strip().lower()
+  if lowered in ("1", "true", "yes"):
+    return True
+  if lowered in ("0", "false", "no"):
+    return False
+  return None
+
+
+def _normalize_str_list(items):
+  """Normalizes an arbitrary list into trimmed non-empty strings."""
+  if not isinstance(items, list):
+    return []
+  return [x.strip() for x in items if isinstance(x, str) and x.strip()]
+
+
+def _union_str_lists(*lists):
+  """Computes an order-preserving deduplicated union of string lists."""
+  merged = []
+  seen = set()
+  for items in lists:
+    for item in _normalize_str_list(items):
+      if item not in seen:
+        seen.add(item)
+        merged.append(item)
+  return merged
+
+
+def expand_user_path(path: str, home_dir: Optional[str] = None) -> str:
+  """Expands a leading tilde against ``home_dir`` when injected or ``os.path.expanduser``.
+
+  Args:
+    path: Filesystem path string that may start with ``~``.
+    home_dir: Optional home directory override for hermetic testing.
+
+  Returns:
+    Path string with any leading tilde expanded.
+  """
+  cleaned = path.strip()
+  if home_dir and (
+      cleaned == "~"
+      or cleaned.startswith("~/")
+      or cleaned.startswith("~" + os.sep)
+  ):
+    base_home = os.path.abspath(os.path.expanduser(home_dir))
+    if cleaned == "~":
+      return base_home
+    return os.path.join(base_home, cleaned[2:])
+  return os.path.expanduser(cleaned)
+
+
+def _union_path_lists(*lists, home_dir=None):
+  """Computes an order-preserving deduplicated union of filesystem path lists."""
+  merged = []
+  seen = set()
+  for items in lists:
+    for item in _normalize_str_list(items):
+      norm_key = os.path.normpath(expand_user_path(item, home_dir=home_dir))
+      if norm_key not in seen:
+        seen.add(norm_key)
+        merged.append(item)
+  return merged
+
+
+def _parse_csv_env(
+    env_name: str, env: Optional[Mapping[str, str]] = None
+):
+  """Parses a comma-separated environment variable into trimmed items."""
+  source = os.environ if env is None else env
+  raw = source.get(env_name, "")
+  if not raw:
+    return []
+  return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def deep_merge(base, override):
+  """Recursively merges override dictionary into base dictionary without mutating base.
+
+  Args:
+    base: Base dictionary providing default keys.
+    override: Override dictionary merged recursively on top of ``base``.
+
+  Returns:
+    New deep-merged dictionary.
+  """
+  result = copy.deepcopy(base) if isinstance(base, dict) else {}
+  if not isinstance(override, dict):
+    return result
+  for key, val in override.items():
+    if key in result and isinstance(result[key], dict) and isinstance(val, dict):
+      result[key] = deep_merge(result[key], val)
+    else:
+      result[key] = copy.deepcopy(val)
+  return result
+
+
+def _normalize_workers_config(raw_workers):
+  """Normalizes worker execution mode and model settings without mutating defaults."""
+  workers_dict = raw_workers if isinstance(raw_workers, dict) else {}
+  normalized = {}
+  for role, default_spec in DEFAULT_WORKFLOW_CONFIG["workers"].items():
+    entry = dict(default_spec)
+    raw_entry = workers_dict.get(role)
+    if isinstance(raw_entry, dict):
+      raw_mode = raw_entry.get("mode")
+      if isinstance(raw_mode, str):
+        cleaned_mode = raw_mode.strip().lower()
+        if cleaned_mode in VALID_WORKER_MODES:
+          entry["mode"] = cleaned_mode
+      if "model" in raw_entry:
+        raw_model = raw_entry.get("model")
+        if isinstance(raw_model, str) and raw_model.strip():
+          entry["model"] = raw_model.strip()
+        else:
+          entry["model"] = default_spec.get("model", "inherit")
+    normalized[role] = entry
+  return normalized
+
+
+def _apply_worker_env_overrides(
+    workers_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated worker mode and model env overrides onto ``workers_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  for env_var, role in WORKER_MODE_ENV_MAPPINGS.items():
+    raw_mode = source.get(env_var)
+    if raw_mode is not None:
+      cleaned_mode = raw_mode.strip().lower()
+      if cleaned_mode in VALID_WORKER_MODES:
+        workers_cfg.setdefault(
+            role, dict(DEFAULT_WORKFLOW_CONFIG["workers"][role])
+        )["mode"] = cleaned_mode
+        applied.append((env_var, cleaned_mode))
+  for env_var, role in ENV_MAPPINGS.items():
+    raw_model = source.get(env_var)
+    if raw_model and raw_model.strip():
+      cleaned_model = raw_model.strip()
+      workers_cfg.setdefault(
+          role, dict(DEFAULT_WORKFLOW_CONFIG["workers"][role])
+      )["model"] = cleaned_model
+      applied.append((env_var, cleaned_model))
+  return applied
+
+
+def _normalize_ci_config(raw_ci):
+  """Normalizes CI configuration values to validated bounds and types."""
+  ci_dict = raw_ci if isinstance(raw_ci, dict) else {}
+  normalized = {
+      key: _parse_int_min(ci_dict.get(key), default_val, min_val)
+      for key, (default_val, min_val) in _CI_FIELD_SPECS.items()
+  }
+  for key, default_bool in _CI_BOOL_DEFAULTS.items():
+    raw_bool = ci_dict.get(key)
+    normalized[key] = raw_bool if isinstance(raw_bool, bool) else default_bool
+  for key, default_str in _CI_STR_DEFAULTS.items():
+    raw_str = ci_dict.get(key)
+    normalized[key] = (
+        raw_str.strip() if isinstance(raw_str, str) else default_str
+    )
+  return normalized
+
+
+def _apply_ci_env_overrides(
+    ci_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated CI environment overrides onto ``ci_cfg`` in place."""
+  source = os.environ if env is None else env
+  applied = []
+  for env_var, ci_key in CI_ENV_MAPPINGS.items():
+    _, min_val = _CI_FIELD_SPECS[ci_key]
+    num = _parse_int_min(source.get(env_var), None, min_val)
+    if num is not None:
+      ci_cfg[ci_key] = num
+      applied.append((env_var, num))
+  for env_var, ci_key in CI_BOOL_ENV_MAPPINGS.items():
+    parsed_bool = _parse_bool_env(source.get(env_var))
+    if parsed_bool is not None:
+      ci_cfg[ci_key] = parsed_bool
+      applied.append((env_var, parsed_bool))
+  for env_var, ci_key in CI_STR_ENV_MAPPINGS.items():
+    raw_str = source.get(env_var)
+    if raw_str is not None and raw_str.strip():
+      ci_cfg[ci_key] = raw_str.strip()
+      applied.append((env_var, ci_cfg[ci_key]))
+  return applied
+
+
+def _normalize_review_config(raw_review):
+  """Normalizes review configuration values with safe defaults."""
+  review_dict = (
+      copy.deepcopy(raw_review) if isinstance(raw_review, dict) else {}
+  )
+  if not isinstance(review_dict.get("maxReviewRounds"), int) or isinstance(
+      review_dict.get("maxReviewRounds"), bool
+  ):
+    review_dict["maxReviewRounds"] = 3
+  if not isinstance(review_dict.get("strictSixPillars"), bool):
+    review_dict["strictSixPillars"] = True
+  raw_allow = review_dict.get("allowCriticHermeticTests")
+  review_dict["allowCriticHermeticTests"] = (
+      raw_allow if isinstance(raw_allow, bool) else False
+  )
+  return review_dict
+
+
+def _normalize_testing_config(raw_testing):
+  """Normalizes testing regression command and timeout settings."""
+  testing_dict = raw_testing if isinstance(raw_testing, dict) else {}
+  raw_cmd = testing_dict.get("regressionCommand")
+  reg_cmd = raw_cmd.strip() if isinstance(raw_cmd, str) else ""
+
+  raw_timeout = testing_dict.get("regressionTimeoutSeconds")
+  if (
+      not isinstance(raw_timeout, bool)
+      and isinstance(raw_timeout, (int, float))
+      and math.isfinite(float(raw_timeout))
+      and float(raw_timeout) >= 1
+  ):
+    reg_timeout = raw_timeout
+  else:
+    reg_timeout = 300
+
+  return {
+      "regressionCommand": reg_cmd,
+      "regressionTimeoutSeconds": reg_timeout,
+  }
+
+
+def _normalize_scars_config(raw_scars, home_dir=None):
+  """Normalizes ``scars`` configuration block to an ordered ``databases`` list."""
+  scars_dict = raw_scars if isinstance(raw_scars, dict) else {}
+  raw_dbs = scars_dict.get("databases")
+  if isinstance(raw_dbs, list):
+    databases = _union_path_lists(raw_dbs, home_dir=home_dir)
+  else:
+    databases = list(DEFAULT_SCAR_DATABASES)
+  return {
+      "databases": databases,
+  }
+
+
+def _normalize_planning_config(raw_planning):
+  """Normalizes ``planning`` configuration block to a validated ``bddMode``."""
+  planning_dict = raw_planning if isinstance(raw_planning, dict) else {}
+  raw_mode = planning_dict.get("bddMode")
+  cleaned = raw_mode.strip().lower() if isinstance(raw_mode, str) else ""
+  return {
+      "bddMode": cleaned if cleaned in VALID_PLANNING_BDD_MODES else "",
+  }

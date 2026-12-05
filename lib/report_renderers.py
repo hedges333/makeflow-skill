@@ -264,7 +264,7 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
 
   Emits the exact six canonical H3 headings in order with fence-safe prose
   bodies followed by the exact binary ``VERDICT:`` header required by
-  ``lib.review_promotion.validate_critic_review_text``.
+  ``lib.gates.review_promotion.validate_critic_review_text``.
 
   Args:
     payload: Validated Target 40 critic review JSON dictionary.

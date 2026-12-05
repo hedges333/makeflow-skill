@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hermetic unit tests for interactive scar maintenance CLI and metadata (GH-357).
 
-Covers lib/scar_metadata.py, lib/scar_maintenance.py, and thin wrapper
+Covers lib/scars/metadata.py, lib/scars/maintenance.py, and thin wrapper
 scripts/maintain_scars.py using ephemeral TemporaryDirectory SQLite databases
 with zero external network or subprocess agent calls (SCAR-TEST-08,
 SCAR-TEST-11, SCAR-TEST-45).
@@ -22,17 +22,17 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 from lib.base_script import BaseScript
-from lib.scar_candidate import count_words_in_sentence, split_into_sentences
-from lib.scar_maintenance import (
+from lib.scars.candidate import count_words_in_sentence, split_into_sentences
+from lib.scars.maintenance import (
     MaintainScarsScript,
     validate_maintenance_records,
 )
-from lib.scar_metadata import (
+from lib.scars.metadata import (
     _default_targets_for_domain,
     _normalize_workflow_phases,
     extract_scar_metadata,
 )
-from lib.scars_db import (
+from lib.scars.db import (
     compute_raw_fields_hash,
     enrich_scars_cursor,
     enrich_scars_database,
@@ -117,7 +117,7 @@ def _seed_maintenance_db(db_path: str, rows) -> None:
 
 
 class TestScarMetadata(unittest.TestCase):
-  """Preserved unit tests for lib/scar_metadata.py and keyword enrichment (GH-209, GH-364)."""
+  """Preserved unit tests for lib/scars/metadata.py and keyword enrichment (GH-209, GH-364)."""
 
   def test_extract_scar_metadata_dimensions_and_defaults(self) -> None:
     """Verify languages, frameworks, diagnostics, keywords, and shift-left targets."""
@@ -1592,7 +1592,7 @@ class TestMaintainScarsCli(unittest.TestCase):
 
       err_rb = io.StringIO()
       with patch(
-          "lib.scar_maintenance.populate_scars_fts",
+          "lib.scars.maintenance.populate_scars_fts",
           side_effect=sqlite3.OperationalError("simulated FTS failure"),
       ):
         code_rb = MaintainScarsScript().execute(
