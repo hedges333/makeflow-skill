@@ -53,6 +53,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Changed
 
+- GH-317: Decompose `lib/config.py` into `lib/config/` and `lib/scars_db.py` into `lib/scars/`, and group gates and guards into `lib/gates/` and `lib/guards/`. Upgrade recursive `lib/docgen.py`, anchor `PLUGIN_ROOT`, and sync governance registries and API docs.
 - GH-376: Fall back to sibling `transcript_full.jsonl` in `lib/transcript_audit.py` when `GENERIC.content` is truncated in `transcript.jsonl`.
 
 - GH-219: Configure `.git/info/exclude` during `init-makefile` in `scripts/workflow_gates.py` and refresh `.workflow/state/Makefile` in `scripts/session_start.py`.

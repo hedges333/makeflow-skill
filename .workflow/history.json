@@ -3866,5 +3866,29 @@
     "closes_issue": true,
     "tests_added": 21,
     "scars_earned": []
+  },
+  {
+    "id": "GH-317",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/317",
+    "title": "refactor(lib): split config and scars_db into hierarchical subpackages",
+    "request": "Decompose lib/config.py into lib/config/, split lib/scars_db.py into lib/scars/, group gates and guards into lib/gates/ and lib/guards/, upgrade recursive lib/docgen.py, anchor PLUGIN_ROOT, and sync governance registries and API docs",
+    "branch": "feat/317-split-config-lib-subpackages",
+    "subprojects": [
+      "lib",
+      "scripts",
+      "mcp",
+      "rules",
+      "skills",
+      "docs",
+      "tests"
+    ],
+    "started_at": "2026-12-05T14:00:00Z",
+    "completed_at": "2026-12-05T20:16:30Z",
+    "commit_sha": "3c834f40881462a7e31d3342147170570bfb6aba",
+    "pr_number": 390,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/390",
+    "closes_issue": true,
+    "tests_added": 21,
+    "scars_earned": []
   }
 ]
