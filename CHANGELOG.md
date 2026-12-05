@@ -76,6 +76,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-368: Migrate `agents/socratic-probe-writer.md` to the inline `Be brief.` language rule, move it to `OPEN_ENGLISH_INLINE_RULE_TARGETS`, and mark `skills/makeflow/references/resources/language/english/` as optional in `README.md`.
 - GH-344: Shorten `README.md` to 125 lines, fix stale claims, audit public docstrings across 28 modules, and harden core prompts and `SCAR-PROC-159` for automatic documentation sync.
 - GH-357: Remove internal `synthetic-scar-importer` and `socratic-probe-writer` subagents and subprocess scripts, preserve overridden prose on upstream sync hash changes, and rewrite `docs/scar-maintenance.md`.
+- GH-349: Propagate structured GateFailure objects from lib/state_machine.py through lib/workflow_gates.py and lib/parking_gates.py and delete prose scraping in lib/trial_merge.py.
 
 ### Fixed
 

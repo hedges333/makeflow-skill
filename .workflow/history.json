@@ -3822,5 +3822,25 @@
     "closes_issue": true,
     "tests_added": 8,
     "scars_earned": []
+  },
+  {
+    "id": "GH-349",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/349",
+    "title": "refactor(gates): propagate structured GateFailure from state_machine instead of scraping prose",
+    "request": "Preserve structured GateFailure objects in a frozen TransitionOutcome returned by advance_workflow_target_outcome while keeping advance_workflow_target backward compatible, emit outcome.failure directly in WorkflowGatesScript and run_resume_parked_gate, and delete prose scraping in lib/trial_merge.py::failure_from_blocked_message",
+    "branch": "feat/349-structured-gate-failure",
+    "subprojects": [
+      "lib",
+      "tests",
+      "docs"
+    ],
+    "started_at": "2026-12-05T07:52:03Z",
+    "completed_at": "2026-12-05T08:53:00Z",
+    "commit_sha": "42a5b37cbd182c36974e1eb4de34db41f0d105d3",
+    "pr_number": 387,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/387",
+    "closes_issue": true,
+    "tests_added": 15,
+    "scars_earned": []
   }
 ]
