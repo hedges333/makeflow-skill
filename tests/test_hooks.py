@@ -17,6 +17,7 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 PRE_TOOL = os.path.join(REPO_ROOT, "scripts", "pre_tool_guard.py")
 SESSION_START = os.path.join(REPO_ROOT, "scripts", "session_start.py")
+PRE_INVOCATION = os.path.join(REPO_ROOT, "scripts", "pre_invocation.py")
 MCP_SERVER = os.path.join(REPO_ROOT, "mcp", "server.py")
 
 import lib.config as config_mod  # noqa: E402
@@ -2429,6 +2430,76 @@ class TestHookMcpLineContinuationParity(unittest.TestCase):
             mcp_payload["safe"],
             f"Expected MCP deny for {cmd!r}, got {mcp_payload}",
         )
+
+
+class TestPreInvocationHookCli(unittest.TestCase):
+  """Subprocess CLI tests for scripts/pre_invocation.py (GH-392)."""
+
+  def test_pre_invocation_hook_cli_compaction_reload_and_fail_open(self):
+    """Verifies scripts/pre_invocation.py subprocess normal-turn, compaction reload, and fail-open behavior (GH-392)."""
+    with _isolated_hook_dirs() as (ws_dir, hook_cwd, _fake_home, env):
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {
+                "target": "T30",
+                "targetName": "implementation-diff",
+                "status": "ACTIVE",
+                "complete": False,
+                "ticketId": "GH-392",
+                "branch": "feat/392-preinvocation-compaction-hook",
+            },
+            fh,
+        )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"step_index": 1, "type": "USER_INPUT"}) + "\n")
+
+      payload = {
+          "conversationId": "conv-cli-1",
+          "workspacePaths": [ws_dir],
+          "transcriptPath": transcript_path,
+      }
+      normal_out = run_hook(PRE_INVOCATION, payload, cwd=hook_cwd, env=env)
+      self.assertEqual(normal_out, {})
+
+      with open(transcript_path, "a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps({
+                "step_index": 54,
+                "source": "SYSTEM",
+                "type": "CHECKPOINT",
+                "status": "DONE",
+                "content": "# Resuming from a compaction",
+            })
+            + "\n"
+        )
+
+      reload_out = run_hook(PRE_INVOCATION, payload, cwd=hook_cwd, env=env)
+      self.assertIn("injectSteps", reload_out)
+      msg = reload_out["injectSteps"][0]["systemMessage"]["systemMessage"]
+      self.assertIn("T30", msg)
+      self.assertIn("SCAR-PROC-102", msg)
+      self.assertIn("SCAR-PROC-161", msg)
+      self.assertIn("skills/makeflow/references/03_tdd_and_code_quality.md", msg)
+      self.assertIn("workflow_get_state", msg)
+
+      repeat_out = run_hook(PRE_INVOCATION, payload, cwd=hook_cwd, env=env)
+      self.assertEqual(repeat_out, {})
+
+      bad_proc = subprocess.run(
+          [sys.executable, PRE_INVOCATION],
+          input="{malformed-json",
+          text=True,
+          capture_output=True,
+          cwd=hook_cwd,
+          env=env,
+          check=True,
+      )
+      self.assertEqual(json.loads(bad_proc.stdout), {})
 
 
 if __name__ == "__main__":

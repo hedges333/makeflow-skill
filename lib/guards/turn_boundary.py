@@ -1001,6 +1001,26 @@ def _extract_effective_advance_calls(tool_calls, default_state_dir=""):
   return effective
 
 
+_MAKEFLOW_HOOK_SYSTEM_MARKERS = (
+    "injected by a PreInvocation hook",
+    "injected by a SessionStart hook",
+    "injected by a PostInvocation hook",
+    "Makefile Workflow detected context compaction",
+    "Makefile Workflow found active ticket state",
+    "Makefile Workflow: Workspace is clean",
+    "Makefile Workflow loaded configuration from",
+)
+
+
+def _is_makeflow_hook_system_message(content):
+  """Returns True when ``content`` is a Makeflow lifecycle hook system message."""
+  if not content or not isinstance(content, str):
+    return False
+  if "[Message]" in content and "sender=" in content:
+    return False
+  return any(marker in content for marker in _MAKEFLOW_HOOK_SYSTEM_MARKERS)
+
+
 def is_human_approval_step(step, gate=None):
   """Returns True if ``step`` represents an explicit human turn or artifact approval.
 
@@ -1014,10 +1034,15 @@ def is_human_approval_step(step, gate=None):
   if not isinstance(step, dict):
     return False
   step_type = step.get("type", "")
-  if step_type == "USER_INPUT" or step.get("source") == "USER_EXPLICIT":
+  source = str(step.get("source") or "").strip()
+  if source == "USER_EXPLICIT":
     return True
+  if step_type == "USER_INPUT":
+    return source != "SYSTEM"
   if gate == "T20" and step_type == "SYSTEM_MESSAGE":
     content = str(step.get("content", ""))
+    if _is_makeflow_hook_system_message(content):
+      return False
     if "[Approved]" in content or (
         "plan.md" in content and "Approved" in content
     ):
@@ -1958,7 +1983,9 @@ def is_subagent_wakeup_step(step):
       if isinstance(raw_content, str)
       else str(raw_content or "").strip()
   )
-  if content.startswith("Reminder:"):
+  if content.startswith("Reminder:") or _is_makeflow_hook_system_message(
+      content
+  ):
     return False
   if step_type == "SYSTEM_MESSAGE":
     return True

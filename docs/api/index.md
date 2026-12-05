@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (19 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (20 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -56,8 +56,10 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/target90_guard.py`](lib/guards/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |
 | [`lib/guards/tdd_guard.py`](lib/guards/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12). |
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |
+| [`lib/hook_io.py`](lib/hook_io.md) | Zero-dependency leaf helpers for Antigravity hook stdin/stdout payloads (GH-392). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
+| [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |
 | [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06). |
 | [`lib/repo_tree.py`](lib/repo_tree.md) | Repository Git file tree indexer with SCAR-TOOL-16 volume triage (GH-246). |

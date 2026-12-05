@@ -14,6 +14,7 @@ import tempfile
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple, Union
 
 ACTIVE_TARGET_FILENAME = "active_target.json"
+COMPACTION_CURSOR_FILENAME = "compaction_cursor.json"
 
 VALID_ACTIVE_STATUSES: FrozenSet[str] = frozenset({
     "ACTIVE",
@@ -28,6 +29,7 @@ INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     "approvals.json",
     "gate_entry.json",
     "active_subagent.json",
+    COMPACTION_CURSOR_FILENAME,
     "loaded_scars.json",
     "30_tdd_receipt.json",
     "30_regression_receipt.json",

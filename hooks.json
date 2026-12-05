@@ -6,6 +6,13 @@
         "command": "python3 ./scripts/session_start.py"
       }
     ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/pre_invocation.py",
+        "timeout": 10
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "invoke_subagent|read_file|write_file|edit_file|run_command|call_mcp_tool|manage_subagents|ask_question",

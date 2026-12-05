@@ -22,6 +22,7 @@ from lib.guards.turn_boundary import (
     SUPERVISOR_INSPECTION_TOOLS,
     clear_active_subagent,
     evaluate_subagent_airlock,
+    is_human_approval_step,
     is_human_user_input_step,
     is_subagent_wakeup_step,
     read_active_subagent,
@@ -2117,6 +2118,112 @@ class TestSubagentHaltAirlock(unittest.TestCase):
             {"type": "SYSTEM_MESSAGE", "content": "Reminder: stay concise"}
         )
     )
+
+    # Makeflow hook-injected SYSTEM_MESSAGE steps must NOT unlock airlocks or T20 gates (GH-392).
+    hook_system_steps = [
+        {
+            "type": "SYSTEM_MESSAGE",
+            "content": (
+                "Makefile Workflow detected context compaction at step 54. "
+                "Active state is target=T20, branch=fix/plan.md-check. "
+                "Approvals: planApproved=false."
+            ),
+        },
+        {
+            "type": "SYSTEM_MESSAGE",
+            "source": "SYSTEM",
+            "content": (
+                "The following system message was injected by a PreInvocation hook:\n"
+                "Makefile Workflow detected context compaction at step 54 "
+                "(branch=plan.md, planApproved=false)."
+            ),
+        },
+        {
+            "type": "SYSTEM_MESSAGE",
+            "source": "SYSTEM",
+            "content": (
+                "The following system message was injected by a SessionStart hook:\n"
+                "Makefile Workflow found active ticket state in /tmp/plan.md (Approved)."
+            ),
+        },
+        {
+            "type": "USER_INPUT",
+            "source": "SYSTEM",
+            "content": (
+                "<SYSTEM_MESSAGE>\n"
+                "The following system message was injected by a PreInvocation hook:\n"
+                "Makefile Workflow detected context compaction at step 54.\n"
+                "</SYSTEM_MESSAGE>"
+            ),
+        },
+    ]
+    for hook_step in hook_system_steps:
+      with self.subTest(hook_step=hook_step):
+        self.assertFalse(is_subagent_wakeup_step(hook_step))
+        self.assertFalse(is_human_approval_step(hook_step, gate="T20"))
+
+    # Real subagent wakeups mentioning PreInvocation hooks must still wake up cleanly.
+    self.assertTrue(
+        is_subagent_wakeup_step({
+            "type": "SYSTEM_MESSAGE",
+            "source": "SYSTEM",
+            "content": (
+                "[Message] timestamp=2026-12-05T21:00:00Z sender=worker-1 "
+                "content=Reviewed PreInvocation hook and Makefile Workflow detected context compaction"
+            ),
+        })
+    )
+
+    # End-to-end airlock preservation when compaction injects PreInvocation SYSTEM_MESSAGE.
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 10, "type": "PLANNER_RESPONSE", "content": "Go"},
+          ],
+      )
+      record_active_subagent(
+          state_dir,
+          "sup-1",
+          "adversarial-critic",
+          transcript_path=transcript_path,
+      )
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 10, "type": "PLANNER_RESPONSE", "content": "Go"},
+              {
+                  "step_index": 11,
+                  "type": "CHECKPOINT",
+                  "status": "DONE",
+                  "content": "# Resuming from a compaction",
+              },
+              {
+                  "step_index": 12,
+                  "type": "SYSTEM_MESSAGE",
+                  "source": "SYSTEM",
+                  "content": (
+                      "The following system message was injected by a PreInvocation hook:\n"
+                      "Makefile Workflow detected context compaction at step 11."
+                  ),
+              },
+          ],
+      )
+      mid_res = evaluate_tool_call({
+          "conversationId": "sup-1",
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "edit_file",
+              "args": {"Path": os.path.join(ws_dir, "README.md")},
+          },
+      })
+      self.assertEqual(mid_res["decision"], "deny")
+      self.assertIn("SCAR-PROC-95", mid_res.get("reason", ""))
+      self.assertIsNotNone(read_active_subagent(state_dir))
     self.assertTrue(
         is_subagent_wakeup_step({
             "type": "USER_INPUT",

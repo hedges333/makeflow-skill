@@ -17,6 +17,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |
 | `scripts/local_tickets.py` | Local Ticket Management CLI entrypoint (GH-124). |
 | `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance (GH-357). |
+| `scripts/pre_invocation.py` | PreInvocation hook CLI entrypoint for Antigravity (GH-392, SCAR-ARCH-05). |
 | `scripts/pre_tool_guard.py` | PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |
 | `scripts/scar_miner.py` | Thin CLI entrypoint for Target 90 Rapid-Regret Miner SQLite workflows (GH-117, GH-304). |
 | `scripts/session_start.py` | SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |

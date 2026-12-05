@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from lib.active_state import (
     ACTIVE_TARGET_FILENAME,
+    COMPACTION_CURSOR_FILENAME,
     ActiveStateStore,
     ActiveTargetState,
 )
@@ -1448,6 +1449,7 @@ def _finalize_completed_ticket(
   for transient in (
       "gate_entry.json",
       ACTIVE_SUBAGENT_FILENAME,
+      COMPACTION_CURSOR_FILENAME,
   ):
     t_path = os.path.join(state_dir, transient)
     if os.path.isfile(t_path):
