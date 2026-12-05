@@ -108,6 +108,20 @@ from lib.gates.state_machine import (
     advance_workflow_target,
     run_makefile_advance,
 )
+from lib.git_ancestry import (
+    DEFAULT_MAX_PATCH_BYTES,
+    DEFAULT_ONELINE_LIMIT,
+    DEFAULT_PATCH_LIMIT,
+    DEFAULT_TIMEOUT_SECONDS,
+    GitAncestryError,
+    MAX_ONELINE_LIMIT,
+    MAX_PATCH_BYTES_CEILING,
+    MAX_PATCH_LIMIT,
+    MAX_TIMEOUT_SECONDS,
+    MIN_PATCH_BYTES,
+    VALID_ANCESTRY_MODES,
+    run_git_ancestry_query,
+)
 from lib.repo_tree import (
     DEFAULT_REPO_TREE_THRESHOLD,
     RepoTreeCollector,
@@ -540,6 +554,60 @@ def handle_tools_list(request_id):
           },
       },
       {
+          "name": "workflow_git_ancestry",
+          "description": (
+              "Inspects bounded read-only Git commit and patch ancestry for"
+              " Target 15 temporal archaeology without shell execution."
+          ),
+          "inputSchema": {
+              "type": "object",
+              "properties": {
+                  "workspaceDir": {
+                      "type": "string",
+                      "description": "Optional absolute path to the Git repository root",
+                  },
+                  "paths": {
+                      "type": "array",
+                      "items": {"type": "string"},
+                      "description": (
+                          "Optional repository-relative file or directory paths"
+                          " (required non-empty when mode is 'patch')"
+                      ),
+                  },
+                  "mode": {
+                      "type": "string",
+                      "enum": list(VALID_ANCESTRY_MODES),
+                      "description": (
+                          "Ancestry query mode: 'oneline' (default) for"
+                          " structured commit metadata or 'patch' for bounded diffs"
+                      ),
+                  },
+                  "limit": {
+                      "type": "integer",
+                      "description": (
+                          f"Maximum commits to return (default {DEFAULT_ONELINE_LIMIT}"
+                          f" up to {MAX_ONELINE_LIMIT} in oneline mode; default"
+                          f" {DEFAULT_PATCH_LIMIT} up to {MAX_PATCH_LIMIT} in patch mode)"
+                      ),
+                  },
+                  "maxPatchBytes": {
+                      "type": "integer",
+                      "description": (
+                          f"Maximum UTF-8 patch bytes in patch mode ({MIN_PATCH_BYTES}"
+                          f" to {MAX_PATCH_BYTES_CEILING}, default {DEFAULT_MAX_PATCH_BYTES})"
+                      ),
+                  },
+                  "timeoutSeconds": {
+                      "type": "integer",
+                      "description": (
+                          f"Git command timeout in seconds (1 to {MAX_TIMEOUT_SECONDS},"
+                          f" default {DEFAULT_TIMEOUT_SECONDS})"
+                      ),
+                  },
+              },
+          },
+      },
+      {
           "name": "workflow_submit_report",
           "description": (
               "Validates a structured subagent JSON report against its"
@@ -566,7 +634,8 @@ def handle_tools_list(request_id):
                           "archaeology: ticket_id, hosting_mode (GITHUB|PURE_GIT), "
                           "subprojects (list[str]), belnap_facts (>=1 {claim, truth_state, evidence}), "
                           "testing_strategy ({failure_mechanism, burden_balance, scenarios (>=1)}), "
-                          "consulted_references (>=1 str), applicable_scars ([{id, probe}]), notes. "
+                          "consulted_references (>=1 str), applicable_scars ([{id, probe}]), "
+                          "optional historical_precedents ([{path, commits (>=1 str), purpose_contract, disposition (preserve|renegotiate)}]), notes. "
                           "tdd_report: ticket_id, changed_files (>=1 str), "
                           "test_commands_run (>=1 {command, exit_code, phase} with >=1 exit_code=0 green|regression), "
                           "applied_scars (list[str]), summary. "
@@ -743,6 +812,78 @@ def _handle_workflow_repo_tree(request_id, arguments):
           "content": [{
               "type": "text",
               "text": json.dumps(payload, indent=2),
+          }]
+      },
+  }
+
+
+def _handle_workflow_git_ancestry(request_id, arguments):
+  """Handles read-only workflow_git_ancestry MCP calls with strict bounds."""
+  ws = resolve_workspace_dir(arguments)
+  if ws is None:
+    return _error_result(
+        request_id,
+        "BLOCKED: Running inside plugin installation directory without a workspaceDir. "
+        "Pass 'workspaceDir' with the absolute path to the Git repository.",
+    )
+
+  raw_paths = arguments.get("paths")
+  if raw_paths is None:
+    paths = []
+  elif isinstance(raw_paths, list) and all(isinstance(p, str) for p in raw_paths):
+    paths = raw_paths
+  else:
+    return _error_result(
+        request_id,
+        "Invalid 'paths' argument. Provide a list of repository-relative path strings.",
+    )
+
+  raw_mode = arguments.get("mode")
+  if raw_mode is None:
+    mode = "oneline"
+  elif isinstance(raw_mode, str) and raw_mode.strip() in VALID_ANCESTRY_MODES:
+    mode = raw_mode.strip()
+  else:
+    return _error_result(
+        request_id,
+        f"Invalid 'mode' argument '{raw_mode}'. Provide one of {list(VALID_ANCESTRY_MODES)}.",
+    )
+
+  limit, err = _parse_optional_positive_int_arg(arguments, "limit", default=None)
+  if err is not None:
+    return _error_result(request_id, err)
+
+  max_patch_bytes, err = _parse_optional_positive_int_arg(
+      arguments, "maxPatchBytes", default=DEFAULT_MAX_PATCH_BYTES
+  )
+  if err is not None:
+    return _error_result(request_id, err)
+
+  timeout_seconds, err = _parse_optional_positive_int_arg(
+      arguments, "timeoutSeconds", default=DEFAULT_TIMEOUT_SECONDS
+  )
+  if err is not None:
+    return _error_result(request_id, err)
+
+  try:
+    result = run_git_ancestry_query(
+        ws,
+        paths=paths,
+        mode=mode,
+        limit=limit,
+        max_patch_bytes=max_patch_bytes,
+        timeout_seconds=timeout_seconds,
+    )
+  except (GitAncestryError, ValueError) as exc:
+    return _error_result(request_id, str(exc))
+
+  return {
+      "jsonrpc": "2.0",
+      "id": request_id,
+      "result": {
+          "content": [{
+              "type": "text",
+              "text": json.dumps(result.to_dict(), indent=2),
           }]
       },
   }
@@ -1590,6 +1731,9 @@ def handle_tools_call(request_id, tool_name, arguments):
 
   elif tool_name == "workflow_repo_tree":
     return _handle_workflow_repo_tree(request_id, arguments)
+
+  elif tool_name == "workflow_git_ancestry":
+    return _handle_workflow_git_ancestry(request_id, arguments)
 
   elif tool_name == "workflow_submit_report":
     return _handle_workflow_submit_report(request_id, arguments)
