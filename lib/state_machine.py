@@ -32,12 +32,14 @@ from lib.parking_state import (
     ParkingStateStore,
     format_parking_status_label,
 )
-from lib.plan_validation import validate_plan_file
+from lib.plan_validation import build_plan_spec_failure, validate_plan_file
+from lib.reflex import GateFailure
 from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
     CRITIC_REVIEW_JSON_FILENAME,
     TDD_REPORT_JSON_FILENAME,
+    build_report_spec_failure,
     load_archaeology_hosting_mode,
     validate_bot_triage_ready_for_landing,
     validate_stage_report_file,
@@ -260,6 +262,95 @@ def _github_mode_receipt_source(state_dir: str) -> Optional[str]:
   if _HOSTING_MODE_GITHUB_RE.search(content):
     return "15_archaeology_receipt.md"
   return None
+
+
+@dataclass(frozen=True)
+class TransitionOutcome:
+  """Structured outcome returned by workflow DAG target transitions (GH-349).
+
+  Attributes:
+    ok: True when the target transition passed and persisted state.
+    message: Canonical ``SUCCESS:`` or ``BLOCKED:`` transition status message.
+    failure: Populated ``GateFailure`` when ``ok`` is False; ``None`` on pass.
+  """
+
+  ok: bool
+  message: str
+  failure: Optional[GateFailure] = None
+
+
+def _invalid_transition_outcome(
+    message: str,
+    *,
+    scar_id: str = "ARCH-06",
+    code: str = "INVALID_TARGET_TRANSITION",
+    rejected: str = (
+        "Executing an out-of-order or unapproved transition in"
+        " .workflow/state/Makefile."
+    ),
+    reflex: str = (
+        "Inspect .workflow/state/99_next_action.md and run a valid target"
+        " transition with required approvals."
+    ),
+) -> TransitionOutcome:
+  """Constructs a blocked ``TransitionOutcome`` with a structured ``GateFailure``."""
+  return TransitionOutcome(
+      ok=False,
+      message=message,
+      failure=GateFailure(
+          scar_id=scar_id,
+          code=code,
+          trigger=message,
+          rejected=rejected,
+          reflex=reflex,
+      ),
+  )
+
+
+def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
+  """Constructs a structured ``GateFailure`` from a failed HEAD validation."""
+  code = str(post_res.violation_code or "INVALID_COMMIT_MESSAGE_CONTRACT")
+  if code == "UNAPPROVED_TREE_DRIFT":
+    return GateFailure(
+        scar_id=post_res.scar_id or "GIT-25",
+        code=code,
+        trigger=message,
+        rejected=(
+            "Advancing past Target 50 when committed HEAD^{tree} does not"
+            " match approved_tree.txt."
+        ),
+        reflex=(
+            "Verify committed files against approved_tree.txt or return to"
+            " Target 40 for a fresh review."
+        ),
+    )
+  if code == "COMMIT_MESSAGE_DRIFT":
+    return GateFailure(
+        scar_id=post_res.scar_id or "GIT-20",
+        code=code,
+        trigger=message,
+        rejected=(
+            "Advancing past Target 50 when HEAD commit message differs from"
+            " .workflow/state/50_commit_msg.txt."
+        ),
+        reflex=(
+            "Amend HEAD with 'git commit --amend -F"
+            " .workflow/state/50_commit_msg.txt' and retry."
+        ),
+    )
+  return GateFailure(
+      scar_id=post_res.scar_id or "GIT-20",
+      code=code,
+      trigger=message,
+      rejected=(
+          "Advancing past Target 50 when HEAD commit message violates"
+          " Conventional Commits 1.0.0 or trailer rules."
+      ),
+      reflex=(
+          "Fix .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md,"
+          " amend HEAD with -F, and retry."
+      ),
+  )
 
 
 @dataclass(frozen=True)
@@ -784,7 +875,7 @@ def _evaluate_upstream_sync(
     workspace_dir: str,
     evidence: Dict[str, Any],
     state_dir: str = "",
-) -> Tuple[bool, str]:
+) -> TransitionOutcome:
   """Evaluates upstream origin/main sync status for a target transition.
 
   Args:
@@ -795,10 +886,11 @@ def _evaluate_upstream_sync(
     state_dir: Optional .workflow/state directory for the trial-merge receipt.
 
   Returns:
-    Tuple of (ok, error_or_notice_string).
+    ``TransitionOutcome`` carrying optional notice text on pass or a structured
+    ``GateFailure`` when upstream conflicts or trial-merge checks block.
   """
   if not workspace_dir or not os.path.isdir(workspace_dir):
-    return True, ""
+    return TransitionOutcome(ok=True, message="")
   sync = (
       inspect_main_sync(workspace_dir)
       if evidence.get("skipMainFetch")
@@ -825,18 +917,31 @@ def _evaluate_upstream_sync(
           f" approval to run git rebase {upstream_ref} (and re-lock"
           " approved_tree.txt + re-run T40 critic review if already past T40)."
       )
-    return (
-        False,
+    msg = (
         f"BLOCKED: [SCAR-GIT-20] UPSTREAM_MAIN_CONFLICT on transition"
         f" {current} -> {next_t}: branch is behind {upstream_ref} by"
-        f" {behind} commit(s) with merge conflicts in [{files_str}]. {guidance}",
+        f" {behind} commit(s) with merge conflicts in [{files_str}]. {guidance}"
+    )
+    return TransitionOutcome(
+        ok=False,
+        message=msg,
+        failure=GateFailure(
+            scar_id="GIT-20",
+            code="UPSTREAM_MAIN_CONFLICT",
+            trigger=msg,
+            rejected=(
+                "Advancing a branch with unresolved 3-way merge conflicts"
+                " against upstream main."
+            ),
+            reflex=guidance,
+        ),
     )
 
   if status != "BEHIND_CLEAN":
-    return True, ""
+    return TransitionOutcome(ok=True, message="")
   notice = _format_behind_clean_notice(current, next_t, upstream_ref, behind)
   if (current, next_t) not in (("T70", "T75"), ("T75", "T80")):
-    return True, notice
+    return TransitionOutcome(ok=True, message=notice)
   decision = ensure_trial_merge_verified(
       workspace_dir,
       explicit_cmd=str(evidence.get("regressionCmd") or "").strip(),
@@ -847,11 +952,12 @@ def _evaluate_upstream_sync(
   delta = f"\n{decision.upstream_delta}" if decision.upstream_delta else ""
   if decision.failure is not None:
     failure = decision.failure
-    return False, (
+    msg = (
         f"BLOCKED: [SCAR-{failure.scar_id}] {failure.code} on transition"
         f" {current} -> {next_t}: {failure.trigger} {failure.reflex}{delta}"
     )
-  return True, f"{notice} {decision.notice}{delta}"
+    return TransitionOutcome(ok=False, message=msg, failure=failure)
+  return TransitionOutcome(ok=True, message=f"{notice} {decision.notice}{delta}")
 
 
 def _format_behind_clean_notice(
@@ -898,7 +1004,7 @@ def _format_behind_clean_notice(
 
 def _check_required_card(
     current: str, next_t: str, state_dir: str
-) -> Optional[str]:
+) -> Optional[TransitionOutcome]:
   """Checks required or alternate non-report state cards on disk when state_dir exists."""
   if not state_dir or not os.path.isdir(state_dir):
     return None
@@ -912,16 +1018,29 @@ def _check_required_card(
           os.path.isfile(os.path.join(state_dir, ac)) for ac in alt_cards
       )
   ):
-    return (
+    msg = (
         f"BLOCKED: Required state card '{req_card}' does not exist in"
         f" '{state_dir}' for transition {current} -> {next_t}."
+    )
+    return _invalid_transition_outcome(
+        msg,
+        scar_id="ARCH-06",
+        code="MISSING_REQUIRED_STATE_CARD",
+        rejected=(
+            "Advancing to the next Makefile target before writing its"
+            " prerequisite state card."
+        ),
+        reflex=(
+            "Write the required prerequisite state card in .workflow/state/"
+            " and re-run the target."
+        ),
     )
   return None
 
 
 def _validate_stage_report_for_transition(
     current: str, next_t: str, state_dir: str
-) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
+) -> Tuple[Optional[TransitionOutcome], Optional[Dict[str, Any]]]:
   """Enforces strict canonical JSON stage report validation on DAG transitions (GH-372)."""
   if not state_dir or not os.path.isdir(state_dir):
     return None, None
@@ -934,10 +1053,18 @@ def _validate_stage_report_for_transition(
     res = validate_stage_report_file(state_dir, report_type)
   if not res.valid:
     details = "; ".join(res.errors)
-    return (
+    msg = (
         f"BLOCKED: [SCAR-PROC-162] INVALID_STAGE_REPORT ({report_type}) on"
         f" transition {current} -> {next_t}: {details}"
-    ), None
+    )
+    return (
+        TransitionOutcome(
+            ok=False,
+            message=msg,
+            failure=build_report_spec_failure(report_type, msg),
+        ),
+        None,
+    )
   return None, res.normalized_payload
 
 
@@ -1007,7 +1134,7 @@ def _validate_transition_inputs(
     ev: Dict[str, Any],
     state_dir: str,
     workspace_dir: str = "",
-) -> Optional[str]:
+) -> Optional[TransitionOutcome]:
   """Validates target IDs, DAG edges, evidence keys, and required state cards.
 
   Args:
@@ -1018,12 +1145,16 @@ def _validate_transition_inputs(
     workspace_dir: Optional repository root directory for Pure Git remote checks.
 
   Returns:
-    BLOCKED error string when invalid, or None when valid.
+    Blocked ``TransitionOutcome`` when invalid, or ``None`` when valid.
   """
   if current not in VALID_TRANSITIONS:
-    return f"BLOCKED: Unknown currentTarget '{current}'. Use T00 through T90."
+    return _invalid_transition_outcome(
+        f"BLOCKED: Unknown currentTarget '{current}'. Use T00 through T90."
+    )
   if next_t not in ALL_TARGETS:
-    return f"BLOCKED: Unknown nextTarget '{next_t}'. Use T00 through T90."
+    return _invalid_transition_outcome(
+        f"BLOCKED: Unknown nextTarget '{next_t}'. Use T00 through T90."
+    )
 
   is_finish = (
       next_t == "T90"
@@ -1032,7 +1163,7 @@ def _validate_transition_inputs(
   )
   if not (is_finish or next_t in VALID_TRANSITIONS[current]):
     allowed = sorted(VALID_TRANSITIONS[current])
-    return (
+    return _invalid_transition_outcome(
         f"BLOCKED: Transition {current} -> {next_t} is not valid in the"
         f" Makefile DAG. Allowed next targets from {current}: {allowed}."
     )
@@ -1046,35 +1177,49 @@ def _validate_transition_inputs(
       remotes = list_git_remotes(eff_ws)
       if remotes:
         remotes_str = ", ".join(remotes)
-        return (
+        return _invalid_transition_outcome(
             f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is only allowed in"
             f" remote-less Pure Git Mode. Repository has configured Git"
-            f" remote(s) [{remotes_str}]; advance T50 -> T60 (push) instead."
+            f" remote(s) [{remotes_str}]; advance T50 -> T60 (push) instead.",
+            scar_id="GIT-30",
+            rejected=(
+                "Skipping Target 60 (push) via T50 -> T70 when Git remotes are"
+                " configured."
+            ),
+            reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
         )
     receipt_source = _github_mode_receipt_source(eff_state)
     if receipt_source is not None:
-      return (
+      return _invalid_transition_outcome(
           f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is blocked because"
           f" {receipt_source} declares HOSTING_MODE: GITHUB. Advance"
-          f" T50 -> T60 (push) instead."
+          f" T50 -> T60 (push) instead.",
+          scar_id="GIT-30",
+          rejected=(
+              "Skipping Target 60 (push) via T50 -> T70 when archaeology"
+              " declares HOSTING_MODE: GITHUB."
+          ),
+          reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
       )
 
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key and not ev.get(gate_key):
-    return f"BLOCKED: Cannot move {current} -> {next_t} without {gate_key} = true."
+    return _invalid_transition_outcome(
+        f"BLOCKED: Cannot move {current} -> {next_t} without {gate_key} = true."
+    )
   basic_blockers_err, raw_blockers = _validate_blockers_count_basic(
       current, next_t, ev
   )
   if basic_blockers_err is not None:
-    return basic_blockers_err
-  card_err = _check_required_card(current, next_t, state_dir)
-  if card_err is not None:
-    return card_err
-  report_err, stage_payload = _validate_stage_report_for_transition(
+    return _invalid_transition_outcome(basic_blockers_err)
+  card_outcome = _check_required_card(current, next_t, state_dir)
+  if card_outcome is not None:
+    return card_outcome
+  report_outcome, stage_payload = _validate_stage_report_for_transition(
       current, next_t, state_dir
   )
-  if report_err is not None:
-    return report_err
+  if report_outcome is not None:
+    return report_outcome
   if (
       (current, next_t) in (("T40", "T45"), ("T40", "T42"))
       and raw_blockers is not None
@@ -1084,7 +1229,7 @@ def _validate_transition_inputs(
         current, next_t, raw_blockers, stage_payload
     )
     if parity_err is not None:
-      return parity_err
+      return _invalid_transition_outcome(parity_err)
   if next_t == "T20" and state_dir and os.path.isdir(state_dir):
     plan_path = os.path.join(state_dir, "20_plan.md")
     approved_path = os.path.join(state_dir, "20_plan_approved.md")
@@ -1092,9 +1237,14 @@ def _validate_transition_inputs(
       plan_res = validate_plan_file(plan_path)
       if not plan_res.valid:
         details = "; ".join(plan_res.errors)
-        return (
+        msg = (
             f"BLOCKED: [SCAR-PROC-160] INVALID_PLAN_SPEC on transition"
             f" {current} -> {next_t}: {details}"
+        )
+        return TransitionOutcome(
+            ok=False,
+            message=msg,
+            failure=build_plan_spec_failure(msg),
         )
   return None
 
@@ -1471,14 +1621,14 @@ def restore_session_state(
   return True, f"SUCCESS: Target 00 (read-init-d) restored active target {current}."
 
 
-def advance_workflow_target(
+def advance_workflow_target_outcome(
     current: str,
     next_t: str,
     evidence: Optional[Dict[str, Any]] = None,
     workspace_dir: str = "",
     state_dir: str = "",
-) -> Tuple[bool, str]:
-  """Validates and executes a Makefile DAG target transition.
+) -> TransitionOutcome:
+  """Validates and executes a Makefile DAG target transition with structured failure data.
 
   Args:
     current: Current canonical target ID (T00..T90).
@@ -1488,22 +1638,24 @@ def advance_workflow_target(
     state_dir: Optional .workflow/state directory for persistence.
 
   Returns:
-    Tuple of (ok, status_or_error_message).
+    ``TransitionOutcome`` containing ``ok``, canonical status or blocked
+    ``message``, and structured ``failure`` when blocked.
   """
   ev = dict(evidence) if isinstance(evidence, dict) else {}
-  err = _validate_transition_inputs(
+  err_outcome = _validate_transition_inputs(
       current, next_t, ev, state_dir, workspace_dir=workspace_dir
   )
-  if err is not None:
-    return False, err
+  if err_outcome is not None:
+    return err_outcome
 
   eff_ws = _resolve_effective_workspace(workspace_dir, state_dir)
 
-  sync_ok, sync_msg = _evaluate_upstream_sync(
+  sync_outcome = _evaluate_upstream_sync(
       current, next_t, eff_ws, ev, state_dir=state_dir
   )
-  if not sync_ok:
-    return False, sync_msg
+  if not sync_outcome.ok:
+    return sync_outcome
+  sync_msg = sync_outcome.message
 
   transcript_path = str(ev.get("transcriptPath") or "").strip()
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
@@ -1512,7 +1664,23 @@ def advance_workflow_target(
         state_dir, current, next_t, transcript_path=transcript_path
     )
     if not gate_ok:
-      return False, gate_reason
+      return TransitionOutcome(
+          ok=False,
+          message=gate_reason,
+          failure=GateFailure(
+              scar_id="PROC-102",
+              code="PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
+              trigger=gate_reason,
+              rejected=(
+                  "Advancing past a human pause gate without explicit human"
+                  " approval in a new turn."
+              ),
+              reflex=(
+                  "Stop tool calls, present the proposal in chat, and wait for"
+                  " a human USER_INPUT turn."
+              ),
+          ),
+      )
 
   if (
       current == "T50"
@@ -1525,10 +1693,14 @@ def advance_workflow_target(
   ):
     post_res = validate_head_commit(eff_ws, state_dir=state_dir)
     if not post_res.ok:
-      return (
-          False,
+      msg = (
           f"BLOCKED: [SCAR-{post_res.scar_id}] {post_res.violation_code} on"
-          f" transition {current} -> {next_t}: {post_res.reason}",
+          f" transition {current} -> {next_t}: {post_res.reason}"
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=_post_commit_gate_failure(post_res, msg),
       )
 
   stash_notice = ""
@@ -1550,10 +1722,42 @@ def advance_workflow_target(
           transcript_path,
       )
 
-  return (
-      True,
-      f"SUCCESS: Target transition {current} -> {next_t} passed.{sync_msg}{stash_notice}",
+  return TransitionOutcome(
+      ok=True,
+      message=f"SUCCESS: Target transition {current} -> {next_t} passed.{sync_msg}{stash_notice}",
   )
+
+
+def advance_workflow_target(
+    current: str,
+    next_t: str,
+    evidence: Optional[Dict[str, Any]] = None,
+    workspace_dir: str = "",
+    state_dir: str = "",
+) -> Tuple[bool, str]:
+  """Validates and executes a Makefile DAG target transition.
+
+  Preserves the backward-compatible ``(ok, message)`` tuple contract while
+  delegating to ``advance_workflow_target_outcome`` (SCAR-API-0002).
+
+  Args:
+    current: Current canonical target ID (T00..T90).
+    next_t: Requested next canonical target ID (T10..T90).
+    evidence: Optional dictionary of gate approvals, blocker counts, and flags.
+    workspace_dir: Optional repository root directory for git/sync checks.
+    state_dir: Optional .workflow/state directory for persistence.
+
+  Returns:
+    Tuple of (ok, status_or_error_message).
+  """
+  outcome = advance_workflow_target_outcome(
+      current,
+      next_t,
+      evidence=evidence,
+      workspace_dir=workspace_dir,
+      state_dir=state_dir,
+  )
+  return outcome.ok, outcome.message
 
 
 def _build_make_advance_env(
@@ -1684,11 +1888,11 @@ def run_makefile_advance(
     Tuple of (ok, status_or_blocked_message).
   """
   ev = dict(evidence) if isinstance(evidence, dict) else {}
-  err = _validate_transition_inputs(
+  err_outcome = _validate_transition_inputs(
       current, next_t, ev, state_dir, workspace_dir=workspace_dir
   )
-  if err is not None:
-    return False, err
+  if err_outcome is not None:
+    return False, err_outcome.message
 
   makefile_path = os.path.join(state_dir, "Makefile") if state_dir else ""
   if not state_dir or not os.path.isfile(makefile_path):

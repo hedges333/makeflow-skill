@@ -12,6 +12,15 @@ delegation shared by CLI gates, hooks, and the MCP server.
 
 ## Classes
 
+### `class TransitionOutcome`
+
+Structured outcome returned by workflow DAG target transitions (GH-349).
+
+Attributes:
+  ok: True when the target transition passed and persisted state.
+  message: Canonical ``SUCCESS:`` or ``BLOCKED:`` transition status message.
+  failure: Populated ``GateFailure`` when ``ok`` is False; ``None`` on pass.
+
 ### `class RenderCardSpec`
 
 Configuration for deterministic 99_next_action.md rendering.
@@ -101,9 +110,27 @@ Args:
 Returns:
   Tuple of (True, status_message).
 
+### `advance_workflow_target_outcome(current: str, next_t: str, evidence: Optional[Dict[str, Any]] = None, workspace_dir: str = '', state_dir: str = '') -> TransitionOutcome`
+
+Validates and executes a Makefile DAG target transition with structured failure data.
+
+Args:
+  current: Current canonical target ID (T00..T90).
+  next_t: Requested next canonical target ID (T10..T90).
+  evidence: Optional dictionary of gate approvals, blocker counts, and flags.
+  workspace_dir: Optional repository root directory for git/sync checks.
+  state_dir: Optional .workflow/state directory for persistence.
+
+Returns:
+  ``TransitionOutcome`` containing ``ok``, canonical status or blocked
+  ``message``, and structured ``failure`` when blocked.
+
 ### `advance_workflow_target(current: str, next_t: str, evidence: Optional[Dict[str, Any]] = None, workspace_dir: str = '', state_dir: str = '') -> Tuple[bool, str]`
 
 Validates and executes a Makefile DAG target transition.
+
+Preserves the backward-compatible ``(ok, message)`` tuple contract while
+delegating to ``advance_workflow_target_outcome`` (SCAR-API-0002).
 
 Args:
   current: Current canonical target ID (T00..T90).

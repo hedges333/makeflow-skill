@@ -117,15 +117,3 @@ Args:
 
 Returns:
   The structured ``GateFailure`` when verification blocks, else ``None``.
-
-### `failure_from_blocked_message(message: str) -> Optional[GateFailure]`
-
-Map a blocked Target 75 landing message to its ``GateFailure``.
-
-Covers the trial-merge codes and ``UPSTREAM_MAIN_CONFLICT``.
-
-Args:
-  message: Blocked transition message from the state machine.
-
-Returns:
-  A ``GateFailure`` when the message names a landing code, else ``None``.

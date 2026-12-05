@@ -10,6 +10,7 @@ registry membership (SCAR-TEST-12, SCAR-PROC-124).
 import ast
 from dataclasses import FrozenInstanceError
 import io
+import json
 import os
 import subprocess
 import sys
@@ -710,6 +711,133 @@ class TestParkingGatesModule(unittest.TestCase):
     self.assertIn("INVALID_TARGET_TRANSITION", err_text)
     self.assertIn(advance_msg, err_text)
     self.assertIn("REFLEX (ACTION):", err_text)
+
+  def test_emit_parking_outcome_prefers_structured_failure_over_advance_error(
+      self,
+  ):
+    """Verifies _emit_parking_outcome emits structured failure directly without scraping."""
+    from lib.parking_gates import ParkingGateOutcome
+    from lib.reflex import GateFailure
+    import lib.workflow_gates as wg
+
+    script = wg.WorkflowGatesScript()
+    script.as_json = True
+    out = io.StringIO()
+    err = io.StringIO()
+    script.stdout = out
+    script.stderr = err
+
+    expected_failure = GateFailure(
+        scar_id="GIT-18",
+        code="MISSING_REGRESSION_COMMAND",
+        trigger="No regression command configured.",
+        rejected="Landing without combined-tree verification.",
+        reflex="Configure testing.regressionCommand in .workflow/config.json.",
+    )
+    outcome = ParkingGateOutcome(
+        ok=False,
+        failure=expected_failure,
+        advance_error="BLOCKED: [SCAR-GIT-18] MISSING_REGRESSION_COMMAND on transition T70 -> T75.",
+    )
+
+    rc = script._emit_parking_outcome(outcome)
+
+    self.assertEqual(rc, 2)
+    self.assertEqual(out.getvalue(), "")
+    payload = json.loads(err.getvalue())
+    self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+    self.assertEqual(payload["violation_code"], "MISSING_REGRESSION_COMMAND")
+    self.assertEqual(
+        payload["reflex"],
+        "Configure testing.regressionCommand in .workflow/config.json.",
+    )
+
+  def test_resume_parked_gate_propagates_structured_transition_failure(self):
+    """Verifies run_resume_parked_gate carries TransitionOutcome.failure on blocked T70->T75."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.parking_gates import ResumeParkedRequest, run_resume_parked_gate
+    from lib.parking_state import ParkingState, ParkingStateStore
+    from lib.reflex import GateFailure
+    from lib.state_machine import TransitionOutcome
+    import lib.workflow_gates as wg
+
+    upstream_failure = GateFailure(
+        scar_id="GIT-18",
+        code="MISSING_REGRESSION_COMMAND",
+        trigger="No regression command configured for subproject '.'.",
+        rejected="Landing without combined-tree verification.",
+        reflex="Configure testing.regressionCommand in .workflow/config.json.",
+    )
+    blocked_outcome = TransitionOutcome(
+        ok=False,
+        message=(
+            "BLOCKED: [SCAR-GIT-18] MISSING_REGRESSION_COMMAND on transition"
+            " T70 -> T75: No regression command configured."
+        ),
+        failure=upstream_failure,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+      state_dir = os.path.join(tmp, ".workflow", "state")
+      os.makedirs(state_dir)
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T70",
+              target_name="bot-quiescence",
+              previous_target="T60",
+              status="PARKED",
+              parked=True,
+              parking_reason="Waiting on CI",
+              ticket_id="GH-349",
+              branch="feat/349-structured-gate-failure",
+          )
+      )
+      ParkingStateStore(state_dir).save(
+          ParkingState(
+              parked=True,
+              pr_number=349,
+              head_branch="feat/349-structured-gate-failure",
+              reason="Waiting on CI",
+          )
+      )
+      with (
+          mock.patch(
+              "lib.ci_polling.poll_ci_status",
+              return_value={
+                  "readyToLand": True,
+                  "ciStatus": "SUCCESS",
+                  "approvalsCount": 1,
+                  "requiredApprovals": 1,
+                  "reviewDecision": "APPROVED",
+                  "message": "Ready for Target 75.",
+              },
+          ),
+          mock.patch(
+              "lib.state_machine.advance_workflow_target_outcome",
+              return_value=blocked_outcome,
+          ) as mock_adv,
+      ):
+        outcome = run_resume_parked_gate(
+            ResumeParkedRequest(repo_root=tmp, pr=349)
+        )
+
+      mock_adv.assert_called_once()
+      self.assertFalse(outcome.ok)
+      self.assertEqual(outcome.failure, upstream_failure)
+      self.assertEqual(outcome.advance_error, blocked_outcome.message)
+
+      script = wg.WorkflowGatesScript()
+      script.as_json = True
+      script.stdout = io.StringIO()
+      script.stderr = io.StringIO()
+      rc = script._emit_parking_outcome(outcome)
+      self.assertEqual(rc, 2)
+      payload = json.loads(script.stderr.getvalue())
+      self.assertEqual(payload["violation_code"], "MISSING_REGRESSION_COMMAND")
+      self.assertEqual(
+          payload["reflex"],
+          "Configure testing.regressionCommand in .workflow/config.json.",
+      )
 
 
 class TestWorkflowGatesCliModule(unittest.TestCase):

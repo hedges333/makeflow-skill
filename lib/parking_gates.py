@@ -74,8 +74,10 @@ class ParkingGateOutcome:
     ok: True when the parking gate succeeds and False when it fails closed.
     json_payload: Optional JSON dictionary emitted in JSON output mode.
     text_output: Human-readable receipt or guidance emitted in text mode.
-    failure: Populated ``GateFailure`` when ``ok`` is False without an advance error.
-    advance_error: State-machine transition error forwarded to ``_emit_advance_reflex``.
+    failure: Populated ``GateFailure`` when ``ok`` is False (including blocked
+      state-machine transitions).
+    advance_error: State-machine transition error message retained for legacy
+      fallback when ``failure`` is absent.
   """
 
   ok: bool
@@ -255,7 +257,7 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
   )
   from lib.state_machine import (
       _restore_active_session_state,
-      advance_workflow_target,
+      advance_workflow_target_outcome,
       infer_current_target,
   )
   from lib.state_reports import (
@@ -391,15 +393,20 @@ def run_resume_parked_gate(request: ResumeParkedRequest) -> ParkingGateOutcome:
           ),
       )
     store.clear()
-    ok, adv_msg = advance_workflow_target(
+    adv_outcome = advance_workflow_target_outcome(
         "T70",
         "T75",
         evidence={},
         workspace_dir=request.repo_root,
         state_dir=state_dir,
     )
-    if not ok:
-      return ParkingGateOutcome(ok=False, advance_error=adv_msg)
+    if not adv_outcome.ok:
+      return ParkingGateOutcome(
+          ok=False,
+          failure=adv_outcome.failure,
+          advance_error=adv_outcome.message,
+      )
+    adv_msg = adv_outcome.message
     return ParkingGateOutcome(
         ok=True,
         json_payload={
