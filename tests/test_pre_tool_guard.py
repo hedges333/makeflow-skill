@@ -6779,6 +6779,52 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           })
           self.assertEqual(res_t00["decision"], "allow", res_t00)
 
+  def test_pre_tool_guard_blocks_git_stash_mutations_and_autostash_with_scar_git_31(
+      self,
+  ):
+    """Verifies PreToolUse blocks git stash mutations and --autostash with SCAR-GIT-31 while allowing list/show (GH-379)."""
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      for blocked_cmd in (
+          "git stash",
+          "git stash -u",
+          "git stash -m list",
+          "git stash push -m wip",
+          "git stash save wip",
+          "git stash pop",
+          "git stash apply",
+          "git rebase --autostash main",
+          "git pull --autostash",
+          "git merge --autostash main",
+          "git -c rebase.autoStash=true rebase main",
+      ):
+        with self.subTest(blocked_cmd=blocked_cmd):
+          res = evaluate_tool_call({
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": blocked_cmd},
+              },
+          })
+          self.assertEqual(res["decision"], "deny", res)
+          self.assertIn("SCAR-GIT-31", res.get("reason", ""))
+          self.assertIn("worktree", res.get("reason", "").lower())
+
+      for allowed_cmd in (
+          "git stash list",
+          "git stash list --stat",
+          "git stash show",
+          "git stash show -p stash@{0}",
+      ):
+        with self.subTest(allowed_cmd=allowed_cmd):
+          res = evaluate_tool_call({
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": allowed_cmd},
+              },
+          })
+          self.assertEqual(res["decision"], "allow", res)
+
 
 if __name__ == "__main__":
   unittest.main()

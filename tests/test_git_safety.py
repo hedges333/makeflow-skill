@@ -182,10 +182,103 @@ class TestGitTokenClassification(unittest.TestCase):
       self.assertEqual(verdict.decision, "deny")
       self.assertEqual(verdict.rule, "git_stash")
       self.assertEqual(verdict.detail, sub)
+    push_verdict = classify_git_tokens(["git", "stash", "push", "-m", "wip"])
+    self.assertEqual(push_verdict.decision, "deny")
+    self.assertEqual(push_verdict.rule, "git_stash_mutate")
+
+    for blocked_stash in (
+        ["git", "stash"],
+        ["git", "stash", "-u"],
+        ["git", "stash", "-m", "list"],
+        ["git", "stash", "-u", "list"],
+        ["git", "stash", "push"],
+        ["git", "stash", "save", "wip"],
+        ["git", "stash", "pop"],
+        ["git", "stash", "apply"],
+        ["git", "stash", "create"],
+        ["git", "stash", "store", "HEAD"],
+        ["git", "stash", "branch", "tmp"],
+    ):
+      with self.subTest(blocked_stash=blocked_stash):
+        verdict = classify_git_tokens(blocked_stash)
+        self.assertEqual(verdict.decision, "deny")
+        self.assertEqual(verdict.rule, "git_stash_mutate")
+
+    for safe_stash in (
+        ["git", "stash", "list"],
+        ["git", "stash", "list", "--stat"],
+        ["git", "stash", "show"],
+        ["git", "stash", "show", "-p", "stash@{0}"],
+    ):
+      with self.subTest(safe_stash=safe_stash):
+        verdict = classify_git_tokens(safe_stash)
+        self.assertEqual(verdict.decision, "allow")
+
+    for blocked_auto in (
+        ["git", "rebase", "--autostash", "main"],
+        ["git", "pull", "--autostash"],
+        ["git", "pull", "--rebase", "--autostash"],
+        ["git", "merge", "--autostash", "feat"],
+        ["git", "-c", "rebase.autoStash=true", "rebase", "main"],
+        ["git", "-c", "merge.autoStash=true", "merge", "feat"],
+        ["git", "-c", "rebase.autoStash=1", "pull", "--rebase"],
+        [
+            "git",
+            "-c",
+            "rebase.autoStash=true",
+            "-c",
+            "merge.autoStash=false",
+            "pull",
+            "--rebase",
+        ],
+        [
+            "git",
+            "-c",
+            "merge.autoStash=true",
+            "-c",
+            "rebase.autoStash=false",
+            "pull",
+        ],
+        ["git", "-c", "rebase.autoStash", "rebase", "main"],
+        ["git", "-c", "merge.autoStash", "merge", "feat"],
+    ):
+      with self.subTest(blocked_auto=blocked_auto):
+        verdict = classify_git_tokens(blocked_auto)
+        self.assertEqual(verdict.decision, "deny")
+        self.assertEqual(verdict.rule, "git_autostash")
+
     self.assertEqual(
-        classify_git_tokens(["git", "stash", "push", "-m", "wip"]).decision,
+        classify_git_tokens(
+            ["git", "-c", "rebase.autoStash", "-c", "rebase.autoStash=false", "rebase", "main"]
+        ).decision,
+        "force_ask",
+    )
+
+    self.assertEqual(
+        classify_git_tokens(
+            ["git", "rebase", "--autostash", "--no-autostash", "main"]
+        ).decision,
+        "force_ask",
+    )
+    self.assertEqual(
+        classify_git_tokens(
+            ["git", "-c", "rebase.autoStash=true", "rebase", "--no-autostash", "main"]
+        ).decision,
+        "force_ask",
+    )
+    self.assertEqual(
+        classify_git_tokens(["git", "pull", "--autostash", "--no-autostash"]).decision,
         "allow",
     )
+
+    safe_ok, reason_ok = evaluate_git_safety("git stash list && git stash show -p")
+    self.assertTrue(safe_ok, reason_ok)
+    safe_bad, reason_bad = evaluate_git_safety("git stash push -m wip")
+    self.assertFalse(safe_bad)
+    self.assertIn("SCAR-GIT-31", reason_bad)
+    safe_auto, reason_auto = evaluate_git_safety("git rebase --autostash main")
+    self.assertFalse(safe_auto)
+    self.assertIn("SCAR-GIT-31", reason_auto)
 
     for sub in ("filter-branch", "filter-repo"):
       verdict = classify_git_tokens(["git", sub, "--all"])
@@ -351,6 +444,49 @@ class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
     with open(mod_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
     self.assertFalse(first_line.startswith("#!"))
+
+  def test_scar_git_31_codified_in_manuals_and_bundled_registry(self):
+    """Verifies SCAR-GIT-31 appears in manuals and SCAR-GIT-0031 is queryable in bundled SQLite (GH-379)."""
+    from lib.scar_candidate import ScarCandidateValidator, validate_socratic_probe
+    from lib.scars_db import query_scars
+
+    for rel_path in (
+        "skills/makeflow/references/scars/git_and_shell.md",
+        "skills/makeflow/references/09_synthetic_scars_catalog.md",
+        "skills/makeflow/references/10_security_and_data_isolation.md",
+        "skills/makeflow/references/05_pre_commit_hygiene.md",
+    ):
+      abs_path = os.path.join(REPO_ROOT, rel_path)
+      with open(abs_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+      self.assertIn("SCAR-GIT-31", content, f"Missing SCAR-GIT-31 in {rel_path}")
+
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    import sqlite3
+
+    ro_conn = sqlite3.connect(f"file:{bundled_db}?mode=ro", uri=True)
+    try:
+      freelist = int(ro_conn.execute("PRAGMA freelist_count").fetchone()[0])
+    finally:
+      ro_conn.close()
+    self.assertEqual(freelist, 0, f"Bundled DB has {freelist} un-vacuumed freelist pages")
+
+    matches = query_scars(bundled_db, query="SCAR-GIT-0031", limit=5)
+    by_id = {m["id"]: m for m in matches}
+    self.assertIn("SCAR-GIT-0031", by_id)
+    row = by_id["SCAR-GIT-0031"]
+    self.assertEqual(row["source"], "makeflow")
+    self.assertEqual(row["original_id"], "SCAR-GIT-31")
+    self.assertEqual(row["category"], "GIT")
+    self.assertEqual(row["languages"], ["universal"])
+    self.assertEqual(
+        ScarCandidateValidator().validate(row, enforce_raw_parity=False), []
+    )
+    self.assertEqual(
+        validate_socratic_probe(row["socratic_probe"], "SCAR-GIT-0031"), []
+    )
 
 
 if __name__ == "__main__":

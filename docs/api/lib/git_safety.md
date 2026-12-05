@@ -28,7 +28,7 @@ Attributes:
 
 ### `classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict`
 
-Classifies one command token sequence against all 14 Git and gh rules.
+Classifies one command token sequence against Git and gh safety and approval rules.
 
 Args:
   tokens: Tokenized single shell command (may include wrapper prefixes such

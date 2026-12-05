@@ -4343,6 +4343,83 @@ class TestParkedSessionStateMachine(unittest.TestCase):
           self, _run_make(tmp, "approved-plan", "FROM=T15", "NO_FETCH=1"), 0
       )
 
+  def test_target90_finish_emits_non_blocking_git_stash_notice_when_non_empty(
+      self,
+  ):
+    """Verifies Target 90 finish emits a non-blocking notice only when git stash list is non-empty (GH-379)."""
+    from lib.state_machine import advance_workflow_target
+    from lib.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmp:
+      _init_git_repo(tmp, branch="main")
+      rc = WorkflowGatesScript().execute(
+          args=["--repo-root", tmp, "init-makefile"],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      state_dir = os.path.join(tmp, ".workflow", "state")
+
+      ok_clean, msg_clean = advance_workflow_target(
+          "T90",
+          "T90",
+          evidence={"complete": True},
+          state_dir=state_dir,
+          workspace_dir=tmp,
+      )
+      self.assertTrue(ok_clean, msg_clean)
+      self.assertTrue(msg_clean.startswith("SUCCESS:"))
+      self.assertNotIn("git stash list", msg_clean)
+
+      # Seed one stash entry in the ephemeral test repository
+      readme = os.path.join(tmp, "README.md")
+      with open(readme, "a", encoding="utf-8") as fh:
+        fh.write("\norphaned wip line\n")
+      _git(tmp, "stash", "push", "-m", "orphaned-wip")
+
+      ok_stash, msg_stash = advance_workflow_target(
+          "T90",
+          "T90",
+          evidence={"complete": True},
+          state_dir=state_dir,
+          workspace_dir=tmp,
+      )
+      self.assertTrue(ok_stash, msg_stash)
+      self.assertTrue(msg_stash.startswith("SUCCESS:"))
+      self.assertIn("git stash list", msg_stash)
+      self.assertIn("1 entry", msg_stash)
+
+      # Seed a second stash entry to verify plural formatting
+      with open(readme, "a", encoding="utf-8") as fh:
+        fh.write("\nsecond orphaned wip line\n")
+      _git(tmp, "stash", "push", "-m", "orphaned-wip-2")
+
+      ok_two, msg_two = advance_workflow_target(
+          "T90",
+          "T90",
+          evidence={"complete": True},
+          state_dir=state_dir,
+          workspace_dir=tmp,
+      )
+      self.assertTrue(ok_two, msg_two)
+      self.assertTrue(msg_two.startswith("SUCCESS:"))
+      self.assertIn("2 entries", msg_two)
+
+    # Non-Git directory gracefully omits stash notice without failing finish
+    with tempfile.TemporaryDirectory() as non_git_tmp:
+      non_git_state = os.path.join(non_git_tmp, ".workflow", "state")
+      os.makedirs(non_git_state)
+      ok_ng, msg_ng = advance_workflow_target(
+          "T90",
+          "T90",
+          evidence={"complete": True},
+          state_dir=non_git_state,
+          workspace_dir=non_git_tmp,
+      )
+      self.assertTrue(ok_ng, msg_ng)
+      self.assertTrue(msg_ng.startswith("SUCCESS:"))
+      self.assertNotIn("git stash list", msg_ng)
+
 
 if __name__ == "__main__":
   unittest.main()

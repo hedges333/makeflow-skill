@@ -46,8 +46,9 @@ Hardware hooks and the MCP safety tool inspect Git commands before execution:
 1. Never run `git reset --hard`, `git reset --merge`, `git reset --keep`, or `git clean -f` to clear failing edits.
 2. Never overwrite local files with `git checkout --`, `git checkout .`, `git switch --discard-changes`, or unstaged `git restore`.
 3. Never drop stashes or rewrite refs with `git stash drop`, `git filter-branch`, `git reflog delete`, or `git update-ref -d`.
-4. Never run `git push --force`, `git push --force-with-lease`, or `+` refspecs (source-to-target branch mappings) on any branch.
-5. If upstream conflicts require `git rebase` or you need `git branch -D`, wait for operator approval first.
+4. Never create or mutate stashes with `git stash`, `git stash push`, `git stash save`, `git stash pop`, `git stash apply`, or `--autostash` (`SCAR-GIT-31`). Read-only `git stash list` and `git stash show` remain allowed. Keep edits on the feature branch, use an ephemeral `git worktree`, or ask the operator when manual stashing is needed.
+5. Never run `git push --force`, `git push --force-with-lease`, or `+` refspecs (source-to-target branch mappings) on any branch.
+6. If upstream conflicts require `git rebase` or you need `git branch -D`, wait for operator approval first.
 
 ## 5. Cross-User File Promotion (`SCAR-SYS-05`)
 

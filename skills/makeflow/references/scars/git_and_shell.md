@@ -15,6 +15,7 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 | `SCAR-GIT-24` | Conventional Commits Type-Scope Decoupling | Commit Message Classification |
 | `SCAR-GIT-25` | Destructive Git Command Protection | Working Tree & Branch Safety |
 | `SCAR-GIT-30` | Pure Git Mode and Repository-Scoped Hosting Discovery | Non-GitHub / Offline Workflows |
+| `SCAR-GIT-31` | One-Way Git Stash Valve and Orphaned Stash Cruft | Working Tree & Stash Hygiene |
 
 ---
 
@@ -84,3 +85,11 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 - **Trap**: Relying on global `gh auth status` rather than verifying repository remote origin and reachability.
 - **Permanent Reflex**: At Target 15, discover hosting mode for the current repository. Verify that `git remote get-url origin` points to GitHub. Check that `gh auth status` succeeds. Verify repository reachability with `gh repo view`. If any check fails, record `HOSTING_MODE: PURE_GIT`. If zero Git remotes exist, advance `T50 -> T70` via `bot-quiescence` to bypass Target 60. If a non-GitHub remote exists, enter Target 60 to push and skip `gh pr create`. Run full local test sweeps at Target 70. Present local test results at Target 75. At Target 80, run `git merge --squash`, commit on `main`, and delete the branch with `git branch -D` under `SCAR-GIT-25` confirmation.
 - **Socratic Probe**: Does this repository have a remote pointing to GitHub with working `gh repo view` access? If `gh` is globally logged in, will checking repository remote origin prevent failing downstream GitHub CLI calls?
+
+### SCAR-GIT-31: One-Way Git Stash Valve and Orphaned Stash Cruft
+
+- **Wound**: Work directories accumulate orphaned `git stash` entries across Makeflow sessions. Because safety guards block `git stash drop` and `git stash clear`, agents cannot remove stashes they created during ad-hoc branch switches or rebases.
+- **Trap**: Treating `git stash` as a safe temporary shelf for agents when destructive stash deletion is blocked. This creates a one-way valve that leaks permanent stash cruft.
+- **Circuit Breaker**: If an agent needs to isolate changes or verify another branch, never create a `git stash` or pass `--autostash`.
+- **Permanent Reflex**: Block agent `git stash` mutations (`git stash`, `push`, `save`, `pop`, `apply`, `create`, `store`, `branch`) and `--autostash` flags in hooks and MCP. Keep read-only `git stash list` and `git stash show` allowed. Keep edits on the active feature branch, use an ephemeral `git worktree` for isolated verification, or ask the operator when manual stashing is needed. At Target 90 `finish`, print a non-blocking notice if `git stash list` is non-empty.
+- **Socratic Probe**: If an agent creates a `git stash` when `git stash drop` is blocked, will orphaned stash entries accumulate? Can you keep changes on the feature branch or use an ephemeral `git worktree` instead?
