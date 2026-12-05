@@ -213,6 +213,120 @@ class TestTranscriptDiscoveryAndExtraction(unittest.TestCase):
       self.assertEqual(third.returned_scar_ids, ("SCAR-TEST-0008",))
       self.assertEqual(third.total_results, 1)
 
+  def test_extract_falls_back_to_sibling_transcript_full_jsonl_on_truncated_content(
+      self,
+  ) -> None:
+    """Recovers truncated GENERIC JSON from sibling transcript_full.jsonl by step_index."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      logs_dir = os.path.join(tmpdir, "sess-1", ".system_generated", "logs")
+      transcript_path = os.path.join(logs_dir, "transcript.jsonl")
+      full_path = os.path.join(logs_dir, "transcript_full.jsonl")
+
+      full_payload = json.dumps({
+          "status": "OK",
+          "totalResults": 2,
+          "scars": [
+              {"id": "SCAR-LOCAL-DATA-0001"},
+              {"id": "SCAR-ARCH-0010"},
+          ],
+          "alreadyLoaded": [],
+      })
+
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "step_index": 10,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "call_mcp_tool",
+                          "args": {
+                              "ToolName": '"workflow_query_scars"',
+                              "Arguments": json.dumps({"query": "medium hit"}),
+                          },
+                      },
+                      {
+                          "name": "call_mcp_tool",
+                          "args": {
+                              "ToolName": '"workflow_query_scars"',
+                              "Arguments": json.dumps({"query": "missing in full"}),
+                          },
+                      },
+                  ],
+              },
+              {
+                  "step_index": 11,
+                  "type": "GENERIC",
+                  "truncated_fields": ["content"],
+                  "content": (
+                      "Created At: 2026-12-04T15:30:08-08:00\n"
+                      '{\n  "status": "OK",\n  "totalResults": 2,\n'
+                      "<truncated 3200 bytes>\n}"
+                  ),
+              },
+              {
+                  "step_index": 12,
+                  "type": "GENERIC",
+                  "truncated_fields": ["content"],
+                  "content": '{\n  "status": "OK",\n<truncated 1000 bytes>',
+              },
+          ],
+      )
+      _write_jsonl(
+          full_path,
+          [
+              "{malformed line in full transcript",
+              {
+                  "step_index": 11,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-04T15:30:08-08:00\n" + full_payload
+                  ),
+              },
+          ],
+      )
+
+      calls, malformed = extract_scar_query_calls(transcript_path)
+      self.assertEqual(malformed, 0)
+      self.assertEqual(len(calls), 2)
+
+      recovered, missing_step = calls
+      self.assertFalse(recovered.response_missing)
+      self.assertEqual(recovered.total_results, 2)
+      self.assertEqual(
+          recovered.returned_scar_ids,
+          ("SCAR-LOCAL-DATA-0001", "SCAR-ARCH-0010"),
+      )
+
+      self.assertTrue(missing_step.response_missing)
+      self.assertEqual(missing_step.returned_scar_ids, ())
+      self.assertEqual(missing_step.total_results, 0)
+
+      # When no sibling transcript_full.jsonl exists, degrade gracefully.
+      no_full_path = os.path.join(tmpdir, "sess-2", "transcript.jsonl")
+      _write_jsonl(
+          no_full_path,
+          [
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "workflow_query_scars", "args": {"query": "orphan"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "truncated_fields": ["content"],
+                  "content": '{"status": "OK", <truncated>',
+              },
+          ],
+      )
+      orphan_calls, _ = extract_scar_query_calls(no_full_path)
+      self.assertEqual(len(orphan_calls), 1)
+      self.assertTrue(orphan_calls[0].response_missing)
+
 
 class TestMetricsAggregationAndCitations(unittest.TestCase):
   """Tests hit/zero-hit rates, word count distribution, top scars, and citations."""

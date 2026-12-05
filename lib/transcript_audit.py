@@ -200,12 +200,49 @@ def _normalize_scar_id_key(scar_id: str) -> str:
   return f"{match.group(1)}{int(match.group(2))}"
 
 
+def _is_content_truncated(record: Dict[str, Any]) -> bool:
+  """Return True when a transcript record marks its ``content`` field truncated."""
+  truncated = record.get("truncated_fields")
+  return isinstance(truncated, list) and "content" in truncated
+
+
+def _load_full_transcript_generic_contents(transcript_path: str) -> Dict[int, str]:
+  """Load ``step_index -> content`` for ``GENERIC`` records from sibling ``transcript_full.jsonl``."""
+  full_path = os.path.join(os.path.dirname(transcript_path), "transcript_full.jsonl")
+  if os.path.abspath(full_path) == os.path.abspath(transcript_path):
+    return {}
+  if not os.path.isfile(full_path):
+    return {}
+
+  contents: Dict[int, str] = {}
+  try:
+    with open(full_path, "r", encoding="utf-8", errors="replace") as handle:
+      for raw_line in handle:
+        stripped = raw_line.strip()
+        if not stripped:
+          continue
+        try:
+          record = json.loads(stripped)
+        except (ValueError, TypeError):
+          continue
+        if not isinstance(record, dict) or record.get("type") != "GENERIC":
+          continue
+        step_idx = _safe_step_index(record.get("step_index"))
+        if step_idx >= 0:
+          contents[step_idx] = str(record.get("content") or "")
+  except OSError:
+    return {}
+
+  return contents
+
+
 def extract_scar_query_calls(transcript_path: str) -> Tuple[List[ScarQueryCall], int]:
   """Extract all ``workflow_query_scars`` calls from one ``transcript.jsonl`` file.
 
   Pairs ``PLANNER_RESPONSE`` ``tool_calls`` entries with subsequent ``GENERIC``
-  response records in order, resolving inline JSON and spilled ``output.txt``
-  files while skipping malformed JSON lines safely.
+  response records in order, resolving inline JSON, spilled ``output.txt``
+  files, and sibling ``transcript_full.jsonl`` entries for truncated responses
+  while skipping malformed JSON lines safely.
 
   Args:
     transcript_path: Path to a ``transcript.jsonl`` file on disk.
@@ -218,6 +255,7 @@ def extract_scar_query_calls(transcript_path: str) -> Tuple[List[ScarQueryCall],
   calls: List[ScarQueryCall] = []
   malformed_lines = 0
   pending_slots: Deque[Optional[Tuple[int, Dict[str, Any]]]] = deque()
+  full_generic_contents: Optional[Dict[int, str]] = None
 
   def _flush_unmatched() -> None:
     while pending_slots:
@@ -269,7 +307,18 @@ def extract_scar_query_calls(transcript_path: str) -> Tuple[List[ScarQueryCall],
         if slot is None:
           continue
         step_idx, arguments = slot
-        payload = _parse_response_payload(str(record.get("content") or ""))
+        payload = (
+            None
+            if _is_content_truncated(record)
+            else _parse_response_payload(str(record.get("content") or ""))
+        )
+        if payload is None:
+          if full_generic_contents is None:
+            full_generic_contents = _load_full_transcript_generic_contents(abs_path)
+          generic_step_idx = _safe_step_index(record.get("step_index"))
+          full_content = full_generic_contents.get(generic_step_idx)
+          if full_content is not None:
+            payload = _parse_response_payload(full_content)
         if payload is None:
           calls.append(
               ScarQueryCall(
