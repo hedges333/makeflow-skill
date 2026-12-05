@@ -49,6 +49,8 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Changed
 
+- GH-376: Fall back to sibling `transcript_full.jsonl` in `lib/transcript_audit.py` when `GENERIC.content` is truncated in `transcript.jsonl`.
+
 - GH-219: Configure `.git/info/exclude` during `init-makefile` in `scripts/workflow_gates.py` and refresh `.workflow/state/Makefile` in `scripts/session_start.py`.
 - GH-219: Route `workflow_advance_target` in `mcp/server.py` through GNU Make and enforce `lib/turn_boundary.py` across shell and Make transitions.
 - GH-211: Load `serverInfo.version` dynamically from `./plugin.json` in `mcp/server.py`.
