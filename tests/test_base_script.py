@@ -568,11 +568,12 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     self.assertEqual(err.getvalue(), "")
 
   def test_all_cli_scripts_root_help(self):
-    """Verifies all 15 CLI BaseScript classes return 0 and print usage on --help and -h."""
+    """Verifies all 16 CLI BaseScript classes return 0 and print usage on --help and -h."""
     from lib.guards.ast_scrub import AstScrubScript
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
+    from lib.pre_invocation import PreInvocationScript
     from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
     from lib.scars.maintenance import MaintainScarsScript
@@ -601,6 +602,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (ChangelogScript, "changelog.py"),
         (PreToolGuardScript, "pre_tool_guard.py"),
         (SessionStartScript, "session_start.py"),
+        (PreInvocationScript, "pre_invocation.py"),
     ]
 
     orig_stdout, orig_stderr = sys.stdout, sys.stderr
@@ -704,6 +706,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
     from lib.changelog import ChangelogScript
     from lib.commit_msg import CommitMsgScript
     from lib.env_preflight import EnvPreflightScript
+    from lib.pre_invocation import PreInvocationScript
     from lib.guards.pre_tool_guard import PreToolGuardScript
     from lib.reflex import EmitReflexScript
     from lib.scars.maintenance import MaintainScarsScript
@@ -732,6 +735,7 @@ class TestCliHelpAndSubcommandUsage(unittest.TestCase):
         (ChangelogScript, 2),
         (PreToolGuardScript, 1),
         (SessionStartScript, 1),
+        (PreInvocationScript, 1),
     ]
 
     for cls, expected_code in expected_exit_codes:

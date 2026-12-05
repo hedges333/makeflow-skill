@@ -19,6 +19,7 @@ Six computer science and software design models shape Makeflow:
 
 1. **Hardware Hooks ([`./hooks.json`](../hooks.json))**:
    - `SessionStart` (`scripts/session_start.py`) detects active `.workflow/state/` files, guides compact JSON restoration via `workflow_get_state`, and reports active config.
+   - `PreInvocation` (`scripts/pre_invocation.py`) scans `transcriptPath` for completed compaction `CHECKPOINT` steps and returns `{}` on normal turns to preserve prompt caching. After compaction, it injects active target, approval status, pause-gate prohibitions (`SCAR-PROC-102`, `SCAR-PROC-161`), and the active phase manual path.
    - `PreToolUse` (`scripts/pre_tool_guard.py`) enforces production database protection, destructive Git blocks, pause-gate turn boundaries (`SCAR-PROC-102`), write protection on `.workflow/state/approvals.json`, subagent airlocks (`SCAR-PROC-95`), and black-box harness boundaries (`SCAR-PROC-124`).
 2. **MCP Server ([`mcp/server.py`](../mcp/server.py))**:
    - Exposes 9 deterministic tools over JSON-RPC stdio: `workflow_get_state` (compact JSON summary of active target, ticket, approvals, reports, parking, and main sync), `workflow_advance_target`, `workflow_verify_tree`, `workflow_safety_check`, `workflow_get_config`, `workflow_poll_ci`, `workflow_query_scars`, `workflow_repo_tree`, and `workflow_submit_report`.

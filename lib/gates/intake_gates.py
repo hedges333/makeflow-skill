@@ -13,7 +13,7 @@ import re
 import subprocess
 from typing import Callable, Optional, TextIO
 
-from lib.active_state import ActiveStateStore
+from lib.active_state import ActiveStateStore, COMPACTION_CURSOR_FILENAME
 from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
 from lib.ticket_state import canonicalize_ticket_id
@@ -309,12 +309,13 @@ def run_intake_gate(
         pass
 
   if os.path.isdir(state_dir):
-    stale_subagent = os.path.join(state_dir, "active_subagent.json")
-    if os.path.isfile(stale_subagent):
-      try:
-        os.unlink(stale_subagent)
-      except OSError:
-        pass
+    for stale_name in ("active_subagent.json", COMPACTION_CURSOR_FILENAME):
+      stale_path = os.path.join(state_dir, stale_name)
+      if os.path.isfile(stale_path):
+        try:
+          os.unlink(stale_path)
+        except OSError:
+          pass
 
   try:
     from lib.terminal_title import set_terminal_title
@@ -343,7 +344,11 @@ def cleanup_tdd_receipt(
 
   state_dir = os.path.join(repo_root, ".workflow", "state")
   ticket_active = is_ticket_active(state_dir)
-  for transient in ("gate_entry.json", "active_subagent.json"):
+  for transient in (
+      "gate_entry.json",
+      "active_subagent.json",
+      COMPACTION_CURSOR_FILENAME,
+  ):
     transient_path = os.path.join(state_dir, transient)
     if os.path.isfile(transient_path):
       try:

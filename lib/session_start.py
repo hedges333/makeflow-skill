@@ -5,7 +5,6 @@ and emits a JSON system message payload for Antigravity SessionStart hooks.
 """
 
 import json
-import os
 from typing import Any, Dict, List, Optional, Sequence, TextIO
 
 from lib.active_state import list_state_card_files
@@ -16,6 +15,11 @@ from lib.config import (
     get_workflow_config,
     is_plugin_dir,
     is_ticket_active,
+)
+from lib.hook_io import (
+    extract_hook_workspace_context,
+    format_system_message_payload,
+    read_hook_payload,
 )
 from lib.parking_state import ParkingStateStore, format_parking_status_label
 from lib.gates.workflow_gates import refresh_state_makefile_if_ignored
@@ -89,11 +93,7 @@ class SessionStartScript(BaseScript):
       Decoded dictionary payload, or an empty dictionary when stdin is blank
       or decodes to a non-dict JSON value.
     """
-    input_text = self.stdin.read()
-    payload = json.loads(input_text) if input_text.strip() else {}
-    if not isinstance(payload, dict):
-      return {}
-    return payload
+    return read_hook_payload(self.stdin)
 
   def _build_notes(
       self, workspace_paths: List[str], artifact_dir: str
@@ -186,25 +186,11 @@ class SessionStartScript(BaseScript):
     """
     try:
       payload = self._read_payload()
-
-      workspace_paths = payload.get("workspacePaths")
-      if not isinstance(workspace_paths, list):
-        workspace_paths = []
-      workspace_paths = [
-          p for p in workspace_paths if isinstance(p, str) and p
-      ]
-
-      artifact_dir = payload.get("artifactDirectoryPath", "")
-      if not isinstance(artifact_dir, str):
-        artifact_dir = ""
+      workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
 
       notes = self._build_notes(workspace_paths, artifact_dir)
       if notes:
-        output = {
-            "injectSteps": [
-                {"systemMessage": {"systemMessage": " ".join(notes)}}
-            ]
-        }
+        output = format_system_message_payload(" ".join(notes))
         self.stdout.write(json.dumps(output) + "\n")
         return 0
 
