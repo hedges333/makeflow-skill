@@ -2351,6 +2351,78 @@ class TestHookMcpLineContinuationParity(unittest.TestCase):
         )
         self.assertFalse(mcp_payload["safe"])
 
+  def test_hook_and_mcp_parity_for_db_text_payloads_and_heredocs(self):
+    """Verifies Hook and MCP parity for local DB payloads mentioning production vs prod targets (GH-384)."""
+    mcp_mod = _load_module("mcp_server_db_payload_parity", MCP_SERVER)
+    with _isolated_hook_dirs() as (ws_dir, hook_cwd, _fake_home, env):
+      allowed_cmds = (
+          'sqlite3 skills/makeflow/data/scars_registry.db "SELECT id FROM scars WHERE wound LIKE \'%production outage%\'"',
+          'python3 -c \'import sqlite3, json; conn = sqlite3.connect("skills/makeflow/data/scars_registry.db"); print(json.dumps({"override_notes": "live production deployment"}))\'',
+          "python3 - <<'EOF'\nimport sqlite3\nconn = sqlite3.connect('local.db')\nprint('live production deployment')\nEOF",
+      )
+      for cmd in allowed_cmds:
+        hook_wire = run_hook(
+            PRE_TOOL,
+            {
+                "workspacePaths": [ws_dir],
+                "toolCall": {
+                    "name": "run_command",
+                    "args": {"CommandLine": cmd},
+                },
+            },
+            cwd=hook_cwd,
+            env=env,
+        )
+        mcp_rpc = mcp_mod.handle_tools_call(
+            3,
+            "workflow_safety_check",
+            {"commandLine": cmd, "workspaceDir": ws_dir},
+        )
+        mcp_payload = json.loads(mcp_rpc["result"]["content"][0]["text"])
+        self.assertEqual(
+            hook_wire["decision"],
+            "allow",
+            f"Expected Hook allow for {cmd!r}, got {hook_wire}",
+        )
+        self.assertTrue(
+            mcp_payload["safe"],
+            f"Expected MCP allow for {cmd!r}, got {mcp_payload}",
+        )
+
+      blocked_cmds = (
+          'sqlite3 prod.db "SELECT 1"',
+          'python3 -c \'import sqlite3; sqlite3.connect("production.db")\'',
+          "python3 - <<'EOF'\nimport sqlite3\ndb = 'prod.db'\nsqlite3.connect(db)\nEOF",
+      )
+      for cmd in blocked_cmds:
+        hook_wire = run_hook(
+            PRE_TOOL,
+            {
+                "workspacePaths": [ws_dir],
+                "toolCall": {
+                    "name": "run_command",
+                    "args": {"CommandLine": cmd},
+                },
+            },
+            cwd=hook_cwd,
+            env=env,
+        )
+        mcp_rpc = mcp_mod.handle_tools_call(
+            4,
+            "workflow_safety_check",
+            {"commandLine": cmd, "workspaceDir": ws_dir},
+        )
+        mcp_payload = json.loads(mcp_rpc["result"]["content"][0]["text"])
+        self.assertEqual(
+            hook_wire["decision"],
+            "deny",
+            f"Expected Hook deny for {cmd!r}, got {hook_wire}",
+        )
+        self.assertFalse(
+            mcp_payload["safe"],
+            f"Expected MCP deny for {cmd!r}, got {mcp_payload}",
+        )
+
 
 if __name__ == "__main__":
   unittest.main()

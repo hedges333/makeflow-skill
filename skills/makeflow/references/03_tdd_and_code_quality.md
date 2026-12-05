@@ -46,6 +46,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/commit_gates.py`
 - `lib/commit_msg.py`
 - `lib/config.py`
+- `lib/db_safety.py`
 - `lib/git_index.py`
 - `lib/intake_gates.py`
 - `lib/main_sync.py`
