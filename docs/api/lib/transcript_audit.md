@@ -120,8 +120,9 @@ Raises:
 Extract all ``workflow_query_scars`` calls from one ``transcript.jsonl`` file.
 
 Pairs ``PLANNER_RESPONSE`` ``tool_calls`` entries with subsequent ``GENERIC``
-response records in order, resolving inline JSON and spilled ``output.txt``
-files while skipping malformed JSON lines safely.
+response records in order, resolving inline JSON, spilled ``output.txt``
+files, and sibling ``transcript_full.jsonl`` entries for truncated responses
+while skipping malformed JSON lines safely.
 
 Args:
   transcript_path: Path to a ``transcript.jsonl`` file on disk.

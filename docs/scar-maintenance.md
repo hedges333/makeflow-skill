@@ -155,5 +155,5 @@ python3 scripts/audit_transcripts.py --path ~/.gemini/antigravity-cli/brain --to
 python3 scripts/audit_transcripts.py --path <transcript_or_dir> --plan .workflow/state/20_plan.md --review .workflow/state/40_critic_review.md --json
 ```
 
-The script scans `~/.gemini/antigravity-cli/brain/` by default and resolves inline JSON and spilled `output.txt` responses.
+The script scans `~/.gemini/antigravity-cli/brain/` by default and resolves inline JSON, spilled `output.txt`, and sibling `transcript_full.jsonl` responses.
 It reports total calls, hit and zero-hit rates, exact zero-hit query arguments, query word counts, top returned scar IDs, and optional citation comparisons.
