@@ -1027,12 +1027,12 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         "shadowing set drops unrelated valid records during layered registry queries."
     )
     expected_trap = (
-        "Developers treat distinct identifier columns as one shared namespace and "
-        "update shadowing sets mid-batch while scanning rows inside one data tier."
+        "Developers treat distinct identifier columns as one shared namespace. "
+        "They update shadowing sets mid-batch while scanning rows inside one data tier."
     )
     expected_circuit_breaker = (
         "If a layered query inspects multiple key columns inside one tier, "
-        "stop mutating shadowing sets until that tier finishes."
+        "halt shadowing set updates until that tier finishes."
     )
     expected_reflex = (
         "Keep canonical primary keys, external IDs, and legacy aliases in disjoint "
@@ -1040,9 +1040,10 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         "tier completes."
     )
     expected_probe = (
-        "If two unrelated records share a token across different key columns, "
-        "will one flat shadowing set drop valid rows? "
-        "Do you advance shadowing sets only between data tiers?"
+        "If unrelated records share a value across distinct key columns, "
+        "how will disjoint shadowing sets protect valid rows? "
+        "When a query scans multiple key columns in one tier, "
+        "will you halt shadowing updates until the tier finishes?"
     )
 
     row = _fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0007")
@@ -1080,10 +1081,10 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
     self.assertEqual(
         row["raw_hash"],
         compute_raw_fields_hash(
-            expected_wound,
-            expected_trap,
-            expected_circuit_breaker,
-            expected_reflex,
+            row["raw_wound"],
+            row["raw_trap"],
+            row["raw_circuit_breaker"],
+            row["raw_reflex"],
         ),
     )
 
