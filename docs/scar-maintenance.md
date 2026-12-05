@@ -105,6 +105,18 @@ In all writing:  Be brief. Start directly with core meaning. Express one concept
      * accept upstream: rewrite from raw_* in Simple English, set vetted = 1, override = 0, and set override_notes to null
      * ignore: set active = 0, vetted = 1, override = 0, override_notes = null
 
+Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
+- Use run_workflow with waves of 5 concurrent workers and 25 scars per batch.
+- Spawn one fresh single-use worker (type_name="self", model="inherit") per batch so each worker ends after 25 scars.
+- Copy every rule from this prompt verbatim into each worker prompt. Do not omit, shorten, or water down any instruction.
+- Assign each worker one disjoint input JSON file and one temporary output JSON file.
+- Each worker evaluates every scar and flags questionable scars without writing prose.
+- Each worker writes sound scars to its output file and runs maintain_scars.py validate until exit 0.
+- Workers must never write to skills/makeflow/data/scars_registry.db directly.
+- Display a brief summary in chat when each worker finishes.
+- Save validated sound batches sequentially with maintain_scars.py save --no-vacuum and delete temporary files.
+- If any worker flags a scar, pause after saving sound scars in that wave. Present every flagged scar in chat and wait for my decision before continuing.
+
 3. Process needs_processing scars (new or changed upstream scars without an override):
    - First evaluate whether the upstream scar is technically correct and relevant to using makeflow-skill on user projects or to maintain the skill package itself.
    - If it looks wrong, misleading, or inapplicable, stop and discuss it in chat before continuing or writing prose. It may need override = 1 or active = 0.
