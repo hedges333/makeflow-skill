@@ -69,7 +69,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   },
   "testing": {
     "regressionCommand": "",
-    "regressionTimeoutSeconds": 300
+    "regressionTimeoutSeconds": 300,
+    "trialMergeSymlinkPaths": [],
+    "trialMergeSetupCommand": ""
   },
   "ci": {
     "pollIntervalSeconds": 30,
@@ -168,6 +170,20 @@ When a team enables branch protection or `.github/CODEOWNERS`, opt in inside `<w
 - `ci.minApprovals` and `ci.requireCodeOwnerReviews`: Provide local policy floors when tokens cannot query GitHub branch protection settings.
 - `ci.enableSessionParking`: Parks Target 70 in `.workflow/state/70_parking_state.json`. Run `make -f .workflow/state/Makefile resume-parked` at Target 00 to re-check and advance to Target 75.
 - `ci.parkingCronExpression`: Optional background polling cron schedule while parked.
+
+---
+
+## Trial-Merge Worktree Dependency Hardening
+
+Target 75 runs `BEHIND_CLEAN` trial-merge tests inside an ephemeral detached Git worktree.
+The gate disables host Git hooks with `-c core.hooksPath=/dev/null`.
+It prunes stale `.git/worktrees/` metadata before checkout.
+
+By default, detached worktrees contain only tracked files and fail closed when gitignored dependencies are missing.
+Consumer repositories can opt in under `testing`:
+
+- `testing.trialMergeSymlinkPaths`: Optional list of repository-relative gitignored paths (such as `[".venv", "node_modules"]`). The gate links them into the worktree and unlinks them before removal.
+- `testing.trialMergeSetupCommand`: Optional shell command run inside the worktree subproject before regression tests (such as `"dart pub get --offline"`). Setup errors fail closed as `TRIAL_MERGE_WORKTREE_ERROR`. Both commands share one `testing.regressionTimeoutSeconds` budget.
 
 ---
 

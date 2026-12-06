@@ -261,7 +261,7 @@ def _normalize_review_config(raw_review):
 
 
 def _normalize_testing_config(raw_testing):
-  """Normalizes testing regression command and timeout settings."""
+  """Normalizes testing regression and trial-merge hardening settings."""
   testing_dict = raw_testing if isinstance(raw_testing, dict) else {}
   raw_cmd = testing_dict.get("regressionCommand")
   reg_cmd = raw_cmd.strip() if isinstance(raw_cmd, str) else ""
@@ -277,9 +277,15 @@ def _normalize_testing_config(raw_testing):
   else:
     reg_timeout = 300
 
+  symlink_paths = _union_str_lists(testing_dict.get("trialMergeSymlinkPaths"))
+  raw_setup_cmd = testing_dict.get("trialMergeSetupCommand")
+  setup_cmd = raw_setup_cmd.strip() if isinstance(raw_setup_cmd, str) else ""
+
   return {
       "regressionCommand": reg_cmd,
       "regressionTimeoutSeconds": reg_timeout,
+      "trialMergeSymlinkPaths": symlink_paths,
+      "trialMergeSetupCommand": setup_cmd,
   }
 
 

@@ -1,8 +1,11 @@
-"""Target 75 ephemeral detached worktree trial-merge verification (GH-343).
+"""Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350).
 
 Verifies semantic compatibility of BEHIND_CLEAN open pull requests against
 upstream origin/main inside an ephemeral detached git worktree without mutating
-the live workspace, PR branch, or .workflow/state/approved_tree.txt
+the live workspace, PR branch, or .workflow/state/approved_tree.txt. Disables
+host Git hooks via ``-c core.hooksPath=/dev/null``, prunes stale worktree
+metadata before checkout, and supports opt-in ``testing.trialMergeSymlinkPaths``
+and ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
 (SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25, SCAR-SYS-07).
 """
 
@@ -12,8 +15,10 @@ import json
 import os
 import shutil
 import tempfile
-from typing import Any, Dict, Optional, Tuple
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from lib.config import resolve_workflow_config
 from lib.gates.main_sync import (
     _run_repo_git,
     fetch_and_inspect_main_sync,
@@ -36,6 +41,8 @@ DEFAULT_TRIAL_MERGE_RECEIPT_REL = os.path.join(
 )
 TRIAL_MERGE_RECEIPT_FILENAME = "75_trial_merge_receipt.json"
 TRIAL_MERGE_SCHEMA_VERSION = 1
+GIT_DISABLE_HOOKS_ARGS: Tuple[str, str] = ("-c", "core.hooksPath=/dev/null")
+_RESERVED_SYMLINK_PREFIXES: Tuple[str, ...] = (".git", ".workflow/state")
 
 
 @dataclass(frozen=True)
@@ -213,6 +220,8 @@ def _is_receipt_fresh(
     upstream_main_sha: Optional[str],
     subproject: str,
     explicit_cmd: str = "",
+    symlink_paths: Sequence[str] = (),
+    setup_cmd: str = "",
 ) -> bool:
   """Check whether a persisted trial-merge receipt matches current SHAs and scope.
 
@@ -222,6 +231,8 @@ def _is_receipt_fresh(
     upstream_main_sha: Current upstream main commit SHA.
     subproject: Normalized relative subproject path.
     explicit_cmd: Optional explicit regression command override.
+    symlink_paths: Active normalized ``testing.trialMergeSymlinkPaths`` list.
+    setup_cmd: Active normalized ``testing.trialMergeSetupCommand`` string.
 
   Returns:
     True when the receipt is verified and matches all active coordinates.
@@ -239,7 +250,183 @@ def _is_receipt_fresh(
   cleaned_explicit = (explicit_cmd or "").strip()
   if cleaned_explicit and receipt.get("regression_cmd") != cleaned_explicit:
     return False
+  raw_rec_links = receipt.get("trial_merge_symlink_paths")
+  rec_links = list(raw_rec_links) if isinstance(raw_rec_links, list) else []
+  if rec_links != list(symlink_paths):
+    return False
+  if str(receipt.get("trial_merge_setup_cmd") or "") != setup_cmd:
+    return False
   return True
+
+
+def _resolve_trial_merge_config(repo_root: str) -> Tuple[Tuple[str, ...], str]:
+  """Resolve normalized trial-merge symlink paths and setup command from config."""
+  cfg = resolve_workflow_config(workspace_dir=repo_root)
+  testing_cfg = cfg.get("testing") if isinstance(cfg, dict) else None
+  if not isinstance(testing_cfg, dict):
+    return (), ""
+  raw_paths = testing_cfg.get("trialMergeSymlinkPaths")
+  symlink_paths = (
+      tuple(
+          item.strip()
+          for item in raw_paths
+          if isinstance(item, str) and item.strip()
+      )
+      if isinstance(raw_paths, list)
+      else ()
+  )
+  raw_setup = testing_cfg.get("trialMergeSetupCommand")
+  setup_cmd = raw_setup.strip() if isinstance(raw_setup, str) else ""
+  return symlink_paths, setup_cmd
+
+
+def _check_reserved_symlink_overlap(rel_path: str, raw_path: str) -> None:
+  """Reject exact, descendant, or ancestor overlap with reserved Git/state paths."""
+  norm = os.path.normpath(rel_path.replace("\\", "/")).replace("\\", "/")
+  for reserved in _RESERVED_SYMLINK_PREFIXES:
+    if (
+        norm == reserved
+        or norm.startswith(reserved + "/")
+        or reserved.startswith(norm + "/")
+    ):
+      raise ValueError(
+          f"Symlink path '{raw_path}' overlaps reserved directory '{reserved}'."
+      )
+
+
+def _validate_symlink_relpath(abs_repo: str, raw_path: str) -> Tuple[str, str]:
+  """Validate one repo-relative symlink path inside ``abs_repo``.
+
+  Args:
+    abs_repo: Absolute repository root directory.
+    raw_path: Configured relative path to link from ``abs_repo``.
+
+  Returns:
+    Tuple of ``(real_source_path, normalized_posix_relpath)``.
+
+  Raises:
+    ValueError: If the path is absolute, traverses ``..``, targets reserved
+      Git/state internals, does not exist, or escapes ``abs_repo``.
+  """
+  cleaned = (raw_path or "").strip()
+  if not cleaned or "\x00" in cleaned:
+    raise ValueError("Symlink path must be a non-empty relative path.")
+  drive, _ = os.path.splitdrive(cleaned)
+  if drive or os.path.isabs(cleaned) or cleaned.startswith(("/", "\\")):
+    raise ValueError(f"Symlink path '{raw_path}' must be repository-relative.")
+
+  raw_parts = cleaned.replace("\\", "/").split("/")
+  if any(part == ".." for part in raw_parts):
+    raise ValueError(f"Symlink path '{raw_path}' cannot traverse parent directories.")
+
+  norm_rel = os.path.normpath(cleaned.replace("\\", "/")).replace("\\", "/")
+  if norm_rel in ("", ".", "..") or norm_rel.startswith("../"):
+    raise ValueError(f"Symlink path '{raw_path}' must target a path inside the repository.")
+
+  _check_reserved_symlink_overlap(norm_rel, raw_path)
+
+  candidate = os.path.abspath(os.path.join(abs_repo, norm_rel))
+  try:
+    if os.path.commonpath([abs_repo, candidate]) != abs_repo or candidate == abs_repo:
+      raise ValueError(f"Symlink path '{raw_path}' escapes repository root.")
+  except ValueError as exc:
+    raise ValueError(f"Symlink path '{raw_path}' escapes repository root.") from exc
+
+  if not os.path.exists(candidate):
+    raise ValueError(
+        f"Configured trialMergeSymlinkPaths entry '{raw_path}' does not exist in host repository."
+    )
+
+  real_repo = os.path.realpath(abs_repo)
+  real_candidate = os.path.realpath(candidate)
+  try:
+    if (
+        os.path.commonpath([real_repo, real_candidate]) != real_repo
+        or real_candidate == real_repo
+    ):
+      raise ValueError(
+          f"Symlink path '{raw_path}' resolves outside repository root."
+      )
+  except ValueError as exc:
+    raise ValueError(
+        f"Symlink path '{raw_path}' resolves outside repository root."
+    ) from exc
+
+  real_rel = os.path.relpath(real_candidate, real_repo).replace(os.sep, "/")
+  _check_reserved_symlink_overlap(real_rel, raw_path)
+
+  return real_candidate, norm_rel
+
+
+def _unlink_symlinks(created_symlinks: List[str]) -> None:
+  """Unlink created worktree symlinks in reverse order without following targets."""
+  for link_path in reversed(created_symlinks):
+    try:
+      if os.path.islink(link_path):
+        os.unlink(link_path)
+    except OSError:
+      pass
+  created_symlinks.clear()
+
+
+def _prepare_worktree_symlinks(
+    abs_repo: str,
+    worktree_dir: str,
+    rel_paths: Sequence[str],
+    created_symlinks: List[str],
+) -> Optional[str]:
+  """Create validated repo-relative symlinks inside ``worktree_dir``.
+
+  Appends each created symlink path to ``created_symlinks`` immediately so
+  cleanup and ``SignalTrap`` handlers unlink them before worktree removal.
+
+  Returns:
+    ``None`` on success, or a concise single-line error message on failure.
+  """
+  abs_wt = os.path.abspath(worktree_dir)
+  for raw_path in rel_paths:
+    try:
+      src_path, norm_rel = _validate_symlink_relpath(abs_repo, raw_path)
+    except ValueError as exc:
+      return str(exc)
+
+    parts = norm_rel.split("/")
+    cursor = abs_wt
+    for parent_part in parts[:-1]:
+      cursor = os.path.join(cursor, parent_part)
+      if os.path.islink(cursor):
+        return (
+            f"Symlink path '{raw_path}' cannot traverse existing symlink '{parent_part}' "
+            "inside trial-merge worktree."
+        )
+      if os.path.exists(cursor) and not os.path.isdir(cursor):
+        return (
+            f"Symlink path '{raw_path}' collides with non-directory parent '{parent_part}' "
+            "in trial-merge worktree."
+        )
+
+    dest = os.path.abspath(os.path.join(abs_wt, norm_rel))
+    try:
+      if os.path.commonpath([abs_wt, dest]) != abs_wt or dest == abs_wt:
+        return f"Symlink destination '{raw_path}' escapes trial-merge worktree."
+    except ValueError:
+      return f"Symlink destination '{raw_path}' escapes trial-merge worktree."
+
+    if os.path.lexists(dest):
+      return (
+          f"Symlink path '{raw_path}' collides with an existing tracked or linked "
+          "path in the trial-merge worktree."
+      )
+
+    parent_dir = os.path.dirname(dest)
+    try:
+      if parent_dir and not os.path.isdir(parent_dir):
+        os.makedirs(parent_dir, exist_ok=True)
+      os.symlink(src_path, dest, target_is_directory=os.path.isdir(src_path))
+      created_symlinks.append(dest)
+    except OSError as exc:
+      return f"Failed to link '{raw_path}' into trial-merge worktree: {exc}"
+  return None
 
 
 def _build_conflict_decision(
@@ -307,11 +494,14 @@ def run_trial_merge_verification(
 ) -> TrialMergeDecision:
   """Run ephemeral detached worktree trial-merge verification against origin/main.
 
-  Creates an isolated detached worktree inside ``tempfile.TemporaryDirectory()``,
-  merges ``upstream_sha`` into ``head_sha``, runs the subproject regression
-  command, removes the worktree via ``SignalTrap`` and ``try/finally``, and
-  persists ``75_trial_merge_receipt.json`` on success. Never mutates the live
-  workspace, branch ref, or ``approved_tree.txt``.
+  Prunes stale worktree metadata, creates an isolated detached worktree inside
+  ``tempfile.TemporaryDirectory()`` with host Git hooks disabled, merges
+  ``upstream_sha`` into ``head_sha``, applies optional
+  ``testing.trialMergeSymlinkPaths`` and ``testing.trialMergeSetupCommand``,
+  runs the subproject regression command, unlinks symlinks and removes the
+  worktree via ``SignalTrap`` and ``try/finally``, and persists
+  ``75_trial_merge_receipt.json`` on success. Never mutates the live workspace,
+  branch ref, or ``approved_tree.txt``.
 
   Args:
     repo_root: Repository root directory.
@@ -449,16 +639,20 @@ def run_trial_merge_verification(
         ),
     )
 
+  symlink_paths, setup_cmd = _resolve_trial_merge_config(abs_repo)
+
   with tempfile.TemporaryDirectory(prefix="makeflow-trial-merge-") as tmp_root:
     worktree_dir = os.path.join(tmp_root, "wt")
     worktree_added = False
     cleaned_up = False
+    created_symlinks: List[str] = []
 
     def _cleanup_worktree() -> None:
       nonlocal cleaned_up
       if cleaned_up:
         return
       cleaned_up = True
+      _unlink_symlinks(created_symlinks)
       if worktree_added:
         _run_repo_git(
             abs_repo, "worktree", "remove", "--force", worktree_dir, timeout=30
@@ -472,8 +666,12 @@ def run_trial_merge_verification(
     with SignalTrap(exit_on_signal=True, cleanup_on_exit=True) as trap:
       trap.register_cleanup(_cleanup_worktree)
       try:
+        # Clear stale .git/worktrees metadata left by prior SIGKILL interruptions.
+        _run_repo_git(abs_repo, "worktree", "prune", timeout=15)
+
         add_proc = _run_repo_git(
             abs_repo,
+            *GIT_DISABLE_HOOKS_ARGS,
             "worktree",
             "add",
             "--detach",
@@ -509,6 +707,7 @@ def run_trial_merge_verification(
 
         merge_proc = _run_repo_git(
             worktree_dir,
+            *GIT_DISABLE_HOOKS_ARGS,
             "-c",
             "user.name=Makeflow Trial Merge",
             "-c",
@@ -519,7 +718,9 @@ def run_trial_merge_verification(
             timeout=30,
         )
         if merge_proc.returncode != 0:
-          _run_repo_git(worktree_dir, "merge", "--abort", timeout=15)
+          _run_repo_git(
+              worktree_dir, *GIT_DISABLE_HOOKS_ARGS, "merge", "--abort", timeout=15
+          )
           _unlink_receipt(receipt_path)
           err = _single_line(
               merge_proc.stderr or merge_proc.stdout or "git merge failed"
@@ -578,8 +779,122 @@ def run_trial_merge_verification(
               ),
           )
 
+        if symlink_paths:
+          symlink_err = _prepare_worktree_symlinks(
+              abs_repo, worktree_dir, symlink_paths, created_symlinks
+          )
+          if symlink_err is not None:
+            _unlink_receipt(receipt_path)
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=1,
+                failure=GateFailure(
+                    scar_id="GIT-18",
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=_single_line(symlink_err),
+                    rejected=(
+                        "Running trial-merge verification with invalid, missing, "
+                        "or colliding testing.trialMergeSymlinkPaths entries."
+                    ),
+                    reflex=(
+                        "Fix testing.trialMergeSymlinkPaths in .workflow/config.json "
+                        "to reference existing gitignored repo-relative paths, then "
+                        "re-run verify-trial-merge."
+                    ),
+                ),
+            )
+
+        remaining_timeout = eff_timeout
+        if setup_cmd:
+          budget_start = time.monotonic()
+          setup_proc, setup_exec_err = _run_regression_shell(
+              setup_cmd, wt_sub_dir, remaining_timeout
+          )
+          if setup_proc is None or setup_proc.returncode != 0:
+            _unlink_receipt(receipt_path)
+            setup_exit = (
+                setup_proc.returncode if setup_proc is not None else 124
+            )
+            raw_setup_tail = (
+                setup_exec_err
+                if setup_proc is None
+                else ((setup_proc.stderr or setup_proc.stdout or "")[-280:])
+            )
+            setup_tail = _single_line(raw_setup_tail)
+            setup_detail = f" Output tail: {setup_tail}" if setup_tail else ""
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=setup_exit,
+                failure=GateFailure(
+                    scar_id="GIT-18",
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=(
+                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
+                        f"failed (exit {setup_exit}).{setup_detail}"
+                    ),
+                    rejected=(
+                        "Running trial-merge regression tests after worktree "
+                        "dependency setup failed."
+                    ),
+                    reflex=(
+                        "Fix testing.trialMergeSetupCommand in "
+                        ".workflow/config.json or local dependency caches, "
+                        "then re-run verify-trial-merge."
+                    ),
+                ),
+            )
+          remaining_timeout = eff_timeout - (time.monotonic() - budget_start)
+          if remaining_timeout <= 0:
+            _unlink_receipt(receipt_path)
+            return TrialMergeDecision(
+                ok=False,
+                status="WORKTREE_ERROR",
+                head_sha=head_sha,
+                upstream_main_sha=upstream_sha,
+                upstream_ref=upstream_ref,
+                behind_count=behind_count,
+                regression_cmd=resolved_cmd,
+                subproject=rel_sub,
+                upstream_delta=upstream_delta,
+                exit_code=124,
+                failure=GateFailure(
+                    scar_id="GIT-18",
+                    code="TRIAL_MERGE_WORKTREE_ERROR",
+                    trigger=(
+                        f"Ephemeral trial-merge setup command '{setup_cmd}' "
+                        f"exhausted the {eff_timeout}s timeout budget before "
+                        f"running '{resolved_cmd}'."
+                    ),
+                    rejected=(
+                        "Exceeding testing.regressionTimeoutSeconds across "
+                        "trial-merge setup and regression commands."
+                    ),
+                    reflex=(
+                        "Optimize testing.trialMergeSetupCommand or raise "
+                        "testing.regressionTimeoutSeconds in .workflow/config.json, "
+                        "then re-run verify-trial-merge."
+                    ),
+                ),
+            )
+
         proc, exec_err = _run_regression_shell(
-            resolved_cmd, wt_sub_dir, eff_timeout
+            resolved_cmd, wt_sub_dir, remaining_timeout
         )
       finally:
         _cleanup_worktree()
@@ -637,6 +952,8 @@ def run_trial_merge_verification(
       "behind_count": behind_count,
       "subproject": rel_sub,
       "regression_cmd": resolved_cmd,
+      "trial_merge_symlink_paths": list(symlink_paths),
+      "trial_merge_setup_cmd": setup_cmd,
       "verified_at": datetime.now(timezone.utc).isoformat(),
   }
   write_err = _write_receipt_atomic(receipt_path, receipt)
@@ -741,12 +1058,15 @@ def ensure_trial_merge_verified(
       rel_sub = "."
     receipt_path = _resolve_receipt_path(abs_repo, state_dir=state_dir)
     existing = load_trial_merge_receipt(abs_repo, state_dir=state_dir)
+    symlink_paths, setup_cmd = _resolve_trial_merge_config(abs_repo)
     if _is_receipt_fresh(
         existing,
         head_sha=head_sha,
         upstream_main_sha=upstream_sha,
         subproject=rel_sub,
         explicit_cmd=explicit_cmd,
+        symlink_paths=symlink_paths,
+        setup_cmd=setup_cmd,
     ):
       upstream_delta = format_upstream_delta_summary(abs_repo, upstream_ref)
       rec_cmd = str((existing or {}).get("regression_cmd") or "")

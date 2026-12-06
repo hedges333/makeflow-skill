@@ -47,6 +47,8 @@ DEFAULT_WORKFLOW_CONFIG = {
     "testing": {
         "regressionCommand": "",
         "regressionTimeoutSeconds": 300,
+        "trialMergeSymlinkPaths": [],
+        "trialMergeSetupCommand": "",
     },
     "ci": {
         "pollIntervalSeconds": 30,

@@ -468,6 +468,526 @@ class TestTrialMergeEngine(unittest.TestCase):
       self.assertIsNone(load_trial_merge_receipt(work))
       self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
 
+  def test_ephemeral_worktree_disables_host_git_hooks(self) -> None:
+    """Verify host post-checkout and post-merge hooks never execute during trial-merge (GH-350)."""
+    for use_custom_hooks_path in (False, True):
+      with self.subTest(custom_hooks_path=use_custom_hooks_path):
+        with tempfile.TemporaryDirectory() as tmpdir:
+          repos = _create_bare_and_clone_repo(tmpdir)
+          work = repos["work"]
+          _advance_main(repos, "ok.py", "OK = 1\n", "chore: advance main")
+
+          sentinel = os.path.join(tmpdir, "hook_fired.txt")
+          if use_custom_hooks_path:
+            hooks_dir = os.path.join(work, ".custom-hooks")
+            os.makedirs(hooks_dir, exist_ok=True)
+            _git(work, "config", "core.hooksPath", hooks_dir)
+          else:
+            hooks_dir = os.path.join(work, ".git", "hooks")
+            os.makedirs(hooks_dir, exist_ok=True)
+
+          for hook_name in ("post-checkout", "post-merge"):
+            hook_path = os.path.join(hooks_dir, hook_name)
+            with open(hook_path, "w", encoding="utf-8") as fh:
+              fh.write(
+                  f"#!/bin/sh\necho {hook_name} >> '{sentinel}'\nexit 1\n"
+              )
+            os.chmod(hook_path, 0o755)
+
+          decision = run_trial_merge_verification(work)
+          self.assertTrue(
+              decision.ok, f"Unexpected failure with host hooks: {decision.failure}"
+          )
+          self.assertEqual(decision.status, "PASSED")
+          self.assertFalse(
+              os.path.exists(sentinel),
+              "Host Git hook executed during ephemeral trial-merge",
+          )
+
+  def test_pre_prune_clears_sigkill_orphan_worktree_preserving_active_sibling(
+      self,
+  ) -> None:
+    """Verify git worktree prune runs before worktree add and preserves active siblings (GH-350)."""
+    import shutil
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(repos, "ok.py", "OK = 1\n", "chore: advance main")
+
+      sibling_wt = os.path.join(tmpdir, "active_sibling_wt")
+      orphan_wt = os.path.join(tmpdir, "sigkill_orphan_wt")
+      head_sha = _git(work, "rev-parse", "HEAD")
+      _git(work, "worktree", "add", "--detach", sibling_wt, head_sha)
+      _git(work, "worktree", "add", "--detach", orphan_wt, head_sha)
+
+      # Simulate a prior SIGKILL whose temp worktree directory disappeared without remove/prune.
+      shutil.rmtree(orphan_wt)
+      orphan_admin_dir = os.path.join(work, ".git", "worktrees", "sigkill_orphan_wt")
+      self.assertTrue(os.path.isdir(orphan_admin_dir))
+
+      real_run_git = trial_merge_mod._run_repo_git
+      observed_git_cmds = []
+
+      def _spy_run_git(cwd, *git_args, **kwargs):
+        observed_git_cmds.append(git_args)
+        return real_run_git(cwd, *git_args, **kwargs)
+
+      with patch.object(trial_merge_mod, "_run_repo_git", side_effect=_spy_run_git):
+        decision = run_trial_merge_verification(work)
+
+      self.assertTrue(decision.ok, f"Unexpected failure: {decision.failure}")
+      self.assertEqual(decision.status, "PASSED")
+      self.assertFalse(os.path.exists(orphan_admin_dir))
+      self.assertTrue(os.path.isdir(sibling_wt))
+      self.assertEqual(
+          sorted(_list_worktree_paths(work)),
+          sorted([os.path.realpath(work), os.path.realpath(sibling_wt)]),
+      )
+      prune_indices = [
+          i
+          for i, args in enumerate(observed_git_cmds)
+          if "worktree" in args and "prune" in args
+      ]
+      add_indices = [
+          i
+          for i, args in enumerate(observed_git_cmds)
+          if "worktree" in args and "add" in args
+      ]
+      self.assertTrue(prune_indices, "Expected git worktree prune invocation")
+      self.assertTrue(add_indices, "Expected git worktree add invocation")
+      self.assertLess(
+          prune_indices[0],
+          add_indices[0],
+          "Expected git worktree prune before git worktree add",
+      )
+
+  def test_trial_merge_symlink_paths_links_ignored_deps_and_unlinks_before_removal(
+      self,
+  ) -> None:
+    """Verify opt-in testing.trialMergeSymlinkPaths links ignored deps and unlinks symlinks before removal (GH-350)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+
+      # Add a tracked test requiring a gitignored dependency directory (including a nested path).
+      with open(os.path.join(work, ".gitignore"), "w", encoding="utf-8") as fh:
+        fh.write("vendor_deps/\npackages/ui/node_modules/\n")
+      with open(
+          os.path.join(work, "test_ignored_dep.py"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(
+            "import os\n"
+            "import unittest\n"
+            "class TestIgnoredDep(unittest.TestCase):\n"
+            "  def test_deps_present(self):\n"
+            "    with open('vendor_deps/token.txt', encoding='utf-8') as f:\n"
+            "      self.assertEqual(f.read().strip(), 'dep-ok')\n"
+            "    with open('packages/ui/node_modules/pkg.txt', encoding='utf-8') as f:\n"
+            "      self.assertEqual(f.read().strip(), 'ui-ok')\n"
+        )
+      _git(work, "add", ".gitignore", "test_ignored_dep.py")
+      _git(work, "commit", "-m", "test: require gitignored deps")
+      _advance_main(repos, "main_ok.py", "MAIN_OK = 1\n", "chore: advance main")
+
+      # Populate gitignored directories in host workspace only.
+      host_vendor = os.path.join(work, "vendor_deps")
+      host_ui_mods = os.path.join(work, "packages", "ui", "node_modules")
+      os.makedirs(host_vendor, exist_ok=True)
+      os.makedirs(host_ui_mods, exist_ok=True)
+      with open(
+          os.path.join(host_vendor, "token.txt"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("dep-ok\n")
+      with open(
+          os.path.join(host_ui_mods, "pkg.txt"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("ui-ok\n")
+
+      # Default behavior stays fail-closed when trialMergeSymlinkPaths is unset.
+      default_decision = run_trial_merge_verification(work)
+      self.assertFalse(default_decision.ok)
+      self.assertEqual(default_decision.status, "SEMANTIC_CONFLICT")
+
+      # Opt-in trialMergeSymlinkPaths enables passing verification.
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+      cfg["testing"]["trialMergeSymlinkPaths"] = [
+          "vendor_deps",
+          "packages/ui/node_modules",
+      ]
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      real_run_git = trial_merge_mod._run_repo_git
+      symlink_present_at_remove = []
+
+      def _spy_remove(cwd, *git_args, **kwargs):
+        if "worktree" in git_args and "remove" in git_args:
+          wt_path = git_args[-1]
+          symlink_present_at_remove.append(
+              os.path.lexists(os.path.join(wt_path, "vendor_deps"))
+              or os.path.lexists(
+                  os.path.join(wt_path, "packages", "ui", "node_modules")
+              )
+          )
+        return real_run_git(cwd, *git_args, **kwargs)
+
+      with patch.object(trial_merge_mod, "_run_repo_git", side_effect=_spy_remove):
+        decision = run_trial_merge_verification(work)
+
+      self.assertTrue(decision.ok, f"Unexpected failure: {decision.failure}")
+      self.assertEqual(decision.status, "PASSED")
+      self.assertEqual(symlink_present_at_remove, [False])
+
+      # Host ignored dependency files remain untouched on disk.
+      with open(
+          os.path.join(host_vendor, "token.txt"), "r", encoding="utf-8"
+      ) as fh:
+        self.assertEqual(fh.read().strip(), "dep-ok")
+      with open(
+          os.path.join(host_ui_mods, "pkg.txt"), "r", encoding="utf-8"
+      ) as fh:
+        self.assertEqual(fh.read().strip(), "ui-ok")
+
+  def test_trial_merge_symlink_paths_rejects_invalid_missing_and_colliding_paths(
+      self,
+  ) -> None:
+    """Verify invalid, escaping, reserved, missing, or colliding symlink paths fail closed as WORKTREE_ERROR (GH-350)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(repos, "main_ok.py", "MAIN_OK = 1\n", "chore: advance main")
+      _git(work, "fetch", "origin", "main")
+
+      outside_dir = os.path.join(tmpdir, "outside_secret")
+      os.makedirs(outside_dir, exist_ok=True)
+      escape_symlink = os.path.join(work, "escape_link")
+      os.symlink(outside_dir, escape_symlink)
+      os.makedirs(os.path.join(work, ".workflow", "state"), exist_ok=True)
+      git_alias = os.path.join(work, "git_alias")
+      os.symlink(os.path.join(work, ".git"), git_alias)
+      state_alias = os.path.join(work, "state_alias")
+      os.symlink(os.path.join(work, ".workflow", "state"), state_alias)
+      workflow_alias = os.path.join(work, "workflow_alias")
+      os.symlink(os.path.join(work, ".workflow"), workflow_alias)
+      valid_dir = os.path.join(work, "valid_dep")
+      os.makedirs(os.path.join(valid_dir, "nested"), exist_ok=True)
+      with open(
+          os.path.join(valid_dir, "keep.txt"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("keep\n")
+
+      bad_cases = [
+          ("absolute_path", [outside_dir]),
+          ("parent_traversal", ["../outside_secret"]),
+          ("repo_root_dot", ["."]),
+          ("git_dir", [".git"]),
+          ("git_subpath", [".git/hooks"]),
+          ("workflow_state", [".workflow/state"]),
+          ("workflow_ancestor", [".workflow"]),
+          ("intra_repo_symlink_to_git", ["git_alias"]),
+          ("intra_repo_symlink_to_workflow_state", ["state_alias"]),
+          ("intra_repo_symlink_to_workflow_ancestor", ["workflow_alias"]),
+          ("host_symlink_escape", ["escape_link"]),
+          ("missing_host_path", ["valid_dep", "does_not_exist"]),
+          ("tracked_collision", ["shared.py"]),
+          ("nested_under_symlink", ["valid_dep", "valid_dep/nested"]),
+      ]
+
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      for label, paths_cfg in bad_cases:
+        with self.subTest(case=label):
+          with open(cfg_path, "r", encoding="utf-8") as fh:
+            cfg = json.load(fh)
+          cfg["testing"]["trialMergeSymlinkPaths"] = paths_cfg
+          with open(cfg_path, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh)
+
+          decision = run_trial_merge_verification(work, no_fetch=True)
+          self.assertFalse(decision.ok)
+          self.assertEqual(decision.status, "WORKTREE_ERROR")
+          self.assertIsNotNone(decision.failure)
+          self.assertEqual(decision.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
+          self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+          self.assertTrue(os.path.isfile(os.path.join(valid_dir, "keep.txt")))
+
+  def test_trial_merge_setup_command_combines_with_symlinks_and_fails_as_worktree_error(
+      self,
+  ) -> None:
+    """Verify testing.trialMergeSetupCommand runs after symlinks, preserves host workspace, and fails as WORKTREE_ERROR (GH-350)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+
+      with open(os.path.join(work, ".gitignore"), "w", encoding="utf-8") as fh:
+        fh.write("vendor_deps/\ngenerated_manifest.txt\n")
+      with open(
+          os.path.join(work, "test_generated.py"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(
+            "import unittest\n"
+            "class TestGenerated(unittest.TestCase):\n"
+            "  def test_manifest_generated(self):\n"
+            "    with open('generated_manifest.txt', encoding='utf-8') as f:\n"
+            "      self.assertEqual(f.read().strip(), 'seed-42')\n"
+        )
+      _git(work, "add", ".gitignore", "test_generated.py")
+      _git(work, "commit", "-m", "test: require setup-generated manifest")
+      _advance_main(repos, "main_ok.py", "MAIN_OK = 1\n", "chore: advance main")
+      _git(work, "fetch", "origin", "main")
+
+      host_vendor = os.path.join(work, "vendor_deps")
+      os.makedirs(host_vendor, exist_ok=True)
+      with open(
+          os.path.join(host_vendor, "seed.txt"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("seed-42\n")
+
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+      cfg["testing"]["trialMergeSymlinkPaths"] = ["vendor_deps"]
+      cfg["testing"]["trialMergeSetupCommand"] = (
+          "cp vendor_deps/seed.txt generated_manifest.txt"
+      )
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      passed = run_trial_merge_verification(work, no_fetch=True)
+      self.assertTrue(passed.ok, f"Unexpected failure: {passed.failure}")
+      self.assertEqual(passed.status, "PASSED")
+      self.assertFalse(
+          os.path.exists(os.path.join(work, "generated_manifest.txt")),
+          "Setup command must not mutate live host workspace",
+      )
+      receipt = load_trial_merge_receipt(work)
+      self.assertIsNotNone(receipt)
+      self.assertEqual(receipt["trial_merge_symlink_paths"], ["vendor_deps"])
+      self.assertEqual(
+          receipt["trial_merge_setup_cmd"],
+          "cp vendor_deps/seed.txt generated_manifest.txt",
+      )
+
+      # Failing setup command fails closed with TRIAL_MERGE_WORKTREE_ERROR, not SEMANTIC_CONFLICT.
+      cfg["testing"]["trialMergeSetupCommand"] = (
+          "echo 'offline cache missing' >&2; exit 7"
+      )
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      failed = run_trial_merge_verification(work, no_fetch=True)
+      self.assertFalse(failed.ok)
+      self.assertEqual(failed.status, "WORKTREE_ERROR")
+      self.assertEqual(failed.exit_code, 7)
+      self.assertIsNotNone(failed.failure)
+      self.assertEqual(failed.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
+      self.assertIn("offline cache missing", failed.failure.trigger)
+      self.assertIn("trialMergeSetupCommand", failed.failure.reflex)
+      self.assertIsNone(load_trial_merge_receipt(work))
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+      self.assertTrue(os.path.isfile(os.path.join(host_vendor, "seed.txt")))
+
+  def test_trial_merge_hardening_config_change_invalidates_cached_receipt(
+      self,
+  ) -> None:
+    """Verify updating trialMergeSetupCommand or trialMergeSymlinkPaths invalidates cached receipts (GH-350)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(repos, "main_ok.py", "MAIN_OK = 1\n", "chore: advance main")
+      _git(work, "fetch", "origin", "main")
+
+      host_vendor = os.path.join(work, "vendor_deps")
+      os.makedirs(host_vendor, exist_ok=True)
+      with open(
+          os.path.join(host_vendor, "marker.txt"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("ok\n")
+
+      first = ensure_trial_merge_verified(work, no_fetch=True)
+      self.assertTrue(first.ok)
+      self.assertEqual(first.status, "PASSED")
+
+      second = ensure_trial_merge_verified(work, no_fetch=True)
+      self.assertTrue(second.ok)
+      self.assertEqual(second.status, "CACHED")
+
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+      cfg["testing"]["trialMergeSetupCommand"] = "true"
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      after_setup_change = ensure_trial_merge_verified(work, no_fetch=True)
+      self.assertTrue(after_setup_change.ok)
+      self.assertEqual(after_setup_change.status, "PASSED")
+      self.assertFalse(after_setup_change.cached)
+
+      cached_setup = ensure_trial_merge_verified(work, no_fetch=True)
+      self.assertTrue(cached_setup.ok)
+      self.assertEqual(cached_setup.status, "CACHED")
+
+      cfg["testing"]["trialMergeSymlinkPaths"] = ["vendor_deps"]
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      after_symlink_change = ensure_trial_merge_verified(work, no_fetch=True)
+      self.assertTrue(after_symlink_change.ok)
+      self.assertEqual(after_symlink_change.status, "PASSED")
+      self.assertFalse(after_symlink_change.cached)
+
+      # Verify exception after symlink creation still preserves host directory.
+      def _boom_shell(cmd, cwd, timeout_seconds):
+        raise KeyboardInterrupt("simulated interrupt after symlink creation")
+
+      with patch.object(
+          trial_merge_mod, "_run_regression_shell", side_effect=_boom_shell
+      ):
+        with self.assertRaises(KeyboardInterrupt):
+          run_trial_merge_verification(work, no_fetch=True)
+      self.assertTrue(os.path.isfile(os.path.join(host_vendor, "marker.txt")))
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+
+  def test_deleted_subproject_not_synthesized_by_nested_symlink_path(
+      self,
+  ) -> None:
+    """Verify wt_sub_dir divergence guard runs before _prepare_worktree_symlinks (GH-350 BLOCKER-1)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      seed = repos["seed"]
+      work = repos["work"]
+
+      # Create a tracked subproject on main and bring it into the PR branch.
+      sub_rel = os.path.join("packages", "api")
+      os.makedirs(os.path.join(seed, sub_rel), exist_ok=True)
+      with open(
+          os.path.join(seed, sub_rel, "test_api.py"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(
+            "import unittest\n"
+            "class TestApi(unittest.TestCase):\n"
+            "  def test_ok(self):\n"
+            "    self.assertTrue(True)\n"
+        )
+      _git(seed, "add", "-A")
+      _git(seed, "commit", "-m", "feat: add packages/api subproject")
+      _git(seed, "push", "origin", "main")
+      _git(work, "fetch", "origin", "main")
+      _git(work, "merge", "--no-edit", "origin/main")
+
+      # Upstream origin/main removes packages/api completely.
+      _git(seed, "rm", "-r", "packages/api")
+      _git(seed, "commit", "-m", "refactor: remove packages/api")
+      _git(seed, "push", "origin", "main")
+      _git(work, "fetch", "origin", "main")
+
+      # Host workspace still has gitignored packages/api/node_modules configured to symlink.
+      host_nm = os.path.join(work, "packages", "api", "node_modules")
+      os.makedirs(host_nm, exist_ok=True)
+      with open(os.path.join(host_nm, "pkg.txt"), "w", encoding="utf-8") as fh:
+        fh.write("ok\n")
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+      cfg["testing"]["trialMergeSymlinkPaths"] = ["packages/api/node_modules"]
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      decision = run_trial_merge_verification(
+          work, subproject="packages/api", no_fetch=True
+      )
+      self.assertFalse(decision.ok)
+      self.assertEqual(decision.status, "WORKTREE_ERROR")
+      self.assertIsNotNone(decision.failure)
+      self.assertEqual(decision.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
+      self.assertIn("does not exist in combined", decision.failure.trigger)
+      self.assertIsNone(load_trial_merge_receipt(work))
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+
+  def test_trial_merge_setup_command_timeout_and_shared_timeout_budget(
+      self,
+  ) -> None:
+    """Verify setup timeout exits 124 as WORKTREE_ERROR and shares one monotonic budget with regression (GH-350 NBO-1, NBO-3)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      repos = _create_bare_and_clone_repo(tmpdir)
+      work = repos["work"]
+      _advance_main(repos, "main_ok.py", "MAIN_OK = 1\n", "chore: advance main")
+      _git(work, "fetch", "origin", "main")
+
+      cfg_path = os.path.join(work, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg = json.load(fh)
+
+      # NBO-1: setup command timeout fails closed as WORKTREE_ERROR with exit_code=124.
+      cfg["testing"]["trialMergeSetupCommand"] = "exec sleep 30"
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      timed_out = run_trial_merge_verification(
+          work, timeout_seconds=0.2, no_fetch=True
+      )
+      self.assertFalse(timed_out.ok)
+      self.assertEqual(timed_out.status, "WORKTREE_ERROR")
+      self.assertEqual(timed_out.exit_code, 124)
+      self.assertIsNotNone(timed_out.failure)
+      self.assertEqual(timed_out.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
+      self.assertIn("timed out", timed_out.failure.trigger.lower())
+      self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+
+      # NBO-3: setup and regression share one monotonic deadline budget.
+      cfg["testing"]["trialMergeSetupCommand"] = (
+          "python3 -c 'import time; time.sleep(0.15)'"
+      )
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh)
+
+      real_run_shell = trial_merge_mod._run_regression_shell
+      observed_timeouts = []
+
+      def _spy_shell(cmd, cwd, timeout_sec):
+        observed_timeouts.append(timeout_sec)
+        return real_run_shell(cmd, cwd, timeout_sec)
+
+      with patch.object(
+          trial_merge_mod, "_run_regression_shell", side_effect=_spy_shell
+      ):
+        shared_ok = run_trial_merge_verification(
+            work, timeout_seconds=2.0, no_fetch=True
+        )
+      self.assertTrue(shared_ok.ok, f"Unexpected failure: {shared_ok.failure}")
+      self.assertEqual(len(observed_timeouts), 2)
+      self.assertAlmostEqual(observed_timeouts[0], 2.0, places=2)
+      self.assertLess(observed_timeouts[1], 1.92)
+      self.assertGreater(observed_timeouts[1], 0.0)
+
+      # When setup exhausts the full budget, regression is not launched and fails with exit 124.
+      with patch.object(
+          trial_merge_mod.time, "monotonic", side_effect=[100.0, 102.5]
+      ):
+        with patch.object(
+            trial_merge_mod,
+            "_run_regression_shell",
+            return_value=(
+                subprocess.CompletedProcess(
+                    args=["/bin/sh", "-c", "setup"],
+                    returncode=0,
+                    stdout="",
+                    stderr="",
+                ),
+                "",
+            ),
+        ) as mock_shell:
+          exhausted = run_trial_merge_verification(
+              work, timeout_seconds=2.0, no_fetch=True
+          )
+      self.assertFalse(exhausted.ok)
+      self.assertEqual(exhausted.status, "WORKTREE_ERROR")
+      self.assertEqual(exhausted.exit_code, 124)
+      self.assertEqual(mock_shell.call_count, 1)
+
 
 def _advance_main(repos: dict, name: str, content: str, message: str) -> None:
   """Commit and push one file to origin/main from the seed clone."""
@@ -702,7 +1222,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
       real_run_git = trial_merge_mod._run_repo_git
 
       def _fail_worktree_add(cwd, *git_args, **kwargs):
-        if git_args and git_args[0] == "worktree" and "add" in git_args:
+        if "worktree" in git_args and "add" in git_args:
           return subprocess.CompletedProcess(
               args=["git", *git_args],
               returncode=128,
