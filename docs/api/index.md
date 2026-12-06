@@ -71,16 +71,18 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/closeout.py`](lib/scars/closeout.md) | Target 90 regret-signal auditing, Tri-Axis triage, and scar-mining receipts (GH-402). |
 | [`lib/scars/db.py`](lib/scars/db.md) | Facade for SQLite synthetic scars schema, FTS5 indexing, querying, session ledger, and spans (GH-317). |
 | [`lib/scars/indexing.py`](lib/scars/indexing.md) | Synthetic scar FTS5 indexing, metadata enrichment, and upsert writer (GH-317). |
-| [`lib/scars/maintenance.py`](lib/scars/maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391). |
+| [`lib/scars/maintenance.py`](lib/scars/maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394). |
 | [`lib/scars/metadata.py`](lib/scars/metadata.md) | Deterministic metadata extraction for synthetic scars (GH-145, GH-209). |
 | [`lib/scars/miner.py`](lib/scars/miner.md) | Target 90 Rapid-Regret Miner engine for ordered SQLite scar tiers and upstreaming (GH-117, GH-304). |
 | [`lib/scars/ontology.py`](lib/scars/ontology.md) | Canonical synthetic scar domain ontology, ID assignment, and target shifting. |
 | [`lib/scars/paths.py`](lib/scars/paths.md) | SQLite synthetic scars database path resolution across configured tiers (GH-317). |
 | [`lib/scars/query.py`](lib/scars/query.md) | Multi-dimensional SQLite scar query engine, pipeline selectors, and tier shadowing (GH-317). |
+| [`lib/scars/sanitizer.py`](lib/scars/sanitizer.md) | Privacy sanitization, allowlist telemetry export, and mandatory preview airlock (GH-394). |
 | [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391). |
 | [`lib/scars/session.py`](lib/scars/session.md) | Per-ticket synthetic scar session ledger and reminder formatting (GH-317). |
 | [`lib/scars/spans.py`](lib/scars/spans.md) | Pure protected-span extraction and Simple English scar verification helpers (GH-317). |
 | [`lib/scars/sync.py`](lib/scars/sync.md) | Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378). |
+| [`lib/scars/telemetry.py`](lib/scars/telemetry.md) | User-local SQLite scar telemetry store for cross-repo exposure, soak, and Tri-Axis tracking (GH-394). |
 | [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-05). |
 | [`lib/signal_trap.py`](lib/signal_trap.md) | POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-07, SCAR-SYS-08). |
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |

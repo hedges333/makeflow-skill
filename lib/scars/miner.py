@@ -31,6 +31,19 @@ from lib.scars.closeout import (
     audit_target90_state,
     seal_scar_mining_receipt,
 )
+from lib.scars.sanitizer import (
+    PrivacySanitizer,
+    RedactionFinding,
+    build_sanitized_telemetry_export,
+    collect_workspace_identifiers,
+    is_bundled_export_scar_id,
+)
+from lib.scars.telemetry import (
+    ScarTelemetryStore,
+    compute_repo_fingerprint,
+    read_makeflow_version,
+    resolve_telemetry_db_path,
+)
 from lib.config.scar_locations import resolve_scar_locations
 from lib.scars.ontology import normalize_domain_category
 from lib.scars.db import (
@@ -70,6 +83,10 @@ _SCAR_ID_RE = re.compile(r"^SCAR-(?:[A-Z0-9]+-)+\d+$")
 _LEADING_SCAR_ID_RE = re.compile(r"^\s*SCAR-(?:[A-Z0-9]+-)+\d+\s*[:\-–—]*\s*")
 _TIER_SCOPED_SCAR_ID_RE = re.compile(
     r"\bSCAR-(?:LOCAL|USER|CUSTOM)-(?:[A-Z0-9]+-)*\d+\b:?\s*"
+)
+_PRIVATE_SCAR_TOKEN_RE = re.compile(
+    r"\bSCAR-(?:LOCAL|USER|CUSTOM)-(?:[A-Z0-9]+-)*\d+\b",
+    re.IGNORECASE,
 )
 _SQLITE_CANONICAL_SCAR_ID_RE = re.compile(
     r"\bSCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4,}\b:?\s*"
@@ -685,45 +702,22 @@ class UpstreamIssuePublisher:
         "reason": "OK",
     }
 
-  def submit_issue(
+  def _create_gh_issue(
       self,
-      record: MinedScarRecord,
-      approved: bool = False,
-  ) -> Dict[str, Any]:
-    """Submit a human-approved synthetic scar proposal via ``gh issue create --body-file``.
-
-    Args:
-      record: Validated ``MinedScarRecord`` instance.
-      approved: Explicit human approval flag (required by SCAR-PROC-108).
-
-    Returns:
-      Submission receipt containing ``submitted``, ``repo``, ``issueUrl``,
-      ``title``, and ``body``.
-
-    Raises:
-      PermissionError: If ``approved`` is False.
-      ValueError: If ``record`` fails scar validation.
-      RuntimeError: If ``gh`` preflight or ``gh issue create`` fails.
-    """
-    if not approved:
-      raise PermissionError(
-          "Explicit human approval (--approved) is required before submitting "
-          "an upstream GitHub issue (SCAR-PROC-108)."
-      )
-
-    errors = validate_mined_scar(record)
-    if errors:
-      raise ValueError("Invalid scar candidate: " + "; ".join(errors))
-
+      *,
+      title: str,
+      body: str,
+      labels: List[str],
+  ) -> str:
+    """Invoke ``gh issue create --body-file`` using an ephemeral temporary directory."""
     access = self.check_access()
     if not access["ready"]:
       raise RuntimeError(access["reason"])
 
-    payload = self.format_issue_payload(record)
     with tempfile.TemporaryDirectory() as tmp_dir:
       body_path = os.path.join(tmp_dir, "issue_body.md")
       with open(body_path, "w", encoding="utf-8") as fh:
-        fh.write(payload["body"])
+        fh.write(body)
 
       cmd = [
           "gh",
@@ -732,11 +726,11 @@ class UpstreamIssuePublisher:
           "--repo",
           self.repo,
           "--title",
-          payload["title"],
+          title,
           "--body-file",
           body_path,
       ]
-      for label in payload["labels"]:
+      for label in labels:
         cmd.extend(["--label", label])
 
       try:
@@ -753,12 +747,377 @@ class UpstreamIssuePublisher:
         detail = (create_res.stderr or create_res.stdout or "unknown error").strip()
         raise RuntimeError(f"gh issue create failed: {detail}")
 
+    return (create_res.stdout or "").strip()
+
+  def preview_issue(
+      self,
+      record: MinedScarRecord,
+      *,
+      workspace_dir: Optional[str] = None,
+      env: Optional[Dict[str, str]] = None,
+  ) -> Dict[str, Any]:
+    """Validate, privacy-scrub, and render a mandatory human preview without calling ``gh``.
+
+    Args:
+      record: Candidate ``MinedScarRecord`` instance.
+      workspace_dir: Optional active repository root used to detect workspace
+        and git-remote identifiers for redaction.
+      env: Optional environment mapping override for ``$USER`` redaction.
+
+    Returns:
+      Dictionary containing ``previewOnly``, ``submitted``, ``requiresApproval``,
+      ``repo``, ``title``, ``labels``, ``body``, ``redactions``,
+      ``redactionCount``, and ``previewText``.
+
+    Raises:
+      ValueError: If ``record`` fails scar validation.
+    """
+    errors = validate_mined_scar(record)
+    if errors:
+      raise ValueError("Invalid scar candidate: " + "; ".join(errors))
+
+    payload = self.format_issue_payload(record)
+    ws_ctx = collect_workspace_identifiers(workspace_dir=workspace_dir, env=env)
+    sanitizer = PrivacySanitizer(workspace_context=ws_ctx)
+    clean_title, clean_body, findings = sanitizer.scrub_issue_fields(
+        title=payload["title"],
+        body=payload["body"],
+    )
+    preview_text = sanitizer.format_human_preview(
+        title=clean_title,
+        body=clean_body,
+        findings=findings,
+        repo=self.repo,
+        labels=payload["labels"],
+        payload_kind="upstream-submit",
+    )
+    return {
+        "previewOnly": True,
+        "submitted": False,
+        "requiresApproval": True,
+        "repo": self.repo,
+        "title": clean_title,
+        "labels": list(payload["labels"]),
+        "body": clean_body,
+        "redactions": [f.to_dict() for f in findings],
+        "redactionCount": sum(f.count for f in findings),
+        "previewText": preview_text,
+    }
+
+  def submit_issue(
+      self,
+      record: MinedScarRecord,
+      approved: bool = False,
+      *,
+      workspace_dir: Optional[str] = None,
+      env: Optional[Dict[str, str]] = None,
+  ) -> Dict[str, Any]:
+    """Submit a privacy-scrubbed, human-approved synthetic scar proposal via ``gh issue create``.
+
+    Args:
+      record: Validated ``MinedScarRecord`` instance.
+      approved: Explicit human approval flag (required by SCAR-PROC-108).
+      workspace_dir: Optional repository root for dynamic workspace redaction.
+      env: Optional environment mapping override for ``$USER`` redaction.
+
+    Returns:
+      Submission receipt containing ``submitted``, ``repo``, ``issueUrl``,
+      ``title``, ``body``, ``redactions``, and ``redactionCount``.
+
+    Raises:
+      PermissionError: If ``approved`` is False.
+      ValueError: If ``record`` fails scar validation.
+      RuntimeError: If ``gh`` preflight or ``gh issue create`` fails.
+    """
+    if not approved:
+      raise PermissionError(
+          "Explicit human approval (--approved) is required before submitting "
+          "an upstream GitHub issue (SCAR-PROC-108). Run with --preview first."
+      )
+
+    preview = self.preview_issue(record, workspace_dir=workspace_dir, env=env)
+    issue_url = self._create_gh_issue(
+        title=preview["title"],
+        body=preview["body"],
+        labels=preview["labels"],
+    )
     return {
         "submitted": True,
         "repo": self.repo,
-        "issueUrl": (create_res.stdout or "").strip(),
-        "title": payload["title"],
-        "body": payload["body"],
+        "issueUrl": issue_url,
+        "title": preview["title"],
+        "body": preview["body"],
+        "redactions": preview["redactions"],
+        "redactionCount": preview["redactionCount"],
+    }
+
+
+class UpstreamFeedbackPublisher:
+  """Opt-in publisher for privacy-scrubbed bundled scar stats and Axis 1 or Axis 3b reports (GH-394)."""
+
+  def __init__(self, repo: str = UPSTREAM_REPO) -> None:
+    """Initialize UpstreamFeedbackPublisher targeting ``repo``.
+
+    Args:
+      repo: Target GitHub ``owner/repo`` slug (defaults to ``hedges333/makeflow-skill``).
+    """
+    self.publisher = UpstreamIssuePublisher(repo=repo)
+
+  def publish_stats_feedback(
+      self,
+      telemetry_db_path: str,
+      *,
+      makeflow_version: Optional[str] = None,
+      approved: bool = False,
+  ) -> Dict[str, Any]:
+    """Preview or submit an allowlist-only bundled scar aggregate statistics report.
+
+    Args:
+      telemetry_db_path: Path to user-local ``scar_telemetry.db``.
+      makeflow_version: Optional Makeflow version override.
+      approved: When True, submits via ``gh issue create``; when False, returns
+        a local preview with zero network calls.
+
+    Returns:
+      Preview or submission receipt containing ``export``, ``title``, ``body``,
+      ``previewText``, and ``submitted``.
+    """
+    version = makeflow_version or read_makeflow_version()
+    export = build_sanitized_telemetry_export(
+        ScarTelemetryStore(telemetry_db_path),
+        makeflow_version=version,
+    )
+    title = f"[TELEMETRY] Bundled Scar Aggregate Feedback (Makeflow {export['makeflow_version']})"
+    lines = [
+        "## Opt-In Bundled Scar Telemetry Report",
+        "",
+        f"- **Makeflow Version**: `{export['makeflow_version']}`",
+        f"- **Bundled Scars Reported**: `{len(export['scars'])}`",
+        "",
+        "| Scar ID | Tier | N_exposed | Axis 1 Regressions | Axis 3b Harness | Soak Healthy | Soak Hotfix | Soak Rollback |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in export["scars"]:
+      lines.append(
+          f"| `{row['scar_id']}` | `{row['source_tier']}` | {row['n_exposed']} | "
+          f"{row['axis1_regressions']} | {row['axis3b_harness']} | "
+          f"{row['soak_healthy']} | {row['soak_hotfix']} | {row['soak_rollback']} |"
+      )
+    if not export["scars"]:
+      lines.append("| (none) | - | 0 | 0 | 0 | 0 | 0 | 0 |")
+    lines.extend(
+        [
+            "",
+            "### Allowlist-Sanitized JSON Payload",
+            "",
+            "```json",
+            json.dumps(export, indent=2),
+            "```",
+        ]
+    )
+    body = "\n".join(lines) + "\n"
+    labels = ["enhancement"]
+    sanitizer = PrivacySanitizer()
+    preview_text = sanitizer.format_human_preview(
+        title=title,
+        body=body,
+        findings=(),
+        repo=self.publisher.repo,
+        labels=labels,
+        payload_kind="upstream-feedback:stats",
+    )
+    if not approved:
+      return {
+          "previewOnly": True,
+          "submitted": False,
+          "requiresApproval": True,
+          "mode": "stats",
+          "repo": self.publisher.repo,
+          "title": title,
+          "labels": labels,
+          "body": body,
+          "export": export,
+          "redactions": [],
+          "redactionCount": 0,
+          "previewText": preview_text,
+      }
+
+    issue_url = self.publisher._create_gh_issue(
+        title=title,
+        body=body,
+        labels=labels,
+    )
+    return {
+        "previewOnly": False,
+        "submitted": True,
+        "mode": "stats",
+        "repo": self.publisher.repo,
+        "issueUrl": issue_url,
+        "title": title,
+        "labels": labels,
+        "body": body,
+        "export": export,
+        "redactions": [],
+        "redactionCount": 0,
+    }
+
+  def publish_issue_feedback(
+      self,
+      *,
+      axis: str,
+      summary: str,
+      scar_id: Optional[str] = None,
+      details: str = "",
+      workspace_dir: Optional[str] = None,
+      env: Optional[Dict[str, str]] = None,
+      makeflow_version: Optional[str] = None,
+      approved: bool = False,
+  ) -> Dict[str, Any]:
+    """Preview or submit a privacy-scrubbed Axis 1 bundled-scar or Axis 3b harness issue.
+
+    Args:
+      axis: Either ``axis1`` (bundled scar failed despite exposure) or
+        ``axis3b`` (Makeflow harness, hook, or gate bug).
+      summary: Concise description of the observed failure.
+      scar_id: Required Tier 1a/1b/2 bundled scar ID when ``axis == "axis1"``,
+        optional when ``axis == "axis3b"``.
+      details: Optional additional context (scrubbed through ``PrivacySanitizer``).
+      workspace_dir: Optional repository root for dynamic workspace redaction.
+      env: Optional environment mapping override for ``$USER`` redaction.
+      makeflow_version: Optional Makeflow version string override.
+      approved: When True, submits via ``gh issue create``; when False, returns
+        a local preview with zero network calls.
+
+    Returns:
+      Preview or submission receipt dictionary.
+
+    Raises:
+      ValueError: If ``axis``, ``summary``, or ``scar_id`` violates allowlist rules.
+    """
+    clean_axis = str(axis or "").strip().lower()
+    if clean_axis not in ("axis1", "axis3b"):
+      raise ValueError(
+          f"Unsupported upstream-feedback axis '{axis}'. Expected 'axis1' or 'axis3b'."
+      )
+    clean_summary = str(summary or "").strip()
+    if not clean_summary:
+      raise ValueError("--summary is required for upstream-feedback --mode issue.")
+
+    norm_scar_id: Optional[str] = None
+    if scar_id is not None and str(scar_id).strip():
+      cand = str(scar_id).strip().upper()
+      if not is_bundled_export_scar_id(cand):
+        raise ValueError(
+            f"Scar ID '{scar_id}' is not an allowlisted Tier 1a/1b/2 bundled scar ID. "
+            "Private SCAR-LOCAL-*, SCAR-USER-*, and SCAR-CUSTOM-* IDs cannot be reported upstream."
+        )
+      norm_scar_id = cand
+    elif clean_axis == "axis1":
+      raise ValueError(
+          "--scar-id referencing a bundled Tier 1a/1b/2 scar is required for --axis axis1."
+      )
+
+    version = makeflow_version or read_makeflow_version()
+    if clean_axis == "axis1":
+      raw_title = f"[FEEDBACK] [Axis 1] Bundled scar {norm_scar_id} failed despite exposure"
+      labels = ["bug"]
+    else:
+      suffix = f" ({norm_scar_id})" if norm_scar_id else ""
+      raw_title = f"[BUG] [Axis 3b] Makeflow harness issue{suffix}"
+      labels = ["bug"]
+
+    body_lines = [
+        "## Opt-In Makeflow Feedback Report",
+        "",
+        f"- **Classification**: `{clean_axis}`",
+        f"- **Makeflow Version**: `{version}`",
+    ]
+    if norm_scar_id:
+      body_lines.append(f"- **Bundled Scar ID**: `{norm_scar_id}`")
+    body_lines.extend(["", "### Summary", "", clean_summary])
+    if details and details.strip():
+      body_lines.extend(["", "### Additional Context", "", details.strip()])
+    raw_body = "\n".join(body_lines) + "\n"
+
+    ws_ctx = collect_workspace_identifiers(workspace_dir=workspace_dir, env=env)
+    sanitizer = PrivacySanitizer(workspace_context=ws_ctx)
+    clean_title, clean_body, base_findings = sanitizer.scrub_issue_fields(
+        title=raw_title,
+        body=raw_body,
+    )
+    findings_list = list(base_findings)
+    clean_title, n_title_priv = _PRIVATE_SCAR_TOKEN_RE.subn(
+        "[REDACTED_PRIVATE_SCAR]", clean_title
+    )
+    clean_title = clean_title.strip()
+    if n_title_priv > 0:
+      findings_list.append(
+          RedactionFinding(
+              category="private_scar_id",
+              replacement="[REDACTED_PRIVATE_SCAR]",
+              field="title",
+              count=n_title_priv,
+          )
+      )
+    clean_body, n_body_priv = _PRIVATE_SCAR_TOKEN_RE.subn(
+        "[REDACTED_PRIVATE_SCAR]", clean_body
+    )
+    if n_body_priv > 0:
+      findings_list.append(
+          RedactionFinding(
+              category="private_scar_id",
+              replacement="[REDACTED_PRIVATE_SCAR]",
+              field="body",
+              count=n_body_priv,
+          )
+      )
+    findings = tuple(findings_list)
+    preview_text = sanitizer.format_human_preview(
+        title=clean_title,
+        body=clean_body,
+        findings=findings,
+        repo=self.publisher.repo,
+        labels=labels,
+        payload_kind=f"upstream-feedback:{clean_axis}",
+    )
+    redactions = [f.to_dict() for f in findings]
+    redaction_count = sum(f.count for f in findings)
+
+    if not approved:
+      return {
+          "previewOnly": True,
+          "submitted": False,
+          "requiresApproval": True,
+          "mode": "issue",
+          "axis": clean_axis,
+          "scarId": norm_scar_id,
+          "repo": self.publisher.repo,
+          "title": clean_title,
+          "labels": labels,
+          "body": clean_body,
+          "redactions": redactions,
+          "redactionCount": redaction_count,
+          "previewText": preview_text,
+      }
+
+    issue_url = self.publisher._create_gh_issue(
+        title=clean_title,
+        body=clean_body,
+        labels=labels,
+    )
+    return {
+        "previewOnly": False,
+        "submitted": True,
+        "mode": "issue",
+        "axis": clean_axis,
+        "scarId": norm_scar_id,
+        "repo": self.publisher.repo,
+        "issueUrl": issue_url,
+        "title": clean_title,
+        "labels": labels,
+        "body": clean_body,
+        "redactions": redactions,
+        "redactionCount": redaction_count,
     }
 
 
@@ -937,12 +1296,23 @@ class ScarMinerScript(BaseScript):
 
     submit_p = subparsers.add_parser(
         "upstream-submit",
-        help="Submit a human-approved synthetic scar issue to the upstream repository.",
+        help="Preview or submit a privacy-scrubbed, human-approved synthetic scar issue upstream.",
     )
     submit_p.add_argument(
         "--repo",
         default=UPSTREAM_REPO,
         help="Upstream GitHub owner/repo slug.",
+    )
+    submit_p.add_argument(
+        "--preview",
+        action="store_true",
+        default=False,
+        help="Render the exact privacy-scrubbed preview and redaction summary without calling gh.",
+    )
+    submit_p.add_argument(
+        "--workspace",
+        default=None,
+        help="Optional project root directory for dynamic workspace identifier redaction.",
     )
     submit_p.add_argument(
         "--approved",
@@ -951,6 +1321,53 @@ class ScarMinerScript(BaseScript):
         help="Explicit human approval confirmation required by SCAR-PROC-108.",
     )
     _add_scar_record_args(submit_p)
+
+    fb_p = subparsers.add_parser(
+        "upstream-feedback",
+        help="Opt-in preview or submission of allowlist-scrubbed bundled scar stats or Axis 1/3b issues.",
+    )
+    fb_p.add_argument(
+        "--mode",
+        choices=("stats", "issue"),
+        default="stats",
+        help="Feedback mode: 'stats' (aggregate bundled scar counts) or 'issue' (targeted Axis 1/3b report).",
+    )
+    fb_p.add_argument(
+        "--axis",
+        choices=("axis1", "axis3b"),
+        default="",
+        help="Required for --mode issue: 'axis1' (bundled scar regression) or 'axis3b' (Makeflow harness bug).",
+    )
+    fb_p.add_argument(
+        "--scar-id",
+        default=None,
+        help="Bundled Tier 1a/1b/2 scar ID (required for --mode issue --axis axis1).",
+    )
+    fb_p.add_argument(
+        "--summary",
+        default="",
+        help="Concise failure description for --mode issue (scrubbed before preview/submit).",
+    )
+    fb_p.add_argument(
+        "--details",
+        default="",
+        help="Optional additional context for --mode issue (scrubbed before preview/submit).",
+    )
+    fb_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    fb_p.add_argument("--workspace", default=None, help="Optional project root for workspace redaction.")
+    fb_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    fb_p.add_argument("--home", default=None, help="Optional home directory override.")
+    fb_p.add_argument(
+        "--repo",
+        default=UPSTREAM_REPO,
+        help="Upstream GitHub owner/repo slug.",
+    )
+    fb_p.add_argument(
+        "--approved",
+        action="store_true",
+        default=False,
+        help="Explicit human approval confirmation required before calling gh issue create.",
+    )
 
     audit_p = subparsers.add_parser(
         "audit",
@@ -962,6 +1379,13 @@ class ScarMinerScript(BaseScript):
         "--transcript",
         default="",
         help="Optional session transcript JSONL path for triggered hook scar extraction.",
+    )
+    audit_p.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("json", "markdown"),
+        default="json",
+        help="Output format: structured 'json' (default) or plain-English 'markdown' briefing.",
     )
 
     closeout_p = subparsers.add_parser(
@@ -1021,6 +1445,13 @@ class ScarMinerScript(BaseScript):
         "--reason",
         default="",
         help="Concise explanation of the Target 90 closeout decision.",
+    )
+    closeout_p.add_argument("--agent", default=None, help="Agent name override.")
+    closeout_p.add_argument("--home", default=None, help="Home directory override.")
+    closeout_p.add_argument(
+        "--telemetry-db",
+        default=None,
+        help="Optional explicit scar_telemetry.db path override.",
     )
 
     return parser
@@ -1188,10 +1619,42 @@ class ScarMinerScript(BaseScript):
   def _run_upstream_submit(self) -> int:
     ns = self.parsed_args
     record = self._load_record_from_args()
-    receipt = UpstreamIssuePublisher(repo=ns.repo).submit_issue(
-        record, approved=bool(ns.approved)
+    publisher = UpstreamIssuePublisher(repo=ns.repo)
+    eff_ws = ns.workspace or safe_getcwd()
+    if ns.preview:
+      preview = publisher.preview_issue(record, workspace_dir=eff_ws)
+      self._emit_json(preview)
+      return 0
+    receipt = publisher.submit_issue(
+        record, approved=bool(ns.approved), workspace_dir=eff_ws
     )
     self._emit_json(receipt)
+    return 0
+
+  def _run_upstream_feedback(self) -> int:
+    ns = self.parsed_args
+    publisher = UpstreamFeedbackPublisher(repo=ns.repo)
+    if ns.mode == "stats":
+      telemetry_db = resolve_telemetry_db_path(
+          telemetry_db=ns.telemetry_db,
+          agent=ns.agent,
+          home_dir=ns.home,
+      )
+      result = publisher.publish_stats_feedback(
+          telemetry_db,
+          approved=bool(ns.approved),
+      )
+    else:
+      eff_ws = ns.workspace or safe_getcwd()
+      result = publisher.publish_issue_feedback(
+          axis=ns.axis,
+          summary=ns.summary,
+          scar_id=ns.scar_id,
+          details=ns.details,
+          workspace_dir=eff_ws,
+          approved=bool(ns.approved),
+      )
+    self._emit_json(result)
     return 0
 
   def _resolve_closeout_state_dir(self, ns: Any) -> str:
@@ -1213,6 +1676,11 @@ class ScarMinerScript(BaseScript):
         workspace_dir=ns.workspace,
         transcript_path=ns.transcript or "",
     )
+    if ns.output_format == "markdown":
+      from lib.scars.closeout import render_target90_briefing
+
+      self.stdout.write(render_target90_briefing(report))
+      return 0
     self._emit_json(report.to_dict())
     return 0
 
@@ -1241,6 +1709,24 @@ class ScarMinerScript(BaseScript):
     )
     payload = receipt.to_dict()
     payload["receiptPath"] = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+    telemetry_db = resolve_telemetry_db_path(
+        telemetry_db=ns.telemetry_db,
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
+    ws_anchor = (
+        safe_abspath(expand_user_path(ns.workspace, home_dir=ns.home))
+        if ns.workspace
+        else os.path.dirname(os.path.dirname(state_dir))
+    )
+    ingest_result = ScarTelemetryStore(telemetry_db).ingest_receipt(
+        receipt,
+        repo_fingerprint=compute_repo_fingerprint(ws_anchor),
+        makeflow_version=read_makeflow_version(),
+    )
+    payload["telemetryIngested"] = True
+    payload["telemetryDbPath"] = ingest_result["dbPath"]
+    payload["runId"] = ingest_result["runId"]
     self._emit_json(payload)
     return 0
 
@@ -1257,6 +1743,7 @@ class ScarMinerScript(BaseScript):
         "save-config": self._run_save_config,
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,
+        "upstream-feedback": self._run_upstream_feedback,
         "audit": self._run_audit,
         "closeout": self._run_closeout,
     }

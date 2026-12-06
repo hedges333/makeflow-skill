@@ -232,6 +232,7 @@ class AgentPathProfile:
     global_config_path: Absolute path to user-global JSON configuration file.
     legacy_config_paths: Ordered tuple of backward-compatible legacy config paths.
     scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
+    telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
   """
 
   name: str
@@ -239,6 +240,7 @@ class AgentPathProfile:
   global_config_path: str
   legacy_config_paths: Tuple[str, ...]
   scars_db_path: str
+  telemetry_db_path: str = ""
 
 
 class AgentPathRegistry:
@@ -265,6 +267,7 @@ class AgentPathRegistry:
           global_config_path=os.path.join(plugin_data_dir, "config.json"),
           legacy_config_paths=(legacy_path,),
           scars_db_path=os.path.join(plugin_data_dir, "scars_registry.db"),
+          telemetry_db_path=os.path.join(plugin_data_dir, "scar_telemetry.db"),
       )
 
   def resolve_active_agent(self, agent: Optional[str] = None) -> str:
@@ -336,6 +339,17 @@ class AgentPathRegistry:
     """
     return [p.scars_db_path for p in self.all_profiles(active_agent)]
 
+  def telemetry_db_paths(self, active_agent: Optional[str] = None) -> List[str]:
+    """Return all six user-local SQLite telemetry DB paths, active agent first.
+
+    Args:
+      active_agent: Optional active agent override.
+
+    Returns:
+      Ordered list of absolute ``scar_telemetry.db`` file paths.
+    """
+    return [p.telemetry_db_path for p in self.all_profiles(active_agent)]
+
   def to_dict(
       self,
       agent: Optional[str] = None,
@@ -362,6 +376,7 @@ class AgentPathRegistry:
         "userConfigPath": profile.global_config_path,
         "legacyConfigPaths": list(profile.legacy_config_paths),
         "userScarsDbPath": profile.scars_db_path,
+        "userTelemetryDbPath": profile.telemetry_db_path,
         "projectConfigPath": (
             os.path.join(ws_abs, ".workflow", "config.json") if ws_abs else None
         ),
@@ -375,6 +390,7 @@ class AgentPathRegistry:
                 "pluginDataDir": p.plugin_data_dir,
                 "globalConfigPath": p.global_config_path,
                 "scarsDbPath": p.scars_db_path,
+                "telemetryDbPath": p.telemetry_db_path,
             }
             for p in self.all_profiles(profile.name)
         },

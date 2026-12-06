@@ -159,6 +159,21 @@ Returns:
 
 ## Functions
 
+### `render_target90_briefing(report: CloseoutAuditReport) -> str`
+
+Render a plain-English Target 90 review briefing for chat before ``ask_question``.
+
+Explains each issue caught during code review, testing, or CI one item at a
+time without unexplained jargon, and includes a plain-English glossary of
+closeout choices (GH-394).
+
+Args:
+  report: Structured ``CloseoutAuditReport`` produced by
+    ``audit_target90_state()``.
+
+Returns:
+  Formatted plain-English Markdown briefing ready to present in chat.
+
 ### `audit_target90_state(state_dir: str, workspace_dir: Optional[str] = None, transcript_path: str = '') -> CloseoutAuditReport`
 
 Audits ``.workflow/state/`` for objective regret signals and exposed scars.

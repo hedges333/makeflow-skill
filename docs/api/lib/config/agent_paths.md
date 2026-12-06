@@ -38,6 +38,7 @@ Attributes:
   global_config_path: Absolute path to user-global JSON configuration file.
   legacy_config_paths: Ordered tuple of backward-compatible legacy config paths.
   scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
+  telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
 
 ### `class AgentPathRegistry`
 
@@ -98,6 +99,16 @@ Args:
 
 Returns:
   Ordered list of absolute ``scars_registry.db`` file paths.
+
+#### `AgentPathRegistry.telemetry_db_paths(self, active_agent: Optional[str] = None) -> List[str]`
+
+Return all six user-local SQLite telemetry DB paths, active agent first.
+
+Args:
+  active_agent: Optional active agent override.
+
+Returns:
+  Ordered list of absolute ``scar_telemetry.db`` file paths.
 
 #### `AgentPathRegistry.to_dict(self, agent: Optional[str] = None, workspace_dir: Optional[str] = None) -> Dict[str, Any]`
 

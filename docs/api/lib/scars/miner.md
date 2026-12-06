@@ -136,22 +136,90 @@ Returns:
   Status dictionary with ``ready``, ``ghInstalled``, ``authenticated``,
   ``repoAccessible``, ``repo``, and ``reason``.
 
-#### `UpstreamIssuePublisher.submit_issue(self, record: MinedScarRecord, approved: bool = False) -> Dict[str, Any]`
+#### `UpstreamIssuePublisher.preview_issue(self, record: MinedScarRecord, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]`
 
-Submit a human-approved synthetic scar proposal via ``gh issue create --body-file``.
+Validate, privacy-scrub, and render a mandatory human preview without calling ``gh``.
+
+Args:
+  record: Candidate ``MinedScarRecord`` instance.
+  workspace_dir: Optional active repository root used to detect workspace
+    and git-remote identifiers for redaction.
+  env: Optional environment mapping override for ``$USER`` redaction.
+
+Returns:
+  Dictionary containing ``previewOnly``, ``submitted``, ``requiresApproval``,
+  ``repo``, ``title``, ``labels``, ``body``, ``redactions``,
+  ``redactionCount``, and ``previewText``.
+
+Raises:
+  ValueError: If ``record`` fails scar validation.
+
+#### `UpstreamIssuePublisher.submit_issue(self, record: MinedScarRecord, approved: bool = False, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]`
+
+Submit a privacy-scrubbed, human-approved synthetic scar proposal via ``gh issue create``.
 
 Args:
   record: Validated ``MinedScarRecord`` instance.
   approved: Explicit human approval flag (required by SCAR-PROC-108).
+  workspace_dir: Optional repository root for dynamic workspace redaction.
+  env: Optional environment mapping override for ``$USER`` redaction.
 
 Returns:
   Submission receipt containing ``submitted``, ``repo``, ``issueUrl``,
-  ``title``, and ``body``.
+  ``title``, ``body``, ``redactions``, and ``redactionCount``.
 
 Raises:
   PermissionError: If ``approved`` is False.
   ValueError: If ``record`` fails scar validation.
   RuntimeError: If ``gh`` preflight or ``gh issue create`` fails.
+
+### `class UpstreamFeedbackPublisher`
+
+Opt-in publisher for privacy-scrubbed bundled scar stats and Axis 1 or Axis 3b reports (GH-394).
+
+#### `UpstreamFeedbackPublisher.__init__(self, repo: str = UPSTREAM_REPO) -> None`
+
+Initialize UpstreamFeedbackPublisher targeting ``repo``.
+
+Args:
+  repo: Target GitHub ``owner/repo`` slug (defaults to ``hedges333/makeflow-skill``).
+
+#### `UpstreamFeedbackPublisher.publish_stats_feedback(self, telemetry_db_path: str, *, makeflow_version: Optional[str] = None, approved: bool = False) -> Dict[str, Any]`
+
+Preview or submit an allowlist-only bundled scar aggregate statistics report.
+
+Args:
+  telemetry_db_path: Path to user-local ``scar_telemetry.db``.
+  makeflow_version: Optional Makeflow version override.
+  approved: When True, submits via ``gh issue create``; when False, returns
+    a local preview with zero network calls.
+
+Returns:
+  Preview or submission receipt containing ``export``, ``title``, ``body``,
+  ``previewText``, and ``submitted``.
+
+#### `UpstreamFeedbackPublisher.publish_issue_feedback(self, *, axis: str, summary: str, scar_id: Optional[str] = None, details: str = '', workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None, makeflow_version: Optional[str] = None, approved: bool = False) -> Dict[str, Any]`
+
+Preview or submit a privacy-scrubbed Axis 1 bundled-scar or Axis 3b harness issue.
+
+Args:
+  axis: Either ``axis1`` (bundled scar failed despite exposure) or
+    ``axis3b`` (Makeflow harness, hook, or gate bug).
+  summary: Concise description of the observed failure.
+  scar_id: Required Tier 1a/1b/2 bundled scar ID when ``axis == "axis1"``,
+    optional when ``axis == "axis3b"``.
+  details: Optional additional context (scrubbed through ``PrivacySanitizer``).
+  workspace_dir: Optional repository root for dynamic workspace redaction.
+  env: Optional environment mapping override for ``$USER`` redaction.
+  makeflow_version: Optional Makeflow version string override.
+  approved: When True, submits via ``gh issue create``; when False, returns
+    a local preview with zero network calls.
+
+Returns:
+  Preview or submission receipt dictionary.
+
+Raises:
+  ValueError: If ``axis``, ``summary``, or ``scar_id`` violates allowlist rules.
 
 ### `class ScarMinerScript(BaseScript)`
 

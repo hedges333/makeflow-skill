@@ -4,10 +4,11 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391).
+Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with six
-subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
+subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``
+and user-local ``scar_telemetry.db``:
 
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
@@ -32,6 +33,12 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_regi
 - ``finalize``: Re-enriches rows while preserving curated ``languages``,
   rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
   status counts as JSON.
+- ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or
+  ``rollback``) and optional monitored invariant in user-local
+  ``scar_telemetry.db`` without dirtying consumer Git history.
+- ``stats``: Aggregates local cross-repo ``N_exposed``, ``W_soak`` outcomes,
+  Axis 1 failure rates, Axis 3a/3b counts, and zero-exposure scars across
+  tiers with zero network transfer.
 
 ## Classes
 
@@ -56,7 +63,8 @@ Execute the requested maintainer subcommand against SQLite.
 
 Opens the SQLite file in read-only URI mode for ``pending``,
 ``validate``, and ``query`` so inspection and validation never mutate
-the database.
+the database. Routes ``soak`` and ``stats`` to user-local
+``scar_telemetry.db`` independently of ``scars_registry.db``.
 
 Returns:
   Process exit code (0 on success, 1 on missing DB or validation/IO error).

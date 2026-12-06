@@ -1,7 +1,8 @@
-"""Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391).
+"""Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394).
 
-Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with six
-subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``:
+Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
+subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``
+and user-local ``scar_telemetry.db``:
 
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
@@ -26,6 +27,12 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_regi
 - ``finalize``: Re-enriches rows while preserving curated ``languages``,
   rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
   status counts as JSON.
+- ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or
+  ``rollback``) and optional monitored invariant in user-local
+  ``scar_telemetry.db`` without dirtying consumer Git history.
+- ``stats``: Aggregates local cross-repo ``N_exposed``, ``W_soak`` outcomes,
+  Axis 1 failure rates, Axis 3a/3b counts, and zero-exposure scars across
+  tiers with zero network transfer.
 """
 
 import argparse
@@ -73,6 +80,14 @@ from lib.scars.db import (
     validate_lifecycle_enforcement,
 )
 from lib.scars.query import _query_scars_connection
+from lib.scars.telemetry import (
+    VALID_SOAK_UPDATE_STATUSES,
+    VALID_STATS_TIERS,
+    ScarTelemetryStore,
+    collect_known_scars_by_tier,
+    compute_repo_fingerprint,
+    resolve_telemetry_db_path,
+)
 
 IMMUTABLE_UPSTREAM_COLUMNS: Tuple[str, ...] = (
     "source",
@@ -697,6 +712,17 @@ class MaintainScarsScript(BaseScript):
     self.d_cost: Optional[float] = None
     self.n_runs: Optional[float] = None
     self.c_cost: Optional[float] = None
+    self.telemetry_db: Optional[str] = None
+    self.soak_ticket: Optional[str] = None
+    self.soak_run_id: Optional[str] = None
+    self.soak_status: Optional[str] = None
+    self.soak_invariant: Optional[str] = None
+    self.stats_tier: str = "all"
+    self.workspace_dir: Optional[str] = None
+    self.agent: Optional[str] = None
+    self.home_dir: Optional[str] = None
+    self.plugin_root: Optional[str] = None
+    self.raw_db_path: Optional[str] = None
     self.conn: Optional[sqlite3.Connection] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
@@ -868,9 +894,55 @@ class MaintainScarsScript(BaseScript):
         help="Skip SQLite VACUUM during graduation.",
     )
 
+    soak_p = subparsers.add_parser(
+        "soak",
+        help="Update post-merge soak health for a completed ticket in scar_telemetry.db.",
+    )
+    soak_p.add_argument("--ticket", default=None, help="Completed ticket ID (for example GH-394).")
+    soak_p.add_argument("--run-id", default=None, help="Optional exact telemetry run_id.")
+    soak_p.add_argument(
+        "--status",
+        required=True,
+        choices=VALID_SOAK_UPDATE_STATUSES,
+        help="Post-merge soak status: healthy, hotfix, or rollback.",
+    )
+    soak_p.add_argument(
+        "--invariant",
+        "--monitored-invariant",
+        dest="soak_invariant",
+        default=None,
+        help="Optional monitored invariant description or verification note.",
+    )
+    soak_p.add_argument("--workspace", default=None, help="Optional repository root for disambiguation.")
+    soak_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    soak_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    soak_p.add_argument("--home", default=None, help="Optional home directory override.")
+
+    stats_p = subparsers.add_parser(
+        "stats",
+        help="Aggregate cross-repo N_exposed, W_soak, Axis 1/3a/3b, and zero-exposure scar metrics locally.",
+    )
+    stats_p.add_argument(
+        "--tier",
+        choices=VALID_STATS_TIERS,
+        default="all",
+        help="Source tier filter: core-md, bundled, user, project, custom, or all (default: all).",
+    )
+    stats_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    stats_p.add_argument("--db-path", default=None, help="Optional explicit bundled scars_registry.db path.")
+    stats_p.add_argument("--workspace", default=None, help="Optional repository root for project scar discovery.")
+    stats_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    stats_p.add_argument("--home", default=None, help="Optional home directory override.")
+    stats_p.add_argument("--plugin-root", default=None, help="Optional Makeflow plugin root override.")
+
     parsed = parser.parse_args(self.raw_args)
     self.command = parsed.command
-    self.db_path = resolve_scars_db_path(db_path=parsed.db_path)
+    self.raw_db_path = getattr(parsed, "db_path", None)
+    self.db_path = (
+        resolve_scars_db_path(db_path=self.raw_db_path)
+        if self.command not in ("soak", "stats")
+        else (self.raw_db_path or "")
+    )
     self.input_path = getattr(parsed, "input", None)
     self.mode = getattr(parsed, "mode", "all")
     self.limit = getattr(parsed, "limit", None)
@@ -884,6 +956,16 @@ class MaintainScarsScript(BaseScript):
     self.d_cost = getattr(parsed, "d_cost", None)
     self.n_runs = getattr(parsed, "n_runs", None)
     self.c_cost = getattr(parsed, "c_cost", None)
+    self.telemetry_db = getattr(parsed, "telemetry_db", None)
+    self.soak_ticket = getattr(parsed, "ticket", None)
+    self.soak_run_id = getattr(parsed, "run_id", None)
+    self.soak_status = getattr(parsed, "status", None)
+    self.soak_invariant = getattr(parsed, "soak_invariant", None)
+    self.stats_tier = getattr(parsed, "tier", "all")
+    self.workspace_dir = getattr(parsed, "workspace", None)
+    self.agent = getattr(parsed, "agent", None)
+    self.home_dir = getattr(parsed, "home", None)
+    self.plugin_root = getattr(parsed, "plugin_root", None)
 
   def _handle_pending(self, cur: sqlite3.Cursor) -> int:
     """Emit structured JSON listing pending queues and pipeline counts."""
@@ -1213,16 +1295,65 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     return 0
 
+  def _handle_soak(self) -> int:
+    """Update post-merge soak health in user-local ``scar_telemetry.db``."""
+    telemetry_path = resolve_telemetry_db_path(
+        telemetry_db=self.telemetry_db,
+        agent=self.agent,
+        home_dir=self.home_dir,
+    )
+    repo_fp = (
+        compute_repo_fingerprint(self.workspace_dir)
+        if self.workspace_dir
+        else None
+    )
+    receipt = ScarTelemetryStore(telemetry_path).update_soak(
+        soak_status=self.soak_status or "",
+        ticket_id=self.soak_ticket,
+        run_id=self.soak_run_id,
+        repo_fingerprint=repo_fp,
+        soak_invariant=self.soak_invariant,
+    )
+    self.stdout.write(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _handle_stats(self) -> int:
+    """Emit cross-repo local telemetry statistics and zero-exposure scars."""
+    telemetry_path = resolve_telemetry_db_path(
+        telemetry_db=self.telemetry_db,
+        agent=self.agent,
+        home_dir=self.home_dir,
+    )
+    known = collect_known_scars_by_tier(
+        workspace_dir=self.workspace_dir,
+        agent=self.agent,
+        home_dir=self.home_dir,
+        plugin_root=self.plugin_root,
+        bundled_db_override=self.raw_db_path,
+    )
+    stats = ScarTelemetryStore(telemetry_path).compute_stats(
+        tier=self.stats_tier,
+        known_scars_by_tier=known,
+    )
+    self.stdout.write(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
   def run(self) -> int:
     """Execute the requested maintainer subcommand against SQLite.
 
     Opens the SQLite file in read-only URI mode for ``pending``,
     ``validate``, and ``query`` so inspection and validation never mutate
-    the database.
+    the database. Routes ``soak`` and ``stats`` to user-local
+    ``scar_telemetry.db`` independently of ``scars_registry.db``.
 
     Returns:
       Process exit code (0 on success, 1 on missing DB or validation/IO error).
     """
+    if self.command == "soak":
+      return self._handle_soak()
+    if self.command == "stats":
+      return self._handle_stats()
+
     if not os.path.isfile(self.db_path):
       self.stderr.write(
           f"Error: Scars database not found at '{self.db_path}'.\n"

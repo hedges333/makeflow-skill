@@ -16,14 +16,14 @@ Makeflow merges configuration from lowest to highest precedence:
 
 ### User-Global Paths by Agent
 
-| Agent | User-Global Config | User-Wide SQLite Scar Registry |
-| :--- | :--- | :--- |
-| `gemini` | `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` |
-| `claude` | `~/.claude/plugin_data/makeflow/config.json` | `~/.claude/plugin_data/makeflow/scars_registry.db` |
-| `cursor` | `~/.cursor/plugin_data/makeflow/config.json` | `~/.cursor/plugin_data/makeflow/scars_registry.db` |
-| `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` |
-| `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` |
-| `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` |
+| Agent | User-Global Config | User-Wide SQLite Scar Registry | User-Local Scar Telemetry Store |
+| :--- | :--- | :--- | :--- |
+| `gemini` | `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scars_registry.db` | `~/.gemini/antigravity-cli/plugin_data/makeflow/scar_telemetry.db` |
+| `claude` | `~/.claude/plugin_data/makeflow/config.json` | `~/.claude/plugin_data/makeflow/scars_registry.db` | `~/.claude/plugin_data/makeflow/scar_telemetry.db` |
+| `cursor` | `~/.cursor/plugin_data/makeflow/config.json` | `~/.cursor/plugin_data/makeflow/scars_registry.db` | `~/.cursor/plugin_data/makeflow/scar_telemetry.db` |
+| `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` | `~/.copilot/plugin_data/makeflow/scar_telemetry.db` |
+| `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` | `~/.codex/plugin_data/makeflow/scar_telemetry.db` |
+| `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` | `~/.chatgpt/plugin_data/makeflow/scar_telemetry.db` |
 
 ---
 
