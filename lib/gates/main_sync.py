@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import os
 import re
 import subprocess
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from lib.git_index import ephemeral_git_index
 from lib.reflex import GateFailure
@@ -332,6 +332,100 @@ def fetch_and_inspect_main_sync(
   return runner(repo_root)
 
 
+_VALID_INTEGRATION_MODES = frozenset({"rebase", "merge"})
+_VALID_CONFLICT_KINDS = frozenset({"textual", "semantic"})
+
+
+def format_upstream_conflict_reflex(
+    upstream_ref: str,
+    conflicting_files: Sequence[str] = (),
+    *,
+    integration_mode: str = "rebase",
+    conflict_kind: str = "textual",
+) -> str:
+  """Formats the uniform workflow-wide upstream merge-conflict reflex (GH-326).
+
+  Applies the same supervisor conflict-inspection, complexity-gating,
+  operator planning-prompt, regression verification, Merkle tree re-lock, and
+  Target 40 critic re-audit sequence across all workflow targets while
+  preserving target-appropriate Git integration commands (rebase before PR,
+  forward merge on open PR per SCAR-GIT-18).
+
+  Args:
+    upstream_ref: Upstream tracking branch reference (for example
+      ``origin/main``).
+    conflicting_files: Optional sequence of conflicting repository-relative
+      file paths.
+    integration_mode: Target integration mode, either ``"rebase"`` (pre-PR
+      targets) or ``"merge"`` (open-PR targets T70, T75, T80).
+    conflict_kind: Conflict classification, either ``"textual"`` (3-way merge
+      conflict markers) or ``"semantic"`` (trial-merge test failure).
+
+  Returns:
+    Deterministic Vector 4 Reflex instruction string.
+
+  Raises:
+    ValueError: When ``integration_mode`` or ``conflict_kind`` is unsupported.
+  """
+  if integration_mode not in _VALID_INTEGRATION_MODES:
+    raise ValueError(
+        f"Unsupported integration_mode '{integration_mode}'; expected one of"
+        f" {sorted(_VALID_INTEGRATION_MODES)}."
+    )
+  if conflict_kind not in _VALID_CONFLICT_KINDS:
+    raise ValueError(
+        f"Unsupported conflict_kind '{conflict_kind}'; expected one of"
+        f" {sorted(_VALID_CONFLICT_KINDS)}."
+    )
+
+  upstream = (upstream_ref or "").strip() or "origin/main"
+  cleaned_files = [
+      str(path).strip() for path in (conflicting_files or ()) if str(path).strip()
+  ]
+  files_clause = f" ({', '.join(cleaned_files)})" if cleaned_files else ""
+
+  if conflict_kind == "semantic":
+    inspect_step = (
+        f"Inspect the upstream commit summary (git log --oneline --stat"
+        f" HEAD..{upstream}), failing trial-merge test output, and conflicting"
+        f" hunks{files_clause} before dispatching tdd-worker."
+    )
+  else:
+    inspect_step = (
+        f"Inspect the upstream commit summary (git log --oneline --stat"
+        f" HEAD..{upstream}) and conflicting hunks{files_clause} before"
+        " dispatching tdd-worker."
+    )
+
+  if integration_mode == "rebase":
+    integration_step = (
+        f"Request explicit operator approval for 'git rebase {upstream}'."
+    )
+  else:
+    if upstream.startswith("origin/") and len(upstream) > len("origin/"):
+      fetch_branch = upstream.split("/", 1)[1]
+      merge_cmd = f"git fetch origin {fetch_branch} && git merge {upstream}"
+    else:
+      merge_cmd = f"git fetch origin && git merge {upstream}"
+    integration_step = f"Request explicit operator approval for '{merge_cmd}'."
+
+  return (
+      "Stop tool calls without altering Git state (SCAR-GIT-25)."
+      f" {inspect_step}"
+      " Classify conflicts as trivial/mechanical or complex/semantic and"
+      " report affected hunks and trade-offs to the operator."
+      " For complex conflicts, prompt the operator whether to draft and"
+      " approve a conflict-resolution plan or revise 20_plan.md at Target 20"
+      " before dispatching tdd-worker."
+      f" {integration_step}"
+      " After resolving conflicts, run verify-regression, re-lock"
+      " .workflow/state/approved_tree.txt (SCAR-GIT-23), run make test-static,"
+      " and re-run Target 40 adversarial review via adversarial-critic with"
+      " skills/makeflow/references/04_six_pillars_adversarial_review.md"
+      " (SCAR-PROC-105)."
+  )
+
+
 def evaluate_main_sync_gate(
     sync: Dict[str, Any],
     *,
@@ -382,10 +476,11 @@ def evaluate_main_sync_gate(
                 "Advancing or pushing a branch with unresolved 3-way merge conflicts "
                 "against upstream main."
             ),
-            reflex=(
-                "Stop tool calls without altering Git state (SCAR-GIT-25), report conflicting "
-                "files to the operator, and request approval to rebase onto origin/main and "
-                "re-run Target 40 review."
+            reflex=format_upstream_conflict_reflex(
+                upstream_ref,
+                conflicting_files,
+                integration_mode="rebase",
+                conflict_kind="textual",
             ),
         ),
     )

@@ -88,6 +88,8 @@ make -f .workflow/state/Makefile adversarial-review
 ```
 Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt` and that zero untracked files remain (`git status --porcelain` is clean). The tree hash and regression receipt provide an immutable cryptographic anchor.
 
+If upstream `origin/main` introduces merge conflicts at Target 40 or Target 45 (`SCAR-GIT-20`), stop without altering Git state (`SCAR-GIT-25`) and apply `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt the operator whether to approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit (`SCAR-PROC-105`).
+
 ### 3.2 Model Picker Configuration Bypass and Interactive Turn Pause (GH-81)
 If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. The workflow honors configured worker modes and model tiers automatically.
 Before dispatching `adversarial-critic` in `"subagent"` mode on long sessions, recommend running `/compact` or opening a fresh session at Target 00 (`read-init-d`) so prompt cache expiry stays cheap.

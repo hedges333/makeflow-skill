@@ -22,6 +22,7 @@ from lib.config import resolve_workflow_config
 from lib.gates.main_sync import (
     _run_repo_git,
     fetch_and_inspect_main_sync,
+    format_upstream_conflict_reflex,
     inspect_main_sync,
 )
 from lib.reflex import GateFailure
@@ -472,11 +473,11 @@ def _build_conflict_decision(
               "Landing a pull request with unresolved textual merge conflicts "
               "against upstream main."
           ),
-          reflex=(
-              "Stop landing without altering Git state (SCAR-GIT-25), report "
-              f"conflicting files ({files_str}) to the operator, and request "
-              f"approval to run 'git fetch origin main && git merge {upstream_ref}' "
-              "and re-verify in Target 30/40."
+          reflex=format_upstream_conflict_reflex(
+              upstream_ref,
+              list(conflicting_files or ()),
+              integration_mode="merge",
+              conflict_kind="textual",
           ),
       ),
   )
@@ -741,10 +742,11 @@ def run_trial_merge_verification(
                   code="TRIAL_MERGE_WORKTREE_ERROR",
                   trigger=f"Ephemeral trial-merge with {upstream_ref} failed: {err}",
                   rejected="Landing a branch when the combined HEAD + origin/main merge failed.",
-                  reflex=(
-                      "Stop landing without altering Git state (SCAR-GIT-25), "
-                      "request operator approval for 'git fetch origin main && "
-                      "git merge origin/main', resolve conflicts, and re-run Target 30/40."
+                  reflex=format_upstream_conflict_reflex(
+                      upstream_ref,
+                      (),
+                      integration_mode="merge",
+                      conflict_kind="textual",
                   ),
               ),
           )
@@ -775,7 +777,12 @@ def run_trial_merge_verification(
                       f"HEAD + {upstream_ref} trial-merge worktree."
                   ),
                   rejected="Landing when subproject layout diverged against upstream main.",
-                  reflex="Inspect upstream delta and request operator approval to merge origin/main.",
+                  reflex=format_upstream_conflict_reflex(
+                      upstream_ref,
+                      (),
+                      integration_mode="merge",
+                      conflict_kind="semantic",
+                  ),
               ),
           )
 
@@ -932,12 +939,11 @@ def run_trial_merge_verification(
                 "Landing a BEHIND_CLEAN pull request whose combined tree with "
                 "origin/main fails regression tests (semantic conflict)."
             ),
-            reflex=(
-                "Stop landing without altering Git state (SCAR-GIT-25), show "
-                "the operator the upstream delta and failing test output, "
-                "request explicit approval to run 'git fetch origin main && "
-                "git merge origin/main', fix the semantic conflict in Target "
-                "30, and re-run Target 40 adversarial review."
+            reflex=format_upstream_conflict_reflex(
+                upstream_ref,
+                (),
+                integration_mode="merge",
+                conflict_kind="semantic",
             ),
         ),
     )

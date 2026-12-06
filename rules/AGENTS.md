@@ -64,9 +64,14 @@ At Target 10, fetch full issue threads with `gh issue view <number> --comments` 
 
 If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. When unconfigured in interactive IDEs, prompt for a deep-reasoning model and pause (`tool_calls: []`) before dispatching `adversarial-critic`. Recommend `/compact` or a fresh session before `"subagent"` critic runs on long sessions.
 
-### 1.10 Target 60 Pre-Push Rebase and Critic Re-Audit Invariant (GH-126)
+### 1.10 Workflow-Wide Merge-Conflict Inspection, Complexity Gating, and Critic Re-Audit Invariant (GH-126, GH-326)
 
-`PreToolUse` gates `git rebase` for operator direction (`SCAR-GIT-25`). If a Target 60 rebase resolves conflicts, re-lock `approved_tree.txt` and run `make test-static`. Return `T60 -> T40` to re-run `adversarial-critic` with `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-105`) before pushing.
+`PreToolUse` gates `git rebase` for operator direction (`SCAR-GIT-25`). Apply one sequence at any workflow target (Target 30 through Target 80) when upstream conflicts occur (`SCAR-GIT-20`):
+
+1. Stop without altering Git state (`SCAR-GIT-25`). Inspect upstream commits (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`.
+2. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs. For complex conflicts, prompt for a conflict-resolution plan or a Target 20 `20_plan.md` revision.
+3. Obtain explicit operator approval for `git rebase origin/main` (pre-PR targets including Target 60) or forward `git merge origin/main` (open PRs per `SCAR-GIT-18`).
+4. After resolution, run `verify-regression`, re-lock `approved_tree.txt` (`SCAR-GIT-23`), and run `make test-static`. Then re-run Target 40 `adversarial-critic` (`T60 -> T40` at Target 60) with `skills/makeflow/references/04_six_pillars_adversarial_review.md` (`SCAR-PROC-105`).
 
 ### 1.11 Prohibit Arbitrary Output Limits and Require Volume Triage Interview (SCAR-TOOL-16)
 

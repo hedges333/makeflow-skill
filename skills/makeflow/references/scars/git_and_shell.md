@@ -9,7 +9,7 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 | `SCAR-SH-01` | Prefer Temporary Script Files Over Complex Shell Quoting | Command Quoting & Script Isolation |
 | `SCAR-SH-03` | Shell Redirection and Comment Stripping | Pre-Tool Guard Parsing |
 | `SCAR-GIT-17` | Unchecked Direct Push CI Bypass Trap | Push Verification & CI Safety |
-| `SCAR-GIT-20` | Pre-Push Merge Check | Branch Conflict Prevention |
+| `SCAR-GIT-20` | Pre-Push Merge Check and Workflow-Wide Conflict Inspection | Branch Conflict Prevention |
 | `SCAR-GIT-22` | Pre-Commit Working Tree Cleanliness Deadlock | Review Gate Staging & Cleanliness |
 | `SCAR-GIT-23` | Native Merkle Tree Lock and TOCTOU Drift Attribution | Tree Hash Verification & Drift Prevention |
 | `SCAR-GIT-24` | Conventional Commits Type-Scope Decoupling | Commit Message Classification |
@@ -41,12 +41,12 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 - **Permanent Reflex**: Before you push, make sure that all commits pass local static analysis. If branch protection allows direct pushes, verify that push triggers run on CI.
 - **Socratic Probe**: Is this commit verified locally, or are you bypassing checks because the edit seems trivial?
 
-### SCAR-GIT-20: Pre-Push Merge Check
+### SCAR-GIT-20: Pre-Push Merge Check and Workflow-Wide Conflict Inspection
 
-- **Wound**: An agent pushes a branch that conflicts with `main`, breaks CI, and requires history rewrites.
-- **Trap**: Assuming that passing local unit tests means a clean merge with `origin/main`, or attempting an autonomous `git rebase` without human approval when conflicts appear.
-- **Permanent Reflex**: Run `git fetch origin main` and `git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main` before every push as an in-memory conflict detection check. Never rebase autonomously. If conflicts exist, stop immediately without altering Git state. Require explicit human operator approval under `SCAR-GIT-25` before any rebase or merge action. If a human-approved rebase occurs, conflict resolution invalidates the staged Merkle tree lock and requires a fresh critic re-audit before push.
-- **Socratic Probe**: Even if local tests pass, has the remote target branch moved ahead since you branched? Will running `git merge-tree` detect upstream conflicts in memory without altering Git state, and do you require operator approval under `SCAR-GIT-25` before rebasing? If rebased, does conflict resolution invalidate the Merkle tree lock and require a fresh critic re-audit?
+- **Wound**: An agent pushes a conflicted branch or delegates complex multi-PR conflicts straight to `tdd-worker`. Uninspected conflict edits skip operator alignment and critic re-audits.
+- **Trap**: Assuming local unit tests guarantee a clean merge, running an autonomous `git rebase`, or varying conflict checks across targets.
+- **Permanent Reflex**: Run `git fetch origin main` and `git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main` as an in-memory conflict detection check. Never rebase autonomously. If conflicts occur at any workflow target (Target 30 through Target 80), stop immediately without altering Git state. Inspect the upstream commit summary (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs. For complex conflicts, prompt the operator for a conflict-resolution plan or a Target 20 `20_plan.md` revision. Require explicit operator approval under `SCAR-GIT-25` before any rebase or merge (forward `git merge origin/main` on open PRs per `SCAR-GIT-18`). After human-approved conflict resolution, run `verify-regression`. Conflict resolution invalidates the staged Merkle tree lock (`SCAR-GIT-23`). Re-lock `approved_tree.txt`, run `make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit before push or merge.
+- **Socratic Probe**: Has the remote branch moved ahead since you branched? Did `git merge-tree` detect conflicts in memory without altering Git state? Did you inspect conflicting hunks, classify trivial versus complex tiers, and prompt for a plan before operator approval (`SCAR-GIT-25`)? After conflict resolution at any target, did you run `verify-regression`, re-lock the Merkle tree lock, and run a fresh critic re-audit?
 
 ### SCAR-GIT-22: Pre-Commit Working Tree Cleanliness Deadlock
 
@@ -58,11 +58,11 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 
 ### SCAR-GIT-23: Native Merkle Tree Lock and TOCTOU Drift Attribution
 
-- **Wound**: An agent reviews code changes as text. A background formatter edits files before commit, so the committed code differs from the reviewed code.
+- **Wound**: An agent reviews code changes as text. A background formatter or conflict resolution edits files before commit, so the committed code differs from the reviewed code.
 - **Trap**: Relying on serialized text diffs instead of Git native object hashes.
 - **Circuit Breaker**: If the index Merkle tree hash changes after review approval, halt immediately.
-- **Permanent Reflex**: A TOCTOU race condition occurs between check and use. Capture the Git tree hash with `git write-tree` at Target 40. Make sure that the committed tree hash at Target 50 matches the approved tree hash exactly. Resolving pre-push rebase conflicts at Target 60 invalidates the staged Merkle tree. Re-lock `approved_tree.txt` with `git write-tree` and run a fresh critic re-audit before push.
-- **Socratic Probe**: Does the tree hash of this commit match the tree hash that the critic approved? If a pre-push rebase occurred, did you re-lock the Merkle tree and obtain a fresh critic re-audit?
+- **Permanent Reflex**: A TOCTOU race condition occurs between check and use. Capture the Git tree hash with `git write-tree` at Target 40. Make sure that the committed tree hash at Target 50 matches the approved tree hash exactly. Resolving merge or rebase conflicts at any workflow target (including Target 60 pre-push rebase) invalidates the staged Merkle tree. Run `verify-regression`, re-lock `approved_tree.txt` with `git write-tree`, run `make test-static`, and run a fresh Target 40 critic re-audit before push or merge.
+- **Socratic Probe**: Does the tree hash of this commit match the tree hash that the critic approved? If merge or rebase conflicts were resolved at any target, did you run `verify-regression`, re-lock the Merkle tree, and obtain a fresh critic re-audit?
 
 ### SCAR-GIT-24: Conventional Commits Type-Scope Decoupling
 

@@ -128,3 +128,12 @@ Update documentation alongside code across four progressive disclosure tree leve
 - **Root Overview and Changelogs**: If behavior changes, update top-level overview indexes and add ticket-prefixed entries (`- GH-1234:` or `- LOCAL-1234:`) under `## [Unreleased]` in `CHANGELOG.md` (`SCAR-DOC-16`, `SCAR-PROC-159`).
 
 When full subproject regression tests pass and `.workflow/state/30_regression_receipt.json` is sealed, lock `.workflow/state/approved_tree.txt` and run `make -f .workflow/state/Makefile adversarial-review` to enter Target 40.
+
+## 5. Upstream Merge-Conflict Protocol During Target 30 (`SCAR-GIT-20`)
+
+If upstream `origin/main` introduces merge conflicts at Target 30 (or when returning to Target 30 after conflicts at a later target), follow `06_clean_commit_and_pr.md` Section 1 consistently:
+
+1. Stop without altering Git state (`SCAR-GIT-25`). Inspect the upstream commit summary (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`.
+2. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs to the operator.
+3. For complex conflicts, prompt the operator whether to draft and approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`.
+4. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and advance to Target 40 for `adversarial-critic` review (`SCAR-PROC-105`).

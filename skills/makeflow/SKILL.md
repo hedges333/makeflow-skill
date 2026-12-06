@@ -147,8 +147,9 @@ Read `references/05` and `references/06`.
 
 1. At Target 50, run formatters, linters, full repository tests, write `.workflow/state/50_commit_msg.txt` (`Ticket: LOCAL-<N>` for local tasks), and run `commit APPROVED=1` (`check-approved-tree`, `check-commit-msg`, `closes #<N>` trap on `LOCAL-<N>` tasks).
 2. Print the commit proposal, pause for `human-commit-approval`, then run `git commit -F .workflow/state/50_commit_msg.txt`.
-3. At Target 60, run `push APPROVED=1` (`git merge-tree`, revalidating `HEAD` against `50_commit_msg.txt` and `approved_tree.txt`), pause for `human-push-approval`, then push and run `gh pr create`. If operator-approved rebase resolves conflicts, re-lock `approved_tree.txt`, run `make test-static`, and run `adversarial-review FROM=T60`.
-4. In Pure Git Mode (`SCAR-GIT-30`, `HOSTING_MODE: PURE_GIT`), skip Target 60 via `T50 -> T70` (`bot-quiescence APPROVED=1`) if zero remotes exist. Otherwise push at Target 60 and skip `gh pr create`.
+3. At Target 60, run `push APPROVED=1` (`git merge-tree`, revalidating `HEAD` against `50_commit_msg.txt` and `approved_tree.txt`), pause for `human-push-approval`, then push and run `gh pr create`.
+4. Workflow-wide conflict protocol (`SCAR-GIT-20`, `references/06`): If upstream conflicts appear at any workflow target (Target 30 through Target 80), stop without altering Git state (`SCAR-GIT-25`). Inspect upstream commits and conflicting hunks before dispatching `tdd-worker`. Classify conflicts as trivial/mechanical or complex/semantic, and report trade-offs. For complex conflicts, prompt for a conflict-resolution plan or a Target 20 `20_plan.md` revision. After operator-approved rebase (pre-PR) or forward merge (open PR, `SCAR-GIT-18`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-23`). Run `make test-static`, then re-run Target 40 `adversarial-critic` (`adversarial-review FROM=T60` at Target 60).
+5. In Pure Git Mode (`SCAR-GIT-30`, `HOSTING_MODE: PURE_GIT`), skip Target 60 via `T50 -> T70` (`bot-quiescence APPROVED=1`) if zero remotes exist. Otherwise push at Target 60 and skip `gh pr create`.
 
 ### Target 70, Target 75, Target 80, and Target 90: CI, Landing, and Ledger
 
