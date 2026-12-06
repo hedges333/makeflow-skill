@@ -576,6 +576,67 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
       cfg_bool = resolve_workflow_config(workspace_dir=ws)
       self.assertEqual(cfg_bool["testing"]["regressionTimeoutSeconds"], 300)
 
+  def test_trial_merge_hardening_config_defaults_overrides_and_fallbacks(self) -> None:
+    """Verifies GH-350 testing.trialMergeSymlinkPaths and testing.trialMergeSetupCommand normalization."""
+    from lib.config import (
+        DEFAULT_WORKFLOW_CONFIG,
+        load_default_config,
+        resolve_workflow_config,
+    )
+
+    self.assertEqual(DEFAULT_WORKFLOW_CONFIG["testing"]["trialMergeSymlinkPaths"], [])
+    self.assertEqual(DEFAULT_WORKFLOW_CONFIG["testing"]["trialMergeSetupCommand"], "")
+
+    disk_defaults = load_default_config()
+    self.assertEqual(disk_defaults["testing"]["trialMergeSymlinkPaths"], [])
+    self.assertEqual(disk_defaults["testing"]["trialMergeSetupCommand"], "")
+
+    with tempfile.TemporaryDirectory() as ws:
+      cfg_default = resolve_workflow_config(workspace_dir=ws)
+      self.assertEqual(cfg_default["testing"]["trialMergeSymlinkPaths"], [])
+      self.assertEqual(cfg_default["testing"]["trialMergeSetupCommand"], "")
+
+      # Valid overrides trim whitespace and deduplicate symlink paths preserving order.
+      _write_file(
+          os.path.join(ws, ".workflow", "config.json"),
+          json.dumps({
+              "testing": {
+                  "trialMergeSymlinkPaths": [
+                      " .venv ",
+                      "node_modules",
+                      "",
+                      "   ",
+                      ".venv",
+                      42,
+                  ],
+                  "trialMergeSetupCommand": "  dart pub get --offline  ",
+              }
+          }),
+      )
+      cfg_override = resolve_workflow_config(workspace_dir=ws)
+      self.assertEqual(
+          cfg_override["testing"]["trialMergeSymlinkPaths"],
+          [".venv", "node_modules"],
+      )
+      self.assertEqual(
+          cfg_override["testing"]["trialMergeSetupCommand"],
+          "dart pub get --offline",
+      )
+
+      # Invalid types fall back safely to empty fail-closed defaults.
+      _write_file(
+          os.path.join(ws, ".workflow", "config.json"),
+          json.dumps({
+              "testing": {
+                  "trialMergeSymlinkPaths": "node_modules",
+                  "trialMergeSetupCommand": ["npm", "ci"],
+              }
+          }),
+      )
+      cfg_invalid = resolve_workflow_config(workspace_dir=ws)
+      self.assertEqual(cfg_invalid["testing"]["trialMergeSymlinkPaths"], [])
+      self.assertEqual(cfg_invalid["testing"]["trialMergeSetupCommand"], "")
+
   def test_scenario_8_cleanup_and_archive_lifecycle(self) -> None:
     """Scenario 8: release-intake and finish unlink or archive 30_regression_receipt.json."""
     from lib.guards.regression_gate import DEFAULT_REGRESSION_RECEIPT_REL

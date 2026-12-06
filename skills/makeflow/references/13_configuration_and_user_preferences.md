@@ -46,6 +46,8 @@ Canonical defaults in `./default_config.json`:
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
+   - `testing.trialMergeSymlinkPaths`: `[]`. Optional list of repository-relative gitignored paths linked into the Target 75 trial-merge worktree and unlinked before removal.
+   - `testing.trialMergeSetupCommand`: `""`. Optional setup shell command executed in the Target 75 trial-merge worktree subproject before regression tests.
    - `ci.quiescenceSeconds`: `180`. Set to `0` to disable the post-CI quiescence wait.
    - `ci.pollIntervalSeconds`: `30`. Use `1` or higher.
    - `ci.enablePeerReviews`: `false` (sole-developer default). Set to `true` to enforce GitHub branch protection approvals, stale review dismissal, CODEOWNERS, `CHANGES_REQUESTED`, and unresolved review threads.
@@ -99,7 +101,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   },
   "testing": {
     "regressionCommand": "",
-    "regressionTimeoutSeconds": 300
+    "regressionTimeoutSeconds": 300,
+    "trialMergeSymlinkPaths": [],
+    "trialMergeSetupCommand": ""
   },
   "ci": {
     "pollIntervalSeconds": 30,

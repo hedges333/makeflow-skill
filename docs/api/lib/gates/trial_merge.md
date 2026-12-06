@@ -4,11 +4,14 @@
 
 [Back to API Reference](../../index.md)
 
-Target 75 ephemeral detached worktree trial-merge verification (GH-343).
+Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350).
 
 Verifies semantic compatibility of BEHIND_CLEAN open pull requests against
 upstream origin/main inside an ephemeral detached git worktree without mutating
-the live workspace, PR branch, or .workflow/state/approved_tree.txt
+the live workspace, PR branch, or .workflow/state/approved_tree.txt. Disables
+host Git hooks via ``-c core.hooksPath=/dev/null``, prunes stale worktree
+metadata before checkout, and supports opt-in ``testing.trialMergeSymlinkPaths``
+and ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
 (SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25, SCAR-SYS-07).
 
 ## Classes
@@ -71,11 +74,14 @@ Returns:
 
 Run ephemeral detached worktree trial-merge verification against origin/main.
 
-Creates an isolated detached worktree inside ``tempfile.TemporaryDirectory()``,
-merges ``upstream_sha`` into ``head_sha``, runs the subproject regression
-command, removes the worktree via ``SignalTrap`` and ``try/finally``, and
-persists ``75_trial_merge_receipt.json`` on success. Never mutates the live
-workspace, branch ref, or ``approved_tree.txt``.
+Prunes stale worktree metadata, creates an isolated detached worktree inside
+``tempfile.TemporaryDirectory()`` with host Git hooks disabled, merges
+``upstream_sha`` into ``head_sha``, applies optional
+``testing.trialMergeSymlinkPaths`` and ``testing.trialMergeSetupCommand``,
+runs the subproject regression command, unlinks symlinks and removes the
+worktree via ``SignalTrap`` and ``try/finally``, and persists
+``75_trial_merge_receipt.json`` on success. Never mutates the live workspace,
+branch ref, or ``approved_tree.txt``.
 
 Args:
   repo_root: Repository root directory.

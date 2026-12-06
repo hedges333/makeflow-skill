@@ -25,7 +25,9 @@
   },
   "testing": {
     "regressionCommand": "",
-    "regressionTimeoutSeconds": 300
+    "regressionTimeoutSeconds": 300,
+    "trialMergeSymlinkPaths": [],
+    "trialMergeSetupCommand": ""
   },
   "ci": {
     "pollIntervalSeconds": 30,
