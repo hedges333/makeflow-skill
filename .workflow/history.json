@@ -4018,5 +4018,26 @@
     "closes_issue": true,
     "tests_added": 18,
     "scars_earned": []
+  },
+  {
+    "id": "GH-350",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/350",
+    "title": "feat(trial-merge): harden ephemeral worktree against ignored dependencies, git hooks, and SIGKILL orphans",
+    "request": "Disable host Git hooks (-c core.hooksPath=/dev/null) on ephemeral trial-merge worktree add and merge commands, pre-prune stale SIGKILL worktree metadata, and add opt-in testing.trialMergeSymlinkPaths and testing.trialMergeSetupCommand with fail-closed validation and shared monotonic timeout budget.",
+    "branch": "feat/350-harden-trial-merge-worktree",
+    "subprojects": [
+      "docs",
+      "lib",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T06:30:16Z",
+    "completed_at": "2026-12-06T07:32:01Z",
+    "commit_sha": "fd150d1",
+    "pr_number": 407,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/407",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": []
   }
 ]
