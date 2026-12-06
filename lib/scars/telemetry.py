@@ -1,0 +1,1000 @@
+"""User-local SQLite scar telemetry store for cross-repo exposure, soak, and Tri-Axis tracking (GH-394).
+
+Stores per-ticket execution runs, multi-tier scar exposures (``N_exposed``),
+post-merge soak outcomes (``W_soak``), and Tri-Axis triage events inside
+``<agent_plugin_data>/scar_telemetry.db`` without mutating read-only bundled
+assets, polluting shareable ``scars_registry.db`` catalogs, or dirtying
+consumer Git repositories.
+"""
+
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+import re
+import sqlite3
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+import urllib.parse
+
+from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath
+from lib.config.defaults import PLUGIN_ROOT
+from lib.config.normalizers import expand_user_path
+from lib.config.scar_locations import resolve_scar_locations
+from lib.scars.closeout import (
+    VALID_TRI_AXIS,
+    ScarMiningReceipt,
+)
+from lib.ticket_state import canonicalize_ticket_id
+
+TELEMETRY_SCHEMA_VERSION = 1
+
+VALID_SOAK_STATUSES: Tuple[str, ...] = (
+    "pending",
+    "healthy",
+    "hotfix",
+    "rollback",
+)
+VALID_SOAK_UPDATE_STATUSES: Tuple[str, ...] = (
+    "healthy",
+    "hotfix",
+    "rollback",
+)
+VALID_SOURCE_TIERS: Tuple[str, ...] = (
+    "core-md",
+    "bundled",
+    "user",
+    "project",
+    "custom",
+)
+VALID_STATS_TIERS: Tuple[str, ...] = (
+    *VALID_SOURCE_TIERS,
+    "all",
+)
+VALID_EXPOSURE_KINDS: Tuple[str, ...] = (
+    "queried",
+    "triggered",
+    "cited",
+)
+VALID_AXIS_DISPOSITIONS: Tuple[str, ...] = (
+    "saved",
+    "graduated",
+    "dismissed",
+    "upstream_bug",
+)
+
+_CORE_MD_SCAR_ID_RE = re.compile(
+    r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3}\b"
+)
+
+
+def _utc_now_iso() -> str:
+  """Return the current UTC timestamp in canonical ISO-8601 format."""
+  return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _classify_scar_tier(scar_id: str) -> str:
+  """Infer canonical source tier from a scar identifier string."""
+  upper = str(scar_id or "").strip().upper()
+  if upper.startswith("SCAR-LOCAL-"):
+    return "project"
+  if upper.startswith("SCAR-USER-"):
+    return "user"
+  if upper.startswith("SCAR-CUSTOM-"):
+    return "custom"
+  if _CORE_MD_SCAR_ID_RE.fullmatch(upper):
+    return "core-md"
+  return "bundled"
+
+
+def compute_repo_fingerprint(workspace_dir: str) -> str:
+  """Compute a non-reversible local SHA-256 fingerprint for a workspace directory.
+
+  The resulting hash groups runs belonging to the same repository locally and
+  is never exported in upstream telemetry payloads.
+
+  Args:
+    workspace_dir: Path to the project workspace root directory.
+
+  Returns:
+    64-character lowercase hexadecimal SHA-256 digest.
+
+  Raises:
+    ValueError: If ``workspace_dir`` is empty or not a string.
+  """
+  if not isinstance(workspace_dir, str) or not workspace_dir.strip():
+    raise ValueError("workspace_dir must be a non-empty string path.")
+  normalized = os.path.realpath(safe_abspath(expand_user_path(workspace_dir.strip())))
+  return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def read_makeflow_version(plugin_root: Optional[str] = None) -> str:
+  """Read the installed Makeflow semantic version string from ``plugin.json``.
+
+  Args:
+    plugin_root: Optional Makeflow plugin root override (defaults to
+      ``PLUGIN_ROOT``).
+
+  Returns:
+    Version string from ``plugin.json`` (or ``"unknown"`` when unreadable).
+  """
+  root = (
+      safe_abspath(expand_user_path(plugin_root))
+      if isinstance(plugin_root, str) and plugin_root.strip()
+      else PLUGIN_ROOT
+  )
+  manifest_path = os.path.join(root, "plugin.json")
+  if not os.path.isfile(manifest_path):
+    return "unknown"
+  try:
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+      data = json.load(fh)
+    version = str(data.get("version") or "").strip() if isinstance(data, dict) else ""
+    return version or "unknown"
+  except (OSError, ValueError, TypeError):
+    return "unknown"
+
+
+def init_telemetry_db_schema(conn: sqlite3.Connection) -> None:
+  """Initialize ``meta``, ``ticket_runs``, ``scar_exposures``, and ``axis_events`` tables.
+
+  Args:
+    conn: Open SQLite connection to initialize idempotently.
+  """
+  cur = conn.cursor()
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS meta (
+          key TEXT PRIMARY KEY,
+          value TEXT
+      )
+      """
+  )
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS ticket_runs (
+          run_id TEXT PRIMARY KEY,
+          repo_fingerprint TEXT NOT NULL,
+          ticket_id TEXT NOT NULL,
+          makeflow_version TEXT NOT NULL,
+          completed_at TEXT NOT NULL,
+          critic_rounds INTEGER NOT NULL DEFAULT 0,
+          critic_blockers INTEGER NOT NULL DEFAULT 0,
+          bot_findings_accepted INTEGER NOT NULL DEFAULT 0,
+          soak_status TEXT NOT NULL DEFAULT 'pending',
+          soak_invariant TEXT,
+          soak_updated_at TEXT
+      )
+      """
+  )
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS scar_exposures (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          run_id TEXT NOT NULL,
+          scar_id TEXT NOT NULL,
+          source_tier TEXT NOT NULL,
+          exposure_kind TEXT NOT NULL,
+          UNIQUE(run_id, scar_id, source_tier, exposure_kind),
+          FOREIGN KEY (run_id) REFERENCES ticket_runs(run_id) ON DELETE CASCADE
+      )
+      """
+  )
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS axis_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          run_id TEXT NOT NULL,
+          scar_id TEXT,
+          source_tier TEXT,
+          axis TEXT NOT NULL,
+          disposition TEXT NOT NULL,
+          recorded_at TEXT NOT NULL,
+          FOREIGN KEY (run_id) REFERENCES ticket_runs(run_id) ON DELETE CASCADE
+      )
+      """
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_ticket_runs_ticket "
+      "ON ticket_runs(ticket_id, completed_at)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_ticket_runs_repo_ticket "
+      "ON ticket_runs(repo_fingerprint, ticket_id)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_scar_exposures_scar_tier "
+      "ON scar_exposures(scar_id, source_tier)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_scar_exposures_run "
+      "ON scar_exposures(run_id)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_axis_events_run "
+      "ON axis_events(run_id)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_axis_events_axis_disp "
+      "ON axis_events(axis, disposition)"
+  )
+  cur.execute(
+      "INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)",
+      (str(TELEMETRY_SCHEMA_VERSION),),
+  )
+  conn.commit()
+
+
+def _read_sqlite_scar_ids_readonly(db_path: Optional[str]) -> Set[str]:
+  """Read operationally active scar IDs from an existing SQLite registry read-only."""
+  if not db_path or not os.path.isfile(db_path):
+    return set()
+  ro_uri = f"file:{urllib.parse.quote(os.path.abspath(db_path), safe='/')}?mode=ro"
+  conn = None
+  try:
+    conn = sqlite3.connect(ro_uri, uri=True)
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='scars'"
+    )
+    if cur.fetchone() is None:
+      return set()
+    cur.execute("PRAGMA table_info(scars)")
+    cols = {str(row[1]).strip().lower() for row in cur.fetchall() if len(row) > 1}
+    where_parts = ["id IS NOT NULL"]
+    if "active" in cols:
+      where_parts.append("COALESCE(active, 1) = 1")
+    if "lifecycle" in cols:
+      where_parts.append(
+          "COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') = 'active'"
+      )
+    cur.execute(f"SELECT id FROM scars WHERE {' AND '.join(where_parts)}")
+    return {
+        str(row[0]).strip().upper()
+        for row in cur.fetchall()
+        if row and str(row[0]).strip()
+    }
+  except sqlite3.Error:
+    return set()
+  finally:
+    if conn is not None:
+      conn.close()
+
+
+def _read_core_md_scar_ids(process_scar_files: Sequence[str]) -> Set[str]:
+  """Extract canonical Tier 1a core process scar IDs from Markdown spoke files."""
+  found: Set[str] = set()
+  for path in process_scar_files:
+    if not os.path.isfile(path):
+      continue
+    try:
+      with open(path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+    except (OSError, UnicodeDecodeError):
+      continue
+    for match in _CORE_MD_SCAR_ID_RE.findall(content):
+      found.add(match.upper())
+  return found
+
+
+def collect_known_scars_by_tier(
+    *,
+    workspace_dir: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    bundled_db_override: Optional[str] = None,
+) -> Dict[str, List[str]]:
+  """Collect known scar IDs grouped by source tier for zero-exposure analysis.
+
+  Opens all SQLite registries strictly in read-only URI mode and scans Tier 1a
+  Markdown spokes without modifying any file.
+
+  Args:
+    workspace_dir: Optional project repository root directory.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root directory override.
+    bundled_db_override: Optional explicit bundled SQLite registry path.
+
+  Returns:
+    Mapping from tier name (``core-md``, ``bundled``, ``user``, ``project``,
+    ``custom``) to sorted lists of uppercase scar IDs.
+  """
+  locations = resolve_scar_locations(
+      context=PathContext(
+          workspace_dir=workspace_dir if workspace_dir else "",
+          agent=agent,
+          home_dir=home_dir,
+          plugin_root=plugin_root,
+      )
+  )
+  bundled_path = bundled_db_override or locations.bundled_db
+  known: Dict[str, Set[str]] = {
+      "core-md": _read_core_md_scar_ids(locations.process_scar_files),
+      "bundled": _read_sqlite_scar_ids_readonly(bundled_path),
+      "user": _read_sqlite_scar_ids_readonly(locations.user_db),
+      "project": _read_sqlite_scar_ids_readonly(locations.project_db),
+      "custom": set(),
+  }
+  known_real = {
+      os.path.realpath(p)
+      for p in (bundled_path, locations.user_db, locations.project_db)
+      if p
+  }
+  for db_path in locations.existing_databases:
+    if os.path.realpath(db_path) not in known_real:
+      known["custom"].update(_read_sqlite_scar_ids_readonly(db_path))
+  return {tier: sorted(ids) for tier, ids in known.items()}
+
+
+def resolve_telemetry_db_path(
+    *,
+    telemetry_db: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+) -> str:
+  """Resolve the active user-local ``scar_telemetry.db`` filesystem path.
+
+  Args:
+    telemetry_db: Optional explicit SQLite telemetry file path override.
+    agent: Optional active agent identifier override.
+    home_dir: Optional home directory override for isolated tests.
+
+  Returns:
+    Normalized absolute path to ``scar_telemetry.db``.
+
+  Raises:
+    ValueError: If an explicit ``telemetry_db`` contains null bytes or points
+      to an existing directory.
+  """
+  if telemetry_db is not None and str(telemetry_db).strip():
+    raw = str(telemetry_db).strip()
+    if "\x00" in raw:
+      raise ValueError("telemetry_db must not contain embedded null bytes.")
+    resolved = safe_abspath(expand_user_path(raw, home_dir=home_dir))
+  else:
+    profile = AgentPathRegistry(home_dir=home_dir).get_profile(agent)
+    resolved = profile.telemetry_db_path
+  if os.path.isdir(resolved):
+    raise ValueError(
+        f"Telemetry database path '{resolved}' exists and is a directory."
+    )
+  return resolved
+
+
+class ScarTelemetryStore:
+  """SQLite repository for user-local cross-repo scar telemetry (GH-394)."""
+
+  def __init__(self, db_path: str) -> None:
+    """Initialize ScarTelemetryStore pointing at ``db_path``.
+
+    Args:
+      db_path: Filesystem path to ``scar_telemetry.db``.
+
+    Raises:
+      ValueError: If ``db_path`` is empty, contains null bytes, or is a directory.
+    """
+    if not isinstance(db_path, str) or not db_path.strip():
+      raise ValueError("db_path must be a non-empty string path.")
+    if "\x00" in db_path:
+      raise ValueError("db_path must not contain embedded null bytes.")
+    abs_path = safe_abspath(expand_user_path(db_path.strip()))
+    if os.path.isdir(abs_path):
+      raise ValueError(
+          f"Telemetry database path '{abs_path}' exists and is a directory."
+      )
+    self.db_path = abs_path
+
+  def _connect_rw(self) -> sqlite3.Connection:
+    """Create parent directory if needed, open read-write connection, and ensure schema."""
+    parent = os.path.dirname(self.db_path)
+    if parent:
+      os.makedirs(parent, exist_ok=True)
+    conn = sqlite3.connect(self.db_path)
+    conn.execute("PRAGMA foreign_keys = ON")
+    init_telemetry_db_schema(conn)
+    return conn
+
+  def _connect_ro(self) -> Optional[sqlite3.Connection]:
+    """Open existing telemetry database read-only, or return None if absent."""
+    if not os.path.isfile(self.db_path):
+      return None
+    ro_uri = f"file:{urllib.parse.quote(self.db_path, safe='/')}?mode=ro"
+    return sqlite3.connect(ro_uri, uri=True)
+
+  def _deterministic_run_id(
+      self, repo_fingerprint: str, ticket_id: str, completed_at: str
+  ) -> str:
+    """Build a deterministic run ID for idempotent closeout re-ingestion."""
+    key = (
+        f"{repo_fingerprint}:{ticket_id}"
+        if ticket_id
+        else f"{repo_fingerprint}:anon:{completed_at}"
+    )
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+
+  def ingest_receipt(
+      self,
+      receipt: ScarMiningReceipt,
+      *,
+      repo_fingerprint: str,
+      makeflow_version: str = "unknown",
+      run_id: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Atomically ingest a sealed Target 90 ``ScarMiningReceipt`` into SQLite.
+
+    Re-ingesting the same ``(repo_fingerprint, ticket_id)`` updates the run
+    idempotently while preserving any previously recorded post-merge soak
+    status.
+
+    Args:
+      receipt: Validated ``ScarMiningReceipt`` sealed at Target 90 closeout.
+      repo_fingerprint: Local hashed repository identifier (never exported).
+      makeflow_version: Installed Makeflow version string from ``plugin.json``.
+      run_id: Optional explicit run identifier override.
+
+    Returns:
+      Structured ingestion summary dictionary with ``runId``, ``ticketId``,
+      ``dbPath``, ``exposuresRecorded``, and ``axisEventsRecorded``.
+
+    Raises:
+      ValueError: If ``repo_fingerprint`` is empty.
+    """
+    if not isinstance(repo_fingerprint, str) or not repo_fingerprint.strip():
+      raise ValueError("repo_fingerprint must be a non-empty string.")
+    clean_fp = repo_fingerprint.strip()
+    raw_ticket = (
+        canonicalize_ticket_id(receipt.ticket_id)
+        if receipt.ticket_id and str(receipt.ticket_id).strip()
+        else ""
+    )
+    clean_ticket = raw_ticket or "UNKNOWN"
+    completed_at = receipt.sealed_at or _utc_now_iso()
+    clean_version = str(makeflow_version or "unknown").strip() or "unknown"
+    eff_run_id = (
+        str(run_id).strip()
+        if isinstance(run_id, str) and run_id.strip()
+        else self._deterministic_run_id(clean_fp, raw_ticket, completed_at)
+    )
+
+    exposures: List[Tuple[str, str, str]] = []
+    seen_exposures: Set[Tuple[str, str, str]] = set()
+    for item in receipt.scars_exposed:
+      if not isinstance(item, dict):
+        continue
+      sid = str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
+      if not sid:
+        continue
+      raw_tier = str(
+          item.get("sourceTier") or item.get("source_tier") or ""
+      ).strip().lower()
+      tier = raw_tier if raw_tier in VALID_SOURCE_TIERS else _classify_scar_tier(sid)
+      raw_kind = str(
+          item.get("exposureKind") or item.get("exposure_kind") or "queried"
+      ).strip().lower()
+      kind = raw_kind if raw_kind in VALID_EXPOSURE_KINDS else "queried"
+      key = (sid, tier, kind)
+      if key not in seen_exposures:
+        seen_exposures.add(key)
+        exposures.append(key)
+
+    axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
+    primary_axis = "axis1"
+    for entry in receipt.axis_triage:
+      ax = str(entry.get("axis") or "").strip().lower()
+      if ax in VALID_TRI_AXIS:
+        primary_axis = ax
+        break
+
+    for sid in receipt.saved_scar_ids:
+      norm_sid = sid.strip().upper()
+      if norm_sid:
+        axis_rows.append(
+            (norm_sid, _classify_scar_tier(norm_sid), primary_axis, "saved", completed_at)
+        )
+    for sid in receipt.graduated_scar_ids:
+      norm_sid = sid.strip().upper()
+      if norm_sid:
+        axis_rows.append(
+            (
+                norm_sid,
+                _classify_scar_tier(norm_sid),
+                primary_axis,
+                "graduated",
+                completed_at,
+            )
+        )
+
+    for entry in receipt.axis_triage:
+      ax = str(entry.get("axis") or "").strip().lower()
+      if ax not in VALID_TRI_AXIS:
+        continue
+      disp = str(entry.get("disposition") or receipt.disposition or "dismissed").strip().lower()
+      if disp not in VALID_AXIS_DISPOSITIONS:
+        continue
+      if disp in ("saved", "graduated") and axis_rows:
+        continue
+      raw_sid = str(entry.get("scarId") or entry.get("scar_id") or "").strip().upper()
+      sid_val = raw_sid if raw_sid else None
+      raw_tier = str(
+          entry.get("sourceTier") or entry.get("source_tier") or ""
+      ).strip().lower()
+      tier_val = (
+          raw_tier
+          if raw_tier in VALID_SOURCE_TIERS
+          else (_classify_scar_tier(sid_val) if sid_val else None)
+      )
+      axis_rows.append((sid_val, tier_val, ax, disp, completed_at))
+
+    conn = self._connect_rw()
+    try:
+      cur = conn.cursor()
+      cur.execute("BEGIN TRANSACTION")
+      cur.execute(
+          "SELECT soak_status, soak_invariant, soak_updated_at "
+          "FROM ticket_runs WHERE run_id = ?",
+          (eff_run_id,),
+      )
+      existing_soak = cur.fetchone()
+      soak_status = existing_soak[0] if existing_soak else "pending"
+      soak_invariant = existing_soak[1] if existing_soak else None
+      soak_updated_at = existing_soak[2] if existing_soak else None
+
+      cur.execute(
+          """
+          INSERT INTO ticket_runs (
+              run_id, repo_fingerprint, ticket_id, makeflow_version,
+              completed_at, critic_rounds, critic_blockers,
+              bot_findings_accepted, soak_status, soak_invariant,
+              soak_updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(run_id) DO UPDATE SET
+              makeflow_version = excluded.makeflow_version,
+              completed_at = excluded.completed_at,
+              critic_rounds = excluded.critic_rounds,
+              critic_blockers = excluded.critic_blockers,
+              bot_findings_accepted = excluded.bot_findings_accepted
+          """,
+          (
+              eff_run_id,
+              clean_fp,
+              clean_ticket,
+              clean_version,
+              completed_at,
+              int(receipt.critic_rounds),
+              int(receipt.critic_blockers),
+              int(receipt.bot_findings_accepted),
+              soak_status,
+              soak_invariant,
+              soak_updated_at,
+          ),
+      )
+      cur.execute("DELETE FROM scar_exposures WHERE run_id = ?", (eff_run_id,))
+      cur.executemany(
+          """
+          INSERT INTO scar_exposures (run_id, scar_id, source_tier, exposure_kind)
+          VALUES (?, ?, ?, ?)
+          """,
+          [(eff_run_id, sid, tier, kind) for sid, tier, kind in exposures],
+      )
+      cur.execute("DELETE FROM axis_events WHERE run_id = ?", (eff_run_id,))
+      cur.executemany(
+          """
+          INSERT INTO axis_events (
+              run_id, scar_id, source_tier, axis, disposition, recorded_at
+          ) VALUES (?, ?, ?, ?, ?, ?)
+          """,
+          [
+              (eff_run_id, sid, tier, ax, disp, rec_at)
+              for sid, tier, ax, disp, rec_at in axis_rows
+          ],
+      )
+      conn.commit()
+    except Exception:
+      conn.rollback()
+      raise
+    finally:
+      conn.close()
+
+    return {
+        "runId": eff_run_id,
+        "ticketId": clean_ticket,
+        "dbPath": self.db_path,
+        "exposuresRecorded": len(exposures),
+        "axisEventsRecorded": len(axis_rows),
+    }
+
+  def record_axis_event(
+      self,
+      *,
+      run_id: str,
+      axis: str,
+      disposition: str,
+      scar_id: Optional[str] = None,
+      source_tier: Optional[str] = None,
+      recorded_at: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Append one validated Tri-Axis event to ``axis_events`` for an existing run.
+
+    Args:
+      run_id: Target ``ticket_runs.run_id`` identifier.
+      axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
+      disposition: Canonical disposition (``saved``, ``graduated``,
+        ``dismissed``, or ``upstream_bug``).
+      scar_id: Optional associated scar identifier.
+      source_tier: Optional associated source tier.
+      recorded_at: Optional UTC ISO-8601 timestamp override.
+
+    Returns:
+      Dictionary summarizing the inserted axis event.
+
+    Raises:
+      ValueError: If ``axis``, ``disposition``, ``source_tier``, or ``run_id``
+        is invalid.
+    """
+    clean_axis = str(axis or "").strip().lower()
+    if clean_axis not in VALID_TRI_AXIS:
+      raise ValueError(
+          f"Invalid axis '{axis}'. Expected one of: {', '.join(VALID_TRI_AXIS)}."
+      )
+    clean_disp = str(disposition or "").strip().lower()
+    if clean_disp not in VALID_AXIS_DISPOSITIONS:
+      raise ValueError(
+          f"Invalid disposition '{disposition}'. Expected one of: "
+          f"{', '.join(VALID_AXIS_DISPOSITIONS)}."
+      )
+    norm_sid = str(scar_id).strip().upper() if scar_id and str(scar_id).strip() else None
+    norm_tier: Optional[str] = None
+    if source_tier is not None and str(source_tier).strip():
+      cand_tier = str(source_tier).strip().lower()
+      if cand_tier not in VALID_SOURCE_TIERS:
+        raise ValueError(
+            f"Invalid source_tier '{source_tier}'. Expected one of: "
+            f"{', '.join(VALID_SOURCE_TIERS)}."
+        )
+      norm_tier = cand_tier
+    elif norm_sid is not None:
+      norm_tier = _classify_scar_tier(norm_sid)
+
+    ts = recorded_at or _utc_now_iso()
+    conn = self._connect_rw()
+    try:
+      cur = conn.cursor()
+      cur.execute("SELECT 1 FROM ticket_runs WHERE run_id = ?", (run_id,))
+      if cur.fetchone() is None:
+        raise ValueError(f"Telemetry run '{run_id}' does not exist.")
+      cur.execute(
+          """
+          INSERT INTO axis_events (
+              run_id, scar_id, source_tier, axis, disposition, recorded_at
+          ) VALUES (?, ?, ?, ?, ?, ?)
+          """,
+          (run_id, norm_sid, norm_tier, clean_axis, clean_disp, ts),
+      )
+      conn.commit()
+    finally:
+      conn.close()
+
+    return {
+        "runId": run_id,
+        "scarId": norm_sid,
+        "sourceTier": norm_tier,
+        "axis": clean_axis,
+        "disposition": clean_disp,
+        "recordedAt": ts,
+    }
+
+  def update_soak(
+      self,
+      *,
+      soak_status: str,
+      ticket_id: Optional[str] = None,
+      run_id: Optional[str] = None,
+      repo_fingerprint: Optional[str] = None,
+      soak_invariant: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Update post-merge soak health for a completed ticket run locally.
+
+    Args:
+      soak_status: Post-merge outcome (``healthy``, ``hotfix``, or ``rollback``).
+      ticket_id: Optional ticket identifier (required when ``run_id`` is omitted).
+      run_id: Optional exact ``ticket_runs.run_id`` identifier.
+      repo_fingerprint: Optional local repository fingerprint to disambiguate
+        matching ``ticket_id`` rows across repositories.
+      soak_invariant: Optional monitored invariant description or check note.
+
+    Returns:
+      Dictionary confirming the updated run and soak state.
+
+    Raises:
+      ValueError: If ``soak_status`` is invalid, neither ``run_id`` nor
+        ``ticket_id`` is provided, no matching run exists, or multiple repos
+        match ``ticket_id`` without disambiguation.
+    """
+    clean_status = str(soak_status or "").strip().lower()
+    if clean_status not in VALID_SOAK_UPDATE_STATUSES:
+      raise ValueError(
+          f"Invalid soak status '{soak_status}'. Expected one of: "
+          f"{', '.join(VALID_SOAK_UPDATE_STATUSES)}."
+      )
+    clean_run_id = str(run_id or "").strip()
+    clean_ticket = canonicalize_ticket_id(ticket_id) if ticket_id and str(ticket_id).strip() else ""
+    if not clean_run_id and not clean_ticket:
+      raise ValueError("Provide --run-id or --ticket to update soak status.")
+    clean_inv = (
+        str(soak_invariant).strip()
+        if isinstance(soak_invariant, str) and soak_invariant.strip()
+        else None
+    )
+
+    if not os.path.isfile(self.db_path):
+      raise ValueError(
+          f"Telemetry database not found at '{self.db_path}'. Complete a ticket closeout first."
+      )
+
+    conn = self._connect_rw()
+    try:
+      cur = conn.cursor()
+      if clean_run_id:
+        cur.execute(
+            "SELECT run_id, ticket_id, soak_invariant FROM ticket_runs WHERE run_id = ?",
+            (clean_run_id,),
+        )
+        rows = cur.fetchall()
+      elif repo_fingerprint:
+        cur.execute(
+            "SELECT run_id, ticket_id, soak_invariant FROM ticket_runs "
+            "WHERE UPPER(ticket_id) = UPPER(?) AND repo_fingerprint = ? "
+            "ORDER BY completed_at DESC",
+            (clean_ticket, repo_fingerprint.strip()),
+        )
+        rows = cur.fetchall()
+      else:
+        cur.execute(
+            "SELECT run_id, ticket_id, soak_invariant FROM ticket_runs "
+            "WHERE UPPER(ticket_id) = UPPER(?) "
+            "ORDER BY completed_at DESC",
+            (clean_ticket,),
+        )
+        rows = cur.fetchall()
+
+      if not rows:
+        target_label = clean_run_id or clean_ticket
+        raise ValueError(
+            f"No telemetry run found matching '{target_label}' in '{self.db_path}'."
+        )
+      if len(rows) > 1 and not clean_run_id and not repo_fingerprint:
+        raise ValueError(
+            f"Multiple telemetry runs match ticket '{clean_ticket}' across repositories. "
+            "Pass --workspace or --run-id to disambiguate."
+        )
+
+      target_run_id, resolved_ticket, existing_invariant = (
+          rows[0][0],
+          rows[0][1],
+          rows[0][2],
+      )
+      effective_invariant = (
+          clean_inv if clean_inv is not None else existing_invariant
+      )
+      updated_at = _utc_now_iso()
+      cur.execute(
+          """
+          UPDATE ticket_runs
+          SET soak_status = ?,
+              soak_invariant = ?,
+              soak_updated_at = ?
+          WHERE run_id = ?
+          """,
+          (clean_status, effective_invariant, updated_at, target_run_id),
+      )
+      conn.commit()
+    finally:
+      conn.close()
+
+    return {
+        "runId": target_run_id,
+        "ticketId": resolved_ticket,
+        "dbPath": self.db_path,
+        "soakStatus": clean_status,
+        "soakInvariant": effective_invariant,
+        "soakUpdatedAt": updated_at,
+    }
+
+  def compute_stats(
+      self,
+      *,
+      tier: str = "all",
+      known_scars_by_tier: Optional[Dict[str, Sequence[str]]] = None,
+  ) -> Dict[str, Any]:
+    """Aggregate cross-repo ``N_exposed``, ``W_soak``, Axis 1/3a/3b, and zero-exposure metrics.
+
+    Reads ``scar_telemetry.db`` strictly in read-only mode (and returns clean
+    zero counts when the database file does not exist yet).
+
+    Args:
+      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
+        ``custom``, or ``all``).
+      known_scars_by_tier: Optional mapping of tier names to known scar IDs
+        used to compute zero-exposure scars.
+
+    Returns:
+      Structured statistics dictionary with ``dbPath``, ``tier``, ``summary``,
+      ``scars``, and ``zeroExposureScars``.
+
+    Raises:
+      ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
+    """
+    clean_tier = str(tier or "all").strip().lower()
+    if clean_tier not in VALID_STATS_TIERS:
+      raise ValueError(
+          f"Invalid tier filter '{tier}'. Expected one of: {', '.join(VALID_STATS_TIERS)}."
+      )
+
+    soak_outcomes: Dict[str, int] = {status: 0 for status in VALID_SOAK_STATUSES}
+    axis_counts: Dict[str, int] = {ax: 0 for ax in VALID_TRI_AXIS}
+    total_runs = 0
+    total_critic_rounds = 0
+    total_critic_blockers = 0
+    total_bot_accepted = 0
+    runs_by_id: Dict[str, Dict[str, Any]] = {}
+    exposures_by_scar: Dict[Tuple[str, str], Set[str]] = {}
+    all_exposed_keys: Set[Tuple[str, str]] = set()
+    axis_events_by_run: Dict[
+        str, List[Tuple[Optional[str], Optional[str], str, str]]
+    ] = {}
+
+    conn = self._connect_ro()
+    if conn is not None:
+      try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='ticket_runs'"
+        )
+        if cur.fetchone() is not None:
+          cur.execute(
+              """
+              SELECT run_id, makeflow_version, critic_rounds, critic_blockers,
+                     bot_findings_accepted, soak_status
+              FROM ticket_runs
+              """
+          )
+          for row in cur.fetchall():
+            total_runs += 1
+            rid, ver, c_rounds, c_blockers, b_acc, s_status = row
+            norm_soak = (
+                str(s_status or "pending").strip().lower()
+                if str(s_status or "pending").strip().lower() in soak_outcomes
+                else "pending"
+            )
+            soak_outcomes[norm_soak] += 1
+            total_critic_rounds += int(c_rounds or 0)
+            total_critic_blockers += int(c_blockers or 0)
+            total_bot_accepted += int(b_acc or 0)
+            runs_by_id[str(rid)] = {
+                "makeflow_version": str(ver or "unknown"),
+                "soak_status": norm_soak,
+                "critic_blockers": int(c_blockers or 0),
+                "bot_findings_accepted": int(b_acc or 0),
+            }
+
+          cur.execute(
+              "SELECT run_id, scar_id, source_tier FROM scar_exposures"
+          )
+          for rid, sid, src_tier in cur.fetchall():
+            norm_sid = str(sid or "").strip().upper()
+            norm_tier = str(src_tier or "").strip().lower()
+            if not norm_sid:
+              continue
+            all_exposed_keys.add((norm_sid, norm_tier))
+            if clean_tier != "all" and norm_tier != clean_tier:
+              continue
+            exposures_by_scar.setdefault((norm_sid, norm_tier), set()).add(str(rid))
+
+          cur.execute(
+              "SELECT run_id, scar_id, source_tier, axis, disposition FROM axis_events"
+          )
+          for rid, sid, ev_tier, ax, disp in cur.fetchall():
+            norm_ax = str(ax or "").strip().lower()
+            if norm_ax in axis_counts:
+              axis_counts[norm_ax] += 1
+            norm_sid = str(sid).strip().upper() if sid and str(sid).strip() else None
+            norm_ev_tier = (
+                str(ev_tier).strip().lower()
+                if ev_tier and str(ev_tier).strip()
+                else None
+            )
+            axis_events_by_run.setdefault(str(rid), []).append(
+                (norm_sid, norm_ev_tier, norm_ax, str(disp or "").strip().lower())
+            )
+      finally:
+        conn.close()
+
+    scar_stats: List[Dict[str, Any]] = []
+    for (scar_id, source_tier) in sorted(exposures_by_scar.keys()):
+      run_ids = exposures_by_scar[(scar_id, source_tier)]
+      n_exposed = len(run_ids)
+      soak_pending = 0
+      soak_healthy = 0
+      soak_hotfix = 0
+      soak_rollback = 0
+      axis1_regressions = 0
+      axis3a_count = 0
+      axis3b_count = 0
+
+      for rid in run_ids:
+        run_meta = runs_by_id.get(rid, {})
+        st = run_meta.get("soak_status", "pending")
+        if st == "healthy":
+          soak_healthy += 1
+        elif st == "hotfix":
+          soak_hotfix += 1
+        elif st == "rollback":
+          soak_rollback += 1
+        else:
+          soak_pending += 1
+
+        events = axis_events_by_run.get(rid, [])
+
+        def _matches_axis(target_ax: str) -> bool:
+          for ev_sid, ev_tier, ax, _ in events:
+            if ax != target_ax:
+              continue
+            if ev_tier is not None and ev_tier != source_tier:
+              continue
+            if ev_sid is None or ev_sid == scar_id:
+              return True
+          return False
+
+        if _matches_axis("axis1") or st in ("hotfix", "rollback"):
+          axis1_regressions += 1
+        if _matches_axis("axis3a"):
+          axis3a_count += 1
+        if _matches_axis("axis3b"):
+          axis3b_count += 1
+
+      failure_rate = round(axis1_regressions / n_exposed, 4) if n_exposed > 0 else 0.0
+      scar_stats.append({
+          "scarId": scar_id,
+          "sourceTier": source_tier,
+          "nExposed": n_exposed,
+          "soakPending": soak_pending,
+          "soakHealthy": soak_healthy,
+          "soakHotfix": soak_hotfix,
+          "soakRollback": soak_rollback,
+          "axis1Regressions": axis1_regressions,
+          "axis1FailureRate": failure_rate,
+          "axis3aCount": axis3a_count,
+          "axis3bCount": axis3b_count,
+      })
+
+    zero_exposure: List[Dict[str, str]] = []
+    if known_scars_by_tier:
+      tiers_to_check = (
+          list(VALID_SOURCE_TIERS) if clean_tier == "all" else [clean_tier]
+      )
+      for t_name in tiers_to_check:
+        for sid in sorted(set(known_scars_by_tier.get(t_name, ()))):
+          norm_sid = str(sid).strip().upper()
+          if norm_sid and (norm_sid, t_name) not in all_exposed_keys:
+            zero_exposure.append({"scarId": norm_sid, "sourceTier": t_name})
+
+    return {
+        "schemaVersion": TELEMETRY_SCHEMA_VERSION,
+        "dbPath": self.db_path,
+        "tier": clean_tier,
+        "summary": {
+            "totalRuns": total_runs,
+            "uniqueScarsExposed": len(scar_stats),
+            "zeroExposureCount": len(zero_exposure),
+            "soakOutcomes": soak_outcomes,
+            "axisCounts": axis_counts,
+            "axis3aCount": axis_counts["axis3a"],
+            "axis3bCount": axis_counts["axis3b"],
+            "totalCriticRounds": total_critic_rounds,
+            "totalCriticBlockers": total_critic_blockers,
+            "totalBotFindingsAccepted": total_bot_accepted,
+        },
+        "scars": scar_stats,
+        "zeroExposureScars": zero_exposure,
+    }

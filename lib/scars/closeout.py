@@ -40,6 +40,49 @@ TRI_AXIS_DESCRIPTIONS: Dict[str, str] = {
     "axis3b": "Makeflow harness, hook, or gate bug (file upstream makeflow-skill bug, no local scar).",
 }
 
+PLAIN_LANGUAGE_TRI_AXIS: Dict[str, Dict[str, str]] = {
+    "axis1": {
+        "label": "Real coding or workflow mistake (prevent it next time)",
+        "summary": (
+            "A genuine mistake worth preventing again. If an automated test, "
+            "linter, or code check already blocks this mistake, you can dismiss "
+            "it without a written reminder. Otherwise, save a short reusable "
+            "lesson (called a scar) so the agent avoids it on future tickets."
+        ),
+    },
+    "axis2": {
+        "label": "One-off AI slip (no saved lesson needed)",
+        "summary": (
+            "A random one-time slip that is unlikely to repeat. Dismiss it "
+            "without adding a new written rule."
+        ),
+    },
+    "axis3a": {
+        "label": "This project's own test or setup issue",
+        "summary": (
+            "Caused by a broken test fixture, stale mock, or tooling issue in "
+            "this repository rather than a general coding lesson. Fix the "
+            "project setup without saving a reusable rule."
+        ),
+    },
+    "axis3b": {
+        "label": "Makeflow tool or workflow bug",
+        "summary": (
+            "Caused by a bug inside Makeflow hooks, gates, or scripts. Dismiss "
+            "it locally and optionally send a privacy-scrubbed bug report "
+            "upstream to Makeflow."
+        ),
+    },
+}
+
+_SIGNAL_TYPE_PLAIN_LABELS: Dict[str, str] = {
+    "critic_blocker": "Code review blocker",
+    "bot_triage_accept": "Pull request review finding",
+    "ci_failure": "CI check failure",
+    "retracted_premise_bounce": "Plan revision during implementation",
+    "tdd_forensic_anomaly": "Test verification anomaly",
+}
+
 _ROUND_REVIEW_RE = re.compile(r"^40_critic_review_round([1-9][0-9]*)\.json$")
 _CORE_PROCESS_SCAR_RE = re.compile(
     r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3}\b"
@@ -258,7 +301,107 @@ class CloseoutAuditReport:
         "tddForensicAnomalies": self.tdd_forensic_anomalies,
         "graduationPrompt": self.graduation_prompt,
         "triAxisOptions": dict(TRI_AXIS_DESCRIPTIONS),
+        "plainLanguageOptions": {
+            key: dict(val) for key, val in PLAIN_LANGUAGE_TRI_AXIS.items()
+        },
+        "humanBriefingTemplate": render_target90_briefing(self),
     }
+
+
+def render_target90_briefing(report: CloseoutAuditReport) -> str:
+  """Render a plain-English Target 90 review briefing for chat before ``ask_question``.
+
+  Explains each issue caught during code review, testing, or CI one item at a
+  time without unexplained jargon, and includes a plain-English glossary of
+  closeout choices (GH-394).
+
+  Args:
+    report: Structured ``CloseoutAuditReport`` produced by
+      ``audit_target90_state()``.
+
+  Returns:
+    Formatted plain-English Markdown briefing ready to present in chat.
+  """
+  ticket_label = report.ticket_id or "this ticket"
+  lines: List[str] = [
+      f"# End-of-Ticket Lessons Review: {ticket_label}",
+      "",
+      (
+          "Before finishing this ticket, we review issues caught during code "
+          "review, testing, or CI. You can decide whether each issue is already "
+          "prevented by an automated check or should be saved as a short "
+          "reusable lesson (called a scar) for future tickets."
+      ),
+  ]
+
+  if report.regret_signal_count == 0:
+    lines.extend(
+        [
+            "",
+            (
+                "Zero issues were caught during code review, testing, or CI on "
+                f"{ticket_label}. No new saved lessons are needed."
+            ),
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+  count = report.regret_signal_count
+  noun = "issue" if count == 1 else "issues"
+  lines.extend(
+      [
+          "",
+          f"## Issues Caught on This Ticket ({count} {noun})",
+          "",
+      ]
+  )
+  for idx, sig in enumerate(report.regret_signals, start=1):
+    label = _SIGNAL_TYPE_PLAIN_LABELS.get(sig.signal_type, "Caught issue")
+    lines.append(f"### {idx}. {label}")
+    lines.append(f"- **Source**: `{sig.source}`")
+    if sig.location:
+      lines.append(f"- **Location**: `{sig.location}`")
+    what_happened = sig.wound or sig.summary
+    lines.append(f"- **What happened**: {what_happened}")
+    if sig.trap:
+      lines.append(f"- **Why it happened**: {sig.trap}")
+    if sig.diagnostic_invariant:
+      lines.append(f"- **Safeguard or fix**: {sig.diagnostic_invariant}")
+    if sig.missed_by_local_critic:
+      lines.append(f"- **Why local review missed it**: {sig.missed_by_local_critic}")
+    lines.append("")
+
+  lines.extend(
+      [
+          "## What Your Choices Mean",
+          "",
+      ]
+  )
+  for axis_key in VALID_TRI_AXIS:
+    info = PLAIN_LANGUAGE_TRI_AXIS[axis_key]
+    lines.append(f"- **{info['label']}** (`{axis_key}`): {info['summary']}")
+
+  lines.extend(
+      [
+          "",
+          "## Automated Check vs. Written Reminder",
+          "",
+          (
+              "An automated test, linter, or code guard is better than a "
+              "written reminder whenever the one-time effort pays off across "
+              "future tickets. Save a written lesson only when an automated "
+              "check is not practical."
+          ),
+          "",
+          "## Next Step",
+          "",
+          (
+              "Review each numbered item above and choose whether to save a "
+              "reusable lesson, rely on an automated check, or dismiss it."
+          ),
+      ]
+  )
+  return "\n".join(lines) + "\n"
 
 
 @dataclass(frozen=True)

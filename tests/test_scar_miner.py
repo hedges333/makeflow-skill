@@ -1104,12 +1104,14 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       self.assertEqual(len(audit_data["candidates"]), 1)
       self.assertIn("axis3b", audit_data["triAxisOptions"])
 
-      # 2. closeout --saved seals receipt cleanly
+      # 2. closeout --saved seals receipt cleanly (isolated --home preserves SCAR-TEST-08)
       out2, err2 = io.StringIO(), io.StringIO()
       rc2 = ScarMinerScript().execute(
           args=[
               "closeout",
               "--workspace",
+              ws_dir,
+              "--home",
               ws_dir,
               "--saved",
               "--scar-id",
@@ -1139,6 +1141,8 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
               "closeout",
               "--workspace",
               ws_dir,
+              "--home",
+              ws_dir,
               "--no-scars",
               "--reason",
               "Trying to skip blockers.",
@@ -1154,6 +1158,8 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
           args=[
               "closeout",
               "--workspace",
+              ws_dir,
+              "--home",
               ws_dir,
               "--graduated",
               "--scar-id",

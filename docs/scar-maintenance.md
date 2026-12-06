@@ -33,8 +33,10 @@ make install
 
 ## Deterministic Maintainer CLI (`scripts/maintain_scars.py`)
 
-`scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with six deterministic subcommands:
+`scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with eight deterministic subcommands:
 
+- **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
+- **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, and zero-exposure scars with zero network transfer.
 - **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, and `enforced_by`.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
