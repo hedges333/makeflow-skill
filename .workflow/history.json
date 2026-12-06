@@ -3997,5 +3997,26 @@
     "closes_issue": true,
     "tests_added": 4,
     "scars_earned": []
+  },
+  {
+    "id": "GH-402",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/402",
+    "title": "[FEAT] Enforce Target 90 release prompt, unified scar_miner regret audit with Tri-Axis triage, and flight-recorder feedback",
+    "request": "Enforce Target 90 release ask_question prompt gate (release.promptOnFinish), build cohesive lib/scars/closeout.py with scar_miner audit and closeout Tri-Axis triage sealing 90_scar_mining_receipt.json, persist retractedPremiseBounces across transitions and gate make finish on valid receipt and ledger entries, capture missed_by_local_critic on Target 70 bot_triage findings, and add --flight-recorder summary to audit_transcripts.py",
+    "branch": "feat/402-target90-closeout-gates",
+    "subprojects": [
+      "docs",
+      "lib",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-05T14:40:31Z",
+    "completed_at": "2026-12-06T06:24:08Z",
+    "commit_sha": "916f634",
+    "pr_number": 406,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/406",
+    "closes_issue": true,
+    "tests_added": 18,
+    "scars_earned": []
   }
 ]

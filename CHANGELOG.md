@@ -54,6 +54,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-392: Add deterministic fail-open PreInvocation compaction reload hook in hooks.json, lib/pre_invocation.py, scripts/pre_invocation.py, and leaf lib/hook_io.py while preserving SCAR-PROC-95 airlocks and SCAR-PROC-102 pause gates in lib/guards/turn_boundary.py.
 - GH-396: Add hermetic Scar-as-Spec gate replay suite in tests/test_scar_replay.py, clear stale promoted critic reviews on T40 entry, and enforce monotonic round and tree bindings.
 - GH-393: Add bounded read-only Git ancestry collector (lib/git_ancestry.py), workflow_git_ancestry MCP tool, recipe-scoped git-ancestry Makefile target, and optional historical_precedents in 15_archaeology_receipt.json.
+- GH-402: Enforce Target 90 release ask_question prompt and 90_scar_mining_receipt.json closeout gates, add missed_by_local_critic to 70_bot_triage.json, and add --flight-recorder to audit_transcripts.py.
 
 ### Changed
 
