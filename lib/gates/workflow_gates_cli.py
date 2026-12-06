@@ -7,11 +7,18 @@ variables.
 
 import argparse
 import os
+import shlex
 from typing import Any, List, Mapping, Optional, Tuple
 
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
 from lib.gates.parking_gates import ParkSessionRequest, ResumeParkedRequest
 from lib.gates.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
+from lib.git_ancestry import (
+    DEFAULT_MAX_PATCH_BYTES,
+    DEFAULT_TIMEOUT_SECONDS,
+    GitAncestryRequest,
+    VALID_ANCESTRY_MODES,
+)
 from lib.repo_tree import DEFAULT_REPO_TREE_THRESHOLD
 
 
@@ -228,6 +235,64 @@ def _register_repo_tree_subparser(subparsers: Any) -> None:
       action="store_true",
       dest="sub_make_env",
       help="Hydrate PATH_PREFIX, TREE_LIMIT, NO_LIMIT, and COUNT_ONLY from environment.",
+  )
+
+
+def _register_git_ancestry_subparser(subparsers: Any) -> None:
+  """Registers the git-ancestry subparser for Target 15 temporal archaeology."""
+  p_anc = subparsers.add_parser(
+      "git-ancestry",
+      help="Inspect bounded read-only Git commit and patch ancestry for Target 15 archaeology.",
+      description="Collect bounded Git commit summaries or unified patches on repository-relative paths.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . git-ancestry --path lib/repo_tree.py",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_anc.add_argument(
+      "--path",
+      action="append",
+      dest="ancestry_paths",
+      default=None,
+      help="Repository-relative file or directory path to inspect (repeatable).",
+  )
+  p_anc.add_argument(
+      "--mode",
+      dest="ancestry_mode",
+      choices=VALID_ANCESTRY_MODES,
+      default="",
+      help="Ancestry output mode: 'oneline' (default) or 'patch'.",
+  )
+  p_anc.add_argument(
+      "--limit",
+      dest="ancestry_limit",
+      type=int,
+      default=None,
+      help="Maximum commits to inspect (bounded by mode ceiling).",
+  )
+  p_anc.add_argument(
+      "--max-patch-bytes",
+      dest="ancestry_max_patch_bytes",
+      type=int,
+      default=DEFAULT_MAX_PATCH_BYTES,
+      help=f"Maximum UTF-8 bytes returned in patch mode (default {DEFAULT_MAX_PATCH_BYTES}).",
+  )
+  p_anc.add_argument(
+      "--timeout",
+      dest="ancestry_timeout",
+      type=int,
+      default=DEFAULT_TIMEOUT_SECONDS,
+      help=f"Git subprocess timeout in seconds (default {DEFAULT_TIMEOUT_SECONDS}).",
+  )
+  p_anc.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_anc.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate ANCESTRY_PATHS, ANCESTRY_MODE, and ANCESTRY_LIMIT from environment.",
   )
 
 
@@ -780,6 +845,7 @@ def build_workflow_gates_parser(
   _register_read_init_subparser(subparsers)
   _register_regression_subparsers(subparsers)
   _register_repo_tree_subparser(subparsers)
+  _register_git_ancestry_subparser(subparsers)
   _register_promote_review_subparser(subparsers)
   _register_parking_subparsers(subparsers)
   _register_check_plan_subparser(subparsers)
@@ -801,8 +867,9 @@ def hydrate_from_make_env(
     ``None`` after updating unset attributes on ``target`` in place.
 
   Raises:
-    ReflexArgumentError: When ``TREE_LIMIT`` is set to a non-positive or
-      non-integer value.
+    ReflexArgumentError: When ``TREE_LIMIT`` or ``ANCESTRY_LIMIT`` is not a
+      positive integer, ``ANCESTRY_PATHS`` has invalid shell quoting, or
+      ``ANCESTRY_MODE`` is not in ``VALID_ANCESTRY_MODES``.
   """
   env = os.environ if environ is None else environ
   if not target.ticket and env.get("TICKET", "").strip():
@@ -846,6 +913,37 @@ def hydrate_from_make_env(
     target.tree_count_only = True
   if not getattr(target, "report_type", "") and env.get("REPORT_TYPE", "").strip():
     target.report_type = env["REPORT_TYPE"].strip()
+  if not getattr(target, "ancestry_paths", None) and env.get("ANCESTRY_PATHS", "").strip():
+    raw_paths = env["ANCESTRY_PATHS"].strip()
+    if "," in raw_paths:
+      parsed_paths = [p.strip() for p in raw_paths.split(",") if p.strip()]
+    else:
+      try:
+        parsed_paths = shlex.split(raw_paths)
+      except ValueError as exc:
+        raise ReflexArgumentError(
+            f"Invalid ANCESTRY_PATHS quoting: {exc}"
+        ) from exc
+    target.ancestry_paths = parsed_paths
+  if not getattr(target, "ancestry_mode", "") and env.get("ANCESTRY_MODE", "").strip():
+    raw_mode = env["ANCESTRY_MODE"].strip().lower()
+    if raw_mode not in VALID_ANCESTRY_MODES:
+      raise ReflexArgumentError(
+          f"ANCESTRY_MODE must be one of {list(VALID_ANCESTRY_MODES)}."
+      )
+    target.ancestry_mode = raw_mode
+  if (
+      getattr(target, "ancestry_limit", None) is None
+      and env.get("ANCESTRY_LIMIT", "").strip()
+  ):
+    raw_anc_limit = env["ANCESTRY_LIMIT"].strip()
+    if (
+        not raw_anc_limit.isascii()
+        or not raw_anc_limit.isdigit()
+        or int(raw_anc_limit) <= 0
+    ):
+      raise ReflexArgumentError("ANCESTRY_LIMIT must be a positive integer.")
+    target.ancestry_limit = int(raw_anc_limit)
 
 
 def hydrate_parking_from_env(
@@ -914,7 +1012,7 @@ def parse_workflow_gates_args(
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
-        "verify-regression, check-regression, verify-trial-merge, repo-tree, promote-review, "
+        "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
     )
@@ -955,6 +1053,14 @@ def parse_workflow_gates_args(
     target.tree_count_only = bool(getattr(ns, "tree_count_only", False))
     target.tree_no_limit = bool(getattr(ns, "tree_no_limit", False))
     target.tree_threshold = ns.tree_threshold
+  elif ns.gate == "git-ancestry":
+    if ns.ancestry_limit is not None and ns.ancestry_limit <= 0:
+      parser.error("--limit must be a positive integer.")
+    target.ancestry_paths = list(ns.ancestry_paths or [])
+    target.ancestry_mode = str(getattr(ns, "ancestry_mode", "") or "").strip()
+    target.ancestry_limit = ns.ancestry_limit
+    target.ancestry_max_patch_bytes = ns.ancestry_max_patch_bytes
+    target.ancestry_timeout = ns.ancestry_timeout
   elif ns.gate == "promote-review":
     target.review_round = str(getattr(ns, "review_round", "") or "").strip()
   elif ns.gate == "check-report":
@@ -1045,6 +1151,22 @@ def parse_workflow_gates_args(
 
   if target.make_env:
     hydrate_from_make_env(target)
+
+  if target.gate == "git-ancestry":
+    if not getattr(target, "ancestry_mode", ""):
+      target.ancestry_mode = "oneline"
+    target.ancestry_request = GitAncestryRequest(
+        repo_root=target.repo_root,
+        paths=tuple(getattr(target, "ancestry_paths", ()) or ()),
+        mode=target.ancestry_mode,
+        limit=getattr(target, "ancestry_limit", None),
+        max_patch_bytes=getattr(
+            target, "ancestry_max_patch_bytes", DEFAULT_MAX_PATCH_BYTES
+        ),
+        timeout_seconds=getattr(
+            target, "ancestry_timeout", DEFAULT_TIMEOUT_SECONDS
+        ),
+    )
 
   if target.gate == "repo-tree":
     if target.tree_approved_limit is not None and target.tree_no_limit:

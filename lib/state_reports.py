@@ -48,6 +48,10 @@ VALID_BELNAP_STATES: FrozenSet[str] = frozenset({
     "UNKNOWN",
     "RETRACTED",
 })
+VALID_PRECEDENT_DISPOSITIONS: FrozenSet[str] = frozenset({
+    "preserve",
+    "renegotiate",
+})
 VALID_TDD_PHASES: FrozenSet[str] = frozenset({
     "red",
     "green",
@@ -234,6 +238,65 @@ def _validate_str_list(
   return cleaned
 
 
+def _validate_historical_precedents(
+    raw_precedents: Any, errors: List[str]
+) -> Optional[List[Dict[str, Any]]]:
+  """Validates optional ``historical_precedents`` entries for Target 15 receipts."""
+  if raw_precedents is None:
+    return None
+  if not isinstance(raw_precedents, list):
+    errors.append(
+        "Field 'historical_precedents' must be a list of precedent objects when provided."
+    )
+    return None
+  norm_precedents: List[Dict[str, Any]] = []
+  for idx, item in enumerate(raw_precedents):
+    if not isinstance(item, dict):
+      errors.append(f"Field 'historical_precedents[{idx}]' must be an object.")
+      continue
+    p_path = item.get("path")
+    p_contract = item.get("purpose_contract")
+    p_disp = item.get("disposition")
+    raw_p_commits = item.get("commits")
+    p_commits = _validate_str_list(
+        raw_p_commits, f"historical_precedents[{idx}].commits", errors
+    )
+    if isinstance(raw_p_commits, list) and len(raw_p_commits) == 0:
+      errors.append(
+          f"Field 'historical_precedents[{idx}].commits' must contain at least one commit entry."
+      )
+    if not _is_non_empty_str(p_path):
+      errors.append(
+          f"Field 'historical_precedents[{idx}].path' must be a non-empty string."
+      )
+    if not _is_non_empty_str(p_contract):
+      errors.append(
+          f"Field 'historical_precedents[{idx}].purpose_contract' must be a non-empty string."
+      )
+    if (
+        not isinstance(p_disp, str)
+        or p_disp.strip() not in VALID_PRECEDENT_DISPOSITIONS
+    ):
+      errors.append(
+          f"Field 'historical_precedents[{idx}].disposition' must be one of "
+          f"{sorted(VALID_PRECEDENT_DISPOSITIONS)}."
+      )
+    if (
+        _is_non_empty_str(p_path)
+        and _is_non_empty_str(p_contract)
+        and isinstance(p_disp, str)
+        and p_disp.strip() in VALID_PRECEDENT_DISPOSITIONS
+        and p_commits
+    ):
+      norm_precedents.append({
+          "path": p_path.strip(),
+          "commits": p_commits,
+          "purpose_contract": p_contract.strip(),
+          "disposition": p_disp.strip(),
+      })
+  return norm_precedents
+
+
 def validate_archaeology_payload(
     payload: Dict[str, Any],
 ) -> ReportValidationResult:
@@ -378,21 +441,29 @@ def validate_archaeology_payload(
   if not isinstance(raw_notes, str):
     errors.append("Field 'notes' must be a string when provided.")
 
+  norm_precedents = _validate_historical_precedents(
+      payload.get("historical_precedents"), errors
+  )
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
+  normalized_arch: Dict[str, Any] = {
+      "ticket_id": ticket_id.strip(),
+      "hosting_mode": hosting_mode.strip(),
+      "subprojects": subprojects,
+      "belnap_facts": belnap_facts,
+      "testing_strategy": norm_strategy,
+      "consulted_references": consulted_refs,
+      "applicable_scars": applicable_scars,
+      "notes": raw_notes.strip(),
+  }
+  if norm_precedents is not None:
+    normalized_arch["historical_precedents"] = norm_precedents
+
   return ReportValidationResult(
       valid=True,
-      normalized_payload={
-          "ticket_id": ticket_id.strip(),
-          "hosting_mode": hosting_mode.strip(),
-          "subprojects": subprojects,
-          "belnap_facts": belnap_facts,
-          "testing_strategy": norm_strategy,
-          "consulted_references": consulted_refs,
-          "applicable_scars": applicable_scars,
-          "notes": raw_notes.strip(),
-      },
+      normalized_payload=normalized_arch,
   )
 
 

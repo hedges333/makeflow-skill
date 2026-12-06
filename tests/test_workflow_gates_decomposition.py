@@ -877,6 +877,7 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
         "verify-regression",
         "check-regression",
         "repo-tree",
+        "git-ancestry",
         "promote-review",
         "park-session",
         "resume-parked",

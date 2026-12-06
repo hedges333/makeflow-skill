@@ -592,6 +592,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/gates/trial_merge.py",
     "lib/gates/workflow_gates.py",
     "lib/gates/workflow_gates_cli.py",
+    "lib/git_ancestry.py",
     "lib/git_index.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",

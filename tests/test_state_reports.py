@@ -773,7 +773,7 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
     tools = handle_tools_list(1)["result"]["tools"]
     tool_map = {t["name"]: t for t in tools}
     self.assertIn("workflow_submit_report", tool_map)
-    self.assertEqual(len(tool_map), 9)
+    self.assertEqual(len(tool_map), 10)
     enum_vals = tool_map["workflow_submit_report"]["inputSchema"]["properties"][
         "reportType"
     ]["enum"]
@@ -1621,6 +1621,116 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       self.assertNotIn("COMPLETE", md_text)
       # Non-ready canonical JSON still fails ready-for-landing check
       self.assertFalse(validate_bot_triage_ready_for_landing(state_dir).valid)
+
+  def test_archaeology_optional_historical_precedents_validation_and_rendering(
+      self,
+  ) -> None:
+    """GH-393: Validates optional historical_precedents and renders Chesterton's Fence table."""
+    from lib.report_renderers import render_archaeology_markdown
+    from lib.state_reports import (
+        VALID_PRECEDENT_DISPOSITIONS,
+        StateReportStore,
+        validate_archaeology_payload,
+    )
+
+    self.assertEqual(
+        VALID_PRECEDENT_DISPOSITIONS, frozenset({"preserve", "renegotiate"})
+    )
+
+    # 1. Omitted historical_precedents remains backward-compatible
+    base_payload = _valid_archaeology_payload()
+    res_omitted = validate_archaeology_payload(base_payload)
+    self.assertTrue(res_omitted.valid, res_omitted.errors)
+    self.assertNotIn("historical_precedents", res_omitted.normalized_payload)
+    md_omitted = render_archaeology_markdown(res_omitted.normalized_payload)
+    self.assertNotIn("## Historical Precedents", md_omitted)
+
+    # 2. Valid historical_precedents persists cleanly and escapes table pipes
+    precedents = [
+        {
+            "path": "lib/repo_tree.py",
+            "commits": ["abc1234 feat: add SCAR-TOOL-16 triage (#254)"],
+            "purpose_contract": "Enforce explicit denominator | no silent truncation",
+            "disposition": "preserve",
+        },
+        {
+            "path": "mcp/server.py",
+            "commits": ["9ee2b0a fix(mcp): guard deleted cwd (#352)"],
+            "purpose_contract": "Keep tool list synced with plugin version",
+            "disposition": "renegotiate",
+        },
+    ]
+    with_precedents = {**base_payload, "historical_precedents": precedents}
+    res_valid = validate_archaeology_payload(with_precedents)
+    self.assertTrue(res_valid.valid, res_valid.errors)
+    self.assertEqual(
+        len(res_valid.normalized_payload["historical_precedents"]), 2
+    )
+    self.assertEqual(
+        res_valid.normalized_payload["historical_precedents"][0]["disposition"],
+        "preserve",
+    )
+
+    with tempfile.TemporaryDirectory() as state_dir:
+      sub = StateReportStore(state_dir).submit("archaeology", with_precedents)
+      self.assertTrue(sub.ok, sub.errors)
+      with open(sub.json_path, "r", encoding="utf-8") as jf:
+        saved = json.load(jf)
+      self.assertEqual(len(saved["historical_precedents"]), 2)
+      with open(sub.md_path, "r", encoding="utf-8") as mf:
+        md_text = mf.read()
+      self.assertIn("## Historical Precedents (Chesterton's Fence)", md_text)
+      self.assertIn("`lib/repo_tree.py`", md_text)
+      self.assertIn("Enforce explicit denominator \\| no silent truncation", md_text)
+      self.assertIn("`renegotiate`", md_text)
+
+    # 3. Malformed historical_precedents fails closed
+    bad_variants = (
+        ("not_a_list", "abc1234"),
+        ("item_not_dict", ["abc1234"]),
+        (
+            "empty_path",
+            [{
+                "path": "  ",
+                "commits": ["abc1234 fix"],
+                "purpose_contract": "Keep guard",
+                "disposition": "preserve",
+            }],
+        ),
+        (
+            "empty_commits",
+            [{
+                "path": "lib/x.py",
+                "commits": [],
+                "purpose_contract": "Keep guard",
+                "disposition": "preserve",
+            }],
+        ),
+        (
+            "empty_contract",
+            [{
+                "path": "lib/x.py",
+                "commits": ["abc1234 fix"],
+                "purpose_contract": "",
+                "disposition": "preserve",
+            }],
+        ),
+        (
+            "bad_disposition",
+            [{
+                "path": "lib/x.py",
+                "commits": ["abc1234 fix"],
+                "purpose_contract": "Keep guard",
+                "disposition": "ignore",
+            }],
+        ),
+    )
+    for label, bad_val in bad_variants:
+      with self.subTest(case=label):
+        res_bad = validate_archaeology_payload(
+            {**base_payload, "historical_precedents": bad_val}
+        )
+        self.assertFalse(res_bad.valid, f"Expected failure for {label}")
 
 
 if __name__ == "__main__":

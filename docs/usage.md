@@ -77,7 +77,7 @@ flowchart TD
 
 - **Target 00 (`read-init-d`)**: Calls `workflow_get_state` to restore compact JSON state (`active_target.json`, `10_ticket.json`, `approvals.json`, canonical stage reports, and parking state).
 - **Target 10 (`ticket-assigned`)**: Acquires the ticket lock, records scope, and creates the ticket branch.
-- **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, scans 27 languages, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-162`), and finishes `ask_question` discovery.
+- **Target 15 (`archaeology-verified`)**: Captures the Git file tree index, inspects bounded Git ancestry (`workflow_git_ancestry`), scans 27 languages, queries synthetic scars, checks hosting mode, submits canonical `15_archaeology_receipt.json` (`check-report`, `SCAR-PROC-162`), and finishes `ask_question` discovery.
 - **Target 20 (`approved-plan`)**: Human Pause Gate. Validates `.workflow/state/20_plan.md` with `check-plan` and pauses for approval.
 - **Target 30 (`implementation-diff`)**: Runs complexity-scaled Red-Green-Refactor TDD (`witness-red` and `verify-green`), updates docs, submits canonical `30_tdd_report.json` (`check-report`, `SCAR-PROC-162`), and seals `30_regression_receipt.json` via `verify-regression`.
 - **Target 40 (`adversarial-review`)**: Locks `.workflow/state/approved_tree.txt`, runs the Six-Pillar audit, and promotes canonical `40_critic_review.json` (`promote-review`, `check-report`).

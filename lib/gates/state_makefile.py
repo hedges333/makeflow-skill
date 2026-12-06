@@ -154,7 +154,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "codified-scars-consolidated finish advance "
       "check-intake release-intake check-plan check-report check-approved-tree check-commit-msg "
       "check-post-commit check-main-sync verify-regression check-regression verify-trial-merge "
-      "repo-tree promote-review park-session resume-parked "
+      "repo-tree git-ancestry promote-review park-session resume-parked "
       "witness-red verify-green verify-citation ast-lint"
   )
   recipes = _workflow_target_recipes(gates_script, quoted_root)
@@ -181,6 +181,9 @@ def generate_state_makefile(repo_root: str) -> str:
       "TREE_LIMIT ?=\n"
       "NO_LIMIT ?=\n"
       "COUNT_ONLY ?=\n"
+      "ANCESTRY_PATHS ?=\n"
+      "ANCESTRY_MODE ?=\n"
+      "ANCESTRY_LIMIT ?=\n"
       "SRC_DIR ?=\n"
       "ROUND ?=\n"
       "REPORT_TYPE ?=\n"
@@ -219,6 +222,11 @@ def generate_state_makefile(repo_root: str) -> str:
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} verify-trial-merge --make-env\n\n"
       "repo-tree:\n"
       f"\t@$(PYTHON) {gates_script} --repo-root {quoted_root} repo-tree --make-env\n\n"
+      "git-ancestry:\n"
+      "\t@ANCESTRY_PATHS='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value ANCESTRY_PATHS))' "
+      "ANCESTRY_MODE='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value ANCESTRY_MODE))' "
+      "ANCESTRY_LIMIT='$(subst $(_SQ),$(_SQ)\\$(_SQ)$(_SQ),$(value ANCESTRY_LIMIT))' "
+      f"$(PYTHON) {gates_script} --repo-root {quoted_root} git-ancestry --make-env\n\n"
       "promote-review:\n"
       f'\t@$(PYTHON) {gates_script} --repo-root {quoted_root} promote-review --round "$(ROUND)"\n\n'
       "park-session:\n"

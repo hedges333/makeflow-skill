@@ -110,6 +110,7 @@ def render_archaeology_markdown(payload: Mapping[str, Any]) -> str:
   testing_strategy = payload.get("testing_strategy") or {}
   consulted_refs = payload.get("consulted_references") or []
   applicable_scars = payload.get("applicable_scars") or []
+  historical_precedents = payload.get("historical_precedents") or []
   notes = ensure_balanced_fences(str(payload.get("notes") or ""))
 
   lines: List[str] = [
@@ -186,6 +187,24 @@ def render_archaeology_markdown(payload: Mapping[str, Any]) -> str:
       )
   else:
     lines.append("- None")
+
+  if historical_precedents:
+    lines.extend([
+        "",
+        "## Historical Precedents (Chesterton's Fence)",
+        "",
+        "| Path | Disposition | Commits | Purpose Contract |",
+        "| :--- | :--- | :--- | :--- |",
+    ])
+    for item in historical_precedents:
+      commits_list = item.get("commits") or []
+      commits_cell = ", ".join(_single_line_cell(c) for c in commits_list)
+      lines.append(
+          f"| `{_single_line_cell(item.get('path'))}` "
+          f"| `{_single_line_cell(item.get('disposition'))}` "
+          f"| {commits_cell} "
+          f"| {_single_line_cell(item.get('purpose_contract'))} |"
+      )
 
   if notes:
     lines.extend(["", "## Notes", "", notes])

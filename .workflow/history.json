@@ -3953,5 +3953,28 @@
     "closes_issue": true,
     "tests_added": 25,
     "scars_earned": []
+  },
+  {
+    "id": "GH-393",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/393",
+    "title": "[FEAT] Add Target 15 temporal archaeology (git ancestry) and read-only workflow_git_ancestry tool",
+    "request": "Add bounded read-only Git commit and patch ancestry collector (lib/git_ancestry.py), expose workflow_git_ancestry MCP tool so archaeology-worker keeps zero run_command tools, add optional recipe-scoped git-ancestry Makefile target and WorkflowGatesScript CLI gate, add optional historical_precedents validation and Chesterton's Fence rendering to 15_archaeology_receipt.json/.md, register lib/git_ancestry.py in governance closure registries, and sync agent, reference, user, and API docs",
+    "branch": "feat/393-temporal-archaeology-git-ancestry",
+    "subprojects": [
+      "agents",
+      "docs",
+      "lib",
+      "mcp",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-05T22:16:32Z",
+    "completed_at": "2026-12-05T23:27:00Z",
+    "commit_sha": "9d1f8d6715284c78c667936907d2bf52a5fa1533",
+    "pr_number": 404,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/404",
+    "closes_issue": true,
+    "tests_added": 16,
+    "scars_earned": []
   }
 ]
