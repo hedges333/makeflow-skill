@@ -4064,5 +4064,27 @@
     "closes_issue": true,
     "tests_added": 5,
     "scars_earned": []
+  },
+  {
+    "id": "GH-394",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/394",
+    "title": "[FEAT] Add user-local scar_telemetry.db (exposure, soak, Tri-Axis) and privacy-sanitized upstream feedback",
+    "request": "Add user-local scar_telemetry.db across all six agents in AgentPathProfile, build ScarTelemetryStore (ticket_runs, scar_exposures, axis_events) with automatic closeout ingestion and local maintain_scars soak/stats commands, add PrivacySanitizer with strict allowlist export and workspace-aware prose scrubbing wired into upstream-submit and opt-in upstream-feedback, and add a plain-English numbered Target 90 review briefing template with a jargon-free four-option glossary.",
+    "branch": "feat/394-scar-telemetry-sanitizer",
+    "subprojects": [
+      "docs",
+      "lib",
+      "scripts",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T06:28:42Z",
+    "completed_at": "2026-12-06T07:59:51Z",
+    "commit_sha": "c90f50c",
+    "pr_number": 409,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/409",
+    "closes_issue": true,
+    "tests_added": 11,
+    "scars_earned": []
   }
 ]
