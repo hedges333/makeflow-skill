@@ -4039,5 +4039,30 @@
     "closes_issue": true,
     "tests_added": 7,
     "scars_earned": []
+  },
+  {
+    "id": "GH-403",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/403",
+    "title": "[BUG] standardize chat display for blockers and observations from 40_critic_review.md",
+    "request": "Require recommended_action on non-blocking observations in 40_critic_review.json, render separated Observation and Recommended Action bullet cards in 40_critic_review.md, add review.nboDisplayFormat ('list' default or 'table') and MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT, restore the four-section Target 42 Blocker Digest template, standardize numbered-list and table NBO templates across manuals and cross-agent mirrors, and mirror/demote <brain>/critic_review.md in Antigravity.",
+    "branch": "fix/gh-403-critic-review-chat-display",
+    "subprojects": [
+      "adapters",
+      "agents",
+      "docs",
+      "lib",
+      "mcp",
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T06:29:43Z",
+    "completed_at": "2026-12-06T07:42:58Z",
+    "commit_sha": "afe4e50",
+    "pr_number": 408,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/408",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": []
   }
 ]

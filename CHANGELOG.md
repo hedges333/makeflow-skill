@@ -56,6 +56,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-393: Add bounded read-only Git ancestry collector (lib/git_ancestry.py), workflow_git_ancestry MCP tool, recipe-scoped git-ancestry Makefile target, and optional historical_precedents in 15_archaeology_receipt.json.
 - GH-402: Enforce Target 90 release ask_question prompt and 90_scar_mining_receipt.json closeout gates, add missed_by_local_critic to 70_bot_triage.json, and add --flight-recorder to audit_transcripts.py.
 - GH-350: Harden Target 75 ephemeral trial-merge worktree by disabling host Git hooks, pre-pruning stale worktree metadata, and adding opt-in testing.trialMergeSymlinkPaths and testing.trialMergeSetupCommand.
+- GH-403: Standardize Target 42 and Target 45 chat display templates, add review.nboDisplayFormat config, require NBO recommended_action, and mirror <brain>/critic_review.md.
 
 ### Changed
 
