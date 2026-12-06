@@ -13652,5 +13652,456 @@ class TestAgentsGraduatedProseContract(unittest.TestCase):
     )
 
 
+CRITIC_REVIEW_DISPLAY_CONTRACT_FILES = (
+    "rules/AGENTS.md",
+    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+    "skills/makeflow/references/13_configuration_and_user_preferences.md",
+    "skills/makeflow/references/scars/process.md",
+    "agents/adversarial-critic.md",
+    "skills/makeflow/SKILL.md",
+    "CLAUDE.md",
+    ".cursorrules",
+    ".cursor/rules/makeflow.mdc",
+    ".github/copilot-instructions.md",
+    "adapters/chatgpt/instructions.md",
+    "docs/usage.md",
+    "docs/configuration.md",
+)
+
+
+def _unfenced_section_lines(section_text: str) -> list[str]:
+  """Returns unfenced non-heading lines from a Markdown section."""
+  lines: list[str] = []
+  in_fence = False
+  for raw in section_text.splitlines():
+    stripped = raw.strip()
+    if stripped.startswith("```") or stripped.startswith("~~~"):
+      in_fence = not in_fence
+      continue
+    if in_fence or not stripped or stripped.startswith("#"):
+      continue
+    lines.append(raw)
+  return lines
+
+
+def check_critic_review_display_and_artifact_contract(
+    files_by_relpath: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Validates GH-403 critic review artifact lifecycle, review.nboDisplayFormat, and chat templates.
+
+  Args:
+    files_by_relpath: Optional in-memory map of repo-relative paths to contents.
+    repo_root: Optional repository root directory override.
+
+  Returns:
+    List of diagnostic error strings (empty when all GH-403 contracts hold).
+  """
+  errs: list[str] = []
+  base_dir = repo_root or REPO_ROOT
+  files_map: dict[str, str] = {}
+  if files_by_relpath is not None:
+    files_map = dict(files_by_relpath)
+  else:
+    for rel in CRITIC_REVIEW_DISPLAY_CONTRACT_FILES:
+      fpath = os.path.normpath(os.path.join(base_dir, rel))
+      if not os.path.isfile(fpath):
+        errs.append(f"Missing {rel}")
+      else:
+        with open(fpath, "r", encoding="utf-8") as f:
+          files_map[rel] = f.read()
+
+  for rel in CRITIC_REVIEW_DISPLAY_CONTRACT_FILES:
+    if rel not in files_map and f"Missing {rel}" not in errs:
+      errs.append(f"Missing {rel}")
+  if errs:
+    return errs
+
+  # 1. rules/AGENTS.md: <brain>/critic_review.md mirroring + tombstone + display pointer
+  agents_rel = "rules/AGENTS.md"
+  agents_text = files_map[agents_rel]
+  sec11 = _extract_markdown_h3_section(agents_text, "### 1.1 ")
+  if not sec11:
+    errs.append(f"{agents_rel} missing '### 1.1' artifact lifecycle section")
+  else:
+    for tok in (
+        "<brain>/critic_review.md",
+        ".workflow/state/40_critic_review.md",
+        "Target 42",
+        "Target 45",
+        "tombstone",
+    ):
+      if tok not in sec11:
+        errs.append(f"{agents_rel} Section 1.1 missing '{tok}'")
+    errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.1]", sec11))
+    critic_lines = [
+        ln for ln in _unfenced_section_lines(sec11) if "critic_review.md" in ln
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{agents_rel} [Section 1.1 critic_review]", critic_lines
+        )
+    )
+
+  sec12 = _extract_markdown_h3_section(agents_text, "### 1.2 Pause Gates")
+  if not sec12:
+    errs.append(f"{agents_rel} missing '### 1.2 Pause Gates'")
+  else:
+    sec12_lower = sec12.lower()
+    for tok in ("review.nbodisplayformat", "observation", "recommended action"):
+      if tok not in sec12_lower:
+        errs.append(f"{agents_rel} Section 1.2 missing '{tok}'")
+    errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.2]", sec12))
+    display_lines = [
+        ln
+        for ln in _unfenced_section_lines(sec12)
+        if "nbodisplayformat" in ln.lower() or "recommended action" in ln.lower()
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{agents_rel} [Section 1.2 display]", display_lines
+        )
+    )
+
+  # 2. skills/makeflow/references/04_six_pillars_adversarial_review.md
+  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  r04_text = files_map[r04_rel]
+  sec36 = _extract_markdown_h3_section(r04_text, "### 3.6 Canonical Target 40")
+  if not sec36:
+    errs.append(f"{r04_rel} missing '### 3.6 Canonical Target 40'")
+  elif "recommended_action" not in sec36:
+    errs.append(f"{r04_rel} Section 3.6 missing 'recommended_action' NBO schema field")
+
+  sec51 = _extract_target_42_intro_and_airlock_section(r04_text)
+  if "<brain>/critic_review.md" not in sec51:
+    errs.append(f"{r04_rel} Section 5.1 must document '<brain>/critic_review.md' mirroring")
+
+  sec52 = _extract_markdown_h3_section(r04_text, "### 5.2 The Blocker Digest")
+  if not sec52:
+    errs.append(f"{r04_rel} missing '### 5.2 The Blocker Digest'")
+  else:
+    for tok in (
+        "1. Blocker Manifest",
+        "2. Proposed Remediation Strategy",
+        "3. Documentation Impact",
+        "4. Non-Blocking Observations",
+        "**Wound**:",
+        "**Trap**:",
+        "**Observation**:",
+        "**Impact & Rationale**:",
+        "**Scope Relationship**:",
+        "**Proposed Disposition**:",
+        "review.nboDisplayFormat",
+        "Never replace",
+    ):
+      if tok not in sec52:
+        errs.append(f"{r04_rel} Section 5.2 missing '{tok}' framework requirement")
+    errs.extend(_check_section_simple_english(f"{r04_rel} [Section 5.2]", sec52))
+    t42_fw_lines = [
+        ln
+        for ln in _unfenced_section_lines(sec52)
+        if any(
+            k in ln.lower()
+            for k in ("nbodisplayformat", "recommended action", "never replace", "numbered")
+        )
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r04_rel} [Section 5.2 framework]", t42_fw_lines
+        )
+    )
+
+  sec6 = _extract_markdown_h2_section(r04_text, "## 6. Target 45:")
+  if "<brain>/critic_review.md" not in sec6:
+    errs.append(f"{r04_rel} Section 6 must document '<brain>/critic_review.md' mirroring")
+
+  sec63 = _extract_markdown_h3_section(r04_text, "### 6.3 Non-Blocking Observations")
+  if not sec63:
+    errs.append(f"{r04_rel} missing '### 6.3 Non-Blocking Observations'")
+  else:
+    for tok in (
+        "review.nboDisplayFormat",
+        "**Observation**:",
+        "**Impact & Rationale**:",
+        "**Proposed Disposition**:",
+        "| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |",
+        "Never replace",
+    ):
+      if tok not in sec63:
+        errs.append(f"{r04_rel} Section 6.3 missing '{tok}' framework requirement")
+    errs.extend(_check_section_simple_english(f"{r04_rel} [Section 6.3]", sec63))
+    t45_fw_lines = [
+        ln
+        for ln in _unfenced_section_lines(sec63)
+        if any(
+            k in ln.lower()
+            for k in ("nbodisplayformat", "recommended action", "never replace", "numbered")
+        )
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r04_rel} [Section 6.3 framework]", t45_fw_lines
+        )
+    )
+
+  # Tightened Round 1 NBO-1 & NBO-2: verify both Section 6.4 and Section 6.5 demotion
+  sec64 = _extract_markdown_h3_section(r04_text, "### 6.4 Single-Target Turn Airlock")
+  if not sec64 or "<brain>/critic_review.md" not in sec64 or "tombstone" not in sec64.lower():
+    errs.append(f"{r04_rel} Section 6.4 must document '<brain>/critic_review.md' tombstone demotion")
+
+  sec65 = _extract_markdown_h3_section(r04_text, "### 6.5 Live Socratic Cross-Examination")
+  if not sec65 or "<brain>/critic_review.md" not in sec65 or "tombstone" not in sec65.lower():
+    errs.append(f"{r04_rel} Section 6.5 must document '<brain>/critic_review.md' tombstone demotion")
+
+  # 3. skills/makeflow/references/13_configuration_and_user_preferences.md
+  r13_rel = "skills/makeflow/references/13_configuration_and_user_preferences.md"
+  r13_text = files_map[r13_rel]
+  for tok in (
+      "review.nboDisplayFormat",
+      "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT",
+      '"nboDisplayFormat": "list"',
+  ):
+    if tok not in r13_text:
+      errs.append(f"{r13_rel} missing config documentation token '{tok}'")
+
+  # 4. skills/makeflow/references/scars/process.md (SCAR-PROC-103)
+  proc_rel = "skills/makeflow/references/scars/process.md"
+  scar103 = _extract_scar_block(files_map[proc_rel], "SCAR-PROC-103")
+  if "<brain>/critic_review.md" not in scar103:
+    errs.append(f"{proc_rel} SCAR-PROC-103 must cover '<brain>/critic_review.md'")
+
+  # 5. agents/adversarial-critic.md
+  critic_rel = "agents/adversarial-critic.md"
+  critic_text = files_map[critic_rel]
+  if "recommended_action" not in critic_text:
+    errs.append(f"{critic_rel} must require 'recommended_action' on NBO entries")
+
+  # 6. skills/makeflow/SKILL.md (platform-neutral, zero <brain>, display config, <= 20 words)
+  skill_rel = "skills/makeflow/SKILL.md"
+  skill_text = files_map[skill_rel]
+  if "<brain>" in skill_text or "<brain/" in skill_text:
+    errs.append(f"{skill_rel} must remain platform-neutral without '<brain>'")
+  t40_sec = _extract_markdown_h3_section(
+      skill_text, "### Target 40, Target 42, and Target 45:"
+  )
+  if not t40_sec:
+    errs.append(f"{skill_rel} missing '### Target 40, Target 42, and Target 45:'")
+  else:
+    t40_lower = t40_sec.lower()
+    for tok in ("review.nbodisplayformat", "observation", "recommended action"):
+      if tok not in t40_lower:
+        errs.append(f"{skill_rel} Target 40/42/45 missing '{tok}'")
+    errs.extend(
+        _check_section_simple_english(f"{skill_rel} [Target 40/42/45]", t40_sec)
+    )
+    skill_t42_45_lines = [
+        ln
+        for ln in _unfenced_section_lines(t40_sec)
+        if "nbodisplayformat" in ln.lower() or "recommended action" in ln.lower()
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{skill_rel} [Target 42/45 display]", skill_t42_45_lines
+        )
+    )
+
+  # 7. All 5 cross-agent mirrors
+  for adapter_rel in (
+      "CLAUDE.md",
+      ".cursorrules",
+      ".cursor/rules/makeflow.mdc",
+      ".github/copilot-instructions.md",
+      "adapters/chatgpt/instructions.md",
+  ):
+    ad_text = files_map[adapter_rel]
+    ad_lower = ad_text.lower()
+    for tok in ("review.nbodisplayformat", "observation", "recommended action"):
+      if tok not in ad_lower:
+        errs.append(f"{adapter_rel} missing Target 42/45 display token '{tok}'")
+    ad_display_lines = [
+        ln
+        for ln in ad_text.splitlines()
+        if "nbodisplayformat" in ln.lower() or "recommended action" in ln.lower()
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{adapter_rel} [Target 42/45 display]", ad_display_lines
+        )
+    )
+
+  # 8. docs/usage.md and docs/configuration.md
+  usage_rel = "docs/usage.md"
+  usage_lower = files_map[usage_rel].lower()
+  for tok in ("review.nbodisplayformat", "/artifact", "40_critic_review.md"):
+    if tok not in usage_lower:
+      errs.append(f"{usage_rel} missing Target 42/45 documentation token '{tok}'")
+
+  cfg_doc_rel = "docs/configuration.md"
+  cfg_doc_text = files_map[cfg_doc_rel]
+  for tok in (
+      '"nboDisplayFormat": "list"',
+      "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT",
+  ):
+    if tok not in cfg_doc_text:
+      errs.append(f"{cfg_doc_rel} missing config documentation token '{tok}'")
+
+  return errs
+
+
+class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
+  """Section-anchored contract and negative falsification tests for GH-403."""
+
+  def _load_base_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in CRITIC_REVIEW_DISPLAY_CONTRACT_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as f:
+        loaded[rel] = f.read()
+    return loaded
+
+  def test_live_repo_critic_review_display_and_artifact_contract(self) -> None:
+    """Verifies live rules, manuals, config docs, scars, adapters, and critic agent satisfy GH-403."""
+    self.assertEqual(check_critic_review_display_and_artifact_contract(), [])
+
+  def test_negative_falsification_rejects_missing_artifact_lifecycle_or_nbo_separation(
+      self,
+  ) -> None:
+    """In-memory mutations removing GH-403 contracts, adding contractions, or exceeding 20 words fail."""
+    base = self._load_base_files()
+    self.assertEqual(check_critic_review_display_and_artifact_contract(base), [])
+
+    mutations = (
+        ("rules/AGENTS.md", "<brain>/critic_review.md", "<brain>/removed.md"),
+        ("rules/AGENTS.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "recommended_action",
+            "REMOVED_FIELD",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "1. Blocker Manifest",
+            "1. Removed Manifest",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "2. Proposed Remediation Strategy",
+            "2. Removed Strategy",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "review.nboDisplayFormat",
+            "REMOVED_CFG",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "Never replace",
+            "Always replace",
+        ),
+        (
+            "skills/makeflow/references/13_configuration_and_user_preferences.md",
+            "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT",
+            "REMOVED_ENV",
+        ),
+        (
+            "skills/makeflow/references/scars/process.md",
+            "<brain>/critic_review.md",
+            "<brain>/removed.md",
+        ),
+        (
+            "agents/adversarial-critic.md",
+            "recommended_action",
+            "REMOVED_FIELD",
+        ),
+        ("skills/makeflow/SKILL.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        ("CLAUDE.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        (".cursorrules", "review.nboDisplayFormat", "REMOVED_CFG"),
+        (".cursor/rules/makeflow.mdc", "review.nboDisplayFormat", "REMOVED_CFG"),
+        (".github/copilot-instructions.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        ("adapters/chatgpt/instructions.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        ("docs/usage.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        ("docs/configuration.md", "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT", "REMOVED_ENV"),
+    )
+    for rel, token, repl in mutations:
+      with self.subTest(file=rel, mutated=token):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel])
+        errs = check_critic_review_display_and_artifact_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
+        )
+
+    # Tightened Section 6.4 and Section 6.5 demotion removal must fail independently
+    r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+    for sec_heading in (
+        "### 6.4 Single-Target Turn Airlock",
+        "### 6.5 Live Socratic Cross-Examination",
+    ):
+      with self.subTest(demotion_section=sec_heading):
+        mut_sec = dict(base)
+        sec_text = _extract_markdown_h3_section(mut_sec[r04_rel], sec_heading)
+        self.assertIn("<brain>/critic_review.md", sec_text)
+        mut_sec[r04_rel] = mut_sec[r04_rel].replace(
+            sec_text, sec_text.replace("<brain>/critic_review.md", "removed.md")
+        )
+        errs = check_critic_review_display_and_artifact_contract(mut_sec)
+        self.assertTrue(any(r04_rel in e for e in errs), errs)
+
+    # Contraction, >20-word procedural sentence (manual + SKILL.md), and <brain> in SKILL.md fail
+    mut_contraction = dict(base)
+    mut_contraction["rules/AGENTS.md"] = mut_contraction["rules/AGENTS.md"].replace(
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n",
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n"
+        "Don't skip review.nboDisplayFormat.\n",
+        1,
+    )
+    self.assertTrue(
+        any(
+            "rules/AGENTS.md" in e
+            for e in check_critic_review_display_and_artifact_contract(mut_contraction)
+        )
+    )
+
+    mut_long = dict(base)
+    mut_long[r04_rel] = mut_long[r04_rel].replace(
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)\n",
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)\n"
+        "Always present every single numbered observation and recommended action with complete detail across every single review round so operators never have to open external files.\n",
+        1,
+    )
+    self.assertTrue(
+        any(
+            r04_rel in e
+            for e in check_critic_review_display_and_artifact_contract(mut_long)
+        )
+    )
+
+    mut_skill_long = dict(base)
+    mut_skill_long["skills/makeflow/SKILL.md"] = mut_skill_long[
+        "skills/makeflow/SKILL.md"
+    ].replace(
+        "### Target 40, Target 42, and Target 45: Adversarial Review and Sign-Off\n",
+        "### Target 40, Target 42, and Target 45: Adversarial Review and Sign-Off\n"
+        "Always present every single concrete observation and recommended action under `review.nboDisplayFormat` with excessive detail across every review round so operators never open external files.\n",
+        1,
+    )
+    self.assertTrue(
+        any(
+            "skills/makeflow/SKILL.md" in e
+            for e in check_critic_review_display_and_artifact_contract(mut_skill_long)
+        )
+    )
+
+    mut_brain = dict(base)
+    mut_brain["skills/makeflow/SKILL.md"] += "\nMirror to <brain>/critic_review.md.\n"
+    self.assertTrue(
+        any(
+            "<brain>" in e
+            for e in check_critic_review_display_and_artifact_contract(mut_brain)
+        )
+    )
+
+
 if __name__ == "__main__":
   unittest.main()

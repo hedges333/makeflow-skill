@@ -334,18 +334,17 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
         "",
         "## Non-Blocking Observations (SCAR-PROC-108)",
         "",
-        "| ID | Pillar | Location | Scope Relationship | Disposition | Summary |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- |",
     ])
     for nbo in nbos:
-      lines.append(
-          f"| `{_single_line_cell(nbo.get('id'))}` "
-          f"| {_single_line_cell(nbo.get('pillar'))} "
-          f"| `{_single_line_cell(nbo.get('location'))}` "
-          f"| {_single_line_cell(nbo.get('relationship'))} "
-          f"| `{_single_line_cell(nbo.get('disposition'))}` "
-          f"| {_single_line_cell(nbo.get('summary'))} |"
-      )
+      lines.extend([
+          f"- **ID**: `{_single_line_cell(nbo.get('id'))}`",
+          f"  - **Pillar**: {_single_line_cell(nbo.get('pillar'))}",
+          f"  - **Location**: `{_single_line_cell(nbo.get('location'))}`",
+          f"  - **Scope Relationship**: {_single_line_cell(nbo.get('relationship'))}",
+          f"  - **Disposition**: `{_single_line_cell(nbo.get('disposition'))}`",
+          f"  - **Observation**: {_single_line_cell(nbo.get('summary'))}",
+          f"  - **Recommended Action**: {_single_line_cell(nbo.get('recommended_action'))}",
+      ])
 
   if isinstance(pillar_summaries, Mapping) and pillar_summaries:
     lines.extend(["", "## Pillar Summaries", ""])

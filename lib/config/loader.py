@@ -30,6 +30,7 @@ from lib.config.defaults import (
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
     _apply_release_env_overrides,
+    _apply_review_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
     _normalize_planning_config,
@@ -419,6 +420,11 @@ class WorkflowConfigLoader:
         config["release"], env=env_map
     ):
       config["envOverrides"].append(f"{env_var}={flag}")
+
+    for env_var, val in _apply_review_env_overrides(
+        config["review"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
 
     if "state" not in config or not isinstance(config["state"], dict):
       config["state"] = {"completedCardAction": "unlink"}

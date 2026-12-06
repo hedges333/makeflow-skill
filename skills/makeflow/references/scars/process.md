@@ -79,10 +79,10 @@ This reference manual documents core process and workflow scars (`SCAR-PROC-*`).
 
 ### SCAR-PROC-103: Single Plan Artifact Lifecycle and Built-in Tool Demotion
 
-- **Wound**: Multiple multi-named plan artifacts left with pending feedback requests confuse agent context after compaction and trigger duplicate execution of already-completed plans.
-- **Trap**: Creating uniquely named plan files across sessions and attempting to clean them up with shell `rm` commands that break across operating systems or trigger sandbox permission blocks.
-- **Permanent Reflex**: Mirror plans only to a single fixed path `<brain>/plan.md` at Target 20, demote it immediately at Target 30 entry using the built-in `write_file` tool with `UserFacing: false, RequestFeedback: false`, and treat `.workflow/state/approvals.json` as the canonical guard against duplicate execution.
-- **Socratic Probe**: If older plan files remain active in context, could the agent accidentally re-execute finished work after compaction? Will overwriting `<brain>/plan.md` using the built-in tool prevent duplicate prompts and OS-specific deletion failures?
+- **Wound**: Multiple multi-named plan or critic review artifacts left with pending feedback requests confuse agent context after compaction and trigger duplicate execution of already-completed work.
+- **Trap**: Creating uniquely named artifact files across sessions and attempting to clean them up with shell `rm` commands that break across operating systems or trigger sandbox permission blocks.
+- **Permanent Reflex**: Mirror plans only to `<brain>/plan.md` at Target 20. Mirror `.workflow/state/40_critic_review.md` verbatim only to `<brain>/critic_review.md` at Target 42 and Target 45. Demote each artifact on gate exit using `write_file` with `UserFacing: false, RequestFeedback: false` and a tombstone body. Never use shell `rm` on artifacts. Treat `.workflow/state/approvals.json` as the canonical guard against duplicate execution.
+- **Socratic Probe**: If older plan or critic review artifacts remain active in context, could the agent re-execute finished work after compaction? Will overwriting `<brain>/plan.md` and `<brain>/critic_review.md` with `write_file` prevent duplicate prompts and OS deletion failures?
 
 ### SCAR-PROC-104: Review Before Edit, Minimal Confident Edits, and Targeted Test Loops
 

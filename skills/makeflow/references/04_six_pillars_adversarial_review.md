@@ -133,7 +133,7 @@ Submit all required fields via `workflow_submit_report(reportType="critic_review
 | `verdict` | `"APPROVED"` or `"REJECTED"` | Binary verdict matching `len(blockers)` (`APPROVED` requires `0` and `REJECTED` requires `>= 1`). |
 | `pillars` | Object with all 6 keys (`intent`, `verification`, `architecture`, `blast_radius`, `reviewer_defense`, `immune_defenses`) | Non-empty unfenced multi-sentence architectural prose for every canonical pillar. |
 | `blockers` | List of `{id, pillar, location, wound, trap, diagnostic_invariant}` | Structured blockers when `verdict` is `"REJECTED"`, or an empty list when `"APPROVED"`. |
-| `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary}` | Scope-triaged observations per `SCAR-PROC-108`. |
+| `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary, recommended_action}` | Scope-triaged observations per `SCAR-PROC-108`. `summary` states the observed problem. `recommended_action` states the proposed fix or dismissal rationale. |
 | `pillar_summaries` | Optional object mapping pillar keys to concise strings | One-to-two sentence summaries per pillar for Target 45 chat output. |
 
 Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review` to verify canonical `.workflow/state/40_critic_review.json` before advancing to Target 42 or Target 45.
@@ -234,7 +234,8 @@ If Target 40 yields `VERDICT: REJECTED (<N> BLOCKERS)`, enter Target 42 (`T40` t
 During a critic blocker wakeup turn, the agent may execute only bounded Target 42 entry actions:
 1. Submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) to write `.workflow/state/40_critic_review_round<N>.json` and `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
 2. Run `make -f .workflow/state/Makefile triaged-blockers BLOCKERS=<N>` to enter Target 42 (`T40` to `T42`) and record `.workflow/state/gate_entry.json`.
-3. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-102`).
+3. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
+4. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-102`).
 
 Before explicit human triage arrives, the agent must never take any other action:
 - Never edit source files or test files.
@@ -246,11 +247,44 @@ Before explicit human triage arrives, the agent must never take any other action
 Entering Target 42 during wakeup lets a single human reply authorize `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (`T42` to `T30`) under `scripts/pre_tool_guard.py`.
 
 ### 5.2 The Blocker Digest
-Present a structured Blocker Digest directly in chat:
+Present a structured Blocker Digest directly in chat using the four-section framework below:
 1. **Blocker Manifest**: List every blocker ID, pillar, file location, wound, and trap.
 2. **Remediation Strategy**: Propose a failing reproduction test and upstream root-cause fix for each blocker (`SCAR-ARCH-09`). Avoid downstream workarounds unless upstream changes harm other subsystems.
 3. **Documentation Impact**: Note any documentation or changelog updates required.
-4. **Non-Blocking Observations (NBO) Summary**: If the critic identifies NBOs during a rejected review round, present an NBO summary table in chat applying the 4-step observation triage protocol (`SCAR-PROC-108`). Include each observation's full technical description, `file:line` location, impact and rationale, scope relationship evaluation, and proposed disposition (`Apply` in the upcoming Target 30 remediation pass, `Skip` with justification, or `Defer to issue`).
+4. **Non-Blocking Observations (NBO) Summary**: If a rejected review round identifies NBOs, present an NBO summary in chat (`SCAR-PROC-108`). Include the full technical description, `file:line` location, impact, and rationale for each item. Evaluate scope relationship and propose a disposition (`Apply` in Target 30, `Skip` with rationale, or `Defer to issue`).
+
+Format Section 4 as numbered items when `review.nboDisplayFormat` is `"list"` (default).
+Use the six-column table in Section 6.3 when `review.nboDisplayFormat` is `"table"`.
+Never replace an observed problem with only a remediation plan:
+
+```markdown
+## Target 42: Blocker Digest (Round <N> - VERDICT: REJECTED (<K> BLOCKERS))
+
+Full review report: `.workflow/state/40_critic_review.md` (run `/artifact` in Antigravity to view verbatim).
+
+### 1. Blocker Manifest
+
+1. **`BLOCKER-1`** (`<Pillar>`, `<file:line>`)
+   - **Wound**: <Failure mode description from 40_critic_review.md.>
+   - **Trap**: <Root cause defect from 40_critic_review.md.>
+   - **Diagnostic Invariant**: <Required invariant from 40_critic_review.md.>
+
+### 2. Proposed Remediation Strategy
+
+- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: <Failing reproduction test and upstream root-cause fix.>
+
+### 3. Documentation Impact
+
+- <Affected docs or None.>
+
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+
+1. **`NBO-1`** (`<Pillar>`, `<file:line>`)
+   - **Observation**: <Concrete problem observed in 40_critic_review.md.>
+   - **Impact & Rationale**: <Why this matters or why risk is low.>
+   - **Scope Relationship**: `Very related` / `Somewhat related` / `Totally unrelated`
+   - **Proposed Disposition**: `Apply` / `Skip` / `Defer to issue` - <Recommended action or skip rationale.>
+```
 
 ### 5.3 Sovereign Human Direction
 Halt and wait for explicit human steering:
@@ -259,13 +293,13 @@ Halt and wait for explicit human steering:
 - *"Reject blocker as counterfeit per SCAR-INV-03."*
 - Confirm or adjust proposed NBO dispositions (`Apply`, `Skip`, or `Defer to issue`).
 
-After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
+After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
 
 ---
 
 ## 6. Target 45: Review Sign-Off Gate (`0 BLOCKERS`)
 
-If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`:
+If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
 
 ### 6.1 Merkle Tree Verification
 Verify that the working tree still matches the recorded Merkle tree:
@@ -277,10 +311,29 @@ test "$(git write-tree)" = "$(cat .workflow/state/approved_tree.txt)"
 Present the review summary in chat using the exact six canonical headings. Write 1 to 2 concise sentences under each heading summarizing key findings. Add a `file://` link to `.workflow/state/40_critic_review.md` for the full unabridged review prose. Never paste the full critic review verbatim into chat. Never compress findings into a summary table.
 
 ### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)
-If the critic identifies non-blocking observations, present a structured matrix:
-| # | Observation | Location | Scope Relationship | Recommendation |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | Brief summary | `file:line` | `Very related` / `Somewhat related` / `Totally unrelated` | `Apply` / `Skip` / `Defer to issue` |
+If the critic identifies non-blocking observations, read `review.nboDisplayFormat` from `workflow_get_config`.
+Format each item as a numbered entry when `review.nboDisplayFormat` is `"list"` (default).
+State the concrete problem from `.workflow/state/40_critic_review.md` under **Observation**.
+Put the proposed fix or skip rationale under **Proposed Disposition**.
+Never replace the concrete observation with only a proposed remediation:
+
+```markdown
+### Non-Blocking Observations (SCAR-PROC-108)
+
+1. **`NBO-1`** (`<Pillar>`, `<file:line>`)
+   - **Observation**: <Concrete problem observed in 40_critic_review.md.>
+   - **Impact & Rationale**: <Why this matters or why risk is low.>
+   - **Scope Relationship**: `Very related` / `Somewhat related` / `Totally unrelated`
+   - **Proposed Disposition**: `Apply` / `Skip` / `Defer to issue` - <Recommended action or skip rationale.>
+```
+
+When `review.nboDisplayFormat` is `"table"`, use this six-column table at Target 42 and Target 45:
+
+```markdown
+| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `NBO-1` | <Concrete problem observed in 40_critic_review.md.> | `file:line` | <Why this matters or why risk is low.> | `Somewhat related` | `Apply` - <Recommended action or skip rationale.> |
+```
 
 Do not label observations as `"Acknowledged"`. Evaluate and triage every observation using the **4-Step Observation Triage Protocol**:
 
@@ -299,7 +352,7 @@ Target 45 is an absolute turn-ending airlock:
 1. Confirm that all accepted changes are tested and staged in the working tree.
 2. Prohibit looking ahead to commit messages or pull request drafting.
 3. Stop calling tools and wait for human review approval.
-4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
+4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-103`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
 
 ### 6.5 Live Socratic Cross-Examination
 Target 45 is an interactive pause gate where the author sits live in context before commit approval.
@@ -307,3 +360,4 @@ Operators may ask brief cross-examination questions, such as asking why a specif
 Live cross-examination breaks cold pull-request habits and surfaces redundant code or weak assumptions early.
 Answer each question from verified code evidence while keeping the turn airlock intact.
 If cross-examination reveals unnecessary code or a defect, return to Target 30 (`implementation-diff FROM=T45`) before committing.
+In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`UserFacing: false`, `RequestFeedback: false`) and a tombstone body.

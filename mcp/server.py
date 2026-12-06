@@ -642,7 +642,7 @@ def handle_tools_list(request_id):
                           "critic_review: round (>=1), verdict (APPROVED|REJECTED), "
                           "pillars ({intent, verification, architecture, blast_radius, reviewer_defense, immune_defenses}), "
                           "blockers ([{id, pillar, location, wound, trap, diagnostic_invariant}]), "
-                          "non_blocking_observations ([{id, pillar, location, relationship, disposition, summary}]), "
+                          "non_blocking_observations ([{id, pillar, location, relationship, disposition, summary, recommended_action}]), "
                           "optional pillar_summaries. "
                           "bot_triage: hosting_mode, pr_number (int|null), ci_status (PASSING|FAILING|PENDING), "
                           "quiescence_satisfied (bool), checks ([{name, status, details}], >=1 when ready_to_land=true), "

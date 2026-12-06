@@ -62,7 +62,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "review": {
     "maxReviewRounds": 3,
     "strictSixPillars": true,
-    "allowCriticHermeticTests": false
+    "allowCriticHermeticTests": false,
+    "nboDisplayFormat": "list"
   },
   "planning": {
     "bddMode": ""
@@ -125,6 +126,7 @@ export MAKEFILE_WORKFLOW_TDD_MODEL="inherit"
 export MAKEFILE_WORKFLOW_TRIAGE_MODE="supervisor"
 export MAKEFILE_WORKFLOW_TRIAGE_MODEL="inherit"
 export MAKEFILE_WORKFLOW_PLANNING_BDD_MODE="adaptive"
+export MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT="list"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
