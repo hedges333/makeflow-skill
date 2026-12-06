@@ -138,7 +138,8 @@ def _valid_critic_review_payload(
               "location": "lib/report_renderers.py:12",
               "relationship": "Somewhat related",
               "disposition": "Skip",
-              "summary": "Renderer layout is already concise.",
+              "summary": "NBO table columns can wrap narrowly in CLI terminals.",
+              "recommended_action": "Skip extra helper indirection because structured bullet cards solve wrapping directly.",
           }
       ],
   }
@@ -494,6 +495,106 @@ class TestReportRenderersAndStateReports(unittest.TestCase):
     self.assertEqual(val_rej.verdict, "REJECTED")
     self.assertEqual(val_rej.blocker_count, 1)
 
+  def test_critic_review_nbo_requires_recommended_action_and_renders_bullet_cards(
+      self,
+  ) -> None:
+    """GH-403: NBOs require recommended_action and render separated Observation and Recommended Action bullet cards."""
+    from lib.gates.review_promotion import validate_critic_review_text
+    from lib.report_renderers import render_critic_review_markdown
+    from lib.state_reports import StateReportStore, validate_critic_review_payload
+
+    for label, bad_nbo in (
+        (
+            "missing_recommended_action",
+            {
+                "id": "NBO-1",
+                "pillar": "Blast Radius",
+                "location": "adapters/chatgpt/instructions.md:38",
+                "relationship": "Somewhat related",
+                "disposition": "Apply",
+                "summary": "ChatGPT mirror omitted 30_tdd_report.json and 70_bot_triage.json.",
+            },
+        ),
+        (
+            "blank_recommended_action",
+            {
+                "id": "NBO-1",
+                "pillar": "Blast Radius",
+                "location": "adapters/chatgpt/instructions.md:38",
+                "relationship": "Somewhat related",
+                "disposition": "Apply",
+                "summary": "ChatGPT mirror omitted 30_tdd_report.json and 70_bot_triage.json.",
+                "recommended_action": "   ",
+            },
+        ),
+        (
+            "non_string_recommended_action",
+            {
+                "id": "NBO-1",
+                "pillar": "Blast Radius",
+                "location": "adapters/chatgpt/instructions.md:38",
+                "relationship": "Somewhat related",
+                "disposition": "Apply",
+                "summary": "ChatGPT mirror omitted 30_tdd_report.json and 70_bot_triage.json.",
+                "recommended_action": ["restore"],
+            },
+        ),
+    ):
+      with self.subTest(case=label):
+        payload = _valid_critic_review_payload(round_num=1, verdict="APPROVED")
+        payload["non_blocking_observations"] = [bad_nbo]
+        val = validate_critic_review_payload(payload)
+        self.assertFalse(val.valid)
+        self.assertTrue(
+            any("non_blocking_observations[0].recommended_action" in e for e in val.errors),
+            val.errors,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+          state_dir = os.path.join(tmp, ".workflow", "state")
+          res = StateReportStore(state_dir).submit("critic_review", payload)
+          self.assertFalse(res.ok)
+          self.assertFalse(os.path.exists(state_dir))
+
+    valid_payload = _valid_critic_review_payload(round_num=1, verdict="APPROVED")
+    valid_payload["non_blocking_observations"] = [
+        {
+            "id": "NBO-1",
+            "pillar": "Blast Radius",
+            "location": "adapters/chatgpt/instructions.md:38",
+            "relationship": "Somewhat related",
+            "disposition": "Apply",
+            "summary": "adapters/chatgpt/instructions.md omits 30_tdd_report.json and 70_bot_triage.json.",
+            "recommended_action": "Restore both canonical JSON report filenames in Target 30 and Target 70.",
+        }
+    ]
+    val_ok = validate_critic_review_payload(valid_payload)
+    self.assertTrue(val_ok.valid, val_ok.errors)
+    self.assertEqual(
+        val_ok.normalized_payload["non_blocking_observations"][0]["recommended_action"],
+        "Restore both canonical JSON report filenames in Target 30 and Target 70.",
+    )
+
+    rendered = render_critic_review_markdown(val_ok.normalized_payload)
+    self.assertIn("## Non-Blocking Observations (SCAR-PROC-108)", rendered)
+    self.assertIn("- **ID**: `NBO-1`", rendered)
+    self.assertIn("  - **Pillar**: Blast Radius", rendered)
+    self.assertIn("  - **Location**: `adapters/chatgpt/instructions.md:38`", rendered)
+    self.assertIn("  - **Scope Relationship**: Somewhat related", rendered)
+    self.assertIn("  - **Disposition**: `Apply`", rendered)
+    self.assertIn(
+        "  - **Observation**: adapters/chatgpt/instructions.md omits 30_tdd_report.json and 70_bot_triage.json.",
+        rendered,
+    )
+    self.assertIn(
+        "  - **Recommended Action**: Restore both canonical JSON report filenames in Target 30 and Target 70.",
+        rendered,
+    )
+    self.assertNotIn("| ID | Pillar | Location |", rendered)
+    md_check = validate_critic_review_text(rendered)
+    self.assertTrue(md_check.valid, md_check.errors)
+    self.assertEqual(md_check.verdict, "APPROVED")
+    self.assertEqual(md_check.blocker_count, 0)
+
   def test_submit_all_four_report_types_writes_pretty_json_and_rendered_md(
       self,
   ) -> None:
@@ -781,6 +882,10 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
         set(enum_vals),
         {"archaeology", "tdd_report", "critic_review", "bot_triage"},
     )
+    payload_desc = tool_map["workflow_submit_report"]["inputSchema"]["properties"][
+        "payload"
+    ]["description"]
+    self.assertIn("recommended_action", payload_desc)
 
     with tempfile.TemporaryDirectory() as tmp:
       ws = os.path.join(tmp, "repo")

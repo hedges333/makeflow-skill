@@ -19,7 +19,9 @@ from lib.config.defaults import (
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
+    REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     VALID_PLANNING_BDD_MODES,
+    VALID_REVIEW_NBO_DISPLAY_FORMATS,
     VALID_WORKER_MODES,
     WORKER_MODE_ENV_MAPPINGS,
     _CI_BOOL_DEFAULTS,
@@ -257,7 +259,27 @@ def _normalize_review_config(raw_review):
   review_dict["allowCriticHermeticTests"] = (
       raw_allow if isinstance(raw_allow, bool) else False
   )
+  raw_fmt = review_dict.get("nboDisplayFormat")
+  cleaned_fmt = raw_fmt.strip().lower() if isinstance(raw_fmt, str) else ""
+  review_dict["nboDisplayFormat"] = (
+      cleaned_fmt if cleaned_fmt in VALID_REVIEW_NBO_DISPLAY_FORMATS else "list"
+  )
   return review_dict
+
+
+def _apply_review_env_overrides(
+    review_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated review environment overrides onto ``review_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  raw_fmt = source.get(REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR)
+  if raw_fmt is not None:
+    cleaned_fmt = raw_fmt.strip().lower()
+    if cleaned_fmt in VALID_REVIEW_NBO_DISPLAY_FORMATS:
+      review_cfg["nboDisplayFormat"] = cleaned_fmt
+      applied.append((REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR, cleaned_fmt))
+  return applied
 
 
 def _normalize_testing_config(raw_testing):

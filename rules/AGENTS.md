@@ -14,17 +14,18 @@ Follow these rules for implementation plans:
 2. Mirror it to the single fixed file `<brain>/plan.md` with the built-in `write_file` tool (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`).
 3. Print a concise summary in chat with a `file://` link to `.workflow/state/20_plan.md`, then stop tool calls.
 4. Accept `/artifact` or verbal approval. On Target 30 entry, demote `<brain>/plan.md` with built-in `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and write an approved tombstone body. Never use shell `rm` on artifacts.
-5. Check `.workflow/state/approvals.json` via `workflow_get_state` so you never re-execute Target 30 from old notifications.
-6. Include Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-11`) and the Socratic Invariant Audit table (`SCAR-ARCH-08`). Disclose each file layer role and offer a user choice when an existing layout is messy. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus complexity-scaled Red-Green-Refactor TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results (active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`).
-7. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt. Ask which mode to run and whether to save it, save `ask`, or do not save.
-8. Finish all `ask_question` discovery in Target 15 before writing `20_plan.md` (`PreToolUse` enforces `SCAR-PROC-161`).
-9. Follow matching `agents/<role>.md` checklists in `"supervisor"` mode. Submit canonical JSON via `workflow_submit_report` and validate with `check-report` (`SCAR-PROC-162`, enforced by Make gates).
+5. At Target 42 and Target 45, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: true, RequestFeedback: true }`). On Target 30 or Target 50 entry, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `ArtifactMetadata: { UserFacing: false, RequestFeedback: false }`) and a tombstone body.
+6. Check `.workflow/state/approvals.json` via `workflow_get_state` so you never re-execute Target 30 from old notifications.
+7. Include Testing Strategy and Burden-Balance Analysis (`SCAR-TEST-11`) and the Socratic Invariant Audit table (`SCAR-ARCH-08`). Disclose each file layer role and offer a user choice when an existing layout is messy. Include OO patterns and cohesion (`14_design_patterns_and_architecture.md`) plus complexity-scaled Red-Green-Refactor TDD (`skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`). Carry forward two-query `workflow_query_scars` results (active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`).
+8. Concrete `planning.bddMode` values (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting. If unset (`""`) or `ask`, run the split two-question Target 15 prompt. Ask which mode to run and whether to save it, save `ask`, or do not save.
+9. Finish all `ask_question` discovery in Target 15 before writing `20_plan.md` (`PreToolUse` enforces `SCAR-PROC-161`).
+10. Follow matching `agents/<role>.md` checklists in `"supervisor"` mode. Submit canonical JSON via `workflow_submit_report` and validate with `check-report` (`SCAR-PROC-162`, enforced by Make gates).
 
 ### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)
 
 1. Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Prohibit agent self-approval (`PreToolUse` enforces `SCAR-PROC-102`).
 2. Outside pause gates, call `ask_question` for $N \ge 2$ choices after presenting full facts and `file://` links in chat (`PreToolUse` enforces `SCAR-HCI-08`).
-3. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`.
+3. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Keep each concrete observation separate from its recommended action.
 
 ### 1.3 Ticket Disambiguation and Commit Protocol
 

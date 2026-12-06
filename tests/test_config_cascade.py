@@ -1729,6 +1729,121 @@ class TestPathContextBoundary(unittest.TestCase):
       self.assertIs(mcp_bad["release"]["promptOnFinish"], True)
       self.assertIs(hook_bad["release"]["promptOnFinish"], True)
 
+  def test_review_nbo_display_format_default_cascade_env_override_and_invalid_fallback(
+      self,
+  ):
+    """GH-403: Verifies review.nboDisplayFormat defaults, cascade, env override, and invalid fallback."""
+    from lib.config import (
+        REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+        VALID_REVIEW_NBO_DISPLAY_FORMATS,
+        WorkflowConfigLoader,
+        _normalize_review_config,
+    )
+
+    self.assertEqual(
+        REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+        "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT",
+    )
+    self.assertEqual(VALID_REVIEW_NBO_DISPLAY_FORMATS, ("list", "table"))
+    self.assertEqual(
+        DEFAULT_WORKFLOW_CONFIG["review"]["nboDisplayFormat"], "list"
+    )
+    self.assertEqual(
+        load_default_config()["review"]["nboDisplayFormat"], "list"
+    )
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["review"]["nboDisplayFormat"],
+          "list",
+          msg=f"Missing review.nboDisplayFormat in {rel_path}",
+      )
+
+    for invalid_val in ("grid", "", "   ", None, True, 123, ["table"]):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_review_config({"nboDisplayFormat": invalid_val})
+        self.assertEqual(norm["nboDisplayFormat"], "list")
+
+    self.assertEqual(
+        _normalize_review_config({"nboDisplayFormat": " TABLE "})[
+            "nboDisplayFormat"
+        ],
+        "table",
+    )
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"nboDisplayFormat": "table"}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_global["review"]["nboDisplayFormat"], "table")
+
+      # Project-local overrides user-global (case-insensitive with trimming)
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"nboDisplayFormat": " LIST "}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_local["review"]["nboDisplayFormat"], "list")
+
+      # Env override takes highest precedence and records envOverrides
+      env_table = _isolated_env(
+          fake_home, {"MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT": " TABLE "}
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_table
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_env["review"]["nboDisplayFormat"], "table")
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT=table",
+          mcp_env["envOverrides"],
+      )
+
+      # Invalid env value is safely ignored (preserves underlying file setting)
+      env_bad = _isolated_env(
+          fake_home, {"MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT": "cards"}
+      )
+      mcp_bad_env = WorkflowConfigLoader(
+          context=ctx, env=env_bad
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad_env["review"]["nboDisplayFormat"], "list")
+      self.assertFalse(
+          any(
+              item.startswith("MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT=")
+              for item in mcp_bad_env["envOverrides"]
+          )
+      )
+
+      # Invalid file value falls back safely to "list"
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"review": {"nboDisplayFormat": "grid"}}, fh)
+      mcp_bad_file = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad_file["review"]["nboDisplayFormat"], "list")
+
 
 if __name__ == "__main__":
   unittest.main()

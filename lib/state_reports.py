@@ -574,8 +574,9 @@ def validate_critic_review_payload(
 
   Enforces positive integer ``round >= 1``, binary ``verdict``
   (``"APPROVED"`` or ``"REJECTED"``), non-empty unfenced prose across all six
-  canonical pillars, structured blockers/observations, and exact blocker-count
-  parity with ``verdict``.
+  canonical pillars, structured blockers/observations (including separated
+  ``summary`` observation and ``recommended_action`` on each NBO), and exact
+  blocker-count parity with ``verdict``.
 
   Args:
     payload: Raw candidate dictionary for ``40_critic_review_round<N>.json``.
@@ -678,6 +679,7 @@ def validate_critic_review_payload(
         "relationship",
         "disposition",
         "summary",
+        "recommended_action",
     )
     for idx, item in enumerate(raw_nbos):
       if not isinstance(item, dict):

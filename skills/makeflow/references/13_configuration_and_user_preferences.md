@@ -32,6 +32,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_CI_PARKING_CRON` for optional background polling cron expression while parked (default `""`).
    - `MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION` for completed state card action (`unlink` or `archive`, default `unlink`).
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
+   - `MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT` for Target 42 and Target 45 NBO chat display (`list` default or `table`).
    - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`).
    - `MAKEFLOW_DISABLE_TERMINAL_TITLE` set to `1` or `true` to disable automatic terminal tab title updates.
 
@@ -43,6 +44,7 @@ Canonical defaults in `./default_config.json`:
    - `workers.tdd-worker`: `{"mode": "supervisor"}`
    - `workers.triage-worker`: `{"mode": "supervisor"}`
    - `review.allowCriticHermeticTests`: `false`. Set to `true` only to allow read-only critic hermetic tests when no automated `T30 -> T40` gate exists.
+   - `review.nboDisplayFormat`: `"list"` (default). Renders Target 42 and Target 45 NBOs as numbered items, or set `"table"` for the six-column Markdown table. Invalid values fall back safely to `"list"`.
    - `planning.bddMode`: `""` (unset default). Concrete auto-run modes (`adaptive`, `full_gherkin`, `planning_only`) execute directly without prompting. Prompt-triggering values (`""` and `ask`) trigger the split two-question Target 15 prompt. Invalid values fall back safely to `""`.
    - `testing.regressionCommand`: `""`. Set an explicit full subproject regression command for `verify-regression` when no `Makefile` `test:` target exists.
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
@@ -94,7 +96,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
   "review": {
     "maxReviewRounds": 3,
     "strictSixPillars": true,
-    "allowCriticHermeticTests": false
+    "allowCriticHermeticTests": false,
+    "nboDisplayFormat": "list"
   },
   "planning": {
     "bddMode": ""

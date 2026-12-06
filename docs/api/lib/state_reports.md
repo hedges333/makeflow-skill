@@ -176,8 +176,9 @@ Validates a Target 40 ``critic_review`` JSON report payload.
 
 Enforces positive integer ``round >= 1``, binary ``verdict``
 (``"APPROVED"`` or ``"REJECTED"``), non-empty unfenced prose across all six
-canonical pillars, structured blockers/observations, and exact blocker-count
-parity with ``verdict``.
+canonical pillars, structured blockers/observations (including separated
+``summary`` observation and ``recommended_action`` on each NBO), and exact
+blocker-count parity with ``verdict``.
 
 Args:
   payload: Raw candidate dictionary for ``40_critic_review_round<N>.json``.
