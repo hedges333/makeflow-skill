@@ -83,6 +83,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-357: Remove internal `synthetic-scar-importer` and `socratic-probe-writer` subagents and subprocess scripts, preserve overridden prose on upstream sync hash changes, and rewrite `docs/scar-maintenance.md`.
 - GH-349: Propagate structured GateFailure objects from lib/state_machine.py through lib/workflow_gates.py and lib/parking_gates.py and delete prose scraping in lib/trial_merge.py.
 - GH-388: Replace Markdown approval markers with canonical approvals.json in lib/approval_state.py, persist canonical 70_bot_triage.json during parking, and return compact JSON from workflow_get_state.
+- GH-397: Graduate hook-enforced prose in rules/AGENTS.md and adapters, add Target 15/20/40 anti-anchoring rules, and add Target 45 live Socratic cross-examination notes.
 
 ### Fixed
 

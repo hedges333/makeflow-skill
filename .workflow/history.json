@@ -3976,5 +3976,26 @@
     "closes_issue": true,
     "tests_added": 16,
     "scars_earned": []
+  },
+  {
+    "id": "GH-397",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/397",
+    "title": "[DOCS] Audit AGENTS.md for graduated rules and add anti-anchoring and Target 45 live cross-examination notes",
+    "request": "Graduate hook-enforced and Make-enforced prose in rules/AGENTS.md (18,820 to 12,735 bytes) and five cross-agent mirrors under D < N * C, add anti-anchoring rules to 02_archaeology_and_planning.md and 04_six_pillars_adversarial_review.md, add Section 6.5 Live Socratic Cross-Examination at Target 45, and align hermetic contract tests",
+    "branch": "feat/397-audit-agents-md-and-t45-notes",
+    "subprojects": [
+      "adapters",
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-05T22:18:59Z",
+    "completed_at": "2026-12-06T03:27:00Z",
+    "commit_sha": "969664a0e461e7482ffcab21e9fbfe1307f8861d",
+    "pr_number": 405,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/405",
+    "closes_issue": true,
+    "tests_added": 4,
+    "scars_earned": []
   }
 ]
