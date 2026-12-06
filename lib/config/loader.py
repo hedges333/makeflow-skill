@@ -29,9 +29,11 @@ from lib.config.defaults import (
 )
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
+    _apply_release_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
     _normalize_planning_config,
+    _normalize_release_config,
     _normalize_review_config,
     _normalize_scars_config,
     _normalize_testing_config,
@@ -243,12 +245,16 @@ class WorkflowConfigLoader:
     )
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
+    release_cfg = _normalize_release_config(merged_cfg.get("release"))
 
     env_applied = []
     for env_var, _ in _apply_worker_env_overrides(workers, env=env_map):
       env_applied.append(env_var)
 
     for env_var, _ in _apply_ci_env_overrides(ci_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_release_env_overrides(release_cfg, env=env_map):
       env_applied.append(env_var)
 
     for env_var, db_key in DB_ENV_MAPPINGS.items():
@@ -298,6 +304,7 @@ class WorkflowConfigLoader:
         "ci": ci_cfg,
         "database": db_cfg,
         "state": state_cfg,
+        "release": release_cfg,
         "scars": scars_cfg,
         "configSources": [path for path, _ in loaded_sources],
     }, source
@@ -378,6 +385,7 @@ class WorkflowConfigLoader:
     config["ci"] = _normalize_ci_config(config.get("ci"))
     config["review"] = _normalize_review_config(config.get("review"))
     config["planning"] = _normalize_planning_config(config.get("planning"))
+    config["release"] = _normalize_release_config(config.get("release"))
     config["testing"] = _normalize_testing_config(config.get("testing"))
 
     for env_var, val in _apply_worker_env_overrides(
@@ -406,6 +414,11 @@ class WorkflowConfigLoader:
 
     for env_var, num in _apply_ci_env_overrides(config["ci"], env=env_map):
       config["envOverrides"].append(f"{env_var}={num}")
+
+    for env_var, flag in _apply_release_env_overrides(
+        config["release"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={flag}")
 
     if "state" not in config or not isinstance(config["state"], dict):
       config["state"] = {"completedCardAction": "unlink"}

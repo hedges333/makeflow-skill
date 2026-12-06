@@ -26,6 +26,7 @@ from lib.config.defaults import (
     MAKEFLOW_EXPORTED_ENV_VARS,
     PLANNING_BDD_MODE_ENV_VAR,
     PLUGIN_ROOT,
+    RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     SCARS_ENV_VAR,
     VALID_PLANNING_BDD_MODES,
     VALID_WORKER_MODES,
@@ -48,9 +49,11 @@ from lib.config.loader import (
 )
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
+    _apply_release_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
     _normalize_planning_config,
+    _normalize_release_config,
     _normalize_review_config,
     _normalize_scars_config,
     _normalize_str_list,
@@ -98,6 +101,7 @@ __all__ = [
     "PLANNING_BDD_MODE_ENV_VAR",
     "PLUGIN_ROOT",
     "PathContext",
+    "RELEASE_PROMPT_ON_FINISH_ENV_VAR",
     "SCARS_ENV_VAR",
     "TICKET_JSON_FILENAME",
     "VALID_PLANNING_BDD_MODES",

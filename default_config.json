@@ -44,6 +44,9 @@
   "state": {
     "completedCardAction": "unlink"
   },
+  "release": {
+    "promptOnFinish": true
+  },
   "scars": {
     "databases": [
       ".workflow/scars/scars_registry.db",

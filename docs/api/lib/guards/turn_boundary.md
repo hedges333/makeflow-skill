@@ -202,6 +202,18 @@ Args:
   gate_target: Canonical pause-gate target ID.
   transcript_path: Optional active transcript JSONL path.
 
+### `record_t90_entry(state_dir, from_target = 'T80', transcript_path = '')`
+
+Records Target 90 entry step index in ``.workflow/state/gate_entry.json``.
+
+Keeps ``T90`` excluded from ``PAUSE_GATE_TARGETS`` so ``ask_question`` stays
+permitted during Target 90 closeout while anchoring the release-prompt check.
+
+Args:
+  state_dir: Path to the ``.workflow/state`` directory.
+  from_target: Source target ID prior to entering Target 90.
+  transcript_path: Optional active transcript JSONL path.
+
 ### `mark_gate_human_verified(state_dir, gate_target, transcript_path = '')`
 
 Marks a pause gate entry as verified by an intervening human turn.
@@ -261,6 +273,27 @@ Args:
 Returns:
   Tuple ``(allowed, deny_reason)`` where ``deny_reason`` is empty when
   allowed and contains a formatted Vector 4 Reflex when denied.
+
+### `evaluate_t90_release_prompt_boundary(transcript_path, state_dir = None, workspace_dir = None, from_target = '')`
+
+Verifies Target 90 ``make finish`` follows a completed SemVer release ``ask_question``.
+
+Inspects ``release.promptOnFinish`` configuration (default ``True``). When
+enabled and Target 90 (or direct ``T80 -> T90 --complete``) is active,
+requires a post-entry ``PLANNER_RESPONSE`` calling ``ask_question`` with
+SemVer release choices (``Unreleased``, ``patch``, ``minor``, ``major``)
+followed by its completed non-denied response or explicit human
+``USER_INPUT`` turn before allowing ``make finish`` (GH-402).
+
+Args:
+  transcript_path: Active session transcript JSONL path.
+  state_dir: Optional path to ``.workflow/state``.
+  workspace_dir: Optional workspace root directory override.
+  from_target: Optional source target ID for the ``finish`` transition.
+
+Returns:
+  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08`` Vector 4
+  Reflex when denied.
 
 ### `verify_mcp_gate_exit(state_dir, current_target, next_target, transcript_path = '')`
 

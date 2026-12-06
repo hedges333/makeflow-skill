@@ -1050,6 +1050,14 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       self.assertTrue(ok_t42, msg_t42)
 
       # Finish persists active_target.json with status=COMPLETE, complete=True, target=T90
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="dismissed",
+          axis="axis2",
+          reason="Test fixture closeout.",
+      )
       ok_fin, msg_fin = advance_workflow_target(
           "T80",
           "T90",
@@ -1374,6 +1382,11 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
       os.makedirs(state_dir, exist_ok=True)
 
       # Finish a prior ticket via state_machine so active_target.json persists COMPLETE T90
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_fin, msg_fin = advance_workflow_target(
           "T80",
           "T90",
@@ -1731,6 +1744,78 @@ class TestJsonFirstConsumersAndMcpBoundary(unittest.TestCase):
             {**base_payload, "historical_precedents": bad_val}
         )
         self.assertFalse(res_bad.valid, f"Expected failure for {label}")
+
+  def test_bot_triage_missed_by_local_critic_optional_field_and_rendering(
+      self,
+  ) -> None:
+    """GH-402: Validates and renders optional missed_by_local_critic on bot_triage findings."""
+    from lib.report_renderers import render_bot_triage_markdown
+    from lib.state_reports import validate_bot_triage_payload
+
+    base_payload = {
+        "hosting_mode": "GITHUB",
+        "pr_number": 402,
+        "ci_status": "PASSING",
+        "quiescence_satisfied": True,
+        "checks": [
+            {"name": "ci", "status": "SUCCESS", "details": "All checks green"}
+        ],
+        "findings": [
+            {
+                "source": "copilot",
+                "location": "lib/guards/turn_boundary.py:120",
+                "summary": "Missing opt-out check on headless finish.",
+                "action": "Accept",
+                "rationale": "Added release.promptOnFinish opt-out.",
+                "resolved": True,
+                "missed_by_local_critic": (
+                    "Local critic audited default path only and skipped headless opt-out."
+                ),
+            },
+            {
+                "source": "gemini-bot",
+                "location": "lib/scars/closeout.py:42",
+                "summary": "Legacy finding without missed_by_local_critic.",
+                "action": "Acknowledge",
+                "rationale": "Informational comment.",
+                "resolved": True,
+            },
+        ],
+        "ready_to_land": True,
+    }
+    res = validate_bot_triage_payload(base_payload)
+    self.assertTrue(res.valid, res.errors)
+    self.assertEqual(
+        res.normalized_payload["findings"][0]["missed_by_local_critic"],
+        "Local critic audited default path only and skipped headless opt-out.",
+    )
+    self.assertNotIn(
+        "missed_by_local_critic", res.normalized_payload["findings"][1]
+    )
+
+    rendered = render_bot_triage_markdown(res.normalized_payload)
+    self.assertIn("Missed by Local Critic", rendered)
+    self.assertIn(
+        "Local critic audited default path only and skipped headless opt-out.",
+        rendered,
+    )
+
+    # Reject non-string missed_by_local_critic values
+    bad_payload = {
+        **base_payload,
+        "findings": [
+            {
+                **base_payload["findings"][0],
+                "missed_by_local_critic": 123,
+            }
+        ],
+    }
+    res_bad = validate_bot_triage_payload(bad_payload)
+    self.assertFalse(res_bad.valid)
+    self.assertTrue(
+        any("missed_by_local_critic" in err for err in res_bad.errors),
+        res_bad.errors,
+    )
 
 
 if __name__ == "__main__":

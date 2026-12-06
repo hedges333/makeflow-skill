@@ -25,6 +25,12 @@ from lib.config import (
     insert_scar_databases_before_bundled,
 )
 from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
+from lib.scars.closeout import (
+    SCAR_MINING_RECEIPT_FILENAME,
+    VALID_TRI_AXIS,
+    audit_target90_state,
+    seal_scar_mining_receipt,
+)
 from lib.config.scar_locations import resolve_scar_locations
 from lib.scars.ontology import normalize_domain_category
 from lib.scars.db import (
@@ -946,6 +952,77 @@ class ScarMinerScript(BaseScript):
     )
     _add_scar_record_args(submit_p)
 
+    audit_p = subparsers.add_parser(
+        "audit",
+        help="Audit .workflow/state/ for Target 90 regret signals, exposed scars, and Tri-Axis options.",
+    )
+    audit_p.add_argument("--workspace", default=None, help="Project root directory.")
+    audit_p.add_argument("--state-dir", default=None, help="Explicit .workflow/state directory.")
+    audit_p.add_argument(
+        "--transcript",
+        default="",
+        help="Optional session transcript JSONL path for triggered hook scar extraction.",
+    )
+
+    closeout_p = subparsers.add_parser(
+        "closeout",
+        help="Seal .workflow/state/90_scar_mining_receipt.json after Target 90 regret-signal triage.",
+    )
+    closeout_p.add_argument("--workspace", default=None, help="Project root directory.")
+    closeout_p.add_argument("--state-dir", default=None, help="Explicit .workflow/state directory.")
+    closeout_p.add_argument(
+        "--transcript",
+        default="",
+        help="Optional session transcript JSONL path for human dismissal verification.",
+    )
+    closeout_p.add_argument(
+        "--ticket",
+        default="",
+        help="Optional explicit ticket ID override.",
+    )
+    disp_group = closeout_p.add_mutually_exclusive_group(required=True)
+    disp_group.add_argument(
+        "--no-scars",
+        action="store_true",
+        default=False,
+        help="Seal closeout with zero regret signals and no new scars.",
+    )
+    disp_group.add_argument(
+        "--saved",
+        action="store_true",
+        default=False,
+        help="Seal closeout after saving one or more mined scars.",
+    )
+    disp_group.add_argument(
+        "--graduated",
+        action="store_true",
+        default=False,
+        help="Seal closeout after graduating one or more scars to deterministic code.",
+    )
+    disp_group.add_argument(
+        "--dismissed",
+        action="store_true",
+        default=False,
+        help="Seal closeout after human-confirmed Tri-Axis dismissal of regret signals.",
+    )
+    closeout_p.add_argument(
+        "--axis",
+        choices=VALID_TRI_AXIS,
+        default="",
+        help="Tri-Axis classification (axis1, axis2, axis3a, axis3b).",
+    )
+    closeout_p.add_argument(
+        "--scar-id",
+        action="append",
+        default=[],
+        help="Saved or graduated scar ID (repeatable).",
+    )
+    closeout_p.add_argument(
+        "--reason",
+        default="",
+        help="Concise explanation of the Target 90 closeout decision.",
+    )
+
     return parser
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
@@ -1117,6 +1194,56 @@ class ScarMinerScript(BaseScript):
     self._emit_json(receipt)
     return 0
 
+  def _resolve_closeout_state_dir(self, ns: Any) -> str:
+    """Resolves the target ``.workflow/state`` directory for audit/closeout."""
+    if ns.state_dir:
+      return safe_abspath(expand_user_path(ns.state_dir))
+    ws = ns.workspace or safe_getcwd()
+    if not ws:
+      raise ValueError(
+          "--workspace or --state-dir is required when current working directory is unavailable."
+      )
+    return os.path.join(safe_abspath(expand_user_path(ws)), ".workflow", "state")
+
+  def _run_audit(self) -> int:
+    ns = self.parsed_args
+    state_dir = self._resolve_closeout_state_dir(ns)
+    report = audit_target90_state(
+        state_dir,
+        workspace_dir=ns.workspace,
+        transcript_path=ns.transcript or "",
+    )
+    self._emit_json(report.to_dict())
+    return 0
+
+  def _run_closeout(self) -> int:
+    ns = self.parsed_args
+    state_dir = self._resolve_closeout_state_dir(ns)
+    if ns.no_scars:
+      disposition = "no_scars"
+    elif ns.saved:
+      disposition = "saved"
+    elif ns.graduated:
+      disposition = "graduated"
+    else:
+      disposition = "dismissed"
+    saved_ids = tuple(ns.scar_id) if disposition == "saved" else ()
+    grad_ids = tuple(ns.scar_id) if disposition == "graduated" else ()
+    receipt = seal_scar_mining_receipt(
+        state_dir,
+        disposition=disposition,
+        reason=ns.reason or "",
+        axis=ns.axis or "",
+        saved_scar_ids=saved_ids,
+        graduated_scar_ids=grad_ids,
+        ticket_id=ns.ticket or "",
+        transcript_path=ns.transcript or "",
+    )
+    payload = receipt.to_dict()
+    payload["receiptPath"] = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+    self._emit_json(payload)
+    return 0
+
   def run(self) -> int:
     """Dispatch the selected subcommand and return its integer exit code.
 
@@ -1130,6 +1257,8 @@ class ScarMinerScript(BaseScript):
         "save-config": self._run_save_config,
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,
+        "audit": self._run_audit,
+        "closeout": self._run_closeout,
     }
     handler = handlers[self.parsed_args.subcommand]
     return handler()

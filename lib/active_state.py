@@ -34,6 +34,7 @@ INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     "30_tdd_receipt.json",
     "30_regression_receipt.json",
     "70_parking_state.json",
+    "90_scar_mining_receipt.json",
 })
 
 _NUMBERED_STATE_JSON_RE = re.compile(r"^[1-9][0-9]_.*\.json$")
@@ -245,6 +246,8 @@ class ActiveTargetState:
     parking_reason: Concise human-readable reason for Target 70 parking.
     min_review_round: Minimum critic review round allowed in Target 40 (GH-396).
     review_tree_sha: Locked ``approved_tree.txt`` SHA bound to Target 40 (GH-396).
+    retracted_premise_bounces: Count of recorded ``RETRACTED_PREMISE`` bounces
+      (``T30 -> T20`` or ``T42 -> T20``) persisted through Target 90 (GH-402).
   """
 
   target: str = ""
@@ -259,6 +262,7 @@ class ActiveTargetState:
   parking_reason: str = ""
   min_review_round: int = 0
   review_tree_sha: str = ""
+  retracted_premise_bounces: int = 0
 
   @classmethod
   def from_dict(cls, data: Dict[str, Any]) -> "ActiveTargetState":
@@ -296,6 +300,9 @@ class ActiveTargetState:
         parking_reason=parking_reason,
         min_review_round=_clean_non_neg_int(data.get("minReviewRound")),
         review_tree_sha=_clean_str(data.get("reviewTreeSha")),
+        retracted_premise_bounces=_clean_non_neg_int(
+            data.get("retractedPremiseBounces")
+        ),
     )
 
   def _resolved_lifecycle(self) -> Tuple[str, bool, bool, str]:
@@ -384,6 +391,9 @@ class ActiveTargetState:
     tree_sha = _clean_str(self.review_tree_sha)
     if tree_sha:
       payload["reviewTreeSha"] = tree_sha
+    bounces = _clean_non_neg_int(self.retracted_premise_bounces)
+    if bounces >= 1:
+      payload["retractedPremiseBounces"] = bounces
     return payload
 
 

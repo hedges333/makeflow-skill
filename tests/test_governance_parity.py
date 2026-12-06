@@ -602,6 +602,8 @@ class TestGovernanceParity(unittest.TestCase):
             f"{missing_from_harness}"
         ),
     )
+    self.assertIn("lib/scars/closeout.py", HARNESS_INTERNAL_RELPATHS)
+    self.assertIn("lib/scars/closeout.py", GOVERNANCE_FILE_RELPATHS)
 
   def test_ast_closure_detects_unregistered_future_imports_and_ignores_function_locals(
       self,
@@ -891,6 +893,8 @@ class TestGovernanceParity(unittest.TestCase):
             f"{missing_from_harness}"
         ),
     )
+    self.assertIn("lib/scars/closeout.py", HARNESS_INTERNAL_RELPATHS)
+    self.assertIn("lib/scars/closeout.py", GOVERNANCE_FILE_RELPATHS)
 
   def test_ast_closure_detects_non_hook_harness_and_mcp_import_drift(
       self,

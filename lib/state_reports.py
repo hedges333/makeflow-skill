@@ -814,6 +814,7 @@ def validate_bot_triage_payload(
       action = item.get("action")
       rationale = item.get("rationale")
       resolved = item.get("resolved", False)
+      missed_raw = item.get("missed_by_local_critic")
       entry_ok = True
       for fname, fval in (
           ("source", source),
@@ -835,15 +836,30 @@ def validate_bot_triage_payload(
       if not isinstance(resolved, bool):
         errors.append(f"Field 'findings[{idx}].resolved' must be a boolean.")
         entry_ok = False
+      clean_missed: Optional[str] = None
+      if missed_raw is not None:
+        if not isinstance(missed_raw, str):
+          errors.append(
+              f"Field 'findings[{idx}].missed_by_local_critic' must be a string "
+              "when provided."
+          )
+          entry_ok = False
+        else:
+          stripped_missed = missed_raw.strip()
+          if stripped_missed:
+            clean_missed = stripped_missed
       if entry_ok:
-        norm_findings.append({
+        finding_entry: Dict[str, Any] = {
             "source": source.strip(),
             "location": location.strip(),
             "summary": summary.strip(),
             "action": action.strip(),
             "rationale": rationale.strip(),
             "resolved": resolved,
-        })
+        }
+        if clean_missed is not None:
+          finding_entry["missed_by_local_critic"] = clean_missed
+        norm_findings.append(finding_entry)
 
   raw_session_status = payload.get("session_status")
   clean_session_status: Optional[str] = None

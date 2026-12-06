@@ -381,6 +381,191 @@ class CitationComparison:
 
 
 @dataclass(frozen=True)
+class FlightRecorderSummary:
+  """Aggregated flight-recorder governance metrics across scanned transcripts (GH-402).
+
+  Attributes:
+    pre_tool_denials: Total ``PreToolUse`` hook denials observed.
+    denial_details: Tuple of denial detail dictionaries
+      (``transcript_path``, ``step_index``, ``tool_name``, ``reason``).
+    repeated_tool_retries: Count of repeated failing or identical tool retry
+      clusters.
+    retry_clusters: Tuple of retry cluster dictionaries
+      (``transcript_path``, ``tool_name``, ``count``, ``start_step``).
+    compaction_events: Count of conversation compaction boundary records.
+    compaction_steps: Tuple of compaction boundary dictionaries
+      (``transcript_path``, ``step_index``, ``record_type``).
+  """
+
+  pre_tool_denials: int
+  denial_details: Tuple[Dict[str, Any], ...]
+  repeated_tool_retries: int
+  retry_clusters: Tuple[Dict[str, Any], ...]
+  compaction_events: int
+  compaction_steps: Tuple[Dict[str, Any], ...]
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serialize this flight-recorder summary into a JSON-compatible dictionary.
+
+    Returns:
+      Dictionary containing denial counts, retry clusters, and compaction steps.
+    """
+    return {
+        "pre_tool_denials": self.pre_tool_denials,
+        "denial_details": [dict(item) for item in self.denial_details],
+        "repeated_tool_retries": self.repeated_tool_retries,
+        "retry_clusters": [dict(item) for item in self.retry_clusters],
+        "compaction_events": self.compaction_events,
+        "compaction_steps": [dict(item) for item in self.compaction_steps],
+    }
+
+
+_PASSIVE_READ_TOOLS = frozenset({
+    "read_file",
+    "grep_search",
+    "find_by_name",
+    "list_dir",
+})
+
+
+def _is_denial_response(content: str, tool_name: str = "") -> bool:
+  """Returns True when a tool response content indicates a PreToolUse denial."""
+  if tool_name in _PASSIVE_READ_TOOLS:
+    return False
+  stripped = content.strip()
+  if not stripped:
+    return False
+  if stripped.startswith("BLOCKED:"):
+    return True
+  if "[SCAR-ID:" in stripped and "TRIGGER (THIS):" in stripped:
+    return True
+  parsed = _decode_maybe_json(stripped)
+  if isinstance(parsed, dict) and str(parsed.get("decision") or "").lower() == "deny":
+    return True
+  return False
+
+
+def _is_compaction_record(record: Dict[str, Any]) -> bool:
+  """Returns True when a transcript JSONL record marks a context compaction boundary."""
+  rec_type = str(record.get("type") or "").strip().upper()
+  if any(tok in rec_type for tok in ("COMPACT", "CHECKPOINT")):
+    return True
+  if rec_type == "SYSTEM_MESSAGE":
+    text = str(record.get("content") or "").lower()
+    if "context compact" in text or "conversation compacted" in text:
+      return True
+  return False
+
+
+def extract_flight_recorder_events(
+    transcript_path: str,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+  """Extracts PreToolUse denials, repeated tool retries, and compactions from one transcript.
+
+  Args:
+    transcript_path: Path to a ``transcript.jsonl`` file on disk.
+
+  Returns:
+    Tuple ``(denials, retry_clusters, compactions)`` extracted chronologically.
+  """
+  abs_path = os.path.abspath(os.path.expanduser(transcript_path))
+  denials: List[Dict[str, Any]] = []
+  retry_clusters: List[Dict[str, Any]] = []
+  compactions: List[Dict[str, Any]] = []
+
+  pending_tools: Deque[Tuple[int, str, str]] = deque()
+  streak_tool = ""
+  streak_sig = ""
+  streak_start = 0
+  streak_count = 0
+  streak_had_error = False
+
+  def _flush_streak() -> None:
+    nonlocal streak_tool, streak_sig, streak_start, streak_count, streak_had_error
+    if streak_tool and (
+        (streak_count >= 2 and streak_had_error) or streak_count >= 3
+    ):
+      retry_clusters.append({
+          "transcript_path": abs_path,
+          "tool_name": streak_tool,
+          "count": streak_count,
+          "start_step": streak_start,
+      })
+    streak_tool = ""
+    streak_sig = ""
+    streak_start = 0
+    streak_count = 0
+    streak_had_error = False
+
+  with open(abs_path, "r", encoding="utf-8", errors="replace") as handle:
+    for raw_line in handle:
+      stripped = raw_line.strip()
+      if not stripped:
+        continue
+      try:
+        record = json.loads(stripped)
+      except (ValueError, TypeError):
+        continue
+      if not isinstance(record, dict):
+        continue
+
+      step_idx = _safe_step_index(record.get("step_index"))
+      rec_type = str(record.get("type") or "").strip()
+
+      if _is_compaction_record(record):
+        _flush_streak()
+        compactions.append({
+            "transcript_path": abs_path,
+            "step_index": step_idx,
+            "record_type": rec_type,
+        })
+        continue
+
+      if rec_type == "PLANNER_RESPONSE":
+        pending_tools.clear()
+        tool_calls = record.get("tool_calls")
+        if isinstance(tool_calls, list):
+          for tc in tool_calls:
+            if not isinstance(tc, dict):
+              continue
+            t_name = str(tc.get("name") or "").strip()
+            t_sig = json.dumps(tc.get("args"), sort_keys=True, default=str)
+            pending_tools.append((step_idx, t_name, t_sig))
+            if t_name and t_name == streak_tool and t_sig == streak_sig:
+              streak_count += 1
+            else:
+              _flush_streak()
+              streak_tool = t_name
+              streak_sig = t_sig
+              streak_start = step_idx
+              streak_count = 1 if t_name else 0
+              streak_had_error = False
+      elif rec_type in ("GENERIC", "TOOL_RESULT"):
+        raw_content = record.get("content")
+        text = raw_content if isinstance(raw_content, str) else str(raw_content or "")
+        t_step, t_name, _ = (
+            pending_tools.popleft() if pending_tools else (step_idx, "", "")
+        )
+        if _is_denial_response(text, tool_name=t_name):
+          streak_had_error = True
+          denials.append({
+              "transcript_path": abs_path,
+              "step_index": step_idx if step_idx >= 0 else t_step,
+              "tool_name": t_name,
+              "reason": text.strip()[:240],
+          })
+        elif (
+            "Command exited with code 1" in text
+            or "Command exited with code 2" in text
+            or text.strip().startswith("Error:")
+        ):
+          streak_had_error = True
+
+  _flush_streak()
+  return denials, retry_clusters, compactions
+
+
+@dataclass(frozen=True)
 class TranscriptAuditReport:
   """Aggregated ``workflow_query_scars`` audit report across scanned transcripts.
 
@@ -398,6 +583,8 @@ class TranscriptAuditReport:
     query_word_count_distribution: Sorted dict mapping query word count to calls.
     top_returned_scars: Top ``(scar_id, count)`` pairs sorted by frequency.
     citation_comparison: Optional ``CitationComparison`` against plan/review docs.
+    flight_recorder: Optional ``FlightRecorderSummary`` when requested via
+      ``include_flight_recorder=True`` (GH-402).
   """
 
   root_path: str
@@ -413,15 +600,17 @@ class TranscriptAuditReport:
   query_word_count_distribution: Dict[int, int]
   top_returned_scars: Tuple[Tuple[str, int], ...]
   citation_comparison: Optional[CitationComparison] = None
+  flight_recorder: Optional[FlightRecorderSummary] = None
 
   def to_dict(self) -> Dict[str, Any]:
     """Serialize this audit report into a JSON-compatible dictionary.
 
     Returns:
       Dictionary containing all summary counts, rates, distributions, zero-hit
-      queries, top returned scars, and optional citation comparison.
+      queries, top returned scars, optional citation comparison, and optional
+      flight-recorder summary.
     """
-    return {
+    payload: Dict[str, Any] = {
         "root_path": self.root_path,
         "transcripts_scanned": self.transcripts_scanned,
         "total_calls": self.total_calls,
@@ -445,6 +634,9 @@ class TranscriptAuditReport:
             else None
         ),
     }
+    if self.flight_recorder is not None:
+      payload["flight_recorder"] = self.flight_recorder.to_dict()
+    return payload
 
 
 def _count_query_words(arguments: Dict[str, Any]) -> int:
@@ -544,6 +736,7 @@ def audit_transcripts(
     plan_path: Optional[str] = None,
     review_path: Optional[str] = None,
     top_n: int = 10,
+    include_flight_recorder: bool = False,
 ) -> TranscriptAuditReport:
   """Scan transcripts under ``root_path`` and aggregate ``workflow_query_scars`` metrics.
 
@@ -552,10 +745,13 @@ def audit_transcripts(
     plan_path: Optional path to ``20_plan.md`` for citation comparison.
     review_path: Optional path to ``40_critic_review.md`` for citation comparison.
     top_n: Maximum number of top returned scar IDs to include.
+    include_flight_recorder: When True, also summarize ``PreToolUse`` denials,
+      repeated tool retries, and compaction boundaries (GH-402).
 
   Returns:
     ``TranscriptAuditReport`` containing aggregated counts, rates, distributions,
-    zero-hit queries, top returned scar IDs, and optional citation comparison.
+    zero-hit queries, top returned scar IDs, optional citation comparison, and
+    optional flight-recorder summary.
 
   Raises:
     FileNotFoundError: If ``root_path``, ``plan_path``, or ``review_path`` does
@@ -570,10 +766,20 @@ def audit_transcripts(
 
   all_calls: List[ScarQueryCall] = []
   malformed_lines = 0
+  all_denials: List[Dict[str, Any]] = []
+  all_retries: List[Dict[str, Any]] = []
+  all_compactions: List[Dict[str, Any]] = []
   for transcript_file in transcript_files:
     calls, malformed = extract_scar_query_calls(transcript_file)
     all_calls.extend(calls)
     malformed_lines += malformed
+    if include_flight_recorder:
+      denials, retries, compactions = extract_flight_recorder_events(
+          transcript_file
+      )
+      all_denials.extend(denials)
+      all_retries.extend(retries)
+      all_compactions.extend(compactions)
 
   hit_calls = 0
   zero_hit_queries: List[ScarQueryCall] = []
@@ -608,6 +814,19 @@ def audit_transcripts(
       else None
   )
 
+  flight_recorder = (
+      FlightRecorderSummary(
+          pre_tool_denials=len(all_denials),
+          denial_details=tuple(all_denials),
+          repeated_tool_retries=len(all_retries),
+          retry_clusters=tuple(all_retries),
+          compaction_events=len(all_compactions),
+          compaction_steps=tuple(all_compactions),
+      )
+      if include_flight_recorder
+      else None
+  )
+
   return TranscriptAuditReport(
       root_path=expanded_root,
       transcripts_scanned=len(transcript_files),
@@ -622,6 +841,7 @@ def audit_transcripts(
       query_word_count_distribution=sorted_word_dist,
       top_returned_scars=top_returned,
       citation_comparison=citation_comparison,
+      flight_recorder=flight_recorder,
   )
 
 
@@ -691,6 +911,14 @@ def format_audit_report(report: TranscriptAuditReport) -> str:
         + (", ".join(comp.cited_not_returned) or "(none)")
     )
 
+  if report.flight_recorder is not None:
+    fr = report.flight_recorder
+    lines.append("")
+    lines.append("Flight-Recorder Summary:")
+    lines.append(f"  PreToolUse denials: {fr.pre_tool_denials}")
+    lines.append(f"  Repeated tool retry clusters: {fr.repeated_tool_retries}")
+    lines.append(f"  Compaction boundaries: {fr.compaction_events}")
+
   return "\n".join(lines) + "\n"
 
 
@@ -743,6 +971,14 @@ class AuditTranscriptsScript(BaseScript):
         ),
     )
     parser.add_argument(
+        "--flight-recorder",
+        action="store_true",
+        help=(
+            "Include flight-recorder summary of PreToolUse denials, repeated "
+            "tool retries, and compaction boundaries."
+        ),
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit structured JSON report instead of human-readable text.",
@@ -760,6 +996,7 @@ class AuditTranscriptsScript(BaseScript):
         plan_path=self.parsed_args.plan,
         review_path=self.parsed_args.review,
         top_n=self.parsed_args.top,
+        include_flight_recorder=bool(self.parsed_args.flight_recorder),
     )
     if self.parsed_args.json:
       self.stdout.write(json.dumps(report.to_dict(), indent=2) + "\n")

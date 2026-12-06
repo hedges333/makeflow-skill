@@ -7068,6 +7068,351 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "allow", res)
 
+  def test_target90_finish_requires_release_ask_question_unless_opted_out(self):
+    """GH-402: PreToolUse gates make finish on post-T90 release ask_question unless opted out."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # Step 1: Enter T90 via codified-scars-consolidated and record T90 entry
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "USER_INPUT", "content": "Land PR"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Entering Target 90.",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {
+                              "CommandLine": (
+                                  "make -f .workflow/state/Makefile"
+                                  " codified-scars-consolidated"
+                              )
+                          },
+                      }
+                  ],
+              },
+          ],
+      )
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T80",
+              target_name="land",
+              previous_target="T75",
+              status="ACTIVE",
+              ticket_id="GH-402",
+          )
+      )
+      res_enter = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": (
+                      "make -f .workflow/state/Makefile"
+                      " codified-scars-consolidated"
+                  )
+              },
+          },
+      })
+      self.assertEqual(res_enter["decision"], "allow", res_enter)
+      entry = read_gate_entry(state_dir)
+      self.assertIsNotNone(entry)
+      self.assertEqual(entry.get("gate"), "T90")
+      self.assertEqual(entry.get("entryStepIndex"), 6)
+
+      # Simulate state_machine advancing active_target to T90
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="codified-scars-consolidated",
+              previous_target="T80",
+              status="ACTIVE",
+              ticket_id="GH-402",
+          )
+      )
+
+      # ask_question must remain allowed at Target 90 (not a pause gate)
+      res_ask = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "ask_question",
+              "args": {
+                  "questions": [
+                      {
+                          "question": "Should we cut a SemVer release?",
+                          "options": ["Unreleased", "patch", "minor", "major"],
+                      }
+                  ]
+              },
+          },
+      })
+      self.assertEqual(res_ask["decision"], "allow", res_ask)
+
+      # make finish and workflow_gates advance --to T90 --complete denied without prompt
+      for finish_cmd in (
+          "make -f .workflow/state/Makefile finish",
+          "python3 scripts/workflow_gates.py advance --to T90 --complete",
+      ):
+        with self.subTest(blocked_finish=finish_cmd):
+          res_block = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": finish_cmd},
+              },
+          })
+          self.assertEqual(res_block["decision"], "deny", res_block)
+          self.assertIn("SCAR-HCI-08", res_block.get("reason", ""))
+          self.assertIn(
+              "TARGET90_RELEASE_PROMPT_REQUIRED", res_block.get("reason", "")
+          )
+
+      # Unrelated ask_question (e.g. scar dismissal) does NOT satisfy release prompt
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "USER_INPUT", "content": "Land PR"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Entering T90.",
+              },
+              {
+                  "step_index": 7,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Dismiss candidate?",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Dismiss scar candidate?",
+                                      "options": ["Yes, dismiss", "No, save"],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {"step_index": 8, "type": "GENERIC", "content": "A1: Yes, dismiss"},
+          ],
+      )
+      res_unrelated = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "make -f .workflow/state/Makefile finish"},
+          },
+      })
+      self.assertEqual(res_unrelated["decision"], "deny", res_unrelated)
+      self.assertIn(
+          "TARGET90_RELEASE_PROMPT_REQUIRED", res_unrelated.get("reason", "")
+      )
+
+      # Release ask_question followed by completed response allows make finish
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "USER_INPUT", "content": "Land PR"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Entering T90.",
+              },
+              {
+                  "step_index": 9,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Ready to choose release version.",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Cut a SemVer release?",
+                                      "options": [
+                                          "(Recommended) Keep under Unreleased",
+                                          "patch release",
+                                          "minor release",
+                                          "major release",
+                                      ],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 10,
+                  "type": "GENERIC",
+                  "content": "A1: (Recommended) Keep under Unreleased",
+              },
+          ],
+      )
+      res_allow = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "make -f .workflow/state/Makefile finish"},
+          },
+      })
+      self.assertEqual(res_allow["decision"], "allow", res_allow)
+
+      # Config opt-out (release.promptOnFinish=false) allows make finish without prompt
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "USER_INPUT", "content": "Land PR"},
+              {"step_index": 6, "type": "PLANNER_RESPONSE", "content": "T90"},
+          ],
+      )
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"release": {"promptOnFinish": False}}, fh)
+      res_optout = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "make -f .workflow/state/Makefile finish"},
+          },
+      })
+      self.assertEqual(res_optout["decision"], "allow", res_optout)
+
+  def test_target90_release_gate_blocks_direct_t80_finish_system_user_input_and_denied_ask(
+      self,
+  ):
+    """GH-402 Round 1 remediation: blocks direct T80->T90 finish, SYSTEM USER_INPUT, and denied ask_question."""
+    from lib.active_state import ActiveStateStore, ActiveTargetState
+    from lib.guards.turn_boundary import record_t90_entry
+
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # 1. Direct T80 -> T90 --complete without codified-scars-consolidated must STILL require release prompt
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T80",
+              target_name="land",
+              previous_target="T75",
+              status="ACTIVE",
+              ticket_id="GH-402",
+          )
+      )
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 3, "type": "USER_INPUT", "content": "Merge PR"},
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Landing.",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {
+                              "CommandLine": "make -f .workflow/state/Makefile land APPROVED=1"
+                          },
+                      }
+                  ],
+              },
+              {"step_index": 5, "type": "GENERIC", "content": "SUCCESS"},
+          ],
+      )
+      res_t80_direct = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "make -f .workflow/state/Makefile finish"},
+          },
+      })
+      self.assertEqual(res_t80_direct["decision"], "deny", res_t80_direct)
+      self.assertIn(
+          "TARGET90_RELEASE_PROMPT_REQUIRED", res_t80_direct.get("reason", "")
+      )
+
+      # 2. At T90, denied ask_question ([SCAR-ID:]) + SYSTEM USER_INPUT + later unrelated GENERIC must be denied
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="codified-scars-consolidated",
+              previous_target="T80",
+              status="ACTIVE",
+              ticket_id="GH-402",
+          )
+      )
+      record_t90_entry(state_dir, "T80", transcript_path=transcript_path)
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "GENERIC", "content": "Entered T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Release?",
+                                      "options": ["Unreleased", "patch", "minor", "major"],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 7,
+                  "type": "GENERIC",
+                  "content": "[SCAR-ID: HCI-08] ASK_QUESTION_WITHOUT_CHAT_CONTEXT\nTRIGGER (THIS): Denied.",
+              },
+              {
+                  "step_index": 8,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Reminder: check tasks.",
+              },
+              {
+                  "step_index": 9,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Reading unrelated file.",
+                  "tool_calls": [{"name": "read_file", "args": {"Path": "/tmp/x.py"}}],
+              },
+              {"step_index": 10, "type": "GENERIC", "content": "unrelated ok"},
+          ],
+      )
+      res_spoofed = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "make -f .workflow/state/Makefile finish"},
+          },
+      })
+      self.assertEqual(res_spoofed["decision"], "deny", res_spoofed)
+      self.assertIn(
+          "TARGET90_RELEASE_PROMPT_REQUIRED", res_spoofed.get("reason", "")
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

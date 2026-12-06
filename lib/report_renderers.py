@@ -479,13 +479,23 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
       "",
   ])
   if findings:
-    lines.extend([
-        "| Source | Location | Action | Resolved | Summary | Rationale |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- |",
-    ])
+    has_missed_critic = any(
+        isinstance(f, Mapping) and str(f.get("missed_by_local_critic") or "").strip()
+        for f in findings
+    )
+    if has_missed_critic:
+      lines.extend([
+          "| Source | Location | Action | Resolved | Summary | Rationale | Missed by Local Critic |",
+          "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+      ])
+    else:
+      lines.extend([
+          "| Source | Location | Action | Resolved | Summary | Rationale |",
+          "| :--- | :--- | :--- | :--- | :--- | :--- |",
+      ])
     for finding in findings:
       resolved_str = "true" if finding.get("resolved", False) else "false"
-      lines.append(
+      row = (
           f"| {_single_line_cell(finding.get('source'))} "
           f"| `{_single_line_cell(finding.get('location'))}` "
           f"| `{_single_line_cell(finding.get('action'))}` "
@@ -493,6 +503,10 @@ def render_bot_triage_markdown(payload: Mapping[str, Any]) -> str:
           f"| {_single_line_cell(finding.get('summary'))} "
           f"| {_single_line_cell(finding.get('rationale'))} |"
       )
+      if has_missed_critic:
+        missed_val = str(finding.get("missed_by_local_critic") or "").strip() or "-"
+        row += f" {_single_line_cell(missed_val)} |"
+      lines.append(row)
   else:
     lines.append("- None")
 

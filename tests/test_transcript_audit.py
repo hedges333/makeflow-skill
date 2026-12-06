@@ -736,6 +736,149 @@ class TestFormattingAndCli(unittest.TestCase):
       self.assertEqual(payload["total_calls"], 2)
       self.assertEqual(payload["hit_calls"], 1)
 
+  def test_flight_recorder_summary_reports_denials_retries_and_compactions(
+      self,
+  ) -> None:
+    """GH-402: --flight-recorder summarizes PreToolUse denials, repeated retries, and compactions."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      transcript_path = os.path.join(tmpdir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {"CommandLine": "git push origin main"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "BLOCKED: [SCAR-ID: PROC-102] Pause-gated command at T60 denied."
+                  ),
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {"CommandLine": "git push origin main"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": (
+                      '{"decision": "deny", "reason": "BLOCKED: still at T60"}'
+                  ),
+              },
+              {
+                  "step_index": 5,
+                  "type": "CONTEXT_COMPACTION",
+                  "content": "Conversation compacted.",
+              },
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "read_file",
+                          "args": {"Path": "/tmp/a.py"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 7,
+                  "type": "GENERIC",
+                  "content": "ok",
+              },
+          ],
+      )
+
+      # Default mode omits flight_recorder for backward compatibility
+      default_report = audit_transcripts(tmpdir)
+      self.assertIsNone(default_report.flight_recorder)
+      self.assertNotIn("flight_recorder", default_report.to_dict())
+
+      # Enabled mode reports exact denials, retries, and compactions
+      fr_report = audit_transcripts(tmpdir, include_flight_recorder=True)
+      self.assertIsNotNone(fr_report.flight_recorder)
+      fr = fr_report.flight_recorder
+      self.assertEqual(fr.pre_tool_denials, 2)
+      self.assertEqual(fr.repeated_tool_retries, 1)
+      self.assertEqual(fr.compaction_events, 1)
+      self.assertEqual(fr.retry_clusters[0]["tool_name"], "run_command")
+      self.assertEqual(fr.retry_clusters[0]["count"], 2)
+
+      text = format_audit_report(fr_report)
+      self.assertIn("Flight-Recorder Summary:", text)
+      self.assertIn("PreToolUse denials: 2", text)
+      self.assertIn("Repeated tool retry clusters: 1", text)
+      self.assertIn("Compaction boundaries: 1", text)
+
+      # CLI --flight-recorder --json emits structured flight_recorder block
+      out_json = io.StringIO()
+      err_json = io.StringIO()
+      code = AuditTranscriptsScript().execute(
+          args=["--path", tmpdir, "--flight-recorder", "--json"],
+          stdout=out_json,
+          stderr=err_json,
+      )
+      self.assertEqual(code, 0, err_json.getvalue())
+      data = json.loads(out_json.getvalue())
+      self.assertEqual(data["flight_recorder"]["pre_tool_denials"], 2)
+      self.assertEqual(data["flight_recorder"]["repeated_tool_retries"], 1)
+      self.assertEqual(data["flight_recorder"]["compaction_events"], 1)
+
+  def test_flight_recorder_ignores_read_file_scar_mentions_and_handles_step_zero(
+      self,
+  ) -> None:
+    """GH-402 NBO-1: read_file outputs mentioning [SCAR-ID:] do not inflate pre_tool_denials and step 0 is preserved."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      transcript_path = os.path.join(tmpdir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "step_index": 0,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "read_file", "args": {"Path": "lib/reflex.py"}}
+                  ],
+              },
+              {
+                  "step_index": 0,
+                  "type": "GENERIC",
+                  "content": "Showing lines 1-5: [SCAR-ID: ARCH-06] docs text",
+              },
+              {
+                  "step_index": 0,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "git push"}}
+                  ],
+              },
+              {
+                  "step_index": 0,
+                  "type": "GENERIC",
+                  "content": "BLOCKED: [SCAR-ID: PROC-102] denied at T60",
+              },
+          ],
+      )
+      report = audit_transcripts(tmpdir, include_flight_recorder=True)
+      fr = report.flight_recorder
+      self.assertIsNotNone(fr)
+      self.assertEqual(fr.pre_tool_denials, 1)
+      self.assertEqual(fr.denial_details[0]["tool_name"], "run_command")
+      self.assertEqual(fr.denial_details[0]["step_index"], 0)
+
 
 if __name__ == "__main__":
   unittest.main()

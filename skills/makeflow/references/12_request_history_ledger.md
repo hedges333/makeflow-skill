@@ -107,13 +107,14 @@ If the repository runs without pull requests, follow this lifecycle:
 Run these steps during Target 90 after a pull request merges:
 
 1. Run `make -f .workflow/state/Makefile codified-scars-consolidated` to enter Target 90 (`finish`) while keeping the session active. Create `.workflow/` if the directory does not exist.
-2. Run the Rapid-Regret Miner for each operational lesson learned during the ticket:
-   - Display the full scar draft (Title, Category, Wound, Trap, optional Circuit Breaker, Permanent Reflex, and Socratic Probe).
+2. Run `python3 scripts/scar_miner.py audit --workspace .` to inspect regret signals and exposed scars. Classify each regret signal under Tri-Axis (`axis1`, `axis2`, `axis3a`, or `axis3b`):
+   - For each `axis1` lesson, display the full scar draft (Title, Category, Wound, Trap, Circuit Breaker, Reflex, and Socratic Probe).
    - Inspect resolved paths with `python3 scripts/scar_miner.py paths --workspace .`. Ask the user to pick a tier: `.workflow/scars/scars_registry.db`, user-wide `<agent_plugin_data>/scars_registry.db`, or a custom SQLite database (`--custom-db`).
    - If the user enters a custom database, offer to save it into `scars.databases`. Run `python3 scripts/scar_miner.py save-config --db <path>` for `user-global`, `project-local`, or `both` configs.
    - Persist or override the scar in SQLite via `python3 scripts/scar_miner.py save` (with optional `--id <SCAR-ID>`). Never edit Tier 1 core catalog files on `main`.
    - Review the `D < N * C` graduation prompt in the save receipt. When a deterministic lint, test, schema gate, or hook replaces prose, run `python3 scripts/scar_miner.py graduate --tier project --id <SCAR-ID> --enforced-by <ref>` (or `--tier user` / `--tier custom --custom-db <path>`) so hot prompt queries exclude the graduated scar.
    - Offer to open a community enhancement issue on `hedges333/makeflow-skill`. Verify `gh` CLI authentication via `python3 scripts/scar_miner.py upstream-check`. Wait for explicit human approval (`SCAR-PROC-108`), then run `python3 scripts/scar_miner.py upstream-submit --approved` without integer scar IDs.
+   - Run `python3 scripts/scar_miner.py closeout` before `make finish` to seal `.workflow/state/90_scar_mining_receipt.json`. Pass `--no-scars`, `--saved`, `--graduated`, or human-confirmed `--dismissed --axis <axis>`.
 3. Read `.workflow/history.json`, or start with `[]` when the file is new.
 4. Append the completed ticket object (including earned scar IDs in `scars_earned`) to `.workflow/history.json`.
 5. Add a matching summary row to `.workflow/history.md`.

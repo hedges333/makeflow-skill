@@ -87,6 +87,7 @@ from lib.guards.turn_boundary import (
     evaluate_ask_question_turn_boundary,
     evaluate_command_turn_boundary,
     evaluate_subagent_airlock,
+    evaluate_t90_release_prompt_boundary,
     extract_advance_target_calls,
     format_missing_from_recovery_message,
     is_from_omitted_recovery_transition,
@@ -94,6 +95,7 @@ from lib.guards.turn_boundary import (
     mark_gate_human_verified,
     read_gate_entry,
     record_gate_entry,
+    record_t90_entry,
 )
 
 
@@ -550,6 +552,7 @@ STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/30_tdd_receipt.json",
     ".workflow/state/30_regression_receipt.json",
     ".workflow/state/75_trial_merge_receipt.json",
+    ".workflow/state/90_scar_mining_receipt.json",
     ".workflow/state/approvals.json",
     ".workflow/state/gate_entry.json",
     ".workflow/state/active_target.json",
@@ -609,6 +612,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/repo_tree.py",
     "lib/report_renderers.py",
     "lib/safe_copy.py",
+    "lib/scars/closeout.py",
     "lib/session_start.py",
     "lib/hook_io.py",
     "lib/pre_invocation.py",
@@ -1206,6 +1210,13 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
           "reason": format_missing_from_recovery_message(curr_t, next_t),
       }
     eff_state_dir = _resolve_adv_state_dir(adv, default_state_dir)
+    ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
+    if next_t == "T90" and bool(ev.get("complete")):
+      ok_rel, reason_rel = evaluate_t90_release_prompt_boundary(
+          transcript_path, state_dir=eff_state_dir, from_target=curr_t
+      )
+      if not ok_rel:
+        return {"decision": "deny", "reason": reason_rel}
     if (curr_t, next_t) in PAUSE_GATE_EXITS:
       ok, reason = evaluate_advance_target_turn_boundary(
           curr_t, next_t, transcript_path, state_dir=eff_state_dir
@@ -1245,6 +1256,10 @@ def _commit_advance_calls_state(adv_calls, default_state_dir, transcript_path):
         record_gate_entry(
             eff_state_dir, curr_t, next_t, transcript_path=transcript_path
         )
+    elif next_t == "T90" and not bool(ev.get("complete")):
+      record_t90_entry(
+          eff_state_dir, curr_t, transcript_path=transcript_path
+      )
     elif (
         curr_t in PAUSE_GATE_TARGETS
         and (curr_t, next_t) not in PAUSE_GATE_EXITS

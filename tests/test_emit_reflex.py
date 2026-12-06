@@ -1115,6 +1115,11 @@ class TestWorkflowGatesScript(unittest.TestCase):
       with open(lock_path, "w", encoding="utf-8") as f:
         f.write(json.dumps({"typeName": "triage-worker"}))
 
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       err_fin = io.StringIO()
       code_fin = WorkflowGatesScript().execute(
           args=[

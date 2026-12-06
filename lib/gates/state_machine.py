@@ -70,6 +70,7 @@ from lib.guards.turn_boundary import (
     clear_gate_entry,
     read_gate_entry,
     record_gate_entry,
+    record_t90_entry,
     verify_mcp_gate_exit,
 )
 from lib.gates.main_sync import (
@@ -1596,6 +1597,7 @@ def _finalize_completed_ticket(
       in (
           "30_tdd_receipt.json",
           "30_regression_receipt.json",
+          "90_scar_mining_receipt.json",
           "loaded_scars.json",
       )
   ]
@@ -1680,6 +1682,128 @@ def _finalize_completed_ticket(
       pass
 
 
+def _validate_target90_closeout_prerequisites(
+    state_dir: str, workspace_dir: str
+) -> Optional[TransitionOutcome]:
+  """Validates Target 90 scar-mining receipt and optional ledger/changelog entries."""
+  ws = _resolve_effective_workspace(
+      workspace_dir, state_dir, require_git=False
+  )
+  meta = _parse_metadata_from_files(state_dir, workspace_dir=ws)
+  prior_active = ActiveStateStore(state_dir).load()
+  raw_ticket_id = meta.get("ticket_id", "") or (
+      prior_active.ticket_id if prior_active is not None else ""
+  )
+  ticket_id = canonicalize_ticket_id(raw_ticket_id)
+
+  from lib.scars.closeout import validate_scar_mining_receipt
+
+  receipt_ok, receipt_reason, receipt = validate_scar_mining_receipt(
+      state_dir, expected_ticket_id=ticket_id
+  )
+  if not receipt_ok:
+    msg = f"BLOCKED: {receipt_reason}"
+    return TransitionOutcome(
+        ok=False,
+        message=msg,
+        failure=GateFailure(
+            scar_id="PROC-162",
+            code="SCAR_MINING_RECEIPT_REQUIRED",
+            trigger=receipt_reason,
+            rejected=(
+                "Running make finish without a valid Target 90"
+                " 90_scar_mining_receipt.json matching the active ticket."
+            ),
+            reflex=(
+                "Run 'python3 scripts/scar_miner.py audit --workspace .' and"
+                " seal 90_scar_mining_receipt.json via 'python3"
+                " scripts/scar_miner.py closeout ...' before running make"
+                " finish."
+            ),
+        ),
+    )
+
+  effective_ticket_id = ticket_id or (
+      canonicalize_ticket_id(receipt.ticket_id)
+      if receipt is not None and receipt.ticket_id
+      else ""
+  )
+
+  if ws and os.path.isdir(ws) and effective_ticket_id:
+    history_path = os.path.join(ws, ".workflow", "history.json")
+    if os.path.isfile(history_path):
+      try:
+        with open(history_path, "r", encoding="utf-8") as fh:
+          history_data = json.load(fh)
+      except (OSError, UnicodeDecodeError, ValueError):
+        history_data = None
+      found_in_history = isinstance(history_data, list) and any(
+          isinstance(item, dict)
+          and canonicalize_ticket_id(str(item.get("id") or "")).lower()
+          == effective_ticket_id.lower()
+          for item in history_data
+      )
+      if not found_in_history:
+        reason = (
+            f"Active ticket '{effective_ticket_id}' is missing from"
+            " .workflow/history.json."
+        )
+        return TransitionOutcome(
+            ok=False,
+            message=f"BLOCKED: {reason}",
+            failure=GateFailure(
+                scar_id="PROC-162",
+                code="TARGET90_LEDGER_INCOMPLETE",
+                trigger=reason,
+                rejected=(
+                    "Completing Target 90 while .workflow/history.json omits"
+                    " the completed ticket."
+                ),
+                reflex=(
+                    f"Record '{effective_ticket_id}' in .workflow/history.json"
+                    " and .workflow/history.md before running make finish."
+                ),
+            ),
+        )
+
+    changelog_path = os.path.join(ws, "CHANGELOG.md")
+    if os.path.isfile(changelog_path):
+      try:
+        with open(changelog_path, "r", encoding="utf-8", errors="replace") as fh:
+          changelog_text = fh.read()
+      except OSError:
+        changelog_text = ""
+      if not re.search(
+          rf"(?<![A-Za-z0-9_-]){re.escape(effective_ticket_id)}(?![A-Za-z0-9_-])",
+          changelog_text,
+          re.IGNORECASE,
+      ):
+        reason = (
+            f"Active ticket '{effective_ticket_id}' is missing from"
+            " CHANGELOG.md."
+        )
+        return TransitionOutcome(
+            ok=False,
+            message=f"BLOCKED: {reason}",
+            failure=GateFailure(
+                scar_id="PROC-162",
+                code="TARGET90_LEDGER_INCOMPLETE",
+                trigger=reason,
+                rejected=(
+                    "Completing Target 90 while CHANGELOG.md omits a bullet for"
+                    " the completed ticket."
+                ),
+                reflex=(
+                    f"Add a '{effective_ticket_id}' bullet under ##"
+                    " [Unreleased] in CHANGELOG.md via scripts/changelog.py add"
+                    " before running make finish."
+                ),
+            ),
+        )
+
+  return None
+
+
 def _build_active_target_payload(
     previous_target: str,
     active_target: str,
@@ -1689,6 +1813,7 @@ def _build_active_target_payload(
     branch: str = "",
     min_review_round: int = 0,
     review_tree_sha: str = "",
+    retracted_premise_bounces: int = 0,
 ) -> Dict[str, Any]:
   """Builds the serialized payload written to active_target.json.
 
@@ -1728,6 +1853,7 @@ def _build_active_target_payload(
       parking_reason=parking_reason,
       min_review_round=min_review_round,
       review_tree_sha=review_tree_sha,
+      retracted_premise_bounces=retracted_premise_bounces,
   )
   return state.to_dict()
 
@@ -1843,8 +1969,24 @@ def _persist_active_transition(
         spec.active_target,
         transcript_path=transcript_path,
     )
+  elif spec.active_target == "T90":
+    record_t90_entry(
+        spec.state_dir,
+        spec.previous_target,
+        transcript_path=transcript_path,
+    )
   elif spec.previous_target in PAUSE_GATE_TARGETS or gate_key:
     clear_gate_entry(spec.state_dir, spec.previous_target)
+  bounces = (
+      existing_state.retracted_premise_bounces
+      if existing_state is not None and spec.active_target != "T10"
+      else 0
+  )
+  if (spec.previous_target, spec.active_target) in (
+      ("T30", "T20"),
+      ("T42", "T20"),
+  ):
+    bounces += 1
   parking_state = (
       ParkingStateStore(spec.state_dir).load()
       if spec.active_target == "T70" and spec.state_dir
@@ -1866,6 +2008,7 @@ def _persist_active_transition(
           branch=branch,
           min_review_round=min_review_round,
           review_tree_sha=review_tree_sha,
+          retracted_premise_bounces=bounces,
       ),
   )
   render_next_action_card(spec, ticket_meta=meta)
@@ -1935,6 +2078,11 @@ def _restore_active_session_state(
       if (existing_active is not None and not existing_active.is_complete())
       else ""
   )
+  restored_bounces = (
+      existing_active.retracted_premise_bounces
+      if (existing_active is not None and not existing_active.is_complete())
+      else 0
+  )
   write_active_target(
       state_dir,
       _build_active_target_payload(
@@ -1946,6 +2094,7 @@ def _restore_active_session_state(
           branch=branch,
           min_review_round=restored_min_round,
           review_tree_sha=restored_review_tree,
+          retracted_premise_bounces=restored_bounces,
       ),
   )
   render_next_action_card(
@@ -2101,6 +2250,11 @@ def advance_workflow_target_outcome(
   stash_notice = ""
   if state_dir and os.path.isdir(state_dir):
     if bool(ev.get("complete")) and next_t == "T90":
+      closeout_err = _validate_target90_closeout_prerequisites(
+          state_dir, eff_ws
+      )
+      if closeout_err is not None:
+        return closeout_err
       _finalize_completed_ticket(state_dir, eff_ws, current)
       stash_notice = _check_git_stash_notice(eff_ws)
     else:

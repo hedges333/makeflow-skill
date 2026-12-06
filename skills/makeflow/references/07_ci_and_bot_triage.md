@@ -39,7 +39,7 @@ Submit all seven fields via `workflow_submit_report(reportType="bot_triage", pay
 | `ci_status` | `"PASSING"`, `"FAILING"`, or `"PENDING"` | Latest CI check status. |
 | `quiescence_satisfied` | Boolean | `true` only after the configured quiescence window finishes cleanly. |
 | `checks` | List of `{name, status, details}` (`>= 1` required when `ready_to_land` is `true`) | Executed remote CI checks or local `make all` verification checks. |
-| `findings` | List of `{source, location, summary, action, rationale, resolved}` | Triaged review comments (`action` in `Accept`, `Defend`, `Defer`, `Acknowledge`). |
+| `findings` | List of `{source, location, summary, action, rationale, resolved, missed_by_local_critic?}` | Triaged review comments (`action` in `Accept`, `Defend`, `Defer`, `Acknowledge`). Optional `missed_by_local_critic` records why Target 40 missed an accepted defect. |
 | `ready_to_land` | Boolean (`true` requires `PASSING`, `quiescence_satisfied: true`, `>= 1` check, and zero unresolved `Accept` findings) | Gate predicate enforced strictly by `T70 -> T75` (`ready-to-land`). |
 | `session_status` | Optional string (`READY_TO_LAND`, `PARKED`, `REMEDIATION_REQUIRED`, `PR_MERGED`, or `PR_CLOSED`) | Explicit Target 70 outcome token (`READY_TO_LAND` requires `ready_to_land: true`; non-ready tokens require `ready_to_land: false`). |
 | `summary` | Optional non-empty string | Concise one-line status or parking summary rendered in `70_bot_triage.md`. |

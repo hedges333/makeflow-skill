@@ -50,6 +50,29 @@ Serialize this citation comparison into a JSON-compatible dictionary.
 Returns:
   Dictionary containing source paths and sorted scar ID comparison lists.
 
+### `class FlightRecorderSummary`
+
+Aggregated flight-recorder governance metrics across scanned transcripts (GH-402).
+
+Attributes:
+  pre_tool_denials: Total ``PreToolUse`` hook denials observed.
+  denial_details: Tuple of denial detail dictionaries
+    (``transcript_path``, ``step_index``, ``tool_name``, ``reason``).
+  repeated_tool_retries: Count of repeated failing or identical tool retry
+    clusters.
+  retry_clusters: Tuple of retry cluster dictionaries
+    (``transcript_path``, ``tool_name``, ``count``, ``start_step``).
+  compaction_events: Count of conversation compaction boundary records.
+  compaction_steps: Tuple of compaction boundary dictionaries
+    (``transcript_path``, ``step_index``, ``record_type``).
+
+#### `FlightRecorderSummary.to_dict(self) -> Dict[str, Any]`
+
+Serialize this flight-recorder summary into a JSON-compatible dictionary.
+
+Returns:
+  Dictionary containing denial counts, retry clusters, and compaction steps.
+
 ### `class TranscriptAuditReport`
 
 Aggregated ``workflow_query_scars`` audit report across scanned transcripts.
@@ -68,6 +91,8 @@ Attributes:
   query_word_count_distribution: Sorted dict mapping query word count to calls.
   top_returned_scars: Top ``(scar_id, count)`` pairs sorted by frequency.
   citation_comparison: Optional ``CitationComparison`` against plan/review docs.
+  flight_recorder: Optional ``FlightRecorderSummary`` when requested via
+    ``include_flight_recorder=True`` (GH-402).
 
 #### `TranscriptAuditReport.to_dict(self) -> Dict[str, Any]`
 
@@ -75,7 +100,8 @@ Serialize this audit report into a JSON-compatible dictionary.
 
 Returns:
   Dictionary containing all summary counts, rates, distributions, zero-hit
-  queries, top returned scars, and optional citation comparison.
+  queries, top returned scars, optional citation comparison, and optional
+  flight-recorder summary.
 
 ### `class AuditTranscriptsScript(BaseScript)`
 
@@ -131,6 +157,16 @@ Returns:
   Tuple of ``(calls, malformed_line_count)`` where ``calls`` is a list of
   ``ScarQueryCall`` records in chronological order.
 
+### `extract_flight_recorder_events(transcript_path: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]`
+
+Extracts PreToolUse denials, repeated tool retries, and compactions from one transcript.
+
+Args:
+  transcript_path: Path to a ``transcript.jsonl`` file on disk.
+
+Returns:
+  Tuple ``(denials, retry_clusters, compactions)`` extracted chronologically.
+
 ### `extract_cited_scar_ids(markdown_path: str) -> Tuple[str, ...]`
 
 Extract unique scar IDs cited outside fenced code blocks in a Markdown file.
@@ -159,7 +195,7 @@ Returns:
 Raises:
   FileNotFoundError: If any path in ``source_paths`` does not exist.
 
-### `audit_transcripts(root_path: str, plan_path: Optional[str] = None, review_path: Optional[str] = None, top_n: int = 10) -> TranscriptAuditReport`
+### `audit_transcripts(root_path: str, plan_path: Optional[str] = None, review_path: Optional[str] = None, top_n: int = 10, include_flight_recorder: bool = False) -> TranscriptAuditReport`
 
 Scan transcripts under ``root_path`` and aggregate ``workflow_query_scars`` metrics.
 
@@ -168,10 +204,13 @@ Args:
   plan_path: Optional path to ``20_plan.md`` for citation comparison.
   review_path: Optional path to ``40_critic_review.md`` for citation comparison.
   top_n: Maximum number of top returned scar IDs to include.
+  include_flight_recorder: When True, also summarize ``PreToolUse`` denials,
+    repeated tool retries, and compaction boundaries (GH-402).
 
 Returns:
   ``TranscriptAuditReport`` containing aggregated counts, rates, distributions,
-  zero-hit queries, top returned scar IDs, and optional citation comparison.
+  zero-hit queries, top returned scar IDs, optional citation comparison, and
+  optional flight-recorder summary.
 
 Raises:
   FileNotFoundError: If ``root_path``, ``plan_path``, or ``review_path`` does

@@ -631,6 +631,14 @@ class TestRegressionGateSecurityConfigAndLifecycle(unittest.TestCase):
         receipt_path = os.path.join(repo, DEFAULT_REGRESSION_RECEIPT_REL)
         _write_file(receipt_path, json.dumps({"verified": True}) + "\n")
 
+        from lib.scars.closeout import seal_scar_mining_receipt
+
+        seal_scar_mining_receipt(
+            state_dir,
+            disposition="no_scars",
+            reason="Test fixture closeout.",
+            ticket_id="GH-233",
+        )
         ok, msg = advance_workflow_target(
             "T80",
             "T90",

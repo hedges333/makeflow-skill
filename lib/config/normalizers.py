@@ -18,6 +18,7 @@ from lib.config.defaults import (
     DEFAULT_SCAR_DATABASES,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
+    RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     VALID_PLANNING_BDD_MODES,
     VALID_WORKER_MODES,
     WORKER_MODE_ENV_MAPPINGS,
@@ -303,3 +304,25 @@ def _normalize_planning_config(raw_planning):
   return {
       "bddMode": cleaned if cleaned in VALID_PLANNING_BDD_MODES else "",
   }
+
+
+def _normalize_release_config(raw_release):
+  """Normalizes ``release`` configuration block with safe defaults."""
+  release_dict = raw_release if isinstance(raw_release, dict) else {}
+  raw_prompt = release_dict.get("promptOnFinish")
+  return {
+      "promptOnFinish": raw_prompt if isinstance(raw_prompt, bool) else True,
+  }
+
+
+def _apply_release_env_overrides(
+    release_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated release environment overrides onto ``release_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  parsed_bool = _parse_bool_env(source.get(RELEASE_PROMPT_ON_FINISH_ENV_VAR))
+  if parsed_bool is not None:
+    release_cfg["promptOnFinish"] = parsed_bool
+    applied.append((RELEASE_PROMPT_ON_FINISH_ENV_VAR, parsed_bool))
+  return applied

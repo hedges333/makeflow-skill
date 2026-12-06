@@ -88,6 +88,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "state": {
     "completedCardAction": "unlink"
   },
+  "release": {
+    "promptOnFinish": true
+  },
   "scars": {
     "databases": [
       ".workflow/scars/scars_registry.db",
@@ -136,6 +139,7 @@ export MAKEFILE_WORKFLOW_CI_REQUIRE_CODEOWNER_REVIEWS="false"
 export MAKEFILE_WORKFLOW_CI_ENABLE_SESSION_PARKING="false"
 export MAKEFILE_WORKFLOW_CI_PARKING_CRON=""
 export MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION="unlink"
+export MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH="true"
 export MAKEFLOW_AGENT="gemini"
 export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 ```
