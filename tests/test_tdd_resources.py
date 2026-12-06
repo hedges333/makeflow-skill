@@ -880,17 +880,8 @@ class TestTddWorkflowWiring(unittest.TestCase):
             '> *"Did you honor `.workflow/state/20_plan.md`',
             True,
         ),
-        # rules/AGENTS.md
-        (
-            ("rules", "AGENTS.md"),
-            "15. Surface OO Patterns, Cohesion, Complexity-Scaled TDD",
-            True,
-        ),
-        (
-            ("rules", "AGENTS.md"),
-            "4. Anchor explicit workspace paths in Target 15",
-            True,
-        ),
+        # rules/AGENTS.md (matches both Target 20 plan and Target 15/30 dispatch TDD anchors)
+        (("rules", "AGENTS.md"), self.TDD_INDEX_ANCHOR, True),
         # All five cross-agent adapters
         (("CLAUDE.md",), self.TDD_INDEX_ANCHOR, True),
         ((".cursorrules",), self.TDD_INDEX_ANCHOR, True),

@@ -3339,12 +3339,10 @@ def validate_subagent_tool_mounting_permissions():
           errors.append(f"{gates_rel} must not contain removed '{removed_sym}'")
 
   # Check reference manual 08_subagent_orchestration.md, rules/AGENTS.md, and scars/process.md
-  doc_files = (
+  for doc_rel in (
       "skills/makeflow/references/08_subagent_orchestration.md",
-      "rules/AGENTS.md",
       "skills/makeflow/references/scars/process.md",
-  )
-  for doc_rel in doc_files:
+  ):
     doc_path = repo_path(doc_rel)
     if not os.path.exists(doc_path):
       errors.append(f"Missing {doc_rel}")
@@ -3361,6 +3359,19 @@ def validate_subagent_tool_mounting_permissions():
         errors.append(f"{doc_rel} must document '{req_term}'")
     if "subagent-def" in text:
       errors.append(f"{doc_rel} must not reference removed 'subagent-def'")
+
+  agents_doc_rel = "rules/AGENTS.md"
+  agents_doc_path = repo_path(agents_doc_rel)
+  if not os.path.exists(agents_doc_path):
+    errors.append(f"Missing {agents_doc_rel}")
+  else:
+    with open(agents_doc_path, "r", encoding="utf-8") as f:
+      agents_doc_text = f.read()
+    for req_term in ("tools:", "08_subagent_orchestration.md"):
+      if req_term.lower() not in agents_doc_text.lower():
+        errors.append(f"{agents_doc_rel} must document '{req_term}'")
+    if "subagent-def" in agents_doc_text:
+      errors.append(f"{agents_doc_rel} must not reference removed 'subagent-def'")
 
   ref_08_path = repo_path("skills/makeflow/references/08_subagent_orchestration.md")
   if os.path.exists(ref_08_path):
@@ -10627,7 +10638,7 @@ def check_scar_proc_95_subagent_halt_airlock(
           validate_socratic_probe(m_probe.group(1).strip(), scar_id="SCAR-PROC-95")
       )
 
-  # 5. rules/AGENTS.md Section 1.13
+  # 5. rules/AGENTS.md Section 1.13 (lean orientation pointer; hook mechanics graduated under GH-397)
   agents_rel = "rules/AGENTS.md"
   agents_text = files_map[agents_rel]
   sec_hdr = "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)"
@@ -10640,12 +10651,10 @@ def check_scar_proc_95_subagent_halt_airlock(
     for tok in (
         "Immediate Supervisory Halt",
         "tool_calls: []",
-        "./hooks.json",
-        "scripts/pre_tool_guard.py",
-        ".workflow/state/active_subagent.json",
+        "PreToolUse",
         "Target 15",
         "Target 30",
-        "15_archaeology_receipt.md",
+        "15_archaeology_receipt",
     ):
       if tok not in sec_1_13:
         errs.append(f"{agents_rel} Section 1.13 must document '{tok}'")
@@ -12697,7 +12706,7 @@ def check_black_box_harness_boundary_contract(
   if errs:
     return errs
 
-  # 1. rules/AGENTS.md (Section 1.14)
+  # 1. rules/AGENTS.md (Section 1.14 lean orientation pointer; lockfile list graduated under GH-397)
   agents_rel = "rules/AGENTS.md"
   sec114 = _extract_markdown_h3_section(
       files_map[agents_rel], "### 1.14 Black-Box Harness Boundary"
@@ -12712,14 +12721,10 @@ def check_black_box_harness_boundary_contract(
         "Target 30",
         "Target 90",
         "black box",
-        ".workflow/state/gate_entry.json",
-        ".workflow/state/active_target.json",
-        ".workflow/state/active_subagent.json",
-        ".workflow/state/Makefile",
+        "PreToolUse",
         "make -f .workflow/state/Makefile",
         "Vector 4 Reflex",
         ".workflow/state/20_plan.md",
-        "conversationId != supervisorConversationId",
     ):
       if tok not in sec114:
         errs.append(f"{agents_rel} Section 1.14 must document '{tok}'")
@@ -12748,7 +12753,7 @@ def check_black_box_harness_boundary_contract(
       errs.append(f"{skill_rel} Core Rules must document '{tok}'")
   errs.extend(_check_section_simple_english(f"{skill_rel} [Core Rules]", core_rules))
 
-  # 3. All 5 cross-agent adapters
+  # 3. All 5 cross-agent adapters (lean orientation pointer; lockfile list graduated under GH-397)
   for adapter_rel in BLACK_BOX_HARNESS_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     matching_lines = [
@@ -12762,7 +12767,6 @@ def check_black_box_harness_boundary_contract(
         "black box",
         "Target 30",
         "Target 90",
-        ".workflow/state/gate_entry.json",
         "make -f .workflow/state/Makefile",
         "Vector 4 Reflex",
     ):
@@ -12798,8 +12802,8 @@ class TestBlackBoxHarnessBoundaryContract(unittest.TestCase):
 
     mutations = (
         ("rules/AGENTS.md", "### 1.14 Black-Box Harness Boundary", "### 1.14 Removed"),
-        ("rules/AGENTS.md", ".workflow/state/gate_entry.json", "REMOVED_LOCK"),
-        ("rules/AGENTS.md", "Do not read out-of-scope", "Don't read out-of-scope"),
+        ("rules/AGENTS.md", "Vector 4 Reflex", "REMOVED_REFLEX"),
+        ("rules/AGENTS.md", "Do not read", "Don't read"),
         ("skills/makeflow/SKILL.md", "SCAR-PROC-124", "REMOVED_SCAR"),
         ("skills/makeflow/SKILL.md", "black box", "open box"),
         ("CLAUDE.md", "SCAR-PROC-124", "REMOVED_SCAR"),
@@ -13177,6 +13181,475 @@ class TestPlanSpecAndBddInterrogationContract(unittest.TestCase):
             any(rel in e for e in errs),
             f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
         )
+
+
+ANTI_ANCHORING_CONTRACT_FILES = (
+    "skills/makeflow/references/02_archaeology_and_planning.md",
+    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+)
+
+
+def _check_lines_procedural_word_limit(
+    label: str, lines: list[str], max_words: int = 20
+) -> list[str]:
+  """Verifies every sentence in procedural lines stays at or below max_words (GH-397)."""
+  from lib.scars.candidate import count_words_in_sentence, mask_code_and_math_spans
+
+  errs: list[str] = []
+  for idx, raw_line in enumerate(lines, start=1):
+    cleaned = re.sub(r"^\s*(?:\d+\.|[-*])\s+", "", raw_line).strip()
+    if not cleaned or cleaned.startswith("#"):
+      continue
+    masked = mask_code_and_math_spans(cleaned)
+    for sentence in split_into_sentences(masked):
+      wcount = count_words_in_sentence(sentence)
+      if wcount > max_words:
+        errs.append(
+            f"{label}:{idx} procedural sentence exceeds {max_words} words"
+            f" ({wcount} words): '{sentence}'"
+        )
+  return errs
+
+
+def check_anti_anchoring_and_target45_cross_exam_contract(
+    files_by_relpath: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Validates GH-397 anti-anchoring guidance and Target 45 live Socratic cross-examination.
+
+  Args:
+    files_by_relpath: Optional in-memory map of repo-relative paths to contents.
+    repo_root: Optional repository root directory override.
+
+  Returns:
+    List of diagnostic error strings (empty when all GH-397 manual contracts hold).
+  """
+  errs: list[str] = []
+  base_dir = repo_root or REPO_ROOT
+  files_map: dict[str, str] = {}
+  if files_by_relpath is not None:
+    files_map = dict(files_by_relpath)
+  else:
+    for rel in ANTI_ANCHORING_CONTRACT_FILES:
+      fpath = os.path.normpath(os.path.join(base_dir, rel))
+      if not os.path.isfile(fpath):
+        errs.append(f"Missing {rel}")
+      else:
+        with open(fpath, "r", encoding="utf-8") as f:
+          files_map[rel] = f.read()
+
+  for rel in ANTI_ANCHORING_CONTRACT_FILES:
+    if rel not in files_map and f"Missing {rel}" not in errs:
+      errs.append(f"Missing {rel}")
+  if errs:
+    return errs
+
+  r02_rel = "skills/makeflow/references/02_archaeology_and_planning.md"
+  r02_text = files_map[r02_rel]
+  r02_sec1 = _extract_markdown_h2_section(r02_text, "## 1. Target 15")
+  if not r02_sec1:
+    errs.append(f"{r02_rel} missing '## 1. Target 15' section")
+  else:
+    sec1_lower = r02_sec1.lower()
+    for tok in (
+        "anti-anchoring",
+        "problem contract",
+        "diagnostics",
+        "speculative",
+    ):
+      if tok not in sec1_lower:
+        errs.append(f"{r02_rel} Target 15 must document anti-anchoring token '{tok}'")
+    errs.extend(_check_section_simple_english(f"{r02_rel} [Target 15]", r02_sec1))
+    t15_anchor_lines = [
+        ln for ln in r02_sec1.splitlines() if "anti-anchoring" in ln.lower()
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r02_rel} [Target 15 anti-anchoring]", t15_anchor_lines
+        )
+    )
+
+  r02_s21 = _extract_markdown_h3_section(
+      r02_text, "### 2.1 Socratic Pre-Planning Deliberation"
+  )
+  if not r02_s21:
+    errs.append(f"{r02_rel} missing '### 2.1 Socratic Pre-Planning Deliberation'")
+  else:
+    s21_lower = r02_s21.lower()
+    for tok in ("anti-anchoring", "problem contract", "diagnostics", "speculative"):
+      if tok not in s21_lower:
+        errs.append(f"{r02_rel} Section 2.1 must document anti-anchoring token '{tok}'")
+    errs.extend(_check_section_simple_english(f"{r02_rel} [Section 2.1]", r02_s21))
+    s21_anchor_lines = [
+        ln for ln in r02_s21.splitlines() if "anti-anchoring" in ln.lower()
+    ]
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r02_rel} [Section 2.1 anti-anchoring]", s21_anchor_lines
+        )
+    )
+
+  r04_rel = "skills/makeflow/references/04_six_pillars_adversarial_review.md"
+  r04_text = files_map[r04_rel]
+  r04_s13 = _extract_markdown_h3_section(
+      r04_text, "### 1.3 Anti-Anchoring Review Discipline"
+  )
+  if not r04_s13:
+    errs.append(f"{r04_rel} missing '### 1.3 Anti-Anchoring Review Discipline'")
+  else:
+    s13_lower = r04_s13.lower()
+    for tok in ("problem contract", "diagnostics", "speculative"):
+      if tok not in s13_lower:
+        errs.append(f"{r04_rel} Section 1.3 must document anti-anchoring token '{tok}'")
+    errs.extend(_check_section_simple_english(f"{r04_rel} [Section 1.3]", r04_s13))
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r04_rel} [Section 1.3]", r04_s13.splitlines()
+        )
+    )
+
+  r04_s65 = _extract_markdown_h3_section(
+      r04_text, "### 6.5 Live Socratic Cross-Examination"
+  )
+  if not r04_s65:
+    errs.append(f"{r04_rel} missing '### 6.5 Live Socratic Cross-Examination'")
+  else:
+    s65_lower = r04_s65.lower()
+    for tok in ("target 45", "cross-examination", "commit approval", "target 30"):
+      if tok not in s65_lower:
+        errs.append(f"{r04_rel} Section 6.5 must document '{tok}'")
+    errs.extend(_check_section_simple_english(f"{r04_rel} [Section 6.5]", r04_s65))
+    errs.extend(
+        _check_lines_procedural_word_limit(
+            f"{r04_rel} [Section 6.5]", r04_s65.splitlines()
+        )
+    )
+
+  return errs
+
+
+class TestAntiAnchoringAndTarget45CrossExamContract(unittest.TestCase):
+  """Section-anchored contract and negative falsification tests for GH-397 manual guidance."""
+
+  def _load_base_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in ANTI_ANCHORING_CONTRACT_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as f:
+        loaded[rel] = f.read()
+    return loaded
+
+  def test_live_repo_anti_anchoring_and_target45_cross_exam_contract(self) -> None:
+    """Verifies live Target 15/20/40 anti-anchoring and Target 45 cross-examination notes (GH-397)."""
+    self.assertEqual(check_anti_anchoring_and_target45_cross_exam_contract(), [])
+
+  def test_negative_falsification_rejects_missing_guidance_or_contractions(
+      self,
+  ) -> None:
+    """In-memory mutations stripping guidance, adding contractions/punctuation, or exceeding 20 words fail."""
+    base = self._load_base_files()
+    self.assertEqual(check_anti_anchoring_and_target45_cross_exam_contract(base), [])
+
+    mutations = (
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "anti-anchoring",
+            "local-polishing",
+        ),
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "Anti-Anchoring",
+            "Local-Polishing",
+        ),
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "Apply anti-anchoring",
+            "Don't skip anti-anchoring",
+        ),
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "Did you inspect the problem contract",
+            "Didn't you inspect the problem contract",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "### 1.3 Anti-Anchoring Review Discipline",
+            "### 1.3 Removed Section",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "problem contract",
+            "REMOVED_CONTRACT",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "### 1.3 Anti-Anchoring Review Discipline\n",
+            "### 1.3 Anti-Anchoring Review Discipline\nInspect diagnostics first; avoid anchoring.\n",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "### 1.3 Anti-Anchoring Review Discipline\n",
+            "### 1.3 Anti-Anchoring Review Discipline\n"
+            "Always inspect every single contract, file, invariant, diagnostic trace, test fixture, and runtime boundary before you ever read any speculative snippet pasted into a ticket.\n",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "### 6.5 Live Socratic Cross-Examination",
+            "### 6.5 Removed Section",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "### 6.5 Live Socratic Cross-Examination\n",
+            "### 6.5 Live Socratic Cross-Examination\nTarget 45 \u2014 live review works.\n",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "commit approval",
+            "REMOVED_APPROVAL",
+        ),
+        (
+            "skills/makeflow/references/04_six_pillars_adversarial_review.md",
+            "Target 30 (`implementation-diff FROM=T45`)",
+            "skipping fixes",
+        ),
+    )
+    for rel, token, repl in mutations:
+      with self.subTest(file=rel, mutated=token):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel])
+        errs = check_anti_anchoring_and_target45_cross_exam_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
+        )
+
+
+GRADUATED_AGENTS_CONTRACT_FILES = (
+    "rules/AGENTS.md",
+    "CLAUDE.md",
+    ".cursorrules",
+    ".cursor/rules/makeflow.mdc",
+    ".github/copilot-instructions.md",
+    "adapters/chatgpt/instructions.md",
+)
+
+GRADUATED_AGENTS_MAX_BYTES = 15000
+
+
+def check_agents_graduated_prose_contract(
+    files_by_relpath: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Validates GH-397 D < N * C graduation trim across rules/AGENTS.md and all five mirrors.
+
+  Args:
+    files_by_relpath: Optional in-memory map of repo-relative paths to contents.
+    repo_root: Optional repository root directory override.
+
+  Returns:
+    List of diagnostic error strings (empty when all graduated-prose invariants hold).
+  """
+  errs: list[str] = []
+  base_dir = repo_root or REPO_ROOT
+  files_map: dict[str, str] = {}
+  if files_by_relpath is not None:
+    files_map = dict(files_by_relpath)
+  else:
+    for rel in GRADUATED_AGENTS_CONTRACT_FILES:
+      fpath = os.path.normpath(os.path.join(base_dir, rel))
+      if not os.path.isfile(fpath):
+        errs.append(f"Missing {rel}")
+      else:
+        with open(fpath, "r", encoding="utf-8") as f:
+          files_map[rel] = f.read()
+
+  for rel in GRADUATED_AGENTS_CONTRACT_FILES:
+    if rel not in files_map and f"Missing {rel}" not in errs:
+      errs.append(f"Missing {rel}")
+  if errs:
+    return errs
+
+  agents_rel = "rules/AGENTS.md"
+  agents_text = files_map[agents_rel]
+  actual_bytes = len(agents_text.encode("utf-8"))
+  if actual_bytes > GRADUATED_AGENTS_MAX_BYTES:
+    errs.append(
+        f"{agents_rel} is {actual_bytes} bytes, exceeding GH-397 graduated target"
+        f" of {GRADUATED_AGENTS_MAX_BYTES} bytes"
+    )
+
+  graduated_checks = (
+      ("### 1.2 Pause Gates", ("PLANNER_RESPONSE",), ("PreToolUse",)),
+      (
+          "### 1.5 Predetermined Subagent Tool Mounting",
+          ("call_mcp_tool", "list_resources", "read_resource"),
+          ("tools:", "08_subagent_orchestration.md"),
+      ),
+      (
+          "### 1.13 Immediate Supervisory Halt",
+          ("./hooks.json", "scripts/pre_tool_guard.py", "conversationId != supervisorConversationId"),
+          ("PreToolUse", "tool_calls: []"),
+      ),
+      (
+          "### 1.14 Black-Box Harness Boundary",
+          (
+              ".workflow/state/gate_entry.json",
+              ".workflow/state/active_target.json",
+              ".workflow/state/active_subagent.json",
+              "conversationId != supervisorConversationId",
+          ),
+          ("PreToolUse", "black box"),
+      ),
+  )
+  for heading, forbidden_tokens, required_tokens in graduated_checks:
+    sec = _extract_markdown_h3_section(agents_text, heading)
+    if not sec:
+      errs.append(f"{agents_rel} missing '{heading}'")
+      continue
+    for tok in forbidden_tokens:
+      if tok in sec:
+        errs.append(
+            f"{agents_rel} {heading} still repeats graduated hook token '{tok}'"
+        )
+    for tok in required_tokens:
+      if tok not in sec:
+        errs.append(
+            f"{agents_rel} {heading} missing lean orientation token '{tok}'"
+        )
+
+  sec14 = _extract_markdown_h3_section(agents_text, "### 1.4 Explicit Six Pillars")
+  if not sec14:
+    errs.append(f"{agents_rel} missing '### 1.4 Explicit Six Pillars'")
+  else:
+    t15_lines = [ln for ln in sec14.splitlines() if "Target 15" in ln]
+    t30_lines = [ln for ln in sec14.splitlines() if "Target 30" in ln]
+    if not t15_lines:
+      errs.append(f"{agents_rel} Section 1.4 missing separate Target 15 anchor line")
+    else:
+      t15_block = "\n".join(t15_lines)
+      for tok in ("02_archaeology_and_planning.md", "11_polyglot_monorepos.md"):
+        if tok not in t15_block:
+          errs.append(f"{agents_rel} Section 1.4 Target 15 line missing '{tok}'")
+      if "20_plan.md" in t15_block:
+        errs.append(
+            f"{agents_rel} Section 1.4 Target 15 line must not direct archaeology-worker to '20_plan.md'"
+        )
+    if not t30_lines:
+      errs.append(f"{agents_rel} Section 1.4 missing separate Target 30 anchor line")
+    else:
+      t30_block = "\n".join(t30_lines)
+      for tok in (
+          ".workflow/state/20_plan.md",
+          "03_tdd_and_code_quality.md",
+          "04_testing_isolation.md",
+          "skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md",
+      ):
+        if tok not in t30_block:
+          errs.append(f"{agents_rel} Section 1.4 Target 30 line missing '{tok}'")
+
+  for adapter_rel in GRADUATED_AGENTS_CONTRACT_FILES[1:]:
+    ad_text = files_map[adapter_rel]
+    if ".workflow/state/gate_entry.json" in ad_text:
+      errs.append(
+          f"{adapter_rel} still repeats graduated lockfile '.workflow/state/gate_entry.json'"
+      )
+    if "40_critic_review_round<N>.md" in ad_text:
+      errs.append(
+          f"{adapter_rel} still contains stale Markdown-only '40_critic_review_round<N>.md' write prose"
+      )
+    for report_file in (
+        "15_archaeology_receipt.json",
+        "30_tdd_report.json",
+        "40_critic_review.json",
+        "70_bot_triage.json",
+    ):
+      if report_file not in ad_text:
+        errs.append(
+            f"{adapter_rel} missing canonical stage report reference '{report_file}'"
+        )
+
+  return errs
+
+
+class TestAgentsGraduatedProseContract(unittest.TestCase):
+  """Regression and negative falsification tests for GH-397 D < N * C prose graduation."""
+
+  def _load_base_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in GRADUATED_AGENTS_CONTRACT_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as f:
+        loaded[rel] = f.read()
+    return loaded
+
+  def test_live_repo_agents_graduated_prose_contract(self) -> None:
+    """Verifies live rules/AGENTS.md and all five mirrors satisfy GH-397 graduation limits."""
+    self.assertEqual(check_agents_graduated_prose_contract(), [])
+
+  def test_negative_falsification_rejects_reintroduced_hook_bloat_or_oversized_agents_md(
+      self,
+  ) -> None:
+    """In-memory mutations re-introducing hook bloat, dropping pointers, or breaking phase anchors fail."""
+    base = self._load_base_files()
+    self.assertEqual(check_agents_graduated_prose_contract(base), [])
+
+    mut_big = dict(base)
+    mut_big["rules/AGENTS.md"] = base["rules/AGENTS.md"] + ("\n" + ("x" * 6000))
+    self.assertTrue(
+        any("rules/AGENTS.md" in e for e in check_agents_graduated_prose_contract(mut_big))
+    )
+
+    mut_lock = dict(base)
+    mut_lock["rules/AGENTS.md"] = base["rules/AGENTS.md"].replace(
+        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)\n",
+        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)\nDo not read .workflow/state/gate_entry.json.\n",
+    )
+    self.assertTrue(
+        any("gate_entry.json" in e for e in check_agents_graduated_prose_contract(mut_lock))
+    )
+
+    mut_missing_ptr = dict(base)
+    mut_missing_ptr["rules/AGENTS.md"] = base["rules/AGENTS.md"].replace(
+        "PreToolUse", "manual review"
+    )
+    self.assertTrue(
+        any("PreToolUse" in e for e in check_agents_graduated_prose_contract(mut_missing_ptr))
+    )
+
+    mut_t15_plan = dict(base)
+    mut_t15_plan["rules/AGENTS.md"] = base["rules/AGENTS.md"].replace(
+        "02_archaeology_and_planning.md", ".workflow/state/20_plan.md"
+    )
+    self.assertTrue(
+        any("Target 15" in e for e in check_agents_graduated_prose_contract(mut_t15_plan))
+    )
+
+    mut_adapter = dict(base)
+    mut_adapter["CLAUDE.md"] = base["CLAUDE.md"] + "\nDo not read .workflow/state/gate_entry.json.\n"
+    self.assertTrue(
+        any("CLAUDE.md" in e for e in check_agents_graduated_prose_contract(mut_adapter))
+    )
+
+    mut_stale_md = dict(base)
+    mut_stale_md[".cursorrules"] = (
+        base[".cursorrules"] + "\nWrite .workflow/state/40_critic_review_round<N>.md once.\n"
+    )
+    self.assertTrue(
+        any(
+            "40_critic_review_round<N>.md" in e
+            for e in check_agents_graduated_prose_contract(mut_stale_md)
+        )
+    )
+
+    mut_chatgpt = dict(base)
+    mut_chatgpt["adapters/chatgpt/instructions.md"] = base[
+        "adapters/chatgpt/instructions.md"
+    ].replace("30_tdd_report.json", "REMOVED_REPORT")
+    self.assertTrue(
+        any(
+            "30_tdd_report.json" in e
+            for e in check_agents_graduated_prose_contract(mut_chatgpt)
+        )
+    )
 
 
 if __name__ == "__main__":

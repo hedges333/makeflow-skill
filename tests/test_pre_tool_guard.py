@@ -1154,16 +1154,15 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
   def test_rules_agents_md_rule_1_2_documents_ask_question_content_requirement(
       self,
   ):
-    """Verifies rules/AGENTS.md Section 1.2 documents the ask_question content presentation rules."""
+    """Verifies rules/AGENTS.md Section 1.2 documents the lean graduated ask_question orientation pointer."""
     agents_path = os.path.join(REPO_ROOT, "rules", "AGENTS.md")
     with open(agents_path, "r", encoding="utf-8") as f:
       text = f.read()
     sec_1_2 = text.split("### 1.2 ")[1].split("### 1.3 ")[0]
     self.assertIn("`ask_question`", sec_1_2)
-    self.assertIn("`content`", sec_1_2)
-    self.assertIn("`PLANNER_RESPONSE`", sec_1_2)
     self.assertIn("`file://`", sec_1_2)
-    self.assertIn("in chat first", sec_1_2.lower())
+    self.assertIn("PreToolUse", sec_1_2)
+    self.assertIn("in chat", sec_1_2.lower())
 
   def test_pure_git_t50_to_t70_turn_boundary_and_t80_squash_cleanup(self):
     """GH-248, GH-269: Verifies T50->T70 turn boundary and T80 Pure Git guards in isolation."""
