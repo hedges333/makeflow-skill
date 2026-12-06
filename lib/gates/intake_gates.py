@@ -344,11 +344,20 @@ def cleanup_tdd_receipt(
 
   state_dir = os.path.join(repo_root, ".workflow", "state")
   ticket_active = is_ticket_active(state_dir)
-  for transient in (
-      "gate_entry.json",
-      "active_subagent.json",
-      COMPACTION_CURSOR_FILENAME,
-  ):
+  active_state = ActiveStateStore(state_dir).load() if ticket_active else None
+  preserve_t90_entry = bool(
+      ticket_active and active_state is not None and active_state.is_target_90()
+  )
+  transient_files = (
+      ("active_subagent.json", COMPACTION_CURSOR_FILENAME)
+      if preserve_t90_entry
+      else (
+          "gate_entry.json",
+          "active_subagent.json",
+          COMPACTION_CURSOR_FILENAME,
+      )
+  )
+  for transient in transient_files:
     transient_path = os.path.join(state_dir, transient)
     if os.path.isfile(transient_path):
       try:
@@ -361,12 +370,14 @@ def cleanup_tdd_receipt(
     except OSError:
       pass
 
-  json_artifacts = (
+  json_artifacts = [
       "30_tdd_receipt.json",
       "30_regression_receipt.json",
       "75_trial_merge_receipt.json",
       "loaded_scars.json",
-  )
+  ]
+  if not ticket_active:
+    json_artifacts.append("90_scar_mining_receipt.json")
   existing = [
       name
       for name in json_artifacts

@@ -68,6 +68,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scars/__init__.py`](lib/scars/__init__.md) | Synthetic scars SQLite registry, query engine, indexing, and maintenance subpackage (GH-317). |
 | [`lib/scars/candidate.py`](lib/scars/candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
+| [`lib/scars/closeout.py`](lib/scars/closeout.md) | Target 90 regret-signal auditing, Tri-Axis triage, and scar-mining receipts (GH-402). |
 | [`lib/scars/db.py`](lib/scars/db.md) | Facade for SQLite synthetic scars schema, FTS5 indexing, querying, session ledger, and spans (GH-317). |
 | [`lib/scars/indexing.py`](lib/scars/indexing.md) | Synthetic scar FTS5 indexing, metadata enrichment, and upsert writer (GH-317). |
 | [`lib/scars/maintenance.py`](lib/scars/maintenance.md) | Deterministic CLI library for interactive synthetic scar maintenance (GH-357, GH-378, GH-391). |

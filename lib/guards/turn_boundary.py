@@ -1382,6 +1382,51 @@ def record_gate_entry(state_dir, from_target, gate_target, transcript_path=""):
     pass
 
 
+def record_t90_entry(state_dir, from_target="T80", transcript_path=""):
+  """Records Target 90 entry step index in ``.workflow/state/gate_entry.json``.
+
+  Keeps ``T90`` excluded from ``PAUSE_GATE_TARGETS`` so ``ask_question`` stays
+  permitted during Target 90 closeout while anchoring the release-prompt check.
+
+  Args:
+    state_dir: Path to the ``.workflow/state`` directory.
+    from_target: Source target ID prior to entering Target 90.
+    transcript_path: Optional active transcript JSONL path.
+  """
+  if not state_dir or not isinstance(state_dir, str) or not os.path.isdir(state_dir):
+    return
+
+  existing = read_gate_entry(state_dir)
+  if (
+      not transcript_path
+      and existing
+      and existing.get("gate") == "T90"
+      and existing.get("transcriptPath")
+  ):
+    return
+
+  steps = load_transcript_steps(transcript_path) if transcript_path else []
+  last_step_idx = -1
+  for idx, st in enumerate(steps):
+    last_step_idx = _step_effective_index(st, idx)
+
+  payload = {
+      "gate": "T90",
+      "fromTarget": from_target or "T80",
+      "enteredAt": time.time(),
+      "entryStepIndex": last_step_idx,
+      "userInputCountAtEntry": 0,
+      "transcriptPath": transcript_path or "",
+      "humanTurnVerified": False,
+  }
+  path = os.path.join(state_dir, GATE_ENTRY_FILENAME)
+  try:
+    with open(path, "w", encoding="utf-8") as f:
+      json.dump(payload, f, indent=2, sort_keys=True)
+  except OSError:
+    pass
+
+
 def mark_gate_human_verified(state_dir, gate_target, transcript_path=""):
   """Marks a pause gate entry as verified by an intervening human turn.
 
@@ -1831,6 +1876,216 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
           "Include the full markdown explanation and clickable file:// links"
           " in the content field of the same PLANNER_RESPONSE step that"
           " calls ask_question, or print the details in chat first."
+      ),
+  )
+  return False, buf.getvalue().strip()
+
+
+_RELEASE_PROMPT_TOKENS = frozenset({"unreleased", "patch", "minor", "major"})
+
+
+def _is_release_ask_question_call(tool_call):
+  """Returns True when a tool call invokes ``ask_question`` with SemVer release choices."""
+  if not isinstance(tool_call, dict):
+    return False
+  if str(tool_call.get("name") or "").strip() != "ask_question":
+    return False
+  raw_args = _unwrap_json_val(tool_call.get("args"))
+  if not isinstance(raw_args, dict):
+    return False
+  questions = _unwrap_json_val(raw_args.get("questions"))
+  if not isinstance(questions, list):
+    return False
+  matched_tokens = set()
+  for q_item in questions:
+    if not isinstance(q_item, dict):
+      continue
+    options = _unwrap_json_val(q_item.get("options"))
+    if not isinstance(options, list):
+      continue
+    for opt in options:
+      if not isinstance(opt, str):
+        continue
+      lowered = opt.lower()
+      for tok in _RELEASE_PROMPT_TOKENS:
+        if tok in lowered:
+          matched_tokens.add(tok)
+  if "unreleased" in matched_tokens and (
+      matched_tokens & {"patch", "minor", "major"}
+  ):
+    return True
+  return len(matched_tokens & {"patch", "minor", "major"}) >= 3
+
+
+def _is_completed_ask_question_response(step):
+  """Returns True when a transcript step represents a completed non-denied ask_question response."""
+  if not isinstance(step, dict):
+    return False
+  if is_human_user_input_step(step):
+    return True
+  step_type = str(step.get("type") or "").strip()
+  if step_type not in ("GENERIC", "TOOL_RESULT"):
+    return False
+  raw_content = _unwrap_json_val(step.get("content"))
+  text = raw_content if isinstance(raw_content, str) else str(raw_content or "")
+  stripped = text.strip()
+  if not stripped:
+    return False
+  if (
+      stripped.startswith("BLOCKED:")
+      or '"decision": "deny"' in stripped
+      or "[SCAR-ID:" in stripped
+      or "TRIGGER (THIS):" in stripped
+      or "REJECTED (TRAP):" in stripped
+  ):
+    return False
+  return True
+
+
+def _has_completed_ask_question_in_steps(steps, entry_step_idx, predicate):
+  """Returns True when a post-entry ask_question matching ``predicate`` has a completed paired response."""
+  for pos, st in enumerate(steps):
+    if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
+      continue
+    eff_idx = _step_effective_index(st, pos)
+    if entry_step_idx >= 0 and eff_idx <= entry_step_idx:
+      continue
+    tool_calls = st.get("tool_calls") or []
+    matching_slots = {
+        slot_idx
+        for slot_idx, tc in enumerate(tool_calls)
+        if predicate(tc)
+    }
+    if not matching_slots:
+      continue
+
+    resp_idx = 0
+    for later_st in steps[pos + 1 :]:
+      if not isinstance(later_st, dict):
+        continue
+      later_type = str(later_st.get("type") or "").strip()
+      if later_type == "PLANNER_RESPONSE":
+        break
+      if is_human_user_input_step(later_st):
+        return True
+      if later_type in ("GENERIC", "TOOL_RESULT"):
+        if resp_idx in matching_slots and _is_completed_ask_question_response(
+            later_st
+        ):
+          return True
+        resp_idx += 1
+  return False
+
+
+def evaluate_t90_release_prompt_boundary(
+    transcript_path, state_dir=None, workspace_dir=None, from_target=""
+):
+  """Verifies Target 90 ``make finish`` follows a completed SemVer release ``ask_question``.
+
+  Inspects ``release.promptOnFinish`` configuration (default ``True``). When
+  enabled and Target 90 (or direct ``T80 -> T90 --complete``) is active,
+  requires a post-entry ``PLANNER_RESPONSE`` calling ``ask_question`` with
+  SemVer release choices (``Unreleased``, ``patch``, ``minor``, ``major``)
+  followed by its completed non-denied response or explicit human
+  ``USER_INPUT`` turn before allowing ``make finish`` (GH-402).
+
+  Args:
+    transcript_path: Active session transcript JSONL path.
+    state_dir: Optional path to ``.workflow/state``.
+    workspace_dir: Optional workspace root directory override.
+    from_target: Optional source target ID for the ``finish`` transition.
+
+  Returns:
+    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08`` Vector 4
+    Reflex when denied.
+  """
+  ws_dir = workspace_dir or ""
+  if not ws_dir and state_dir and isinstance(state_dir, str):
+    abs_state = os.path.abspath(state_dir)
+    parent = os.path.dirname(abs_state)
+    if (
+        os.path.basename(abs_state) == "state"
+        and os.path.basename(parent) == ".workflow"
+    ):
+      ws_dir = os.path.dirname(parent)
+
+  try:
+    from lib.config import resolve_workflow_config
+
+    cfg = resolve_workflow_config(workspace_dir=ws_dir)
+    if not bool((cfg.get("release") or {}).get("promptOnFinish", True)):
+      return True, ""
+  except (ImportError, OSError, ValueError):
+    pass
+
+  active_state = ActiveStateStore(state_dir).load() if state_dir else None
+  entry = read_gate_entry(state_dir) if state_dir else None
+  is_t90 = (active_state is not None and active_state.is_target_90()) or (
+      entry is not None and entry.get("gate") == "T90"
+  )
+  is_t80_direct = (
+      active_state is not None
+      and active_state.target == "T80"
+      and not active_state.is_complete()
+  ) or str(from_target or "").strip() in ("T80", "T90")
+  if not (is_t90 or is_t80_direct):
+    return True, ""
+
+  eff_transcript = transcript_path or (
+      str(entry.get("transcriptPath") or "") if entry else ""
+  )
+  if (
+      not eff_transcript
+      or not isinstance(eff_transcript, str)
+      or not os.path.isfile(eff_transcript)
+  ):
+    return True, ""
+
+  steps = load_transcript_steps(eff_transcript)
+  entry_step_idx = -1
+  if entry and entry.get("gate") == "T90":
+    raw_idx = entry.get("entryStepIndex")
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  if entry_step_idx < 0:
+    eff_state_dir = state_dir or ""
+    for idx, st in enumerate(steps):
+      if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
+        continue
+      for adv in _extract_effective_advance_calls(
+          st.get("tool_calls") or [], default_state_dir=eff_state_dir
+      ):
+        ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
+        nxt = adv.get("nextTarget")
+        if (nxt == "T90" and not bool(ev.get("complete"))) or nxt == "T80":
+          entry_step_idx = _step_effective_index(st, idx)
+
+  if _has_completed_ask_question_in_steps(
+      steps, entry_step_idx, _is_release_ask_question_call
+  ):
+    return True, ""
+
+  buf = io.StringIO()
+  emit_reflex(
+      stream=buf,
+      scar_id="SCAR-HCI-08",
+      violation_code="TARGET90_RELEASE_PROMPT_REQUIRED",
+      trigger=(
+          "Target 90 make finish was invoked without a completed post-T90"
+          " ask_question release prompt (Unreleased, patch, minor, major)."
+      ),
+      rejected=(
+          "Completing Target 90 before prompting the operator via ask_question"
+          " for a SemVer release decision (SCAR-HCI-08, or opting out via"
+          " release.promptOnFinish=false)."
+      ),
+      reflex=(
+          "Call ask_question with SemVer release choices (Unreleased, patch,"
+          " minor, major) and wait for the operator response before running"
+          " make -f .workflow/state/Makefile finish. Set"
+          " release.promptOnFinish=false in config for headless or unversioned"
+          " repositories."
       ),
   )
   return False, buf.getvalue().strip()

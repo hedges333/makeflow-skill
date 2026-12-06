@@ -1,0 +1,997 @@
+"""Target 90 regret-signal auditing, Tri-Axis triage, and scar-mining receipts (GH-402).
+
+Provides immutable value objects, deterministic extraction of objective session
+regret signals from ``.workflow/state/`` artifacts, exposed-scar tier
+snapshotting, Tri-Axis (``axis1``, ``axis2``, ``axis3a``, ``axis3b``) triage
+validation, human-turn dismissal checks, and atomic versioned persistence of
+``.workflow/state/90_scar_mining_receipt.json`` (SCAR-WIRE-0001).
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+import os
+import re
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from lib.active_state import atomic_write_text
+from lib.ticket_state import canonicalize_ticket_id
+
+_DEFAULT_GRADUATION_QUESTION = (
+    "Does deterministic enforcement satisfy D < N * C? Graduate prose scars "
+    "to deterministic checks whenever D < N * C."
+)
+
+SCAR_MINING_RECEIPT_FILENAME = "90_scar_mining_receipt.json"
+SCAR_MINING_RECEIPT_SCHEMA_VERSION = 1
+
+VALID_TRI_AXIS: Tuple[str, ...] = ("axis1", "axis2", "axis3a", "axis3b")
+VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
+    "no_scars",
+    "saved",
+    "graduated",
+    "dismissed",
+)
+
+TRI_AXIS_DESCRIPTIONS: Dict[str, str] = {
+    "axis1": "Real model or domain trap (save a scar or graduate to deterministic code).",
+    "axis2": "Stochastic sampling variance (dismiss without writing a scar).",
+    "axis3a": "Consumer repository harness or fixture debt (fix local tests, no scar).",
+    "axis3b": "Makeflow harness, hook, or gate bug (file upstream makeflow-skill bug, no local scar).",
+}
+
+_ROUND_REVIEW_RE = re.compile(r"^40_critic_review_round([1-9][0-9]*)\.json$")
+_CORE_PROCESS_SCAR_RE = re.compile(
+    r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3}\b"
+)
+_REFLEX_SHORT_SCAR_RE = re.compile(
+    r"\[SCAR-ID:\s*((?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3})\]",
+    re.IGNORECASE,
+)
+_FAILING_CHECK_STATUSES = frozenset({
+    "FAIL",
+    "FAILED",
+    "FAILING",
+    "FAILURE",
+    "ERROR",
+    "TIMED_OUT",
+    "CANCELLED",
+})
+
+
+def _read_json_dict(path: str) -> Optional[Dict[str, Any]]:
+  """Reads a JSON object file safely, returning None when absent or invalid."""
+  if not path or not os.path.isfile(path):
+    return None
+  try:
+    with open(path, "r", encoding="utf-8") as fh:
+      data = json.load(fh)
+    return data if isinstance(data, dict) else None
+  except (OSError, UnicodeDecodeError, ValueError, TypeError):
+    return None
+
+
+def _classify_sql_scar_tier(scar_id: str) -> str:
+  """Classifies a loaded SQLite scar ID into its canonical source tier."""
+  upper = scar_id.strip().upper()
+  if upper.startswith("SCAR-LOCAL-"):
+    return "project"
+  if upper.startswith("SCAR-USER-"):
+    return "user"
+  if upper.startswith("SCAR-CUSTOM-"):
+    return "custom"
+  return "bundled"
+
+
+def _detect_ticket_id(state_dir: str) -> str:
+  """Resolves canonical ticket ID from 10_ticket.json or active_target.json."""
+  ticket_data = _read_json_dict(os.path.join(state_dir, "10_ticket.json"))
+  if ticket_data:
+    raw = str(ticket_data.get("ticketId") or ticket_data.get("ticket_id") or "").strip()
+    if raw:
+      return canonicalize_ticket_id(raw)
+  active_data = _read_json_dict(os.path.join(state_dir, "active_target.json"))
+  if active_data:
+    raw = str(active_data.get("ticketId") or "").strip()
+    if raw:
+      return canonicalize_ticket_id(raw)
+  return ""
+
+
+def _list_critic_review_files(state_dir: str) -> List[Tuple[int, str]]:
+  """Returns sorted ``(round_num, full_path)`` pairs for critic review JSON cards."""
+  if not os.path.isdir(state_dir):
+    return []
+  rounds: List[Tuple[int, str]] = []
+  for fname in os.listdir(state_dir):
+    match = _ROUND_REVIEW_RE.match(fname)
+    if match:
+      rounds.append((int(match.group(1)), os.path.join(state_dir, fname)))
+  if rounds:
+    rounds.sort(key=lambda item: item[0])
+    return rounds
+  fallback = os.path.join(state_dir, "40_critic_review.json")
+  if os.path.isfile(fallback):
+    data = _read_json_dict(fallback)
+    raw_round = data.get("round", 1) if isinstance(data, dict) else 1
+    round_num = (
+        raw_round
+        if isinstance(raw_round, int) and not isinstance(raw_round, bool) and raw_round >= 1
+        else 1
+    )
+    return [(round_num, fallback)]
+  return []
+
+
+@dataclass(frozen=True)
+class RegretSignal:
+  """Immutable objective regret signal extracted from Target 30..70 state artifacts.
+
+  Attributes:
+    source: State artifact filename or subsystem that produced the signal.
+    signal_type: Canonical category (``critic_blocker``,
+      ``retracted_premise_bounce``, ``bot_triage_accept``, ``ci_failure``, or
+      ``tdd_forensic_anomaly``).
+    summary: Concise description of the observed defect or anomaly.
+    location: Optional code file path or line reference.
+    wound: Optional extracted failure wound description.
+    trap: Optional extracted false-assumption trap.
+    diagnostic_invariant: Optional invariant or check that prevents recurrence.
+    missed_by_local_critic: Optional Target 70 rationale explaining why Target 40
+      missed an accepted PR defect.
+  """
+
+  source: str
+  signal_type: str
+  summary: str
+  location: str = ""
+  wound: str = ""
+  trap: str = ""
+  diagnostic_invariant: str = ""
+  missed_by_local_critic: str = ""
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serializes this regret signal into a JSON-ready dictionary.
+
+    Returns:
+      Dictionary containing canonical regret signal fields.
+    """
+    out: Dict[str, Any] = {
+        "source": self.source,
+        "signalType": self.signal_type,
+        "summary": self.summary,
+    }
+    if self.location:
+      out["location"] = self.location
+    if self.wound:
+      out["wound"] = self.wound
+    if self.trap:
+      out["trap"] = self.trap
+    if self.diagnostic_invariant:
+      out["diagnosticInvariant"] = self.diagnostic_invariant
+    if self.missed_by_local_critic:
+      out["missedByLocalCritic"] = self.missed_by_local_critic
+    return out
+
+
+@dataclass(frozen=True)
+class ExposedScarEntry:
+  """Immutable snapshot entry for one scar consulted or triggered during the ticket.
+
+  Attributes:
+    scar_id: Canonical synthetic scar identifier.
+    source_tier: Storage origin (``core-md``, ``bundled``, ``user``,
+      ``project``, or ``custom``).
+    exposure_kind: How the scar entered the session (``queried``, ``cited``, or
+      ``triggered``).
+  """
+
+  scar_id: str
+  source_tier: str
+  exposure_kind: str
+
+  def to_dict(self) -> Dict[str, str]:
+    """Serializes this exposure snapshot entry to a dictionary.
+
+    Returns:
+      Dictionary with ``scarId``, ``sourceTier``, and ``exposureKind``.
+    """
+    return {
+        "scarId": self.scar_id,
+        "sourceTier": self.source_tier,
+        "exposureKind": self.exposure_kind,
+    }
+
+
+@dataclass(frozen=True)
+class CloseoutAuditReport:
+  """Immutable structured Target 90 regret-signal and exposure audit report.
+
+  Attributes:
+    ticket_id: Canonical active ticket identifier.
+    regret_signals: Ordered tuple of extracted ``RegretSignal`` instances.
+    scars_exposed: Ordered tuple of ``ExposedScarEntry`` snapshots.
+    critic_rounds: Number of Target 40 review rounds observed.
+    critic_blockers: Total Target 40 blockers observed across rounds.
+    bot_findings_accepted: Number of Target 70 ``Accept`` findings.
+    retracted_premise_bounces: Count of recorded ``T30 -> T20`` or ``T42 -> T20``
+      bounces.
+    tdd_forensic_anomalies: Count of forensic log anomalies in ``30_tdd_receipt.json``.
+    graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
+  """
+
+  ticket_id: str
+  regret_signals: Tuple[RegretSignal, ...]
+  scars_exposed: Tuple[ExposedScarEntry, ...]
+  critic_rounds: int
+  critic_blockers: int
+  bot_findings_accepted: int
+  retracted_premise_bounces: int
+  tdd_forensic_anomalies: int
+  graduation_prompt: str = _DEFAULT_GRADUATION_QUESTION
+
+  @property
+  def regret_signal_count(self) -> int:
+    """Returns the total count of extracted objective regret signals.
+
+    Returns:
+      Integer count of items in ``regret_signals``.
+    """
+    return len(self.regret_signals)
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serializes this audit report into a JSON-ready dictionary.
+
+    Returns:
+      Dictionary with ticket metadata, regret candidates, exposed scars,
+      friction counts, graduation prompt, and Tri-Axis descriptions.
+    """
+    return {
+        "ticketId": self.ticket_id,
+        "regretSignalCount": self.regret_signal_count,
+        "candidates": [sig.to_dict() for sig in self.regret_signals],
+        "scarsExposed": [entry.to_dict() for entry in self.scars_exposed],
+        "criticRounds": self.critic_rounds,
+        "criticBlockers": self.critic_blockers,
+        "botFindingsAccepted": self.bot_findings_accepted,
+        "retractedPremiseBounces": self.retracted_premise_bounces,
+        "tddForensicAnomalies": self.tdd_forensic_anomalies,
+        "graduationPrompt": self.graduation_prompt,
+        "triAxisOptions": dict(TRI_AXIS_DESCRIPTIONS),
+    }
+
+
+@dataclass(frozen=True)
+class ScarMiningReceipt:
+  """Immutable versioned receipt persisted to ``90_scar_mining_receipt.json``.
+
+  Attributes:
+    schema_version: Integer schema version (currently ``1``).
+    ticket_id: Canonical ticket identifier bound to this closeout.
+    disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``, or
+      ``dismissed``).
+    reason: Concise explanation of the closeout decision.
+    regret_signal_count: Number of objective regret signals present at audit.
+    axis_triage: Tuple of Tri-Axis classification records.
+    saved_scar_ids: Tuple of scar IDs saved during Target 90.
+    graduated_scar_ids: Tuple of scar IDs graduated during Target 90.
+    scars_exposed: Tuple of serialized ``ExposedScarEntry`` dictionaries.
+    critic_rounds: Observed Target 40 review round count.
+    critic_blockers: Observed Target 40 blocker count.
+    bot_findings_accepted: Observed Target 70 ``Accept`` finding count.
+    retracted_premise_bounces: Observed ``RETRACTED_PREMISE`` bounce count.
+    tdd_forensic_anomalies: Observed TDD receipt forensic anomaly count.
+    sealed_at: UTC ISO-8601 timestamp when the receipt was sealed.
+  """
+
+  schema_version: int
+  ticket_id: str
+  disposition: str
+  reason: str
+  regret_signal_count: int
+  axis_triage: Tuple[Dict[str, str], ...] = ()
+  saved_scar_ids: Tuple[str, ...] = ()
+  graduated_scar_ids: Tuple[str, ...] = ()
+  scars_exposed: Tuple[Dict[str, str], ...] = ()
+  critic_rounds: int = 0
+  critic_blockers: int = 0
+  bot_findings_accepted: int = 0
+  retracted_premise_bounces: int = 0
+  tdd_forensic_anomalies: int = 0
+  sealed_at: str = ""
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serializes this receipt into a canonical JSON-ready dictionary.
+
+    Returns:
+      Dictionary matching ``90_scar_mining_receipt.json`` schema version 1.
+    """
+    return {
+        "schemaVersion": self.schema_version,
+        "ticketId": self.ticket_id,
+        "disposition": self.disposition,
+        "reason": self.reason,
+        "regretSignalCount": self.regret_signal_count,
+        "axisTriage": [dict(item) for item in self.axis_triage],
+        "savedScarIds": list(self.saved_scar_ids),
+        "graduatedScarIds": list(self.graduated_scar_ids),
+        "scarsExposed": [dict(item) for item in self.scars_exposed],
+        "criticRounds": self.critic_rounds,
+        "criticBlockers": self.critic_blockers,
+        "botFindingsAccepted": self.bot_findings_accepted,
+        "retractedPremiseBounces": self.retracted_premise_bounces,
+        "tddForensicAnomalies": self.tdd_forensic_anomalies,
+        "sealedAt": self.sealed_at,
+    }
+
+  @classmethod
+  def from_dict(cls, data: Dict[str, Any]) -> "ScarMiningReceipt":
+    """Deserializes a receipt dictionary while tolerating unknown keys (SCAR-WIRE-0001).
+
+    Args:
+      data: Parsed JSON dictionary loaded from ``90_scar_mining_receipt.json``.
+
+    Returns:
+      Immutable ``ScarMiningReceipt`` instance.
+
+    Raises:
+      TypeError: If ``data`` is not a dictionary.
+    """
+    if not isinstance(data, dict):
+      raise TypeError("ScarMiningReceipt.from_dict expects a JSON object.")
+
+    def _int_field(key: str, default: int = 0) -> int:
+      val = data.get(key, default)
+      if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+        return val
+      return default
+
+    raw_axis = data.get("axisTriage")
+    axis_items: List[Dict[str, str]] = []
+    if isinstance(raw_axis, list):
+      for item in raw_axis:
+        if isinstance(item, dict):
+          axis_items.append(
+              {str(k): str(v) for k, v in item.items() if v is not None}
+          )
+
+    raw_exposed = data.get("scarsExposed")
+    exposed_items: List[Dict[str, str]] = []
+    if isinstance(raw_exposed, list):
+      for item in raw_exposed:
+        if isinstance(item, dict):
+          exposed_items.append(
+              {str(k): str(v) for k, v in item.items() if v is not None}
+          )
+
+    def _str_tuple(key: str) -> Tuple[str, ...]:
+      raw = data.get(key)
+      if not isinstance(raw, list):
+        return ()
+      return tuple(str(x).strip() for x in raw if isinstance(x, str) and x.strip())
+
+    raw_ver = data.get("schemaVersion", 0)
+    schema_version = (
+        raw_ver
+        if isinstance(raw_ver, int) and not isinstance(raw_ver, bool)
+        else 0
+    )
+
+    return cls(
+        schema_version=schema_version,
+        ticket_id=str(data.get("ticketId") or "").strip(),
+        disposition=str(data.get("disposition") or "").strip(),
+        reason=str(data.get("reason") or "").strip(),
+        regret_signal_count=_int_field("regretSignalCount"),
+        axis_triage=tuple(axis_items),
+        saved_scar_ids=_str_tuple("savedScarIds"),
+        graduated_scar_ids=_str_tuple("graduatedScarIds"),
+        scars_exposed=tuple(exposed_items),
+        critic_rounds=_int_field("criticRounds"),
+        critic_blockers=_int_field("criticBlockers"),
+        bot_findings_accepted=_int_field("botFindingsAccepted"),
+        retracted_premise_bounces=_int_field("retractedPremiseBounces"),
+        tdd_forensic_anomalies=_int_field("tddForensicAnomalies"),
+        sealed_at=str(data.get("sealedAt") or "").strip(),
+    )
+
+
+def _extract_exposed_scars(
+    state_dir: str, transcript_path: str = ""
+) -> Tuple[ExposedScarEntry, ...]:
+  """Collects exposed SQLite scar IDs and cited or triggered Tier 1a scar IDs."""
+  by_id: Dict[str, ExposedScarEntry] = {}
+
+  loaded_data = _read_json_dict(os.path.join(state_dir, "loaded_scars.json"))
+  if loaded_data and isinstance(loaded_data.get("loadedIds"), list):
+    for raw_id in loaded_data["loadedIds"]:
+      scar_id = str(raw_id or "").strip().upper()
+      if scar_id and scar_id not in by_id:
+        by_id[scar_id] = ExposedScarEntry(
+            scar_id=scar_id,
+            source_tier=_classify_sql_scar_tier(scar_id),
+            exposure_kind="queried",
+        )
+
+  # Collect cited Tier 1a core process scars from structured stage reports
+  cited_ids: List[str] = []
+  arch_data = _read_json_dict(
+      os.path.join(state_dir, "15_archaeology_receipt.json")
+  )
+  if arch_data and isinstance(arch_data.get("applicable_scars"), list):
+    for item in arch_data["applicable_scars"]:
+      if isinstance(item, dict) and isinstance(item.get("id"), str):
+        cited_ids.append(item["id"].strip().upper())
+
+  tdd_data = _read_json_dict(os.path.join(state_dir, "30_tdd_report.json"))
+  if tdd_data and isinstance(tdd_data.get("applied_scars"), list):
+    for raw_id in tdd_data["applied_scars"]:
+      if isinstance(raw_id, str) and raw_id.strip():
+        cited_ids.append(raw_id.strip().upper())
+
+  for _, review_path in _list_critic_review_files(state_dir):
+    rev_data = _read_json_dict(review_path)
+    if rev_data:
+      blob = json.dumps(rev_data)
+      for match in _CORE_PROCESS_SCAR_RE.findall(blob):
+        cited_ids.append(match.upper())
+
+  for scar_id in cited_ids:
+    if scar_id in by_id:
+      continue
+    if _CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
+      by_id[scar_id] = ExposedScarEntry(
+          scar_id=scar_id,
+          source_tier="core-md",
+          exposure_kind="cited",
+      )
+
+  # Collect triggered Tier 1a scars from tool-result denial steps in transcript
+  if transcript_path and os.path.isfile(transcript_path):
+    from lib.guards.turn_boundary import load_transcript_steps
+
+    for step in load_transcript_steps(transcript_path):
+      if not isinstance(step, dict):
+        continue
+      if str(step.get("type") or "").strip() not in ("GENERIC", "TOOL_RESULT"):
+        continue
+      content = str(step.get("content") or "")
+      is_denial = (
+          content.lstrip().startswith("BLOCKED:")
+          or '"decision": "deny"' in content
+          or ("[SCAR-ID:" in content and "TRIGGER (THIS):" in content)
+      )
+      if not is_denial:
+        continue
+      triggered_ids = [m.upper() for m in _CORE_PROCESS_SCAR_RE.findall(content)]
+      triggered_ids.extend(
+          f"SCAR-{m.upper()}" for m in _REFLEX_SHORT_SCAR_RE.findall(content)
+      )
+      for norm in triggered_ids:
+        if norm not in by_id:
+          by_id[norm] = ExposedScarEntry(
+              scar_id=norm,
+              source_tier="core-md",
+              exposure_kind="triggered",
+          )
+
+  return tuple(by_id[k] for k in sorted(by_id))
+
+
+def audit_target90_state(
+    state_dir: str,
+    workspace_dir: Optional[str] = None,
+    transcript_path: str = "",
+) -> CloseoutAuditReport:
+  """Audits ``.workflow/state/`` for objective regret signals and exposed scars.
+
+  Args:
+    state_dir: Path to the active ``.workflow/state`` directory.
+    workspace_dir: Optional repository root directory (unused when ``state_dir``
+      is explicit, retained for symmetrical caller contracts).
+    transcript_path: Optional session transcript JSONL path for triggered hook
+      scar extraction.
+
+  Returns:
+    Immutable ``CloseoutAuditReport`` summarizing regret signals and exposures.
+  """
+  del workspace_dir
+  ticket_id = _detect_ticket_id(state_dir)
+  signals: List[RegretSignal] = []
+
+  # 1. Target 40 critic blockers across all rounds
+  review_files = _list_critic_review_files(state_dir)
+  critic_rounds = len(review_files)
+  critic_blockers = 0
+  for round_num, rev_path in review_files:
+    rev_data = _read_json_dict(rev_path)
+    if not rev_data:
+      continue
+    raw_blockers = rev_data.get("blockers")
+    if isinstance(raw_blockers, list):
+      for blk in raw_blockers:
+        if not isinstance(blk, dict):
+          continue
+        critic_blockers += 1
+        blk_id = str(blk.get("id") or f"round{round_num}").strip()
+        pillar = str(blk.get("pillar") or "").strip()
+        wound = str(blk.get("wound") or "").strip()
+        trap = str(blk.get("trap") or "").strip()
+        invariant = str(blk.get("diagnostic_invariant") or "").strip()
+        location = str(blk.get("location") or "").strip()
+        summary = (
+            f"Round {round_num} blocker {blk_id}"
+            + (f" ({pillar})" if pillar else "")
+            + (f": {wound}" if wound else "")
+        )
+        signals.append(
+            RegretSignal(
+                source=os.path.basename(rev_path),
+                signal_type="critic_blocker",
+                summary=summary,
+                location=location,
+                wound=wound,
+                trap=trap,
+                diagnostic_invariant=invariant,
+            )
+        )
+
+  # 2. Recorded RETRACTED_PREMISE bounces in active_target.json
+  active_data = _read_json_dict(os.path.join(state_dir, "active_target.json"))
+  raw_bounces = (
+      active_data.get("retractedPremiseBounces", 0)
+      if isinstance(active_data, dict)
+      else 0
+  )
+  retracted_bounces = (
+      raw_bounces
+      if isinstance(raw_bounces, int)
+      and not isinstance(raw_bounces, bool)
+      and raw_bounces > 0
+      else 0
+  )
+  if retracted_bounces > 0:
+    signals.append(
+        RegretSignal(
+            source="active_target.json",
+            signal_type="retracted_premise_bounce",
+            summary=(
+                f"Session recorded {retracted_bounces} RETRACTED_PREMISE "
+                "plan bounce(s) (T30 -> T20 or T42 -> T20)."
+            ),
+        )
+    )
+
+  # 3. Target 70 CI failures and Accept findings (including missed_by_local_critic)
+  bot_findings_accepted = 0
+  bot_data = _read_json_dict(os.path.join(state_dir, "70_bot_triage.json"))
+  if bot_data:
+    ci_status = str(bot_data.get("ci_status") or "").strip().upper()
+    if ci_status == "FAILING":
+      signals.append(
+          RegretSignal(
+              source="70_bot_triage.json",
+              signal_type="ci_failure",
+              summary="Target 70 recorded CI status FAILING.",
+          )
+      )
+    raw_checks = bot_data.get("checks")
+    if isinstance(raw_checks, list):
+      for chk in raw_checks:
+        if not isinstance(chk, dict):
+          continue
+        chk_status = str(chk.get("status") or "").strip().upper()
+        if chk_status in _FAILING_CHECK_STATUSES:
+          chk_name = str(chk.get("name") or "check").strip()
+          chk_details = str(chk.get("details") or "").strip()
+          signals.append(
+              RegretSignal(
+                  source="70_bot_triage.json",
+                  signal_type="ci_failure",
+                  summary=f"CI check '{chk_name}' reported {chk_status}"
+                  + (f": {chk_details}" if chk_details else ""),
+              )
+          )
+    raw_findings = bot_data.get("findings")
+    if isinstance(raw_findings, list):
+      for finding in raw_findings:
+        if not isinstance(finding, dict):
+          continue
+        action = str(finding.get("action") or "").strip()
+        if action != "Accept":
+          continue
+        bot_findings_accepted += 1
+        signals.append(
+            RegretSignal(
+                source="70_bot_triage.json",
+                signal_type="bot_triage_accept",
+                summary=str(finding.get("summary") or "Accepted PR finding").strip(),
+                location=str(finding.get("location") or "").strip(),
+                wound=str(finding.get("summary") or "").strip(),
+                diagnostic_invariant=str(finding.get("rationale") or "").strip(),
+                missed_by_local_critic=str(
+                    finding.get("missed_by_local_critic") or ""
+                ).strip(),
+            )
+        )
+
+  # 4. Forensic anomalies in 30_tdd_receipt.json
+  tdd_anomalies = 0
+  tdd_receipt = _read_json_dict(os.path.join(state_dir, "30_tdd_receipt.json"))
+  if tdd_receipt and isinstance(tdd_receipt.get("forensic_log"), list):
+    for entry in tdd_receipt["forensic_log"]:
+      tdd_anomalies += 1
+      if isinstance(entry, dict):
+        event = str(entry.get("event") or entry.get("code") or "anomaly").strip()
+        detail = str(entry.get("detail") or entry.get("reason") or "").strip()
+        desc = f"{event}: {detail}" if detail else event
+      else:
+        desc = str(entry).strip() or "forensic anomaly"
+      signals.append(
+          RegretSignal(
+              source="30_tdd_receipt.json",
+              signal_type="tdd_forensic_anomaly",
+              summary=f"TDD receipt forensic anomaly: {desc}",
+          )
+      )
+
+  scars_exposed = _extract_exposed_scars(
+      state_dir, transcript_path=transcript_path
+  )
+  try:
+    from lib.scars.schema import GRADUATION_CROSSOVER_QUESTION
+
+    grad_prompt = GRADUATION_CROSSOVER_QUESTION
+  except ImportError:
+    grad_prompt = _DEFAULT_GRADUATION_QUESTION
+
+  return CloseoutAuditReport(
+      ticket_id=ticket_id,
+      regret_signals=tuple(signals),
+      scars_exposed=scars_exposed,
+      critic_rounds=critic_rounds,
+      critic_blockers=critic_blockers,
+      bot_findings_accepted=bot_findings_accepted,
+      retracted_premise_bounces=retracted_bounces,
+      tdd_forensic_anomalies=tdd_anomalies,
+      graduation_prompt=grad_prompt,
+  )
+
+
+def verify_human_dismissal_turn(
+    transcript_path: str, state_dir: Optional[str] = None
+) -> Tuple[bool, str]:
+  """Verifies a post-T90 human confirmation turn exists for dismissing regret signals.
+
+  Args:
+    transcript_path: Active session transcript JSONL path (or empty string to
+      fall back to ``gate_entry.json``).
+    state_dir: Optional ``.workflow/state`` directory containing ``gate_entry.json``.
+
+  Returns:
+    Tuple ``(verified, reason)`` where ``verified`` is True when human
+    confirmation is confirmed or no transcript file is configured.
+  """
+  from lib.guards.turn_boundary import (
+      _has_completed_ask_question_in_steps,
+      _step_effective_index,
+      is_human_user_input_step,
+      load_transcript_steps,
+      read_gate_entry,
+  )
+
+  entry = read_gate_entry(state_dir) if state_dir else None
+  eff_transcript = transcript_path or (
+      str(entry.get("transcriptPath") or "") if entry else ""
+  )
+  if (
+      not eff_transcript
+      or not isinstance(eff_transcript, str)
+      or not os.path.isfile(eff_transcript)
+  ):
+    return True, ""
+
+  steps = load_transcript_steps(eff_transcript)
+  entry_step_idx = -1
+  if entry and entry.get("gate") == "T90":
+    raw_idx = entry.get("entryStepIndex")
+    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
+      entry_step_idx = raw_idx
+
+  for pos, st in enumerate(steps):
+    if not isinstance(st, dict):
+      continue
+    eff_idx = _step_effective_index(st, pos)
+    if entry_step_idx >= 0 and eff_idx <= entry_step_idx:
+      continue
+    if is_human_user_input_step(st):
+      return True, ""
+
+  def _is_any_ask_question(tc: Any) -> bool:
+    return (
+        isinstance(tc, dict)
+        and str(tc.get("name") or "").strip() == "ask_question"
+    )
+
+  if _has_completed_ask_question_in_steps(
+      steps, entry_step_idx, _is_any_ask_question
+  ):
+    return True, ""
+
+  return (
+      False,
+      "Dismissing Target 90 regret signals requires explicit human confirmation "
+      "via ask_question or a post-T90 USER_INPUT turn in transcriptPath.",
+  )
+
+
+class Target90CloseoutStore:
+  """Atomic persistence repository for ``.workflow/state/90_scar_mining_receipt.json``."""
+
+  def __init__(self, state_dir: str) -> None:
+    """Initializes a closeout receipt store rooted at ``state_dir``.
+
+    Args:
+      state_dir: Path to ``.workflow/state``.
+    """
+    self.state_dir = state_dir
+    self.path = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+
+  def load(self) -> Optional[ScarMiningReceipt]:
+    """Loads ``90_scar_mining_receipt.json`` if present and valid JSON.
+
+    Returns:
+      Parsed ``ScarMiningReceipt`` instance, or None when absent or unreadable.
+    """
+    data = _read_json_dict(self.path)
+    if data is None:
+      return None
+    try:
+      return ScarMiningReceipt.from_dict(data)
+    except (TypeError, ValueError):
+      return None
+
+  def save(self, receipt: ScarMiningReceipt) -> str:
+    """Atomically writes ``receipt`` to ``90_scar_mining_receipt.json``.
+
+    Args:
+      receipt: Validated ``ScarMiningReceipt`` instance.
+
+    Returns:
+      Absolute path to the written receipt JSON file.
+    """
+    content = json.dumps(receipt.to_dict(), indent=2, sort_keys=False) + "\n"
+    return atomic_write_text(self.path, content)
+
+
+def seal_scar_mining_receipt(
+    state_dir: str,
+    *,
+    disposition: str,
+    reason: str = "",
+    axis: str = "",
+    saved_scar_ids: Sequence[str] = (),
+    graduated_scar_ids: Sequence[str] = (),
+    ticket_id: str = "",
+    transcript_path: str = "",
+) -> ScarMiningReceipt:
+  """Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    disposition: One of ``no_scars``, ``saved``, ``graduated``, or ``dismissed``.
+    reason: Concise explanation for the closeout decision.
+    axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
+      required when ``disposition == "dismissed"``.
+    saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
+    graduated_scar_ids: Scar IDs graduated during Target 90 when
+      ``disposition == "graduated"``.
+    ticket_id: Optional explicit ticket ID override.
+    transcript_path: Optional transcript JSONL path for dismissal verification.
+
+  Returns:
+    The persisted ``ScarMiningReceipt`` instance.
+
+  Raises:
+    ValueError: If disposition, Tri-Axis token, reason, or regret-signal rules
+      are violated.
+    PermissionError: If ``dismissed`` lacks a post-T90 human confirmation turn.
+  """
+  clean_disp = str(disposition or "").strip().lower()
+  if clean_disp not in VALID_CLOSEOUT_DISPOSITIONS:
+    raise ValueError(
+        f"Invalid closeout disposition '{disposition}'. Expected one of: "
+        f"{', '.join(VALID_CLOSEOUT_DISPOSITIONS)}."
+    )
+
+  clean_reason = str(reason or "").strip()
+  clean_axis = str(axis or "").strip().lower()
+  clean_saved = tuple(
+      str(x).strip().upper() for x in saved_scar_ids if str(x).strip()
+  )
+  clean_grad = tuple(
+      str(x).strip().upper() for x in graduated_scar_ids if str(x).strip()
+  )
+
+  report = audit_target90_state(state_dir, transcript_path=transcript_path)
+  eff_ticket_id = (
+      canonicalize_ticket_id(ticket_id) if ticket_id else report.ticket_id
+  )
+
+  if clean_axis and clean_axis not in VALID_TRI_AXIS:
+    raise ValueError(
+        f"Invalid Tri-Axis value '{axis}'. Expected one of: "
+        f"{', '.join(VALID_TRI_AXIS)}."
+    )
+
+  if clean_disp == "no_scars":
+    if report.regret_signal_count > 0:
+      raise ValueError(
+          f"Cannot seal closeout as --no-scars because {report.regret_signal_count} "
+          "objective regret signal(s) were detected. Run scar_miner.py audit and "
+          "close out with --saved, --graduated, or --dismissed --axis <axis>."
+      )
+    if not clean_reason:
+      raise ValueError("Closeout with --no-scars requires a non-empty --reason.")
+  elif clean_disp == "saved":
+    if not clean_saved:
+      raise ValueError("Closeout with --saved requires at least one --scar-id.")
+    if not clean_axis:
+      clean_axis = "axis1"
+  elif clean_disp == "graduated":
+    if not clean_grad:
+      raise ValueError(
+          "Closeout with --graduated requires at least one --scar-id."
+      )
+    if not clean_axis:
+      clean_axis = "axis1"
+  elif clean_disp == "dismissed":
+    if not clean_axis:
+      raise ValueError(
+          "Closeout with --dismissed requires --axis "
+          f"({', '.join(VALID_TRI_AXIS)})."
+      )
+    if not clean_reason:
+      raise ValueError(
+          "Closeout with --dismissed requires a non-empty --reason."
+      )
+    if report.regret_signal_count > 0:
+      verified, err_msg = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir
+      )
+      if not verified:
+        raise PermissionError(err_msg)
+
+  axis_entries: Tuple[Dict[str, str], ...] = ()
+  if clean_axis:
+    axis_entries = (
+        {
+            "axis": clean_axis,
+            "disposition": clean_disp,
+            "reason": clean_reason or f"Closed out with {clean_disp}.",
+        },
+    )
+
+  sealed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+  receipt = ScarMiningReceipt(
+      schema_version=SCAR_MINING_RECEIPT_SCHEMA_VERSION,
+      ticket_id=eff_ticket_id,
+      disposition=clean_disp,
+      reason=clean_reason or f"Closed out via {clean_disp}.",
+      regret_signal_count=report.regret_signal_count,
+      axis_triage=axis_entries,
+      saved_scar_ids=clean_saved,
+      graduated_scar_ids=clean_grad,
+      scars_exposed=tuple(e.to_dict() for e in report.scars_exposed),
+      critic_rounds=report.critic_rounds,
+      critic_blockers=report.critic_blockers,
+      bot_findings_accepted=report.bot_findings_accepted,
+      retracted_premise_bounces=report.retracted_premise_bounces,
+      tdd_forensic_anomalies=report.tdd_forensic_anomalies,
+      sealed_at=sealed_at,
+  )
+  Target90CloseoutStore(state_dir).save(receipt)
+  return receipt
+
+
+def validate_scar_mining_receipt(
+    state_dir: str, expected_ticket_id: str = ""
+) -> Tuple[bool, str, Optional[ScarMiningReceipt]]:
+  """Validates ``.workflow/state/90_scar_mining_receipt.json`` before ``make finish``.
+
+  Args:
+    state_dir: Path to ``.workflow/state``.
+    expected_ticket_id: Optional canonical ticket identifier that must match
+      the receipt's ``ticketId`` when provided.
+
+  Returns:
+    Tuple ``(valid, reason, receipt)`` where ``reason`` is empty when valid.
+  """
+  store = Target90CloseoutStore(state_dir)
+  if not os.path.isfile(store.path):
+    return (
+        False,
+        f"Missing Target 90 scar-mining receipt '{SCAR_MINING_RECEIPT_FILENAME}'. "
+        "Run 'python3 scripts/scar_miner.py audit' and 'python3 scripts/scar_miner.py closeout ...'.",
+        None,
+    )
+
+  receipt = store.load()
+  if receipt is None:
+    return (
+        False,
+        f"Malformed JSON in '{SCAR_MINING_RECEIPT_FILENAME}'. Re-run scar_miner.py closeout.",
+        None,
+    )
+
+  if receipt.schema_version != SCAR_MINING_RECEIPT_SCHEMA_VERSION:
+    return (
+        False,
+        f"Unsupported schemaVersion {receipt.schema_version} in '{SCAR_MINING_RECEIPT_FILENAME}' "
+        f"(expected {SCAR_MINING_RECEIPT_SCHEMA_VERSION}).",
+        receipt,
+    )
+
+  if receipt.disposition not in VALID_CLOSEOUT_DISPOSITIONS:
+    return (
+        False,
+        f"Invalid disposition '{receipt.disposition}' in '{SCAR_MINING_RECEIPT_FILENAME}'.",
+        receipt,
+    )
+
+  norm_expected = (
+      canonicalize_ticket_id(expected_ticket_id) if expected_ticket_id else ""
+  )
+  norm_actual = (
+      canonicalize_ticket_id(receipt.ticket_id) if receipt.ticket_id else ""
+  )
+  if norm_expected and norm_actual.lower() != norm_expected.lower():
+    return (
+        False,
+        f"Scar-mining receipt ticketId '{receipt.ticket_id or '<empty>'}' does not "
+        f"match active ticket '{norm_expected}'.",
+        receipt,
+    )
+
+  if receipt.disposition == "saved" and not receipt.saved_scar_ids:
+    return (
+        False,
+        "Closeout receipt with disposition='saved' requires non-empty savedScarIds.",
+        receipt,
+    )
+  if receipt.disposition == "graduated" and not receipt.graduated_scar_ids:
+    return (
+        False,
+        "Closeout receipt with disposition='graduated' requires non-empty graduatedScarIds.",
+        receipt,
+    )
+  if receipt.disposition == "dismissed":
+    if not receipt.reason:
+      return (
+          False,
+          "Closeout receipt with disposition='dismissed' requires a non-empty reason.",
+          receipt,
+      )
+    axes = [
+        str(item.get("axis") or "").strip().lower()
+        for item in receipt.axis_triage
+        if isinstance(item, dict)
+    ]
+    if not axes or any(ax not in VALID_TRI_AXIS for ax in axes):
+      return (
+          False,
+          "Closeout receipt with disposition='dismissed' requires a valid Tri-Axis "
+          f"entry ({', '.join(VALID_TRI_AXIS)}).",
+          receipt,
+      )
+
+  live_audit = audit_target90_state(state_dir)
+  if receipt.disposition == "no_scars" and live_audit.regret_signal_count > 0:
+    return (
+        False,
+        f"Closeout receipt claims 'no_scars', but {live_audit.regret_signal_count} "
+        "objective regret signal(s) exist in .workflow/state/.",
+        receipt,
+    )
+
+  return True, "", receipt

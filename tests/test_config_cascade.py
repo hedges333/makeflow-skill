@@ -1651,6 +1651,84 @@ class TestPathContextBoundary(unittest.TestCase):
       self.assertIn("MAKEFILE_WORKFLOW_CRITIC_MODE", env_src)
       self.assertIn("MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL", env_src)
 
+  def test_release_prompt_on_finish_default_cascade_env_override_and_invalid_fallback(
+      self,
+  ):
+    """GH-402: Verifies release.promptOnFinish defaults, cascade, env override, and invalid fallback."""
+    from lib.config import RELEASE_PROMPT_ON_FINISH_ENV_VAR
+
+    self.assertEqual(
+        RELEASE_PROMPT_ON_FINISH_ENV_VAR,
+        "MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH",
+    )
+    self.assertEqual(
+        DEFAULT_WORKFLOW_CONFIG["release"], {"promptOnFinish": True}
+    )
+    self.assertEqual(
+        load_default_config()["release"], {"promptOnFinish": True}
+    )
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["release"],
+          {"promptOnFinish": True},
+          msg=f"Missing release.promptOnFinish in {rel_path}",
+      )
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"release": {"promptOnFinish": False}}, fh)
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        mcp_cfg = resolve_workflow_config(ws_dir)
+        hook_cfg, _ = get_workflow_config([ws_dir])
+      self.assertIs(mcp_cfg["release"]["promptOnFinish"], False)
+      self.assertIs(hook_cfg["release"]["promptOnFinish"], False)
+
+      # Project-local overrides user-global
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"release": {"promptOnFinish": True}}, fh)
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        mcp_local = resolve_workflow_config(ws_dir)
+        hook_local, _ = get_workflow_config([ws_dir])
+      self.assertIs(mcp_local["release"]["promptOnFinish"], True)
+      self.assertIs(hook_local["release"]["promptOnFinish"], True)
+
+      # Env override takes highest precedence
+      env = _isolated_env(
+          fake_home, {"MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH": "false"}
+      )
+      with mock.patch.dict(os.environ, env, clear=True):
+        mcp_env = resolve_workflow_config(ws_dir)
+        hook_env, hook_src = get_workflow_config([ws_dir])
+      self.assertIs(mcp_env["release"]["promptOnFinish"], False)
+      self.assertIs(hook_env["release"]["promptOnFinish"], False)
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH=False",
+          mcp_env["envOverrides"],
+      )
+      self.assertIn("MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH", hook_src or "")
+
+      # Invalid non-boolean config falls back safely to True
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"release": {"promptOnFinish": "nope"}}, fh)
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        mcp_bad = resolve_workflow_config(ws_dir)
+        hook_bad, _ = get_workflow_config([ws_dir])
+      self.assertIs(mcp_bad["release"]["promptOnFinish"], True)
+      self.assertIs(hook_bad["release"]["promptOnFinish"], True)
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -1057,6 +1057,118 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
     self.assertTrue(hits[0]["workflowPhases"])
     self.assertIn("fenced", hits[0]["circuitBreaker"].lower())
 
+  def test_audit_and_closeout_cli_subcommands(self):
+    """GH-402: Verifies scar_miner.py audit and closeout CLI subcommands seal 90_scar_mining_receipt.json."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticketId": "GH-402"}, fh)
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "blockers": [
+                    {
+                        "id": "BLK-1",
+                        "pillar": "Architecture",
+                        "location": "lib/scars/miner.py:1",
+                        "wound": "Missing closeout subcommand.",
+                        "trap": "Relied on prose only.",
+                        "diagnostic_invariant": "Require sealed receipt.",
+                    }
+                ],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      # 1. audit subcommand prints structured candidates and Tri-Axis choices
+      out, err = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, msg=err.getvalue())
+      audit_data = json.loads(out.getvalue())
+      self.assertEqual(audit_data["ticketId"], "GH-402")
+      self.assertEqual(audit_data["regretSignalCount"], 1)
+      self.assertEqual(len(audit_data["candidates"]), 1)
+      self.assertIn("axis3b", audit_data["triAxisOptions"])
+
+      # 2. closeout --saved seals receipt cleanly
+      out2, err2 = io.StringIO(), io.StringIO()
+      rc2 = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--saved",
+              "--scar-id",
+              "SCAR-LOCAL-PROC-0001",
+              "--axis",
+              "axis1",
+              "--reason",
+              "Saved regression rule.",
+          ],
+          stdout=out2,
+          stderr=err2,
+      )
+      self.assertEqual(rc2, 0, msg=err2.getvalue())
+      closeout_data = json.loads(out2.getvalue())
+      self.assertEqual(closeout_data["disposition"], "saved")
+      self.assertEqual(closeout_data["savedScarIds"], ["SCAR-LOCAL-PROC-0001"])
+      self.assertTrue(
+          os.path.isfile(
+              os.path.join(state_dir, "90_scar_mining_receipt.json")
+          )
+      )
+
+      # 3. closeout --no-scars rejected when regret signals > 0 (NBO-2)
+      out3, err3 = io.StringIO(), io.StringIO()
+      rc3 = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--no-scars",
+              "--reason",
+              "Trying to skip blockers.",
+          ],
+          stdout=out3,
+          stderr=err3,
+      )
+      self.assertNotEqual(rc3, 0)
+
+      # 4. closeout --graduated seals graduatedScarIds cleanly (NBO-2)
+      out4, err4 = io.StringIO(), io.StringIO()
+      rc4 = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--graduated",
+              "--scar-id",
+              "SCAR-LOCAL-PROC-0001",
+              "--reason",
+              "Graduated to PreToolUse gate.",
+          ],
+          stdout=out4,
+          stderr=err4,
+      )
+      self.assertEqual(rc4, 0, msg=err4.getvalue())
+      grad_data = json.loads(out4.getvalue())
+      self.assertEqual(grad_data["disposition"], "graduated")
+      self.assertEqual(grad_data["graduatedScarIds"], ["SCAR-LOCAL-PROC-0001"])
+
 
 if __name__ == "__main__":
   unittest.main()

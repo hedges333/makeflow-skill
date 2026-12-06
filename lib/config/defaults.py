@@ -24,6 +24,7 @@ DEFAULT_SCAR_DATABASES = [
     DEFAULT_BUNDLED_SCAR_DB_TOKEN,
 ]
 PLANNING_BDD_MODE_ENV_VAR = "MAKEFILE_WORKFLOW_PLANNING_BDD_MODE"
+RELEASE_PROMPT_ON_FINISH_ENV_VAR = "MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH"
 CONCRETE_PLANNING_BDD_MODES = ("adaptive", "full_gherkin", "planning_only")
 VALID_PLANNING_BDD_MODES = (*CONCRETE_PLANNING_BDD_MODES, "ask")
 VALID_WORKER_MODES = ("supervisor", "subagent")
@@ -63,6 +64,9 @@ DEFAULT_WORKFLOW_CONFIG = {
     },
     "state": {
         "completedCardAction": "unlink",
+    },
+    "release": {
+        "promptOnFinish": True,
     },
     "scars": {
         "databases": list(DEFAULT_SCAR_DATABASES),

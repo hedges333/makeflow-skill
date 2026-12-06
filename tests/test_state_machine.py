@@ -673,6 +673,14 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
 
       _write_file(os.path.join(state_dir, "30_tdd_receipt.json"), "{}\n")
       _write_file(os.path.join(state_dir, "loaded_scars.json"), "[]\n")
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="dismissed",
+          axis="axis2",
+          reason="Test fixture closeout.",
+      )
       r_finish = _run_make(repo, "finish")
       _assert_make_rc(self, r_finish, 0)
 
@@ -738,6 +746,11 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           evidence={"skipMainFetch": True},
       )
       self.assertTrue(ok_t90)
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_fin, _ = advance_workflow_target(
           "T90",
           "T90",
@@ -870,6 +883,11 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
               ticket_id="gh-325",
           )
       )
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       with mock.patch(
           "lib.terminal_title.set_terminal_title",
           return_value=(True, "my-app/: GH-325 DONE"),
@@ -917,6 +935,11 @@ class TestFullMakefileDagLifecycleAndReaders(unittest.TestCase):
           os.path.join(state_dir, "10_ticket.json"),
           json.dumps({"ticket_id": "GH-325", "title": "Fix finish title"})
           + "\n",
+      )
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
       )
       with mock.patch(
           "lib.terminal_title.set_terminal_title",
@@ -3267,6 +3290,14 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       )
 
       # State 4: COMPLETED -> read-init-d -> Ticket #2 check-intake -> Ticket #2 ACTIVE
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="dismissed",
+          axis="axis2",
+          reason="Test fixture closeout.",
+      )
       _assert_make_rc(self, _run_make(repo, "finish", "NO_FETCH=1"), 0)
       self._assert_seven_consumers(
           repo,
@@ -3582,6 +3613,14 @@ class TestPureGitModeStateMachineAndCleanup(unittest.TestCase):
       ) as f:
         self.assertIn("- [-] T60: push (Skipped in Pure Git Mode)", f.read())
 
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="dismissed",
+          axis="axis2",
+          reason="Test fixture closeout.",
+      )
       _assert_make_rc(self, _run_make(repo, "finish"), 0)
       with open(
           os.path.join(state_dir, "99_next_action.md"), "r", encoding="utf-8"
@@ -4382,6 +4421,11 @@ class TestParkedSessionStateMachine(unittest.TestCase):
       self.assertEqual(rc, 0)
       state_dir = os.path.join(tmp, ".workflow", "state")
 
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_clean, msg_clean = advance_workflow_target(
           "T90",
           "T90",
@@ -4399,6 +4443,9 @@ class TestParkedSessionStateMachine(unittest.TestCase):
         fh.write("\norphaned wip line\n")
       _git(tmp, "stash", "push", "-m", "orphaned-wip")
 
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_stash, msg_stash = advance_workflow_target(
           "T90",
           "T90",
@@ -4416,6 +4463,9 @@ class TestParkedSessionStateMachine(unittest.TestCase):
         fh.write("\nsecond orphaned wip line\n")
       _git(tmp, "stash", "push", "-m", "orphaned-wip-2")
 
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_two, msg_two = advance_workflow_target(
           "T90",
           "T90",
@@ -4431,6 +4481,9 @@ class TestParkedSessionStateMachine(unittest.TestCase):
     with tempfile.TemporaryDirectory() as non_git_tmp:
       non_git_state = os.path.join(non_git_tmp, ".workflow", "state")
       os.makedirs(non_git_state)
+      seal_scar_mining_receipt(
+          non_git_state, disposition="no_scars", reason="Test fixture closeout."
+      )
       ok_ng, msg_ng = advance_workflow_target(
           "T90",
           "T90",
@@ -4881,6 +4934,14 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       self.assertIn(APPROVAL_STATE_FILENAME, intake_fail.trigger)
 
       # 8. T90 finish cleans up approvals.json (unlink)
+      from lib.scars.closeout import seal_scar_mining_receipt
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="dismissed",
+          axis="axis2",
+          reason="Test fixture closeout.",
+      )
       out_fin = advance_workflow_target_outcome(
           "T90",
           "T90",
@@ -4901,6 +4962,9 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
           json.dumps({"ticket_id": "GH-388"}) + "\n",
       )
       store.record_plan_approval("e" * 64, ("lib/gates/state_machine.py",))
+      seal_scar_mining_receipt(
+          state_dir, disposition="no_scars", reason="Test fixture closeout."
+      )
       out_fin_archive = advance_workflow_target_outcome(
           "T90",
           "T90",
@@ -4914,6 +4978,227 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
           repo, ".workflow", "archive", "GH-388", APPROVAL_STATE_FILENAME
       )
       self.assertTrue(os.path.isfile(archived_approvals))
+
+  def test_target90_finish_receipt_gate_bounce_counter_and_cleanup(self) -> None:
+    """GH-402: Enforces 90_scar_mining_receipt.json on finish, tracks bounces, and cleans up."""
+    from lib.active_state import (
+        INTERNAL_STATE_JSON_FILES,
+        ActiveStateStore,
+        ActiveTargetState,
+        list_state_card_files,
+    )
+    from lib.gates.intake_gates import cleanup_tdd_receipt
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.guards.turn_boundary import read_gate_entry
+    from lib.scars.closeout import (
+        SCAR_MINING_RECEIPT_FILENAME,
+        seal_scar_mining_receipt,
+    )
+
+    self.assertIn(SCAR_MINING_RECEIPT_FILENAME, INTERNAL_STATE_JSON_FILES)
+
+    with tempfile.TemporaryDirectory(prefix="makeflow_t90_gate_") as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticketId": "GH-402"}) + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir, "20_plan.md"),
+          _VALID_CANONICAL_PLAN,
+      )
+      _write_file(
+          os.path.join(state_dir, "15_archaeology_receipt.json"),
+          json.dumps({
+              "ticket_id": "GH-402",
+              "hosting_mode": "PURE_GIT",
+              "subprojects": ["."],
+              "belnap_facts": [
+                  {"claim": "c", "truth_state": "ESTABLISHED", "evidence": "e"}
+              ],
+              "testing_strategy": {
+                  "failure_mechanism": "fm",
+                  "burden_balance": "bb",
+                  "scenarios": ["s1"],
+              },
+              "consulted_references": ["skills/makeflow/references/02_archaeology_and_planning.md"],
+              "applicable_scars": [],
+          }),
+      )
+
+      # 1. T30 -> T20 RETRACTED_PREMISE bounce increments retractedPremiseBounces
+      out_bounce = advance_workflow_target_outcome(
+          "T30",
+          "T20",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_bounce.ok, out_bounce.message)
+      st_after_bounce = ActiveStateStore(state_dir).load()
+      self.assertIsNotNone(st_after_bounce)
+      self.assertEqual(st_after_bounce.retracted_premise_bounces, 1)
+
+      # 2. Bounce count persists through T80 -> T90 entry, which records gate_entry T90
+      out_t90 = advance_workflow_target_outcome(
+          "T80",
+          "T90",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t90.ok, out_t90.message)
+      st_t90 = ActiveStateStore(state_dir).load()
+      self.assertEqual(st_t90.retracted_premise_bounces, 1)
+      t90_entry = read_gate_entry(state_dir)
+      self.assertIsNotNone(t90_entry)
+      self.assertEqual(t90_entry.get("gate"), "T90")
+
+      # 3. make finish without 90_scar_mining_receipt.json is blocked
+      out_missing = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_missing.ok)
+      self.assertIsNotNone(out_missing.failure)
+      self.assertEqual(out_missing.failure.code, "SCAR_MINING_RECEIPT_REQUIRED")
+
+      # 4. Seal valid receipt (with bounce present -> saved or dismissed)
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="saved",
+          saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          axis="axis1",
+          reason="Saved scar for bounce.",
+      )
+      self.assertNotIn(
+          SCAR_MINING_RECEIPT_FILENAME, list_state_card_files(state_dir)
+      )
+
+      # 5. If .workflow/history.json exists without ticket_id, finish blocks until recorded
+      history_path = os.path.join(repo, ".workflow", "history.json")
+      _write_file(history_path, json.dumps([{"id": "GH-1"}]) + "\n")
+      out_hist_miss = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_hist_miss.ok)
+      self.assertEqual(out_hist_miss.failure.code, "TARGET90_LEDGER_INCOMPLETE")
+
+      _write_file(
+          history_path, json.dumps([{"id": "GH-1"}, {"id": "GH-402"}]) + "\n"
+      )
+
+      # 6. Once receipt and ledger match, finish succeeds and unlinks receipt
+      out_ok = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_ok.ok, out_ok.message)
+      self.assertFalse(
+          os.path.isfile(os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME))
+      )
+
+      # 7. cleanup_tdd_receipt preserves active T90 receipt & gate_entry, removes when idle
+      ActiveStateStore(state_dir).save(
+          ActiveTargetState(
+              target="T90",
+              target_name="codified-scars-consolidated",
+              previous_target="T80",
+              status="ACTIVE",
+              ticket_id="GH-402",
+              retracted_premise_bounces=2,
+          )
+      )
+      _write_file(
+          os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME), "{}\n"
+      )
+      _write_file(
+          os.path.join(state_dir, "gate_entry.json"),
+          json.dumps({"gate": "T90", "entryStepIndex": 12}) + "\n",
+      )
+      cleanup_tdd_receipt(repo, "GH-402")
+      self.assertTrue(
+          os.path.isfile(os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME))
+      )
+      self.assertTrue(
+          os.path.isfile(os.path.join(state_dir, "gate_entry.json"))
+      )
+
+      # 8. read-init-d preserves retracted_premise_bounces across resume (BLOCKER-4)
+      from lib.gates.state_machine import restore_session_state
+
+      ok_res, msg_res = restore_session_state(state_dir, workspace_dir=repo)
+      self.assertTrue(ok_res, msg_res)
+      st_restored = ActiveStateStore(state_dir).load()
+      self.assertEqual(st_restored.retracted_premise_bounces, 2)
+
+      # 9. T42 -> T20 bounce increments retractedPremiseBounces (NBO-2)
+      _write_file(os.path.join(state_dir, "20_plan.md"), _VALID_CANONICAL_PLAN)
+      out_t42_bounce = advance_workflow_target_outcome(
+          "T42",
+          "T20",
+          evidence={"skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_t42_bounce.ok, out_t42_bounce.message)
+      self.assertEqual(
+          ActiveStateStore(state_dir).load().retracted_premise_bounces, 3
+      )
+
+      # 10. CHANGELOG.md missing ticket blocks finish with TARGET90_LEDGER_INCOMPLETE (NBO-2)
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="saved",
+          saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          axis="axis1",
+          reason="Saved scar.",
+          ticket_id="GH-402",
+      )
+      changelog_path = os.path.join(repo, "CHANGELOG.md")
+      _write_file(changelog_path, "# Changelog\n\n## [Unreleased]\n- GH-1: Old\n")
+      out_cl_miss = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertFalse(out_cl_miss.ok)
+      self.assertEqual(out_cl_miss.failure.code, "TARGET90_LEDGER_INCOMPLETE")
+
+      _write_file(
+          changelog_path,
+          "# Changelog\n\n## [Unreleased]\n- GH-402: Closeout gates\n",
+      )
+      out_cl_ok = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out_cl_ok.ok, out_cl_ok.message)
+
+      # 11. When idle (COMPLETE), cleanup_tdd_receipt removes leftover receipt
+      _write_file(
+          os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME), "{}\n"
+      )
+      cleanup_tdd_receipt(repo, "GH-402")
+      self.assertFalse(
+          os.path.isfile(os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME))
+      )
 
 
 if __name__ == "__main__":

@@ -929,6 +929,11 @@ class TestParkingGatesAndLifecycle(unittest.TestCase):
                 "targetName": "codified-scars-consolidated",
             },
         )
+        from lib.scars.closeout import seal_scar_mining_receipt
+
+        seal_scar_mining_receipt(
+            state_dir, disposition="no_scars", reason="Test fixture closeout."
+        )
         ok, msg = advance_workflow_target(
             "T90",
             "T90",
