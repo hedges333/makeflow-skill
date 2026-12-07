@@ -37,6 +37,7 @@ Move through these targets in dependency order:
 - Treat the Makeflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-124`). Run `make -f .workflow/state/Makefile` targets directly and follow Vector 4 Reflex output on exit code `2`.
 - Persist canonical JSON stage reports via `workflow_submit_report` and verify with `check-report` (`SCAR-ARCH-10`, `SCAR-TOOL-13`, `SCAR-PROC-162`).
 - Finish `ask_question` discovery in Target 15 before writing `20_plan.md` and never call `ask_question` at any pause gate (`SCAR-PROC-161`).
+- On upstream merge or rebase conflicts at any workflow target (`Target 30` through `Target 80`, `SCAR-GIT-20`), stop without altering Git state (`SCAR-GIT-25`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution (forward `git merge origin/main` on open PRs per `SCAR-GIT-18`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-23`). Then run `make test-static` and re-run Target 40 `adversarial-critic` (`SCAR-PROC-105`).
 
 4. SIMPLE ENGLISH
 - Write docs, plans, and commit messages in Simple English: short sentences, active voice, and terms defined at first use.

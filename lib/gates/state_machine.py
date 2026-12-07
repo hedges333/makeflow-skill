@@ -76,6 +76,7 @@ from lib.guards.turn_boundary import (
 from lib.gates.main_sync import (
     _run_repo_git,
     fetch_and_inspect_main_sync,
+    format_upstream_conflict_reflex,
     inspect_main_sync,
 )
 from lib.gates.trial_merge import ensure_trial_merge_verified
@@ -937,20 +938,17 @@ def _evaluate_upstream_sync(
 
   if status == "CONFLICT" and not evidence.get("allowMainConflict"):
     files_str = ", ".join(conflicts) or "unknown"
-    if current in ("T70", "T75", "T80") or next_t in ("T70", "T75", "T80"):
-      guidance = (
-          "Stop tool calls without altering Git state (SCAR-GIT-25), report"
-          f" conflicting files ({files_str}) to the operator, and request"
-          f" approval to merge {upstream_ref} (git fetch origin main &&"
-          " git merge origin/main) and return to T30/T40 for re-verification."
-      )
-    else:
-      guidance = (
-          "Stop tool calls without altering Git state (SCAR-GIT-25), report"
-          f" conflicting files ({files_str}) to the operator, and request"
-          f" approval to run git rebase {upstream_ref} (and re-lock"
-          " approved_tree.txt + re-run T40 critic review if already past T40)."
-      )
+    integration_mode = (
+        "merge"
+        if (current in ("T70", "T75", "T80") or next_t in ("T70", "T75", "T80"))
+        else "rebase"
+    )
+    guidance = format_upstream_conflict_reflex(
+        upstream_ref,
+        conflicts,
+        integration_mode=integration_mode,
+        conflict_kind="textual",
+    )
     msg = (
         f"BLOCKED: [SCAR-GIT-20] UPSTREAM_MAIN_CONFLICT on transition"
         f" {current} -> {next_t}: branch is behind {upstream_ref} by"

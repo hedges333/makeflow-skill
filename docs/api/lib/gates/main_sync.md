@@ -54,6 +54,32 @@ Returns:
   Dictionary returned by ``inspect_fn`` (or ``inspect_main_sync``) after
   refreshing the remote-tracking ref.
 
+### `format_upstream_conflict_reflex(upstream_ref: str, conflicting_files: Sequence[str] = (), *, integration_mode: str = 'rebase', conflict_kind: str = 'textual') -> str`
+
+Formats the uniform workflow-wide upstream merge-conflict reflex (GH-326).
+
+Applies the same supervisor conflict-inspection, complexity-gating,
+operator planning-prompt, regression verification, Merkle tree re-lock, and
+Target 40 critic re-audit sequence across all workflow targets while
+preserving target-appropriate Git integration commands (rebase before PR,
+forward merge on open PR per SCAR-GIT-18).
+
+Args:
+  upstream_ref: Upstream tracking branch reference (for example
+    ``origin/main``).
+  conflicting_files: Optional sequence of conflicting repository-relative
+    file paths.
+  integration_mode: Target integration mode, either ``"rebase"`` (pre-PR
+    targets) or ``"merge"`` (open-PR targets T70, T75, T80).
+  conflict_kind: Conflict classification, either ``"textual"`` (3-way merge
+    conflict markers) or ``"semantic"`` (trial-merge test failure).
+
+Returns:
+  Deterministic Vector 4 Reflex instruction string.
+
+Raises:
+  ValueError: When ``integration_mode`` or ``conflict_kind`` is unsupported.
+
 ### `evaluate_main_sync_gate(sync: Dict[str, Any], *, fail_on_behind: bool = False, allow_conflict: bool = False) -> MainSyncDecision`
 
 Evaluates an upstream main sync payload against gate policy flags.
