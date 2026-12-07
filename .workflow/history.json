@@ -4086,5 +4086,27 @@
     "closes_issue": true,
     "tests_added": 11,
     "scars_earned": []
+  },
+  {
+    "id": "GH-326",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/326",
+    "title": "[FEAT] Supervisor merge-conflict inspection and complexity-gated planning across all workflow targets",
+    "request": "Centralize runtime upstream conflict reflex formatting in lib/gates/main_sync.py (format_upstream_conflict_reflex) across main_sync, state_machine, and trial_merge, align SKILL.md, rules/AGENTS.md Section 1.10, phase manuals 03 through 08, SCAR-GIT-20/23, docs/usage.md, docs/api/lib/gates/main_sync.md, and all five cross-agent adapters around workflow-wide conflict inspection, two-tier complexity gating, complex-conflict planning prompts, verify-regression, Merkle tree re-lock, and Target 40 critic re-audit, and verify with 13 hermetic unit and contract tests.",
+    "branch": "feat/326-merge-conflict-inspection",
+    "subprojects": [
+      "docs",
+      "lib",
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T09:22:29Z",
+    "completed_at": "2026-12-07T02:17:46Z",
+    "commit_sha": "4ddf254",
+    "pr_number": 412,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/412",
+    "closes_issue": true,
+    "tests_added": 13,
+    "scars_earned": []
   }
 ]

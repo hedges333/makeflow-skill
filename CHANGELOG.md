@@ -58,6 +58,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-350: Harden Target 75 ephemeral trial-merge worktree by disabling host Git hooks, pre-pruning stale worktree metadata, and adding opt-in testing.trialMergeSymlinkPaths and testing.trialMergeSetupCommand.
 - GH-403: Standardize Target 42 and Target 45 chat display templates, add review.nboDisplayFormat config, require NBO recommended_action, and mirror <brain>/critic_review.md.
 - GH-394: Add user-local scar telemetry store, local soak and stats commands, privacy-sanitized upstream feedback airlock, and plain-English Target 90 briefings.
+- GH-326: Add workflow-wide merge-conflict inspection, complexity-gated planning prompts, shared format_upstream_conflict_reflex across main_sync/state_machine/trial_merge, aligned governance manuals and cross-agent adapters, and hermetic contract tests.
 
 ### Changed
 
