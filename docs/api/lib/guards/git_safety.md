@@ -26,6 +26,16 @@ Attributes:
 
 ## Functions
 
+### `get_gated_forge_merge_commands() -> Tuple[MergeCliPattern, ...]`
+
+Returns all Target 75 gated forge merge CLI command patterns.
+
+Combines the built-in declarative ``GATED_FORGE_MERGE_COMMANDS`` table with
+every ``MergeCliPattern`` declared on registered ``GitForgeProvider`` classes.
+
+Returns:
+  Deduplicated tuple of ``MergeCliPattern`` entries.
+
 ### `classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict`
 
 Classifies one command token sequence against Git and gh safety and approval rules.

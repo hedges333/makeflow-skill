@@ -25,9 +25,21 @@ Six computer science and software design models shape Makeflow:
    - Exposes 10 deterministic tools over JSON-RPC stdio: `workflow_get_state` (compact JSON summary of active target, ticket, approvals, reports, parking, and main sync), `workflow_advance_target`, `workflow_verify_tree`, `workflow_safety_check`, `workflow_get_config`, `workflow_poll_ci`, `workflow_query_scars`, `workflow_repo_tree`, `workflow_git_ancestry`, and `workflow_submit_report`.
    - Persists human plan and review approvals automatically in `.workflow/state/approvals.json` (`lib/approval_state.py`) and enforces strict canonical JSON stage report validation (`check-report`, `SCAR-PROC-162`) across `15_archaeology_receipt.json`, `30_tdd_report.json`, `40_critic_review.json`, and `70_bot_triage.json` in both supervisor and subagent modes.
 3. **Repository Module Layout (`SCAR-ARCH-05`, `SCAR-ARCH-08`)**:
-   - `lib/`: Reusable Python library modules and domain subpackages (`lib/config/`, `lib/scars/`, `lib/gates/`, `lib/guards/`) without shebang headers (see [API Reference](api/index.md)).
+   - `lib/`: Reusable Python library modules and domain subpackages (`lib/config/`, `lib/forges/`, `lib/trackers/`, `lib/scars/`, `lib/gates/`, `lib/guards/`) without shebang headers (see [API Reference](api/index.md)).
    - `scripts/`: Thin executable CLI wrappers delegating to `BaseScript` subclasses in `lib/`.
    - `mcp/`: MCP server entrypoint.
    - `tests/`: Zero-dependency `unittest` suites run by `make test`.
    - `skills/makeflow/`: Core skill manifest, modular references, polyglot guides, and bundled SQLite scar database.
    - `docs/`: Progressive disclosure user guides, maintainer runbooks, and auto-generated API docs (`make docs` and `make docs-check`).
+
+---
+
+## Decoupled Forge and Issue Tracker Providers
+
+Makeflow separates three concerns into independent layers:
+
+1. **Raw Local Git**: Core DAG gates call `git` directly for branching, staging, commits, tree hashing, and worktrees.
+2. **Git Forge Providers (`lib/forges/`)**: Hosted code review, CI polling, peer review checks, and remote merge commands implement `GitForgeProvider`. Built-in providers are `github` (`GitHubForgeProvider`) and `pure_git` (`PureGitForgeProvider`). Each forge declares `ForgeCapabilities`, including Target 75 `merge_cli_commands`.
+3. **Issue Tracker Providers (`lib/trackers/`)**: Ticket lookup, intake conflict checks, dependency checks, claiming, and closure implement `IssueTrackerProvider`. Built-in providers are `github` (`GitHubTrackerProvider`) and `local` (`LocalTicketTrackerProvider`). Each tracker declares a `TicketIdScheme` for ID normalization, branch parsing, and commit trailers.
+
+The `ForgeRegistry` and `TrackerRegistry` resolve configured or auto-detected providers at runtime. Mixed-mode pairings work without modifying core DAG gates. For example, a repository can pair a `github` forge with a `local` tracker. Commit messages enable `closes #<N>` auto-closing only when the active tracker matches the active forge and the forge supports same-provider auto-closing.

@@ -4,76 +4,45 @@
 
 [Back to API Reference](../index.md)
 
-Repository hosting mode discovery and GitHub CI quiescence polling (GH-213, GH-47).
+Repository hosting mode discovery and CI quiescence polling facade (GH-213, GH-47, GH-314).
 
-Detects whether a repository operates in GitHub CLI mode or Pure Git Mode and
-polls PR-scoped checks, review bot comments, peer review approvals, CODEOWNERS
-rules, and session parking readiness.
-
-## Classes
-
-### `class BranchProtectionPolicy`
-
-Immutable branch protection review rules resolved for a PR base branch.
-
-Attributes:
-  required_approving_review_count: Minimum approvals required by GitHub.
-  dismisses_stale_reviews: True when new commits dismiss prior approvals.
-  requires_code_owner_reviews: True when CODEOWNERS reviews are required.
-  source: Resolution source (``graphql``, ``rest``, ``fallback``, or ``none``).
-
-### `class PrReviewSummary`
-
-Immutable summary of human peer reviews, CODEOWNERS, and review threads.
-
-Attributes:
-  review_decision: GitHub ``reviewDecision`` string (for example ``APPROVED``).
-  approvals_count: Count of non-stale human ``APPROVED`` reviews.
-  required_approvals: Effective approval threshold (GitHub + config floor).
-  dismisses_stale_reviews: True when stale approvals were filtered by HEAD OID.
-  require_code_owner_reviews: True when CODEOWNERS reviews are required.
-  pending_reviewers: Tuple of pending requested reviewer logins or team slugs.
-  changes_requested_by: Tuple of human reviewers requesting changes.
-  unresolved_threads_count: Count of unresolved PR review threads.
-  unresolved_threads: Tuple of passive metadata dicts for unresolved threads.
-  policy_source: Branch protection policy resolution source.
-
-#### `PrReviewSummary.to_result_fields(self) -> Dict[str, Any]`
-
-Serializes review fields into the camelCase poll_ci_status response keys.
-
-Returns:
-  Dictionary of review metadata keys suitable for merging into poll output.
+Backward-compatible facade delegating hosting detection and pull-request CI
+polling to ``lib.forges.resolve_forge_provider`` while surfacing decoupled
+``forgeMode`` and ``trackerMode`` fields alongside the existing response schema.
 
 ## Functions
 
 ### `detect_hosting_mode(repo_dir: str = '.') -> str`
 
-Detects whether ``repo_dir`` uses GitHub CLI hosting or Pure Git Mode.
+Detects the active Git forge provider name for ``repo_dir``.
+
+Delegates to ``resolve_forge_provider`` in ``"auto"`` mode, returning
+``"github"`` when GitHub remote and ``gh`` CLI checks succeed, another
+registered forge provider name when detected, or ``"pure_git"`` otherwise.
 
 Args:
   repo_dir: Path to the Git repository directory to inspect.
 
 Returns:
-  ``"github"`` if ``origin`` points to GitHub, ``gh`` is installed on
-  ``PATH``, ``gh auth status`` succeeds, and ``gh repo view`` succeeds.
-  Returns ``"pure_git"`` otherwise.
+  Lowercase forge provider identifier (for example ``"github"`` or
+  ``"pure_git"``).
 
 ### `poll_ci_status(pr_number: int, ws: str, quiescence_sec: Optional[int] = None, poll_interval_sec: Optional[int] = None, max_wait_sec: int = 600, hosting_mode: Optional[str] = None, expected_branch: Optional[str] = None, enable_peer_reviews: Optional[bool] = None, min_approvals: Optional[int] = None, require_code_owner_reviews: Optional[bool] = None, enable_session_parking: Optional[bool] = None, *, context: Optional[PathContext] = None) -> Dict[str, Any]`
 
-Polls PR-scoped GitHub checks, bot comments, and opt-in peer reviews.
+Polls change-request CI checks, bot comments, and opt-in peer reviews.
 
-Preserves sole-developer zero-wait defaults when ``ci.enablePeerReviews`` and
-``ci.enableSessionParking`` are ``false`` while always enforcing PR-branch
-firewalling (``headRefName`` verification).
+Delegates execution to the resolved ``GitForgeProvider`` while preserving
+sole-developer zero-wait defaults, PR-branch firewalling, and backward
+compatibility with ``lib.ci_polling.detect_hosting_mode`` test seams.
 
 Args:
-  pr_number: Pull request number, or 0 for pure-Git fallback.
+  pr_number: Pull or merge request number, or 0 for Pure Git fallback.
   ws: Workspace root directory path.
   quiescence_sec: Optional override for post-CI quiescence seconds (>= 0).
   poll_interval_sec: Optional override for polling sleep interval seconds (>= 1).
   max_wait_sec: Maximum total seconds before timeout.
-  hosting_mode: Optional hosting mode override (``"github"`` or ``"pure_git"``).
+  hosting_mode: Optional explicit forge provider override (for example
+    ``"github"`` or ``"pure_git"``).
   expected_branch: Optional expected PR head branch name for firewalling.
   enable_peer_reviews: Optional override for ``ci.enablePeerReviews``.
   min_approvals: Optional override for ``ci.minApprovals``.
@@ -85,7 +54,8 @@ Args:
 
 Returns:
   Dictionary describing CI completion, bot comments, peer review status,
-  branch firewalling, session parking recommendation, and landing readiness.
+  branch firewalling, session parking recommendation, landing readiness,
+  and decoupled ``forgeMode`` / ``trackerMode`` identifiers.
 
 Raises:
   TypeError: If ``context`` is not ``None`` and not a ``PathContext`` instance.

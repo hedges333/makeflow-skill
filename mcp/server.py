@@ -56,6 +56,11 @@ from lib.ci_polling import (
     detect_hosting_mode,
     poll_ci_status,
 )
+from lib.forges.registry import detect_forge_from_remote_url
+from lib.trackers.registry import (
+    get_tracker_provider_class,
+    resolve_tracker_provider,
+)
 from lib.guards.git_safety import (
     _evaluate_git_tokens_safety,
     evaluate_git_safety,
@@ -1110,6 +1115,87 @@ def _summarize_main_sync(sync):
   }
 
 
+def _resolve_workspace_provider_modes(ws, state_dir):
+  """Resolves decoupled ``(forgeMode, trackerMode)`` strings for ``workflow_get_state``.
+
+  Uses configured ``forge`` and ``tracker`` settings first, then canonical JSON
+  state (``15_archaeology_receipt.json`` and ``10_ticket.json``), and finally a
+  fast read-only Git remote check without blocking on remote CLI network calls.
+
+  Args:
+    ws: Resolved workspace root directory path.
+    state_dir: Resolved workflow state directory path.
+
+  Returns:
+    Tuple ``(forge_mode, tracker_mode)`` of lowercase provider identifiers.
+  """
+  ctx = PathContext(workspace_dir=ws, plugin_root=_REPO_ROOT)
+  cfg = resolve_workflow_config(context=ctx)
+  configured_forge = str(
+      (cfg.get("forge") or {}).get("provider") or "auto"
+  ).strip().lower()
+  configured_tracker = str(
+      (cfg.get("tracker") or {}).get("provider") or "auto"
+  ).strip().lower()
+
+  arch = (
+      load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["archaeology"])
+      if state_dir and os.path.isdir(state_dir)
+      else None
+  )
+  ticket_data = (
+      load_json_report(state_dir, TICKET_JSON_FILENAME)
+      if state_dir and os.path.isdir(state_dir)
+      else None
+  )
+
+  if configured_forge and configured_forge != "auto":
+    forge_mode = configured_forge
+  elif isinstance(arch, dict) and str(arch.get("hosting_mode") or "").strip():
+    forge_mode = str(arch["hosting_mode"]).strip().lower()
+  elif ws and os.path.exists(os.path.join(ws, ".git")):
+    try:
+      proc = subprocess.run(
+          ["git", "remote", "get-url", "origin"],
+          cwd=ws,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=3,
+      )
+      if proc.returncode == 0:
+        forge_mode = detect_forge_from_remote_url(proc.stdout or "")
+      else:
+        forge_mode = "pure_git"
+    except (subprocess.SubprocessError, OSError):
+      forge_mode = "pure_git"
+  else:
+    forge_mode = "pure_git"
+
+  if configured_tracker and configured_tracker != "auto":
+    tracker_mode = configured_tracker
+  elif (
+      isinstance(ticket_data, dict)
+      and str(ticket_data.get("source") or "").strip().lower()
+      and get_tracker_provider_class(
+          str(ticket_data["source"]).strip().lower()
+      )
+      is not None
+  ):
+    tracker_mode = str(ticket_data["source"]).strip().lower()
+  else:
+    try:
+      tracker_mode = resolve_tracker_provider(
+          repo_root=ws or ".",
+          config=cfg,
+          forge_provider=forge_mode,
+      ).provider_name
+    except ValueError:
+      tracker_mode = "local"
+
+  return forge_mode, tracker_mode
+
+
 def _build_workflow_state_payload(ws, state_dir):
   """Builds the compact structured JSON payload returned by ``workflow_get_state``.
 
@@ -1120,11 +1206,14 @@ def _build_workflow_state_payload(ws, state_dir):
   Returns:
     Compact JSON-serializable dictionary describing workspace workflow state.
   """
+  forge_mode, tracker_mode = _resolve_workspace_provider_modes(ws, state_dir)
   if not os.path.isdir(state_dir):
     return {
         "status": "MISSING_STATE_DIR",
         "stateDir": state_dir,
         "readyForIntake": True,
+        "forgeMode": forge_mode,
+        "trackerMode": tracker_mode,
         "active": None,
         "ticket": None,
         "approvals": ApprovalState().summary_dict(),
@@ -1146,6 +1235,8 @@ def _build_workflow_state_payload(ws, state_dir):
         "status": "CLEAN",
         "stateDir": state_dir,
         "readyForIntake": True,
+        "forgeMode": forge_mode,
+        "trackerMode": tracker_mode,
         "active": active_dict,
         "ticket": ticket_summary,
         "approvals": approvals_summary,
@@ -1160,6 +1251,8 @@ def _build_workflow_state_payload(ws, state_dir):
         "status": "COMPLETE",
         "stateDir": state_dir,
         "readyForIntake": True,
+        "forgeMode": forge_mode,
+        "trackerMode": tracker_mode,
         "active": active_dict,
         "ticket": ticket_summary,
         "approvals": approvals_summary,
@@ -1175,6 +1268,8 @@ def _build_workflow_state_payload(ws, state_dir):
       "status": status,
       "stateDir": state_dir,
       "readyForIntake": False,
+      "forgeMode": forge_mode,
+      "trackerMode": tracker_mode,
       "active": active_dict,
       "ticket": ticket_summary,
       "approvals": approvals_summary,

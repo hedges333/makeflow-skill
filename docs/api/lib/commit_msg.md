@@ -62,6 +62,21 @@ Attributes:
   head_tree: Resolved ``git rev-parse HEAD^{tree}`` hash when readable.
   expected_tree: Expected tree hash read from ``approved_tree.txt``.
 
+### `class CommitProviderContext`
+
+Resolved forge, tracker, and trailer auto-close context for commit checks.
+
+Attributes:
+  is_local: True when same-provider ``closes #<N>`` auto-closing is disabled.
+  ticket_id: Resolved canonical ticket identifier, if available.
+  forge_mode: Resolved lowercase forge provider name (for example ``github``
+    or ``pure_git``).
+  tracker_mode: Resolved lowercase tracker provider name (for example
+    ``github``, ``local``, or a registered external tracker).
+  id_scheme: Resolved ``TicketIdScheme`` for the active tracker, or None.
+  auto_close_allowed: True only when ``tracker_mode == forge_mode`` and the
+    forge declares ``capabilities.auto_closes_same_provider_issues``.
+
 ### `class CommitMsgScript(BaseScript)`
 
 BaseScript runner for commit message formatting and deterministic gate validation.
@@ -122,14 +137,32 @@ Args:
 Returns:
   Raw ``HEAD`` commit message text on success, or None on any error.
 
+### `resolve_commit_provider_context(repo_root: str, state_dir: Optional[str] = None, ticket_id: Optional[str] = None, explicit_is_local: Optional[bool] = None) -> CommitProviderContext`
+
+Resolves decoupled forge, tracker, and auto-close context for commits.
+
+Enforces the provider decoupling rule: ``closes #<N>`` auto-closing applies
+only when ``tracker.provider == forge.provider`` and
+``forge.capabilities.auto_closes_same_provider_issues`` is True.
+
+Args:
+  repo_root: Repository or workspace root directory.
+  state_dir: Optional explicit ``.workflow/state`` directory path.
+  ticket_id: Optional caller-provided ticket identifier override.
+  explicit_is_local: Optional explicit boolean mode override.
+
+Returns:
+  Immutable ``CommitProviderContext`` describing active providers and rules.
+
 ### `detect_commit_context(repo_root: str, state_dir: Optional[str] = None, ticket_id: Optional[str] = None, explicit_is_local: Optional[bool] = None) -> Tuple[bool, Optional[str]]`
 
 Resolves commit validation mode and ticket identifier from workspace state.
 
 Reads structured ``10_ticket.json`` via ``TicketStateStore`` (SCAR-ARCH-10),
-active Git branch, Git ``origin`` remote, and canonical
-``15_archaeology_receipt.json`` hosting mode (falling back to legacy
-``15_archaeology_receipt.md`` only when JSON is absent).
+active Git branch, configured ``forge`` / ``tracker`` providers, Git
+``origin`` remote, and canonical ``15_archaeology_receipt.json`` hosting
+mode (falling back to legacy ``15_archaeology_receipt.md`` only when JSON is
+absent).
 
 Args:
   repo_root: Repository or workspace root directory.
@@ -197,19 +230,23 @@ Returns:
   overriding ``GITHUB`` declaration, or False when the file is missing,
   unreadable, or does not declare Pure Git mode.
 
-### `validate_commit_message(msg: str, is_local: bool, ticket_id: Optional[str] = None) -> ValidationResult`
+### `validate_commit_message(msg: str, is_local: bool, ticket_id: Optional[str] = None, *, id_scheme: Optional[TicketIdScheme] = None, auto_close: Optional[bool] = None) -> ValidationResult`
 
 Validates a complete commit message for CC 1.0.0, trailers, and changed files.
 
 Args:
   msg: Full commit message text.
-  is_local: True for local session tasks (``LOCAL-<N>``), False for remote issues.
+  is_local: True for local or non-auto-closing ticket tasks, False for
+    same-provider auto-closing remote issues.
   ticket_id: Optional expected ticket identifier for trailer matching.
+  id_scheme: Optional active ``TicketIdScheme`` for decoupled tracker trailers.
+  auto_close: Optional explicit override indicating whether ``closes #<N>``
+    same-provider auto-closing syntax is permitted.
 
 Returns:
   ``ValidationResult`` with validity flag, errors, header, and changed files.
 
-### `format_commit_message(type_name: str, scope: Optional[str], description: str, body: Optional[str] = None, changed_files: Optional[List[Union[FileChange, Dict[str, str], Tuple[str, str, str]]]] = None, trailers: Optional[Dict[str, str]] = None, is_breaking: bool = False, issue_id: Optional[str] = None, ticket_id: Optional[str] = None, is_local: bool = False, reviewed_by: Optional[str] = None) -> str`
+### `format_commit_message(type_name: str, scope: Optional[str], description: str, body: Optional[str] = None, changed_files: Optional[List[Union[FileChange, Dict[str, str], Tuple[str, str, str]]]] = None, trailers: Optional[Dict[str, str]] = None, is_breaking: bool = False, issue_id: Optional[str] = None, ticket_id: Optional[str] = None, is_local: bool = False, reviewed_by: Optional[str] = None, *, id_scheme: Optional[TicketIdScheme] = None, auto_close: Optional[bool] = None) -> str`
 
 Formats a compliant Conventional Commits message with standardized trailers.
 
@@ -222,9 +259,12 @@ Args:
   trailers: Optional extra trailer key-value pairs.
   is_breaking: True to add the breaking change ``!`` marker.
   issue_id: Optional remote issue identifier (for example ``42`` or ``GH-42``).
-  ticket_id: Optional local ticket identifier (for example ``LOCAL-3``).
+  ticket_id: Optional local or tracker ticket identifier (for example ``LOCAL-3``).
   is_local: True for local session tasks, False for remote issues.
   reviewed_by: Optional reviewer trailer value.
+  id_scheme: Optional active ``TicketIdScheme`` for decoupled tracker formatting.
+  auto_close: Optional explicit override for same-provider ``closes #<N>``
+    auto-close formatting.
 
 Returns:
   Formatted UTF-8 commit message terminated with a newline.

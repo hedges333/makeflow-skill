@@ -17,6 +17,7 @@ from lib.commit_msg import (
     detect_commit_context,
     extract_commit_invocation,
     read_head_commit_message,
+    resolve_commit_provider_context,
     validate_commit_message,
 )
 from lib.config import (
@@ -258,9 +259,11 @@ def _validate_pre_tool_commit_tokens(
   else:
     commit_repo_dir = workspace_root
 
-  is_local, ticket_id = detect_commit_context(
+  commit_ctx = resolve_commit_provider_context(
       commit_repo_dir, state_dir=effective_state_dir
   )
+  is_local = commit_ctx.is_local
+  ticket_id = commit_ctx.ticket_id
 
   msg_text = ""
   if inv.alternate_message_flags:
@@ -340,7 +343,11 @@ def _validate_pre_tool_commit_tokens(
     )
 
   val_res = validate_commit_message(
-      msg_text, is_local=is_local, ticket_id=ticket_id
+      msg_text,
+      is_local=is_local,
+      ticket_id=ticket_id,
+      id_scheme=commit_ctx.id_scheme,
+      auto_close=commit_ctx.auto_close_allowed,
   )
   if not val_res.valid:
     mode_name = "Local session" if is_local else "Remote issue"
@@ -410,17 +417,24 @@ def _evaluate_git_tokens(
       )
     return "deny", _HOOK_DENY_REASONS[verdict.rule]
 
-  if verdict.rule == "gh_pr_merge":
+  if verdict.rule in ("gh_pr_merge", "forge_merge"):
     if transcript_path or state_dir:
       ok, reason = evaluate_command_turn_boundary(
           "T75", transcript_path, state_dir=state_dir
       )
       if not ok:
         return "deny", reason
+    if verdict.rule == "gh_pr_merge":
+      return (
+          "force_ask",
+          "Target 75 Landing Gate: gh pr merge requires operator approval. "
+          "Make sure that CI is green and the 180-second quiet period passed.",
+      )
+    cmd_label = verdict.detail or "forge merge"
     return (
         "force_ask",
-        "Target 75 Landing Gate: gh pr merge requires operator approval. "
-        "Make sure that CI is green and the 180-second quiet period passed.",
+        f"Target 75 Landing Gate: {cmd_label} requires operator approval. "
+        "Make sure that CI is green and the quiet period passed.",
     )
 
   if verdict.rule == "git_push":
@@ -501,6 +515,20 @@ def _evaluate_git_tokens(
           "Make sure that Target 45 review passed before you approve."
       )
     return "force_ask", reason
+
+  if verdict.decision == "force_ask":
+    if transcript_path or state_dir:
+      ok, reason = evaluate_command_turn_boundary(
+          "T75", transcript_path, state_dir=state_dir
+      )
+      if not ok:
+        return "deny", reason
+    cmd_label = verdict.detail or verdict.rule or "forge merge"
+    return (
+        "force_ask",
+        f"Target 75 Landing Gate: {cmd_label} requires operator approval. "
+        "Make sure that CI is green and the quiet period passed.",
+    )
 
   return "allow", ""
 
@@ -583,6 +611,11 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/config/paths.py",
     "lib/config/planning.py",
     "lib/config/scar_locations.py",
+    "lib/forges/__init__.py",
+    "lib/forges/base.py",
+    "lib/forges/github.py",
+    "lib/forges/pure_git.py",
+    "lib/forges/registry.py",
     "lib/gates/__init__.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",
@@ -619,6 +652,11 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/signal_trap.py",
     "lib/state_reports.py",
     "lib/ticket_state.py",
+    "lib/trackers/__init__.py",
+    "lib/trackers/base.py",
+    "lib/trackers/github.py",
+    "lib/trackers/local.py",
+    "lib/trackers/registry.py",
     "lib/workspace_mutex.py",
     "hooks.json",
     *STATE_GOVERNANCE_RELPATHS,
@@ -728,9 +766,11 @@ _PROTECTED_CODE_DIRS = frozenset({
     "scripts",
     "lib",
     "lib/config",
+    "lib/forges",
     "lib/scars",
     "lib/gates",
     "lib/guards",
+    "lib/trackers",
 })
 
 _PROTECTED_DEST_DIRS = _PROTECTED_CODE_DIRS | frozenset({

@@ -120,10 +120,10 @@ Raises:
 
 Normalizes a ticket identifier into canonical namespaced form.
 
-Converts positive ASCII integer forms ('100', '0100', 100, '#100',
-'gh-100', 'GH-0100') into 'GH-<N>' and case-insensitive 'local-<N>' into
-'LOCAL-<N>'. Preserves other non-empty identifiers (such as Jira keys like
-'PROJ-123') trimmed verbatim.
+Delegates to registered ``TicketIdScheme`` definitions in
+``lib.trackers.registry`` so built-in ``GH-<N>`` and ``LOCAL-<N>`` schemes
+plus any registered custom tracker prefix normalize consistently. Preserves
+unregistered non-empty identifiers trimmed verbatim.
 
 Args:
   value: Raw ticket identifier scalar (str, int, bool, or None).

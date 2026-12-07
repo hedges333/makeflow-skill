@@ -227,6 +227,11 @@ CORE_GOVERNANCE_FILES = (
     "lib/config/paths.py",
     "lib/config/planning.py",
     "lib/config/scar_locations.py",
+    "lib/forges/__init__.py",
+    "lib/forges/base.py",
+    "lib/forges/github.py",
+    "lib/forges/pure_git.py",
+    "lib/forges/registry.py",
     "lib/gates/__init__.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",
@@ -251,6 +256,11 @@ CORE_GOVERNANCE_FILES = (
     "lib/signal_trap.py",
     "lib/state_reports.py",
     "lib/ticket_state.py",
+    "lib/trackers/__init__.py",
+    "lib/trackers/base.py",
+    "lib/trackers/github.py",
+    "lib/trackers/local.py",
+    "lib/trackers/registry.py",
 )
 
 

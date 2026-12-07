@@ -39,6 +39,17 @@
     "enableSessionParking": false,
     "parkingCronExpression": ""
   },
+  "forge": {
+    "provider": "auto",
+    "host": "",
+    "tokenEnvVar": ""
+  },
+  "tracker": {
+    "provider": "auto",
+    "baseUrl": "",
+    "project": "",
+    "tokenEnvVar": ""
+  },
   "database": {
     "prodDatabases": [],
     "testDatabases": [],
