@@ -572,6 +572,61 @@ class TestMakeTestDiscovery(unittest.TestCase):
         f"Expected 7 methods on TestMcpDualEraProtocolAndScarsSchema, got {methods_by_class.get('TestMcpDualEraProtocolAndScarsSchema')}",
     )
 
+  def test_makefile_test_disables_terminal_title_for_custom_prefix_tempdir_gh411(
+      self,
+  ):
+    """Hermetic make test sets MAKEFLOW_DISABLE_TERMINAL_TITLE=1 and blocks ancestor PTY writes (GH-411)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    with tempfile.TemporaryDirectory() as tmp_tests:
+      test_file = os.path.join(tmp_tests, "test_custom_prefix_title_guard.py")
+      with open(test_file, "w", encoding="utf-8") as f:
+        f.write(
+            '"""Hermetic terminal title guard fixture (GH-411)."""\n\n'
+            "import os\n"
+            "import tempfile\n"
+            "import unittest\n"
+            "from unittest import mock\n\n"
+            "from lib.terminal_title import set_terminal_title\n\n\n"
+            "class TestCustomPrefixTitleGuard(unittest.TestCase):\n"
+            '  """Verifies Makefile sets MAKEFLOW_DISABLE_TERMINAL_TITLE=1."""\n\n'
+            "  def test_custom_prefix_tempdir_never_writes_to_ancestor_pty(self):\n"
+            '    self.assertEqual(os.environ.get("MAKEFLOW_DISABLE_TERMINAL_TITLE"), "1")\n'
+            '    with tempfile.TemporaryDirectory(prefix="makeflow_custom_guard_") as repo:\n'
+            '      with mock.patch("lib.terminal_title.find_ancestor_pty", return_value="/dev/pts/999"), \\\n'
+            '           mock.patch("lib.terminal_title._write_escape_to_pty") as mock_write:\n'
+            "        ok, applied = set_terminal_title(repo_root=repo)\n"
+            "      self.assertFalse(ok)\n"
+            '      self.assertEqual(applied, "")\n'
+            "      mock_write.assert_not_called()\n"
+        )
+
+      clean_env = dict(os.environ)
+      clean_env.pop("MAKEFLOW_DISABLE_TERMINAL_TITLE", None)
+      clean_env["TERM"] = "xterm-256color"
+
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test",
+              f"TESTS_DIR={tmp_tests}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=clean_env,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"Expected make test exit 0 with MAKEFLOW_DISABLE_TERMINAL_TITLE=1, got {proc.returncode}\n"
+          f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

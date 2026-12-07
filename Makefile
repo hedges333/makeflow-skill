@@ -8,6 +8,7 @@ TESTS_DIR := $(MKFILE_DIR)/tests
 PLUGIN_NAME = makeflow
 INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
+TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
@@ -112,7 +113,7 @@ test-static: ast-lint
 		--trigger "scripts/static_check.py reported Python syntax or undefined-symbol errors." \
 		--rejected "Running functional suites before structural static checks pass." \
 		--reflex "Fix reported syntax or symbol errors and re-run make test-static."
-	@$(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-10 \
 		--code STATIC_ANALYSIS_SUITE_FAILED \
 		--trigger "tests/test_static_analysis.py failed." \
@@ -121,7 +122,7 @@ test-static: ast-lint
 
 test-safe-copy:
 	@echo "Testing safe cross-user file promotion..."
-	@$(PYTHON) "$(TESTS_DIR)/test_safe_copy.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_safe_copy.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id SYS-05 \
 		--code SAFE_COPY_SUITE_FAILED \
 		--trigger "tests/test_safe_copy.py failed." \
@@ -130,7 +131,7 @@ test-safe-copy:
 
 test-env-preflight:
 	@echo "Testing native runtime environment path pre-flight..."
-	@$(PYTHON) "$(TESTS_DIR)/test_env_preflight.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_env_preflight.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id SYS-06 \
 		--code ENV_PREFLIGHT_SUITE_FAILED \
 		--trigger "tests/test_env_preflight.py failed." \
@@ -139,7 +140,7 @@ test-env-preflight:
 
 test-signal-trap:
 	@echo "Testing POSIX signal trapping and worker cleanup..."
-	@$(PYTHON) "$(TESTS_DIR)/test_signal_trap.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_signal_trap.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id SYS-07 \
 		--code SIGNAL_TRAP_SUITE_FAILED \
 		--trigger "tests/test_signal_trap.py failed." \
@@ -148,7 +149,7 @@ test-signal-trap:
 
 test-mcp:
 	@echo "Testing MCP server JSON-RPC protocol..."
-	@$(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_mcp_server.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_mcp_server.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id GIT-25 \
 		--code MCP_SERVER_SUITE_FAILED \
 		--trigger "tests/test_mcp_server.py failed." \
@@ -157,7 +158,7 @@ test-mcp:
 
 test-sync-scars:
 	@echo "Testing synthetic scars SQLite sync, query, and maintenance CLI..."
-	@$(PYTHON) -m unittest -v "$(TESTS_DIR)/test_sync_synthetic_scars.py" "$(TESTS_DIR)/test_scar_maintenance.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest -v "$(TESTS_DIR)/test_sync_synthetic_scars.py" "$(TESTS_DIR)/test_scar_maintenance.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code SCARS_SYNC_SUITE_FAILED \
 		--trigger "tests/test_sync_synthetic_scars.py or tests/test_scar_maintenance.py failed." \
@@ -171,7 +172,7 @@ sync-scars:
 
 test-scar-candidate:
 	@echo "Testing synthetic scar candidate validator..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_validate_scar_candidate.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_validate_scar_candidate.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code SCAR_CANDIDATE_SUITE_FAILED \
 		--trigger "tests/test_validate_scar_candidate.py failed." \
@@ -180,7 +181,7 @@ test-scar-candidate:
 
 test-compat:
 	@echo "Testing cross-agent compatibility..."
-	@$(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id DOC-16 \
 		--code CROSS_AGENT_COMPAT_FAILED \
 		--trigger "tests/test_cross_agent_compatibility.py reported contract drift." \
@@ -189,7 +190,7 @@ test-compat:
 
 test-compat-cwd:
 	@echo "Testing arbitrary CWD subprocess timeout..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_compat_cwd.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_compat_cwd.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-08 \
 		--code COMPAT_CWD_SUITE_FAILED \
 		--trigger "tests/test_compat_cwd.py failed." \
@@ -198,7 +199,7 @@ test-compat-cwd:
 
 test-base-script:
 	@echo "Testing BaseScript execution lifecycle..."
-	@$(PYTHON) "$(TESTS_DIR)/test_base_script.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_base_script.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code BASE_SCRIPT_SUITE_FAILED \
 		--trigger "tests/test_base_script.py failed." \
@@ -207,7 +208,7 @@ test-base-script:
 
 test-terminal-title:
 	@echo "Testing terminal title detection and setting..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_terminal_title.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_terminal_title.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code TERMINAL_TITLE_SUITE_FAILED \
 		--trigger "tests/test_terminal_title.py failed." \
@@ -216,13 +217,13 @@ test-terminal-title:
 
 test-hooks:
 	@echo "Testing SessionStart and PreToolUse hooks..."
-	@$(PYTHON) "$(TESTS_DIR)/test_hooks.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_hooks.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id GIT-25 \
 		--code HOOK_GUARD_SUITE_FAILED \
 		--trigger "tests/test_hooks.py failed." \
 		--rejected "Weakening PreToolUse command guards or SessionStart state restoration." \
 		--reflex "Run $(PYTHON) tests/test_hooks.py directly, inspect the failing hook assertion, and re-run make test-hooks."
-	@$(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_pre_tool_guard.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_pre_tool_guard.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id PROC-102 \
 		--code PRE_TOOL_TURN_BOUNDARY_SUITE_FAILED \
 		--trigger "tests/test_pre_tool_guard.py failed." \
@@ -231,7 +232,7 @@ test-hooks:
 
 test-reflex:
 	@echo "Testing Vector 4 Reflex emitter and workflow gates..."
-	@$(PYTHON) "$(TESTS_DIR)/test_emit_reflex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_emit_reflex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-06 \
 		--code REFLEX_GATE_SUITE_FAILED \
 		--trigger "tests/test_emit_reflex.py failed." \
@@ -240,7 +241,7 @@ test-reflex:
 
 test-tdd-guard:
 	@echo "Testing cryptographically anchored TDD receipts..."
-	@$(PYTHON) "$(TESTS_DIR)/test_tdd_guard.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_tdd_guard.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-12 \
 		--code TDD_GUARD_SUITE_FAILED \
 		--trigger "tests/test_tdd_guard.py failed." \
@@ -249,7 +250,7 @@ test-tdd-guard:
 
 test-ast-scrub:
 	@echo "Testing structural AST scrubber..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_ast_scrub.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_ast_scrub.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id AST-01 \
 		--code AST_SCRUB_SUITE_FAILED \
 		--trigger "tests/test_ast_scrub.py failed." \
@@ -258,7 +259,7 @@ test-ast-scrub:
 
 test-workspace-mutex:
 	@echo "Testing multi-workspace ticket mutual exclusion and collision detection..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_workspace_mutex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_workspace_mutex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id SYS-08 \
 		--code WORKSPACE_MUTEX_SUITE_FAILED \
 		--trigger "tests/test_workspace_mutex.py failed." \
@@ -267,7 +268,7 @@ test-workspace-mutex:
 
 test-commit-msg:
 	@echo "Testing Conventional Commits formatter and validator..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_commit_msg.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_commit_msg.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id GIT-20 \
 		--code COMMIT_MSG_SUITE_FAILED \
 		--trigger "tests/test_commit_msg.py failed." \
@@ -276,7 +277,7 @@ test-commit-msg:
 
 test-interpreter-invocation:
 	@echo "Testing explicit runtime interpreter invocation..."
-	@$(PYTHON) -m unittest "$(TESTS_DIR)/test_interpreter_invocation.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_interpreter_invocation.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id SH-01 \
 		--code INTERPRETER_INVOCATION_SUITE_FAILED \
 		--trigger "tests/test_interpreter_invocation.py failed." \
@@ -285,7 +286,7 @@ test-interpreter-invocation:
 
 test-local-tickets:
 	@echo "Testing local ticket store and CLI..."
-	@$(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_local_tickets.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_local_tickets.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code LOCAL_TICKETS_SUITE_FAILED \
 		--trigger "tests/test_local_tickets.py failed." \
@@ -294,7 +295,7 @@ test-local-tickets:
 
 test-changelog:
 	@echo "Testing Target 90 changelog bullet formatter and validator..."
-	@$(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_changelog.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_changelog.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code CHANGELOG_SUITE_FAILED \
 		--trigger "tests/test_changelog.py failed." \
@@ -316,7 +317,7 @@ docs-check:
 
 test-docs:
 	@echo "Testing documentation generator, docstring auditor, link checker, and docs accuracy..."
-	@$(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_docs_and_docgen.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_docs_and_docgen.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id PROC-159 \
 		--code DOCS_SUITE_FAILED \
 		--trigger "tests/test_docs_and_docgen.py failed." \
@@ -325,7 +326,7 @@ test-docs:
 
 test: test-static
 	@echo "Running automatic test discovery across $(TESTS_DIR)..."
-	@$(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-09 \
 		--code TEST_DISCOVERY_SUITE_FAILED \
 		--trigger "Automatic unittest discovery across tests/test_*.py failed." \

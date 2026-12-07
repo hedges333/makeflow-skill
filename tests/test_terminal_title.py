@@ -1235,7 +1235,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
     script = WorkflowGatesScript()
     out = io.StringIO()
     err = MockTtyStream()
-    with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+    with patch.dict(
+        os.environ,
+        {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+    ):
       exit_code = script.execute(
           [
               "terminal-title",
@@ -1259,7 +1262,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
     script = WorkflowGatesScript()
     out = io.StringIO()
     err = MockTtyStream()
-    with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+    with patch.dict(
+        os.environ,
+        {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+    ):
       exit_code = script.execute(
           [
               "terminal-title",
@@ -1296,7 +1302,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
       with open(manifest, "w", encoding="utf-8") as f:
         json.dump({"name": "restored-project"}, f)
 
-      with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+      with patch.dict(
+          os.environ,
+          {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+      ):
         exit_code = script.execute(
             [
                 "--repo-root",
@@ -1353,7 +1362,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
             )
         )
         err = MockTtyStream()
-        with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+        with patch.dict(
+            os.environ,
+            {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+        ):
           exit_code = script.execute(
               [
                   "--repo-root",
@@ -1381,7 +1393,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
           )
       )
       err_complete = MockTtyStream()
-      with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+      with patch.dict(
+          os.environ,
+          {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+      ):
         rc_complete = run_release_intake_gate(
             ReleaseIntakeRequest(
                 repo_root=repo_dir,
@@ -1402,7 +1417,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
             "- Ticket: [GH-325: Fix title](https://example.com) (In Progress)\n"
         )
       err_legacy = MockTtyStream()
-      with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+      with patch.dict(
+          os.environ,
+          {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+      ):
         rc_legacy = script.execute(
             [
                 "--repo-root",
@@ -1425,7 +1443,10 @@ class TestWorkflowGatesTerminalTitleIntegration(unittest.TestCase):
             "- Active Target: Target 00\n"
         )
       err_reset = MockTtyStream()
-      with patch.dict(os.environ, {"TERM": "xterm-256color"}):
+      with patch.dict(
+          os.environ,
+          {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "0"},
+      ):
         rc_reset = script.execute(
             [
                 "--repo-root",
