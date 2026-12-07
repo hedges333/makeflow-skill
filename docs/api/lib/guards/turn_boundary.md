@@ -258,13 +258,15 @@ Returns:
 
 ### `evaluate_ask_question_turn_boundary(transcript_path, state_dir = None)`
 
-Verifies ask_question is not called at pause gates and has chat context.
+Verifies ask_question is not called at pause gates and has fresh chat context.
 
 Enforces SCAR-PROC-161 (prohibiting ``ask_question`` at pause gates
 ``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring non-empty
-assistant content since the latest ``USER_INPUT`` step). Preserves optional
-``state_dir=None`` default for backward compatibility (SCAR-API-0002).
+pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring fresh
+assistant markdown content on the active ``ask_question`` step or in an
+uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
+pre-tool narration). Preserves optional ``state_dir=None`` default for
+backward compatibility (SCAR-API-0002).
 
 Args:
   transcript_path: Path to the session JSONL transcript file.

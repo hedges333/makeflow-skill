@@ -24,7 +24,7 @@ Follow these rules for implementation plans:
 ### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)
 
 1. Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Prohibit agent self-approval (`PreToolUse` enforces `SCAR-PROC-102`).
-2. Outside pause gates, call `ask_question` for $N \ge 2$ choices after presenting full facts and `file://` links in chat (`PreToolUse` enforces `SCAR-HCI-08`).
+2. Outside pause gates, separate questions into two classes (`PreToolUse` enforces `SCAR-HCI-08`). For complex decisions or long drafts, print full facts and `file://` links in plain chat, then stop (`tool_calls: []`). For structured multi-choice pickers ($N \ge 2$), print option descriptions and `file://` links in chat `content` on the same step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Never defer option explanations until after `ask_question` returns.
 3. At any pause gate ($N = 1$), never call `ask_question` (`PreToolUse` enforces `SCAR-PROC-161`). Print the proposal, `file://` links, and Non-Blocking Observation (NBO) options in plain chat, then stop (`tool_calls: []`). At Target 45, write 1 to 2 concise sentences per pillar heading and link `.workflow/state/40_critic_review.md`. Format Target 42 and Target 45 using `04_six_pillars_adversarial_review.md` and `review.nboDisplayFormat`. Keep each concrete observation separate from its recommended action.
 
 ### 1.3 Ticket Disambiguation and Commit Protocol

@@ -107,7 +107,7 @@ If the repository runs without pull requests, follow this lifecycle:
 Run these steps during Target 90 after a pull request merges:
 
 1. Run `make -f .workflow/state/Makefile codified-scars-consolidated` to enter Target 90 (`finish`) while keeping the session active. Create `.workflow/` if the directory does not exist.
-2. Run `python3 scripts/scar_miner.py audit --workspace .` (or `--format markdown`) to inspect caught issues and exposed scars. Before calling `ask_question`, present `humanBriefingTemplate` in chat:
+2. Run `python3 scripts/scar_miner.py audit --workspace .` (or `--format markdown`) to inspect caught issues and exposed scars. Present `humanBriefingTemplate` and full scar drafts in plain chat (`tool_calls: []`) for text replies. If you call `ask_question`, include full option context in `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`). Never defer the briefing until after `ask_question` returns:
    - Explain what is being reviewed and what a saved lesson (scar) does in plain words. Avoid unexplained jargon such as `regret signals`, bare `Axis 1`, or bare `D < N * C`.
    - List each caught issue in a numbered breakdown. Show what happened, where it happened, why it happened, and how it was fixed.
    - Include the plain-English four-option glossary and explain automated checks versus written reminders. Use plain-English option labels in `ask_question`.
@@ -129,7 +129,7 @@ Run these steps during Target 90 after a pull request merges:
 10. If direct push to `main` is permitted, push the updates with `git push origin main`.
 11. If the ticket is a GitHub issue, post the "Target 90: Workflow Complete" summary with `gh issue comment <number> --body-file <file>`. If `planning.bddMode` is `full_gherkin`, include the executed BDD/Gherkin scenario names in the resolution comment. Use the same "Target 90: Workflow Complete" chat message to give a brief, high-level overview of delivered changes.
 12. Release the ticket lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-08`).
-13. Ask the user via `ask_question` whether to stay on `[Unreleased]` or cut a `patch`, `minor`, or `major` release. If they stay unreleased, skip to step 18.
+13. Describe the `Unreleased`, `patch`, `minor`, and `major` options in chat `content` on the `PLANNER_RESPONSE` step calling `ask_question` (`SCAR-HCI-08`). If they stay unreleased, skip to step 18.
 14. Move `## [Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD` inside `CHANGELOG.md`. Keep an empty `## [Unreleased]` heading at the top.
 15. Bump versions across all project manifests (such as `./plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, or `package.json`) and docs (`SCAR-DOC-20`).
 16. Run the full repository test suite and confirm zero failures before committing (`make test`).
