@@ -4997,7 +4997,10 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
 
     self.assertIn(SCAR_MINING_RECEIPT_FILENAME, INTERNAL_STATE_JSON_FILES)
 
-    with tempfile.TemporaryDirectory(prefix="makeflow_t90_gate_") as repo:
+    with (
+        tempfile.TemporaryDirectory(prefix="makeflow_t90_gate_") as repo,
+        mock.patch("lib.terminal_title.set_terminal_title"),
+    ):
       state_dir = os.path.join(repo, ".workflow", "state")
       os.makedirs(state_dir)
       _write_file(
@@ -5199,6 +5202,69 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       self.assertFalse(
           os.path.isfile(os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME))
       )
+
+  def test_target90_finish_custom_prefix_tempdir_never_writes_ancestor_pty_gh411(
+      self,
+  ) -> None:
+    """GH-411: T90 finish test and custom-prefix tempdirs never leak OSC sequences to ancestor PTY."""
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.scars.closeout import seal_scar_mining_receipt
+
+    # 1. test_target90_finish_receipt_gate_bounce_counter_and_cleanup is hermetic even when
+    # MAKEFLOW_DISABLE_TERMINAL_TITLE is unset in the environment.
+    env_without_disable = dict(os.environ)
+    env_without_disable.pop("MAKEFLOW_DISABLE_TERMINAL_TITLE", None)
+    env_without_disable["TERM"] = "xterm-256color"
+    with (
+        mock.patch.dict(os.environ, env_without_disable, clear=True),
+        mock.patch(
+            "lib.terminal_title.find_ancestor_pty", return_value="/dev/pts/999"
+        ) as mock_find_pty,
+        mock.patch("lib.terminal_title._write_escape_to_pty") as mock_write_pty,
+    ):
+      self.test_target90_finish_receipt_gate_bounce_counter_and_cleanup()
+    mock_find_pty.assert_not_called()
+    mock_write_pty.assert_not_called()
+
+    # 2. Under MAKEFLOW_DISABLE_TERMINAL_TITLE=1, even an unmocked set_terminal_title call
+    # on a custom-prefix TemporaryDirectory never writes OSC sequences to an ancestor PTY.
+    with tempfile.TemporaryDirectory(prefix="makeflow_t90_gate_") as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticketId": "GH-411"}) + "\n",
+      )
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="no_scars",
+          saved_scar_ids=(),
+          reason="Hermetic GH-411 test.",
+          ticket_id="GH-411",
+      )
+      with (
+          mock.patch.dict(
+              os.environ,
+              {"TERM": "xterm-256color", "MAKEFLOW_DISABLE_TERMINAL_TITLE": "1"},
+          ),
+          mock.patch(
+              "lib.terminal_title.find_ancestor_pty",
+              return_value="/dev/pts/999",
+          ) as mock_find_disabled,
+          mock.patch(
+              "lib.terminal_title._write_escape_to_pty"
+          ) as mock_write_disabled,
+      ):
+        out = advance_workflow_target_outcome(
+            "T90",
+            "T90",
+            evidence={"complete": True, "skipMainFetch": True},
+            workspace_dir=repo,
+            state_dir=state_dir,
+        )
+      self.assertTrue(out.ok, out.message)
+      mock_find_disabled.assert_not_called()
+      mock_write_disabled.assert_not_called()
 
 
 if __name__ == "__main__":
