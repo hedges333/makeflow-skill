@@ -18,8 +18,10 @@ from lib.config.defaults import (
     DEFAULT_SCAR_DATABASES,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
+    FORGE_STR_ENV_MAPPINGS,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+    TRACKER_STR_ENV_MAPPINGS,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
     VALID_WORKER_MODES,
@@ -353,4 +355,85 @@ def _apply_release_env_overrides(
   if parsed_bool is not None:
     release_cfg["promptOnFinish"] = parsed_bool
     applied.append((RELEASE_PROMPT_ON_FINISH_ENV_VAR, parsed_bool))
+  return applied
+
+
+def _normalize_forge_config(raw_forge):
+  """Normalizes ``forge`` provider settings to validated strings."""
+  forge_dict = raw_forge if isinstance(raw_forge, dict) else {}
+  raw_provider = forge_dict.get("provider")
+  provider = (
+      raw_provider.strip().lower()
+      if isinstance(raw_provider, str) and raw_provider.strip()
+      else "auto"
+  )
+  raw_host = forge_dict.get("host")
+  host = raw_host.strip() if isinstance(raw_host, str) else ""
+  raw_token = forge_dict.get("tokenEnvVar")
+  token_env_var = raw_token.strip() if isinstance(raw_token, str) else ""
+  return {
+      "provider": provider,
+      "host": host,
+      "tokenEnvVar": token_env_var,
+  }
+
+
+def _apply_forge_env_overrides(
+    forge_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated forge environment overrides onto ``forge_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  for env_var, forge_key in FORGE_STR_ENV_MAPPINGS.items():
+    raw_val = source.get(env_var)
+    if raw_val is not None and raw_val.strip():
+      cleaned = (
+          raw_val.strip().lower()
+          if forge_key == "provider"
+          else raw_val.strip()
+      )
+      forge_cfg[forge_key] = cleaned
+      applied.append((env_var, cleaned))
+  return applied
+
+
+def _normalize_tracker_config(raw_tracker):
+  """Normalizes ``tracker`` provider settings to validated strings."""
+  tracker_dict = raw_tracker if isinstance(raw_tracker, dict) else {}
+  raw_provider = tracker_dict.get("provider")
+  provider = (
+      raw_provider.strip().lower()
+      if isinstance(raw_provider, str) and raw_provider.strip()
+      else "auto"
+  )
+  raw_base_url = tracker_dict.get("baseUrl")
+  base_url = raw_base_url.strip() if isinstance(raw_base_url, str) else ""
+  raw_project = tracker_dict.get("project")
+  project = raw_project.strip() if isinstance(raw_project, str) else ""
+  raw_token = tracker_dict.get("tokenEnvVar")
+  token_env_var = raw_token.strip() if isinstance(raw_token, str) else ""
+  return {
+      "provider": provider,
+      "baseUrl": base_url,
+      "project": project,
+      "tokenEnvVar": token_env_var,
+  }
+
+
+def _apply_tracker_env_overrides(
+    tracker_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated tracker environment overrides onto ``tracker_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  for env_var, tracker_key in TRACKER_STR_ENV_MAPPINGS.items():
+    raw_val = source.get(env_var)
+    if raw_val is not None and raw_val.strip():
+      cleaned = (
+          raw_val.strip().lower()
+          if tracker_key == "provider"
+          else raw_val.strip()
+      )
+      tracker_cfg[tracker_key] = cleaned
+      applied.append((env_var, cleaned))
   return applied

@@ -32,6 +32,7 @@ from lib.config import (
     resolve_workflow_config,
     sanitize_make_subprocess_env,
 )
+from lib.forges.registry import get_forge_provider_class
 from lib.safe_copy import safe_copy_file
 from lib.parking_state import (
     ParkingState,
@@ -179,9 +180,10 @@ _NA_BRANCH_RE = re.compile(r"(?m)^-\s*Branch:\s*`?([^`\n]+)`?\s*$")
 _LEFTOVER_CARD_RE = re.compile(
     r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
 )
-_HOSTING_MODE_GITHUB_RE = re.compile(
-    r"(?im)^(?:[-*]\s+)?(?:\*\*)?HOSTING_MODE(?:\*\*)?:\s*`?GITHUB`?\b"
+_HOSTING_MODE_FORGE_RE = re.compile(
+    r"(?im)^(?:[-*]\s+)?(?:\*\*)?HOSTING_MODE(?:\*\*)?:\s*`?(?!PURE_GIT\b)([A-Z][A-Z0-9_]*)`?\b"
 )
+_HOSTING_MODE_GITHUB_RE = _HOSTING_MODE_FORGE_RE
 _ROUND_REVIEW_FILE_RE = re.compile(
     r"^40_critic_review_round([1-9][0-9]*)\.(?:json|md)$"
 )
@@ -247,26 +249,30 @@ def _resolve_effective_workspace(
   return ""
 
 
-def _github_mode_receipt_source(state_dir: str) -> Optional[str]:
-  """Returns the archaeology receipt filename declaring GITHUB mode, or None.
+def _hosted_forge_receipt_source(
+    state_dir: str,
+) -> Optional[Tuple[str, str]]:
+  """Returns ``(filename, hosting_mode)`` when an archaeology receipt declares a hosted forge.
 
   Reads canonical ``15_archaeology_receipt.json`` first via
   ``load_archaeology_hosting_mode`` (SCAR-ARCH-10), falling back to legacy
   ``15_archaeology_receipt.md`` only when canonical JSON does not supply a
-  valid hosting mode.
+  valid hosting mode. Accepts ``GITHUB`` and any non-``PURE_GIT`` hosted forge
+  mode token while keeping ``PURE_GIT`` receipts returning ``None``.
 
   Args:
-    state_dir: Path to .workflow/state directory.
+    state_dir: Path to ``.workflow/state`` directory.
 
   Returns:
-    ``"15_archaeology_receipt.json"`` or ``"15_archaeology_receipt.md"`` when
-    the resolved receipt declares ``GITHUB`` hosting mode, otherwise ``None``.
+    Tuple ``(filename, uppercase_mode)`` when a hosted forge mode is declared,
+    otherwise ``None``.
   """
   if not state_dir or not os.path.isdir(state_dir):
     return None
   json_mode = load_archaeology_hosting_mode(state_dir)
   if json_mode is not None:
-    return ARCHAEOLOGY_JSON_FILENAME if json_mode == "GITHUB" else None
+    clean = json_mode.strip().upper()
+    return (ARCHAEOLOGY_JSON_FILENAME, clean) if clean and clean != "PURE_GIT" else None
   receipt_path = os.path.join(state_dir, "15_archaeology_receipt.md")
   if not os.path.isfile(receipt_path):
     return None
@@ -275,9 +281,24 @@ def _github_mode_receipt_source(state_dir: str) -> Optional[str]:
       content = f.read()
   except OSError:
     return None
-  if _HOSTING_MODE_GITHUB_RE.search(content):
-    return "15_archaeology_receipt.md"
+  match = _HOSTING_MODE_FORGE_RE.search(content)
+  if match:
+    return "15_archaeology_receipt.md", match.group(1).strip().upper()
   return None
+
+
+def _github_mode_receipt_source(state_dir: str) -> Optional[str]:
+  """Backward-compatible wrapper returning the hosted-forge receipt filename, or None.
+
+  Args:
+    state_dir: Path to .workflow/state directory.
+
+  Returns:
+    ``"15_archaeology_receipt.json"`` or ``"15_archaeology_receipt.md"`` when
+    the resolved receipt declares a hosted forge mode, otherwise ``None``.
+  """
+  resolved = _hosted_forge_receipt_source(state_dir)
+  return resolved[0] if resolved is not None else None
 
 
 @dataclass(frozen=True)
@@ -1458,19 +1479,39 @@ def _validate_transition_inputs(
             ),
             reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
         )
-    receipt_source = _github_mode_receipt_source(eff_state)
-    if receipt_source is not None:
+    hosted_receipt = _hosted_forge_receipt_source(eff_state)
+    if hosted_receipt is not None:
+      receipt_source, hosted_mode = hosted_receipt
       return _invalid_transition_outcome(
           f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is blocked because"
-          f" {receipt_source} declares HOSTING_MODE: GITHUB. Advance"
+          f" {receipt_source} declares HOSTING_MODE: {hosted_mode}. Advance"
           f" T50 -> T60 (push) instead.",
           scar_id="GIT-30",
           rejected=(
-              "Skipping Target 60 (push) via T50 -> T70 when archaeology"
-              " declares HOSTING_MODE: GITHUB."
+              f"Skipping Target 60 (push) via T50 -> T70 when archaeology"
+              f" declares HOSTING_MODE: {hosted_mode}."
           ),
           reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
       )
+    if eff_ws and os.path.isdir(eff_ws):
+      cfg = resolve_workflow_config(workspace_dir=eff_ws)
+      configured_forge = str(
+          (cfg.get("forge") or {}).get("provider") or "auto"
+      ).strip().lower()
+      if configured_forge and configured_forge not in ("auto", "pure_git"):
+        forge_cls = get_forge_provider_class(configured_forge)
+        if forge_cls is not None and forge_cls.capabilities.supports_change_requests:
+          return _invalid_transition_outcome(
+              f"BLOCKED: [SCAR-GIT-30] Transition T50 -> T70 is blocked because"
+              f" forge.provider is configured as '{configured_forge}'. Advance"
+              f" T50 -> T60 (push) instead.",
+              scar_id="GIT-30",
+              rejected=(
+                  f"Skipping Target 60 (push) via T50 -> T70 when forge.provider"
+                  f" is configured as '{configured_forge}'."
+              ),
+              reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
+          )
 
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key and not ev.get(gate_key):

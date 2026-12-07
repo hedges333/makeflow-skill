@@ -16,12 +16,23 @@ import subprocess
 import sys
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
+from lib.config import resolve_workflow_config
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
+from lib.forges.registry import (
+    detect_forge_from_remote_url,
+    get_forge_provider_class,
+)
 from lib.reflex import emit_reflex
 from lib.guards.shell_safety import GIT_GLOBAL_VALUE_FLAGS, _unwrap_command_tokens
 from lib.state_reports import load_archaeology_hosting_mode
 from lib.ticket_state import TicketStateStore
+from lib.trackers.base import TicketIdScheme
+from lib.trackers.registry import (
+    get_tracker_provider_class,
+    parse_ticket_from_branch,
+    resolve_ticket_id_scheme,
+)
 
 CANONICAL_TYPES: Tuple[str, ...] = (
     "feat",
@@ -415,18 +426,41 @@ def read_head_commit_message(repo_root: str) -> Optional[str]:
   return log_proc.stdout
 
 
-def detect_commit_context(
+@dataclass(frozen=True)
+class CommitProviderContext:
+  """Resolved forge, tracker, and trailer auto-close context for commit checks.
+
+  Attributes:
+    is_local: True when same-provider ``closes #<N>`` auto-closing is disabled.
+    ticket_id: Resolved canonical ticket identifier, if available.
+    forge_mode: Resolved lowercase forge provider name (for example ``github``
+      or ``pure_git``).
+    tracker_mode: Resolved lowercase tracker provider name (for example
+      ``github``, ``local``, or a registered external tracker).
+    id_scheme: Resolved ``TicketIdScheme`` for the active tracker, or None.
+    auto_close_allowed: True only when ``tracker_mode == forge_mode`` and the
+      forge declares ``capabilities.auto_closes_same_provider_issues``.
+  """
+
+  is_local: bool
+  ticket_id: Optional[str]
+  forge_mode: str = "pure_git"
+  tracker_mode: str = "local"
+  id_scheme: Optional[TicketIdScheme] = None
+  auto_close_allowed: bool = False
+
+
+def resolve_commit_provider_context(
     repo_root: str,
     state_dir: Optional[str] = None,
     ticket_id: Optional[str] = None,
     explicit_is_local: Optional[bool] = None,
-) -> Tuple[bool, Optional[str]]:
-  """Resolves commit validation mode and ticket identifier from workspace state.
+) -> CommitProviderContext:
+  """Resolves decoupled forge, tracker, and auto-close context for commits.
 
-  Reads structured ``10_ticket.json`` via ``TicketStateStore`` (SCAR-ARCH-10),
-  active Git branch, Git ``origin`` remote, and canonical
-  ``15_archaeology_receipt.json`` hosting mode (falling back to legacy
-  ``15_archaeology_receipt.md`` only when JSON is absent).
+  Enforces the provider decoupling rule: ``closes #<N>`` auto-closing applies
+  only when ``tracker.provider == forge.provider`` and
+  ``forge.capabilities.auto_closes_same_provider_issues`` is True.
 
   Args:
     repo_root: Repository or workspace root directory.
@@ -435,7 +469,7 @@ def detect_commit_context(
     explicit_is_local: Optional explicit boolean mode override.
 
   Returns:
-    Tuple of ``(is_local, resolved_ticket_id)``.
+    Immutable ``CommitProviderContext`` describing active providers and rules.
   """
   eff_state_dir = state_dir or (
       os.path.join(repo_root, ".workflow", "state") if repo_root else ""
@@ -471,51 +505,140 @@ def detect_commit_context(
             or not resolved_ticket.upper().startswith("LOCAL-")
         ):
           resolved_ticket = f"LOCAL-{m_branch.group(1)}"
+      elif not resolved_ticket:
+        parsed_branch_tid = parse_ticket_from_branch(b_name)
+        if parsed_branch_tid:
+          resolved_ticket = parsed_branch_tid
 
-  if explicit_is_local is not None:
-    return explicit_is_local, resolved_ticket
+  cfg: Dict[str, object] = {}
+  if repo_root and os.path.isdir(repo_root):
+    cfg = resolve_workflow_config(workspace_dir=repo_root)
+  forge_cfg = cfg.get("forge") if isinstance(cfg.get("forge"), dict) else {}
+  tracker_cfg = (
+      cfg.get("tracker") if isinstance(cfg.get("tracker"), dict) else {}
+  )
 
-  if resolved_ticket and resolved_ticket.upper().startswith("LOCAL-"):
-    return True, resolved_ticket
-
-  if ticket_meta and ticket_meta.source.lower() == "local":
-    return True, resolved_ticket
-
-  if branch_is_local:
-    return True, resolved_ticket
+  configured_forge = str(forge_cfg.get("provider") or "auto").strip().lower()
+  configured_tracker = str(
+      tracker_cfg.get("provider") or "auto"
+  ).strip().lower()
 
   json_hosting_mode = (
       load_archaeology_hosting_mode(eff_state_dir) if eff_state_dir else None
   )
+  receipt_pure_git = False
   if json_hosting_mode == "PURE_GIT":
-    return True, resolved_ticket
+    receipt_pure_git = True
+  elif json_hosting_mode is None and eff_state_dir:
+    receipt_card = os.path.join(eff_state_dir, "15_archaeology_receipt.md")
+    receipt_pure_git = receipt_declares_pure_git(receipt_card)
 
-  if json_hosting_mode is None:
-    receipt_card = (
-        os.path.join(eff_state_dir, "15_archaeology_receipt.md")
-        if eff_state_dir
-        else ""
-    )
-    if receipt_declares_pure_git(receipt_card):
-      return True, resolved_ticket
-
-  if in_git_repo:
+  if configured_forge and configured_forge != "auto":
+    forge_mode = configured_forge
+  elif receipt_pure_git:
+    forge_mode = "pure_git"
+  elif in_git_repo:
     remote_proc = _run_git_readonly(repo_root, "remote", "get-url", "origin")
-    if (
-        remote_proc is None
-        or remote_proc.returncode != 0
-        or "github.com" not in (remote_proc.stdout or "").lower()
-    ):
-      return True, resolved_ticket
-    return False, resolved_ticket
-
-  if ticket_meta and (
+    if remote_proc is not None and remote_proc.returncode == 0:
+      forge_mode = detect_forge_from_remote_url(remote_proc.stdout or "")
+    else:
+      forge_mode = "pure_git"
+  elif json_hosting_mode and json_hosting_mode != "PURE_GIT":
+    forge_mode = json_hosting_mode.lower()
+  elif ticket_meta and (
       ticket_meta.source.lower() == "github"
       or ticket_meta.ticket_id.upper().startswith("GH-")
   ):
-    return False, resolved_ticket
+    forge_mode = "github"
+  else:
+    forge_mode = "pure_git"
 
-  return True, resolved_ticket
+  ticket_scheme = (
+      resolve_ticket_id_scheme(resolved_ticket) if resolved_ticket else None
+  )
+  if configured_tracker and configured_tracker != "auto":
+    tracker_mode = configured_tracker
+  elif resolved_ticket and resolved_ticket.upper().startswith("LOCAL-"):
+    tracker_mode = "local"
+  elif ticket_scheme is not None and not ticket_scheme.accepts_bare_digits:
+    tracker_mode = ticket_scheme.provider_name
+  elif (
+      ticket_meta
+      and ticket_meta.source
+      and get_tracker_provider_class(ticket_meta.source.lower()) is not None
+  ):
+    tracker_mode = ticket_meta.source.lower()
+  elif branch_is_local:
+    tracker_mode = "local"
+  elif forge_mode != "pure_git" and get_tracker_provider_class(forge_mode) is not None:
+    tracker_mode = forge_mode
+  else:
+    tracker_mode = "local"
+
+  id_scheme = resolve_ticket_id_scheme(
+      resolved_ticket or "", provider_name=tracker_mode
+  )
+  forge_cls = get_forge_provider_class(forge_mode)
+
+  if explicit_is_local is not None:
+    auto_close_allowed = not explicit_is_local
+    is_local = explicit_is_local
+  elif branch_is_local or (
+      ticket_meta is not None and ticket_meta.source.lower() == "local"
+  ):
+    auto_close_allowed = False
+    is_local = True
+  elif receipt_pure_git and configured_forge == "auto":
+    auto_close_allowed = False
+    is_local = True
+  else:
+    auto_close_allowed = bool(
+        tracker_mode == forge_mode
+        and forge_cls is not None
+        and forge_cls.capabilities.auto_closes_same_provider_issues
+    )
+    is_local = not auto_close_allowed
+
+  return CommitProviderContext(
+      is_local=is_local,
+      ticket_id=resolved_ticket,
+      forge_mode=forge_mode,
+      tracker_mode=tracker_mode,
+      id_scheme=id_scheme,
+      auto_close_allowed=auto_close_allowed,
+  )
+
+
+def detect_commit_context(
+    repo_root: str,
+    state_dir: Optional[str] = None,
+    ticket_id: Optional[str] = None,
+    explicit_is_local: Optional[bool] = None,
+) -> Tuple[bool, Optional[str]]:
+  """Resolves commit validation mode and ticket identifier from workspace state.
+
+  Reads structured ``10_ticket.json`` via ``TicketStateStore`` (SCAR-ARCH-10),
+  active Git branch, configured ``forge`` / ``tracker`` providers, Git
+  ``origin`` remote, and canonical ``15_archaeology_receipt.json`` hosting
+  mode (falling back to legacy ``15_archaeology_receipt.md`` only when JSON is
+  absent).
+
+  Args:
+    repo_root: Repository or workspace root directory.
+    state_dir: Optional explicit ``.workflow/state`` directory path.
+    ticket_id: Optional caller-provided ticket identifier override.
+    explicit_is_local: Optional explicit boolean mode override.
+
+  Returns:
+    Tuple of ``(is_local, resolved_ticket_id)``.
+  """
+  ctx = resolve_commit_provider_context(
+      repo_root=repo_root,
+      state_dir=state_dir,
+      ticket_id=ticket_id,
+      explicit_is_local=explicit_is_local,
+  )
+  return ctx.is_local, ctx.ticket_id
 
 
 def validate_head_commit(
@@ -563,14 +686,18 @@ def validate_head_commit(
     )
   head_msg = log_proc.stdout
 
-  is_local, ticket_id = detect_commit_context(
+  ctx = resolve_commit_provider_context(
       repo_root, state_dir=eff_state_dir
   )
   val_res = validate_commit_message(
-      head_msg, is_local=is_local, ticket_id=ticket_id
+      head_msg,
+      is_local=ctx.is_local,
+      ticket_id=ctx.ticket_id,
+      id_scheme=ctx.id_scheme,
+      auto_close=ctx.auto_close_allowed,
   )
   if not val_res.valid:
-    mode_name = "Local session" if is_local else "Remote issue"
+    mode_name = "Local session" if ctx.is_local else "Remote issue"
     return HeadCommitCheckResult(
         ok=False,
         scar_id="GIT-20",
@@ -865,14 +992,23 @@ def _parse_changed_files_section(
 
 
 def validate_commit_message(
-    msg: str, is_local: bool, ticket_id: Optional[str] = None
+    msg: str,
+    is_local: bool,
+    ticket_id: Optional[str] = None,
+    *,
+    id_scheme: Optional[TicketIdScheme] = None,
+    auto_close: Optional[bool] = None,
 ) -> ValidationResult:
   """Validates a complete commit message for CC 1.0.0, trailers, and changed files.
 
   Args:
     msg: Full commit message text.
-    is_local: True for local session tasks (``LOCAL-<N>``), False for remote issues.
+    is_local: True for local or non-auto-closing ticket tasks, False for
+      same-provider auto-closing remote issues.
     ticket_id: Optional expected ticket identifier for trailer matching.
+    id_scheme: Optional active ``TicketIdScheme`` for decoupled tracker trailers.
+    auto_close: Optional explicit override indicating whether ``closes #<N>``
+      same-provider auto-closing syntax is permitted.
 
   Returns:
     ``ValidationResult`` with validity flag, errors, header, and changed files.
@@ -906,33 +1042,58 @@ def validate_commit_message(
       errors.extend(c_errs)
       break
 
-  # Trailer validation depending on is_local
-  if is_local:
-    # Mode B: Local session task
-    if _GH_CLOSE_RE.search(msg) or _BARE_ISSUE_RE.search(msg):
-      errors.append(
-          "Local session commit message contains 'closes #<N>' or bare '#<N>' GitHub issue syntax. "
-          "Use 'Ticket: LOCAL-<N>' instead."
-      )
+  eff_auto_close = (not is_local) if auto_close is None else bool(auto_close)
+  eff_scheme = id_scheme
+  if eff_scheme is None and not eff_auto_close and ticket_id:
+    candidate = resolve_ticket_id_scheme(ticket_id)
+    if candidate is not None and candidate.provider_name not in ("github", "local"):
+      eff_scheme = candidate
 
-    expected_local = None
-    if ticket_id and ticket_id.startswith("LOCAL-"):
-      expected_local = ticket_id
-    elif ticket_id and ticket_id.isdigit():
-      expected_local = f"LOCAL-{ticket_id}"
-
-    if expected_local:
-      local_re = re.compile(rf"(?m)^Ticket:\s*{re.escape(expected_local)}\s*$")
+  if not eff_auto_close:
+    if eff_scheme is not None and eff_scheme.provider_name != "local":
+      if _GH_CLOSE_RE.search(msg) or _BARE_ISSUE_RE.search(msg):
+        expected_example = eff_scheme.format_trailer(
+            ticket_id or f"{eff_scheme.prefix}<N>", auto_close=False
+        )
+        errors.append(
+            "Decoupled tracker commit message contains 'closes #<N>' or bare '#<N>' "
+            f"auto-close syntax. Use '{expected_example}' instead."
+        )
+      if not eff_scheme.matches_commit_trailer(
+          msg, ticket_id=ticket_id, auto_close=False
+      ):
+        needed = eff_scheme.format_trailer(
+            ticket_id or f"{eff_scheme.prefix}<N>", auto_close=False
+        )
+        errors.append(
+            f"Commit message is missing required '{needed}' trailer line."
+        )
     else:
-      local_re = re.compile(r"(?m)^Ticket:\s*LOCAL-[1-9][0-9]*\s*$")
+      # Mode B: Local session task
+      if _GH_CLOSE_RE.search(msg) or _BARE_ISSUE_RE.search(msg):
+        errors.append(
+            "Local session commit message contains 'closes #<N>' or bare '#<N>' GitHub issue syntax. "
+            "Use 'Ticket: LOCAL-<N>' instead."
+        )
 
-    if not local_re.search(msg):
-      needed = expected_local or "LOCAL-<N>"
-      errors.append(
-          f"Local session commit message is missing required 'Ticket: {needed}' line."
-      )
+      expected_local = None
+      if ticket_id and ticket_id.startswith("LOCAL-"):
+        expected_local = ticket_id
+      elif ticket_id and ticket_id.isdigit():
+        expected_local = f"LOCAL-{ticket_id}"
+
+      if expected_local:
+        local_re = re.compile(rf"(?m)^Ticket:\s*{re.escape(expected_local)}\s*$")
+      else:
+        local_re = re.compile(r"(?m)^Ticket:\s*LOCAL-[1-9][0-9]*\s*$")
+
+      if not local_re.search(msg):
+        needed = expected_local or "LOCAL-<N>"
+        errors.append(
+            f"Local session commit message is missing required 'Ticket: {needed}' line."
+        )
   else:
-    # Mode A: Remote tracked issue
+    # Mode A: Same-provider auto-closing remote tracked issue
     if re.search(r"(?im)^Ticket:\s*GH-", msg):
       errors.append(
           "Remote issue commit message contains forbidden 'Ticket: GH-<N>' syntax. "
@@ -980,6 +1141,9 @@ def format_commit_message(
     ticket_id: Optional[str] = None,
     is_local: bool = False,
     reviewed_by: Optional[str] = None,
+    *,
+    id_scheme: Optional[TicketIdScheme] = None,
+    auto_close: Optional[bool] = None,
 ) -> str:
   """Formats a compliant Conventional Commits message with standardized trailers.
 
@@ -992,9 +1156,12 @@ def format_commit_message(
     trailers: Optional extra trailer key-value pairs.
     is_breaking: True to add the breaking change ``!`` marker.
     issue_id: Optional remote issue identifier (for example ``42`` or ``GH-42``).
-    ticket_id: Optional local ticket identifier (for example ``LOCAL-3``).
+    ticket_id: Optional local or tracker ticket identifier (for example ``LOCAL-3``).
     is_local: True for local session tasks, False for remote issues.
     reviewed_by: Optional reviewer trailer value.
+    id_scheme: Optional active ``TicketIdScheme`` for decoupled tracker formatting.
+    auto_close: Optional explicit override for same-provider ``closes #<N>``
+      auto-close formatting.
 
   Returns:
     Formatted UTF-8 commit message terminated with a newline.
@@ -1004,8 +1171,10 @@ def format_commit_message(
   bang = "!" if is_breaking else ""
   clean_desc = description.strip().rstrip(".")
 
+  eff_auto_close = (not is_local) if auto_close is None else bool(auto_close)
+
   # Header assembly
-  if not is_local and issue_id:
+  if eff_auto_close and issue_id:
     clean_issue = str(issue_id).strip().lstrip("#").replace("GH-", "").replace("gh-", "")
     if f"closes #{clean_issue}" not in clean_desc.lower():
       subject = f"{clean_type}{clean_scope}{bang}: {clean_desc} (closes #{clean_issue})"
@@ -1043,11 +1212,15 @@ def format_commit_message(
 
   # Trailers assembly
   trailer_lines: List[str] = []
-  if is_local:
-    t_id = ticket_id or "LOCAL-1"
-    if not t_id.startswith("LOCAL-"):
-      t_id = f"LOCAL-{t_id}"
-    trailer_lines.append(f"Ticket: {t_id}")
+  if not eff_auto_close:
+    if id_scheme is not None and id_scheme.provider_name != "local":
+      raw_tid = ticket_id or issue_id or f"{id_scheme.prefix}1"
+      trailer_lines.append(id_scheme.format_trailer(raw_tid, auto_close=False))
+    else:
+      t_id = ticket_id or "LOCAL-1"
+      if not t_id.startswith("LOCAL-"):
+        t_id = f"LOCAL-{t_id}"
+      trailer_lines.append(f"Ticket: {t_id}")
   else:
     if issue_id:
       clean_issue = str(issue_id).strip().lstrip("#").replace("GH-", "").replace("gh-", "")
@@ -1339,14 +1512,22 @@ class CommitMsgScript(BaseScript):
       except OSError:
         msg_text = ""
 
-    is_local = self._detect_is_local()
+    ctx = resolve_commit_provider_context(
+        self.repo_root,
+        ticket_id=self.ticket,
+        explicit_is_local=self.is_local,
+    )
     res = validate_commit_message(
-        msg_text, is_local=is_local, ticket_id=self.ticket
+        msg_text,
+        is_local=ctx.is_local,
+        ticket_id=self.ticket or ctx.ticket_id,
+        id_scheme=ctx.id_scheme,
+        auto_close=ctx.auto_close_allowed,
     )
 
     if not res.valid:
       error_summary = " ".join(res.errors)
-      mode_name = "Local session" if is_local else "Remote issue"
+      mode_name = "Local session" if ctx.is_local else "Remote issue"
       return emit_reflex(
           stderr=self.stderr,
           scar_id="GIT-20",
@@ -1373,7 +1554,11 @@ class CommitMsgScript(BaseScript):
     return 0
 
   def _run_format(self) -> int:
-    is_local = self._detect_is_local()
+    ctx = resolve_commit_provider_context(
+        self.repo_root,
+        ticket_id=self.ticket,
+        explicit_is_local=self.is_local,
+    )
     formatted = format_commit_message(
         type_name=self.type_name,
         scope=self.scope,
@@ -1381,10 +1566,12 @@ class CommitMsgScript(BaseScript):
         body=self.body,
         changed_files=self.changed_files,
         issue_id=self.issue_id,
-        ticket_id=self.ticket,
-        is_local=is_local,
+        ticket_id=self.ticket or ctx.ticket_id,
+        is_local=ctx.is_local,
         is_breaking=self.is_breaking,
         reviewed_by=self.reviewed_by,
+        id_scheme=ctx.id_scheme,
+        auto_close=ctx.auto_close_allowed,
     )
 
     if self.out_path:

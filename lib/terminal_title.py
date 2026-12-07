@@ -18,6 +18,10 @@ from typing import Any, Callable, Dict, List, Optional, TextIO, Tuple
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
 from lib.ticket_state import TicketStateStore
+from lib.trackers.registry import (
+    parse_slug_from_branch,
+    parse_ticket_from_branch,
+)
 
 _BRANCH_TICKET_RE = re.compile(
     r"^(?:feat|fix|ticket)/(?:local-([1-9][0-9]*)|([1-9][0-9]*))(?:-|$)"
@@ -394,7 +398,7 @@ def detect_ticket_id(
   Returns:
     Normalized ticket identifier (for example ``GH-42`` or ``LOCAL-1``), or ``""``.
   """
-  root = safe_abspath(repo_root or safe_getcwd())
+  root = "" if (repo_root is None and branch) else safe_abspath(repo_root or safe_getcwd())
 
   # 1. Structured JSON state .workflow/state/10_ticket.json
   if root:
@@ -420,6 +424,9 @@ def detect_ticket_id(
       current_branch = None
 
   if current_branch:
+    parsed_ticket = parse_ticket_from_branch(current_branch)
+    if parsed_ticket:
+      return parsed_ticket
     bm = _BRANCH_TICKET_RE.match(current_branch)
     if bm:
       local_num, gh_num = bm.groups()
@@ -446,7 +453,7 @@ def detect_issue_tag(
   Returns:
     Sanitized issue tag string, or ``""`` when unavailable.
   """
-  root = safe_abspath(repo_root or safe_getcwd())
+  root = "" if (repo_root is None and branch) else safe_abspath(repo_root or safe_getcwd())
 
   def _clean_tag(raw: str) -> str:
     if not raw:
@@ -485,6 +492,12 @@ def detect_issue_tag(
       current_branch = None
 
   if current_branch:
+    parsed_slug = parse_slug_from_branch(current_branch)
+    if parsed_slug is not None:
+      slug = parsed_slug.replace("-", " ").replace("_", " ")
+      candidate = _clean_tag(slug)
+      if candidate:
+        return candidate
     bm = _BRANCH_SLUG_RE.match(current_branch)
     if not bm:
       bm = _BRANCH_GENERIC_SLUG_RE.match(current_branch)

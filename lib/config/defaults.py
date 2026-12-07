@@ -62,6 +62,17 @@ DEFAULT_WORKFLOW_CONFIG = {
         "enableSessionParking": False,
         "parkingCronExpression": "",
     },
+    "forge": {
+        "provider": "auto",
+        "host": "",
+        "tokenEnvVar": "",
+    },
+    "tracker": {
+        "provider": "auto",
+        "baseUrl": "",
+        "project": "",
+        "tokenEnvVar": "",
+    },
     "database": {
         "prodDatabases": [],
         "testDatabases": [],
@@ -114,6 +125,19 @@ CI_BOOL_ENV_MAPPINGS = {
 
 CI_STR_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_CI_PARKING_CRON": "parkingCronExpression",
+}
+
+FORGE_STR_ENV_MAPPINGS = {
+    "MAKEFILE_WORKFLOW_FORGE_PROVIDER": "provider",
+    "MAKEFILE_WORKFLOW_FORGE_HOST": "host",
+    "MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR": "tokenEnvVar",
+}
+
+TRACKER_STR_ENV_MAPPINGS = {
+    "MAKEFILE_WORKFLOW_TRACKER_PROVIDER": "provider",
+    "MAKEFILE_WORKFLOW_TRACKER_BASE_URL": "baseUrl",
+    "MAKEFILE_WORKFLOW_TRACKER_PROJECT": "project",
+    "MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR": "tokenEnvVar",
 }
 
 _CI_FIELD_SPECS = {

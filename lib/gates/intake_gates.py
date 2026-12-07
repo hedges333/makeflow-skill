@@ -14,9 +14,18 @@ import subprocess
 from typing import Callable, Optional, TextIO
 
 from lib.active_state import ActiveStateStore, COMPACTION_CURSOR_FILENAME
+from lib.config import resolve_workflow_config
+from lib.forges.registry import (
+    detect_forge_from_remote_url,
+    resolve_forge_provider,
+)
 from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
 from lib.ticket_state import canonicalize_ticket_id
+from lib.trackers.registry import (
+    resolve_ticket_id_scheme,
+    resolve_tracker_provider,
+)
 
 _LEFTOVER_CARD_RE = re.compile(
     r"^(?:[1-8][0-9]_.*|approved_tree\.txt|approvals\.json)$"
@@ -162,6 +171,64 @@ def run_intake_gate(
     from lib.ticket_state import TicketMetadata, TicketStateStore
     from lib.workspace_mutex import WorkspaceMutex
 
+    cfg = resolve_workflow_config(workspace_dir=repo_root)
+    configured_forge = str(
+        (cfg.get("forge") or {}).get("provider") or "auto"
+    ).strip().lower()
+    configured_tracker = str(
+        (cfg.get("tracker") or {}).get("provider") or "auto"
+    ).strip().lower()
+
+    try:
+      if configured_forge != "auto":
+        forge_provider = resolve_forge_provider(
+            repo_root=repo_root, config=cfg
+        ).provider_name
+      else:
+        origin_proc = run_git("remote", "get-url", "origin")
+        if origin_proc.returncode == 0:
+          forge_provider = detect_forge_from_remote_url(
+              origin_proc.stdout or ""
+          )
+        else:
+          forge_provider = "pure_git"
+
+      if configured_tracker != "auto":
+        tracker = resolve_tracker_provider(
+            repo_root=repo_root,
+            config=cfg,
+            forge_provider=forge_provider,
+            lock_dir=request.lock_dir,
+        )
+      else:
+        matched_scheme = resolve_ticket_id_scheme(ticket_id)
+        if matched_scheme is not None and not matched_scheme.accepts_bare_digits:
+          tracker = resolve_tracker_provider(
+              repo_root=repo_root,
+              config={"tracker": {"provider": matched_scheme.provider_name}},
+              forge_provider=forge_provider,
+              lock_dir=request.lock_dir,
+          )
+        else:
+          tracker = resolve_tracker_provider(
+              repo_root=repo_root,
+              config=cfg,
+              forge_provider=forge_provider,
+              lock_dir=request.lock_dir,
+          )
+    except ValueError as exc:
+      return GateFailure(
+          scar_id="SYS-08",
+          code="INVALID_PROVIDER_CONFIG",
+          trigger=str(exc),
+          rejected="Starting Target 10 intake with an unregistered forge or tracker provider.",
+          reflex=(
+              "Set forge.provider and tracker.provider to registered provider "
+              "names (or 'auto') in .workflow/config.json and re-run "
+              "make -f .workflow/state/Makefile check-intake."
+          ),
+      )
+
     mutex = WorkspaceMutex(repo_root=repo_root, lock_dir=request.lock_dir)
     branch_proc = run_git("branch", "--show-current")
     branch_name = (
@@ -190,19 +257,18 @@ def run_intake_gate(
           ),
       )
 
-    if not res.get("reentrant"):
-      hosting_mode = "GITHUB"
-      if ticket_id.startswith("LOCAL-"):
-        hosting_mode = "PURE_GIT"
-      else:
-        origin_proc = run_git("remote", "get-url", "origin")
-        if (
-            origin_proc.returncode != 0
-            or "github.com" not in (origin_proc.stdout or "").lower()
-        ):
-          hosting_mode = "PURE_GIT"
+    hosting_mode = (
+        "PURE_GIT"
+        if tracker.provider_name == "local" or forge_provider == "pure_git"
+        else forge_provider.upper()
+    )
 
-      rem = mutex.check_remote(ticket_id=ticket_id, hosting_mode=hosting_mode)
+    if not res.get("reentrant"):
+      rem = mutex.check_remote(
+          ticket_id=ticket_id,
+          hosting_mode=hosting_mode,
+          tracker_provider=tracker,
+      )
       if rem.get("conflict"):
         mutex.release(ticket_id)
         reason = rem.get("reason", "REMOTE_CONFLICT")
@@ -230,7 +296,9 @@ def run_intake_gate(
         )
 
       dep = mutex.check_dependencies(
-          ticket_id=ticket_id, hosting_mode=hosting_mode
+          ticket_id=ticket_id,
+          hosting_mode=hosting_mode,
+          tracker_provider=tracker,
       )
       if dep.get("blocked") and not request.allow_blocked:
         mutex.release(ticket_id)
@@ -253,9 +321,9 @@ def run_intake_gate(
             ),
         )
 
-      if hosting_mode == "GITHUB" and not ticket_id.startswith("LOCAL-"):
+      if tracker.provider_name != "local":
         try:
-          mutex.claim_issue(ticket_id)
+          mutex.claim_issue(ticket_id, tracker_provider=tracker)
         except (OSError, subprocess.SubprocessError):
           pass
 
@@ -270,31 +338,42 @@ def run_intake_gate(
         == ticket_id.strip().lower()
     ):
       ticket_payload = None
-    elif ticket_id.upper().startswith("LOCAL-"):
-      from lib.local_tickets import LocalTicketStore
-
-      local_store = LocalTicketStore(
-          repo_root=repo_root, lock_dir=request.lock_dir
-      )
-      local_record = local_store.get_ticket(ticket_id)
-      if isinstance(local_record, dict):
-        ticket_payload = dict(local_record)
-        ticket_payload.setdefault("ticket_id", ticket_id)
-        if branch_name and not ticket_payload.get("branch"):
-          ticket_payload["branch"] = branch_name
-        ticket_payload.setdefault("source", "local")
-      else:
-        ticket_payload = TicketMetadata(
-            ticket_id=ticket_id,
-            branch=branch_name,
-            source="local",
-        )
     elif isinstance(mutex.last_remote_issue, dict) and mutex.last_remote_issue:
       ticket_payload = dict(mutex.last_remote_issue)
       ticket_payload.setdefault("ticket_id", ticket_id)
       if branch_name and not ticket_payload.get("branch"):
         ticket_payload["branch"] = branch_name
-      ticket_payload.setdefault("source", "github")
+      ticket_payload.setdefault("source", tracker.provider_name)
+    elif tracker.provider_name == "local":
+      local_detail = (
+          tracker.fetch_ticket(ticket_id)
+          if ticket_id.upper().startswith("LOCAL-")
+          else None
+      )
+      if local_detail is not None:
+        ticket_payload = local_detail.to_metadata_dict(branch=branch_name)
+      elif ticket_id.upper().startswith("LOCAL-"):
+        ticket_payload = TicketMetadata(
+            ticket_id=ticket_id,
+            branch=branch_name,
+            source="local",
+        )
+      else:
+        ticket_payload = TicketMetadata(
+            ticket_id=ticket_id,
+            branch=branch_name,
+            source="fallback",
+        )
+    elif tracker.provider_name != "github":
+      ext_detail = tracker.fetch_ticket(ticket_id)
+      if ext_detail is not None:
+        ticket_payload = ext_detail.to_metadata_dict(branch=branch_name)
+      else:
+        ticket_payload = TicketMetadata(
+            ticket_id=ticket_id,
+            branch=branch_name,
+            source=tracker.provider_name,
+        )
     else:
       ticket_payload = TicketMetadata(
           ticket_id=ticket_id,

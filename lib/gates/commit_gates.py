@@ -13,12 +13,17 @@ import subprocess
 from typing import Callable, Optional
 
 from lib.commit_msg import (
+    CommitProviderContext,
     detect_commit_context,
+    resolve_commit_provider_context,
     validate_commit_message,
     validate_head_commit,
 )
 from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
+from lib.trackers.registry import resolve_ticket_id_scheme
+
+_ORIG_DETECT_COMMIT_CONTEXT = detect_commit_context
 
 _GH_CLOSE_RE = re.compile(
     r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+\b"
@@ -174,7 +179,28 @@ def check_commit_msg(
     )
 
   state_dir = os.path.join(repo_root, ".workflow", "state")
-  is_local, ticket_id = detect_commit_context(repo_root, state_dir=state_dir)
+  if detect_commit_context is _ORIG_DETECT_COMMIT_CONTEXT:
+    ctx = resolve_commit_provider_context(repo_root, state_dir=state_dir)
+  else:
+    patched_local, patched_ticket = detect_commit_context(
+        repo_root, state_dir=state_dir
+    )
+    patched_scheme = (
+        resolve_ticket_id_scheme(patched_ticket) if patched_ticket else None
+    )
+    ctx = CommitProviderContext(
+        is_local=patched_local,
+        ticket_id=patched_ticket,
+        forge_mode="pure_git" if patched_local else "github",
+        tracker_mode=(
+            patched_scheme.provider_name
+            if patched_scheme is not None
+            else ("local" if patched_local else "github")
+        ),
+        id_scheme=patched_scheme,
+        auto_close_allowed=not patched_local,
+    )
+  ticket_id = ctx.ticket_id
   local_num: Optional[str] = None
   if ticket_id and ticket_id.upper().startswith("LOCAL-"):
     suffix = ticket_id[6:]
@@ -182,11 +208,71 @@ def check_commit_msg(
       local_num = suffix
 
   validation = validate_commit_message(
-      msg_text, is_local=is_local, ticket_id=ticket_id
+      msg_text,
+      is_local=ctx.is_local,
+      ticket_id=ticket_id,
+      id_scheme=ctx.id_scheme,
+      auto_close=ctx.auto_close_allowed,
   )
 
   if not validation.valid:
-    if is_local:
+    if not ctx.auto_close_allowed:
+      if ctx.id_scheme is not None and ctx.id_scheme.provider_name != "local":
+        expected_trailer = ctx.id_scheme.format_trailer(
+            ticket_id or f"{ctx.id_scheme.prefix}<N>", auto_close=False
+        )
+        if _GH_CLOSE_RE.search(msg_text) or _BARE_ISSUE_RE.search(msg_text):
+          return GateFailure(
+              scar_id="GIT-20",
+              code="INVALID_COMMIT_MESSAGE_CONTRACT",
+              trigger=(
+                  "Decoupled tracker commit message contains 'closes #<N>' "
+                  "or bare '#<N>' auto-close syntax."
+              ),
+              rejected=(
+                  f"Closing or linking unrelated forge issues from a "
+                  f"{ctx.id_scheme.prefix}<N> task."
+              ),
+              reflex=(
+                  "Remove all 'closes #<N>' and '#<N>' references from "
+                  f"50_commit_msg.txt and use '{expected_trailer}'."
+              ),
+          )
+        if not ctx.id_scheme.matches_commit_trailer(
+            msg_text, ticket_id=ticket_id, auto_close=False
+        ):
+          return GateFailure(
+              scar_id="GIT-20",
+              code="INVALID_COMMIT_MESSAGE_CONTRACT",
+              trigger=(
+                  f"Commit message is missing required '{expected_trailer}' "
+                  "trailer line."
+              ),
+              rejected=(
+                  f"Committing a {ctx.tracker_mode} task without explicit "
+                  f"{ctx.id_scheme.prefix}<N> disambiguation."
+              ),
+              reflex=(
+                  f"Add '{expected_trailer}' on its own line in "
+                  ".workflow/state/50_commit_msg.txt and re-run "
+                  "make -f .workflow/state/Makefile check-commit-msg."
+              ),
+          )
+        return GateFailure(
+            scar_id="GIT-20",
+            code="INVALID_COMMIT_MESSAGE_CONTRACT",
+            trigger=validation.errors[0],
+            rejected=(
+                f"Committing a {ctx.tracker_mode} task with invalid "
+                "Conventional Commits or changed file format."
+            ),
+            reflex=(
+                "Correct commit message formatting in "
+                ".workflow/state/50_commit_msg.txt and re-run "
+                "make -f .workflow/state/Makefile check-commit-msg."
+            ),
+        )
+
       if _GH_CLOSE_RE.search(msg_text) or _BARE_ISSUE_RE.search(msg_text):
         return GateFailure(
             scar_id="GIT-20",

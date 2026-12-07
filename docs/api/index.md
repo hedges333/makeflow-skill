@@ -18,7 +18,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388). |
 | [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-05). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |
-| [`lib/ci_polling.py`](lib/ci_polling.md) | Repository hosting mode discovery and GitHub CI quiescence polling (GH-213, GH-47). |
+| [`lib/ci_polling.py`](lib/ci_polling.md) | Repository hosting mode discovery and CI quiescence polling facade (GH-213, GH-47, GH-314). |
 | [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-05). |
 | [`lib/config/__init__.py`](lib/config/__init__.md) | Shared configuration, plugin root detection, and Memento state resolution package (GH-169, GH-317). |
 | [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304). |
@@ -30,6 +30,11 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/config/scar_locations.py`](lib/config/scar_locations.md) | Canonical single source of truth for synthetic scar filesystem locations (GH-304). |
 | [`lib/docgen.py`](lib/docgen.md) | Stdlib AST API documentation generator, docstring auditor, and Markdown link checker (GH-344). |
 | [`lib/env_preflight.py`](lib/env_preflight.md) | Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-06). |
+| [`lib/forges/__init__.py`](lib/forges/__init__.md) | Pluggable hosted Git forge provider package (GH-314). |
+| [`lib/forges/base.py`](lib/forges/base.md) | Hosted Git forge provider base classes and declarative capabilities (GH-314). |
+| [`lib/forges/github.py`](lib/forges/github.md) | GitHub forge provider encapsulating ``gh`` CLI detection, GraphQL/REST polling, and merges (GH-314). |
+| [`lib/forges/pure_git.py`](lib/forges/pure_git.md) | Null-Object Pure Git forge provider for local and generic Git remotes (GH-314). |
+| [`lib/forges/registry.py`](lib/forges/registry.md) | Registry and auto-detection factory for ``GitForgeProvider`` subclasses (GH-314). |
 | [`lib/gates/__init__.py`](lib/gates/__init__.md) | Workflow DAG state machine, Makefile synthesis, and milestone gate subpackage (GH-317). |
 | [`lib/gates/commit_gates.py`](lib/gates/commit_gates.md) | Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274). |
 | [`lib/gates/intake_gates.py`](lib/gates/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |
@@ -88,5 +93,10 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |
 | [`lib/ticket_state.py`](lib/ticket_state.md) | Structured JSON ticket metadata modeling and persistence (GH-240). |
+| [`lib/trackers/__init__.py`](lib/trackers/__init__.md) | Pluggable issue tracker provider package (GH-314). |
+| [`lib/trackers/base.py`](lib/trackers/base.md) | Issue tracker provider base classes and immutable passive data models (GH-314). |
+| [`lib/trackers/github.py`](lib/trackers/github.md) | GitHub issue tracker provider encapsulating ``gh`` CLI and GraphQL calls (GH-314). |
+| [`lib/trackers/local.py`](lib/trackers/local.md) | Local file-backed issue tracker provider adapting ``LocalTicketStore`` (GH-314). |
+| [`lib/trackers/registry.py`](lib/trackers/registry.md) | Registry and auto-resolution factory for ``IssueTrackerProvider`` subclasses (GH-314). |
 | [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |
 | [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-08). |

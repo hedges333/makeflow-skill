@@ -10,6 +10,8 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from lib.trackers.registry import canonicalize_registered_ticket_id
+
 TICKET_JSON_FILENAME = "10_ticket.json"
 
 
@@ -69,10 +71,10 @@ def _parse_positive_ascii_int(text: str) -> Optional[int]:
 def canonicalize_ticket_id(value: Any) -> str:
   """Normalizes a ticket identifier into canonical namespaced form.
 
-  Converts positive ASCII integer forms ('100', '0100', 100, '#100',
-  'gh-100', 'GH-0100') into 'GH-<N>' and case-insensitive 'local-<N>' into
-  'LOCAL-<N>'. Preserves other non-empty identifiers (such as Jira keys like
-  'PROJ-123') trimmed verbatim.
+  Delegates to registered ``TicketIdScheme`` definitions in
+  ``lib.trackers.registry`` so built-in ``GH-<N>`` and ``LOCAL-<N>`` schemes
+  plus any registered custom tracker prefix normalize consistently. Preserves
+  unregistered non-empty identifiers trimmed verbatim.
 
   Args:
     value: Raw ticket identifier scalar (str, int, bool, or None).
@@ -81,25 +83,7 @@ def canonicalize_ticket_id(value: Any) -> str:
     Canonical ticket identifier string, or empty string for None, bool, or
     whitespace-only inputs.
   """
-  if value is None or isinstance(value, bool):
-    return ""
-  raw = str(value).strip()
-  if not raw:
-    return ""
-  bare_num = _parse_positive_ascii_int(raw)
-  if bare_num is not None:
-    return f"GH-{bare_num}"
-  if raw.startswith("#"):
-    hash_num = _parse_positive_ascii_int(raw[1:])
-    return f"GH-{hash_num}" if hash_num is not None else raw
-  upper = raw.upper()
-  if upper.startswith("GH-"):
-    gh_num = _parse_positive_ascii_int(raw[3:])
-    return f"GH-{gh_num}" if gh_num is not None else raw
-  if upper.startswith("LOCAL-"):
-    local_num = _parse_positive_ascii_int(raw[6:])
-    return f"LOCAL-{local_num}" if local_num is not None else raw
-  return raw
+  return canonicalize_registered_ticket_id(value)
 
 
 def _extract_ticket_id(data: Dict[str, Any]) -> str:

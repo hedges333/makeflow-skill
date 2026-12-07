@@ -103,37 +103,44 @@ Register lock directory with ``SignalTrap`` for cleanup on termination.
 Args:
   ticket_id: Ticket identifier whose lock should be cleaned up on exit.
 
-#### `WorkspaceMutex.check_remote(self, ticket_id: str, hosting_mode: str = 'GITHUB') -> Dict[str, Any]`
+#### `WorkspaceMutex.check_remote(self, ticket_id: str, hosting_mode: str = 'GITHUB', tracker_provider: Optional[IssueTrackerProvider] = None) -> Dict[str, Any]`
 
-Check remote repository or tracker for concurrent work.
+Check remote repository or issue tracker for concurrent work.
+
+Delegates to the resolved ``IssueTrackerProvider`` and falls back to
+``PureGitForgeProvider.check_remote_branch_conflict`` when the active
+tracker is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``.
 
 Args:
   ticket_id: Ticket identifier to inspect.
   hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+  tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
 Returns:
   Dictionary with ``conflict`` boolean, ``hosting_mode``, and optional issue details.
 
-#### `WorkspaceMutex.check_dependencies(self, ticket_id: str, hosting_mode: str = 'GITHUB') -> Dict[str, Any]`
+#### `WorkspaceMutex.check_dependencies(self, ticket_id: str, hosting_mode: str = 'GITHUB', tracker_provider: Optional[IssueTrackerProvider] = None) -> Dict[str, Any]`
 
 Check if a ticket is blocked by open upstream issues.
 
 Args:
   ticket_id: Ticket identifier to inspect.
   hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+  tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
 Returns:
   Dictionary with ``blocked``, ``blocking_count``, ``open_blockers``, and ``hosting_mode``.
 
-#### `WorkspaceMutex.claim_issue(self, ticket_id: str) -> Dict[str, Any]`
+#### `WorkspaceMutex.claim_issue(self, ticket_id: str, tracker_provider: Optional[IssueTrackerProvider] = None) -> Dict[str, Any]`
 
-Claim a GitHub issue by assigning ``@me`` and adding ``in-progress`` label.
+Claim a ticket through the resolved ``IssueTrackerProvider``.
 
 Args:
-  ticket_id: GitHub ticket identifier.
+  ticket_id: Ticket identifier to claim.
+  tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
 Returns:
-  Dictionary with ``claimed`` boolean, ``ticket_id``, ``issue_num``, and optional error.
+  Dictionary with ``claimed`` boolean, ``ticket_id``, and provider details.
 
 ### `class WorkspaceMutexScript(BaseScript)`
 

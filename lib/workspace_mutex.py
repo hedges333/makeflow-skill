@@ -18,10 +18,17 @@ import time
 from typing import Any, Dict, List, Optional
 
 from lib.active_state import ActiveStateStore
+from lib.config import resolve_workflow_config
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
+from lib.forges.pure_git import PureGitForgeProvider
 from lib.signal_trap import SignalTrap
 from lib.ticket_state import TicketStateStore
+from lib.trackers.base import IssueTrackerProvider
+from lib.trackers.registry import (
+    get_tracker_provider_class,
+    resolve_tracker_provider,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -371,272 +378,145 @@ class WorkspaceMutex:
     trap.register_lock_dir(lp)
     trap.register_cleanup(self.release, ticket_id)
 
+  def _resolve_tracker(
+      self,
+      ticket_id: str,
+      hosting_mode: str = "GITHUB",
+      tracker_provider: Optional[IssueTrackerProvider] = None,
+  ) -> Optional[IssueTrackerProvider]:
+    """Resolves the active tracker provider for mutex remote/dependency checks."""
+    if tracker_provider is not None:
+      return tracker_provider
+
+    mode = (hosting_mode or "").strip().upper()
+    clean_ticket = (ticket_id or "").strip().upper()
+    if mode == "PURE_GIT" or clean_ticket.startswith("LOCAL-"):
+      return resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config={"tracker": {"provider": "local"}},
+          forge_provider="pure_git",
+          lock_dir=self.lock_dir,
+      )
+
+    if mode != "GITHUB":
+      lower_mode = mode.lower()
+      if get_tracker_provider_class(lower_mode) is not None:
+        return resolve_tracker_provider(
+            repo_root=self.repo_root,
+            config={"tracker": {"provider": lower_mode}},
+            lock_dir=self.lock_dir,
+        )
+      return None
+
+    cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+    return resolve_tracker_provider(
+        repo_root=self.repo_root,
+        config=cfg,
+        forge_provider="github",
+        lock_dir=self.lock_dir,
+    )
+
   def check_remote(
-      self, ticket_id: str, hosting_mode: str = "GITHUB"
+      self,
+      ticket_id: str,
+      hosting_mode: str = "GITHUB",
+      tracker_provider: Optional[IssueTrackerProvider] = None,
   ) -> Dict[str, Any]:
-    """Check remote repository or tracker for concurrent work.
+    """Check remote repository or issue tracker for concurrent work.
+
+    Delegates to the resolved ``IssueTrackerProvider`` and falls back to
+    ``PureGitForgeProvider.check_remote_branch_conflict`` when the active
+    tracker is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``.
 
     Args:
       ticket_id: Ticket identifier to inspect.
       hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+      tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
     Returns:
       Dictionary with ``conflict`` boolean, ``hosting_mode``, and optional issue details.
     """
     self.last_remote_issue = None
-    mode = hosting_mode.upper()
-    if mode == "GITHUB":
-      m = re.search(r"\d+", ticket_id)
-      issue_num = m.group(0) if m else ticket_id
-      try:
-        proc = subprocess.run(
-            [
-                "gh",
-                "issue",
-                "view",
-                issue_num,
-                "--json",
-                "number,title,url,assignees,labels",
-            ],
-            cwd=self.repo_root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-        if proc.returncode == 0:
-          data = json.loads(proc.stdout)
-          if not isinstance(data, dict):
-            return {
-                "conflict": False,
-                "hosting_mode": "GITHUB",
-                "error": "Unexpected non-object JSON payload from gh issue view",
-            }
-          self.last_remote_issue = data
-          raw_assignees = data.get("assignees", [])
-          assignees = [
-              a.get("login") for a in raw_assignees if isinstance(a, dict) and a.get("login")
-          ]
-          raw_labels = data.get("labels", [])
-          labels = [
-              l.get("name") for l in raw_labels if isinstance(l, dict) and l.get("name")
-          ]
-          has_in_progress = any(
-              "in-progress" in l.lower() or "in progress" in l.lower()
-              for l in labels
-          )
-          if assignees or has_in_progress:
-            return {
-                "conflict": True,
-                "hosting_mode": "GITHUB",
-                "reason": "REMOTE_ASSIGNED_OR_IN_PROGRESS",
-                "assignees": assignees,
-                "labels": labels,
-            }
-          return {
-              "conflict": False,
-              "hosting_mode": "GITHUB",
-              "assignees": assignees,
-              "labels": labels,
-          }
-        return {
-            "conflict": False,
-            "hosting_mode": "GITHUB",
-            "error": (proc.stderr or "").strip(),
-        }
-      except (subprocess.SubprocessError, OSError, json.JSONDecodeError) as exc:
-        return {
-            "conflict": False,
-            "hosting_mode": "GITHUB",
-            "error": str(exc),
-        }
+    mode = (hosting_mode or "").strip().upper()
+    tracker = self._resolve_tracker(
+        ticket_id=ticket_id,
+        hosting_mode=hosting_mode,
+        tracker_provider=tracker_provider,
+    )
+    if tracker is None:
+      return {"conflict": False, "hosting_mode": mode}
 
-    if mode == "PURE_GIT":
-      try:
-        proc = subprocess.run(
-            ["git", "ls-remote", "origin", f"*/{ticket_id}-*"],
-            cwd=self.repo_root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-        refs = [
-            ln.strip() for ln in proc.stdout.splitlines() if ln.strip()
-        ]
-        if refs:
-          return {
-              "conflict": True,
-              "hosting_mode": "PURE_GIT",
-              "reason": "REMOTE_BRANCH_EXISTS",
-              "refs": refs,
-          }
-        return {
-            "conflict": False,
-            "hosting_mode": "PURE_GIT",
-            "refs": [],
-        }
-      except (subprocess.SubprocessError, OSError) as exc:
-        return {
-            "conflict": False,
-            "hosting_mode": "PURE_GIT",
-            "error": str(exc),
-        }
+    if tracker.provider_name == "local":
+      return PureGitForgeProvider(
+          repo_root=self.repo_root
+      ).check_remote_branch_conflict(ticket_id)
 
-    return {"conflict": False, "hosting_mode": mode}
+    result = tracker.check_remote_conflict(ticket_id)
+    self.last_remote_issue = getattr(tracker, "last_raw_issue", None)
+    return result
 
   def check_dependencies(
-      self, ticket_id: str, hosting_mode: str = "GITHUB"
+      self,
+      ticket_id: str,
+      hosting_mode: str = "GITHUB",
+      tracker_provider: Optional[IssueTrackerProvider] = None,
   ) -> Dict[str, Any]:
     """Check if a ticket is blocked by open upstream issues.
 
     Args:
       ticket_id: Ticket identifier to inspect.
       hosting_mode: Hosting mode (``"GITHUB"`` or ``"PURE_GIT"``).
+      tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
     Returns:
       Dictionary with ``blocked``, ``blocking_count``, ``open_blockers``, and ``hosting_mode``.
     """
-    mode = hosting_mode.upper()
-    clean_ticket = (ticket_id or "").strip().upper()
-    if mode != "GITHUB" or clean_ticket.startswith("LOCAL-"):
-      from lib.local_tickets import LocalTicketStore
-
-      store = LocalTicketStore(repo_root=self.repo_root, lock_dir=self.lock_dir)
-      local_dep = store.check_local_dependencies(ticket_id)
-      return {
-          "blocked": bool(local_dep.get("blocked", False)),
-          "blocking_count": int(local_dep.get("blocking_count", 0)),
-          "open_blockers": list(local_dep.get("open_blockers", [])),
-          "hosting_mode": hosting_mode,
-      }
-
-    m = re.search(r"\d+", ticket_id)
-    if not m:
-      return {
-          "blocked": False,
-          "blocking_count": 0,
-          "open_blockers": [],
-          "hosting_mode": hosting_mode,
-      }
-
-    issue_num = int(m.group(0))
-    query = """
-query($owner: String!, $repo: String!, $issue: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $issue) {
-      issueDependenciesSummary {
-        totalBlockedBy
-      }
-      blockedBy(first: 20) {
-        totalCount
-        nodes {
-          number
-          title
-          state
-        }
-      }
-    }
-  }
-}
-"""
-    try:
-      proc = subprocess.run(
-          [
-              "gh",
-              "api",
-              "graphql",
-              "-F",
-              "owner=:owner",
-              "-F",
-              "repo=:repo",
-              "-F",
-              f"issue={issue_num}",
-              "-f",
-              f"query={query}",
-          ],
-          cwd=self.repo_root,
-          capture_output=True,
-          text=True,
-          check=False,
-          timeout=10,
+    tracker = self._resolve_tracker(
+        ticket_id=ticket_id,
+        hosting_mode=hosting_mode,
+        tracker_provider=tracker_provider,
+    )
+    if tracker is None:
+      tracker = resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config={"tracker": {"provider": "local"}},
+          forge_provider="pure_git",
+          lock_dir=self.lock_dir,
       )
-      if proc.returncode == 0:
-        data = json.loads(proc.stdout)
-        issue_data = (
-            data.get("data", {}).get("repository", {}).get("issue") or {}
-        )
-        blocked_by = issue_data.get("blockedBy", {})
-        nodes = blocked_by.get("nodes", []) if isinstance(blocked_by, dict) else []
-        open_blockers = [
-            n for n in nodes if isinstance(n, dict) and n.get("state") == "OPEN"
-        ]
-        return {
-            "blocked": len(open_blockers) > 0,
-            "blocking_count": len(open_blockers),
-            "open_blockers": open_blockers,
-            "hosting_mode": "GITHUB",
-        }
-      return {
-          "blocked": False,
-          "blocking_count": 0,
-          "open_blockers": [],
-          "hosting_mode": "GITHUB",
-          "error": (proc.stderr or "").strip(),
-      }
-    except (subprocess.SubprocessError, OSError, json.JSONDecodeError) as exc:
-      return {
-          "blocked": False,
-          "blocking_count": 0,
-          "open_blockers": [],
-          "hosting_mode": "GITHUB",
-          "error": str(exc),
-      }
+    result = dict(tracker.check_dependencies(ticket_id))
+    if tracker_provider is None and (
+        (hosting_mode or "").strip().upper() != "GITHUB"
+        or (ticket_id or "").strip().upper().startswith("LOCAL-")
+    ):
+      result["hosting_mode"] = hosting_mode
+    else:
+      result.setdefault("hosting_mode", hosting_mode)
+    return result
 
-  def claim_issue(self, ticket_id: str) -> Dict[str, Any]:
-    """Claim a GitHub issue by assigning ``@me`` and adding ``in-progress`` label.
+  def claim_issue(
+      self,
+      ticket_id: str,
+      tracker_provider: Optional[IssueTrackerProvider] = None,
+  ) -> Dict[str, Any]:
+    """Claim a ticket through the resolved ``IssueTrackerProvider``.
 
     Args:
-      ticket_id: GitHub ticket identifier.
+      ticket_id: Ticket identifier to claim.
+      tracker_provider: Optional explicit ``IssueTrackerProvider`` instance.
 
     Returns:
-      Dictionary with ``claimed`` boolean, ``ticket_id``, ``issue_num``, and optional error.
+      Dictionary with ``claimed`` boolean, ``ticket_id``, and provider details.
     """
-    m = re.search(r"\d+", ticket_id)
-    issue_num = m.group(0) if m else ticket_id
-    try:
-      proc = subprocess.run(
-          [
-              "gh",
-              "issue",
-              "edit",
-              issue_num,
-              "--add-assignee",
-              "@me",
-              "--add-label",
-              "in-progress",
-          ],
-          cwd=self.repo_root,
-          capture_output=True,
-          text=True,
-          check=False,
-          timeout=10,
+    tracker = tracker_provider
+    if tracker is None:
+      cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+      tracker = resolve_tracker_provider(
+          repo_root=self.repo_root,
+          config=cfg,
+          forge_provider="github",
+          lock_dir=self.lock_dir,
       )
-      if proc.returncode == 0:
-        return {"claimed": True, "ticket_id": ticket_id, "issue_num": issue_num}
-      return {
-          "claimed": False,
-          "ticket_id": ticket_id,
-          "issue_num": issue_num,
-          "error": (proc.stderr or "").strip(),
-      }
-    except (subprocess.SubprocessError, OSError) as exc:
-      return {
-          "claimed": False,
-          "ticket_id": ticket_id,
-          "issue_num": issue_num,
-          "error": str(exc),
-      }
+    return tracker.claim_ticket(ticket_id)
 
 
 class WorkspaceMutexScript(BaseScript):

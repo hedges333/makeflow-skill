@@ -29,15 +29,19 @@ from lib.config.defaults import (
 )
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
+    _apply_forge_env_overrides,
     _apply_release_env_overrides,
     _apply_review_env_overrides,
+    _apply_tracker_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
+    _normalize_forge_config,
     _normalize_planning_config,
     _normalize_release_config,
     _normalize_review_config,
     _normalize_scars_config,
     _normalize_testing_config,
+    _normalize_tracker_config,
     _normalize_workers_config,
     _parse_csv_env,
     _union_str_lists,
@@ -245,6 +249,8 @@ class WorkflowConfigLoader:
         merged_cfg.get("scars"), home_dir=ctx.home_dir
     )
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
+    forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
+    tracker_cfg = _normalize_tracker_config(merged_cfg.get("tracker"))
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
 
@@ -253,6 +259,12 @@ class WorkflowConfigLoader:
       env_applied.append(env_var)
 
     for env_var, _ in _apply_ci_env_overrides(ci_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_forge_env_overrides(forge_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_tracker_env_overrides(tracker_cfg, env=env_map):
       env_applied.append(env_var)
 
     for env_var, _ in _apply_release_env_overrides(release_cfg, env=env_map):
@@ -303,6 +315,8 @@ class WorkflowConfigLoader:
         "workers": workers,
         "planning": planning_cfg,
         "ci": ci_cfg,
+        "forge": forge_cfg,
+        "tracker": tracker_cfg,
         "database": db_cfg,
         "state": state_cfg,
         "release": release_cfg,
@@ -384,6 +398,8 @@ class WorkflowConfigLoader:
     config["workers"] = _normalize_workers_config(config.get("workers"))
     config.pop("models", None)
     config["ci"] = _normalize_ci_config(config.get("ci"))
+    config["forge"] = _normalize_forge_config(config.get("forge"))
+    config["tracker"] = _normalize_tracker_config(config.get("tracker"))
     config["review"] = _normalize_review_config(config.get("review"))
     config["planning"] = _normalize_planning_config(config.get("planning"))
     config["release"] = _normalize_release_config(config.get("release"))
@@ -415,6 +431,14 @@ class WorkflowConfigLoader:
 
     for env_var, num in _apply_ci_env_overrides(config["ci"], env=env_map):
       config["envOverrides"].append(f"{env_var}={num}")
+
+    for env_var, val in _apply_forge_env_overrides(config["forge"], env=env_map):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, val in _apply_tracker_env_overrides(
+        config["tracker"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
 
     for env_var, flag in _apply_release_env_overrides(
         config["release"], env=env_map

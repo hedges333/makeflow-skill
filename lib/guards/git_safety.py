@@ -6,8 +6,11 @@ source of truth without circular dependencies on ``lib/guards/shell_safety.py``.
 """
 
 from dataclasses import dataclass
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
+from lib.forges.base import MergeCliPattern
+from lib.forges.github import GITHUB_MERGE_CLI_PATTERN
+from lib.forges.registry import iter_gated_merge_cli_commands
 from lib.guards.shell_safety import (
     _has_clean_force_config,
     _has_push_force_config,
@@ -112,8 +115,35 @@ _MCP_DENY_REASONS = {
     ),
 }
 
+GATED_FORGE_MERGE_COMMANDS: Tuple[MergeCliPattern, ...] = (
+    GITHUB_MERGE_CLI_PATTERN,
+)
+
+
+def get_gated_forge_merge_commands() -> Tuple[MergeCliPattern, ...]:
+  """Returns all Target 75 gated forge merge CLI command patterns.
+
+  Combines the built-in declarative ``GATED_FORGE_MERGE_COMMANDS`` table with
+  every ``MergeCliPattern`` declared on registered ``GitForgeProvider`` classes.
+
+  Returns:
+    Deduplicated tuple of ``MergeCliPattern`` entries.
+  """
+  combined: List[MergeCliPattern] = []
+  seen = set()
+  for pattern in (*GATED_FORGE_MERGE_COMMANDS, *iter_gated_merge_cli_commands()):
+    key = (pattern.executable, pattern.subcommand_tokens)
+    if key not in seen:
+      seen.add(key)
+      combined.append(pattern)
+  return tuple(combined)
+
+
 _MCP_GATE_REASONS = {
     "gh_pr_merge": (
+        "Requires human operator approval at Target 75 Landing Gate"
+    ),
+    "forge_merge": (
         "Requires human operator approval at Target 75 Landing Gate"
     ),
     "git_push": "Requires human operator approval at Target 60 Push Gate",
@@ -139,19 +169,26 @@ def classify_git_tokens(tokens: Sequence[str]) -> GitTokenVerdict:
   if not exe or exe == "SHELL_C":
     return _ALLOW_VERDICT
 
-  if exe == "gh":
-    _, _, _, gh_pos, _ = _split_git_args(
+  exe_lower = exe.lower()
+  for pattern in get_gated_forge_merge_commands():
+    if exe_lower != pattern.executable:
+      continue
+    _, _, _, cli_pos, _ = _split_git_args(
         rem,
-        short_value_chars="R",
-        long_value_flags=("--repo", "--hostname"),
+        short_value_chars=pattern.short_value_chars,
+        long_value_flags=pattern.long_value_flags,
     )
-    if len(gh_pos) >= 2 and gh_pos[0] == "pr" and gh_pos[1] == "merge":
+    req_sub = pattern.subcommand_tokens
+    if (
+        len(cli_pos) >= len(req_sub)
+        and tuple(tok.lower() for tok in cli_pos[: len(req_sub)]) == req_sub
+    ):
       return GitTokenVerdict(
           decision="force_ask",
-          rule="gh_pr_merge",
-          positionals=tuple(gh_pos),
+          rule=pattern.rule,
+          detail=" ".join(pattern.tokens),
+          positionals=tuple(cli_pos),
       )
-    return _ALLOW_VERDICT
 
   if exe != "git":
     return _ALLOW_VERDICT
@@ -445,7 +482,10 @@ def _evaluate_git_tokens_safety(
       )
     return True, "Requires human operator approval at Target 50 Commit Gate"
 
-  return True, _MCP_GATE_REASONS[verdict.rule]
+  return True, _MCP_GATE_REASONS.get(
+      verdict.rule,
+      "Requires human operator approval at Target 75 Landing Gate",
+  )
 
 
 def evaluate_git_safety(

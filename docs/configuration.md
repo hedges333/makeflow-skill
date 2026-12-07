@@ -91,6 +91,17 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
   "state": {
     "completedCardAction": "unlink"
   },
+  "forge": {
+    "provider": "auto",
+    "host": "",
+    "tokenEnvVar": ""
+  },
+  "tracker": {
+    "provider": "auto",
+    "baseUrl": "",
+    "project": "",
+    "tokenEnvVar": ""
+  },
   "release": {
     "promptOnFinish": true
   },
@@ -143,10 +154,33 @@ export MAKEFILE_WORKFLOW_CI_REQUIRE_CODEOWNER_REVIEWS="false"
 export MAKEFILE_WORKFLOW_CI_ENABLE_SESSION_PARKING="false"
 export MAKEFILE_WORKFLOW_CI_PARKING_CRON=""
 export MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION="unlink"
+export MAKEFILE_WORKFLOW_FORGE_PROVIDER="auto"
+export MAKEFILE_WORKFLOW_FORGE_HOST=""
+export MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR=""
+export MAKEFILE_WORKFLOW_TRACKER_PROVIDER="auto"
+export MAKEFILE_WORKFLOW_TRACKER_BASE_URL=""
+export MAKEFILE_WORKFLOW_TRACKER_PROJECT=""
+export MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR=""
 export MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH="true"
 export MAKEFLOW_AGENT="gemini"
 export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 ```
+
+---
+
+## Forge and Issue Tracker Providers
+
+Makeflow configures Git forges and issue trackers independently. Both settings default to `"auto"` for zero-configuration GitHub and Pure Git detection.
+
+- `forge.provider`: Selects the hosted Git forge (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
+- `forge.host`: Sets an optional forge host override for self-hosted instances.
+- `forge.tokenEnvVar`: Names an optional environment variable holding the forge API token.
+- `tracker.provider`: Selects the issue tracker (`"auto"`, `"github"`, `"local"`, or a registered custom tracker).
+- `tracker.baseUrl`: Sets an optional base URL for an external tracker API.
+- `tracker.project`: Sets an optional project key for an external tracker.
+- `tracker.tokenEnvVar`: Names an optional environment variable holding the tracker API token.
+
+In `"auto"` mode, Makeflow detects `"github"` when `origin` points to `github.com` and `gh` is available. Otherwise, it falls back to `"pure_git"` and `"local"`.
 
 ---
 
