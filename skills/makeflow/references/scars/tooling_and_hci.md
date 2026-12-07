@@ -32,11 +32,11 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 ### SCAR-HCI-08: Multi-Choice Prompt Rule
 
-- **Wound**: Calling `ask_question` on single-option gates or opening modal prompts without printing the full proposal in chat degrades user experience.
-- **Trap**: Using choice widgets for simple single-action approvals.
-- **Circuit Breaker**: If a decision has fewer than two concrete alternatives, never call `ask_question`. Print the full proposal in chat with clickable links and stop tool calls.
-- **Permanent Reflex**: Call `ask_question` only when two or more choices exist ($N \ge 2$). For single approvals ($N = 1$), print the proposal in chat and stop tool calls.
-- **Socratic Probe**: If there is only one approval action, does opening a multiple-choice widget add unnecessary friction? Should you present the full proposal in chat with file links and reserve `ask_question` for multiple alternatives?
+- **Wound**: Calling `ask_question` with empty `content` or at pause gates leaves users with terse choices and delayed summaries.
+- **Trap**: Relying on stale pre-tool narration, `GENERIC` tool outputs, or post-answer summaries instead of describing options before the prompt.
+- **Circuit Breaker**: If a decision has one action ($N = 1$), sits at a pause gate, or needs long draft review, never call `ask_question`. Print full details with `file://` links in plain chat and stop (`tool_calls: []`).
+- **Permanent Reflex**: Reserve `ask_question` for structured multi-choice pickers ($N \ge 2$) outside pause gates. Print option explanations and `file://` links in `content` on the `PLANNER_RESPONSE` step calling `ask_question`. An uninterrupted prior finalized chat turn also satisfies context. Present complex trade-offs and long drafts in plain chat with `tool_calls: []`. Never defer explanations until after `ask_question` returns.
+- **Socratic Probe**: Does this decision belong in plain chat (`tool_calls: []`) or a structured multi-choice picker? If calling `ask_question`, did you print option descriptions and `file://` links in `content` on that `PLANNER_RESPONSE` step?
 
 ### SCAR-DOC-16: Documentation Tree (Progressive Disclosure)
 

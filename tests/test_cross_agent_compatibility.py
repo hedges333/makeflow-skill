@@ -14103,5 +14103,242 @@ class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
     )
 
 
+ASK_QUESTION_TWO_CLASS_FILES = (
+    "rules/AGENTS.md",
+    "skills/makeflow/references/scars/tooling_and_hci.md",
+    "skills/makeflow/references/12_request_history_ledger.md",
+    "skills/makeflow/references/02_archaeology_and_planning.md",
+    "skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md",
+    "skills/makeflow/references/01_intake_and_branching.md",
+)
+
+
+def check_ask_question_two_class_and_context_contract(
+    files_map: dict[str, str],
+) -> list[str]:
+  """Validates GH-322 two-class ask_question context contract across rules, scars, and manuals."""
+  errors: list[str] = []
+  for rel in ASK_QUESTION_TWO_CLASS_FILES:
+    if rel not in files_map or not files_map[rel]:
+      errors.append(f"Missing required file: {rel}")
+  if errors:
+    return errors
+
+  # 1. rules/AGENTS.md Section 1.2
+  agents_rel = "rules/AGENTS.md"
+  agents_text = files_map[agents_rel]
+  sec12 = (
+      agents_text.split("### 1.2 ")[1].split("### 1.3 ")[0]
+      if "### 1.2 " in agents_text and "### 1.3 " in agents_text
+      else ""
+  )
+  if not sec12:
+    errors.append(f"{agents_rel} missing Section 1.2")
+  else:
+    for tok in (
+        "`ask_question`",
+        "same step",
+        "`content`",
+        "`file://`",
+        "`tool_calls: []`",
+        "SCAR-HCI-08",
+        "PreToolUse",
+        "plain chat",
+    ):
+      if tok not in sec12:
+        errors.append(f"{agents_rel} Section 1.2 missing required token '{tok}'")
+    if "after" not in sec12.lower() and "defer" not in sec12.lower():
+      errors.append(
+          f"{agents_rel} Section 1.2 must prohibit deferring option explanations until after ask_question"
+      )
+    errors.extend(_check_section_simple_english(f"{agents_rel}#1.2", sec12))
+    errors.extend(
+        _check_lines_procedural_word_limit(
+            f"{agents_rel}#1.2", sec12.splitlines(), max_words=25
+        )
+    )
+
+  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-HCI-08
+  hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
+  hci_text = files_map[hci_rel]
+  if "### SCAR-HCI-08" not in hci_text:
+    errors.append(f"{hci_rel} missing SCAR-HCI-08 section")
+  else:
+    scar_sec = hci_text.split("### SCAR-HCI-08")[1].split("### SCAR-")[0]
+    req_fields = (
+        "Wound",
+        "Trap",
+        "Circuit Breaker",
+        "Permanent Reflex",
+        "Socratic Probe",
+    )
+    extracted: dict[str, str] = {}
+    for field in req_fields:
+      match = re.search(rf"\*\*{re.escape(field)}\*\*:[ \t]*([^\n\r]+)", scar_sec)
+      val = match.group(1).strip() if match else ""
+      extracted[field] = val
+      if not val:
+        errors.append(f"{hci_rel} SCAR-HCI-08 missing non-empty '**{field}**:'")
+    for tok in (
+        "`ask_question`",
+        "`PLANNER_RESPONSE`",
+        "`content`",
+        "`tool_calls: []`",
+        "plain chat",
+    ):
+      if tok not in scar_sec:
+        errors.append(f"{hci_rel} SCAR-HCI-08 missing required token '{tok}'")
+    errors.extend(_check_section_simple_english(f"{hci_rel}#SCAR-HCI-08", scar_sec))
+    if all(extracted[f] for f in req_fields):
+      candidate = {
+          "id": "SCAR-HCI-08",
+          "raw_wound": extracted["Wound"],
+          "wound": extracted["Wound"],
+          "raw_trap": extracted["Trap"],
+          "trap": extracted["Trap"],
+          "raw_circuit_breaker": extracted["Circuit Breaker"],
+          "circuit_breaker": extracted["Circuit Breaker"],
+          "raw_reflex": extracted["Permanent Reflex"],
+          "reflex": extracted["Permanent Reflex"],
+          "socratic_probe": extracted["Socratic Probe"],
+      }
+      errors.extend(ScarCandidateValidator().validate(candidate))
+      errors.extend(
+          validate_socratic_probe(
+              extracted["Socratic Probe"], scar_id="SCAR-HCI-08"
+          )
+      )
+
+  # 3. skills/makeflow/references/12_request_history_ledger.md
+  r12_rel = "skills/makeflow/references/12_request_history_ledger.md"
+  r12_text = files_map[r12_rel]
+  for tok in ("SCAR-HCI-08", "`PLANNER_RESPONSE`", "`tool_calls: []`", "`content`"):
+    if tok not in r12_text:
+      errors.append(f"{r12_rel} missing required GH-322 token '{tok}'")
+
+  # 4. skills/makeflow/references/02_archaeology_and_planning.md
+  r02_rel = "skills/makeflow/references/02_archaeology_and_planning.md"
+  r02_text = files_map[r02_rel]
+  t15_sec = (
+      r02_text.split("## 1. Target 15:")[1].split("## 2. Target 20:")[0]
+      if "## 1. Target 15:" in r02_text and "## 2. Target 20:" in r02_text
+      else ""
+  )
+  for tok in ("SCAR-HCI-08", "`content`", "`tool_calls: []`"):
+    if tok not in t15_sec:
+      errors.append(f"{r02_rel} Target 15 missing required GH-322 token '{tok}'")
+
+  # 5. skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md
+  bdd_rel = "skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md"
+  bdd_text = files_map[bdd_rel]
+  for tok in ("SCAR-HCI-08", "`PLANNER_RESPONSE`", "`content`"):
+    if tok not in bdd_text:
+      errors.append(f"{bdd_rel} missing required GH-322 token '{tok}'")
+
+  # 6. skills/makeflow/references/01_intake_and_branching.md
+  r01_rel = "skills/makeflow/references/01_intake_and_branching.md"
+  r01_text = files_map[r01_rel]
+  mode_b_sec = (
+      r01_text.split("### Mode B:")[1].split("### Local Ticket Store")[0]
+      if "### Mode B:" in r01_text and "### Local Ticket Store" in r01_text
+      else ""
+  )
+  for tok in ("SCAR-HCI-08", "`content`", "`tool_calls: []`"):
+    if tok not in mode_b_sec:
+      errors.append(f"{r01_rel} Mode B missing required GH-322 token '{tok}'")
+
+  return errors
+
+
+class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
+  """GH-322: Verifies two-class ask_question guidance, SCAR-HCI-08, and Simple English parity."""
+
+  def _load_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in ASK_QUESTION_TWO_CLASS_FILES:
+      full = repo_path(rel)
+      with open(full, "r", encoding="utf-8") as fh:
+        loaded[rel] = fh.read()
+    return loaded
+
+  def test_live_repo_satisfies_ask_question_two_class_contract(self) -> None:
+    """GH-322: Live repository rules, SCAR-HCI-08, and reference manuals satisfy the contract."""
+    errs = check_ask_question_two_class_and_context_contract(self._load_files())
+    self.assertEqual(errs, [], f"GH-322 contract violations: {errs}")
+
+  def test_negative_falsification_rejects_missing_tokens_and_simple_english_drift(
+      self,
+  ) -> None:
+    """GH-322: Negative falsification catches dropped tokens, anatomy omissions, contractions, and long sentences."""
+    base = self._load_files()
+    self.assertEqual(check_ask_question_two_class_and_context_contract(base), [])
+
+    mutations = (
+        ("rules/AGENTS.md", "same step", "REMOVED_STEP"),
+        ("rules/AGENTS.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("skills/makeflow/references/scars/tooling_and_hci.md", "`PLANNER_RESPONSE`", "`REMOVED_STEP`"),
+        ("skills/makeflow/references/12_request_history_ledger.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("skills/makeflow/references/02_archaeology_and_planning.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("skills/makeflow/references/01_intake_and_branching.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+    )
+    for rel, token, repl in mutations:
+      with self.subTest(file=rel, mutated=token):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel])
+        errs = check_ask_question_two_class_and_context_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
+        )
+
+    # Negative falsification for SCAR-HCI-08 Four-Part Anatomy + Circuit Breaker fields (NBO-1)
+    hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
+    for field in ("Wound", "Trap", "Circuit Breaker", "Permanent Reflex", "Socratic Probe"):
+      with self.subTest(missing_scar_field=field):
+        mut_field = dict(base)
+        scar_sec = mut_field[hci_rel].split("### SCAR-HCI-08")[1].split("### SCAR-")[0]
+        replaced_sec = re.sub(
+            rf"(?m)^-\s+\*\*{re.escape(field)}\*\*:.*$",
+            "",
+            scar_sec,
+            count=1,
+        )
+        self.assertNotEqual(replaced_sec, scar_sec)
+        mut_field[hci_rel] = mut_field[hci_rel].replace(scar_sec, replaced_sec, 1)
+        errs = check_ask_question_two_class_and_context_contract(mut_field)
+        self.assertTrue(
+            any(f"**{field}**:" in e for e in errs),
+            f"Expected rejection when SCAR-HCI-08 '{field}' removed, got: {errs}",
+        )
+
+    mut_contraction = dict(base)
+    mut_contraction["rules/AGENTS.md"] = mut_contraction["rules/AGENTS.md"].replace(
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n",
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n"
+        "Don't omit option text.\n",
+        1,
+    )
+    self.assertTrue(
+        any(
+            "contraction" in e
+            for e in check_ask_question_two_class_and_context_contract(mut_contraction)
+        )
+    )
+
+    mut_long_reflex = dict(base)
+    mut_long_reflex[hci_rel] = mut_long_reflex[hci_rel].replace(
+        "Never defer explanations until after `ask_question` returns.",
+        "Always write an overly verbose procedural explanation stretching well past twenty words inside a single sentence so the procedural validator rejects it.",
+        1,
+    )
+    errs_long = check_ask_question_two_class_and_context_contract(mut_long_reflex)
+    self.assertTrue(
+        any("20" in e or "word" in e.lower() for e in errs_long),
+        f"Expected >20-word procedural rejection on SCAR-HCI-08 reflex, got: {errs_long}",
+    )
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -1794,14 +1794,149 @@ def _format_ask_question_pause_gate_reflex(violation_code, trigger):
   return buf.getvalue().strip()
 
 
+def _is_planner_response_step(step):
+  """Returns True only for explicit assistant PLANNER_RESPONSE steps.
+
+  In Antigravity transcripts, tool-result steps carry ``type: "GENERIC"`` or
+  ``"TOOL_RESULT"`` alongside ``source: "MODEL"`` and non-empty command output
+  in ``content``. Requiring ``type == "PLANNER_RESPONSE"`` prevents tool
+  outputs and typeless entries from spoofing visible assistant chat prose
+  (GH-322, SCAR-ARCH-07).
+
+  Args:
+    step: Parsed transcript step dictionary.
+
+  Returns:
+    True when ``step`` has ``type == "PLANNER_RESPONSE"``, otherwise False.
+  """
+  if not isinstance(step, dict):
+    return False
+  return str(step.get("type") or "").strip() == "PLANNER_RESPONSE"
+
+
+def _step_has_non_empty_content(step):
+  """Returns True when a transcript step carries non-whitespace string content.
+
+  Args:
+    step: Parsed transcript step dictionary.
+
+  Returns:
+    True when unwrapped ``step["content"]`` is a non-empty string after strip.
+  """
+  if not isinstance(step, dict):
+    return False
+  raw_content = _unwrap_json_val(step.get("content"))
+  return isinstance(raw_content, str) and bool(raw_content.strip())
+
+
+def _step_tool_call_names(step, default_state_dir=""):
+  """Extracts effective tool names invoked by a transcript step.
+
+  Skips self-denied bundled pause-gate advance tool calls (GH-316) so commands
+  denied before execution never spoof fresh-context or non-``ask_question``
+  tool-execution state.
+
+  Args:
+    step: Parsed transcript step dictionary.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    List of non-empty effective tool name strings from ``step["tool_calls"]``.
+  """
+  if not isinstance(step, dict):
+    return []
+  names = []
+  for tc in step.get("tool_calls") or []:
+    if not isinstance(tc, dict):
+      continue
+    name = str(_unwrap_json_val(tc.get("name") or "")).strip()
+    if not name:
+      continue
+    adv_calls = extract_advance_target_calls(
+        [tc], default_state_dir=default_state_dir
+    )
+    if adv_calls and _is_self_denied_advance_tool_call(tc, adv_calls):
+      continue
+    names.append(name)
+  return names
+
+
+def _has_fresh_ask_question_chat_context(steps, last_user_idx, default_state_dir=""):
+  """Returns True when fresh assistant chat prose precedes the active ask_question call.
+
+  Allows ``ask_question`` only when non-empty assistant markdown content appears:
+  1. On the active ``ask_question`` ``PLANNER_RESPONSE`` step itself,
+  2. On an earlier uninterrupted ``PLANNER_RESPONSE`` step in the same turn
+     with zero intervening non-``ask_question`` tool calls (such as chained
+     follow-up ``ask_question`` prompts), or
+  3. On the finalized plain-chat ``PLANNER_RESPONSE`` (``tool_calls == []``)
+     immediately preceding ``steps[last_user_idx]`` when zero non-``ask_question``
+     tool calls have run since ``last_user_idx`` (two-turn print-before-prompt).
+
+  Args:
+    steps: Ordered list of parsed transcript step dictionaries.
+    last_user_idx: Index of the latest ``USER_INPUT`` step, or ``-1`` if absent.
+    default_state_dir: Optional fallback ``.workflow/state`` directory path.
+
+  Returns:
+    True when fresh chat context is present for ``ask_question``, otherwise False.
+  """
+  turn_steps = steps[last_user_idx + 1 :] if last_user_idx != -1 else steps
+  seen_planner = False
+
+  for st in reversed(turn_steps):
+    if not isinstance(st, dict):
+      continue
+    if is_subagent_wakeup_step(st):
+      return False
+    if not _is_planner_response_step(st):
+      continue
+
+    tool_names = _step_tool_call_names(st, default_state_dir=default_state_dir)
+    has_content = _step_has_non_empty_content(st)
+    has_non_ask_tool = any(name != "ask_question" for name in tool_names)
+
+    if not seen_planner and "ask_question" in tool_names:
+      seen_planner = True
+      if has_content:
+        return True
+      if has_non_ask_tool:
+        return False
+      continue
+
+    seen_planner = True
+    if has_non_ask_tool:
+      return False
+    if has_content:
+      return True
+
+  if last_user_idx > 0:
+    for prev_st in reversed(steps[:last_user_idx]):
+      if not isinstance(prev_st, dict):
+        continue
+      if is_human_user_input_step(prev_st) or is_subagent_wakeup_step(prev_st):
+        break
+      if _is_planner_response_step(prev_st):
+        return (
+            not _step_tool_call_names(
+                prev_st, default_state_dir=default_state_dir
+            )
+            and _step_has_non_empty_content(prev_st)
+        )
+
+  return False
+
+
 def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
-  """Verifies ask_question is not called at pause gates and has chat context.
+  """Verifies ask_question is not called at pause gates and has fresh chat context.
 
   Enforces SCAR-PROC-161 (prohibiting ``ask_question`` at pause gates
   ``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-  pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring non-empty
-  assistant content since the latest ``USER_INPUT`` step). Preserves optional
-  ``state_dir=None`` default for backward compatibility (SCAR-API-0002).
+  pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring fresh
+  assistant markdown content on the active ``ask_question`` step or in an
+  uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
+  pre-tool narration). Preserves optional ``state_dir=None`` default for
+  backward compatibility (SCAR-API-0002).
 
   Args:
     transcript_path: Path to the session JSONL transcript file.
@@ -1832,9 +1967,7 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
 
   last_user_idx = -1
   for idx, st in enumerate(steps):
-    if not isinstance(st, dict):
-      continue
-    if st.get("type") == "USER_INPUT" or st.get("source") == "USER_EXPLICIT":
+    if is_human_user_input_step(st):
       last_user_idx = idx
 
   turn_steps = steps[last_user_idx + 1 :] if last_user_idx != -1 else steps
@@ -1851,13 +1984,10 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
         ),
     )
 
-  for st in turn_steps:
-    if not isinstance(st, dict):
-      continue
-    if st.get("type") == "PLANNER_RESPONSE" or st.get("source") == "MODEL":
-      raw_content = _unwrap_json_val(st.get("content"))
-      if isinstance(raw_content, str) and raw_content.strip():
-        return True, ""
+  if _has_fresh_ask_question_chat_context(
+      steps, last_user_idx, default_state_dir=state_dir or ""
+  ):
+    return True, ""
 
   buf = io.StringIO()
   emit_reflex(
@@ -1865,17 +1995,21 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
       scar_id="SCAR-HCI-08",
       violation_code="ASK_QUESTION_WITHOUT_CHAT_CONTEXT",
       trigger=(
-          "ask_question was invoked in PreToolUse with no assistant markdown"
-          " content emitted since the latest USER_INPUT step."
+          "ask_question was invoked without fresh assistant markdown content"
+          " explaining the options on this PLANNER_RESPONSE step (or in an"
+          " uninterrupted prior finalized chat turn)."
       ),
       rejected=(
-          "Opening a blocking ask_question selector before presenting the"
-          " full context and file:// links in chat."
+          "Opening a blocking ask_question selector with empty content, stale"
+          " pre-tool narration, or tool output only, deferring option"
+          " explanations until after the user answers."
       ),
       reflex=(
-          "Include the full markdown explanation and clickable file:// links"
-          " in the content field of the same PLANNER_RESPONSE step that"
-          " calls ask_question, or print the details in chat first."
+          "Include descriptive markdown explaining the options and clickable"
+          " file:// links in the content field of the PLANNER_RESPONSE step"
+          " calling ask_question. For complex decisions or long drafts, print"
+          " the full details in plain chat and stop tool calls"
+          " (`tool_calls: []`) instead."
       ),
   )
   return False, buf.getvalue().strip()

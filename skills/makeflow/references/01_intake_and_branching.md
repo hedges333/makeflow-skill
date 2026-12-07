@@ -101,8 +101,8 @@ When the user asks what to work on next, run these steps:
 1. Query open issues from the tracker with `gh issue list` or `python3 scripts/local_tickets.py list`.
 2. Exclude issues that already have an active branch, lock, or assignee.
 3. Sort open items by priority label (`P0`, `P1`, `P2`, `P3`, then unlabeled).
-4. Print the candidate list in chat.
-5. If two or more candidates exist ($N \ge 2$), call `ask_question` so the user can pick one.
+4. For large backlogs or complex candidates, print the full candidate list in plain chat and stop (`tool_calls: []`).
+5. If two or more candidates exist ($N \ge 2$), call `ask_question` so the user can pick one. Print the candidate list and issue links in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`).
 
 ### Local Ticket Store (`.workflow/tickets/`)
 

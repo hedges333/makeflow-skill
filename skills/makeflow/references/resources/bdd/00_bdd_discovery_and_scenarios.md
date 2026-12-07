@@ -45,7 +45,7 @@ Configure `planning.bddMode` in `.workflow/config.json`, `<agent_plugin_data>/co
 ### Target 15 BDD prompt flow
 
 1. If config sets a concrete mode (`adaptive`, `full_gherkin`, or `planning_only`), run that mode directly without calling `ask_question`.
-2. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode` returns `True`), call `ask_question` with two questions:
+2. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode` returns `True`), call `ask_question` with two questions. Print concise BDD mode descriptions in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`):
    - **Question 1**: Ask which concrete BDD mode (`adaptive`, `full_gherkin`, or `planning_only`) to run in this turn.
    - **Question 2**: Ask whether to save this choice, save `ask` (ask every time), or do not save any choice.
 3. If the user chooses to save this choice or save `ask`, ask for storage scope (`project-local`, `user-global`, or `both`). Save the selected value with `save_planning_bdd_mode`.

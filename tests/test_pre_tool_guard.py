@@ -1113,55 +1113,445 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
           })
           self.assertEqual(res["decision"], "allow")
 
-  def test_ask_question_allowed_when_earlier_step_in_same_turn_emitted_content(
+  def test_ask_question_denied_when_only_stale_pre_tool_narration_in_same_turn(
       self,
   ):
-    """Allows ask_question when an earlier step in the turn emitted content in isolated env (GH-269)."""
+    """GH-322: Denies empty-content ask_question when earlier turn prose preceded other tools."""
     with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
       transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      for prior_tool in (
+          {"name": "read_file", "args": {"Path": "/tmp/file.py"}},
+          {"name": "run_command", "args": {"CommandLine": "python3 scripts/scar_miner.py audit"}},
+          {"name": "update_steps", "args": {"steps": "[]"}},
+      ):
+        with self.subTest(prior_tool=prior_tool["name"]):
+          _write_transcript(
+              transcript_path,
+              [
+                  {
+                      "step_index": 1,
+                      "type": "USER_INPUT",
+                      "content": "Inspect and ask",
+                  },
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "Running step before asking about [file.py](file:///tmp/file.py).",
+                      "tool_calls": [prior_tool],
+                  },
+                  {
+                      "step_index": 3,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "",
+                      "tool_calls": [{"name": "ask_question", "args": {}}],
+                  },
+              ],
+          )
+          res = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "ask_question",
+                  "args": {},
+              },
+          })
+          self.assertEqual(res["decision"], "deny", res)
+          reason = res.get("reason", "")
+          self.assertIn("[SCAR-ID: HCI-08]", reason)
+          self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", reason)
+          self.assertIn("tool_calls: []", reason)
+
+  def test_ask_question_denied_when_only_generic_tool_output_with_model_source(
+      self,
+  ):
+    """GH-322: GENERIC and TOOL_RESULT steps with source=MODEL never satisfy SCAR-HCI-08."""
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      for result_type in ("GENERIC", "TOOL_RESULT"):
+        with self.subTest(result_type=result_type):
+          _write_transcript(
+              transcript_path,
+              [
+                  {
+                      "step_index": 1,
+                      "type": "USER_INPUT",
+                      "source": "USER_EXPLICIT",
+                      "content": "Finish Target 90",
+                  },
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "",
+                      "tool_calls": [
+                          {
+                              "name": "run_command",
+                              "args": {"CommandLine": "python3 scripts/scar_miner.py audit"},
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 3,
+                      "type": result_type,
+                      "source": "MODEL",
+                      "content": "Command exited with code 0.\n{\"regretSignalCount\": 1}",
+                  },
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "",
+                      "tool_calls": [{"name": "ask_question", "args": {}}],
+                  },
+              ],
+          )
+          res = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {"name": "ask_question", "args": {}},
+          })
+          self.assertEqual(res["decision"], "deny", res)
+          self.assertIn("[SCAR-ID: HCI-08]", res.get("reason", ""))
+          self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", res.get("reason", ""))
+
+  def test_ask_question_allowed_for_chained_followup_and_two_turn_finalized_chat(
+      self,
+  ):
+    """GH-322: Allows chained ask_question and Turn-2 after finalized Turn-1 chat, denies interrupted turns."""
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # 1. Chained follow-up ask_question after a described ask_question -> ALLOW
       _write_transcript(
           transcript_path,
           [
-              {
-                  "step_index": 1,
-                  "type": "USER_INPUT",
-                  "content": "Inspect and ask",
-              },
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start GH-322"},
               {
                   "step_index": 2,
                   "type": "PLANNER_RESPONSE",
-                  "content": "Detailed analysis of [file.py](file:///tmp/file.py).",
-                  "tool_calls": [{"name": "read_file", "args": {"Path": "/tmp/file.py"}}],
+                  "source": "MODEL",
+                  "content": "BDD modes and storage scopes explained with [config](file:///tmp/config.json).",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
               },
               {
                   "step_index": 3,
+                  "type": "GENERIC",
+                  "source": "MODEL",
+                  "content": "A1: adaptive\nA2: Save this choice",
+              },
+              {
+                  "step_index": 4,
                   "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
                   "content": "",
                   "tool_calls": [{"name": "ask_question", "args": {}}],
               },
           ],
       )
-      res = evaluate_tool_call({
+      res_chained = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
-          "toolCall": {
-              "name": "ask_question",
-              "args": {},
-          },
+          "toolCall": {"name": "ask_question", "args": {}},
       })
-      self.assertEqual(res["decision"], "allow")
+      self.assertEqual(res_chained["decision"], "allow", res_chained)
+
+      # 2. Two-turn print-before-ask_question (finalized Turn-1 chat, zero new tools in Turn-2) -> ALLOW
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Review scar draft"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Full scar draft with [history](file:///tmp/history.md). Reply picker to choose.",
+                  "tool_calls": [],
+              },
+              {"step_index": 3, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "picker"},
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+      res_two_turn = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_two_turn["decision"], "allow", res_two_turn)
+
+      # 3. Prior turn ended with a non-empty tool step (not finalized tool_calls: []) -> DENY
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Start"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Running check.",
+                  "tool_calls": [{"name": "run_command", "args": {"CommandLine": "make test-static"}}],
+              },
+              {"step_index": 3, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "continue"},
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+      res_unfinalized = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_unfinalized["decision"], "deny", res_unfinalized)
+      self.assertIn("[SCAR-ID: HCI-08]", res_unfinalized.get("reason", ""))
+
+      # 4. Bundling non-ask_question tool with empty-content ask_question in Turn-2 -> DENY
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Review draft"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Full scar draft.",
+                  "tool_calls": [],
+              },
+              {"step_index": 3, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "picker"},
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "",
+                  "tool_calls": [
+                      {"name": "update_steps", "args": {"steps": "[]"}},
+                      {"name": "ask_question", "args": {}},
+                  ],
+              },
+          ],
+      )
+      res_bundled_empty = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_bundled_empty["decision"], "deny", res_bundled_empty)
+      self.assertIn("[SCAR-ID: HCI-08]", res_bundled_empty.get("reason", ""))
+
+  def test_ask_question_boundary_ignores_system_user_input_and_halts_at_subagent_wakeup(
+      self,
+  ):
+    """GH-322 Round 1 remediation: SYSTEM USER_INPUT, subagent wakeups, and typeless MODEL steps."""
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+
+      # 1. BLOCKER-1: SYSTEM USER_INPUT reminder after human USER_INPUT preserves Turn-2 lookback -> ALLOW
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "Review draft"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Full scar draft with [history](file:///tmp/history.md).",
+                  "tool_calls": [],
+              },
+              {"step_index": 3, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "picker"},
+              {
+                  "step_index": 4,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Reminder: stay focused on GH-322.",
+              },
+              {
+                  "step_index": 5,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+      res_sys_reminder = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_sys_reminder["decision"], "allow", res_sys_reminder)
+
+      # 2. BLOCKER-1: Same-turn SYSTEM USER_INPUT after writing 20_plan.md still triggers SCAR-PROC-161 -> DENY
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "Draft plan"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Wrote plan.",
+                  "tool_calls": [
+                      {
+                          "name": "write_file",
+                          "args": {"Path": os.path.join(state_dir, "20_plan.md")},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 3,
+                  "type": "USER_INPUT",
+                  "source": "SYSTEM",
+                  "content": "Reminder: injected by a PreInvocation hook.",
+              },
+              {
+                  "step_index": 4,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "Options explained with [plan](file:///tmp/20_plan.md).",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+      res_sys_pause = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_sys_pause["decision"], "deny", res_sys_pause)
+      self.assertIn("[SCAR-ID: PROC-161]", res_sys_pause.get("reason", ""))
+      self.assertIn("ASK_QUESTION_BUNDLED_WITH_PAUSE_GATE", res_sys_pause.get("reason", ""))
+
+      # 3. BLOCKER-2: Post-wakeup empty ask_question cannot inherit pre-wakeup halt prose -> DENY
+      for wakeup_step in (
+          {
+              "step_index": 3,
+              "type": "SYSTEM_MESSAGE",
+              "source": "SYSTEM_SDK",
+              "content": "[Message] sender=subagent-1 content=Archaeology complete.",
+          },
+          {
+              "step_index": 3,
+              "type": "USER_INPUT",
+              "source": "SYSTEM",
+              "content": "<SYSTEM_MESSAGE>\n[Message] sender=subagent-1 content=Archaeology complete.\n</SYSTEM_MESSAGE>",
+          },
+      ):
+        with self.subTest(wakeup_type=wakeup_step["type"]):
+          _write_transcript(
+              transcript_path,
+              [
+                  {"step_index": 1, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "Start GH-322"},
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "Dispatched archaeology-worker; halting supervisor tools.",
+                      "tool_calls": [],
+                  },
+                  wakeup_step,
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "",
+                      "tool_calls": [{"name": "ask_question", "args": {}}],
+                  },
+              ],
+          )
+          res_wakeup_empty = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {"name": "ask_question", "args": {}},
+          })
+          self.assertEqual(res_wakeup_empty["decision"], "deny", res_wakeup_empty)
+          self.assertIn("[SCAR-ID: HCI-08]", res_wakeup_empty.get("reason", ""))
+          self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", res_wakeup_empty.get("reason", ""))
+
+          # Fresh descriptive prose on the post-wakeup ask_question step -> ALLOW
+          _write_transcript(
+              transcript_path,
+              [
+                  {"step_index": 1, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "Start GH-322"},
+                  {
+                      "step_index": 2,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "Dispatched archaeology-worker; halting supervisor tools.",
+                      "tool_calls": [],
+                  },
+                  wakeup_step,
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "source": "MODEL",
+                      "content": "Worker findings and BDD mode options with [receipt](file:///tmp/15.md).",
+                      "tool_calls": [{"name": "ask_question", "args": {}}],
+                  },
+              ],
+          )
+          res_wakeup_fresh = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {"name": "ask_question", "args": {}},
+          })
+          self.assertEqual(res_wakeup_fresh["decision"], "allow", res_wakeup_fresh)
+
+      # 4. NBO-2: Typeless source=MODEL step without type=PLANNER_RESPONSE does not satisfy SCAR-HCI-08 -> DENY
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "Choose"},
+              {
+                  "step_index": 2,
+                  "source": "MODEL",
+                  "content": "Typeless non-planner entry.",
+                  "tool_calls": [],
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "source": "MODEL",
+                  "content": "",
+                  "tool_calls": [{"name": "ask_question", "args": {}}],
+              },
+          ],
+      )
+      res_typeless = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {"name": "ask_question", "args": {}},
+      })
+      self.assertEqual(res_typeless["decision"], "deny", res_typeless)
+      self.assertIn("[SCAR-ID: HCI-08]", res_typeless.get("reason", ""))
 
   def test_rules_agents_md_rule_1_2_documents_ask_question_content_requirement(
       self,
   ):
-    """Verifies rules/AGENTS.md Section 1.2 documents the lean graduated ask_question orientation pointer."""
+    """GH-322: Verifies rules/AGENTS.md Section 1.2 documents two-class plain chat vs ask_question content rules."""
     agents_path = os.path.join(REPO_ROOT, "rules", "AGENTS.md")
     with open(agents_path, "r", encoding="utf-8") as f:
       text = f.read()
     sec_1_2 = text.split("### 1.2 ")[1].split("### 1.3 ")[0]
     self.assertIn("`ask_question`", sec_1_2)
+    self.assertIn("same step", sec_1_2)
+    self.assertIn("`content`", sec_1_2)
     self.assertIn("`file://`", sec_1_2)
+    self.assertIn("`tool_calls: []`", sec_1_2)
     self.assertIn("PreToolUse", sec_1_2)
+    self.assertIn("SCAR-HCI-08", sec_1_2)
     self.assertIn("in chat", sec_1_2.lower())
 
   def test_pure_git_t50_to_t70_turn_boundary_and_t80_squash_cleanup(self):
@@ -4739,6 +5129,12 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
                       "content": "Recovered to Target 15 for discovery.",
                       "tool_calls": [recovery_call],
                   },
+                  {
+                      "step_index": 4,
+                      "type": "PLANNER_RESPONSE",
+                      "content": "Clarifying discovery options for [20_plan.md](file:///tmp/20_plan.md).",
+                      "tool_calls": [{"name": "ask_question", "args": {}}],
+                  },
               ],
           )
           res = evaluate_tool_call({
@@ -7139,7 +7535,50 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           )
       )
 
-      # ask_question must remain allowed at Target 90 (not a pause gate)
+      # ask_question must remain allowed at Target 90 (not a pause gate) when options are described
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "USER_INPUT", "content": "Land PR"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Entering Target 90.",
+                  "tool_calls": [
+                      {
+                          "name": "run_command",
+                          "args": {
+                              "CommandLine": (
+                                  "make -f .workflow/state/Makefile"
+                                  " codified-scars-consolidated"
+                              )
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 7,
+                  "type": "PLANNER_RESPONSE",
+                  "content": (
+                      "Release options: Unreleased keeps changes pending; patch,"
+                      " minor, or major cuts a versioned release."
+                  ),
+                  "tool_calls": [
+                      {
+                          "name": "ask_question",
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Should we cut a SemVer release?",
+                                      "options": ["Unreleased", "patch", "minor", "major"],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+          ],
+      )
       res_ask = evaluate_tool_call({
           "transcriptPath": transcript_path,
           "workspacePaths": [ws_dir],
