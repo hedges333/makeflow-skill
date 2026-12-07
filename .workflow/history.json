@@ -4108,5 +4108,27 @@
     "closes_issue": true,
     "tests_added": 13,
     "scars_earned": []
+  },
+  {
+    "id": "GH-322",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/322",
+    "title": "[BUG] Enforce two-turn print-before-ask_question rule so chat explanations appear before modal prompts",
+    "request": "Fix PreToolUse ask_question guard bypasses in lib/guards/turn_boundary.py (GENERIC/TOOL_RESULT source==MODEL spoofing, stale pre-tool narration, SYSTEM USER_INPUT boundary resets, and post-wakeup halt inheritance) while allowing fresh same-step option prose, chained ask_question follow-ups, and uninterrupted two-turn prompts; codify the two-class plain-chat vs ask_question prompt model across rules/AGENTS.md, SCAR-HCI-08 in tooling_and_hci.md, and reference manuals 01, 02, 12, and 00_bdd; regenerate docs/api/lib/guards/turn_boundary.md; and add hermetic unit and compatibility tests.",
+    "branch": "fix/322-enforce-print-before-ask-question",
+    "subprojects": [
+      "docs",
+      "lib",
+      "rules",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T09:22:08Z",
+    "completed_at": "2026-12-07T19:08:30Z",
+    "commit_sha": "9249e1d",
+    "pr_number": 413,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/413",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": []
   }
 ]
