@@ -125,3 +125,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-366: Move `agents/synthetic-scar-importer.md` to `OPEN_ENGLISH_INLINE_RULE_TARGETS` in `tests/test_cross_agent_compatibility.py`.
 - GH-384: Parse database connection targets in lib/db_safety.py so local queries, heredocs, and inline scripts mentioning production stay allowed while production targets stay blocked.
 - GH-322: Enforce fresh chat context before ask_question in PreToolUse and codify two-class plain-chat vs ask_question rules in AGENTS.md, SCAR-HCI-08, and manuals.
+- GH-411: Disable terminal title writes during Makefile tests and patch set_terminal_title in the Target 90 state machine gate test.

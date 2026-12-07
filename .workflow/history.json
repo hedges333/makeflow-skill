@@ -4152,5 +4152,24 @@
     "closes_issue": true,
     "tests_added": 25,
     "scars_earned": []
+  },
+  {
+    "id": "GH-411",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/411",
+    "title": "[BUG] Tests using custom-prefix TemporaryDirectory leak terminal title to live host PTY (makeflow_t90_gate_*)",
+    "request": "Prevent custom-prefix TemporaryDirectory tests from leaking OSC terminal title escape sequences to the live host PTY by patching lib.terminal_title.set_terminal_title in test_target90_finish_receipt_gate_bounce_counter_and_cleanup, setting TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 across Makefile test targets, opting in TestWorkflowGatesTerminalTitleIntegration with MAKEFLOW_DISABLE_TERMINAL_TITLE=0, and adding hermetic regression tests.",
+    "branch": "fix/gh-411-terminal-title-tempdir-leak",
+    "subprojects": [
+      "Makefile",
+      "tests"
+    ],
+    "started_at": "2026-12-07T20:51:24Z",
+    "completed_at": "2026-12-07T21:24:21Z",
+    "commit_sha": "9da965b",
+    "pr_number": 420,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/420",
+    "closes_issue": true,
+    "tests_added": 2,
+    "scars_earned": []
   }
 ]
