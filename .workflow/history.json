@@ -4130,5 +4130,27 @@
     "closes_issue": true,
     "tests_added": 5,
     "scars_earned": []
+  },
+  {
+    "id": "GH-314",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/314",
+    "title": "[FEAT] Decouple issue tracker and Git forge providers (GitHub and Local/Pure Git base architecture)",
+    "request": "Introduce orthogonal lib/trackers/ and lib/forges/ provider abstractions and registries with GitHub and Local/Pure Git reference implementations, backward-compatible auto forge and tracker config blocks and env overrides, refactored core gates/guards/polling/commit/state_machine/MCP call sites with preserved mock seams and additive forgeMode/trackerMode fields, declarative Target 75 merge CLI gating, synchronized governance registries, docs, and API pages, and 25 hermetic decoupling and extensibility tests.",
+    "branch": "feat/314-decouple-tracker-forge-providers",
+    "subprojects": [
+      "docs",
+      "lib",
+      "mcp",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-06T18:00:00Z",
+    "completed_at": "2026-12-07T20:06:50Z",
+    "commit_sha": "d83db24",
+    "pr_number": 415,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/415",
+    "closes_issue": true,
+    "tests_added": 25,
+    "scars_earned": []
   }
 ]
