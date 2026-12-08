@@ -5568,5 +5568,280 @@ class TestMcpGitAncestryTool(unittest.TestCase):
         self.assertIs(bad_resp["result"].get("isError"), True)
 
 
+class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
+  """GH-417: Tests configurable scars.queryLimit (default 25), env override, and per-call limit in MCP."""
+
+  def _seed_thirty_scars_db(self, db_path: str) -> None:
+    """Seeds an isolated SQLite scars DB with 30 active complete Python scars."""
+    from lib.scars.indexing import enrich_scars_cursor, populate_scars_fts
+    from lib.scars.schema import init_scars_db_schema
+
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    conn = sqlite3.connect(db_path)
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      for idx in range(1, 31):
+        cur.execute(
+            "INSERT INTO scars (id, title, category, category_slug, visibility, "
+            "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
+            "raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash, "
+            "wound, trap, circuit_breaker, reflex, socratic_probe, source, "
+            "keywords, languages, frameworks, diagnostic_codes, active, vetted, override) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0)",
+            (
+                f"SCAR-LOCAL-TEST-{idx:04d}",
+                f"Configurable limit scar {idx}",
+                "TEST",
+                "test",
+                "local",
+                '["Target 30: tdd"]',
+                "[]",
+                "[30]",
+                "Python testing",
+                "local",
+                f"Raw wound {idx}",
+                f"Raw trap {idx}",
+                "",
+                f"Raw reflex {idx}",
+                f"hash-mcp-{idx}",
+                f"Wound {idx}.",
+                f"Trap {idx}.",
+                "",
+                f"Reflex {idx}.",
+                f"Did limit probe {idx} pass?",
+                "local",
+                '["mcplimitprobe", "python"]',
+                '["python"]',
+                "[]",
+                "[]",
+            ),
+        )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+    finally:
+      conn.close()
+
+  def _isolated_server_env(self, fake_home: str, extra=None):
+    """Builds a clean subprocess environment isolated from host config and env overrides."""
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("MAKEFILE_WORKFLOW_") and k != "MAKEFLOW_SCARS_DB"
+    }
+    env["HOME"] = fake_home
+    env["USERPROFILE"] = fake_home
+    env["MAKEFLOW_AGENT"] = "gemini"
+    env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
+    if extra:
+      env.update(extra)
+    return env
+
+  def test_mcp_workflow_query_scars_default_25_config_and_per_call_overrides(
+      self,
+  ) -> None:
+    """Verifies MCP schema, default 25 limit, config/env overrides (stacked and explicit dbPath), and per-call limit."""
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      ws_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      explicit_db = os.path.join(ws_dir, "explicit_scars.db")
+      self._seed_thirty_scars_db(ws_db)
+      self._seed_thirty_scars_db(explicit_db)
+
+      proc = _start_mcp_server(
+          self, ws_dir, env=self._isolated_server_env(fake_home)
+      )
+
+      # 1. Schema advertises scars.queryLimit default 25 (no stale default 3)
+      tools_resp = send_rpc(
+          proc,
+          {"jsonrpc": "2.0", "id": 500, "method": "tools/list", "params": {}},
+      )
+      tools_by_name = {t["name"]: t for t in tools_resp["result"]["tools"]}
+      limit_desc = tools_by_name["workflow_query_scars"]["inputSchema"][
+          "properties"
+      ]["limit"]["description"]
+      self.assertIn("scars.queryLimit", limit_desc)
+      self.assertIn("25", limit_desc)
+      self.assertNotIn("default 3", limit_desc)
+
+      # 2. Omitting limit uses canonical default of 25
+      default_resp = send_rpc(
+          proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 501,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      self.assertFalse(default_resp["result"].get("isError"))
+      default_data = json.loads(default_resp["result"]["content"][0]["text"])
+      self.assertEqual(default_data["status"], "OK")
+      self.assertEqual(default_data["totalResults"], 25)
+      self.assertEqual(len(default_data["scars"]), 25)
+
+      # 3. Project-local .workflow/config.json scars.queryLimit overrides default
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"queryLimit": 9}}, fh)
+
+      cfg_resp = send_rpc(
+          proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 502,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      cfg_data = json.loads(cfg_resp["result"]["content"][0]["text"])
+      self.assertEqual(cfg_data["totalResults"], 9)
+      self.assertEqual(len(cfg_data["scars"]), 9)
+
+      # 4. Configured scars.queryLimit also applies when explicit dbPath is supplied
+      explicit_db_resp = send_rpc(
+          proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 503,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "dbPath": explicit_db,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      explicit_db_data = json.loads(
+          explicit_db_resp["result"]["content"][0]["text"]
+      )
+      self.assertEqual(explicit_db_data["totalResults"], 9)
+
+      # 5. Explicit per-call limit overrides configured scars.queryLimit
+      override_resp = send_rpc(
+          proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 504,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "limit": 4,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      override_data = json.loads(override_resp["result"]["content"][0]["text"])
+      self.assertEqual(override_data["totalResults"], 4)
+
+      # 6. Invalid boolean or non-numeric per-call limit falls back to configured limit (9)
+      for idx, bad_limit in enumerate((True, "invalid"), start=505):
+        with self.subTest(bad_limit=bad_limit):
+          bad_lim_resp = send_rpc(
+              proc,
+              {
+                  "jsonrpc": "2.0",
+                  "id": idx,
+                  "method": "tools/call",
+                  "params": {
+                      "name": "workflow_query_scars",
+                      "arguments": {
+                          "query": "mcplimitprobe",
+                          "language": "python",
+                          "workspaceDir": ws_dir,
+                          "limit": bad_limit,
+                          "refreshLoaded": True,
+                      },
+                  },
+              },
+          )
+          bad_lim_data = json.loads(
+              bad_lim_resp["result"]["content"][0]["text"]
+          )
+          self.assertEqual(bad_lim_data["totalResults"], 9)
+
+      # 7. MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT overrides project-local config, while explicit limit still wins
+      env_proc = _start_mcp_server(
+          self,
+          ws_dir,
+          env=self._isolated_server_env(
+              fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": "6"}
+          ),
+      )
+      env_resp = send_rpc(
+          env_proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 510,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      env_data = json.loads(env_resp["result"]["content"][0]["text"])
+      self.assertEqual(env_data["totalResults"], 6)
+
+      env_explicit_resp = send_rpc(
+          env_proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 511,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "limit": 2,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      env_explicit_data = json.loads(
+          env_explicit_resp["result"]["content"][0]["text"]
+      )
+      self.assertEqual(env_explicit_data["totalResults"], 2)
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -14,6 +14,8 @@ PLUGIN_ROOT = os.path.dirname(
 )
 
 SCARS_ENV_VAR = "MAKEFILE_WORKFLOW_SCAR_DBS"
+SCARS_QUERY_LIMIT_ENV_VAR = "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT"
+DEFAULT_SCAR_QUERY_LIMIT = 25
 DEFAULT_BUNDLED_SCAR_DB_TOKEN = (
     "{plugin_root}/skills/makeflow/data/scars_registry.db"
 )
@@ -86,6 +88,7 @@ DEFAULT_WORKFLOW_CONFIG = {
     },
     "scars": {
         "databases": list(DEFAULT_SCAR_DATABASES),
+        "queryLimit": DEFAULT_SCAR_QUERY_LIMIT,
     },
 }
 

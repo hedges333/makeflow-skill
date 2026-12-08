@@ -11569,7 +11569,6 @@ def check_early_design_and_scar_contract(
         'workflowPhase: "Target 15: archaeology"',
         'language: "universal"',
         'excludeCategories: ["WORKFLOW"]',
-        "limit: 5",
     ):
       if tok not in r02_sec1:
         errs.append(f"{r02_rel} Section 1 must document '{tok}'")
@@ -11762,7 +11761,7 @@ def check_early_design_and_scar_contract(
     for tok in (
         'language: "universal"',
         'excludeCategories: ["WORKFLOW"]',
-        "limit: 5",
+        "scars.queryLimit",
         "refreshLoaded: true",
         "09_synthetic_scars_catalog.md",
     ):
@@ -11798,7 +11797,6 @@ def check_early_design_and_scar_contract(
       'workflowPhase: "Target 15: archaeology"',
       'language: "universal"',
       'excludeCategories: ["WORKFLOW"]',
-      "limit: 5",
       "Consulted References and Applicable Scars",
   ):
     if tok not in aw_body:
@@ -11830,7 +11828,6 @@ def check_early_design_and_scar_contract(
       'language: "universal"',
       'excludeCategories: ["WORKFLOW"]',
       "refreshLoaded: true",
-      "limit: 5",
   ):
     if tok not in tdd_body:
       errs.append(f"{tdd_rel} body must document '{tok}'")
@@ -14338,6 +14335,117 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
         any("20" in e or "word" in e.lower() for e in errs_long),
         f"Expected >20-word procedural rejection on SCAR-HCI-08 reflex, got: {errs_long}",
     )
+
+
+SCAR_QUERY_LIMIT_PROMPT_FILES = (
+    "skills/makeflow/SKILL.md",
+    "agents/archaeology-worker.md",
+    "agents/tdd-worker.md",
+    "skills/makeflow/references/02_archaeology_and_planning.md",
+    "skills/makeflow/references/03_tdd_and_code_quality.md",
+    "skills/makeflow/references/08_subagent_orchestration.md",
+    "skills/makeflow/references/09_synthetic_scars_catalog.md",
+)
+
+SCAR_QUERY_LIMIT_CONFIG_DOC_FILES = (
+    "skills/makeflow/references/13_configuration_and_user_preferences.md",
+    "docs/configuration.md",
+)
+
+
+def check_configurable_scar_query_limit_docs_contract(
+    files_map: dict[str, str] | None = None,
+) -> list[str]:
+  """GH-417: Verifies prompt docs omit hardcoded limit: 5 and config docs document scars.queryLimit."""
+  if files_map is None:
+    files_map = {}
+    for rel in (*SCAR_QUERY_LIMIT_PROMPT_FILES, *SCAR_QUERY_LIMIT_CONFIG_DOC_FILES):
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        files_map[rel] = fh.read()
+
+  errs: list[str] = []
+  for rel in SCAR_QUERY_LIMIT_PROMPT_FILES:
+    text = files_map.get(rel, "")
+    if "limit: 5" in text:
+      errs.append(f"{rel} must not hardcode 'limit: 5' (GH-417)")
+
+  r09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
+  r09_playbook = _extract_markdown_h3_section(
+      files_map.get(r09_rel, ""), "### 4.5 Two-Query MCP Playbook"
+  )
+  if not r09_playbook or "scars.queryLimit" not in r09_playbook:
+    errs.append(f"{r09_rel} Section 4.5 must document 'scars.queryLimit'")
+
+  r13_rel = "skills/makeflow/references/13_configuration_and_user_preferences.md"
+  r13_text = files_map.get(r13_rel, "")
+  for tok in (
+      "scars.queryLimit",
+      "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
+      '"queryLimit": 25',
+  ):
+    if tok not in r13_text:
+      errs.append(f"{r13_rel} must document '{tok}'")
+
+  cfg_doc_rel = "docs/configuration.md"
+  cfg_doc_text = files_map.get(cfg_doc_rel, "")
+  for tok in (
+      '"queryLimit": 25',
+      "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
+  ):
+    if tok not in cfg_doc_text:
+      errs.append(f"{cfg_doc_rel} must document '{tok}'")
+
+  return errs
+
+
+class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
+  """GH-417: Contract and negative falsification tests for scar query limit docs."""
+
+  def _load_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in (*SCAR_QUERY_LIMIT_PROMPT_FILES, *SCAR_QUERY_LIMIT_CONFIG_DOC_FILES):
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        loaded[rel] = fh.read()
+    return loaded
+
+  def test_live_repo_satisfies_scar_query_limit_docs_contract(self) -> None:
+    """Live repo omits hardcoded limit: 5 across prompt docs and documents scars.queryLimit."""
+    errs = check_configurable_scar_query_limit_docs_contract(self._load_files())
+    self.assertEqual(errs, [], f"GH-417 doc contract violations: {errs}")
+
+  def test_negative_falsification_catches_hardcoded_limit_and_missing_config_docs(
+      self,
+  ) -> None:
+    """Negative falsification rejects re-introduced limit: 5 and missing config docs."""
+    base = self._load_files()
+    self.assertEqual(check_configurable_scar_query_limit_docs_contract(base), [])
+
+    for rel in SCAR_QUERY_LIMIT_PROMPT_FILES:
+      with self.subTest(injected_limit_in=rel):
+        mut = dict(base)
+        mut[rel] = mut[rel] + "\nCall workflow_query_scars with limit: 5.\n"
+        errs = check_configurable_scar_query_limit_docs_contract(mut)
+        self.assertTrue(
+            any(rel in e and "limit: 5" in e for e in errs),
+            f"Expected hardcoded limit: 5 rejection in {rel}, got: {errs}",
+        )
+
+    for rel, token in (
+        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "scars.queryLimit"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", "scars.queryLimit"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", '"queryLimit": 25'),
+        ("docs/configuration.md", '"queryLimit": 25'),
+        ("docs/configuration.md", "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT"),
+    ):
+      with self.subTest(removed_token=token, file=rel):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, "REMOVED_TOKEN")
+        errs = check_configurable_scar_query_limit_docs_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when '{token}' removed from {rel}, got: {errs}",
+        )
 
 
 if __name__ == "__main__":

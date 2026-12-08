@@ -9,8 +9,10 @@ from dataclasses import dataclass
 import os
 import re
 import sqlite3
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
+from lib.config.defaults import DEFAULT_SCAR_QUERY_LIMIT
+from lib.config.normalizers import _parse_positive_int
 from lib.scars.metadata import _normalize_workflow_phases, parse_json_list
 from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
@@ -33,6 +35,31 @@ from lib.scars.schema import (
 )
 
 
+def resolve_scar_query_limit(
+    config: Optional[Mapping[str, Any]] = None,
+) -> int:
+  """Resolves the effective default scar query limit from workflow config.
+
+  Reads ``config["scars"]["queryLimit"]`` when a workflow configuration mapping
+  is provided and validates it as a positive integer (>= 1). Falls back to
+  ``DEFAULT_SCAR_QUERY_LIMIT`` (25) when omitted or invalid.
+
+  Args:
+    config: Optional resolved workflow configuration mapping containing a
+      ``scars`` section.
+
+  Returns:
+    Positive integer scar query limit.
+  """
+  if isinstance(config, Mapping):
+    scars_cfg = config.get("scars")
+    if isinstance(scars_cfg, Mapping):
+      return _parse_positive_int(
+          scars_cfg.get("queryLimit"), DEFAULT_SCAR_QUERY_LIMIT
+      )
+  return DEFAULT_SCAR_QUERY_LIMIT
+
+
 @dataclass(frozen=True)
 class ScarQueryFilter:
   """Immutable multi-dimensional filter specification for scar registry queries.
@@ -41,7 +68,7 @@ class ScarQueryFilter:
     query: Optional keyword or scar ID search string.
     category: Optional category code or prose alias filter.
     language: Optional normalized language tag filter.
-    limit: Maximum number of matching scars to return.
+    limit: Maximum number of matching scars to return (default 25).
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
@@ -58,7 +85,7 @@ class ScarQueryFilter:
   query: str = ""
   category: Optional[str] = None
   language: Optional[str] = None
-  limit: int = 3
+  limit: int = DEFAULT_SCAR_QUERY_LIMIT
   source: Optional[str] = None
   framework: Optional[str] = None
   diagnostic_code: Optional[str] = None
@@ -761,7 +788,7 @@ def _resolve_query_filter(
     query: str = "",
     category: Optional[str] = None,
     language: Optional[str] = None,
-    limit: int = 3,
+    limit: Optional[int] = None,
     source: Optional[str] = None,
     framework: Optional[str] = None,
     diagnostic_code: Optional[str] = None,
@@ -770,6 +797,7 @@ def _resolve_query_filter(
     exclude_categories: Optional[Iterable[str]] = None,
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
+    config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> ScarQueryFilter:
   """Resolves either a ScarQueryFilter object or legacy keyword filters."""
@@ -780,7 +808,7 @@ def _resolve_query_filter(
         query != "",
         category is not None,
         language is not None,
-        limit != 3,
+        limit is not None,
         source is not None,
         framework is not None,
         diagnostic_code is not None,
@@ -789,6 +817,7 @@ def _resolve_query_filter(
         exclude_categories is not None,
         bool(include_dormant),
         lifecycle is not None,
+        config is not None,
     ))
     if has_legacy:
       raise ValueError(
@@ -824,11 +853,16 @@ def _resolve_query_filter(
       if lifecycle is not None and str(lifecycle).strip()
       else None
   )
+  resolved_limit = (
+      max(1, limit)
+      if limit is not None and not isinstance(limit, bool)
+      else resolve_scar_query_limit(config)
+  )
   return ScarQueryFilter(
       query=query or "",
       category=category,
       language=language,
-      limit=max(1, limit),
+      limit=resolved_limit,
       source=source,
       framework=framework,
       diagnostic_code=diagnostic_code,
@@ -845,7 +879,7 @@ def _query_scars_connection(
     query: str = "",
     category: Optional[str] = None,
     language: Optional[str] = None,
-    limit: int = 3,
+    limit: Optional[int] = None,
     source: Optional[str] = None,
     framework: Optional[str] = None,
     diagnostic_code: Optional[str] = None,
@@ -856,6 +890,7 @@ def _query_scars_connection(
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
     *,
+    config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
   """Executes multi-dimensional FTS5/LIKE scar query on an open SQLite connection."""
@@ -872,6 +907,7 @@ def _query_scars_connection(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      config=config,
       query_filter=query_filter,
   )
   excluded_tokens = set(qfilter.exclude_categories)
@@ -1022,7 +1058,7 @@ def _query_single_scars_db(
     query: str = "",
     category: Optional[str] = None,
     language: Optional[str] = None,
-    limit: int = 3,
+    limit: Optional[int] = None,
     source: Optional[str] = None,
     framework: Optional[str] = None,
     diagnostic_code: Optional[str] = None,
@@ -1033,6 +1069,7 @@ def _query_single_scars_db(
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
     *,
+    config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
   """Queries a single file-backed SQLite scars database for complete processed scars only."""
@@ -1052,6 +1089,7 @@ def _query_single_scars_db(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      config=config,
       query_filter=query_filter,
   )
   conn = None
@@ -1123,7 +1161,7 @@ def query_scars(
     query: str = "",
     category: Optional[str] = None,
     language: Optional[str] = None,
-    limit: int = 3,
+    limit: Optional[int] = None,
     source: Optional[str] = None,
     framework: Optional[str] = None,
     diagnostic_code: Optional[str] = None,
@@ -1133,6 +1171,7 @@ def query_scars(
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
     *,
+    config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
   """Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
@@ -1151,7 +1190,9 @@ def query_scars(
     query: Optional keyword or scar ID search string.
     category: Optional category code or prose alias filter.
     language: Optional normalized language tag filter.
-    limit: Maximum number of matching scars to return.
+    limit: Optional maximum number of matching scars to return. When omitted,
+      resolves from ``config["scars"]["queryLimit"]`` or falls back to
+      ``DEFAULT_SCAR_QUERY_LIMIT`` (25).
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
@@ -1164,11 +1205,14 @@ def query_scars(
       alongside active scars while still excluding graduated scars.
     lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
       ``graduated``, or ``all``).
+    config: Optional workflow configuration mapping supplying
+      ``scars.queryLimit`` when ``limit`` is omitted. Mutually exclusive with
+      ``query_filter``.
     query_filter: Optional ``ScarQueryFilter`` value object carrying all query
       filter fields. Mutually exclusive with legacy filter keyword arguments.
 
   Returns:
-    List of structured scar dictionaries up to ``limit``.
+    List of structured scar dictionaries up to the resolved ``limit``.
 
   Raises:
     ValueError: If ``query_filter`` is combined with legacy filter arguments or
@@ -1187,6 +1231,7 @@ def query_scars(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      config=config,
       query_filter=query_filter,
   )
   if not db_path:

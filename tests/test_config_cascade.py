@@ -189,6 +189,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
     ]
     expected_scars = {
         "databases": expected_databases,
+        "queryLimit": 25,
     }
     self.assertEqual(SCARS_ENV_VAR, "MAKEFILE_WORKFLOW_SCAR_DBS")
     self.assertEqual(list(DEFAULT_SCAR_DATABASES), expected_databases)
@@ -1843,6 +1844,132 @@ class TestPathContextBoundary(unittest.TestCase):
           context=ctx, env=_isolated_env(fake_home)
       ).resolve_workflow_config()
       self.assertEqual(mcp_bad_file["review"]["nboDisplayFormat"], "list")
+
+  def test_scars_query_limit_default_cascade_env_override_and_invalid_fallback(
+      self,
+  ):
+    """GH-417: Verifies scars.queryLimit defaults to 25, cascades, honors env override, and clamps invalid values."""
+    from lib.config import (
+        DEFAULT_SCAR_QUERY_LIMIT,
+        SCARS_QUERY_LIMIT_ENV_VAR,
+        WorkflowConfigLoader,
+        _normalize_scars_config,
+    )
+
+    self.assertEqual(DEFAULT_SCAR_QUERY_LIMIT, 25)
+    self.assertEqual(
+        SCARS_QUERY_LIMIT_ENV_VAR,
+        "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
+    )
+    self.assertEqual(DEFAULT_WORKFLOW_CONFIG["scars"]["queryLimit"], 25)
+    self.assertEqual(load_default_config()["scars"]["queryLimit"], 25)
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["scars"]["queryLimit"],
+          25,
+          msg=f"Missing scars.queryLimit in {rel_path}",
+      )
+
+    for invalid_val in (0, -4, True, False, None, "", "   ", "abc", ["10"], 3.5):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_scars_config({"queryLimit": invalid_val})
+        self.assertEqual(norm["queryLimit"], 25)
+
+    self.assertEqual(
+        _normalize_scars_config({"queryLimit": " 12 "})["queryLimit"], 12
+    )
+    self.assertEqual(
+        _normalize_scars_config({"queryLimit": 1})["queryLimit"], 1
+    )
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"queryLimit": 15}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_global["scars"]["queryLimit"], 15)
+      self.assertEqual(hook_global["scars"]["queryLimit"], 15)
+
+      # Project-local overrides user-global
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"queryLimit": 8}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_local["scars"]["queryLimit"], 8)
+      self.assertEqual(hook_local["scars"]["queryLimit"], 8)
+
+      # Env override takes highest precedence and records envOverrides
+      env_valid = _isolated_env(
+          fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": " 11 "}
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).resolve_workflow_config()
+      hook_env, hook_src = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_env["scars"]["queryLimit"], 11)
+      self.assertEqual(hook_env["scars"]["queryLimit"], 11)
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT=11",
+          mcp_env["envOverrides"],
+      )
+      self.assertIn("MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT", hook_src or "")
+
+      # Invalid env value is safely ignored (preserves underlying file setting)
+      for bad_env in ("0", "-3", "abc", ""):
+        with self.subTest(bad_env=bad_env):
+          env_bad = _isolated_env(
+              fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": bad_env}
+          )
+          mcp_bad_env = WorkflowConfigLoader(
+              context=ctx, env=env_bad
+          ).resolve_workflow_config()
+          self.assertEqual(mcp_bad_env["scars"]["queryLimit"], 8)
+          self.assertFalse(
+              any(
+                  item.startswith("MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT=")
+                  for item in mcp_bad_env["envOverrides"]
+              )
+          )
+
+      # Invalid file value falls back safely to 25
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"queryLimit": 0}}, fh)
+      mcp_bad_file = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad_file["scars"]["queryLimit"], 25)
 
 
 if __name__ == "__main__":

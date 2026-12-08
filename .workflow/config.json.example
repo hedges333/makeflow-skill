@@ -66,6 +66,7 @@
       ".workflow/scars/scars_registry.db",
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
-    ]
+    ],
+    "queryLimit": 25
   }
 }

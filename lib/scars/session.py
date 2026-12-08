@@ -10,6 +10,7 @@ import os
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from lib.config.agent_paths import safe_abspath
+from lib.config.defaults import DEFAULT_SCAR_QUERY_LIMIT
 from lib.ticket_state import TicketStateStore
 
 
@@ -213,7 +214,7 @@ def format_loaded_scar_reminder(scar: Dict[str, Any]) -> Dict[str, Any]:
 def partition_session_scars(
     matches: Sequence[Dict[str, Any]],
     loaded_ids: Set[str],
-    limit: int = 3,
+    limit: int = DEFAULT_SCAR_QUERY_LIMIT,
     refresh_loaded: bool = False,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Set[str]]:
   """Partitions query matches into newly loaded scars and already-loaded reminders.
@@ -221,7 +222,7 @@ def partition_session_scars(
   Args:
     matches: Ordered list of matching scar dictionaries.
     loaded_ids: Set of scar IDs already returned in this session.
-    limit: Maximum number of results to emit.
+    limit: Maximum number of results to emit (default 25).
     refresh_loaded: When True, emit full scar payloads even if previously loaded.
 
   Returns:
