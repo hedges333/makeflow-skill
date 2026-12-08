@@ -245,6 +245,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/gates/workflow_gates_cli.py",
     "lib/git_ancestry.py",
     "lib/git_index.py",
+    "lib/gnu_make.py",
     "lib/guards/__init__.py",
     "lib/guards/db_safety.py",
     "lib/guards/regression_gate.py",

@@ -53,7 +53,9 @@ Resolves the active subproject directory and full regression command.
 Resolution order:
 1. Explicit command passed via CLI flag or ``REGRESSION_CMD``.
 2. ``testing.regressionCommand`` from ``.workflow/config.json``.
-3. ``make test`` when ``<subproject>/Makefile`` or ``GNUmakefile`` defines
+3. Resolved GNU Make test command (``make test``, ``gmake test``, or a
+   shell-quoted GNU Make path via ``resolve_gnu_make()``, falling back to
+   ``make test``) when ``<subproject>/Makefile`` or ``GNUmakefile`` defines
    a ``test:`` target.
 
 Args:

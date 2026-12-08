@@ -35,6 +35,13 @@ Makeflow prevents those failures with five built-in mechanisms:
 
 ## Installation
 
+### Prerequisites
+
+Makeflow requires **GNU Make 3.81+** and Python 3.
+On macOS, Xcode Command Line Tools `/usr/bin/make` ships GNU Make 3.81 and works without extra setup.
+On BSD or Solaris systems, Makeflow automatically falls back to `gmake` when `make` is missing or non-GNU.
+You can also point the `MAKE` environment variable to any GNU Make 3.81+ binary.
+
 ### Google Antigravity CLI (`agy`)
 
 ```bash
