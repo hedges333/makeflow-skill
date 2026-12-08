@@ -295,7 +295,7 @@ class TestPreInvocationPrimitives(unittest.TestCase):
     """Maps every canonical Makeflow target T00..T90 to an existing reference manual."""
     expected = {
         "T00": "skills/makeflow/references/01_intake_and_branching.md",
-        "T10": "skills/makeflow/references/01_intake_and_branching.md",
+        "T10": "skills/makeflow/references/02_archaeology_and_planning.md",
         "T15": "skills/makeflow/references/02_archaeology_and_planning.md",
         "T20": "skills/makeflow/references/02_archaeology_and_planning.md",
         "T30": "skills/makeflow/references/03_tdd_and_code_quality.md",

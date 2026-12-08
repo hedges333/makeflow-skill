@@ -15,6 +15,11 @@ from typing import Dict, List, Optional, TextIO, Tuple
 
 from lib.base_script import BaseScript, ReflexArgumentError, SilentArgumentParser
 from lib.config.scar_locations import resolve_scar_locations
+from lib.reference_manuals import (
+    resolve_manual_path,
+    resolve_scar_spoke_path,
+    resolve_target_breadcrumbs,
+)
 
 REFLEX_EXIT_CODE = 2
 _HEAVY_BORDER = "=" * 80
@@ -33,6 +38,10 @@ class GateFailure:
     trigger: Concrete condition that triggered the gate failure.
     rejected: Action or trap rejected by the gate.
     reflex: Actionable recovery directive for the caller.
+    target: Optional workflow target identifier (for example ``"T20"`` or
+      ``"T60"``) used to emit the active phase manual breadcrumb.
+    phase_manual: Optional explicit phase manual path overriding ``target``
+      resolution.
   """
 
   scar_id: str
@@ -40,6 +49,8 @@ class GateFailure:
   trigger: str
   rejected: str
   reflex: str
+  target: str = ""
+  phase_manual: str = ""
 
 
 def normalize_scar_id(raw_scar_id: str) -> Tuple[str, str]:
@@ -126,6 +137,9 @@ def emit_reflex(
     socratic_probe: Optional[str] = None,
     output_json: Optional[bool] = None,
     stream: Optional[TextIO] = None,
+    target: Optional[str] = None,
+    phase_manual: Optional[str] = None,
+    plugin_root: Optional[str] = None,
 ) -> int:
   """Writes a formatted Vector 4 Reflex block or JSON payload to stderr.
 
@@ -141,6 +155,11 @@ def emit_reflex(
     socratic_probe: Optional explicit Socratic probe text.
     output_json: Optional keyword alias overriding ``as_json``.
     stream: Optional keyword alias overriding ``stderr``.
+    target: Optional workflow target ID or gate name used to emit the active
+      phase manual path.
+    phase_manual: Optional explicit phase manual path overriding ``target``.
+    plugin_root: Optional Makeflow plugin root override for resolving scar
+      spoke and phase manual paths.
 
   Returns:
     Integer Vector 4 Reflex exit code (``2``).
@@ -155,8 +174,19 @@ def emit_reflex(
   resolved_probe = (
       socratic_probe.strip()
       if socratic_probe and socratic_probe.strip()
-      else resolve_core_scar_probe(full_id)
+      else resolve_core_scar_probe(full_id, repo_root=plugin_root)
   )
+  scar_spoke = resolve_scar_spoke_path(full_id, plugin_root=plugin_root) or ""
+  if phase_manual and phase_manual.strip():
+    resolved_manual = resolve_manual_path(
+        phase_manual.strip(), plugin_root=plugin_root
+    )
+  elif target and target.strip():
+    resolved_manual = resolve_target_breadcrumbs(
+        target.strip(), plugin_root=plugin_root
+    ).phase_manual
+  else:
+    resolved_manual = ""
 
   if use_json:
     payload = {
@@ -167,12 +197,18 @@ def emit_reflex(
         "rejected": trap,
         "reflex": action,
         "socratic_probe": resolved_probe,
+        "scar_spoke": scar_spoke,
+        "phase_manual": resolved_manual,
         "exit_code": REFLEX_EXIT_CODE,
     }
     target_stream.write(json.dumps(payload) + "\n")
   else:
     probe_line = (
         f"SOCRATIC PROBE:  {resolved_probe}\n" if resolved_probe else ""
+    )
+    spoke_line = f"SCAR SPOKE:      {scar_spoke}\n" if scar_spoke else ""
+    manual_line = (
+        f"PHASE MANUAL:    {resolved_manual}\n" if resolved_manual else ""
     )
     block = (
         f"{_HEAVY_BORDER}\n"
@@ -182,6 +218,8 @@ def emit_reflex(
         f"REJECTED (TRAP): {trap}\n"
         f"REFLEX (ACTION): {action}\n"
         f"{probe_line}"
+        f"{spoke_line}"
+        f"{manual_line}"
         f"{_HEAVY_BORDER}\n"
     )
     target_stream.write(block)
@@ -199,6 +237,8 @@ class EmitReflexScript(BaseScript):
     self.trigger: str = ""
     self.rejected: str = ""
     self.reflex: str = ""
+    self.target: str = ""
+    self.phase_manual: str = ""
     self.as_json: bool = False
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
@@ -243,6 +283,18 @@ class EmitReflexScript(BaseScript):
         "--reflex",
         dest="opt_reflex",
         help="Actionable recovery instruction for the agent.",
+    )
+    parser.add_argument(
+        "--target",
+        dest="opt_target",
+        default="",
+        help="Optional Makeflow target identifier (for example T20 or T60) for phase manual resolution.",
+    )
+    parser.add_argument(
+        "--phase-manual",
+        dest="opt_phase_manual",
+        default="",
+        help="Optional explicit reference manual path overriding --target.",
     )
     parser.add_argument(
         "--json",
@@ -297,6 +349,8 @@ class EmitReflexScript(BaseScript):
     self.trigger = raw_trigger
     self.rejected = raw_rejected
     self.reflex = raw_reflex
+    self.target = (ns.opt_target or "").strip()
+    self.phase_manual = (ns.opt_phase_manual or "").strip()
     self.as_json = bool(ns.as_json)
 
   def run(self) -> int:
@@ -313,4 +367,6 @@ class EmitReflexScript(BaseScript):
         rejected=self.rejected,
         reflex=self.reflex,
         as_json=self.as_json,
+        target=self.target or None,
+        phase_manual=self.phase_manual or None,
     )

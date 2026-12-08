@@ -131,6 +131,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/guards/tdd_guard.py",
     "lib/guards/turn_boundary.py",
     "lib/parking_state.py",
+    "lib/reference_manuals.py",
     "lib/reflex.py",
     "lib/repo_tree.py",
     "lib/report_renderers.py",

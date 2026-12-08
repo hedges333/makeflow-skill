@@ -5,7 +5,7 @@ persistence, deterministic 99_next_action.md rendering, and GNU Make subprocess
 delegation shared by CLI gates, hooks, and the MCP server.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import math
 import os
@@ -45,6 +45,11 @@ from lib.gates.plan_validation import (
     validate_plan_file,
 )
 from lib.reflex import GateFailure
+from lib.reference_manuals import (
+    ManualBreadcrumbs,
+    extract_critic_mode,
+    resolve_target_breadcrumbs,
+)
 from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
@@ -54,6 +59,7 @@ from lib.state_reports import (
     build_report_spec_failure,
     load_archaeology_hosting_mode,
     load_critic_review,
+    load_json_report,
     validate_bot_triage_ready_for_landing,
     validate_stage_report_file,
 )
@@ -330,6 +336,7 @@ def _invalid_transition_outcome(
         "Inspect .workflow/state/99_next_action.md and run a valid target"
         " transition with required approvals."
     ),
+    target: str = "",
 ) -> TransitionOutcome:
   """Constructs a blocked ``TransitionOutcome`` with a structured ``GateFailure``."""
   return TransitionOutcome(
@@ -341,6 +348,7 @@ def _invalid_transition_outcome(
           trigger=message,
           rejected=rejected,
           reflex=reflex,
+          target=target,
       ),
   )
 
@@ -361,6 +369,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
             "Verify committed files against approved_tree.txt or return to"
             " Target 40 for a fresh review."
         ),
+        target="T50",
     )
   if code == "COMMIT_MESSAGE_DRIFT":
     return GateFailure(
@@ -375,6 +384,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
             "Amend HEAD with 'git commit --amend -F"
             " .workflow/state/50_commit_msg.txt' and retry."
         ),
+        target="T50",
     )
   return GateFailure(
       scar_id=post_res.scar_id or "GIT-20",
@@ -388,6 +398,7 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
           "Fix .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md,"
           " amend HEAD with -F, and retry."
       ),
+      target="T50",
   )
 
 
@@ -803,6 +814,37 @@ def _build_milestone_lines(
   return lines
 
 
+def _resolve_state_breadcrumbs(
+    target: str,
+    state_dir: str = "",
+    workspace_dir: str = "",
+) -> ManualBreadcrumbs:
+  """Resolves PLUGIN_ROOT reference breadcrumbs using active workspace config and archaeology."""
+  critic_mode: Optional[str] = None
+  if target == "T40":
+    eff_ws = _resolve_effective_workspace(
+        workspace_dir, state_dir, require_git=False
+    )
+    cfg = resolve_workflow_config(
+        workspace_dir=eff_ws if eff_ws and os.path.isdir(eff_ws) else None
+    )
+    critic_mode = extract_critic_mode(cfg)
+
+  detected_languages: List[str] = []
+  if target == "T15" and state_dir and os.path.isdir(state_dir):
+    arch = load_json_report(state_dir, ARCHAEOLOGY_JSON_FILENAME)
+    if isinstance(arch, dict) and isinstance(arch.get("subprojects"), list):
+      detected_languages = [
+          str(item) for item in arch["subprojects"] if isinstance(item, str)
+      ]
+
+  return resolve_target_breadcrumbs(
+      target,
+      critic_mode=critic_mode,
+      detected_languages=detected_languages,
+  )
+
+
 def _render_active_lines(
     spec: RenderCardSpec,
     meta: Dict[str, str],
@@ -858,8 +900,14 @@ def _render_active_lines(
     next_summary = _NEXT_ACTION_SUMMARIES.get(
         spec.active_target, "Continue workflow"
     )
+  breadcrumbs = _resolve_state_breadcrumbs(
+      spec.active_target,
+      state_dir=spec.state_dir,
+      workspace_dir=spec.workspace_dir,
+  )
   lines.extend([
       f"- Next Action: {_sanitize_active_text(next_summary)}",
+      *breadcrumbs.format_markdown_lines(),
       "",
       "## Milestone Progress",
       *_build_milestone_lines(
@@ -987,6 +1035,7 @@ def _evaluate_upstream_sync(
                 " against upstream main."
             ),
             reflex=guidance,
+            target=next_t,
         ),
     )
 
@@ -1087,6 +1136,7 @@ def _check_required_card(
             "Write the required prerequisite state card in .workflow/state/"
             " and re-run the target."
         ),
+        target=current,
     )
   return None
 
@@ -1114,7 +1164,9 @@ def _validate_stage_report_for_transition(
         TransitionOutcome(
             ok=False,
             message=msg,
-            failure=build_report_spec_failure(report_type, msg),
+            failure=replace(
+                build_report_spec_failure(report_type, msg), target=current
+            ),
         ),
         None,
     )
@@ -1305,7 +1357,9 @@ def _validate_active_review_binding(
       return TransitionOutcome(
           ok=False,
           message=msg,
-          failure=build_report_spec_failure("critic_review", msg),
+          failure=replace(
+              build_report_spec_failure("critic_review", msg), target="T40"
+          ),
       )
   if active_state.review_tree_sha:
     live_tree = _read_approved_tree_sha(state_dir)
@@ -1328,6 +1382,7 @@ def _validate_active_review_binding(
               "Re-run verify-regression, re-lock approved_tree.txt, and enter"
               " Target 40 for a fresh review."
           ),
+          target="T40",
       )
   return None
 
@@ -1359,6 +1414,7 @@ def _validate_approval_for_transition(
               " 'make -f .workflow/state/Makefile implementation-diff APPROVED=1'"
               " before advancing to Target 40."
           ),
+          target="T20",
       )
     plan_path = os.path.join(state_dir, "20_plan.md")
     if os.path.isfile(plan_path) and not plan_approval.matches_plan_file(
@@ -1381,6 +1437,7 @@ def _validate_approval_for_transition(
               "Return to Target 20 (approved-plan) for fresh human approval of"
               " the updated 20_plan.md before advancing to Target 40."
           ),
+          target="T20",
       )
   elif (current, next_t) == ("T45", "T50"):
     res = validate_stage_report_file(state_dir, "critic_review")
@@ -1393,7 +1450,9 @@ def _validate_approval_for_transition(
       return TransitionOutcome(
           ok=False,
           message=msg,
-          failure=build_report_spec_failure("critic_review", msg),
+          failure=replace(
+              build_report_spec_failure("critic_review", msg), target="T40"
+          ),
       )
     verdict = str(res.normalized_payload.get("verdict") or "")
     blockers = res.normalized_payload.get("blockers") or []
@@ -1407,7 +1466,9 @@ def _validate_approval_for_transition(
       return TransitionOutcome(
           ok=False,
           message=msg,
-          failure=build_report_spec_failure("critic_review", msg),
+          failure=replace(
+              build_report_spec_failure("critic_review", msg), target="T40"
+          ),
       )
     binding_outcome = _validate_active_review_binding(
         current, next_t, state_dir, res.normalized_payload
@@ -1454,7 +1515,8 @@ def _validate_transition_inputs(
     allowed = sorted(VALID_TRANSITIONS[current])
     return _invalid_transition_outcome(
         f"BLOCKED: Transition {current} -> {next_t} is not valid in the"
-        f" Makefile DAG. Allowed next targets from {current}: {allowed}."
+        f" Makefile DAG. Allowed next targets from {current}: {allowed}.",
+        target=current,
     )
 
   if (current, next_t) == ("T50", "T70"):
@@ -1476,6 +1538,7 @@ def _validate_transition_inputs(
                 " configured."
             ),
             reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
+            target="T60",
         )
     hosted_receipt = _hosted_forge_receipt_source(eff_state)
     if hosted_receipt is not None:
@@ -1490,6 +1553,7 @@ def _validate_transition_inputs(
               f" declares HOSTING_MODE: {hosted_mode}."
           ),
           reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
+          target="T60",
       )
     if eff_ws and os.path.isdir(eff_ws):
       cfg = resolve_workflow_config(workspace_dir=eff_ws)
@@ -1509,18 +1573,20 @@ def _validate_transition_inputs(
                   f" is configured as '{configured_forge}'."
               ),
               reflex="Advance T50 -> T60 (push) instead of T50 -> T70.",
+              target="T60",
           )
 
   gate_key = GATE_EVIDENCE_KEYS.get((current, next_t))
   if gate_key and not ev.get(gate_key):
     return _invalid_transition_outcome(
-        f"BLOCKED: Cannot move {current} -> {next_t} without {gate_key} = true."
+        f"BLOCKED: Cannot move {current} -> {next_t} without {gate_key} = true.",
+        target=next_t,
     )
   basic_blockers_err, raw_blockers = _validate_blockers_count_basic(
       current, next_t, ev
   )
   if basic_blockers_err is not None:
-    return _invalid_transition_outcome(basic_blockers_err)
+    return _invalid_transition_outcome(basic_blockers_err, target="T40")
   card_outcome = _check_required_card(current, next_t, state_dir)
   if card_outcome is not None:
     return card_outcome
@@ -1543,7 +1609,7 @@ def _validate_transition_inputs(
         current, next_t, raw_blockers, stage_payload
     )
     if parity_err is not None:
-      return _invalid_transition_outcome(parity_err)
+      return _invalid_transition_outcome(parity_err, target="T40")
     binding_outcome = _validate_active_review_binding(
         current, next_t, state_dir, stage_payload
     )
@@ -1561,7 +1627,7 @@ def _validate_transition_inputs(
       return TransitionOutcome(
           ok=False,
           message=msg,
-          failure=build_plan_spec_failure(msg),
+          failure=replace(build_plan_spec_failure(msg), target="T20"),
       )
   return None
 
@@ -1759,6 +1825,7 @@ def _validate_target90_closeout_prerequisites(
                 " scripts/scar_miner.py closeout ...' before running make"
                 " finish."
             ),
+            target="T90",
         ),
     )
 
@@ -1802,6 +1869,7 @@ def _validate_target90_closeout_prerequisites(
                     f"Record '{effective_ticket_id}' in .workflow/history.json"
                     " and .workflow/history.md before running make finish."
                 ),
+                target="T90",
             ),
         )
 
@@ -1837,6 +1905,7 @@ def _validate_target90_closeout_prerequisites(
                     " [Unreleased] in CHANGELOG.md via scripts/changelog.py add"
                     " before running make finish."
                 ),
+                target="T90",
             ),
         )
 
@@ -2178,14 +2247,31 @@ def restore_session_state(
           store.clear()
         except OSError:
           pass
-    return True, "SUCCESS: State directory is clean and ready for Target 10 intake."
+    bc_t00 = _resolve_state_breadcrumbs(
+        "T00", state_dir=state_dir, workspace_dir=workspace_dir
+    )
+    return (
+        True,
+        "SUCCESS: State directory is clean and ready for Target 10 intake."
+        f" {bc_t00.format_inline()}",
+    )
 
   current = infer_current_target(state_dir)
   if current == "T00":
-    return True, "SUCCESS: State directory is clean and ready for Target 10 intake."
+    bc_t00 = _resolve_state_breadcrumbs(
+        "T00", state_dir=state_dir, workspace_dir=workspace_dir
+    )
+    return (
+        True,
+        "SUCCESS: State directory is clean and ready for Target 10 intake."
+        f" {bc_t00.format_inline()}",
+    )
 
   eff_ws = _resolve_effective_workspace(workspace_dir, state_dir)
   _restore_active_session_state(state_dir, current, eff_ws)
+  bc_curr = _resolve_state_breadcrumbs(
+      current, state_dir=state_dir, workspace_dir=eff_ws
+  )
   if current == "T70":
     parking_state = ParkingStateStore(state_dir).load()
     if parking_state is not None and parking_state.parked:
@@ -2199,9 +2285,13 @@ def restore_session_state(
           True,
           f"SUCCESS: Target 00 (read-init-d) restored active target T70"
           f" ({label}). Run 'make -f .workflow/state/Makefile resume-parked'"
-          f" to re-check status{pr_suffix}.",
+          f" to re-check status{pr_suffix}. {bc_curr.format_inline()}",
       )
-  return True, f"SUCCESS: Target 00 (read-init-d) restored active target {current}."
+  return (
+      True,
+      f"SUCCESS: Target 00 (read-init-d) restored active target {current}."
+      f" {bc_curr.format_inline()}",
+  )
 
 
 def advance_workflow_target_outcome(
@@ -2262,6 +2352,7 @@ def advance_workflow_target_outcome(
                   "Stop tool calls, present the proposal in chat, and wait for"
                   " a human USER_INPUT turn."
               ),
+              target=current,
           ),
       )
 
@@ -2310,9 +2401,15 @@ def advance_workflow_target_outcome(
           transcript_path,
       )
 
+  breadcrumbs = _resolve_state_breadcrumbs(
+      next_t, state_dir=state_dir, workspace_dir=eff_ws
+  )
   return TransitionOutcome(
       ok=True,
-      message=f"SUCCESS: Target transition {current} -> {next_t} passed.{sync_msg}{stash_notice}",
+      message=(
+          f"SUCCESS: Target transition {current} -> {next_t} passed."
+          f" {breadcrumbs.format_inline()}{sync_msg}{stash_notice}"
+      ),
   )
 
 
@@ -2556,7 +2653,14 @@ def run_makefile_advance(
     for line in reversed((stdout_data or "").splitlines()):
       if line.strip().startswith("SUCCESS:"):
         return True, line.strip()
-    return True, f"SUCCESS: Target transition {current} -> {next_t} passed."
+    breadcrumbs = _resolve_state_breadcrumbs(
+        next_t, state_dir=state_dir, workspace_dir=ws
+    )
+    return (
+        True,
+        f"SUCCESS: Target transition {current} -> {next_t} passed."
+        f" {breadcrumbs.format_inline()}",
+    )
 
   combined = "\n".join(
       part.strip()

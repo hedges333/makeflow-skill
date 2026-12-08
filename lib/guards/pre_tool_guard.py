@@ -642,6 +642,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/turn_boundary.py",
     "lib/parking_state.py",
     "lib/reflex.py",
+    "lib/reference_manuals.py",
     "lib/repo_tree.py",
     "lib/report_renderers.py",
     "lib/safe_copy.py",

@@ -23,43 +23,14 @@ from lib.hook_io import (
     format_system_message_payload,
     read_hook_payload,
 )
-
-FALLBACK_PHASE_MANUAL = "skills/makeflow/SKILL.md"
-
-PHASE_MANUAL_BY_TARGET: Dict[str, str] = {
-    "T00": "skills/makeflow/references/01_intake_and_branching.md",
-    "T10": "skills/makeflow/references/01_intake_and_branching.md",
-    "T15": "skills/makeflow/references/02_archaeology_and_planning.md",
-    "T20": "skills/makeflow/references/02_archaeology_and_planning.md",
-    "T30": "skills/makeflow/references/03_tdd_and_code_quality.md",
-    "T40": "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-    "T42": "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-    "T45": "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-    "T50": "skills/makeflow/references/05_pre_commit_hygiene.md",
-    "T60": "skills/makeflow/references/06_clean_commit_and_pr.md",
-    "T70": "skills/makeflow/references/07_ci_and_bot_triage.md",
-    "T75": "skills/makeflow/references/07_ci_and_bot_triage.md",
-    "T80": "skills/makeflow/references/07_ci_and_bot_triage.md",
-    "T90": "skills/makeflow/references/12_request_history_ledger.md",
-}
+from lib.reference_manuals import (
+    FALLBACK_PHASE_MANUAL as FALLBACK_PHASE_MANUAL,
+    PHASE_MANUAL_BY_TARGET as PHASE_MANUAL_BY_TARGET,
+    resolve_phase_manual as resolve_phase_manual,
+    resolve_target_breadcrumbs,
+)
 
 _CHECKPOINT_MARKER = b"CHECKPOINT"
-
-
-def resolve_phase_manual(target: str) -> str:
-  """Resolves the canonical Makeflow reference manual path for ``target``.
-
-  Args:
-    target: Canonical Makeflow target identifier such as ``"T30"`` or ``"T45"``.
-
-  Returns:
-    Repository-relative path to the active phase manual, or
-    ``skills/makeflow/SKILL.md`` when ``target`` is empty or unrecognized.
-  """
-  if not isinstance(target, str):
-    return FALLBACK_PHASE_MANUAL
-  normalized = target.strip().upper()
-  return PHASE_MANUAL_BY_TARGET.get(normalized, FALLBACK_PHASE_MANUAL)
 
 
 def _coerce_step_index(value: Any, fallback_idx: int) -> int:
@@ -269,7 +240,7 @@ def build_compaction_reload_message(
   else:
     review_status = "pending"
 
-  phase_manual = resolve_phase_manual(target)
+  phase_manual = resolve_target_breadcrumbs(target).phase_manual
   return (
       f"Makefile Workflow detected context compaction at step "
       f"{compaction_step}. "

@@ -5,7 +5,7 @@ and emits a JSON system message payload for Antigravity SessionStart hooks.
 """
 
 import json
-from typing import Any, Dict, List, Optional, Sequence, TextIO
+from typing import Any, Dict, List, Optional, Sequence, TextIO, Tuple
 
 from lib.active_state import list_state_card_files
 from lib.config.agent_paths import safe_getcwd
@@ -22,6 +22,12 @@ from lib.hook_io import (
     read_hook_payload,
 )
 from lib.parking_state import ParkingStateStore, format_parking_status_label
+from lib.reference_manuals import (
+    ManualBreadcrumbs,
+    extract_critic_mode,
+    resolve_target_breadcrumbs,
+)
+from lib.state_reports import ARCHAEOLOGY_JSON_FILENAME, load_json_report
 from lib.gates.workflow_gates import refresh_state_makefile_if_ignored
 
 
@@ -95,18 +101,43 @@ class SessionStartScript(BaseScript):
     """
     return read_hook_payload(self.stdin)
 
-  def _build_notes(
+  def _resolve_breadcrumbs(
+      self,
+      state_dir: str,
+      is_active: bool,
+      workers: Dict[str, Any],
+  ) -> ManualBreadcrumbs:
+    """Resolves active-target or T00 intake breadcrumbs for SessionStart."""
+    target = "T00"
+    if is_active and state_dir:
+      from lib.gates.state_machine import infer_current_target
+
+      target = infer_current_target(state_dir)
+      if target == "T00":
+        parking = ParkingStateStore(state_dir).load()
+        if parking is not None and parking.parked:
+          target = "T70"
+
+    critic_mode = extract_critic_mode({"workers": workers})
+
+    detected_languages: List[str] = []
+    if target == "T15" and state_dir:
+      arch = load_json_report(state_dir, ARCHAEOLOGY_JSON_FILENAME)
+      if isinstance(arch, dict) and isinstance(arch.get("subprojects"), list):
+        detected_languages = [
+            str(item) for item in arch["subprojects"] if isinstance(item, str)
+        ]
+
+    return resolve_target_breadcrumbs(
+        target,
+        critic_mode=critic_mode,
+        detected_languages=detected_languages,
+    )
+
+  def _build_notes_and_breadcrumbs(
       self, workspace_paths: List[str], artifact_dir: str
-  ) -> List[str]:
-    """Refreshes ignored state Makefiles and builds SessionStart system notes.
-
-    Args:
-      workspace_paths: Non-empty workspace root directories from the payload.
-      artifact_dir: Optional artifact directory path from the payload.
-
-    Returns:
-      List of human-readable status note strings to inject into the session.
-    """
+  ) -> Tuple[List[str], ManualBreadcrumbs]:
+    """Refreshes ignored state Makefiles and builds SessionStart notes and breadcrumbs."""
     if workspace_paths:
       candidate_roots = workspace_paths
     else:
@@ -125,8 +156,11 @@ class SessionStartScript(BaseScript):
     tdd_summary = _format_worker_summary(workers, "tdd-worker")
     triage_summary = _format_worker_summary(workers, "triage-worker")
 
+    active_ticket = is_ticket_active(state_dir)
+    breadcrumbs = self._resolve_breadcrumbs(state_dir, active_ticket, workers)
+
     notes: List[str] = []
-    if is_ticket_active(state_dir):
+    if active_ticket:
       state_files = list_state_card_files(state_dir)
       notes.append(
           f"Makefile Workflow found active ticket state ({len(state_files)} "
@@ -150,6 +184,8 @@ class SessionStartScript(BaseScript):
       notes.append(
           "Makefile Workflow: Workspace is clean and ready for Target 10 intake."
       )
+
+    notes.append(breadcrumbs.format_inline())
 
     if cfg_source:
       ci_cfg = cfg.get("ci") if isinstance(cfg.get("ci"), dict) else {}
@@ -176,6 +212,21 @@ class SessionStartScript(BaseScript):
           f"triage={triage_summary}{ci_summary}{db_summary})."
       )
 
+    return notes, breadcrumbs
+
+  def _build_notes(
+      self, workspace_paths: List[str], artifact_dir: str
+  ) -> List[str]:
+    """Refreshes ignored state Makefiles and builds SessionStart system notes.
+
+    Args:
+      workspace_paths: Non-empty workspace root directories from the payload.
+      artifact_dir: Optional artifact directory path from the payload.
+
+    Returns:
+      List of human-readable status note strings to inject into the session.
+    """
+    notes, _ = self._build_notes_and_breadcrumbs(workspace_paths, artifact_dir)
     return notes
 
   def run(self) -> int:
@@ -188,9 +239,12 @@ class SessionStartScript(BaseScript):
       payload = self._read_payload()
       workspace_paths, artifact_dir = extract_hook_workspace_context(payload)
 
-      notes = self._build_notes(workspace_paths, artifact_dir)
+      notes, breadcrumbs = self._build_notes_and_breadcrumbs(
+          workspace_paths, artifact_dir
+      )
       if notes:
         output = format_system_message_payload(" ".join(notes))
+        output.update(breadcrumbs.to_dict())
         self.stdout.write(json.dumps(output) + "\n")
         return 0
 

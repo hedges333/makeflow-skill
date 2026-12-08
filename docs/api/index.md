@@ -67,6 +67,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |
+| [`lib/reference_manuals.py`](lib/reference_manuals.md) | Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416). |
 | [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06). |
 | [`lib/repo_tree.py`](lib/repo_tree.md) | Repository Git file tree indexer with SCAR-TOOL-16 volume triage (GH-246). |
 | [`lib/report_renderers.py`](lib/report_renderers.md) | Pure deterministic Markdown renderers for canonical Makeflow JSON reports (GH-281). |
