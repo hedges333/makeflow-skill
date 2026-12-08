@@ -4171,5 +4171,27 @@
     "closes_issue": true,
     "tests_added": 2,
     "scars_earned": []
+  },
+  {
+    "id": "GH-416",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/416",
+    "title": "[FEAT] Emit deterministic reference manual breadcrumbs across workflow targets, MCP tools, and reflex gates",
+    "request": "Extract one canonical PLUGIN_ROOT-anchored reference manual routing module (lib/reference_manuals.py) covering all 14 targets (T00..T90), auxiliary gates, 21 polyglot guides (27 languages), and 8 scar spokes (15 categories), wire deterministic breadcrumbs across lib/pre_invocation.py, lib/gates/state_machine.py, lib/gates/workflow_gates.py, lib/reflex.py, lib/session_start.py, and mcp/server.py, register governance AST closure parity, sync docs and API pages, and add 18 hermetic boundary tests.",
+    "branch": "feat/416-reference-manual-breadcrumbs",
+    "subprojects": [
+      "docs",
+      "lib",
+      "mcp",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-07T19:00:00Z",
+    "completed_at": "2026-12-08T20:25:52Z",
+    "commit_sha": "05280b5",
+    "pr_number": 421,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/421",
+    "closes_issue": true,
+    "tests_added": 18,
+    "scars_earned": []
   }
 ]

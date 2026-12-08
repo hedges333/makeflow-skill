@@ -60,6 +60,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-394: Add user-local scar telemetry store, local soak and stats commands, privacy-sanitized upstream feedback airlock, and plain-English Target 90 briefings.
 - GH-326: Add workflow-wide merge-conflict inspection, complexity-gated planning prompts, shared format_upstream_conflict_reflex across main_sync/state_machine/trial_merge, aligned governance manuals and cross-agent adapters, and hermetic contract tests.
 - GH-314: Decouple issue tracker and Git forge providers into lib/trackers/ and lib/forges/ with auto config defaults, declarative Target 75 merge gating, and MCP mode fields.
+- GH-416: Emit deterministic PLUGIN_ROOT-resolved reference manual, polyglot guide, and scar spoke breadcrumbs via lib/reference_manuals.py across Make transitions, 99_next_action.md, hooks, Vector 4 Reflexes, and MCP tools.
 
 ### Changed
 
