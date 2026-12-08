@@ -48,7 +48,8 @@ You never need to paste a manual Socratic prompt or remind the agent to update d
 
 ## The 14-Target Makefile DAG
 
-Every ticket moves through 14 dependency targets grouped into three phases:
+Every ticket moves through 14 dependency targets grouped into three phases.
+Each transition, `.workflow/state/99_next_action.md`, hook, MCP response, and Vector 4 Reflex error prints exact `PLUGIN_ROOT`-resolved reference manual paths so agents never guess filenames:
 
 ```mermaid
 flowchart TD

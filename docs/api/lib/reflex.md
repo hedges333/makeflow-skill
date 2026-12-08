@@ -22,6 +22,10 @@ Attributes:
   trigger: Concrete condition that triggered the gate failure.
   rejected: Action or trap rejected by the gate.
   reflex: Actionable recovery directive for the caller.
+  target: Optional workflow target identifier (for example ``"T20"`` or
+    ``"T60"``) used to emit the active phase manual breadcrumb.
+  phase_manual: Optional explicit phase manual path overriding ``target``
+    resolution.
 
 ### `class EmitReflexScript(BaseScript)`
 
@@ -71,7 +75,7 @@ Args:
 Returns:
   Socratic probe text if found, or an empty string otherwise.
 
-### `emit_reflex(stderr: Optional[TextIO] = None, scar_id: str = '', violation_code: str = '', trigger: str = '', rejected: str = '', reflex: str = '', as_json: bool = False, *, code: Optional[str] = None, socratic_probe: Optional[str] = None, output_json: Optional[bool] = None, stream: Optional[TextIO] = None) -> int`
+### `emit_reflex(stderr: Optional[TextIO] = None, scar_id: str = '', violation_code: str = '', trigger: str = '', rejected: str = '', reflex: str = '', as_json: bool = False, *, code: Optional[str] = None, socratic_probe: Optional[str] = None, output_json: Optional[bool] = None, stream: Optional[TextIO] = None, target: Optional[str] = None, phase_manual: Optional[str] = None, plugin_root: Optional[str] = None) -> int`
 
 Writes a formatted Vector 4 Reflex block or JSON payload to stderr.
 
@@ -87,6 +91,11 @@ Args:
   socratic_probe: Optional explicit Socratic probe text.
   output_json: Optional keyword alias overriding ``as_json``.
   stream: Optional keyword alias overriding ``stderr``.
+  target: Optional workflow target ID or gate name used to emit the active
+    phase manual path.
+  phase_manual: Optional explicit phase manual path overriding ``target``.
+  plugin_root: Optional Makeflow plugin root override for resolving scar
+    spoke and phase manual paths.
 
 Returns:
   Integer Vector 4 Reflex exit code (``2``).

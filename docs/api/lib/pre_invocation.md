@@ -78,17 +78,6 @@ Returns:
 
 ## Functions
 
-### `resolve_phase_manual(target: str) -> str`
-
-Resolves the canonical Makeflow reference manual path for ``target``.
-
-Args:
-  target: Canonical Makeflow target identifier such as ``"T30"`` or ``"T45"``.
-
-Returns:
-  Repository-relative path to the active phase manual, or
-  ``skills/makeflow/SKILL.md`` when ``target`` is empty or unrecognized.
-
 ### `find_latest_compaction_step(transcript_path: str) -> Optional[int]`
 
 Finds the highest completed ``CHECKPOINT`` step index in ``transcript_path``.

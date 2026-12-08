@@ -12,6 +12,7 @@ import subprocess
 from typing import Any, Dict, List, Optional
 
 from lib.base_script import BaseScript
+from lib.config import resolve_workflow_config
 from lib.gates.commit_gates import (
     _BARE_ISSUE_RE as _BARE_ISSUE_RE, _GH_CLOSE_RE as _GH_CLOSE_RE,
     check_approved_tree, check_commit_msg, check_post_commit,
@@ -45,6 +46,7 @@ from lib.gates.plugin_gates import (
     check_agents_budget, check_plugin_files, check_skill_budget,
 )
 from lib.reflex import GateFailure, emit_reflex
+from lib.reference_manuals import extract_critic_mode, resolve_gate_breadcrumbs
 from lib.repo_tree import (
     DEFAULT_REPO_TREE_THRESHOLD, RepoTreeCollector, RepoTreeError,
 )
@@ -76,6 +78,9 @@ __all__ = [
     "generate_state_makefile", "inspect_main_sync",
     "refresh_state_makefile_if_ignored",
 ]
+
+
+_REPORT_TYPE_TARGET = {"archaeology": "T15", "tdd_report": "T30", "critic_review": "T40", "bot_triage": "T70"}
 
 
 def inspect_main_sync(repo_root: str) -> Dict[str, Any]:
@@ -162,18 +167,32 @@ class WorkflowGatesScript(BaseScript):
     hydrate_from_make_env(self)
 
   def _fail(
-      self, scar_id: str, code: str, trigger: str, rejected: str, reflex: str
+      self, scar_id: str, code: str, trigger: str, rejected: str, reflex: str,
+      *, target: str = "", phase_manual: str = "",
   ) -> int:
     return emit_reflex(
         stderr=self.stderr, scar_id=scar_id, violation_code=code,
         trigger=trigger, rejected=rejected, reflex=reflex, as_json=self.as_json,
+        target=target or None, phase_manual=phase_manual or None,
     )
 
-  def _fail_from(self, failure: GateFailure) -> int:
+  def _fail_from(self, failure: GateFailure, *, default_target: str = "") -> int:
     return self._fail(
-        failure.scar_id, failure.code, failure.trigger,
-        failure.rejected, failure.reflex,
+        failure.scar_id, failure.code, failure.trigger, failure.rejected,
+        failure.reflex, target=failure.target or default_target,
+        phase_manual=failure.phase_manual,
     )
+
+  def _emit_gate_success(
+      self, gate_name: str, summary: str, json_payload: Dict[str, Any],
+      *, critic_mode: Optional[str] = None,
+  ) -> int:
+    bc = resolve_gate_breadcrumbs(gate_name, critic_mode=critic_mode)
+    if self.as_json:
+      self.stdout.write(json.dumps({**json_payload, **bc.to_dict()}) + "\n")
+    else:
+      self.stdout.write(f"SUCCESS: {summary} {bc.format_inline()}\n")
+    return 0
 
   def _git(self, *git_args: str) -> subprocess.CompletedProcess:
     try:
@@ -186,14 +205,19 @@ class WorkflowGatesScript(BaseScript):
           args=["git", *git_args], returncode=128, stdout="", stderr=str(exc),
       )
 
+  def _resolve_critic_mode(self) -> str:
+    """Returns configured adversarial-critic mode for repo_root, defaulting to subagent."""
+    ws = self.repo_root if os.path.isdir(self.repo_root) else None
+    return extract_critic_mode(resolve_workflow_config(workspace_dir=ws))
+
   def _init_makefile(self) -> int:
     if not os.path.isdir(self.repo_root):
       return self._fail(
-          scar_id="GIT-25",
-          code="INVALID_WORKSPACE_ROOT",
-          trigger=f"Workspace directory does not exist: {self.repo_root}",
-          rejected="Synthesizing .workflow/state/Makefile outside an existing workspace directory.",
-          reflex="Pass an existing Git repository path via --repo-root before running init-makefile.",
+          "GIT-25", "INVALID_WORKSPACE_ROOT",
+          f"Workspace directory does not exist: {self.repo_root}",
+          "Synthesizing .workflow/state/Makefile outside an existing workspace directory.",
+          "Pass an existing Git repository path via --repo-root before running init-makefile.",
+          target="T00",
       )
 
     ensure_git_exclude_workflow_dirs(self.repo_root)
@@ -206,13 +230,14 @@ class WorkflowGatesScript(BaseScript):
         f.write(content)
     except OSError as exc:
       return self._fail(
-          scar_id="GIT-25",
-          code="STATE_MAKEFILE_WRITE_FAILED",
-          trigger=f"Could not write {mk_path}: {exc}",
-          rejected="Proceeding without deterministic .workflow/state/Makefile gates.",
-          reflex="Check filesystem permissions on .workflow/state/ and re-run init-makefile.",
+          "GIT-25", "STATE_MAKEFILE_WRITE_FAILED", f"Could not write {mk_path}: {exc}",
+          "Proceeding without deterministic .workflow/state/Makefile gates.",
+          "Check filesystem permissions on .workflow/state/ and re-run init-makefile.",
+          target="T00",
       )
-    return 0
+    return self._emit_gate_success(
+        "init-makefile", f"Synthesized {mk_path}.", {"ok": True, "makefile": mk_path}
+    )
 
   def _check_plugin_files(self) -> int:
     failure = check_plugin_files(self.repo_root)
@@ -229,7 +254,7 @@ class WorkflowGatesScript(BaseScript):
   def _check_intake(self) -> int:
     req = IntakeGateRequest(self.repo_root, self.ticket, self.lock_dir, self.allow_blocked)
     failure = run_intake_gate(req, git_runner=self._git)
-    return self._fail_from(failure) if failure is not None else 0
+    return self._fail_from(failure, default_target="T10") if failure is not None else 0
 
   def _release_intake(self) -> int:
     req = ReleaseIntakeRequest(
@@ -240,32 +265,31 @@ class WorkflowGatesScript(BaseScript):
   def _cleanup_tdd_receipt(self, ticket_id: str) -> None:
     cleanup_tdd_receipt(self.repo_root, ticket_id, stderr=getattr(self, "stderr", None))
 
-  def _check_approved_tree(self) -> int:
+  def _check_approved_tree(self, *, default_target: str = "T40") -> int:
     failure = check_approved_tree(self.repo_root, git_runner=self._git)
-    return self._fail_from(failure) if failure is not None else 0
+    return self._fail_from(failure, default_target=default_target) if failure is not None else 0
 
-  def _check_commit_msg(self) -> int:
-    failure = check_commit_msg(
-        self.repo_root, commit_msg_file=self.commit_msg_file
-    )
-    return self._fail_from(failure) if failure is not None else 0
+  def _check_commit_msg(self, *, default_target: str = "T50") -> int:
+    failure = check_commit_msg(self.repo_root, commit_msg_file=self.commit_msg_file)
+    return self._fail_from(failure, default_target=default_target) if failure is not None else 0
 
   def _check_post_commit(self) -> int:
     res = check_post_commit(self.repo_root, commit_msg_file=self.commit_msg_file)
     if not res.ok:
       if res.failure is not None:
-        return self._fail_from(res.failure)
+        return self._fail_from(res.failure, default_target="T60")
       return self._fail(
-          scar_id="GIT-20",
-          code="POST_COMMIT_GATE_FAILED",
-          trigger="Post-commit validation failed without a structured GateFailure payload.",
-          rejected="Returning exit 0 when post-commit validation reported ok=False.",
-          reflex="Inspect HEAD commit message and tree against .workflow/state/approved_tree.txt and re-run check-post-commit.",
+          "GIT-20", "POST_COMMIT_GATE_FAILED",
+          "Post-commit validation failed without a structured GateFailure payload.",
+          "Returning exit 0 when post-commit validation reported ok=False.",
+          "Inspect HEAD commit message and tree against .workflow/state/approved_tree.txt and re-run check-post-commit.",
+          target="T60",
       )
-    if self.as_json:
-      payload = {"valid": True, "head_tree": res.head_tree, "expected_tree": res.expected_tree}
-      self.stdout.write(json.dumps(payload) + "\n")
-    return 0
+    return self._emit_gate_success(
+        "check-post-commit",
+        "Post-commit verified.",
+        {"valid": True, "head_tree": res.head_tree, "expected_tree": res.expected_tree},
+    )
 
   def _gate_terminal_title(self) -> int:
     try:
@@ -300,13 +324,13 @@ class WorkflowGatesScript(BaseScript):
     )
     if not decision.ok:
       if decision.failure is not None:
-        return self._fail_from(decision.failure)
+        return self._fail_from(decision.failure, default_target="T60")
       return self._fail(
-          scar_id="GIT-20",
-          code="MAIN_SYNC_GATE_FAILED",
-          trigger="Main sync gate failed without a structured GateFailure payload.",
-          rejected="Returning exit 0 when main sync gate reported ok=False.",
-          reflex="Inspect upstream origin/main sync state and re-run check-main-sync.",
+          "GIT-20", "MAIN_SYNC_GATE_FAILED",
+          "Main sync gate failed without a structured GateFailure payload.",
+          "Returning exit 0 when main sync gate reported ok=False.",
+          "Inspect upstream origin/main sync state and re-run check-main-sync.",
+          target="T60",
       )
     if self.as_json:
       self.stdout.write(json.dumps(decision.sync) + "\n")
@@ -315,67 +339,44 @@ class WorkflowGatesScript(BaseScript):
     return 0
 
   def _emit_advance_reflex(
-      self, msg: str, failure: Optional[GateFailure] = None
+      self, msg: str, failure: Optional[GateFailure] = None, *, target: str = ""
   ) -> int:
-    """Emits a Vector 4 Reflex with exit code 2 for a blocked transition.
-
-    Prefers structured ``failure`` when provided and falls back to legacy
-    substring classification only for string-only callers.
-    """
+    """Emits a Vector 4 Reflex with exit code 2 for a blocked transition."""
+    if not target and self.gate in ("park-session", "resume-parked"):
+      target = "T70"
     if failure is not None:
-      return self._fail_from(failure)
-    if "SCAR-PROC-102" in msg:
-      return self._fail(
-          scar_id="PROC-102",
-          code="PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
-          trigger=msg,
-          rejected="Advancing past a human pause gate without explicit human approval in a new turn.",
-          reflex="Stop tool calls, present the proposal in chat, and wait for a human USER_INPUT turn.",
-      )
-    if "UNAPPROVED_TREE_DRIFT" in msg:
-      return self._fail(
-          scar_id="GIT-25",
-          code="UNAPPROVED_TREE_DRIFT",
-          trigger=msg,
-          rejected="Advancing past Target 50 when committed HEAD^{tree} does not match approved_tree.txt.",
-          reflex="Verify committed files against approved_tree.txt or return to Target 40 for a fresh review.",
-      )
-    if "COMMIT_MESSAGE_DRIFT" in msg:
-      return self._fail(
-          scar_id="GIT-20",
-          code="COMMIT_MESSAGE_DRIFT",
-          trigger=msg,
-          rejected="Advancing past Target 50 when HEAD commit message differs from .workflow/state/50_commit_msg.txt.",
-          reflex="Amend HEAD with 'git commit --amend -F .workflow/state/50_commit_msg.txt' and retry.",
-      )
-    if "INVALID_COMMIT_MESSAGE_CONTRACT" in msg:
-      return self._fail(
-          scar_id="GIT-20",
-          code="INVALID_COMMIT_MESSAGE_CONTRACT",
-          trigger=msg,
-          rejected="Advancing past Target 50 when HEAD commit message violates Conventional Commits 1.0.0 or trailer rules.",
-          reflex="Fix .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md, amend HEAD with -F, and retry.",
-      )
+      return self._fail_from(failure, default_target=target)
     if "INVALID_PLAN_SPEC" in msg or "SCAR-PROC-160" in msg:
-      return self._fail_from(build_plan_spec_failure(msg))
+      return self._fail_from(build_plan_spec_failure(msg), default_target=target or "T20")
     if "INVALID_STAGE_REPORT" in msg or "SCAR-PROC-162" in msg:
       m_type = re.search(r"INVALID_STAGE_REPORT\s+\(([a-z_]+)\)", msg)
       rtype = m_type.group(1) if m_type else ""
-      return self._fail_from(build_report_spec_failure(rtype, msg))
-    if "Required state card" in msg:
-      return self._fail(
-          scar_id="ARCH-06",
-          code="MISSING_REQUIRED_STATE_CARD",
-          trigger=msg,
-          rejected="Advancing to the next Makefile target before writing its prerequisite state card.",
-          reflex="Write the required prerequisite state card in .workflow/state/ and re-run the target.",
-      )
+      return self._fail_from(build_report_spec_failure(rtype, msg), default_target=target)
+    rules = (
+        ("SCAR-PROC-102", "PROC-102", "PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
+         "Advancing past a human pause gate without explicit human approval in a new turn.",
+         "Stop tool calls, present the proposal in chat, and wait for a human USER_INPUT turn."),
+        ("UNAPPROVED_TREE_DRIFT", "GIT-25", "UNAPPROVED_TREE_DRIFT",
+         "Advancing past Target 50 when committed HEAD^{tree} does not match approved_tree.txt.",
+         "Verify committed files against approved_tree.txt or return to Target 40 for a fresh review."),
+        ("COMMIT_MESSAGE_DRIFT", "GIT-20", "COMMIT_MESSAGE_DRIFT",
+         "Advancing past Target 50 when HEAD commit message differs from .workflow/state/50_commit_msg.txt.",
+         "Amend HEAD with 'git commit --amend -F .workflow/state/50_commit_msg.txt' and retry."),
+        ("INVALID_COMMIT_MESSAGE_CONTRACT", "GIT-20", "INVALID_COMMIT_MESSAGE_CONTRACT",
+         "Advancing past Target 50 when HEAD commit message violates Conventional Commits 1.0.0 or trailer rules.",
+         "Fix .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md, amend HEAD with -F, and retry."),
+        ("Required state card", "ARCH-06", "MISSING_REQUIRED_STATE_CARD",
+         "Advancing to the next Makefile target before writing its prerequisite state card.",
+         "Write the required prerequisite state card in .workflow/state/ and re-run the target."),
+    )
+    for token, scar_id, code, rejected, reflex in rules:
+      if token in msg:
+        return self._fail(scar_id, code, msg, rejected, reflex, target=target)
     return self._fail(
-        scar_id="ARCH-06",
-        code="INVALID_TARGET_TRANSITION",
-        trigger=msg,
-        rejected="Executing an out-of-order or unapproved transition in .workflow/state/Makefile.",
-        reflex="Inspect .workflow/state/99_next_action.md and run a valid target transition with required approvals.",
+        "ARCH-06", "INVALID_TARGET_TRANSITION", msg,
+        "Executing an out-of-order or unapproved transition in .workflow/state/Makefile.",
+        "Inspect .workflow/state/99_next_action.md and run a valid target transition with required approvals.",
+        target=target,
     )
 
   def _build_advance_evidence(
@@ -419,21 +420,27 @@ class WorkflowGatesScript(BaseScript):
     )
     if not ok:
       return self._fail(
-          scar_id=payload["scar_id"],
-          code=payload["code"],
-          trigger=payload["trigger"],
-          rejected=payload["rejected"],
-          reflex=payload["reflex"],
+          payload["scar_id"], payload["code"], payload["trigger"],
+          payload["rejected"], payload["reflex"], target="T40",
       )
-    if self.as_json:
-      self.stdout.write(json.dumps(payload) + "\n")
-    return 0
+    return self._emit_gate_success(
+        "verify-regression",
+        "Regression verified.",
+        payload,
+        critic_mode=self._resolve_critic_mode(),
+    )
 
   def _verify_trial_merge(self) -> int:
     """Runs Target 75 ephemeral trial-merge verification (GH-343)."""
-    return self._fail_from(gf) if (gf := verify_trial_merge_gate(self)) else 0
+    return (
+        self._fail_from(gf, default_target="T75")
+        if (gf := verify_trial_merge_gate(self))
+        else 0
+    )
 
-  def _check_regression(self, *, emit_stdout: bool = True) -> int:
+  def _check_regression(
+      self, *, emit_stdout: bool = True, default_target: str = "T40"
+  ) -> int:
     """Verifies 30_regression_receipt.json, running verify-regression on explicit command."""
     from lib.guards.regression_gate import (
         run_verify_regression,
@@ -447,11 +454,10 @@ class WorkflowGatesScript(BaseScript):
         _, expected_sub = validate_subproject(self.repo_root, self.subproject)
       except ValueError as exc:
         return self._fail(
-            scar_id="TEST-12",
-            code="INVALID_SUBPROJECT",
-            trigger=str(exc),
-            rejected="Checking regression state against an invalid or escaping subproject path.",
-            reflex="Pass a valid subproject path inside the repository via SUBPROJECT or --subproject.",
+            "TEST-12", "INVALID_SUBPROJECT", str(exc),
+            "Checking regression state against an invalid or escaping subproject path.",
+            "Pass a valid subproject path inside the repository via SUBPROJECT or --subproject.",
+            target=default_target,
         )
 
     if self.regression_cmd:
@@ -477,11 +483,8 @@ class WorkflowGatesScript(BaseScript):
       )
       if not ok_run:
         return self._fail(
-            scar_id=run_payload["scar_id"],
-            code=run_payload["code"],
-            trigger=run_payload["trigger"],
-            rejected=run_payload["rejected"],
-            reflex=run_payload["reflex"],
+            run_payload["scar_id"], run_payload["code"], run_payload["trigger"],
+            run_payload["rejected"], run_payload["reflex"], target=default_target,
         )
 
     ok, payload = verify_regression_receipt(
@@ -491,11 +494,8 @@ class WorkflowGatesScript(BaseScript):
     )
     if not ok:
       return self._fail(
-          scar_id=payload["scar_id"],
-          code=payload["code"],
-          trigger=payload["trigger"],
-          rejected=payload["rejected"],
-          reflex=payload["reflex"],
+          payload["scar_id"], payload["code"], payload["trigger"],
+          payload["rejected"], payload["reflex"], target=default_target,
       )
     if emit_stdout and self.as_json:
       self.stdout.write(json.dumps(payload) + "\n")
@@ -525,17 +525,17 @@ class WorkflowGatesScript(BaseScript):
 
     if tb.is_from_omitted_recovery_transition(current, next_t, not raw_from):
       msg = tb.format_missing_from_recovery_message(current, next_t)
-      return self._emit_advance_reflex(msg)
+      return self._emit_advance_reflex(msg, target=next_t)
     if next_t in ("T40", "T45", "T50"):
-      rc_tree = self._check_approved_tree()
+      rc_tree = self._check_approved_tree(default_target=next_t)
       if rc_tree != 0:
         return rc_tree
     if next_t == "T40":
-      rc_reg = self._check_regression(emit_stdout=False)
+      rc_reg = self._check_regression(emit_stdout=False, default_target=next_t)
       if rc_reg != 0:
         return rc_reg
     if next_t == "T50":
-      rc_msg = self._check_commit_msg()
+      rc_msg = self._check_commit_msg(default_target=next_t)
       if rc_msg != 0:
         return rc_msg
 
@@ -548,7 +548,9 @@ class WorkflowGatesScript(BaseScript):
         state_dir=state_dir,
     )
     if not outcome.ok:
-      return self._emit_advance_reflex(outcome.message, failure=outcome.failure)
+      return self._emit_advance_reflex(
+          outcome.message, failure=outcome.failure, target=next_t
+      )
     self.stdout.write(outcome.message + "\n")
     return 0
 
@@ -560,12 +562,13 @@ class WorkflowGatesScript(BaseScript):
       src = TARGET_NAME_TO_ID.get(self.adv_from, self.adv_from)
       if src != "T00":
         return self._emit_advance_reflex(
-            f"BLOCKED: Transition {src} -> T00 is not valid in the Makefile DAG."
+            f"BLOCKED: Transition {src} -> T00 is not valid in the Makefile DAG.",
+            target="T00",
         )
     state_dir = os.path.join(self.repo_root, ".workflow", "state")
     ok, msg = restore_session_state(state_dir, workspace_dir=self.repo_root)
     if not ok:
-      return self._emit_advance_reflex(msg)
+      return self._emit_advance_reflex(msg, target="T00")
     self.stdout.write(msg + "\n")
     return 0
 
@@ -575,17 +578,10 @@ class WorkflowGatesScript(BaseScript):
       index = RepoTreeCollector(self.repo_root).collect(prefix=self.tree_prefix)
     except RepoTreeError as exc:
       return self._fail(
-          scar_id="GIT-25",
-          code="REPO_TREE_COLLECTION_FAILED",
-          trigger=str(exc),
-          rejected=(
-              "Collecting Git file tree index outside a valid Git repository "
-              "or with an invalid path prefix."
-          ),
-          reflex=(
-              "Run repo-tree inside a valid Git repository with a "
-              "repository-relative PATH_PREFIX."
-          ),
+          "GIT-25", "REPO_TREE_COLLECTION_FAILED", str(exc),
+          "Collecting Git file tree index outside a valid Git repository or with an invalid path prefix.",
+          "Run repo-tree inside a valid Git repository with a repository-relative PATH_PREFIX.",
+          target="T15",
       )
 
     if (
@@ -603,17 +599,10 @@ class WorkflowGatesScript(BaseScript):
             index.format_triage_summary(threshold=self.tree_threshold) + "\n"
         )
       return self._fail(
-          scar_id="TOOL-16",
-          code="REPO_TREE_VOLUME_TRIAGE_REQUIRED",
-          trigger=(
-              f"Repository file tree has {index.filtered_count} of "
-              f"{index.total_count} files, exceeding threshold {self.tree_threshold}."
-          ),
-          rejected=(
-              "Returning an unbounded file tree or silently truncating paths "
-              "without user triage."
-          ),
-          reflex=(
+          "TOOL-16", "REPO_TREE_VOLUME_TRIAGE_REQUIRED",
+          f"Repository file tree has {index.filtered_count} of {index.total_count} files, exceeding threshold {self.tree_threshold}.",
+          "Returning an unbounded file tree or silently truncating paths without user triage.",
+          (
               "Report the file counts and top-level directory breakdown to the "
               "user and interview them across the 4 SCAR-TOOL-16 paths: "
               "(1) revise filter criteria (--prefix <dir> / PATH_PREFIX=<dir>), "
@@ -621,6 +610,7 @@ class WorkflowGatesScript(BaseScript):
               "(3) count files only (--count-only / COUNT_ONLY=1), or "
               "(4) proceed without limits (--no-limit / NO_LIMIT=1)."
           ),
+          target="T15",
       )
 
     if self.as_json:
@@ -647,7 +637,7 @@ class WorkflowGatesScript(BaseScript):
     req = self.ancestry_request or GitAncestryRequest(repo_root=self.repo_root)
     failure, result = run_git_ancestry_gate(req)
     if failure is not None:
-      return self._fail_from(failure)
+      return self._fail_from(failure, default_target="T15")
     out = json.dumps(result.to_dict()) if self.as_json else result.format_text()
     self.stdout.write(out + "\n")
     return 0
@@ -660,44 +650,40 @@ class WorkflowGatesScript(BaseScript):
       outcome = promote_review_round(self.repo_root, self.review_round)
     except ValueError as exc:
       return self._fail(
-          scar_id="PROC-89",
-          code="INVALID_REVIEW_ROUND",
-          trigger=str(exc),
-          rejected="Promoting a critic review round without a valid positive integer ROUND.",
-          reflex="Run make -f .workflow/state/Makefile promote-review ROUND=<N> with a positive integer N (>= 1).",
+          "PROC-89", "INVALID_REVIEW_ROUND", str(exc),
+          "Promoting a critic review round without a valid positive integer ROUND.",
+          "Run make -f .workflow/state/Makefile promote-review ROUND=<N> with a positive integer N (>= 1).",
+          target="T40",
       )
     except FileNotFoundError as exc:
       return self._fail(
-          scar_id="PROC-89",
-          code="MISSING_REVIEW_ROUND_FILE",
-          trigger=str(exc),
-          rejected="Promoting a critic review round whose source file does not exist.",
-          reflex=(
+          "PROC-89", "MISSING_REVIEW_ROUND_FILE", str(exc),
+          "Promoting a critic review round whose source file does not exist.",
+          (
               "Submit round <N> via MCP workflow_submit_report "
               "(reportType='critic_review') to create .workflow/state/40_critic_review_round<N>.json, "
               "then re-run promote-review ROUND=<N>."
           ),
+          target="T40",
       )
     except OSError as exc:
       return self._fail(
-          scar_id="SYS-05",
-          code="REVIEW_PROMOTION_IO_ERROR",
-          trigger=str(exc),
-          rejected="Failed to read or copy the critic review artifact.",
-          reflex="Check file permissions in .workflow/state/ and re-run promote-review ROUND=<N>.",
+          "SYS-05", "REVIEW_PROMOTION_IO_ERROR", str(exc),
+          "Failed to read or copy the critic review artifact.",
+          "Check file permissions in .workflow/state/ and re-run promote-review ROUND=<N>.",
+          target="T40",
       )
 
     if not outcome.promoted:
       return self._fail(
-          scar_id="PROC-89",
-          code="INVALID_CRITIC_REVIEW",
-          trigger="; ".join(outcome.validation.errors),
-          rejected="Promoting a critic review missing canonical Six-Pillar headings, prose bodies, or a valid binary VERDICT.",
-          reflex=(
+          "PROC-89", "INVALID_CRITIC_REVIEW", "; ".join(outcome.validation.errors),
+          "Promoting a critic review missing canonical Six-Pillar headings, prose bodies, or a valid binary VERDICT.",
+          (
               "Ensure the critic review payload includes all six canonical "
               "pillars and a valid binary verdict, resubmit via workflow_submit_report "
               "(reportType='critic_review'), then re-run promote-review ROUND=<N>."
           ),
+          target="T40",
       )
 
     if self.as_json:
@@ -713,15 +699,15 @@ class WorkflowGatesScript(BaseScript):
     """Emits JSON or text output for a parking gate outcome, failing closed on error."""
     if not outcome.ok:
       if outcome.failure is not None:
-        return self._fail_from(outcome.failure)
+        return self._fail_from(outcome.failure, default_target="T70")
       if outcome.advance_error:
         return self._emit_advance_reflex(outcome.advance_error)
       return self._fail(
-          scar_id="PROC-102",
-          code="PARKING_GATE_FAILED",
-          trigger="Parking gate failed without a structured GateFailure payload.",
-          rejected="Returning exit 0 when parking gate reported ok=False.",
-          reflex="Inspect .workflow/state/70_parking_state.json and retry the parking gate.",
+          "PROC-102", "PARKING_GATE_FAILED",
+          "Parking gate failed without a structured GateFailure payload.",
+          "Returning exit 0 when parking gate reported ok=False.",
+          "Inspect .workflow/state/70_parking_state.json and retry the parking gate.",
+          target="T70",
       )
     if self.as_json:
       self.stdout.write(json.dumps(outcome.json_payload) + "\n")
@@ -744,7 +730,9 @@ class WorkflowGatesScript(BaseScript):
     plan_path = os.path.join(self.repo_root, ".workflow", "state", "20_plan.md")
     result = validate_plan_file(plan_path)
     if not result.valid:
-      return self._fail_from(build_plan_spec_failure("; ".join(result.errors)))
+      return self._fail_from(
+          build_plan_spec_failure("; ".join(result.errors)), default_target="T20"
+      )
     self.stdout.write(
         (json.dumps(result.to_dict()) if self.as_json else f"Plan validated: {plan_path}") + "\n"
     )
@@ -754,7 +742,10 @@ class WorkflowGatesScript(BaseScript):
     """Validates a canonical JSON stage report in .workflow/state/ (GH-372)."""
     failure, payload = run_check_report_gate(self.repo_root, self.report_type)
     if failure is not None:
-      return self._fail_from(failure)
+      return self._fail_from(
+          failure,
+          default_target=_REPORT_TYPE_TARGET.get((self.report_type or "").strip().lower(), ""),
+      )
     out = (
         json.dumps(payload)
         if self.as_json

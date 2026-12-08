@@ -111,7 +111,12 @@ from lib.gates.state_machine import (
     REQUIRED_STATE_CARDS,
     VALID_TRANSITIONS,
     advance_workflow_target,
+    infer_current_target,
     run_makefile_advance,
+)
+from lib.reference_manuals import (
+    extract_critic_mode,
+    resolve_target_breadcrumbs,
 )
 from lib.git_ancestry import (
     DEFAULT_MAX_PATCH_BYTES,
@@ -941,6 +946,35 @@ def _resolve_confined_state_dir(workspace_dir, raw_state_dir):
   return real_candidate, None
 
 
+def _resolve_mcp_breadcrumbs(
+    target, ws="", state_dir="", subprojects=None
+):
+  """Resolves PLUGIN_ROOT-anchored reference manual breadcrumbs for MCP tools."""
+  critic_mode = None
+  if target == "T40":
+    ctx = PathContext(workspace_dir=ws or None, plugin_root=_REPO_ROOT)
+    critic_mode = extract_critic_mode(resolve_workflow_config(context=ctx))
+
+  detected_languages = []
+  if subprojects is not None:
+    detected_languages = [
+        str(item) for item in subprojects if isinstance(item, str)
+    ]
+  elif target == "T15" and state_dir and os.path.isdir(state_dir):
+    arch = load_json_report(state_dir, CANONICAL_REPORT_FILENAMES["archaeology"])
+    if isinstance(arch, dict) and isinstance(arch.get("subprojects"), list):
+      detected_languages = [
+          str(item) for item in arch["subprojects"] if isinstance(item, str)
+      ]
+
+  return resolve_target_breadcrumbs(
+      target,
+      plugin_root=_REPO_ROOT,
+      critic_mode=critic_mode,
+      detected_languages=detected_languages,
+  )
+
+
 def _handle_workflow_submit_report(request_id, arguments):
   """Handles workflow_submit_report MCP calls with workspace containment."""
   ws = resolve_workspace_dir(arguments)
@@ -976,12 +1010,22 @@ def _handle_workflow_submit_report(request_id, arguments):
   if payload_err is not None or payload is None:
     return _error_result(request_id, payload_err or "Invalid payload.")
 
-  result = StateReportStore(state_dir).submit(report_type.strip(), payload)
+  clean_report_type = report_type.strip()
+  result = StateReportStore(state_dir).submit(clean_report_type, payload)
   if not result.ok:
     return _error_result(
         request_id,
         "Report validation failed: " + "; ".join(result.errors),
     )
+
+  response_payload = result.to_dict()
+  if clean_report_type == "archaeology":
+    raw_subprojects = payload.get("subprojects")
+    subprojects = raw_subprojects if isinstance(raw_subprojects, list) else []
+    bc = _resolve_mcp_breadcrumbs(
+        "T15", ws=ws, state_dir=state_dir, subprojects=subprojects
+    )
+    response_payload.update(bc.to_dict(include_polyglot=True))
 
   return {
       "jsonrpc": "2.0",
@@ -989,7 +1033,7 @@ def _handle_workflow_submit_report(request_id, arguments):
       "result": {
           "content": [{
               "type": "text",
-              "text": json.dumps(result.to_dict(), indent=2),
+              "text": json.dumps(response_payload, indent=2),
           }]
       },
   }
@@ -1208,6 +1252,7 @@ def _build_workflow_state_payload(ws, state_dir):
   """
   forge_mode, tracker_mode = _resolve_workspace_provider_modes(ws, state_dir)
   if not os.path.isdir(state_dir):
+    bc_t00 = _resolve_mcp_breadcrumbs("T00", ws=ws, state_dir=state_dir)
     return {
         "status": "MISSING_STATE_DIR",
         "stateDir": state_dir,
@@ -1221,6 +1266,7 @@ def _build_workflow_state_payload(ws, state_dir):
         "parking": None,
         "mainSync": None,
         "stateFiles": [],
+        **bc_t00.to_dict(),
     }
 
   files = list_state_card_files(state_dir)
@@ -1231,6 +1277,7 @@ def _build_workflow_state_payload(ws, state_dir):
   ticket_summary = _summarize_ticket_json(state_dir)
 
   if not files and not is_ticket_active(state_dir):
+    bc_t00 = _resolve_mcp_breadcrumbs("T00", ws=ws, state_dir=state_dir)
     return {
         "status": "CLEAN",
         "stateDir": state_dir,
@@ -1244,9 +1291,11 @@ def _build_workflow_state_payload(ws, state_dir):
         "parking": None,
         "mainSync": None,
         "stateFiles": [],
+        **bc_t00.to_dict(),
     }
 
   if not is_ticket_active(state_dir):
+    bc_t00 = _resolve_mcp_breadcrumbs("T00", ws=ws, state_dir=state_dir)
     return {
         "status": "COMPLETE",
         "stateDir": state_dir,
@@ -1260,10 +1309,19 @@ def _build_workflow_state_payload(ws, state_dir):
         "parking": None,
         "mainSync": None,
         "stateFiles": files,
+        **bc_t00.to_dict(),
     }
 
   parking_summary = _summarize_parking(ParkingStateStore(state_dir).load())
   status = "PARKED" if parking_summary is not None else "ACTIVE"
+  active_target = (
+      active_record.target
+      if active_record is not None and active_record.target
+      else infer_current_target(state_dir)
+  )
+  bc_active = _resolve_mcp_breadcrumbs(
+      active_target, ws=ws, state_dir=state_dir
+  )
   return {
       "status": status,
       "stateDir": state_dir,
@@ -1277,6 +1335,7 @@ def _build_workflow_state_payload(ws, state_dir):
       "parking": parking_summary,
       "mainSync": _summarize_main_sync(inspect_main_sync(ws)),
       "stateFiles": files,
+      **bc_active.to_dict(),
   }
 
 
@@ -1374,11 +1433,19 @@ def handle_tools_call(request_id, tool_name, arguments):
 
     if not ok:
       return _error_result(request_id, msg)
+    bc_next = _resolve_mcp_breadcrumbs(next_t, ws=ws, state_dir=state_dir)
+    adv_payload = {
+        "ok": True,
+        "currentTarget": current,
+        "nextTarget": next_t,
+        "message": msg,
+        **bc_next.to_dict(),
+    }
     return {
         "jsonrpc": "2.0",
         "id": request_id,
         "result": {
-            "content": [{"type": "text", "text": msg}]
+            "content": [{"type": "text", "text": json.dumps(adv_payload, indent=2)}]
         },
     }
 

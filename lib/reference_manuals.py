@@ -1,0 +1,657 @@
+"""Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
+
+Provides the single shared source of truth mapping Makeflow workflow targets,
+auxiliary gates, 27 polyglot stack languages, and 8 synthetic scar category
+spokes to deterministic ``PLUGIN_ROOT``-resolved Markdown reference paths.
+"""
+
+from dataclasses import dataclass
+import os
+import re
+from types import MappingProxyType
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+
+from lib.config.defaults import PLUGIN_ROOT
+
+_REF_PREFIX = "skills/makeflow/references"
+FALLBACK_PHASE_MANUAL = "skills/makeflow/SKILL.md"
+
+ALL_CANONICAL_TARGETS: Tuple[str, ...] = (
+    "T00",
+    "T10",
+    "T15",
+    "T20",
+    "T30",
+    "T40",
+    "T42",
+    "T45",
+    "T50",
+    "T60",
+    "T70",
+    "T75",
+    "T80",
+    "T90",
+)
+
+
+@dataclass(frozen=True)
+class TargetManualSpec:
+  """Canonical relative manual routing specification for one workflow target.
+
+  Attributes:
+    primary: Repository-relative path to the primary phase manual.
+    companions: Tuple of repository-relative companion manual paths.
+    next_after_approval: Optional relative manual hint for post-approval work
+      at human pause gates (such as T20 and T45).
+    subagent_companion: Optional relative manual path appended when the active
+      role runs in ``"subagent"`` mode (such as T40 critic review).
+  """
+
+  primary: str
+  companions: Tuple[str, ...] = ()
+  next_after_approval: Optional[str] = None
+  subagent_companion: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ManualBreadcrumbs:
+  """Resolved ``PLUGIN_ROOT``-anchored reference manual breadcrumbs.
+
+  Attributes:
+    target: Normalized canonical target identifier (for example ``"T30"``) or
+      ``"UNKNOWN"`` when unrecognized.
+    phase_manual: Resolved absolute path to the primary phase manual.
+    companion_manuals: Ordered tuple of resolved absolute companion manual paths.
+    next_after_approval_manual: Optional resolved hint manual path after human
+      pause-gate approval.
+    polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
+      matched from detected subproject languages.
+  """
+
+  target: str
+  phase_manual: str
+  companion_manuals: Tuple[str, ...] = ()
+  next_after_approval_manual: Optional[str] = None
+  polyglot_manuals: Tuple[str, ...] = ()
+
+  def to_dict(self, *, include_polyglot: bool = False) -> Dict[str, Any]:
+    """Serializes breadcrumbs into additive camelCase JSON fields.
+
+    Args:
+      include_polyglot: When True, includes the ``polyglotManuals`` key even if
+        empty (used by ``workflow_submit_report`` for archaeology receipts).
+
+    Returns:
+      Dictionary containing ``phaseManual``, ``companionManuals``, optional
+      ``nextAfterApprovalManual``, and optional ``polyglotManuals``.
+    """
+    payload: Dict[str, Any] = {
+        "phaseManual": self.phase_manual,
+        "companionManuals": list(self.companion_manuals),
+    }
+    if self.next_after_approval_manual:
+      payload["nextAfterApprovalManual"] = self.next_after_approval_manual
+    if include_polyglot or self.polyglot_manuals:
+      payload["polyglotManuals"] = list(self.polyglot_manuals)
+    return payload
+
+  def format_inline(self) -> str:
+    """Formats a single-line Simple English breadcrumb string for CLI and hooks.
+
+    Returns:
+      Concise inline summary containing resolved primary, companion, and
+      optional next-after-approval manual paths.
+    """
+    parts = [f"Reference manual: {self.phase_manual}."]
+    if self.companion_manuals:
+      parts.append(f"Companion manuals: {', '.join(self.companion_manuals)}.")
+    if self.next_after_approval_manual:
+      parts.append(
+          f"Next after approval: {self.next_after_approval_manual}."
+      )
+    return " ".join(parts)
+
+  def format_markdown_lines(self) -> List[str]:
+    """Formats deterministic Markdown bullet lines for ``99_next_action.md``.
+
+    Returns:
+      List of Markdown bullet lines listing primary, companion, and optional
+      next-after-approval manual paths.
+    """
+    lines = [f"- Reference Manual: `{self.phase_manual}`"]
+    if self.companion_manuals:
+      joined = ", ".join(f"`{path}`" for path in self.companion_manuals)
+      lines.append(f"- Companion Manuals: {joined}")
+    if self.next_after_approval_manual:
+      lines.append(
+          f"- Next After Approval Manual: `{self.next_after_approval_manual}`"
+      )
+    return lines
+
+
+TARGET_MANUAL_SPECS: Mapping[str, TargetManualSpec] = MappingProxyType({
+    "T00": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/01_intake_and_branching.md",
+        companions=(
+            f"{_REF_PREFIX}/13_configuration_and_user_preferences.md",
+        ),
+    ),
+    "T10": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/02_archaeology_and_planning.md",
+        companions=(
+            f"{_REF_PREFIX}/11_polyglot_monorepos.md",
+            f"{_REF_PREFIX}/14_design_patterns_and_architecture.md",
+            f"{_REF_PREFIX}/09_synthetic_scars_catalog.md",
+        ),
+    ),
+    "T15": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/02_archaeology_and_planning.md",
+        companions=(
+            f"{_REF_PREFIX}/resources/bdd/00_bdd_discovery_and_scenarios.md",
+            f"{_REF_PREFIX}/resources/tdd/00_index_and_tdd_synthesis.md",
+        ),
+    ),
+    "T20": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/02_archaeology_and_planning.md",
+        next_after_approval=f"{_REF_PREFIX}/03_tdd_and_code_quality.md",
+    ),
+    "T30": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/03_tdd_and_code_quality.md",
+        companions=(
+            f"{_REF_PREFIX}/04_testing_isolation.md",
+            f"{_REF_PREFIX}/10_security_and_data_isolation.md",
+            f"{_REF_PREFIX}/14_design_patterns_and_architecture.md",
+            f"{_REF_PREFIX}/resources/tdd/00_index_and_tdd_synthesis.md",
+        ),
+    ),
+    "T40": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/04_six_pillars_adversarial_review.md",
+        subagent_companion=f"{_REF_PREFIX}/08_subagent_orchestration.md",
+    ),
+    "T42": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/04_six_pillars_adversarial_review.md",
+    ),
+    "T45": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/04_six_pillars_adversarial_review.md",
+        next_after_approval=f"{_REF_PREFIX}/05_pre_commit_hygiene.md",
+    ),
+    "T50": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/05_pre_commit_hygiene.md",
+    ),
+    "T60": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/06_clean_commit_and_pr.md",
+    ),
+    "T70": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/07_ci_and_bot_triage.md",
+    ),
+    "T75": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/07_ci_and_bot_triage.md",
+    ),
+    "T80": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/07_ci_and_bot_triage.md",
+    ),
+    "T90": TargetManualSpec(
+        primary=f"{_REF_PREFIX}/12_request_history_ledger.md",
+        companions=(f"{_REF_PREFIX}/09_synthetic_scars_catalog.md",),
+    ),
+})
+
+PHASE_MANUAL_BY_TARGET: Mapping[str, str] = MappingProxyType({
+    target_id: spec.primary for target_id, spec in TARGET_MANUAL_SPECS.items()
+})
+
+AUXILIARY_GATE_TARGET_MAP: Mapping[str, str] = MappingProxyType({
+    "init-makefile": "T00",
+    "verify-regression": "T40",
+    "check-post-commit": "T60",
+    "post-commit": "T60",
+})
+
+_TARGET_NAME_TO_ID: Mapping[str, str] = MappingProxyType({
+    "read-init-d": "T00",
+    "ticket-assigned": "T10",
+    "archaeology-verified": "T15",
+    "approved-plan": "T20",
+    "implementation-diff": "T30",
+    "adversarial-review": "T40",
+    "triaged-blockers": "T42",
+    "approved-review": "T45",
+    "commit": "T50",
+    "push": "T60",
+    "bot-quiescence": "T70",
+    "ready-to-land": "T75",
+    "land": "T80",
+    "codified-scars-consolidated": "T90",
+    "finish": "T90",
+})
+
+POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
+    "c": f"{_REF_PREFIX}/polyglot/c_cpp.md",
+    "cpp": f"{_REF_PREFIX}/polyglot/c_cpp.md",
+    "c++": f"{_REF_PREFIX}/polyglot/c_cpp.md",
+    "csharp": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
+    "c#": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
+    "dotnet": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
+    ".net": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
+    "dart": f"{_REF_PREFIX}/polyglot/dart_flutter.md",
+    "flutter": f"{_REF_PREFIX}/polyglot/dart_flutter.md",
+    "d": f"{_REF_PREFIX}/polyglot/dlang.md",
+    "dlang": f"{_REF_PREFIX}/polyglot/dlang.md",
+    "elixir": f"{_REF_PREFIX}/polyglot/elixir.md",
+    "gdscript": f"{_REF_PREFIX}/polyglot/gdscript_godot.md",
+    "godot": f"{_REF_PREFIX}/polyglot/gdscript_godot.md",
+    "go": f"{_REF_PREFIX}/polyglot/go.md",
+    "golang": f"{_REF_PREFIX}/polyglot/go.md",
+    "haxe": f"{_REF_PREFIX}/polyglot/haxe.md",
+    "java": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
+    "kotlin": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
+    "scala": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
+    "nim": f"{_REF_PREFIX}/polyglot/nim.md",
+    "odin": f"{_REF_PREFIX}/polyglot/odin.md",
+    "perl": f"{_REF_PREFIX}/polyglot/perl.md",
+    "php": f"{_REF_PREFIX}/polyglot/php.md",
+    "powershell": f"{_REF_PREFIX}/polyglot/powershell.md",
+    "pwsh": f"{_REF_PREFIX}/polyglot/powershell.md",
+    "python": f"{_REF_PREFIX}/polyglot/python.md",
+    "py": f"{_REF_PREFIX}/polyglot/python.md",
+    "ruby": f"{_REF_PREFIX}/polyglot/ruby.md",
+    "rb": f"{_REF_PREFIX}/polyglot/ruby.md",
+    "rust": f"{_REF_PREFIX}/polyglot/rust.md",
+    "rs": f"{_REF_PREFIX}/polyglot/rust.md",
+    "r": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
+    "julia": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
+    "lua": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
+    "sql": f"{_REF_PREFIX}/polyglot/sql_migrations.md",
+    "swift": f"{_REF_PREFIX}/polyglot/swift.md",
+    "typescript": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "javascript": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "ts": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "js": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "node": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "nodejs": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+})
+
+_MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
+    "cargo.toml": "rust",
+    "package.json": "typescript",
+    "tsconfig.json": "typescript",
+    "pyproject.toml": "python",
+    "requirements.txt": "python",
+    "setup.py": "python",
+    "pipfile": "python",
+    "tox.ini": "python",
+    "go.mod": "go",
+    "pubspec.yaml": "dart",
+    "composer.json": "php",
+    "pom.xml": "java",
+    "build.gradle": "java",
+    "build.gradle.kts": "kotlin",
+    "build.sbt": "scala",
+    "cmakelists.txt": "cpp",
+    "meson.build": "cpp",
+    "mix.exs": "elixir",
+    "makefile.pl": "perl",
+    "cpanfile": "perl",
+    "package.swift": "swift",
+    "gemfile": "ruby",
+    "flyway.conf": "sql",
+    "dbt_project.yml": "sql",
+    "project.godot": "gdscript",
+    "nim.cfg": "nim",
+    "config.nims": "nim",
+    "build.hxml": "haxe",
+    "haxelib.json": "haxe",
+    "ols.json": "odin",
+    "dub.json": "dlang",
+    "dub.sdl": "dlang",
+})
+
+_SINGLE_LETTER_LANGUAGES = frozenset({"c", "d", "r"})
+_TOKEN_SPLIT_RE = re.compile(r"[\s,;/()\[\]{}|]+")
+
+SCAR_SPOKE_BY_CATEGORY: Mapping[str, str] = MappingProxyType({
+    "PROC": f"{_REF_PREFIX}/scars/process.md",
+    "TEST": f"{_REF_PREFIX}/scars/testing.md",
+    "AST": f"{_REF_PREFIX}/scars/testing.md",
+    "GIT": f"{_REF_PREFIX}/scars/git_and_shell.md",
+    "SH": f"{_REF_PREFIX}/scars/git_and_shell.md",
+    "SYS": f"{_REF_PREFIX}/scars/system_and_os.md",
+    "ENV": f"{_REF_PREFIX}/scars/system_and_os.md",
+    "DATA": f"{_REF_PREFIX}/scars/data_and_database.md",
+    "DB": f"{_REF_PREFIX}/scars/data_and_database.md",
+    "SEC": f"{_REF_PREFIX}/scars/security_and_auth.md",
+    "AUTH": f"{_REF_PREFIX}/scars/security_and_auth.md",
+    "TOOL": f"{_REF_PREFIX}/scars/tooling_and_hci.md",
+    "HCI": f"{_REF_PREFIX}/scars/tooling_and_hci.md",
+    "DOC": f"{_REF_PREFIX}/scars/tooling_and_hci.md",
+    "ARCH": f"{_REF_PREFIX}/scars/architecture.md",
+})
+
+_SCAR_CATEGORY_RE = re.compile(
+    r"^(?:SCAR-)?(?:(?:LOCAL|USER|CUSTOM)-|LANG-[A-Z0-9]+-)?([A-Z0-9]+)-\d+$"
+)
+
+
+def extract_critic_mode(config: Optional[Mapping[str, Any]]) -> str:
+  """Extracts the configured ``adversarial-critic`` execution mode.
+
+  Args:
+    config: Optional resolved workflow configuration dictionary.
+
+  Returns:
+    Lowercase critic mode string (``"subagent"`` or ``"supervisor"``),
+    defaulting to ``"subagent"`` when unset or malformed.
+  """
+  workers = config.get("workers") if isinstance(config, Mapping) else None
+  critic = (
+      workers.get("adversarial-critic") if isinstance(workers, Mapping) else None
+  )
+  raw_mode = critic.get("mode") if isinstance(critic, Mapping) else None
+  if isinstance(raw_mode, str) and raw_mode.strip():
+    return raw_mode.strip().lower()
+  return "subagent"
+
+
+def resolve_manual_path(
+    rel_path: str, plugin_root: Optional[str] = None
+) -> str:
+  """Resolves a plugin-relative reference manual path against ``PLUGIN_ROOT``.
+
+  Args:
+    rel_path: Relative path beneath the Makeflow plugin root (or an already
+      absolute path).
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``lib.config.defaults.PLUGIN_ROOT``.
+
+  Returns:
+    Normalized absolute filesystem path anchored to ``plugin_root``.
+  """
+  cleaned = (rel_path or "").strip() or FALLBACK_PHASE_MANUAL
+  if os.path.isabs(cleaned):
+    return os.path.abspath(cleaned)
+  base_root = os.path.abspath(plugin_root) if plugin_root else PLUGIN_ROOT
+  return os.path.abspath(os.path.join(base_root, cleaned))
+
+
+def _normalize_target_id(target_or_gate: str) -> str:
+  """Normalizes a target ID, Make target name, or auxiliary gate name to ``Txx``."""
+  if not isinstance(target_or_gate, str):
+    return ""
+  cleaned = target_or_gate.strip()
+  if not cleaned:
+    return ""
+  upper = cleaned.upper()
+  if upper in TARGET_MANUAL_SPECS:
+    return upper
+  lower = cleaned.lower()
+  if lower in AUXILIARY_GATE_TARGET_MAP:
+    return AUXILIARY_GATE_TARGET_MAP[lower]
+  return _TARGET_NAME_TO_ID.get(lower, "")
+
+
+def resolve_phase_manual(target: str) -> str:
+  """Resolves the repository-relative canonical phase manual path for ``target``.
+
+  Preserves the backward-compatible relative-path contract used by
+  ``lib.pre_invocation.resolve_phase_manual`` (SCAR-API-0002).
+
+  Args:
+    target: Canonical Makeflow target identifier such as ``"T30"`` or ``"T45"``.
+
+  Returns:
+    Repository-relative path to the active phase manual, or
+    ``skills/makeflow/SKILL.md`` when ``target`` is empty or unrecognized.
+  """
+  normalized = _normalize_target_id(target)
+  return PHASE_MANUAL_BY_TARGET.get(normalized, FALLBACK_PHASE_MANUAL)
+
+
+def extract_polyglot_languages(
+    entries: Union[str, Sequence[str]],
+) -> Tuple[str, ...]:
+  """Extracts canonical polyglot language keys from subproject descriptions.
+
+  Matches explicit language names, aliases (for example ``C++``, ``C#``,
+  ``.NET``, ``Flutter``), and common manifest filenames while avoiding false
+  positives on bare directory paths such as ``"."`` or ``"docs/"``.
+
+  Args:
+    entries: Single subproject description string or sequence of subproject
+      descriptions or language names.
+
+  Returns:
+    Ordered deduplicated tuple of canonical language keys present in
+    ``POLYGLOT_GUIDE_BY_LANGUAGE``.
+  """
+  found: List[str] = []
+  seen = set()
+
+  def _add(lang_key: str) -> None:
+    if lang_key in POLYGLOT_GUIDE_BY_LANGUAGE and lang_key not in seen:
+      seen.add(lang_key)
+      found.append(lang_key)
+
+  items: Sequence[str] = (entries,) if isinstance(entries, str) else (entries or ())
+  for raw in items:
+    if not isinstance(raw, str):
+      continue
+    stripped = raw.strip().strip("\"'`").rstrip(".:!?,;")
+    if not stripped:
+      continue
+    direct_lower = stripped.lower()
+    if direct_lower in POLYGLOT_GUIDE_BY_LANGUAGE:
+      _add(direct_lower)
+      continue
+
+    for token in _TOKEN_SPLIT_RE.split(stripped):
+      if not token:
+        continue
+      cleaned_tok = token.strip("\"'`").rstrip(".:!?,;")
+      if not cleaned_tok:
+        continue
+      tok_lower = cleaned_tok.lower()
+      if tok_lower in _MANIFEST_TO_LANGUAGE:
+        _add(_MANIFEST_TO_LANGUAGE[tok_lower])
+        continue
+      if tok_lower in ("c++", "c#", ".net"):
+        _add(tok_lower)
+        continue
+      if tok_lower.endswith((".csproj", ".sln")):
+        _add("csharp")
+        continue
+      if tok_lower.endswith(".nimble"):
+        _add("nim")
+        continue
+      if tok_lower.endswith(".hxml"):
+        _add("haxe")
+        continue
+      if tok_lower.endswith(".rockspec"):
+        _add("lua")
+        continue
+      if tok_lower in _SINGLE_LETTER_LANGUAGES:
+        if cleaned_tok.isupper():
+          _add(tok_lower)
+        continue
+      if tok_lower in POLYGLOT_GUIDE_BY_LANGUAGE:
+        _add(tok_lower)
+
+  return tuple(found)
+
+
+def resolve_polyglot_manuals(
+    entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None
+) -> Tuple[str, ...]:
+  """Resolves matching ``polyglot/<lang>.md`` paths for detected languages.
+
+  Args:
+    entries: Sequence of subproject summary strings or language identifiers.
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``PLUGIN_ROOT``.
+
+  Returns:
+    Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved polyglot
+    guide paths.
+  """
+  resolved: List[str] = []
+  seen = set()
+  for lang_key in extract_polyglot_languages(entries):
+    rel_path = POLYGLOT_GUIDE_BY_LANGUAGE[lang_key]
+    abs_path = resolve_manual_path(rel_path, plugin_root=plugin_root)
+    if abs_path not in seen:
+      seen.add(abs_path)
+      resolved.append(abs_path)
+  return tuple(resolved)
+
+
+def resolve_target_breadcrumbs(
+    target: str,
+    *,
+    plugin_root: Optional[str] = None,
+    critic_mode: Optional[str] = None,
+    detected_languages: Sequence[str] = (),
+) -> ManualBreadcrumbs:
+  """Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
+
+  Args:
+    target: Canonical target ID (``T00``..``T90``), Make target name, or
+      auxiliary gate name.
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``PLUGIN_ROOT``.
+    critic_mode: Optional ``adversarial-critic`` execution mode
+      (``"subagent"`` or ``"supervisor"``). When ``"subagent"``, ``T40``
+      includes ``08_subagent_orchestration.md``.
+    detected_languages: Optional detected subproject descriptions or language
+      names used to append ``polyglot/<lang>.md`` guides at ``T15``.
+
+  Returns:
+    Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
+  """
+  normalized = _normalize_target_id(target)
+  spec = TARGET_MANUAL_SPECS.get(normalized)
+  if spec is None:
+    return ManualBreadcrumbs(
+        target="UNKNOWN",
+        phase_manual=resolve_manual_path(
+            FALLBACK_PHASE_MANUAL, plugin_root=plugin_root
+        ),
+    )
+
+  phase_manual = resolve_manual_path(spec.primary, plugin_root=plugin_root)
+  companions: List[str] = [
+      resolve_manual_path(rel, plugin_root=plugin_root)
+      for rel in spec.companions
+  ]
+  if (
+      spec.subagent_companion
+      and isinstance(critic_mode, str)
+      and critic_mode.strip().lower() == "subagent"
+  ):
+    sub_path = resolve_manual_path(
+        spec.subagent_companion, plugin_root=plugin_root
+    )
+    if sub_path not in companions:
+      companions.append(sub_path)
+
+  polyglot_manuals: Tuple[str, ...] = ()
+  if normalized == "T15" and detected_languages:
+    polyglot_manuals = resolve_polyglot_manuals(
+        detected_languages, plugin_root=plugin_root
+    )
+    for guide in polyglot_manuals:
+      if guide not in companions:
+        companions.append(guide)
+
+  next_hint = (
+      resolve_manual_path(spec.next_after_approval, plugin_root=plugin_root)
+      if spec.next_after_approval
+      else None
+  )
+
+  return ManualBreadcrumbs(
+      target=normalized,
+      phase_manual=phase_manual,
+      companion_manuals=tuple(companions),
+      next_after_approval_manual=next_hint,
+      polyglot_manuals=polyglot_manuals,
+  )
+
+
+def resolve_gate_breadcrumbs(
+    gate_name: str,
+    *,
+    plugin_root: Optional[str] = None,
+    critic_mode: Optional[str] = None,
+    detected_languages: Sequence[str] = (),
+) -> ManualBreadcrumbs:
+  """Resolves reference breadcrumbs for an auxiliary Make gate or target name.
+
+  Args:
+    gate_name: Gate identifier such as ``"init-makefile"``,
+      ``"verify-regression"``, ``"check-post-commit"``, or a canonical target.
+    plugin_root: Optional plugin installation root override.
+    critic_mode: Optional critic worker mode for ``verify-regression`` / ``T40``.
+    detected_languages: Optional detected subproject languages for ``T15``.
+
+  Returns:
+    Immutable ``ManualBreadcrumbs`` resolved against ``plugin_root``.
+  """
+  return resolve_target_breadcrumbs(
+      gate_name,
+      plugin_root=plugin_root,
+      critic_mode=critic_mode,
+      detected_languages=detected_languages,
+  )
+
+
+def resolve_scar_spoke_path(
+    scar_id: str, *, plugin_root: Optional[str] = None
+) -> Optional[str]:
+  """Resolves the matching ``skills/makeflow/references/scars/<spoke>.md`` path.
+
+  Supports short IDs (``GIT-25``), full IDs (``SCAR-PROC-160``), tier-scoped
+  IDs (``SCAR-LOCAL-DATA-0001``), and language-scoped IDs
+  (``SCAR-LANG-PYTHON-SYS-0005``).
+
+  Args:
+    scar_id: Raw or normalized synthetic scar identifier.
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``PLUGIN_ROOT``.
+
+  Returns:
+    Resolved absolute path to the matching category spoke Markdown file, or
+    ``None`` when ``scar_id`` is empty or maps to an unknown category.
+  """
+  if not isinstance(scar_id, str) or not scar_id.strip():
+    return None
+  cleaned = scar_id.strip().upper()
+  while cleaned.startswith("SCAR-SCAR-"):
+    cleaned = cleaned[5:]
+  match = _SCAR_CATEGORY_RE.match(cleaned)
+  if not match:
+    return None
+  category = match.group(1)
+  rel_spoke = SCAR_SPOKE_BY_CATEGORY.get(category)
+  if not rel_spoke:
+    return None
+  return resolve_manual_path(rel_spoke, plugin_root=plugin_root)
+
+
+def all_canonical_manual_relpaths() -> Tuple[str, ...]:
+  """Returns every unique plugin-relative manual path registered in this module.
+
+  Returns:
+    Sorted tuple of unique relative paths covering ``FALLBACK_PHASE_MANUAL``,
+    all ``TARGET_MANUAL_SPECS`` entries, all ``POLYGLOT_GUIDE_BY_LANGUAGE``
+    values, and all ``SCAR_SPOKE_BY_CATEGORY`` values.
+  """
+  paths = {FALLBACK_PHASE_MANUAL}
+  for spec in TARGET_MANUAL_SPECS.values():
+    paths.add(spec.primary)
+    paths.update(spec.companions)
+    if spec.next_after_approval:
+      paths.add(spec.next_after_approval)
+    if spec.subagent_companion:
+      paths.add(spec.subagent_companion)
+  paths.update(POLYGLOT_GUIDE_BY_LANGUAGE.values())
+  paths.update(SCAR_SPOKE_BY_CATEGORY.values())
+  return tuple(sorted(paths))
