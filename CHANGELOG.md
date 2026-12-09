@@ -64,6 +64,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-417: Add configurable scars.queryLimit (default 25) and MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT, wire lib/scars and mcp/server.py, and remove hardcoded limit: 5 from workflow Markdown docs.
 - GH-401: Detect GNU Make 3.81+ with gmake fallback in lib/gnu_make.py, fail fast in init-makefile and install.sh, warn in SessionStart, and document prerequisites.
 - GH-419: Run scoped active-session transcript audit during Target 90 closeout before cleanup, add --update-history, and fix PreToolUse denial classification.
+- GH-414: Emit per-candidate askQuestionSpec from scar_miner.py audit, enforce 1-to-1 Target 90 triage coverage, exclude Step 2b pickers, and record per-candidate telemetry axes.
 
 ### Changed
 

@@ -4305,5 +4305,76 @@
         "compaction_events": 0
       }
     }
+  },
+  {
+    "id": "GH-414",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/414",
+    "title": "[FEAT] Emit copy-ready per-candidate askQuestionSpec from scar_miner.py audit and enforce 1-to-1 Target 90 triage coverage",
+    "request": "Emit copy-ready 1-to-1 per-candidate askQuestionSpec and nextRequiredAction in CloseoutAuditReport.to_dict(), enforce 1-to-1 per-candidate axisTriage coverage in scar_miner.py closeout (--candidate and --triage-json), seal_scar_mining_receipt(), and validate_scar_mining_receipt() with exit code 2, upgrade verify_human_dismissal_turn() and summarize_completed_ask_question_steps() to exclude SemVer release prompts and Step 2b non-triage pickers while preventing excluded USER_INPUT reply spoofing, fix ScarTelemetryStore.ingest_receipt() per-candidate axis attribution on mixed receipts, preserve all upstream GH-419 session-audit behavior, update 12_request_history_ledger.md and docs/api/, and add 15 focused hermetic unit and CLI tests.",
+    "branch": "feat/414-scar-miner-per-candidate-triage",
+    "subprojects": [
+      "docs",
+      "lib",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-09T18:30:00Z",
+    "completed_at": "2026-12-09T20:44:28Z",
+    "commit_sha": "48889e2",
+    "pr_number": 426,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/426",
+    "closes_issue": true,
+    "tests_added": 15,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-API-0006",
+          "SCAR-LOCAL-DATA-0002"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-LOCAL-DATA-0001"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-05",
+          "SCAR-ARCH-07",
+          "SCAR-ARCH-08",
+          "SCAR-ARCH-09",
+          "SCAR-ARCH-10",
+          "SCAR-DOC-16",
+          "SCAR-ERR-02",
+          "SCAR-GIT-20",
+          "SCAR-GIT-23",
+          "SCAR-HCI-08",
+          "SCAR-INV-03",
+          "SCAR-PROC-159",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-22",
+          "SCAR-TEST-45",
+          "SCAR-TEST-46",
+          "SCAR-TEST-49",
+          "SCAR-WIRE-0001"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      }
+    }
   }
 ]
