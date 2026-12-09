@@ -4237,5 +4237,73 @@
     "closes_issue": true,
     "tests_added": 20,
     "scars_earned": []
+  },
+  {
+    "id": "GH-419",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/419",
+    "title": "[FEAT] Run scoped session transcript audit (--plan, --review, --flight-recorder) during Target 90 closeout",
+    "request": "Fix _is_denial_response in lib/transcript_audit.py to distinguish real PreToolUse hook denials from executed run_command output, add active-session transcript resolution and scoped audit helpers without scanning DEFAULT_BRAIN_DIR, wire scoped citation comparison and flight-recorder telemetry into Target 90 scar_miner.py audit/closeout (with optional --update-history path-free ledger persistence) and pre-cleanup make finish before 20_plan.md and 40_critic_review.md removal, sync docs and docs/api/, and add 8 hermetic unit and CLI tests.",
+    "branch": "feat/419-target90-session-transcript-audit",
+    "subprojects": [
+      "docs",
+      "lib",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-08T20:42:11Z",
+    "completed_at": "2026-12-09T19:59:22Z",
+    "commit_sha": "d3d2fc5",
+    "pr_number": 424,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/424",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 5,
+      "zero_hit_calls": 2,
+      "hit_rate": 0.7143,
+      "zero_hit_rate": 0.2857,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0002",
+          "SCAR-LOCAL-DATA-0001",
+          "SCAR-WIRE-0001"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0001",
+          "SCAR-API-0006",
+          "SCAR-API-0010",
+          "SCAR-DOC-0003",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-LOCAL-DATA-0002",
+          "SCAR-STORAGE-0006"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0008",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-05",
+          "SCAR-ARCH-07",
+          "SCAR-ARCH-08",
+          "SCAR-ARCH-09",
+          "SCAR-ARCH-10",
+          "SCAR-DOC-07",
+          "SCAR-DOC-16",
+          "SCAR-PROC-124",
+          "SCAR-PROC-159",
+          "SCAR-TEST-08",
+          "SCAR-TEST-09",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-45"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      }
+    }
   }
 ]
