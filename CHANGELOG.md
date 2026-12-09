@@ -62,6 +62,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-314: Decouple issue tracker and Git forge providers into lib/trackers/ and lib/forges/ with auto config defaults, declarative Target 75 merge gating, and MCP mode fields.
 - GH-416: Emit deterministic PLUGIN_ROOT-resolved reference manual, polyglot guide, and scar spoke breadcrumbs via lib/reference_manuals.py across Make transitions, 99_next_action.md, hooks, Vector 4 Reflexes, and MCP tools.
 - GH-417: Add configurable scars.queryLimit (default 25) and MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT, wire lib/scars and mcp/server.py, and remove hardcoded limit: 5 from workflow Markdown docs.
+- GH-401: Detect GNU Make 3.81+ with gmake fallback in lib/gnu_make.py, fail fast in init-makefile and install.sh, warn in SessionStart, and document prerequisites.
 
 ### Changed
 
