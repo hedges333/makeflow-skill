@@ -4193,5 +4193,28 @@
     "closes_issue": true,
     "tests_added": 18,
     "scars_earned": []
+  },
+  {
+    "id": "GH-417",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/417",
+    "title": "[FEAT] Make workflow_query_scars limit configurable with default 25 and remove hardcoded limit: 5 from docs",
+    "request": "Add configurable scars.queryLimit (default 25) and MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT across default_config.json, .workflow/config.json.example, and lib/config/, wire lib/scars/query.py, lib/scars/session.py, lib/scars/db.py, and mcp/server.py to use configured limits when callers omit limit while honoring explicit per-call limit overrides, remove hardcoded limit: 5 from all seven workflow Markdown files, update configuration and API docs, and add hermetic unit, MCP JSON-RPC, and contract tests.",
+    "branch": "feat/417-configurable-scar-query-limit",
+    "subprojects": [
+      "agents",
+      "docs",
+      "lib",
+      "mcp",
+      "skills",
+      "tests"
+    ],
+    "started_at": "2026-12-08T20:40:26Z",
+    "completed_at": "2026-12-09T02:25:00Z",
+    "commit_sha": "f22e5fc",
+    "pr_number": 422,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/422",
+    "closes_issue": true,
+    "tests_added": 5,
+    "scars_earned": []
   }
 ]
