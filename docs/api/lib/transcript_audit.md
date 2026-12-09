@@ -217,6 +217,79 @@ Raises:
     not exist.
   ValueError: If ``top_n`` is less than 1.
 
+### `resolve_active_session_transcript(state_dir: str, explicit_path: str = '', env: Optional[Dict[str, str]] = None) -> str`
+
+Resolve the single active session ``transcript.jsonl`` without scanning ``DEFAULT_BRAIN_DIR``.
+
+Resolution precedence:
+1. Explicit ``explicit_path`` (file or session directory containing
+   ``.system_generated/logs/transcript.jsonl``). When explicitly provided
+   but missing on disk, returns ``""`` without falling back to another session.
+2. ``<state_dir>/gate_entry.json`` ``transcriptPath``.
+3. ``<state_dir>/compaction_cursor.json`` ``conversations[*].transcriptPath``
+   selecting the highest ``lastCompactionStep`` entry pointing to an existing file.
+4. ``MAKEFLOW_TRANSCRIPT_PATH`` from ``env`` (or ``os.environ``).
+
+Args:
+  state_dir: Path to the active ``.workflow/state`` directory.
+  explicit_path: Optional explicit transcript file or session directory path.
+  env: Optional environment mapping override for hermetic testing.
+
+Returns:
+  Absolute path to the single active ``transcript.jsonl`` file, or ``""`` when
+  no active session transcript is available.
+
+### `audit_active_session(state_dir: str, transcript_path: str = '', *, top_n: int = 10, env: Optional[Dict[str, str]] = None) -> Optional[TranscriptAuditReport]`
+
+Run a scoped transcript audit on the single active session before cleanup (GH-419).
+
+Passes ``<state_dir>/20_plan.md`` and ``<state_dir>/40_critic_review.md``
+when present on disk, with ``include_flight_recorder=True``.
+
+Args:
+  state_dir: Path to the active ``.workflow/state`` directory.
+  transcript_path: Optional explicit session transcript path override.
+  top_n: Maximum number of top returned scar IDs to include.
+  env: Optional environment mapping override for hermetic testing.
+
+Returns:
+  ``TranscriptAuditReport`` for the active session, or ``None`` when no active
+  session transcript file can be resolved.
+
+### `build_session_audit_summary(report: TranscriptAuditReport, *, include_path: bool = True) -> Dict[str, Any]`
+
+Build a compact JSON-serializable summary dict from a ``TranscriptAuditReport``.
+
+Args:
+  report: Scoped ``TranscriptAuditReport`` returned by ``audit_active_session``.
+  include_path: When True, include local ``transcript_path`` for closeout state
+    and CLI output. Set False for portable version-controlled ``history.json``
+    records.
+
+Returns:
+  Dictionary containing query counts, hit rates, citation comparison lists,
+  and flight-recorder counts.
+
+### `strip_session_audit_paths(summary: Dict[str, Any]) -> Dict[str, Any]`
+
+Return a portable copy of a session audit summary with local paths removed.
+
+Args:
+  summary: Session audit dictionary produced by ``build_session_audit_summary``.
+
+Returns:
+  Clean dictionary safe for persistence in version-controlled ``.workflow/history.json``.
+
+### `format_session_audit_summary(summary: Dict[str, Any]) -> str`
+
+Format a compact one-line ``Session audit:`` summary for Target 90 output.
+
+Args:
+  summary: Session audit dictionary produced by ``build_session_audit_summary``.
+
+Returns:
+  Concise single-line human-readable status summary string.
+
 ### `format_audit_report(report: TranscriptAuditReport) -> str`
 
 Render a ``TranscriptAuditReport`` as a concise human-readable text summary.

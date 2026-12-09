@@ -5266,6 +5266,226 @@ class TestCanonicalJsonApprovalLifecycle(unittest.TestCase):
       mock_find_disabled.assert_not_called()
       mock_write_disabled.assert_not_called()
 
+  def test_target90_finish_runs_scoped_session_audit_before_state_cleanup(
+      self,
+  ) -> None:
+    """GH-419: make finish runs scoped session audit before deleting 20_plan.md and 40_critic_review.md."""
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.scars.closeout import seal_scar_mining_receipt
+
+    with tempfile.TemporaryDirectory() as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticketId": "GH-419"}) + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir, "20_plan.md"),
+          "# Plan\nEnforce `SCAR-WIRE-0001` and `SCAR-ARCH-08`.\n",
+      )
+      _write_file(
+          os.path.join(state_dir, "40_critic_review.md"),
+          "# Review\nVerified `SCAR-WIRE-0001`.\n",
+      )
+      transcript_path = os.path.join(repo, "active_session.jsonl")
+      _write_file(
+          transcript_path,
+          "\n".join(
+              json.dumps(rec)
+              for rec in (
+                  {
+                      "step_index": 1,
+                      "type": "PLANNER_RESPONSE",
+                      "tool_calls": [
+                          {
+                              "name": "workflow_query_scars",
+                              "args": {"language": "universal"},
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 2,
+                      "type": "GENERIC",
+                      "content": json.dumps({
+                          "totalResults": 2,
+                          "scars": [
+                              {"id": "SCAR-WIRE-0001"},
+                              {"id": "SCAR-LOCAL-DATA-0001"},
+                          ],
+                      }),
+                  },
+                  {
+                      "step_index": 3,
+                      "type": "PLANNER_RESPONSE",
+                      "tool_calls": [
+                          {
+                              "name": "run_command",
+                              "args": {"CommandLine": "git push"},
+                          }
+                      ],
+                  },
+                  {
+                      "step_index": 4,
+                      "type": "GENERIC",
+                      "content": "tool call denied by pre-tool hook: BLOCKED: T60",
+                  },
+              )
+          )
+          + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir, "gate_entry.json"),
+          json.dumps({"gate": "T90", "transcriptPath": transcript_path}) + "\n",
+      )
+
+      seal_scar_mining_receipt(
+          state_dir,
+          disposition="no_scars",
+          reason="Clean session.",
+          ticket_id="GH-419",
+      )
+
+      history_path = os.path.join(repo, ".workflow", "history.json")
+      original_history = json.dumps([{"id": "GH-419"}]) + "\n"
+      _write_file(history_path, original_history)
+      _write_file(
+          os.path.join(repo, "CHANGELOG.md"),
+          "# Changelog\n\n## [Unreleased]\n- GH-419: Scoped audit\n",
+      )
+
+      out = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out.ok, out.message)
+      self.assertIn(
+          "Session audit: calls=1 (hit=100.0%), "
+          "citations(both=1, returned_only=1, cited_only=1), "
+          "flight_recorder(denials=1, retries=0, compactions=0).",
+          out.message,
+      )
+      # State cards cleaned up AFTER audit ran
+      self.assertFalse(os.path.isfile(os.path.join(state_dir, "20_plan.md")))
+      self.assertFalse(
+          os.path.isfile(os.path.join(state_dir, "40_critic_review.md"))
+      )
+      # Git-tracked history.json stays unmodified by make finish
+      with open(history_path, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), original_history)
+
+  def test_nbo2_target90_finish_receipt_fallback_and_malformed_session_audit_safety(
+      self,
+  ) -> None:
+    """GH-419 NBO-2: make finish falls back to receipt.session_audit and isolates TypeError on malformed fields."""
+    from lib.gates.state_machine import advance_workflow_target_outcome
+    from lib.scars.closeout import SCAR_MINING_RECEIPT_FILENAME
+
+    # 1. No active transcript path -> falls back to receipt.session_audit
+    with tempfile.TemporaryDirectory() as repo:
+      state_dir = os.path.join(repo, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_file(
+          os.path.join(state_dir, "10_ticket.json"),
+          json.dumps({"ticketId": "GH-419"}) + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME),
+          json.dumps({
+              "schemaVersion": 1,
+              "ticketId": "GH-419",
+              "disposition": "no_scars",
+              "reason": "Clean run.",
+              "regretSignalCount": 0,
+              "sessionAudit": {
+                  "total_calls": 2,
+                  "hit_calls": 1,
+                  "zero_hit_calls": 1,
+                  "hit_rate": 0.5,
+                  "zero_hit_rate": 0.5,
+                  "citation_comparison": {
+                      "returned_and_cited": ["SCAR-WIRE-0001"],
+                      "returned_not_cited": [],
+                      "cited_not_returned": ["SCAR-ARCH-08"],
+                  },
+                  "flight_recorder": {
+                      "pre_tool_denials": 1,
+                      "repeated_tool_retries": 0,
+                      "compaction_events": 0,
+                  },
+              },
+          })
+          + "\n",
+      )
+      _write_file(
+          os.path.join(repo, ".workflow", "history.json"),
+          json.dumps([{"id": "GH-419"}]) + "\n",
+      )
+      _write_file(
+          os.path.join(repo, "CHANGELOG.md"),
+          "# Changelog\n\n## [Unreleased]\n- GH-419: Scoped audit\n",
+      )
+
+      out = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo,
+          state_dir=state_dir,
+      )
+      self.assertTrue(out.ok, out.message)
+      self.assertIn(
+          "Session audit: calls=2 (hit=50.0%), "
+          "citations(both=1, returned_only=0, cited_only=1), "
+          "flight_recorder(denials=1, retries=0, compactions=0).",
+          out.message,
+      )
+
+    # 2. Malformed receipt sessionAudit with None numeric fields (TypeError) does not break finish
+    with tempfile.TemporaryDirectory() as repo2:
+      state_dir2 = os.path.join(repo2, ".workflow", "state")
+      os.makedirs(state_dir2)
+      _write_file(
+          os.path.join(state_dir2, "10_ticket.json"),
+          json.dumps({"ticketId": "GH-419"}) + "\n",
+      )
+      _write_file(
+          os.path.join(state_dir2, SCAR_MINING_RECEIPT_FILENAME),
+          json.dumps({
+              "schemaVersion": 1,
+              "ticketId": "GH-419",
+              "disposition": "no_scars",
+              "reason": "Clean run.",
+              "regretSignalCount": 0,
+              "sessionAudit": {
+                  "total_calls": None,
+                  "hit_rate": None,
+              },
+          })
+          + "\n",
+      )
+      _write_file(
+          os.path.join(repo2, ".workflow", "history.json"),
+          json.dumps([{"id": "GH-419"}]) + "\n",
+      )
+      _write_file(
+          os.path.join(repo2, "CHANGELOG.md"),
+          "# Changelog\n\n## [Unreleased]\n- GH-419: Scoped audit\n",
+      )
+
+      out2 = advance_workflow_target_outcome(
+          "T90",
+          "T90",
+          evidence={"complete": True, "skipMainFetch": True},
+          workspace_dir=repo2,
+          state_dir=state_dir2,
+      )
+      self.assertTrue(out2.ok, out2.message)
+      self.assertNotIn("Session audit:", out2.message)
+
 
 if __name__ == "__main__":
   unittest.main()

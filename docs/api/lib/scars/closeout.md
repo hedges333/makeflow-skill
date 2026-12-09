@@ -71,6 +71,8 @@ Attributes:
     bounces.
   tdd_forensic_anomalies: Count of forensic log anomalies in ``30_tdd_receipt.json``.
   graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
+  session_audit: Optional compact scoped session transcript audit summary
+    captured before Target 90 workspace cleanup (GH-419).
 
 #### `CloseoutAuditReport.regret_signal_count(self) -> int`
 
@@ -85,7 +87,8 @@ Serializes this audit report into a JSON-ready dictionary.
 
 Returns:
   Dictionary with ticket metadata, regret candidates, exposed scars,
-  friction counts, graduation prompt, and Tri-Axis descriptions.
+  friction counts, graduation prompt, Tri-Axis descriptions, and optional
+  scoped session transcript audit summary.
 
 ### `class ScarMiningReceipt`
 
@@ -108,6 +111,7 @@ Attributes:
   retracted_premise_bounces: Observed ``RETRACTED_PREMISE`` bounce count.
   tdd_forensic_anomalies: Observed TDD receipt forensic anomaly count.
   sealed_at: UTC ISO-8601 timestamp when the receipt was sealed.
+  session_audit: Optional scoped session transcript audit summary (GH-419).
 
 #### `ScarMiningReceipt.to_dict(self) -> Dict[str, Any]`
 
@@ -224,6 +228,20 @@ Raises:
   ValueError: If disposition, Tri-Axis token, reason, or regret-signal rules
     are violated.
   PermissionError: If ``dismissed`` lacks a post-T90 human confirmation turn.
+
+### `record_session_audit_in_history(history_path: str, ticket_id: str, session_audit: Optional[Dict[str, Any]]) -> bool`
+
+Atomically attaches path-free ``session_audit`` metrics to a ticket in ``history.json``.
+
+Args:
+  history_path: Path to ``.workflow/history.json``.
+  ticket_id: Canonical ticket identifier to match inside the ledger array.
+  session_audit: Session audit summary dictionary from ``CloseoutAuditReport``
+    or ``ScarMiningReceipt``.
+
+Returns:
+  ``True`` when a matching ticket record was updated and written atomically,
+  otherwise ``False``.
 
 ### `validate_scar_mining_receipt(state_dir: str, expected_ticket_id: str = '') -> Tuple[bool, str, Optional[ScarMiningReceipt]]`
 
