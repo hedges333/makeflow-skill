@@ -33,6 +33,7 @@ from lib.config import (
     sanitize_make_subprocess_env,
 )
 from lib.forges.registry import get_forge_provider_class
+from lib.gnu_make import format_missing_gnu_make_guidance, resolve_gnu_make
 from lib.safe_copy import safe_copy_file
 from lib.parking_state import (
     ParkingState,
@@ -2597,8 +2598,15 @@ def run_makefile_advance(
       if next_t == "T90" and ev.get("complete")
       else TARGET_ID_TO_NAME[next_t]
   )
+  make_bin = resolve_gnu_make()
+  if make_bin is None:
+    return (
+        False,
+        f"BLOCKED: {format_missing_gnu_make_guidance('running .workflow/state/Makefile')}",
+    )
+
   cmd = [
-      "make",
+      make_bin,
       "-s",
       "-f",
       makefile_path,

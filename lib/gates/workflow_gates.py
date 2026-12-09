@@ -19,6 +19,7 @@ from lib.gates.commit_gates import (
 )
 from lib.git_ancestry import GitAncestryRequest, run_git_ancestry_gate
 from lib.git_index import ephemeral_git_index
+from lib.gnu_make import GNU_MAKE_INSTALL_HINTS, resolve_gnu_make
 from lib.gates.intake_gates import (
     _LEFTOVER_CARD_RE as _LEFTOVER_CARD_RE, IntakeGateRequest,
     ReleaseIntakeRequest, cleanup_tdd_receipt, run_intake_gate,
@@ -217,6 +218,15 @@ class WorkflowGatesScript(BaseScript):
           f"Workspace directory does not exist: {self.repo_root}",
           "Synthesizing .workflow/state/Makefile outside an existing workspace directory.",
           "Pass an existing Git repository path via --repo-root before running init-makefile.",
+          target="T00",
+      )
+
+    if resolve_gnu_make() is None:
+      return self._fail(
+          "SYS-06", "MISSING_GNU_MAKE",
+          "No verified GNU Make 3.81+ executable found in MAKE, make, or gmake.",
+          "Synthesizing .workflow/state/Makefile without GNU Make 3.81+ installed.",
+          GNU_MAKE_INSTALL_HINTS,
           target="T00",
       )
 

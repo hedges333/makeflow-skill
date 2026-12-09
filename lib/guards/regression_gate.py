@@ -13,6 +13,8 @@ import json
 import math
 import os
 import re
+import shlex
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -20,6 +22,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from lib.config import resolve_workflow_config, sanitize_make_subprocess_env
 from lib.git_index import ephemeral_git_index
+from lib.gnu_make import resolve_gnu_make
 
 DEFAULT_REGRESSION_RECEIPT_REL = os.path.join(
     ".workflow", "state", "30_regression_receipt.json"
@@ -251,7 +254,9 @@ def resolve_regression_command(
   Resolution order:
   1. Explicit command passed via CLI flag or ``REGRESSION_CMD``.
   2. ``testing.regressionCommand`` from ``.workflow/config.json``.
-  3. ``make test`` when ``<subproject>/Makefile`` or ``GNUmakefile`` defines
+  3. Resolved GNU Make test command (``make test``, ``gmake test``, or a
+     shell-quoted GNU Make path via ``resolve_gnu_make()``, falling back to
+     ``make test``) when ``<subproject>/Makefile`` or ``GNUmakefile`` defines
      a ``test:`` target.
 
   Args:
@@ -281,7 +286,14 @@ def resolve_regression_command(
       return abs_sub, rel_sub, cfg_cmd.strip()
 
   if _makefile_has_test_target(abs_sub):
-    return abs_sub, rel_sub, "make test"
+    make_bin = resolve_gnu_make()
+    if not make_bin:
+      return abs_sub, rel_sub, "make test"
+    base_name = os.path.basename(make_bin)
+    which_bin = shutil.which(base_name) if base_name in ("make", "gmake") else None
+    if which_bin and os.path.normpath(which_bin) == os.path.normpath(make_bin):
+      return abs_sub, rel_sub, f"{base_name} test"
+    return abs_sub, rel_sub, f"{shlex.quote(make_bin)} test"
 
   return abs_sub, rel_sub, ""
 

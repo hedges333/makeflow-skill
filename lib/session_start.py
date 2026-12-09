@@ -16,6 +16,7 @@ from lib.config import (
     is_plugin_dir,
     is_ticket_active,
 )
+from lib.gnu_make import format_missing_gnu_make_guidance, resolve_gnu_make
 from lib.hook_io import (
     extract_hook_workspace_context,
     format_system_message_payload,
@@ -210,6 +211,11 @@ class SessionStartScript(BaseScript):
           f"Makefile Workflow loaded configuration from {cfg_source} "
           f"(critic={critic_summary}, arch={arch_summary}, tdd={tdd_summary}, "
           f"triage={triage_summary}{ci_summary}{db_summary})."
+      )
+
+    if resolve_gnu_make() is None:
+      notes.append(
+          f"WARNING: {format_missing_gnu_make_guidance('Makeflow Makefile gates')}"
       )
 
     return notes, breadcrumbs

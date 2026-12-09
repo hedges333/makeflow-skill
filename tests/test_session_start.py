@@ -181,6 +181,10 @@ class TestSessionStartScript(unittest.TestCase):
             "lib.session_start.refresh_state_makefile_if_ignored",
             return_value=False,
         ),
+        mock.patch(
+            "lib.session_start.resolve_gnu_make",
+            return_value="/usr/bin/make",
+        ),
         mock.patch("subprocess.run") as mock_subp,
     ):
       state_dir = os.path.join(ws_dir, ".workflow", "state")

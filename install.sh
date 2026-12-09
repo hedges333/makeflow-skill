@@ -34,6 +34,41 @@ for arg in "$@"; do
   fi
 done
 
+is_gnu_make_bin() {
+  local candidate="$1"
+  local ver_out major minor
+  local gnu_re='GNU[[:space:]]+Make[[:space:]]+([0-9]+)\.([0-9]+)'
+  if [ -z "$candidate" ]; then
+    return 1
+  fi
+  if [[ "$candidate" == */* ]]; then
+    [ -f "$candidate" ] && [ -x "$candidate" ] || return 1
+  else
+    command -v "$candidate" >/dev/null 2>&1 || return 1
+  fi
+  ver_out=$("$candidate" --version </dev/null 2>&1) || return 1
+  if [[ "$ver_out" =~ $gnu_re ]]; then
+    major=$((10#${BASH_REMATCH[1]}))
+    minor=$((10#${BASH_REMATCH[2]}))
+    if (( major > 3 || (major == 3 && minor >= 81) )); then
+      return 0
+    fi
+  fi
+  return 1
+}
+
+check_gnu_make() {
+  local cand
+  for cand in "${MAKE:-}" make gmake; do
+    if is_gnu_make_bin "$cand"; then
+      return 0
+    fi
+  done
+  echo "ERROR: GNU Make 3.81+ is required to run Makefile Workflow gates." >&2
+  echo "Install GNU Make 3.81+ (Linux: apt install make, macOS: xcode-select --install, BSD: pkg install gmake) or set MAKE to a GNU Make binary." >&2
+  exit 1
+}
+
 copy_plugin_tree() {
   local src_dir="$1"
   local dst_dir="$2"
@@ -76,6 +111,8 @@ install_with_agy_from_dir() {
 }
 
 echo "=== Installing Makefile Workflow Plugin ==="
+
+check_gnu_make
 
 if command -v agy >/dev/null 2>&1; then
   echo "Found Antigravity CLI (agy)."
