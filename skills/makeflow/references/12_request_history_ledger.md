@@ -38,7 +38,24 @@ Store both ledger files inside `.workflow/` at the repository root:
     "tests_added": 3,
     "scars_earned": [
       "SCAR-AUTH-02: Keep Authorization header on same-origin 308 redirects"
-    ]
+    ],
+    "session_audit": {
+      "total_calls": 2,
+      "hit_calls": 2,
+      "zero_hit_calls": 0,
+      "hit_rate": 1.0,
+      "zero_hit_rate": 0.0,
+      "citation_comparison": {
+        "returned_and_cited": ["SCAR-WIRE-0001"],
+        "returned_not_cited": [],
+        "cited_not_returned": []
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      }
+    }
   },
   {
     "id": "LOCAL-1",
@@ -107,7 +124,7 @@ If the repository runs without pull requests, follow this lifecycle:
 Run these steps during Target 90 after a pull request merges:
 
 1. Run `make -f .workflow/state/Makefile codified-scars-consolidated` to enter Target 90 (`finish`) while keeping the session active. Create `.workflow/` if the directory does not exist.
-2. Run `python3 scripts/scar_miner.py audit --workspace .` (or `--format markdown`) to inspect caught issues and exposed scars. Present `humanBriefingTemplate` and full scar drafts in plain chat (`tool_calls: []`) for text replies. If you call `ask_question`, include full option context in `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`). Never defer the briefing until after `ask_question` returns:
+2. Run `python3 scripts/scar_miner.py audit --workspace .` (or `--format markdown`) to inspect caught issues, exposed scars, and the session audit. It reads the active session transcript from `.workflow/state/gate_entry.json` or `.workflow/state/compaction_cursor.json` without scanning other sessions. It compares scar citations against `20_plan.md` and `40_critic_review.md` and counts real `PreToolUse` denials before cleanup. Present `humanBriefingTemplate` and full scar drafts in plain chat (`tool_calls: []`) for text replies. If you call `ask_question`, include full option context in `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`). Never defer the briefing until after `ask_question` returns:
    - Explain what is being reviewed and what a saved lesson (scar) does in plain words. Avoid unexplained jargon such as `regret signals`, bare `Axis 1`, or bare `D < N * C`.
    - List each caught issue in a numbered breakdown. Show what happened, where it happened, why it happened, and how it was fixed.
    - Include the plain-English four-option glossary and explain automated checks versus written reminders. Use plain-English option labels in `ask_question`.
@@ -117,7 +134,7 @@ Run these steps during Target 90 after a pull request merges:
    - Persist or override the scar in SQLite via `python3 scripts/scar_miner.py save` (with optional `--id <SCAR-ID>`). Never edit Tier 1 core catalog files on `main`.
    - When a deterministic lint, test, schema gate, or hook replaces prose, graduate the scar. Run `python3 scripts/scar_miner.py graduate --tier project --id <SCAR-ID> --enforced-by <ref>` (or `--tier user` / `--tier custom --custom-db <path>`).
    - Offer to share general lessons or opt-in bundled scar feedback on `hedges333/makeflow-skill`. Check `gh` CLI access with `python3 scripts/scar_miner.py upstream-check`. Preview sanitized output first with `upstream-submit --preview --workspace .` or `upstream-feedback --mode stats` (or `--mode issue --axis axis1|axis3b`). Wait for explicit human approval (`SCAR-PROC-108`) before running with `--approved`.
-   - Run `python3 scripts/scar_miner.py closeout` before `make finish`. This seals `.workflow/state/90_scar_mining_receipt.json` and records telemetry in `<agent_plugin_data>/scar_telemetry.db`. Pass `--no-scars`, `--saved`, `--graduated`, or human-confirmed `--dismissed --axis <axis>`.
+   - Run `python3 scripts/scar_miner.py closeout` before `make finish`. This seals `.workflow/state/90_scar_mining_receipt.json` (including `sessionAudit`), prints the scoped session audit summary, and records telemetry in `<agent_plugin_data>/scar_telemetry.db`. Pass `--no-scars`, `--saved`, `--graduated`, or human-confirmed `--dismissed --axis <axis>`. Pass `--update-history` when the ticket entry already exists in `.workflow/history.json` to attach path-free `session_audit` metrics.
    - After merging, update post-merge soak health locally without dirtying Git. Run `python3 scripts/maintain_scars.py soak --ticket <ID> --status healthy|hotfix|rollback`. Inspect cross-repo metrics via `python3 scripts/maintain_scars.py stats --tier all|core-md|bundled|user|project`.
 3. Read `.workflow/history.json`, or start with `[]` when the file is new.
 4. Append the completed ticket object (including earned scar IDs in `scars_earned`) to `.workflow/history.json`.
@@ -134,7 +151,7 @@ Run these steps during Target 90 after a pull request merges:
 15. Bump versions across all project manifests (such as `./plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, or `package.json`) and docs (`SCAR-DOC-20`).
 16. Run the full repository test suite and confirm zero failures before committing (`make test`).
 17. Under Mode 1, cut `release/vX.Y.Z`, commit with `git commit -m "docs(release): cut vX.Y.Z"`, and open a pull request. Under Mode 2 or Mode 3, commit with `git commit -m "docs(release): cut vX.Y.Z"`, push to `main`, and optionally run `gh release create vX.Y.Z --generate-notes` or tag `vX.Y.Z`.
-18. Run `make -f .workflow/state/Makefile finish` to release the intake lock, clean up completed state cards per `state.completedCardAction`, and render `COMPLETE (make finish satisfied)` in `.workflow/state/99_next_action.md`:
+18. Run `make -f .workflow/state/Makefile finish` to print the pre-cleanup session audit summary and release the intake lock. It cleans up completed state cards per `state.completedCardAction` and renders `COMPLETE (make finish satisfied)` in `.workflow/state/99_next_action.md`:
    - If `state.completedCardAction` is `unlink` (default), `finish` removes intermediate cards `10_` through `80_` and `approved_tree.txt` from `.workflow/state/`.
    - If `state.completedCardAction` is `archive`, `finish` moves intermediate cards `10_` through `80_` and `approved_tree.txt` to `.workflow/archive/<ticket-id>/`.
 19. Print the closing summary in chat.

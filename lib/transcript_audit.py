@@ -427,19 +427,46 @@ _PASSIVE_READ_TOOLS = frozenset({
     "list_dir",
 })
 
+_EXECUTED_COMMAND_PREFIXES = (
+    "command exited with code ",
+    "command output:",
+    "the command timed out",
+)
+
+_HOOK_DENIAL_PREFIXES = (
+    "tool call denied by pre-tool hook:",
+    "error: tool call denied by pre-tool hook:",
+)
+
+
+def _strip_transcript_response_headers(content: str) -> str:
+  """Strips leading Antigravity timestamp metadata lines from tool responses."""
+  lines = content.splitlines()
+  idx = 0
+  while idx < len(lines):
+    line = lines[idx].strip()
+    if not line or line.startswith(("Created At:", "Completed At:")):
+      idx += 1
+      continue
+    break
+  return "\n".join(lines[idx:]).strip()
+
 
 def _is_denial_response(content: str, tool_name: str = "") -> bool:
   """Returns True when a tool response content indicates a PreToolUse denial."""
+  body = _strip_transcript_response_headers(content)
+  if not body:
+    return False
+  lower_body = body.lower()
+  if lower_body.startswith(_EXECUTED_COMMAND_PREFIXES):
+    return False
+  if lower_body.startswith(_HOOK_DENIAL_PREFIXES):
+    return True
   if tool_name in _PASSIVE_READ_TOOLS:
     return False
-  stripped = content.strip()
-  if not stripped:
-    return False
-  if stripped.startswith("BLOCKED:"):
+  if body.startswith("BLOCKED:"):
     return True
-  if "[SCAR-ID:" in stripped and "TRIGGER (THIS):" in stripped:
-    return True
-  parsed = _decode_maybe_json(stripped)
+  parsed = _decode_maybe_json(body)
   if isinstance(parsed, dict) and str(parsed.get("decision") or "").lower() == "deny":
     return True
   return False
@@ -843,6 +870,289 @@ def audit_transcripts(
       citation_comparison=citation_comparison,
       flight_recorder=flight_recorder,
   )
+
+
+def _resolve_single_transcript_file(raw_path: str) -> str:
+  """Resolves a single session ``transcript.jsonl`` path without walking directories."""
+  if not isinstance(raw_path, str) or not raw_path.strip():
+    return ""
+  expanded = os.path.abspath(os.path.expanduser(raw_path.strip()))
+  if os.path.isfile(expanded):
+    return expanded
+  if os.path.isdir(expanded):
+    candidate = os.path.join(
+        expanded, ".system_generated", "logs", "transcript.jsonl"
+    )
+    if os.path.isfile(candidate):
+      return os.path.abspath(candidate)
+  return ""
+
+
+def _read_state_json_dict(path: str) -> Optional[Dict[str, Any]]:
+  """Reads a JSON object file safely, returning ``None`` when absent or invalid."""
+  if not path or not os.path.isfile(path):
+    return None
+  try:
+    with open(path, "r", encoding="utf-8") as handle:
+      data = json.load(handle)
+    return data if isinstance(data, dict) else None
+  except (OSError, UnicodeDecodeError, ValueError, TypeError):
+    return None
+
+
+def resolve_active_session_transcript(
+    state_dir: str,
+    explicit_path: str = "",
+    env: Optional[Dict[str, str]] = None,
+) -> str:
+  """Resolve the single active session ``transcript.jsonl`` without scanning ``DEFAULT_BRAIN_DIR``.
+
+  Resolution precedence:
+  1. Explicit ``explicit_path`` (file or session directory containing
+     ``.system_generated/logs/transcript.jsonl``). When explicitly provided
+     but missing on disk, returns ``""`` without falling back to another session.
+  2. ``<state_dir>/gate_entry.json`` ``transcriptPath``.
+  3. ``<state_dir>/compaction_cursor.json`` ``conversations[*].transcriptPath``
+     selecting the highest ``lastCompactionStep`` entry pointing to an existing file.
+  4. ``MAKEFLOW_TRANSCRIPT_PATH`` from ``env`` (or ``os.environ``).
+
+  Args:
+    state_dir: Path to the active ``.workflow/state`` directory.
+    explicit_path: Optional explicit transcript file or session directory path.
+    env: Optional environment mapping override for hermetic testing.
+
+  Returns:
+    Absolute path to the single active ``transcript.jsonl`` file, or ``""`` when
+    no active session transcript is available.
+  """
+  if isinstance(explicit_path, str) and explicit_path.strip():
+    return _resolve_single_transcript_file(explicit_path)
+
+  if state_dir and os.path.isdir(state_dir):
+    gate_entry = _read_state_json_dict(os.path.join(state_dir, "gate_entry.json"))
+    if gate_entry:
+      resolved_gate = _resolve_single_transcript_file(
+          str(gate_entry.get("transcriptPath") or "")
+      )
+      if resolved_gate:
+        return resolved_gate
+
+    cursor_data = _read_state_json_dict(
+        os.path.join(state_dir, "compaction_cursor.json")
+    )
+    conversations = (
+        cursor_data.get("conversations")
+        if isinstance(cursor_data, dict)
+        else None
+    )
+    if isinstance(conversations, dict):
+      candidates: List[Tuple[int, float, str]] = []
+      for entry in conversations.values():
+        if not isinstance(entry, dict):
+          continue
+        resolved_cursor = _resolve_single_transcript_file(
+            str(entry.get("transcriptPath") or "")
+        )
+        if not resolved_cursor:
+          continue
+        raw_step = entry.get("lastCompactionStep")
+        step_num = (
+            raw_step
+            if isinstance(raw_step, int) and not isinstance(raw_step, bool)
+            else -1
+        )
+        try:
+          mtime = os.path.getmtime(resolved_cursor)
+        except OSError:
+          mtime = 0.0
+        candidates.append((step_num, mtime, resolved_cursor))
+      if candidates:
+        candidates.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+        return candidates[0][2]
+
+  eff_env = env if env is not None else os.environ
+  env_path = eff_env.get("MAKEFLOW_TRANSCRIPT_PATH", "")
+  if env_path:
+    return _resolve_single_transcript_file(str(env_path))
+
+  return ""
+
+
+def audit_active_session(
+    state_dir: str,
+    transcript_path: str = "",
+    *,
+    top_n: int = 10,
+    env: Optional[Dict[str, str]] = None,
+) -> Optional[TranscriptAuditReport]:
+  """Run a scoped transcript audit on the single active session before cleanup (GH-419).
+
+  Passes ``<state_dir>/20_plan.md`` and ``<state_dir>/40_critic_review.md``
+  when present on disk, with ``include_flight_recorder=True``.
+
+  Args:
+    state_dir: Path to the active ``.workflow/state`` directory.
+    transcript_path: Optional explicit session transcript path override.
+    top_n: Maximum number of top returned scar IDs to include.
+    env: Optional environment mapping override for hermetic testing.
+
+  Returns:
+    ``TranscriptAuditReport`` for the active session, or ``None`` when no active
+    session transcript file can be resolved.
+  """
+  resolved = resolve_active_session_transcript(
+      state_dir, explicit_path=transcript_path, env=env
+  )
+  if not resolved:
+    return None
+
+  plan_candidate = os.path.join(state_dir, "20_plan.md") if state_dir else ""
+  plan_path = (
+      plan_candidate if (plan_candidate and os.path.isfile(plan_candidate)) else None
+  )
+  review_candidate = (
+      os.path.join(state_dir, "40_critic_review.md") if state_dir else ""
+  )
+  review_path = (
+      review_candidate
+      if (review_candidate and os.path.isfile(review_candidate))
+      else None
+  )
+
+  return audit_transcripts(
+      root_path=resolved,
+      plan_path=plan_path,
+      review_path=review_path,
+      top_n=top_n,
+      include_flight_recorder=True,
+  )
+
+
+def build_session_audit_summary(
+    report: TranscriptAuditReport,
+    *,
+    include_path: bool = True,
+) -> Dict[str, Any]:
+  """Build a compact JSON-serializable summary dict from a ``TranscriptAuditReport``.
+
+  Args:
+    report: Scoped ``TranscriptAuditReport`` returned by ``audit_active_session``.
+    include_path: When True, include local ``transcript_path`` for closeout state
+      and CLI output. Set False for portable version-controlled ``history.json``
+      records.
+
+  Returns:
+    Dictionary containing query counts, hit rates, citation comparison lists,
+    and flight-recorder counts.
+  """
+  summary: Dict[str, Any] = {
+      "total_calls": report.total_calls,
+      "hit_calls": report.hit_calls,
+      "zero_hit_calls": report.zero_hit_calls,
+      "hit_rate": round(report.hit_rate, 4),
+      "zero_hit_rate": round(report.zero_hit_rate, 4),
+  }
+  if include_path:
+    summary["transcript_path"] = report.root_path
+
+  if report.citation_comparison is not None:
+    comp = report.citation_comparison
+    summary["citation_comparison"] = {
+        "returned_and_cited": list(comp.returned_and_cited),
+        "returned_not_cited": list(comp.returned_not_cited),
+        "cited_not_returned": list(comp.cited_not_returned),
+    }
+  else:
+    summary["citation_comparison"] = None
+
+  if report.flight_recorder is not None:
+    fr = report.flight_recorder
+    summary["flight_recorder"] = {
+        "pre_tool_denials": fr.pre_tool_denials,
+        "repeated_tool_retries": fr.repeated_tool_retries,
+        "compaction_events": fr.compaction_events,
+    }
+  else:
+    summary["flight_recorder"] = None
+
+  return summary
+
+
+def strip_session_audit_paths(summary: Dict[str, Any]) -> Dict[str, Any]:
+  """Return a portable copy of a session audit summary with local paths removed.
+
+  Args:
+    summary: Session audit dictionary produced by ``build_session_audit_summary``.
+
+  Returns:
+    Clean dictionary safe for persistence in version-controlled ``.workflow/history.json``.
+  """
+  portable: Dict[str, Any] = {}
+  for key in (
+      "total_calls",
+      "hit_calls",
+      "zero_hit_calls",
+      "hit_rate",
+      "zero_hit_rate",
+  ):
+    if key in summary:
+      portable[key] = summary[key]
+
+  comp = summary.get("citation_comparison")
+  if isinstance(comp, dict):
+    portable["citation_comparison"] = {
+        "returned_and_cited": list(comp.get("returned_and_cited") or []),
+        "returned_not_cited": list(comp.get("returned_not_cited") or []),
+        "cited_not_returned": list(comp.get("cited_not_returned") or []),
+    }
+  else:
+    portable["citation_comparison"] = None
+
+  fr = summary.get("flight_recorder")
+  if isinstance(fr, dict):
+    portable["flight_recorder"] = {
+        "pre_tool_denials": int(fr.get("pre_tool_denials", 0)),
+        "repeated_tool_retries": int(fr.get("repeated_tool_retries", 0)),
+        "compaction_events": int(fr.get("compaction_events", 0)),
+    }
+  else:
+    portable["flight_recorder"] = None
+
+  return portable
+
+
+def format_session_audit_summary(summary: Dict[str, Any]) -> str:
+  """Format a compact one-line ``Session audit:`` summary for Target 90 output.
+
+  Args:
+    summary: Session audit dictionary produced by ``build_session_audit_summary``.
+
+  Returns:
+    Concise single-line human-readable status summary string.
+  """
+  total = int(summary.get("total_calls", 0))
+  hit_rate_pct = float(summary.get("hit_rate", 0.0)) * 100.0
+  parts = [f"calls={total} (hit={hit_rate_pct:.1f}%)"]
+
+  comp = summary.get("citation_comparison")
+  if isinstance(comp, dict):
+    both = len(comp.get("returned_and_cited") or ())
+    ret_only = len(comp.get("returned_not_cited") or ())
+    cited_only = len(comp.get("cited_not_returned") or ())
+    parts.append(
+        f"citations(both={both}, returned_only={ret_only}, cited_only={cited_only})"
+    )
+
+  fr = summary.get("flight_recorder")
+  if isinstance(fr, dict):
+    denials = int(fr.get("pre_tool_denials", 0))
+    retries = int(fr.get("repeated_tool_retries", 0))
+    compactions = int(fr.get("compaction_events", 0))
+    parts.append(
+        f"flight_recorder(denials={denials}, retries={retries}, compactions={compactions})"
+    )
+
+  return "Session audit: " + ", ".join(parts) + "."
 
 
 def format_audit_report(report: TranscriptAuditReport) -> str:

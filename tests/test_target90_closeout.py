@@ -428,6 +428,265 @@ class TestTarget90CloseoutEngine(unittest.TestCase):
       self.assertEqual(exposed["SCAR-HCI-08"].exposure_kind, "triggered")
       self.assertNotIn("SCAR-PROC-99", exposed)
 
+  def test_closeout_runs_scoped_session_audit_persists_receipt_and_updates_history(
+      self,
+  ) -> None:
+    """GH-419: Target 90 audit/closeout runs scoped transcript audit, persists receipt, and updates history.json."""
+    from lib.scars.closeout import (
+        SCAR_MINING_RECEIPT_FILENAME,
+        ScarMiningReceipt,
+        audit_target90_state,
+        record_session_audit_in_history,
+        render_target90_briefing,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(
+          os.path.join(state_dir, "10_ticket.json"),
+          {"ticketId": "GH-419", "branch": "feat/419-audit"},
+      )
+      with open(
+          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("# Plan\nEnforce `SCAR-WIRE-0001` and `SCAR-ARCH-08`.\n")
+      with open(
+          os.path.join(state_dir, "40_critic_review.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("# Review\nChecked `SCAR-WIRE-0001`.\n")
+
+      transcript_path = os.path.join(
+          ws_dir, "brain", "sess-active", ".system_generated", "logs", "transcript.jsonl"
+      )
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "call_mcp_tool",
+                          "args": {
+                              "ToolName": '"workflow_query_scars"',
+                              "Arguments": json.dumps({"language": "universal"}),
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": json.dumps({
+                      "totalResults": 2,
+                      "scars": [
+                          {"id": "SCAR-WIRE-0001"},
+                          {"id": "SCAR-LOCAL-DATA-0001"},
+                      ],
+                  }),
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "make check-plan"}}
+                  ],
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": (
+                      "Command exited with code 2.\n\nCommand output:\n"
+                      "[SCAR-ID: PROC-160] INVALID_PLAN_SPEC\n"
+                      "TRIGGER (THIS):  Missing heading.\n"
+                  ),
+              },
+              {
+                  "step_index": 5,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "git push"}}
+                  ],
+              },
+              {
+                  "step_index": 6,
+                  "type": "GENERIC",
+                  "content": "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-102] T60.",
+              },
+          ],
+      )
+      _write_json(
+          os.path.join(state_dir, "gate_entry.json"),
+          {"gate": "T90", "entryStepIndex": 6, "transcriptPath": transcript_path},
+      )
+
+      report = audit_target90_state(state_dir)
+      self.assertIsNotNone(report.session_audit)
+      assert report.session_audit is not None
+      self.assertEqual(report.session_audit["total_calls"], 1)
+      self.assertEqual(
+          report.session_audit["citation_comparison"],
+          {
+              "returned_and_cited": ["SCAR-WIRE-0001"],
+              "returned_not_cited": ["SCAR-LOCAL-DATA-0001"],
+              "cited_not_returned": ["SCAR-ARCH-08"],
+          },
+      )
+      self.assertEqual(
+          report.session_audit["flight_recorder"]["pre_tool_denials"], 1
+      )
+      self.assertEqual(report.to_dict()["sessionAudit"], report.session_audit)
+
+      briefing = render_target90_briefing(report)
+      self.assertIn("## Session Audit Summary", briefing)
+      self.assertIn("SCAR-WIRE-0001", briefing)
+      self.assertIn("SCAR-LOCAL-DATA-0001", briefing)
+      self.assertIn("SCAR-ARCH-08", briefing)
+      self.assertNotIn("D < N * C", briefing)
+      self.assertNotIn("regret signal", briefing.lower())
+
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          disposition="no_scars",
+          reason="Clean zero-blocker session.",
+      )
+      self.assertEqual(receipt.schema_version, 1)
+      self.assertIsNotNone(receipt.session_audit)
+      ok, msg, loaded = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-419"
+      )
+      self.assertTrue(ok, msg)
+      self.assertIsNotNone(loaded)
+      assert loaded is not None
+      self.assertEqual(loaded.session_audit, receipt.session_audit)
+
+      # Legacy receipt without sessionAudit still deserializes cleanly (SCAR-WIRE-0001)
+      legacy = ScarMiningReceipt.from_dict({
+          "schemaVersion": 1,
+          "ticketId": "GH-402",
+          "disposition": "no_scars",
+          "reason": "Legacy",
+          "regretSignalCount": 0,
+      })
+      self.assertIsNone(legacy.session_audit)
+
+      # record_session_audit_in_history writes path-free metrics to matching ticket entry
+      history_path = os.path.join(ws_dir, ".workflow", "history.json")
+      _write_json(
+          history_path,
+          [
+              {"id": "GH-400", "title": "Older ticket"},
+              {"id": "GH-419", "title": "Target 90 scoped audit"},
+          ],
+      )
+      updated = record_session_audit_in_history(
+          history_path, "GH-419", receipt.session_audit
+      )
+      self.assertTrue(updated)
+      with open(history_path, "r", encoding="utf-8") as fh:
+        entries = json.load(fh)
+      self.assertNotIn("session_audit", entries[0])
+      self.assertIn("session_audit", entries[1])
+      self.assertNotIn("transcript_path", entries[1]["session_audit"])
+      self.assertEqual(
+          entries[1]["session_audit"]["citation_comparison"]["returned_and_cited"],
+          ["SCAR-WIRE-0001"],
+      )
+      self.assertEqual(
+          entries[1]["session_audit"]["flight_recorder"]["pre_tool_denials"], 1
+      )
+
+      # Missing ticket returns False without error
+      self.assertFalse(
+          record_session_audit_in_history(
+              history_path, "GH-999", receipt.session_audit
+          )
+      )
+      self.assertTrue(
+          os.path.isfile(os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME))
+      )
+
+  def test_nbo1_and_nbo2_exposed_scars_anchors_hook_denial_and_history_handles_malformed_json(
+      self,
+  ) -> None:
+    """GH-419 NBO-1/NBO-2: Anchors hook-denial scar extraction and rejects malformed history.json cleanly."""
+    from lib.scars.closeout import (
+        audit_target90_state,
+        record_session_audit_in_history,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(
+          os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-419"}
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              # Executed command output mentioning hook denial text must NOT trigger SCAR-PROC-102
+              {
+                  "step_index": 1,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-08T10:00:00Z\n"
+                      "Command exited with code 0.\n\n"
+                      "Command output:\n"
+                      "tool call denied by pre-tool hook: [SCAR-ID: PROC-102]\n"
+                  ),
+              },
+              # Passive read_file output mentioning hook denial text must NOT trigger SCAR-PROC-124
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "Showing lines 1-5 of 5\n"
+                      "1: # checks tool call denied by pre-tool hook: [SCAR-ID: PROC-124]\n"
+                  ),
+              },
+              # Real anchored PreToolUse hook denial with timestamp header MUST trigger SCAR-PROC-161
+              {
+                  "step_index": 3,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-08T10:01:00Z\n"
+                      "Completed At: 2026-12-08T10:01:00Z\n"
+                      "tool call denied by pre-tool hook: [SCAR-ID: PROC-161] No ask_question at T20."
+                  ),
+              },
+          ],
+      )
+      report = audit_target90_state(state_dir, transcript_path=transcript_path)
+      exposed = {entry.scar_id: entry for entry in report.scars_exposed}
+      self.assertIn("SCAR-PROC-161", exposed)
+      self.assertEqual(exposed["SCAR-PROC-161"].exposure_kind, "triggered")
+      self.assertNotIn("SCAR-PROC-102", exposed)
+      self.assertNotIn("SCAR-PROC-124", exposed)
+
+      # NBO-2: record_session_audit_in_history handles missing, malformed, and non-list history.json
+      sample_audit = {"total_calls": 1, "hit_calls": 1, "zero_hit_calls": 0}
+      missing_history = os.path.join(ws_dir, "missing_history.json")
+      self.assertFalse(
+          record_session_audit_in_history(missing_history, "GH-419", sample_audit)
+      )
+
+      malformed_history = os.path.join(ws_dir, "malformed_history.json")
+      with open(malformed_history, "w", encoding="utf-8") as fh:
+        fh.write("{not valid json")
+      self.assertFalse(
+          record_session_audit_in_history(malformed_history, "GH-419", sample_audit)
+      )
+
+      non_list_history = os.path.join(ws_dir, "object_history.json")
+      _write_json(non_list_history, {"id": "GH-419"})
+      self.assertFalse(
+          record_session_audit_in_history(non_list_history, "GH-419", sample_audit)
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

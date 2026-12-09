@@ -879,6 +879,397 @@ class TestFormattingAndCli(unittest.TestCase):
       self.assertEqual(fr.denial_details[0]["tool_name"], "run_command")
       self.assertEqual(fr.denial_details[0]["step_index"], 0)
 
+  def test_flight_recorder_denial_classification_distinguishes_hook_denials_from_executed_commands(
+      self,
+  ) -> None:
+    """GH-419: Counts real PreToolUse hook denials and excludes executed run_command reflex/test output."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      transcript_path = os.path.join(tmpdir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              # 1. Executed run_command exit code 2 emitting Make gate Vector 4 reflex (NOT a PreToolUse denial)
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "make check-plan"}}
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-08T10:00:00-08:00\n"
+                      "Completed At: 2026-12-08T10:00:01-08:00\n"
+                      "Command exited with code 2.\n\n"
+                      "Command output:\n"
+                      "================================================================================\n"
+                      "[SCAR-ID: PROC-160] INVALID_PLAN_SPEC\n"
+                      "--------------------------------------------------------------------------------\n"
+                      "TRIGGER (THIS):  Missing required heading.\n"
+                  ),
+              },
+              # 2. Executed run_command running unit tests whose stdout mentions denial strings (NOT a PreToolUse denial)
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "python3 -m unittest tests/test_pre_tool_guard.py"}}
+                  ],
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": (
+                      "Command exited with code 0.\n\n"
+                      "Command output:\n"
+                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-102]\n"
+                      '{"decision": "deny", "reason": "test output"}\n'
+                  ),
+              },
+              # 3. Executed run_command raw reflex without Command exited header (NOT a PreToolUse denial)
+              {
+                  "step_index": 5,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "python3 scripts/emit_reflex.py"}}
+                  ],
+              },
+              {
+                  "step_index": 6,
+                  "type": "GENERIC",
+                  "content": (
+                      "================================================================================\n"
+                      "[SCAR-ID: ARCH-06] TEST_REFLEX\n"
+                      "TRIGGER (THIS):  Emitted from executed command.\n"
+                  ),
+              },
+              # 4. Passive read_file whose content starts with BLOCKED: (NOT a PreToolUse denial)
+              {
+                  "step_index": 7,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "read_file", "args": {"Path": "docs/example.md"}}
+                  ],
+              },
+              {
+                  "step_index": 8,
+                  "type": "GENERIC",
+                  "content": "BLOCKED: example doc text mentioning [SCAR-ID: PROC-102]",
+              },
+              # 5. Real PreToolUse hook denial wrapped by Antigravity runtime with timestamp headers (IS a denial)
+              {
+                  "step_index": 9,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "git push origin main"}}
+                  ],
+              },
+              {
+                  "step_index": 10,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-08T10:01:00-08:00\n"
+                      "Completed At: 2026-12-08T10:01:00-08:00\n"
+                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-102] Pause gate T60.\n"
+                  ),
+              },
+              # 6. Real PreToolUse hook denial on read_file (SCAR-PROC-124 harness boundary) (IS a denial)
+              {
+                  "step_index": 11,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "read_file", "args": {"Path": ".workflow/state/gate_entry.json"}}
+                  ],
+              },
+              {
+                  "step_index": 12,
+                  "type": "GENERIC",
+                  "content": (
+                      "Error: tool call denied by pre-tool hook: "
+                      "[SCAR-ID: PROC-124] Harness internals are off-limits."
+                  ),
+              },
+              # 7. Real PreToolUse JSON deny with timestamp headers (IS a denial)
+              {
+                  "step_index": 13,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "write_file", "args": {"Path": ".workflow/state/approvals.json"}}
+                  ],
+              },
+              {
+                  "step_index": 14,
+                  "type": "GENERIC",
+                  "content": (
+                      "Created At: 2026-12-08T10:02:00-08:00\n"
+                      '{"decision": "deny", "reason": "Protected state file."}'
+                  ),
+              },
+          ],
+      )
+
+      report = audit_transcripts(transcript_path, include_flight_recorder=True)
+      fr = report.flight_recorder
+      self.assertIsNotNone(fr)
+      assert fr is not None
+      self.assertEqual(fr.pre_tool_denials, 3)
+      self.assertEqual(
+          [d["step_index"] for d in fr.denial_details],
+          [10, 12, 14],
+      )
+      self.assertEqual(
+          [d["tool_name"] for d in fr.denial_details],
+          ["run_command", "read_file", "write_file"],
+      )
+
+
+class TestActiveSessionResolutionAndScopedAudit(unittest.TestCase):
+  """Tests active-session transcript resolution and Target 90 scoped audit helpers (GH-419)."""
+
+  def test_resolve_active_session_transcript_precedence_and_no_brain_scan(
+      self,
+  ) -> None:
+    """GH-419: Resolves explicit path, gate_entry, compaction_cursor, or env without scanning brain dir."""
+    from lib.transcript_audit import resolve_active_session_transcript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      state_dir = os.path.join(tmpdir, ".workflow", "state")
+      os.makedirs(state_dir)
+
+      sess_a_dir = os.path.join(tmpdir, "brain", "sess-a")
+      sess_a_log = os.path.join(
+          sess_a_dir, ".system_generated", "logs", "transcript.jsonl"
+      )
+      sess_b_log = os.path.join(
+          tmpdir, "brain", "sess-b", ".system_generated", "logs", "transcript.jsonl"
+      )
+      sess_c_log = os.path.join(
+          tmpdir, "brain", "sess-c", ".system_generated", "logs", "transcript.jsonl"
+      )
+      _write_text(sess_a_log, "")
+      _write_text(sess_b_log, "")
+      _write_text(sess_c_log, "")
+
+      # Empty state + empty env returns empty string (never scans brain dir)
+      self.assertEqual(
+          resolve_active_session_transcript(state_dir, env={}),
+          "",
+      )
+
+      # Env fallback works when no state JSON exists
+      self.assertEqual(
+          resolve_active_session_transcript(
+              state_dir, env={"MAKEFLOW_TRANSCRIPT_PATH": sess_c_log}
+          ),
+          os.path.abspath(sess_c_log),
+      )
+
+      # compaction_cursor.json picks highest lastCompactionStep over env
+      _write_text(
+          os.path.join(state_dir, "compaction_cursor.json"),
+          json.dumps({
+              "conversations": {
+                  "conv-old": {
+                      "lastCompactionStep": 10,
+                      "transcriptPath": sess_c_log,
+                  },
+                  "conv-new": {
+                      "lastCompactionStep": 42,
+                      "transcriptPath": sess_b_log,
+                  },
+              }
+          }),
+      )
+      self.assertEqual(
+          resolve_active_session_transcript(
+              state_dir, env={"MAKEFLOW_TRANSCRIPT_PATH": sess_c_log}
+          ),
+          os.path.abspath(sess_b_log),
+      )
+
+      # gate_entry.json takes precedence over compaction_cursor.json
+      _write_text(
+          os.path.join(state_dir, "gate_entry.json"),
+          json.dumps({"gate": "T90", "transcriptPath": sess_a_log}),
+      )
+      self.assertEqual(
+          resolve_active_session_transcript(state_dir, env={}),
+          os.path.abspath(sess_a_log),
+      )
+
+      # Explicit path (file or session dir) takes precedence over gate_entry.json
+      self.assertEqual(
+          resolve_active_session_transcript(
+              state_dir, explicit_path=sess_b_log, env={}
+          ),
+          os.path.abspath(sess_b_log),
+      )
+      self.assertEqual(
+          resolve_active_session_transcript(
+              state_dir, explicit_path=sess_a_dir, env={}
+          ),
+          os.path.abspath(sess_a_log),
+      )
+
+      # Missing explicit path returns "" without silently falling back to another session
+      self.assertEqual(
+          resolve_active_session_transcript(
+              state_dir,
+              explicit_path=os.path.join(tmpdir, "does-not-exist.jsonl"),
+              env={},
+          ),
+          "",
+      )
+
+  def test_audit_active_session_scopes_to_current_transcript_with_plan_and_review(
+      self,
+  ) -> None:
+    """GH-419: Audits only active session transcript with 20_plan.md, optional 40_critic_review.md, and flight-recorder."""
+    from lib.transcript_audit import (
+        audit_active_session,
+        build_session_audit_summary,
+        format_session_audit_summary,
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      state_dir = os.path.join(tmpdir, ".workflow", "state")
+      os.makedirs(state_dir)
+
+      # Sibling unrelated session that MUST NOT be scanned
+      other_log = os.path.join(
+          tmpdir, "brain", "other", ".system_generated", "logs", "transcript.jsonl"
+      )
+      _write_jsonl(
+          other_log,
+          [
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "workflow_query_scars",
+                          "args": {"query": "other-session"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": json.dumps({
+                      "totalResults": 1,
+                      "scars": [{"id": "SCAR-OTHER-9999"}],
+                  }),
+              },
+          ],
+      )
+
+      # Active session transcript
+      active_log = os.path.join(
+          tmpdir, "brain", "active", ".system_generated", "logs", "transcript.jsonl"
+      )
+      _write_jsonl(
+          active_log,
+          [
+              {
+                  "step_index": 1,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {
+                          "name": "workflow_query_scars",
+                          "args": {"language": "universal", "query": "wire"},
+                      }
+                  ],
+              },
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": json.dumps({
+                      "totalResults": 2,
+                      "scars": [
+                          {"id": "SCAR-WIRE-0001"},
+                          {"id": "SCAR-LOCAL-DATA-0001"},
+                      ],
+                  }),
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "tool_calls": [
+                      {"name": "run_command", "args": {"CommandLine": "git push"}}
+                  ],
+              },
+              {
+                  "step_index": 4,
+                  "type": "GENERIC",
+                  "content": "tool call denied by pre-tool hook: BLOCKED: T60 gate.",
+              },
+          ],
+      )
+      _write_text(
+          os.path.join(state_dir, "gate_entry.json"),
+          json.dumps({"gate": "T90", "transcriptPath": active_log}),
+      )
+      _write_text(
+          os.path.join(state_dir, "20_plan.md"),
+          "# Plan\nCarry forward `SCAR-WIRE-0001` and `SCAR-ARCH-08`.\n",
+      )
+      _write_text(
+          os.path.join(state_dir, "40_critic_review.md"),
+          "# Review\nVerified `SCAR-WIRE-0001`.\n",
+      )
+
+      report = audit_active_session(state_dir, env={})
+      self.assertIsNotNone(report)
+      assert report is not None
+      self.assertEqual(report.transcripts_scanned, 1)
+      self.assertEqual(report.total_calls, 1)
+      self.assertIsNotNone(report.citation_comparison)
+      assert report.citation_comparison is not None
+      self.assertEqual(
+          report.citation_comparison.returned_and_cited, ("SCAR-WIRE-0001",)
+      )
+      self.assertEqual(
+          report.citation_comparison.returned_not_cited, ("SCAR-LOCAL-DATA-0001",)
+      )
+      self.assertEqual(
+          report.citation_comparison.cited_not_returned, ("SCAR-ARCH-08",)
+      )
+      self.assertIsNotNone(report.flight_recorder)
+      assert report.flight_recorder is not None
+      self.assertEqual(report.flight_recorder.pre_tool_denials, 1)
+
+      full_summary = build_session_audit_summary(report, include_path=True)
+      self.assertEqual(full_summary["transcript_path"], os.path.abspath(active_log))
+      self.assertEqual(full_summary["total_calls"], 1)
+      self.assertEqual(
+          full_summary["citation_comparison"]["returned_and_cited"],
+          ["SCAR-WIRE-0001"],
+      )
+      self.assertEqual(full_summary["flight_recorder"]["pre_tool_denials"], 1)
+
+      portable_summary = build_session_audit_summary(report, include_path=False)
+      self.assertNotIn("transcript_path", portable_summary)
+      self.assertNotIn("source_paths", portable_summary["citation_comparison"])
+
+      brief = format_session_audit_summary(full_summary)
+      self.assertIn("Session audit:", brief)
+      self.assertIn("calls=1", brief)
+      self.assertIn("denials=1", brief)
+
+      # Works cleanly when 40_critic_review.md is absent (plan only)
+      os.unlink(os.path.join(state_dir, "40_critic_review.md"))
+      plan_only = audit_active_session(state_dir, env={})
+      self.assertIsNotNone(plan_only)
+      assert plan_only is not None
+      assert plan_only.citation_comparison is not None
+      self.assertEqual(len(plan_only.citation_comparison.source_paths), 1)
+
+      # Returns None cleanly when no active session transcript exists
+      os.unlink(os.path.join(state_dir, "gate_entry.json"))
+      self.assertIsNone(audit_active_session(state_dir, env={}))
+
 
 if __name__ == "__main__":
   unittest.main()

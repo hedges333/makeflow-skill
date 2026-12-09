@@ -261,6 +261,8 @@ class CloseoutAuditReport:
       bounces.
     tdd_forensic_anomalies: Count of forensic log anomalies in ``30_tdd_receipt.json``.
     graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
+    session_audit: Optional compact scoped session transcript audit summary
+      captured before Target 90 workspace cleanup (GH-419).
   """
 
   ticket_id: str
@@ -272,6 +274,7 @@ class CloseoutAuditReport:
   retracted_premise_bounces: int
   tdd_forensic_anomalies: int
   graduation_prompt: str = _DEFAULT_GRADUATION_QUESTION
+  session_audit: Optional[Dict[str, Any]] = None
 
   @property
   def regret_signal_count(self) -> int:
@@ -287,7 +290,8 @@ class CloseoutAuditReport:
 
     Returns:
       Dictionary with ticket metadata, regret candidates, exposed scars,
-      friction counts, graduation prompt, and Tri-Axis descriptions.
+      friction counts, graduation prompt, Tri-Axis descriptions, and optional
+      scoped session transcript audit summary.
     """
     return {
         "ticketId": self.ticket_id,
@@ -304,8 +308,54 @@ class CloseoutAuditReport:
         "plainLanguageOptions": {
             key: dict(val) for key, val in PLAIN_LANGUAGE_TRI_AXIS.items()
         },
+        "sessionAudit": (
+            dict(self.session_audit)
+            if isinstance(self.session_audit, dict)
+            else None
+        ),
         "humanBriefingTemplate": render_target90_briefing(self),
     }
+
+
+def _append_session_audit_briefing_lines(
+    lines: List[str], session_audit: Optional[Dict[str, Any]]
+) -> None:
+  """Appends a plain-English session transcript audit section when available."""
+  if not isinstance(session_audit, dict):
+    return
+  total_calls = int(session_audit.get("total_calls", 0))
+  hit_calls = int(session_audit.get("hit_calls", 0))
+  zero_hit_calls = int(session_audit.get("zero_hit_calls", 0))
+  hit_rate_pct = float(session_audit.get("hit_rate", 0.0)) * 100.0
+
+  lines.extend(
+      [
+          "",
+          "## Session Audit Summary",
+          "",
+          (
+              f"- **Lesson queries**: {total_calls} total "
+              f"({hit_calls} hit, {zero_hit_calls} zero-hit, {hit_rate_pct:.1f}% hit rate)"
+          ),
+      ]
+  )
+  comp = session_audit.get("citation_comparison")
+  if isinstance(comp, dict):
+    both = ", ".join(comp.get("returned_and_cited") or ()) or "(none)"
+    ret_only = ", ".join(comp.get("returned_not_cited") or ()) or "(none)"
+    cited_only = ", ".join(comp.get("cited_not_returned") or ()) or "(none)"
+    lines.append(f"- **Returned and cited**: {both}")
+    lines.append(f"- **Returned but not cited**: {ret_only}")
+    lines.append(f"- **Cited but not returned**: {cited_only}")
+
+  fr = session_audit.get("flight_recorder")
+  if isinstance(fr, dict):
+    denials = int(fr.get("pre_tool_denials", 0))
+    retries = int(fr.get("repeated_tool_retries", 0))
+    compactions = int(fr.get("compaction_events", 0))
+    lines.append(f"- **PreToolUse hook denials**: {denials}")
+    lines.append(f"- **Repeated tool retries**: {retries}")
+    lines.append(f"- **Context compactions**: {compactions}")
 
 
 def render_target90_briefing(report: CloseoutAuditReport) -> str:
@@ -344,6 +394,7 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
             ),
         ]
     )
+    _append_session_audit_briefing_lines(lines, report.session_audit)
     return "\n".join(lines) + "\n"
 
   count = report.regret_signal_count
@@ -401,6 +452,7 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
           ),
       ]
   )
+  _append_session_audit_briefing_lines(lines, report.session_audit)
   return "\n".join(lines) + "\n"
 
 
@@ -425,6 +477,7 @@ class ScarMiningReceipt:
     retracted_premise_bounces: Observed ``RETRACTED_PREMISE`` bounce count.
     tdd_forensic_anomalies: Observed TDD receipt forensic anomaly count.
     sealed_at: UTC ISO-8601 timestamp when the receipt was sealed.
+    session_audit: Optional scoped session transcript audit summary (GH-419).
   """
 
   schema_version: int
@@ -442,6 +495,7 @@ class ScarMiningReceipt:
   retracted_premise_bounces: int = 0
   tdd_forensic_anomalies: int = 0
   sealed_at: str = ""
+  session_audit: Optional[Dict[str, Any]] = None
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this receipt into a canonical JSON-ready dictionary.
@@ -449,7 +503,7 @@ class ScarMiningReceipt:
     Returns:
       Dictionary matching ``90_scar_mining_receipt.json`` schema version 1.
     """
-    return {
+    payload: Dict[str, Any] = {
         "schemaVersion": self.schema_version,
         "ticketId": self.ticket_id,
         "disposition": self.disposition,
@@ -466,6 +520,9 @@ class ScarMiningReceipt:
         "tddForensicAnomalies": self.tdd_forensic_anomalies,
         "sealedAt": self.sealed_at,
     }
+    if isinstance(self.session_audit, dict):
+      payload["sessionAudit"] = dict(self.session_audit)
+    return payload
 
   @classmethod
   def from_dict(cls, data: Dict[str, Any]) -> "ScarMiningReceipt":
@@ -520,6 +577,11 @@ class ScarMiningReceipt:
         else 0
     )
 
+    raw_session_audit = data.get("sessionAudit")
+    session_audit = (
+        dict(raw_session_audit) if isinstance(raw_session_audit, dict) else None
+    )
+
     return cls(
         schema_version=schema_version,
         ticket_id=str(data.get("ticketId") or "").strip(),
@@ -536,6 +598,7 @@ class ScarMiningReceipt:
         retracted_premise_bounces=_int_field("retractedPremiseBounces"),
         tdd_forensic_anomalies=_int_field("tddForensicAnomalies"),
         sealed_at=str(data.get("sealedAt") or "").strip(),
+        session_audit=session_audit,
     )
 
 
@@ -592,6 +655,11 @@ def _extract_exposed_scars(
   # Collect triggered Tier 1a scars from tool-result denial steps in transcript
   if transcript_path and os.path.isfile(transcript_path):
     from lib.guards.turn_boundary import load_transcript_steps
+    from lib.transcript_audit import (
+        _EXECUTED_COMMAND_PREFIXES,
+        _HOOK_DENIAL_PREFIXES,
+        _strip_transcript_response_headers,
+    )
 
     for step in load_transcript_steps(transcript_path):
       if not isinstance(step, dict):
@@ -599,10 +667,17 @@ def _extract_exposed_scars(
       if str(step.get("type") or "").strip() not in ("GENERIC", "TOOL_RESULT"):
         continue
       content = str(step.get("content") or "")
+      body = _strip_transcript_response_headers(content)
+      if not body:
+        continue
+      lower_body = body.lower()
+      if lower_body.startswith(_EXECUTED_COMMAND_PREFIXES):
+        continue
       is_denial = (
-          content.lstrip().startswith("BLOCKED:")
-          or '"decision": "deny"' in content
-          or ("[SCAR-ID:" in content and "TRIGGER (THIS):" in content)
+          body.startswith("BLOCKED:")
+          or lower_body.startswith(_HOOK_DENIAL_PREFIXES)
+          or '"decision": "deny"' in body
+          or ("[SCAR-ID:" in body and "TRIGGER (THIS):" in body)
       )
       if not is_denial:
         continue
@@ -778,9 +853,27 @@ def audit_target90_state(
           )
       )
 
-  scars_exposed = _extract_exposed_scars(
-      state_dir, transcript_path=transcript_path
+  from lib.transcript_audit import (
+      audit_active_session,
+      build_session_audit_summary,
+      resolve_active_session_transcript,
   )
+
+  eff_transcript = resolve_active_session_transcript(
+      state_dir, explicit_path=transcript_path
+  )
+  scars_exposed = _extract_exposed_scars(
+      state_dir, transcript_path=eff_transcript
+  )
+  session_audit: Optional[Dict[str, Any]] = None
+  if eff_transcript:
+    session_report = audit_active_session(
+        state_dir, transcript_path=eff_transcript
+    )
+    if session_report is not None:
+      session_audit = build_session_audit_summary(
+          session_report, include_path=True
+      )
   try:
     from lib.scars.schema import GRADUATION_CROSSOVER_QUESTION
 
@@ -798,6 +891,7 @@ def audit_target90_state(
       retracted_premise_bounces=retracted_bounces,
       tdd_forensic_anomalies=tdd_anomalies,
       graduation_prompt=grad_prompt,
+      session_audit=session_audit,
   )
 
 
@@ -1032,9 +1126,69 @@ def seal_scar_mining_receipt(
       retracted_premise_bounces=report.retracted_premise_bounces,
       tdd_forensic_anomalies=report.tdd_forensic_anomalies,
       sealed_at=sealed_at,
+      session_audit=report.session_audit,
   )
   Target90CloseoutStore(state_dir).save(receipt)
   return receipt
+
+
+def record_session_audit_in_history(
+    history_path: str,
+    ticket_id: str,
+    session_audit: Optional[Dict[str, Any]],
+) -> bool:
+  """Atomically attaches path-free ``session_audit`` metrics to a ticket in ``history.json``.
+
+  Args:
+    history_path: Path to ``.workflow/history.json``.
+    ticket_id: Canonical ticket identifier to match inside the ledger array.
+    session_audit: Session audit summary dictionary from ``CloseoutAuditReport``
+      or ``ScarMiningReceipt``.
+
+  Returns:
+    ``True`` when a matching ticket record was updated and written atomically,
+    otherwise ``False``.
+  """
+  if (
+      not history_path
+      or not os.path.isfile(history_path)
+      or not ticket_id
+      or not isinstance(session_audit, dict)
+  ):
+    return False
+  try:
+    with open(history_path, "r", encoding="utf-8") as fh:
+      entries = json.load(fh)
+  except (OSError, UnicodeDecodeError, ValueError, TypeError):
+    return False
+  if not isinstance(entries, list):
+    return False
+
+  target_norm = canonicalize_ticket_id(ticket_id).lower()
+  if not target_norm:
+    return False
+
+  matched_idx = -1
+  for idx, item in enumerate(entries):
+    if not isinstance(item, dict):
+      continue
+    entry_norm = canonicalize_ticket_id(str(item.get("id") or "")).lower()
+    if entry_norm == target_norm:
+      matched_idx = idx
+
+  if matched_idx < 0:
+    return False
+
+  from lib.transcript_audit import strip_session_audit_paths
+
+  entries[matched_idx]["session_audit"] = strip_session_audit_paths(session_audit)
+  atomic_write_text(
+      history_path,
+      json.dumps(entries, indent=2) + "\n",
+      prefix=".tmp_history_",
+      suffix=".json",
+  )
+  return True
 
 
 def validate_scar_mining_receipt(

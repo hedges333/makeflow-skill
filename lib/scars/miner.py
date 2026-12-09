@@ -29,6 +29,7 @@ from lib.scars.closeout import (
     SCAR_MINING_RECEIPT_FILENAME,
     VALID_TRI_AXIS,
     audit_target90_state,
+    record_session_audit_in_history,
     seal_scar_mining_receipt,
 )
 from lib.scars.sanitizer import (
@@ -1453,6 +1454,15 @@ class ScarMinerScript(BaseScript):
         default=None,
         help="Optional explicit scar_telemetry.db path override.",
     )
+    closeout_p.add_argument(
+        "--update-history",
+        action="store_true",
+        default=False,
+        help=(
+            "Persist path-free session_audit metrics into the matching ticket "
+            "entry inside .workflow/history.json when present."
+        ),
+    )
 
     return parser
 
@@ -1727,6 +1737,13 @@ class ScarMinerScript(BaseScript):
     payload["telemetryIngested"] = True
     payload["telemetryDbPath"] = ingest_result["dbPath"]
     payload["runId"] = ingest_result["runId"]
+    if ns.update_history:
+      history_path = os.path.join(ws_anchor, ".workflow", "history.json")
+      payload["historyUpdated"] = record_session_audit_in_history(
+          history_path,
+          receipt.ticket_id,
+          receipt.session_audit,
+      )
     self._emit_json(payload)
     return 0
 

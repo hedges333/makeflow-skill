@@ -206,4 +206,10 @@ python3 scripts/audit_transcripts.py --path <transcript_or_dir> --plan .workflow
 ```
 
 The script scans `~/.gemini/antigravity-cli/brain/` by default and resolves inline JSON, spilled `output.txt`, and sibling `transcript_full.jsonl` responses.
-It reports total calls, hit and zero-hit rates, exact zero-hit query arguments, query word counts, top returned scar IDs, and optional citation comparisons.
+It reports total calls, hit and zero-hit rates, exact zero-hit query arguments, query word counts, top returned scar IDs, optional citation comparisons, and `--flight-recorder` metrics.
+Flight-recorder `pre_tool_denials` counts real `PreToolUse` hook denials (`tool call denied by pre-tool hook:`, `BLOCKED:`, or `{"decision": "deny"}`).
+It excludes executed `run_command` reflex output and unit test stdout.
+
+During Target 90, `scar_miner.py audit`, `scar_miner.py closeout`, and `make finish` run this audit on the active session transcript.
+The audit runs before state cleanup removes `20_plan.md` and `40_critic_review.md`.
+Pass `--update-history` to `scripts/scar_miner.py closeout` to save path-free `session_audit` metrics in `.workflow/history.json`.

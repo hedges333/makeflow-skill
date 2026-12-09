@@ -1664,6 +1664,36 @@ def _check_git_stash_notice(workspace_dir: str) -> str:
   )
 
 
+def _run_target90_session_audit_notice(
+    state_dir: str, transcript_path: str = ""
+) -> str:
+  """Runs scoped session transcript audit before Target 90 state cleanup (GH-419)."""
+  if not state_dir or not os.path.isdir(state_dir):
+    return ""
+  try:
+    from lib.transcript_audit import (
+        audit_active_session,
+        build_session_audit_summary,
+        format_session_audit_summary,
+    )
+
+    summary: Optional[Dict[str, Any]] = None
+    report = audit_active_session(state_dir, transcript_path=transcript_path)
+    if report is not None:
+      summary = build_session_audit_summary(report, include_path=True)
+    else:
+      from lib.scars.closeout import Target90CloseoutStore
+
+      receipt = Target90CloseoutStore(state_dir).load()
+      if receipt is not None and isinstance(receipt.session_audit, dict):
+        summary = receipt.session_audit
+    if isinstance(summary, dict):
+      return " " + format_session_audit_summary(summary)
+  except (ImportError, OSError, ValueError, TypeError):
+    return ""
+  return ""
+
+
 def _finalize_completed_ticket(
     state_dir: str,
     workspace_dir: str,
@@ -2378,6 +2408,7 @@ def advance_workflow_target_outcome(
       )
 
   stash_notice = ""
+  audit_notice = ""
   if state_dir and os.path.isdir(state_dir):
     if bool(ev.get("complete")) and next_t == "T90":
       closeout_err = _validate_target90_closeout_prerequisites(
@@ -2385,6 +2416,9 @@ def advance_workflow_target_outcome(
       )
       if closeout_err is not None:
         return closeout_err
+      audit_notice = _run_target90_session_audit_notice(
+          state_dir, transcript_path=transcript_path
+      )
       _finalize_completed_ticket(state_dir, eff_ws, current)
       stash_notice = _check_git_stash_notice(eff_ws)
     else:
@@ -2408,7 +2442,7 @@ def advance_workflow_target_outcome(
       ok=True,
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
-          f" {breadcrumbs.format_inline()}{sync_msg}{stash_notice}"
+          f" {breadcrumbs.format_inline()}{sync_msg}{audit_notice}{stash_notice}"
       ),
   )
 

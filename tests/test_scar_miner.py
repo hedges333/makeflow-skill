@@ -1175,6 +1175,112 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       self.assertEqual(grad_data["disposition"], "graduated")
       self.assertEqual(grad_data["graduatedScarIds"], ["SCAR-LOCAL-PROC-0001"])
 
+  def test_closeout_cli_surfaces_session_audit_and_updates_history_on_opt_in(self):
+    """GH-419: scar_miner.py audit and closeout --update-history surface and persist path-free session_audit."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticketId": "GH-419"}, fh)
+      with open(
+          os.path.join(state_dir, "20_plan.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("# Plan\nUse `SCAR-WIRE-0001` and `SCAR-TEST-08`.\n")
+
+      transcript_path = os.path.join(ws_dir, "session_transcript.jsonl")
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        for rec in (
+            {
+                "step_index": 1,
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [
+                    {"name": "workflow_query_scars", "args": {"query": "wire"}}
+                ],
+            },
+            {
+                "step_index": 2,
+                "type": "GENERIC",
+                "content": json.dumps({
+                    "totalResults": 1,
+                    "scars": [{"id": "SCAR-WIRE-0001"}],
+                }),
+            },
+            {
+                "step_index": 3,
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [
+                    {"name": "run_command", "args": {"CommandLine": "git push"}}
+                ],
+            },
+            {
+                "step_index": 4,
+                "type": "GENERIC",
+                "content": "tool call denied by pre-tool hook: BLOCKED: T60",
+            },
+        ):
+          fh.write(json.dumps(rec) + "\n")
+
+      with open(
+          os.path.join(state_dir, "gate_entry.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"gate": "T90", "transcriptPath": transcript_path}, fh)
+
+      history_path = os.path.join(ws_dir, ".workflow", "history.json")
+      with open(history_path, "w", encoding="utf-8") as fh:
+        json.dump([{"id": "GH-419", "title": "Scoped session audit"}], fh)
+
+      out_a, err_a = io.StringIO(), io.StringIO()
+      rc_a = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir],
+          stdout=out_a,
+          stderr=err_a,
+      )
+      self.assertEqual(rc_a, 0, msg=err_a.getvalue())
+      audit_payload = json.loads(out_a.getvalue())
+      self.assertEqual(
+          audit_payload["sessionAudit"]["citation_comparison"]["returned_and_cited"],
+          ["SCAR-WIRE-0001"],
+      )
+      self.assertEqual(
+          audit_payload["sessionAudit"]["citation_comparison"]["cited_not_returned"],
+          ["SCAR-TEST-08"],
+      )
+      self.assertEqual(
+          audit_payload["sessionAudit"]["flight_recorder"]["pre_tool_denials"], 1
+      )
+
+      out_c, err_c = io.StringIO(), io.StringIO()
+      rc_c = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              ws_dir,
+              "--no-scars",
+              "--reason",
+              "Clean session.",
+              "--update-history",
+          ],
+          stdout=out_c,
+          stderr=err_c,
+      )
+      self.assertEqual(rc_c, 0, msg=err_c.getvalue())
+      closeout_payload = json.loads(out_c.getvalue())
+      self.assertTrue(closeout_payload["historyUpdated"])
+      self.assertIn("sessionAudit", closeout_payload)
+
+      with open(history_path, "r", encoding="utf-8") as fh:
+        history_entries = json.load(fh)
+      self.assertIn("session_audit", history_entries[0])
+      self.assertNotIn("transcript_path", history_entries[0]["session_audit"])
+      self.assertEqual(
+          history_entries[0]["session_audit"]["flight_recorder"]["pre_tool_denials"],
+          1,
+      )
+
 
 if __name__ == "__main__":
   unittest.main()
