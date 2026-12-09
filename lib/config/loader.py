@@ -32,6 +32,7 @@ from lib.config.normalizers import (
     _apply_forge_env_overrides,
     _apply_release_env_overrides,
     _apply_review_env_overrides,
+    _apply_scars_env_overrides,
     _apply_tracker_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
@@ -288,6 +289,9 @@ class WorkflowConfigLoader:
       )
       env_applied.append(SCARS_ENV_VAR)
 
+    for env_var, _ in _apply_scars_env_overrides(scars_cfg, env=env_map):
+      env_applied.append(env_var)
+
     state_cfg = {"completedCardAction": "unlink"}
     raw_state = merged_cfg.get("state")
     if isinstance(raw_state, dict):
@@ -428,6 +432,11 @@ class WorkflowConfigLoader:
       config["envOverrides"].append(
           f"{SCARS_ENV_VAR}={','.join(env_scar_dbs)}"
       )
+
+    for env_var, num in _apply_scars_env_overrides(
+        config["scars"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={num}")
 
     for env_var, num in _apply_ci_env_overrides(config["ci"], env=env_map):
       config["envOverrides"].append(f"{env_var}={num}")

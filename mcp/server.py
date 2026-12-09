@@ -23,6 +23,7 @@ try:
       normalize_lifecycle,
       partition_session_scars,
       query_scars,
+      resolve_scar_query_limit,
       resolve_scars_db_path,
       resolve_scars_db_paths,
       save_session_scars,
@@ -31,6 +32,7 @@ except ImportError:
   VALID_QUERY_LIFECYCLES = ("active", "dormant", "graduated", "all")
   normalize_lifecycle = None
   query_scars = None
+  resolve_scar_query_limit = None
   resolve_scars_db_path = None
   resolve_scars_db_paths = None
   load_session_scars = None
@@ -41,6 +43,7 @@ from lib.active_state import ActiveStateStore, list_state_card_files
 from lib.config.agent_paths import safe_abspath
 from lib.approval_state import ApprovalState, ApprovalStateStore
 from lib.config import (
+    DEFAULT_SCAR_QUERY_LIMIT,
     PathContext,
     _normalize_str_list,
     _parse_csv_env,
@@ -486,7 +489,10 @@ def handle_tools_list(request_id):
                   },
                   "limit": {
                       "type": "integer",
-                      "description": "Maximum number of scars to return (default 3)",
+                      "description": (
+                          "Maximum number of scars to return (defaults to"
+                          f" scars.queryLimit in config, default {DEFAULT_SCAR_QUERY_LIMIT})"
+                      ),
                   },
                   "source": {
                       "type": "string",
@@ -1709,11 +1715,6 @@ def handle_tools_call(request_id, tool_name, arguments):
       )
 
     ws = resolve_workspace_dir(arguments)
-    try:
-      limit = int(arguments.get("limit", 3))
-    except (ValueError, TypeError):
-      limit = 3
-
     if resolve_scars_db_path is None or query_scars is None:
       return _error_result(
           request_id,
@@ -1721,6 +1722,21 @@ def handle_tools_call(request_id, tool_name, arguments):
       )
 
     ctx = PathContext(workspace_dir=ws, plugin_root=_REPO_ROOT)
+    cfg = resolve_workflow_config(context=ctx)
+    configured_limit = (
+        resolve_scar_query_limit(cfg)
+        if resolve_scar_query_limit is not None
+        else DEFAULT_SCAR_QUERY_LIMIT
+    )
+    raw_limit = arguments.get("limit")
+    if raw_limit is None or isinstance(raw_limit, bool):
+      limit = configured_limit
+    else:
+      try:
+        limit = int(raw_limit)
+      except (ValueError, TypeError):
+        limit = configured_limit
+
     explicit_db = arguments.get("dbPath") or arguments.get("db_path")
     explicit_abs = None
     if explicit_db:
@@ -1748,7 +1764,6 @@ def handle_tools_call(request_id, tool_name, arguments):
         }
       db_paths = [explicit_abs]
     else:
-      cfg = resolve_workflow_config(context=ctx)
       db_paths = (
           resolve_scars_db_paths(
               db_path=None,

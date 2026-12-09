@@ -110,7 +110,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
       ".workflow/scars/scars_registry.db",
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
-    ]
+    ],
+    "queryLimit": 25
   }
 }
 ```
@@ -144,6 +145,7 @@ export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
 export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
+export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="25"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
 export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
 export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"

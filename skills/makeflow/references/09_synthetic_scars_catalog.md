@@ -229,7 +229,7 @@ python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_r
 Language filters match exact language tags and omit universal scars.
 Run two bounded `workflow_query_scars` calls at Target 15, Target 20, and Target 30 to cover both stacks:
 
-1. Query language and framework scars with `workflowPhase`, `language: "<lang>"`, optional `framework`, and `limit: 5`.
-2. Query universal software-development scars with `workflowPhase`, `language: "universal"`, `excludeCategories: ["WORKFLOW"]`, optional domain `category`, and `limit: 5`.
+1. Query language and framework scars with `workflowPhase`, `language: "<lang>"`, and optional `framework`. Omit `limit` to use configured `scars.queryLimit` (default `25`).
+2. Query universal software-development scars with `workflowPhase`, `language: "universal"`, `excludeCategories: ["WORKFLOW"]`, and optional domain `category`. Omit `limit` to use configured `scars.queryLimit`.
 3. Pass `refreshLoaded: true` inside fresh isolated subagents (`tdd-worker` and `adversarial-critic`) so prior session lookups do not strip scar fields.
 4. Always inspect `09_synthetic_scars_catalog.md` and `skills/makeflow/references/scars/` alongside `workflow_query_scars`. The MCP tool queries configured `scars.databases` tiers in order with strict same-ID shadowing. It returns `searchedDatabases`.

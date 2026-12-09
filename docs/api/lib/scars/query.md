@@ -20,7 +20,7 @@ Attributes:
   query: Optional keyword or scar ID search string.
   category: Optional category code or prose alias filter.
   language: Optional normalized language tag filter.
-  limit: Maximum number of matching scars to return.
+  limit: Maximum number of matching scars to return (default 25).
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.
@@ -34,6 +34,21 @@ Attributes:
     ``graduated``, or ``all``). Defaults to active-only when None.
 
 ## Functions
+
+### `resolve_scar_query_limit(config: Optional[Mapping[str, Any]] = None) -> int`
+
+Resolves the effective default scar query limit from workflow config.
+
+Reads ``config["scars"]["queryLimit"]`` when a workflow configuration mapping
+is provided and validates it as a positive integer (>= 1). Falls back to
+``DEFAULT_SCAR_QUERY_LIMIT`` (25) when omitted or invalid.
+
+Args:
+  config: Optional resolved workflow configuration mapping containing a
+    ``scars`` section.
+
+Returns:
+  Positive integer scar query limit.
 
 ### `count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]`
 
@@ -111,7 +126,7 @@ Returns:
   Dictionary containing all available canonical columns when found, or
   ``None`` when no matching row exists.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: int = 3, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: bool = False, lifecycle: Optional[str] = None, *, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: bool = False, lifecycle: Optional[str] = None, *, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
@@ -129,7 +144,9 @@ Args:
   query: Optional keyword or scar ID search string.
   category: Optional category code or prose alias filter.
   language: Optional normalized language tag filter.
-  limit: Maximum number of matching scars to return.
+  limit: Optional maximum number of matching scars to return. When omitted,
+    resolves from ``config["scars"]["queryLimit"]`` or falls back to
+    ``DEFAULT_SCAR_QUERY_LIMIT`` (25).
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.
@@ -142,11 +159,14 @@ Args:
     alongside active scars while still excluding graduated scars.
   lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
     ``graduated``, or ``all``).
+  config: Optional workflow configuration mapping supplying
+    ``scars.queryLimit`` when ``limit`` is omitted. Mutually exclusive with
+    ``query_filter``.
   query_filter: Optional ``ScarQueryFilter`` value object carrying all query
     filter fields. Mutually exclusive with legacy filter keyword arguments.
 
 Returns:
-  List of structured scar dictionaries up to ``limit``.
+  List of structured scar dictionaries up to the resolved ``limit``.
 
 Raises:
   ValueError: If ``query_filter`` is combined with legacy filter arguments or

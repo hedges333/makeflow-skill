@@ -16,11 +16,13 @@ from lib.config.defaults import (
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
     DEFAULT_SCAR_DATABASES,
+    DEFAULT_SCAR_QUERY_LIMIT,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+    SCARS_QUERY_LIMIT_ENV_VAR,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
@@ -314,16 +316,33 @@ def _normalize_testing_config(raw_testing):
 
 
 def _normalize_scars_config(raw_scars, home_dir=None):
-  """Normalizes ``scars`` configuration block to an ordered ``databases`` list."""
+  """Normalizes ``scars`` configuration block to ``databases`` and positive ``queryLimit``."""
   scars_dict = raw_scars if isinstance(raw_scars, dict) else {}
   raw_dbs = scars_dict.get("databases")
   if isinstance(raw_dbs, list):
     databases = _union_path_lists(raw_dbs, home_dir=home_dir)
   else:
     databases = list(DEFAULT_SCAR_DATABASES)
+  query_limit = _parse_positive_int(
+      scars_dict.get("queryLimit"), DEFAULT_SCAR_QUERY_LIMIT
+  )
   return {
       "databases": databases,
+      "queryLimit": query_limit,
   }
+
+
+def _apply_scars_env_overrides(
+    scars_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated scars scalar environment overrides onto ``scars_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  num = _parse_positive_int(source.get(SCARS_QUERY_LIMIT_ENV_VAR), None)
+  if num is not None:
+    scars_cfg["queryLimit"] = num
+    applied.append((SCARS_QUERY_LIMIT_ENV_VAR, num))
+  return applied
 
 
 def _normalize_planning_config(raw_planning):
