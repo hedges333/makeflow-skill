@@ -2022,7 +2022,7 @@ def _is_release_ask_question_call(tool_call):
   """Returns True when a tool call invokes ``ask_question`` with SemVer release choices."""
   if not isinstance(tool_call, dict):
     return False
-  if str(tool_call.get("name") or "").strip() != "ask_question":
+  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
     return False
   raw_args = _unwrap_json_val(tool_call.get("args"))
   if not isinstance(raw_args, dict):
@@ -2051,6 +2051,133 @@ def _is_release_ask_question_call(tool_call):
   return len(matched_tokens & {"patch", "minor", "major"}) >= 3
 
 
+_T90_TRIAGE_SIGNAL_TOKENS = (
+    "dismiss",
+    "axis1",
+    "axis2",
+    "axis3a",
+    "axis3b",
+    "axis 1",
+    "axis 2",
+    "axis 3",
+    "one-off ai slip",
+    "real coding or workflow mistake",
+    "makeflow tool or workflow bug",
+    "test or setup issue",
+    "how should we classify",
+    "regret signal",
+)
+_T90_CONFIG_SCOPE_TOKENS = ("user-global", "project-local", "both")
+_T90_STORAGE_TIER_TOKENS = (
+    "project-local",
+    "user-wide",
+    "custom",
+    "scars_registry.db",
+    "custom-db",
+    "project",
+    "user",
+)
+_T90_STORAGE_CONTEXT_TOKENS = (
+    "tier",
+    "database",
+    "scars_registry",
+    "where to save",
+    "storage",
+)
+
+
+def _is_step2b_non_triage_ask_question_call(tool_call):
+  """Returns True for Target 90 Step 2b non-triage pickers (storage tier, config scope, upstream)."""
+  if not isinstance(tool_call, dict):
+    return False
+  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
+    return False
+  raw_args = _unwrap_json_val(tool_call.get("args"))
+  if not isinstance(raw_args, dict):
+    return False
+  questions = _unwrap_json_val(raw_args.get("questions"))
+  if not isinstance(questions, list) or not questions:
+    return False
+
+  question_texts = []
+  option_texts = []
+  for q_item in questions:
+    if not isinstance(q_item, dict):
+      continue
+    q_str = str(_unwrap_json_val(q_item.get("question") or "")).strip().lower()
+    if q_str:
+      question_texts.append(q_str)
+    options = _unwrap_json_val(q_item.get("options"))
+    if isinstance(options, list):
+      for opt in options:
+        if isinstance(opt, str) and opt.strip():
+          option_texts.append(opt.strip().lower())
+
+  combined = " ".join(question_texts + option_texts)
+  if not combined:
+    return False
+
+  if any(tok in combined for tok in _T90_TRIAGE_SIGNAL_TOKENS):
+    return False
+
+  scope_hits = sum(
+      1
+      for tok in _T90_CONFIG_SCOPE_TOKENS
+      if any(tok in opt for opt in option_texts)
+  )
+  if scope_hits >= 2 or "scars.databases" in combined or "save-config" in combined:
+    return True
+
+  if any(ctx in combined for ctx in _T90_STORAGE_CONTEXT_TOKENS):
+    tier_hits = sum(
+        1
+        for tok in _T90_STORAGE_TIER_TOKENS
+        if any(tok in opt for opt in option_texts)
+    )
+    if tier_hits >= 2:
+      return True
+
+  if any(
+      tok in combined
+      for tok in (
+          "upstream-submit",
+          "upstream-feedback",
+          "hedges333/makeflow-skill",
+      )
+  ):
+    return True
+  if "upstream" in combined and any(
+      tok in combined for tok in ("issue", "share", "submit", "feedback", "github")
+  ):
+    return True
+
+  return False
+
+
+def _is_non_release_ask_question_call(tool_call):
+  """Returns True when a tool call invokes a Target 90 lesson-triage ``ask_question`` prompt."""
+  if not isinstance(tool_call, dict):
+    return False
+  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
+    return False
+  if _is_release_ask_question_call(tool_call):
+    return False
+  return not _is_step2b_non_triage_ask_question_call(tool_call)
+
+
+def _count_ask_question_items(tool_call):
+  """Returns the number of structured question entries inside an ``ask_question`` call."""
+  if not isinstance(tool_call, dict):
+    return 0
+  raw_args = _unwrap_json_val(tool_call.get("args"))
+  if not isinstance(raw_args, dict):
+    return 0
+  questions = _unwrap_json_val(raw_args.get("questions"))
+  if not isinstance(questions, list):
+    return 0
+  return sum(1 for item in questions if isinstance(item, dict))
+
+
 def _is_completed_ask_question_response(step):
   """Returns True when a transcript step represents a completed non-denied ask_question response."""
   if not isinstance(step, dict):
@@ -2076,39 +2203,106 @@ def _is_completed_ask_question_response(step):
   return True
 
 
-def _has_completed_ask_question_in_steps(steps, entry_step_idx, predicate):
-  """Returns True when a post-entry ask_question matching ``predicate`` has a completed paired response."""
+def summarize_completed_ask_question_steps(
+    steps, entry_step_idx, predicate=None
+):
+  """Summarizes completed post-entry ``ask_question`` calls and plain human replies.
+
+  Reuses ``_is_planner_response_step``, ``_is_completed_ask_question_response``,
+  and ``is_human_user_input_step`` so Target 90 closeout verification shares one
+  canonical transcript parser (GH-414). By default, excludes both SemVer release
+  prompts and Step 2b non-triage pickers (storage-tier, config-scope, and
+  upstream-sharing prompts) from triage counts while still pairing their
+  ``USER_INPUT`` responses so excluded prompts never spoof ``hasPlainHumanReply``.
+
+  Args:
+    steps: Ordered list of parsed transcript step dictionaries.
+    entry_step_idx: Effective step index of gate entry, or ``-1`` to scan all steps.
+    predicate: Optional callable ``(tool_call) -> bool`` selecting matching
+      ``ask_question`` tool calls. Defaults to Target 90 lesson-triage calls
+      (excluding SemVer release prompts and Step 2b storage-tier, config-scope,
+      and upstream-sharing pickers).
+
+  Returns:
+    Dictionary with integer keys ``completedCalls`` and ``answeredQuestions``
+    and boolean key ``hasPlainHumanReply``.
+  """
+  eff_predicate = predicate or _is_non_release_ask_question_call
+  completed_calls = 0
+  answered_questions = 0
+  paired_user_positions = set()
+
   for pos, st in enumerate(steps):
-    if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
+    if not _is_planner_response_step(st):
       continue
     eff_idx = _step_effective_index(st, pos)
     if entry_step_idx >= 0 and eff_idx <= entry_step_idx:
       continue
     tool_calls = st.get("tool_calls") or []
-    matching_slots = {
+    pending_all_ask_slots = {
         slot_idx
         for slot_idx, tc in enumerate(tool_calls)
-        if predicate(tc)
+        if isinstance(tc, dict)
+        and str(_unwrap_json_val(tc.get("name") or "")).strip() == "ask_question"
     }
-    if not matching_slots:
+    pending_slots = {
+        slot_idx: _count_ask_question_items(tc)
+        for slot_idx, tc in enumerate(tool_calls)
+        if eff_predicate(tc)
+    }
+    if not pending_all_ask_slots and not pending_slots:
       continue
 
     resp_idx = 0
-    for later_st in steps[pos + 1 :]:
+    for later_pos in range(pos + 1, len(steps)):
+      later_st = steps[later_pos]
       if not isinstance(later_st, dict):
         continue
-      later_type = str(later_st.get("type") or "").strip()
-      if later_type == "PLANNER_RESPONSE":
+      if _is_planner_response_step(later_st):
         break
-      if is_human_user_input_step(later_st):
-        return True
+      later_type = str(later_st.get("type") or "").strip()
       if later_type in ("GENERIC", "TOOL_RESULT"):
-        if resp_idx in matching_slots and _is_completed_ask_question_response(
-            later_st
-        ):
-          return True
+        pending_all_ask_slots.discard(resp_idx)
+        if resp_idx in pending_slots:
+          q_count = pending_slots.pop(resp_idx)
+          if _is_completed_ask_question_response(later_st):
+            completed_calls += 1
+            answered_questions += q_count
         resp_idx += 1
-  return False
+      elif is_human_user_input_step(later_st):
+        if pending_all_ask_slots or pending_slots:
+          paired_user_positions.add(later_pos)
+          if pending_slots:
+            completed_calls += len(pending_slots)
+            answered_questions += sum(pending_slots.values())
+            pending_slots.clear()
+          pending_all_ask_slots.clear()
+        break
+
+  has_plain_human_reply = False
+  for pos, st in enumerate(steps):
+    if not isinstance(st, dict):
+      continue
+    eff_idx = _step_effective_index(st, pos)
+    if entry_step_idx >= 0 and eff_idx <= entry_step_idx:
+      continue
+    if pos not in paired_user_positions and is_human_user_input_step(st):
+      has_plain_human_reply = True
+      break
+
+  return {
+      "completedCalls": completed_calls,
+      "answeredQuestions": answered_questions,
+      "hasPlainHumanReply": has_plain_human_reply,
+  }
+
+
+def _has_completed_ask_question_in_steps(steps, entry_step_idx, predicate):
+  """Returns True when a post-entry ask_question matching ``predicate`` has a completed paired response."""
+  summary = summarize_completed_ask_question_steps(
+      steps, entry_step_idx, predicate=predicate
+  )
+  return summary["completedCalls"] > 0
 
 
 def evaluate_t90_release_prompt_boundary(

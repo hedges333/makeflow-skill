@@ -28,7 +28,11 @@ from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
 from lib.scars.closeout import (
     SCAR_MINING_RECEIPT_FILENAME,
     VALID_TRI_AXIS,
+    CloseoutCoverageError,
+    CloseoutValidationError,
     audit_target90_state,
+    load_candidate_triage_json,
+    parse_candidate_disposition_spec,
     record_session_audit_in_history,
     seal_scar_mining_receipt,
 )
@@ -1405,7 +1409,7 @@ class ScarMinerScript(BaseScript):
         default="",
         help="Optional explicit ticket ID override.",
     )
-    disp_group = closeout_p.add_mutually_exclusive_group(required=True)
+    disp_group = closeout_p.add_mutually_exclusive_group(required=False)
     disp_group.add_argument(
         "--no-scars",
         action="store_true",
@@ -1429,6 +1433,17 @@ class ScarMinerScript(BaseScript):
         action="store_true",
         default=False,
         help="Seal closeout after human-confirmed Tri-Axis dismissal of regret signals.",
+    )
+    closeout_p.add_argument(
+        "--candidate",
+        action="append",
+        default=[],
+        help="Per-candidate triage spec '<index>:<disposition>:<axis>[:<scar-id>]' (repeatable).",
+    )
+    closeout_p.add_argument(
+        "--triage-json",
+        default="",
+        help="Optional path to a JSON file listing 1-to-1 per-candidate triage dispositions.",
     )
     closeout_p.add_argument(
         "--axis",
@@ -1703,20 +1718,50 @@ class ScarMinerScript(BaseScript):
       disposition = "saved"
     elif ns.graduated:
       disposition = "graduated"
-    else:
+    elif ns.dismissed:
       disposition = "dismissed"
-    saved_ids = tuple(ns.scar_id) if disposition == "saved" else ()
-    grad_ids = tuple(ns.scar_id) if disposition == "graduated" else ()
-    receipt = seal_scar_mining_receipt(
-        state_dir,
-        disposition=disposition,
-        reason=ns.reason or "",
-        axis=ns.axis or "",
-        saved_scar_ids=saved_ids,
-        graduated_scar_ids=grad_ids,
-        ticket_id=ns.ticket or "",
-        transcript_path=ns.transcript or "",
-    )
+    else:
+      disposition = ""
+
+    try:
+      candidates = None
+      eff_reason = ns.reason or ""
+      if ns.candidate and ns.triage_json:
+        raise CloseoutValidationError(
+            "Provide either repeatable --candidate flags or --triage-json, not both."
+        )
+      if (ns.candidate or ns.triage_json) and (ns.scar_id or ns.axis):
+        raise CloseoutValidationError(
+            "Do not combine top-level --scar-id or --axis with --candidate or "
+            "--triage-json. Place axes and scar IDs inside each candidate specification."
+        )
+      if ns.candidate:
+        candidates = [
+            parse_candidate_disposition_spec(raw) for raw in ns.candidate
+        ]
+      elif ns.triage_json:
+        candidates, json_reason = load_candidate_triage_json(ns.triage_json)
+        if not eff_reason and json_reason:
+          eff_reason = json_reason
+
+      saved_ids = tuple(ns.scar_id) if disposition == "saved" else ()
+      grad_ids = tuple(ns.scar_id) if disposition == "graduated" else ()
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          disposition=disposition,
+          reason=eff_reason,
+          axis=ns.axis or "",
+          saved_scar_ids=saved_ids,
+          graduated_scar_ids=grad_ids,
+          candidates=candidates,
+          ticket_id=ns.ticket or "",
+          transcript_path=ns.transcript or "",
+      )
+    except (CloseoutValidationError, CloseoutCoverageError) as exc:
+      msg = str(exc)
+      self.stderr.write(msg if msg.endswith("\n") else f"{msg}\n")
+      return int(exc.exit_code)
+
     payload = receipt.to_dict()
     payload["receiptPath"] = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
     telemetry_db = resolve_telemetry_db_path(
