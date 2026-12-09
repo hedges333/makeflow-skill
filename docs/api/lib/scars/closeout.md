@@ -14,6 +14,14 @@ validation, human-turn dismissal checks, and atomic versioned persistence of
 
 ## Classes
 
+### `class CloseoutValidationError(ValueError)`
+
+Raised when Target 90 closeout inputs or candidate coverage are invalid (exit code 2).
+
+### `class CloseoutCoverageError(PermissionError)`
+
+Raised when Target 90 dismissal or ask_question coverage fails closed (exit code 2).
+
 ### `class RegretSignal`
 
 Immutable objective regret signal extracted from Target 30..70 state artifacts.
@@ -163,6 +171,33 @@ Returns:
 
 ## Functions
 
+### `build_target90_ask_question_spec(report: CloseoutAuditReport) -> List[Dict[str, Any]]`
+
+Builds copy-ready per-candidate ``ask_question`` items for Target 90 triage.
+
+Produces exactly one structured question per caught issue (``1..N``) using
+the plain-English ``PLAIN_LANGUAGE_TRI_AXIS`` option labels, or an empty
+list when ``report.regret_signal_count == 0`` (GH-414).
+
+Args:
+  report: Structured ``CloseoutAuditReport`` produced by
+    ``audit_target90_state()``.
+
+Returns:
+  List of ``ask_question`` question dictionaries ready for ``questions=...``.
+
+### `build_target90_next_required_action(report: CloseoutAuditReport) -> str`
+
+Builds the deterministic next-step instruction for Target 90 closeout.
+
+Args:
+  report: Structured ``CloseoutAuditReport`` produced by
+    ``audit_target90_state()``.
+
+Returns:
+  Concise directive instructing the agent how to complete Target 90 triage
+  and closeout in compliance with SCAR-HCI-08 (GH-414).
+
 ### `render_target90_briefing(report: CloseoutAuditReport) -> str`
 
 Render a plain-English Target 90 review briefing for chat before ``ask_question``.
@@ -192,32 +227,85 @@ Args:
 Returns:
   Immutable ``CloseoutAuditReport`` summarizing regret signals and exposures.
 
-### `verify_human_dismissal_turn(transcript_path: str, state_dir: Optional[str] = None) -> Tuple[bool, str]`
+### `verify_human_dismissal_turn(transcript_path: str, state_dir: Optional[str] = None, expected_question_count: int = 1) -> Tuple[bool, str]`
 
-Verifies a post-T90 human confirmation turn exists for dismissing regret signals.
+Verifies post-T90 human confirmation and 1-to-1 ``ask_question`` coverage.
+
+Reuses ``summarize_completed_ask_question_steps()`` in
+``lib/guards/turn_boundary.py`` to count answered post-T90 lesson-triage
+``ask_question`` items (excluding both SemVer release prompts and Step 2b
+non-triage pickers for storage-tier, config-scope, and upstream-sharing).
+When lesson-triage ``ask_question`` is used, rejects collapsed prompts
+answering fewer than ``expected_question_count`` items with a
+``SCAR-HCI-08`` Vector 4 Reflex. Preserves Class 1 plain-chat human replies
+when no lesson-triage ``ask_question`` completed (GH-414).
 
 Args:
   transcript_path: Active session transcript JSONL path (or empty string to
     fall back to ``gate_entry.json``).
   state_dir: Optional ``.workflow/state`` directory containing ``gate_entry.json``.
+  expected_question_count: Minimum number of answered Target 90 lesson-triage
+    questions required when ``ask_question`` is used (default ``1``).
 
 Returns:
   Tuple ``(verified, reason)`` where ``verified`` is True when human
-  confirmation is confirmed or no transcript file is configured.
+  confirmation satisfies coverage or no transcript file is configured.
 
-### `seal_scar_mining_receipt(state_dir: str, *, disposition: str, reason: str = '', axis: str = '', saved_scar_ids: Sequence[str] = (), graduated_scar_ids: Sequence[str] = (), ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
+### `parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]`
+
+Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id>]``.
+
+Args:
+  raw: Raw colon-delimited candidate specification string.
+
+Returns:
+  Normalized dictionary with ``candidateIndex``, ``disposition``, ``axis``,
+  and optional ``scarId``.
+
+Raises:
+  CloseoutValidationError: If the specification syntax, index, disposition,
+    axis, or required scar ID is invalid.
+
+### `load_candidate_triage_json(path: str) -> Tuple[List[Dict[str, Any]], str]`
+
+Loads per-candidate triage dispositions from a JSON file.
+
+Accepts either a top-level JSON array of candidate objects or a JSON object
+containing a ``candidates`` or ``axisTriage`` array and optional ``reason``.
+
+Args:
+  path: Path to the candidate triage JSON file.
+
+Returns:
+  Tuple ``(candidates, default_reason)``.
+
+Raises:
+  CloseoutValidationError: If the file cannot be read or has invalid structure.
+
+### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', saved_scar_ids: Sequence[str] = (), graduated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
 
 Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
+
+Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
+``report.regret_signal_count`` for all caught issues (``1..N``), supports
+mixed dispositions via ``candidates``, preserves single-candidate ergonomics
+when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
+verifies post-T90 human confirmation and ``ask_question`` coverage whenever
+any candidate is dismissed (GH-414).
 
 Args:
   state_dir: Path to ``.workflow/state``.
   disposition: One of ``no_scars``, ``saved``, ``graduated``, or ``dismissed``.
+    May be empty when ``candidates`` is provided so top-level disposition is
+    derived automatically.
   reason: Concise explanation for the closeout decision.
   axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
-    required when ``disposition == "dismissed"``.
+    required for single-candidate ``disposition == "dismissed"``.
   saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
   graduated_scar_ids: Scar IDs graduated during Target 90 when
     ``disposition == "graduated"``.
+  candidates: Optional sequence of per-candidate triage dictionaries covering
+    candidate indices ``1..N`` (required when ``regret_signal_count >= 2``).
   ticket_id: Optional explicit ticket ID override.
   transcript_path: Optional transcript JSONL path for dismissal verification.
 
@@ -225,9 +313,12 @@ Returns:
   The persisted ``ScarMiningReceipt`` instance.
 
 Raises:
-  ValueError: If disposition, Tri-Axis token, reason, or regret-signal rules
-    are violated.
-  PermissionError: If ``dismissed`` lacks a post-T90 human confirmation turn.
+  CloseoutValidationError: If disposition, Tri-Axis token, reason, or 1-to-1
+    per-candidate coverage rules are violated (subclass of ``ValueError``,
+    ``exit_code == 2``).
+  CloseoutCoverageError: If any dismissed candidate lacks sufficient post-T90
+    human confirmation or ``ask_question`` coverage (subclass of
+    ``PermissionError``, ``exit_code == 2``).
 
 ### `record_session_audit_in_history(history_path: str, ticket_id: str, session_audit: Optional[Dict[str, Any]]) -> bool`
 

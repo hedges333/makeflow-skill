@@ -479,31 +479,46 @@ class ScarTelemetryStore:
         exposures.append(key)
 
     axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
-    primary_axis = "axis1"
+    first_axis: Optional[str] = None
+    scar_axis_by_key: Dict[Tuple[str, str], str] = {}
     for entry in receipt.axis_triage:
       ax = str(entry.get("axis") or "").strip().lower()
       if ax in VALID_TRI_AXIS:
-        primary_axis = ax
-        break
+        if first_axis is None:
+          first_axis = ax
+        entry_disp = str(
+            entry.get("disposition") or receipt.disposition or ""
+        ).strip().lower()
+        entry_sid = str(
+            entry.get("scarId") or entry.get("scar_id") or ""
+        ).strip().upper()
+        if entry_sid and entry_disp in ("saved", "graduated"):
+          scar_axis_by_key.setdefault((entry_disp, entry_sid), ax)
+    primary_axis = first_axis or "axis1"
 
+    recorded_scar_keys: Set[Tuple[str, str]] = set()
     for sid in receipt.saved_scar_ids:
       norm_sid = sid.strip().upper()
       if norm_sid:
+        ax_val = scar_axis_by_key.get(("saved", norm_sid), primary_axis)
         axis_rows.append(
-            (norm_sid, _classify_scar_tier(norm_sid), primary_axis, "saved", completed_at)
+            (norm_sid, _classify_scar_tier(norm_sid), ax_val, "saved", completed_at)
         )
+        recorded_scar_keys.add(("saved", norm_sid))
     for sid in receipt.graduated_scar_ids:
       norm_sid = sid.strip().upper()
       if norm_sid:
+        ax_val = scar_axis_by_key.get(("graduated", norm_sid), primary_axis)
         axis_rows.append(
             (
                 norm_sid,
                 _classify_scar_tier(norm_sid),
-                primary_axis,
+                ax_val,
                 "graduated",
                 completed_at,
             )
         )
+        recorded_scar_keys.add(("graduated", norm_sid))
 
     for entry in receipt.axis_triage:
       ax = str(entry.get("axis") or "").strip().lower()
@@ -512,9 +527,12 @@ class ScarTelemetryStore:
       disp = str(entry.get("disposition") or receipt.disposition or "dismissed").strip().lower()
       if disp not in VALID_AXIS_DISPOSITIONS:
         continue
-      if disp in ("saved", "graduated") and axis_rows:
-        continue
       raw_sid = str(entry.get("scarId") or entry.get("scar_id") or "").strip().upper()
+      if disp in ("saved", "graduated") and (
+          (raw_sid and (disp, raw_sid) in recorded_scar_keys)
+          or (not raw_sid and any(k[0] == disp for k in recorded_scar_keys))
+      ):
+        continue
       sid_val = raw_sid if raw_sid else None
       raw_tier = str(
           entry.get("sourceTier") or entry.get("source_tier") or ""

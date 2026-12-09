@@ -688,5 +688,813 @@ class TestTarget90CloseoutEngine(unittest.TestCase):
       )
 
 
+class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
+  """Focused hermetic tests for 1-to-1 Target 90 triage, askQuestionSpec, and SCAR-HCI-08 parity (GH-414)."""
+
+  _EXPECTED_PLAIN_OPTIONS = [
+      "Real coding or workflow mistake (prevent it next time)",
+      "One-off AI slip (no saved lesson needed)",
+      "This project's own test or setup issue",
+      "Makeflow tool or workflow bug",
+  ]
+
+  def _seed_blockers_state(self, ws_dir: str, count: int) -> str:
+    """Seeds a Target 90 state directory with ``count`` critic blockers."""
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    _write_json(
+        os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-414"}
+    )
+    if count > 0:
+      blockers = [
+          {
+              "id": f"BLK-{idx}",
+              "pillar": "Architecture" if idx % 2 else "Verification",
+              "location": f"lib/scars/closeout.py:{idx * 40}",
+              "wound": f"Blocker {idx} wound.",
+              "trap": f"Blocker {idx} trap.",
+              "diagnostic_invariant": f"Blocker {idx} invariant.",
+          }
+          for idx in range(1, count + 1)
+      ]
+      _write_json(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          {
+              "round": 1,
+              "verdict": "REJECTED",
+              "blockers": blockers,
+              "non_blocking_observations": [],
+          },
+      )
+    return state_dir
+
+  def _write_t90_gate_entry(
+      self, state_dir: str, transcript_path: str, entry_step_index: int = 5
+  ) -> None:
+    """Writes a Target 90 gate_entry.json pointing at ``transcript_path``."""
+    _write_json(
+        os.path.join(state_dir, "gate_entry.json"),
+        {
+            "gate": "T90",
+            "entryStepIndex": entry_step_index,
+            "transcriptPath": transcript_path,
+        },
+    )
+
+  def test_audit_ask_question_spec_and_next_required_action_across_counts(
+      self,
+  ) -> None:
+    """GH-414: audit emits 1-to-1 askQuestionSpec and nextRequiredAction for 0, 1, and 3 issues."""
+    from lib.scars.closeout import audit_target90_state
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 0)
+      report_zero = audit_target90_state(state_dir).to_dict()
+      self.assertEqual(report_zero["regretSignalCount"], 0)
+      self.assertEqual(report_zero["askQuestionSpec"], [])
+      self.assertIn("closeout", report_zero["nextRequiredAction"])
+      self.assertIn("--no-scars", report_zero["nextRequiredAction"])
+
+      self._seed_blockers_state(ws_dir, 1)
+      report_one = audit_target90_state(state_dir).to_dict()
+      self.assertEqual(len(report_one["askQuestionSpec"]), 1)
+      q1 = report_one["askQuestionSpec"][0]
+      self.assertIn("Item 1 of 1", q1["question"])
+      self.assertIn("Code review blocker", q1["question"])
+      self.assertIn("lib/scars/closeout.py:40", q1["question"])
+      self.assertNotIn("regret signal", q1["question"].lower())
+      self.assertNotIn("D < N * C", q1["question"])
+      self.assertEqual(q1["options"], self._EXPECTED_PLAIN_OPTIONS)
+      self.assertFalse(q1["is_multi_select"])
+      self.assertIn("humanBriefingTemplate", report_one["nextRequiredAction"])
+      self.assertIn("askQuestionSpec", report_one["nextRequiredAction"])
+      self.assertIn("PLANNER_RESPONSE", report_one["nextRequiredAction"])
+
+      self._seed_blockers_state(ws_dir, 2)
+      _write_json(
+          os.path.join(state_dir, "70_bot_triage.json"),
+          {
+              "hosting_mode": "GITHUB",
+              "pr_number": 414,
+              "ci_status": "PASSING",
+              "quiescence_satisfied": True,
+              "checks": [{"name": "ci", "status": "SUCCESS", "details": "ok"}],
+              "findings": [
+                  {
+                      "source": "copilot",
+                      "location": "lib/scars/miner.py:1688",
+                      "summary": "Mixed closeout skipped dismissal check.",
+                      "action": "Accept",
+                      "rationale": "Enforced dismissal check.",
+                      "resolved": True,
+                  }
+              ],
+              "ready_to_land": True,
+          },
+      )
+      report_three = audit_target90_state(state_dir).to_dict()
+      spec = report_three["askQuestionSpec"]
+      self.assertEqual(report_three["regretSignalCount"], 3)
+      self.assertEqual(len(spec), 3)
+      self.assertIn("Item 1 of 3", spec[0]["question"])
+      self.assertIn("Item 2 of 3", spec[1]["question"])
+      self.assertIn("Item 3 of 3", spec[2]["question"])
+      self.assertIn("Pull request review finding", spec[2]["question"])
+      for item in spec:
+        self.assertEqual(item["options"], self._EXPECTED_PLAIN_OPTIONS)
+        self.assertFalse(item["is_multi_select"])
+
+  def test_verify_dismissal_rejects_collapsed_ask_question_for_generic_and_user_input(
+      self,
+  ) -> None:
+    """GH-414: collapsed 1-of-2 ask_question fails closed with SCAR-HCI-08 reflex for both GENERIC and USER_INPUT replies."""
+    from lib.guards.turn_boundary import (
+        load_transcript_steps,
+        summarize_completed_ask_question_steps,
+    )
+    from lib.scars.closeout import (
+        audit_target90_state,
+        verify_human_dismissal_turn,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      audit_dict = audit_target90_state(state_dir).to_dict()
+      spec = audit_dict["askQuestionSpec"]
+      briefing = audit_dict["humanBriefingTemplate"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": [spec[0]]}}],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: Dismiss both"},
+          ],
+      )
+      ok_gen, reason_gen = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertFalse(ok_gen)
+      self.assertIn("SCAR-ID: HCI-08", reason_gen)
+      self.assertIn("TRIGGER (THIS):", reason_gen)
+      self.assertIn("REFLEX (ACTION):", reason_gen)
+      self.assertIn("1 of 2", reason_gen)
+      self.assertIn("askQuestionSpec", reason_gen)
+
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": [spec[0]]}}],
+              },
+              {
+                  "step_index": 7,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Dismiss both",
+              },
+          ],
+      )
+      summary = summarize_completed_ask_question_steps(
+          load_transcript_steps(transcript_path), 5
+      )
+      self.assertEqual(summary["completedCalls"], 1)
+      self.assertEqual(summary["answeredQuestions"], 1)
+      self.assertFalse(summary["hasPlainHumanReply"])
+      ok_user, reason_user = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertFalse(ok_user)
+      self.assertIn("1 of 2", reason_user)
+
+  def test_verify_dismissal_accepts_full_batch_sequential_calls_and_class1_plain_chat(
+      self,
+  ) -> None:
+    """GH-414: passes on full 2-question batch, sequential 1+1 calls, and Class 1 plain-chat replies."""
+    from lib.scars.closeout import (
+        audit_target90_state,
+        verify_human_dismissal_turn,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      audit_dict = audit_target90_state(state_dir).to_dict()
+      spec = audit_dict["askQuestionSpec"]
+      briefing = audit_dict["humanBriefingTemplate"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+
+      # Single 2-question batch
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": spec}}],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: Slip\nA2: Bug"},
+          ],
+      )
+      ok_batch, msg_batch = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertTrue(ok_batch, msg_batch)
+
+      # Sequential 1+1 calls
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": [spec[0]]}}],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: Slip"},
+              {
+                  "step_index": 8,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Item 2 of 2.",
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": [spec[1]]}}],
+              },
+              {"step_index": 9, "type": "GENERIC", "content": "A1: Bug"},
+          ],
+      )
+      ok_seq, msg_seq = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertTrue(ok_seq, msg_seq)
+
+      # Class 1 plain-chat reply without ask_question
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {"step_index": 6, "type": "PLANNER_RESPONSE", "content": briefing, "tool_calls": []},
+              {
+                  "step_index": 7,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Item 1: axis2. Item 2: axis3b.",
+              },
+          ],
+      )
+      ok_class1, msg_class1 = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertTrue(ok_class1, msg_class1)
+
+  def test_verify_dismissal_excludes_release_and_step2b_pickers_without_spoofing(
+      self,
+  ) -> None:
+    """GH-414: excludes SemVer release and Step 2b pickers from triage counts and never lets their USER_INPUT spoof plain replies."""
+    from lib.guards.turn_boundary import (
+        load_transcript_steps,
+        summarize_completed_ask_question_steps,
+    )
+    from lib.scars.closeout import (
+        CloseoutCoverageError,
+        audit_target90_state,
+        seal_scar_mining_receipt,
+        verify_human_dismissal_turn,
+    )
+
+    tier_picker = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {
+                    "question": "Which scar storage tier should we save this lesson to?",
+                    "options": [
+                        "Project-local (.workflow/scars/scars_registry.db)",
+                        "User-wide",
+                        "Custom SQLite database",
+                    ],
+                }
+            ]
+        },
+    }
+    scope_picker = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {
+                    "question": "Where should we save this custom database in scars.databases?",
+                    "options": ["project-local", "user-global", "both"],
+                }
+            ]
+        },
+    }
+    upstream_picker = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {
+                    "question": "Share this lesson upstream on hedges333/makeflow-skill?",
+                    "options": ["Yes, preview upstream issue", "No, keep local only"],
+                }
+            ]
+        },
+    }
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      audit_dict = audit_target90_state(state_dir).to_dict()
+      spec = audit_dict["askQuestionSpec"]
+      briefing = audit_dict["humanBriefingTemplate"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+
+      # Release prompt with JSON-encoded tool name answered via USER_INPUT must fail closed
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Choose release version.",
+                  "tool_calls": [
+                      {
+                          "name": '"ask_question"',
+                          "args": {
+                              "questions": [
+                                  {
+                                      "question": "Cut release?",
+                                      "options": ["Unreleased", "patch", "minor", "major"],
+                                  }
+                              ]
+                          },
+                      }
+                  ],
+              },
+              {
+                  "step_index": 7,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Unreleased",
+              },
+          ],
+      )
+      rel_summary = summarize_completed_ask_question_steps(
+          load_transcript_steps(transcript_path), 5
+      )
+      self.assertEqual(rel_summary["completedCalls"], 0)
+      self.assertFalse(rel_summary["hasPlainHumanReply"])
+      ok_rel, _ = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertFalse(ok_rel)
+
+      # Class 1 plain-chat triage followed by all three Step 2b pickers must pass
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {"step_index": 6, "type": "PLANNER_RESPONSE", "content": briefing, "tool_calls": []},
+              {
+                  "step_index": 7,
+                  "type": "USER_INPUT",
+                  "source": "USER_EXPLICIT",
+                  "content": "Item 1: save axis1. Item 2: dismiss axis2.",
+              },
+              {"step_index": 8, "type": "PLANNER_RESPONSE", "content": "Tier?", "tool_calls": [tier_picker]},
+              {"step_index": 9, "type": "GENERIC", "content": "A1: Project-local"},
+              {"step_index": 10, "type": "PLANNER_RESPONSE", "content": "Scope?", "tool_calls": [scope_picker]},
+              {"step_index": 11, "type": "GENERIC", "content": "A1: project-local"},
+              {"step_index": 12, "type": "PLANNER_RESPONSE", "content": "Upstream?", "tool_calls": [upstream_picker]},
+              {"step_index": 13, "type": "GENERIC", "content": "A1: No"},
+          ],
+      )
+      ok_c1, msg_c1 = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertTrue(ok_c1, msg_c1)
+
+      # Collapsed 1-of-2 triage + Step 2b tier picker must NOT sum to 2
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": [spec[0]]}}],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: Save 1 dismiss 2"},
+              {"step_index": 8, "type": "PLANNER_RESPONSE", "content": "Tier?", "tool_calls": [tier_picker]},
+              {"step_index": 9, "type": "GENERIC", "content": "A1: Project-local"},
+          ],
+      )
+      with self.assertRaises(CloseoutCoverageError) as ctx_cov:
+        seal_scar_mining_receipt(
+            state_dir,
+            reason="Mixed closeout with collapsed triage + tier picker.",
+            candidates=[
+                {"candidateIndex": 1, "disposition": "saved", "axis": "axis1", "scarId": "SCAR-LOCAL-PROC-0001"},
+                {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis2", "reason": "Slip."},
+            ],
+            transcript_path=transcript_path,
+        )
+      self.assertEqual(ctx_cov.exception.exit_code, 2)
+      self.assertIn("1 of 2", str(ctx_cov.exception))
+
+  def test_step2a_preserves_pr413_scar_hci_08_turn_boundary_parity(self) -> None:
+    """GH-414: Step 2a passes PR #413 SCAR-HCI-08 when humanBriefingTemplate is in content and denies empty content."""
+    from lib.guards.turn_boundary import (
+        evaluate_ask_question_turn_boundary,
+        load_transcript_steps,
+    )
+    from lib.scars.closeout import (
+        audit_target90_state,
+        verify_human_dismissal_turn,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      audit_dict = audit_target90_state(state_dir).to_dict()
+      spec = audit_dict["askQuestionSpec"]
+      briefing = audit_dict["humanBriefingTemplate"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+
+      base_steps = [
+          {"step_index": 4, "type": "USER_INPUT", "content": "Proceed to T90"},
+          {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "Enter T90"},
+          {
+              "step_index": 6,
+              "type": "PLANNER_RESPONSE",
+              "content": "Running audit.",
+              "tool_calls": [
+                  {"name": "run_command", "args": {"CommandLine": "python3 scripts/scar_miner.py audit --workspace ."}}
+              ],
+          },
+          {"step_index": 7, "type": "GENERIC", "content": '{"regretSignalCount": 2}'},
+      ]
+
+      # With briefing in content -> allowed by PR #413 guard
+      _write_jsonl(
+          transcript_path,
+          base_steps
+          + [
+              {
+                  "step_index": 8,
+                  "type": "PLANNER_RESPONSE",
+                  "content": briefing,
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": spec}}],
+              }
+          ],
+      )
+      allowed_ok, deny_ok = evaluate_ask_question_turn_boundary(
+          transcript_path, state_dir=state_dir
+      )
+      self.assertTrue(allowed_ok, deny_ok)
+
+      # With empty content -> denied by PR #413 guard and denied call fails dismissal check
+      _write_jsonl(
+          transcript_path,
+          base_steps
+          + [
+              {
+                  "step_index": 8,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": spec}}],
+              }
+          ],
+      )
+      allowed_empty, deny_empty = evaluate_ask_question_turn_boundary(
+          transcript_path, state_dir=state_dir
+      )
+      self.assertFalse(allowed_empty)
+      self.assertIn("ASK_QUESTION_WITHOUT_CHAT_CONTEXT", deny_empty)
+
+      _write_jsonl(
+          transcript_path,
+          load_transcript_steps(transcript_path)
+          + [{"step_index": 9, "type": "GENERIC", "content": deny_empty}],
+      )
+      ok_denied, _ = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=2
+      )
+      self.assertFalse(ok_denied)
+
+  def test_seal_closeout_rejects_collapsed_partial_duplicate_and_contradictory_inputs(
+      self,
+  ) -> None:
+    """GH-414: seal_scar_mining_receipt raises CloseoutValidationError (exit_code 2) on invalid multi-issue inputs."""
+    from lib.scars.closeout import (
+        CloseoutValidationError,
+        seal_scar_mining_receipt,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+
+      invalid_calls = [
+          dict(disposition="dismissed", axis="axis2", reason="Collapsed."),
+          dict(
+              disposition="dismissed",
+              reason="Partial.",
+              candidates=[{"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2"}],
+          ),
+          dict(
+              disposition="dismissed",
+              reason="Duplicate.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2"},
+                  {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis3a"},
+              ],
+          ),
+          dict(
+              disposition="saved",
+              saved_scar_ids=("SCAR-LOCAL-PROC-0099",),
+              reason="Contradictory saved.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2", "reason": "Slip 1."},
+                  {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis3a", "reason": "Fixture 2."},
+              ],
+          ),
+          dict(
+              disposition="graduated",
+              graduated_scar_ids=("SCAR-LOCAL-PROC-0099",),
+              reason="Contradictory graduated.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2", "reason": "Slip 1."},
+                  {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis3a", "reason": "Fixture 2."},
+              ],
+          ),
+      ]
+      for kwargs in invalid_calls:
+        with self.assertRaises(CloseoutValidationError) as ctx:
+          seal_scar_mining_receipt(
+              state_dir, transcript_path=transcript_path, **kwargs
+          )
+        self.assertEqual(ctx.exception.exit_code, 2)
+
+  def test_seal_mixed_dispositions_preserves_session_audit_and_records_accurate_telemetry(
+      self,
+  ) -> None:
+    """GH-414 + GH-419: mixed per-candidate closeout preserves sessionAudit and records accurate per-candidate telemetry axes."""
+    import sqlite3
+    from lib.scars.closeout import (
+        audit_target90_state,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      spec = audit_target90_state(state_dir).to_dict()["askQuestionSpec"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      self._write_t90_gate_entry(state_dir, transcript_path)
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Briefing.",
+                  "tool_calls": [{"name": "ask_question", "args": {"questions": spec}}],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: Dismiss\nA2: Save"},
+          ],
+      )
+
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          reason="Reverse mixed closeout.",
+          candidates=[
+              {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2", "reason": "Random slip."},
+              {"candidateIndex": 2, "disposition": "saved", "axis": "axis1", "scarId": "SCAR-LOCAL-PROC-0002"},
+          ],
+          transcript_path=transcript_path,
+      )
+      self.assertEqual(receipt.disposition, "saved")
+      self.assertEqual(receipt.saved_scar_ids, ("SCAR-LOCAL-PROC-0002",))
+      self.assertIsInstance(receipt.session_audit, dict)
+      self.assertEqual(len(receipt.axis_triage), 2)
+      self.assertEqual(receipt.axis_triage[0]["candidateIndex"], 1)
+      self.assertEqual(receipt.axis_triage[1]["candidateIndex"], 2)
+
+      ok_val, msg_val, loaded = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-414"
+      )
+      self.assertTrue(ok_val, msg_val)
+      self.assertIsNotNone(loaded)
+      self.assertEqual(loaded.axis_triage[0]["candidateIndex"], 1)
+      self.assertEqual(loaded.axis_triage[1]["candidateIndex"], 2)
+
+      tel_db = os.path.join(ws_dir, "scar_telemetry.db")
+      ScarTelemetryStore(tel_db).ingest_receipt(
+          receipt, repo_fingerprint="fp-gh414", makeflow_version="1.0.0"
+      )
+      conn = sqlite3.connect(tel_db)
+      try:
+        rows = conn.execute(
+            "SELECT scar_id, axis, disposition FROM axis_events ORDER BY disposition"
+        ).fetchall()
+      finally:
+        conn.close()
+      self.assertEqual(
+          rows,
+          [
+              (None, "axis2", "dismissed"),
+              ("SCAR-LOCAL-PROC-0002", "axis1", "saved"),
+          ],
+      )
+
+  def test_validate_receipt_rejects_shortfall_duplicate_missing_scar_id_and_empty_reason(
+      self,
+  ) -> None:
+    """GH-414: validate_scar_mining_receipt rejects collapsed, duplicate, missing-scarId, and empty-reason receipts."""
+    from lib.scars.closeout import (
+        SCAR_MINING_RECEIPT_FILENAME,
+        validate_scar_mining_receipt,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 2)
+      receipt_path = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+      base = {
+          "schemaVersion": 1,
+          "ticketId": "GH-414",
+          "disposition": "saved",
+          "reason": "Mixed.",
+          "regretSignalCount": 2,
+          "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
+          "graduatedScarIds": [],
+      }
+
+      cases = [
+          (
+              [{"candidateIndex": 1, "disposition": "saved", "axis": "axis1", "scarId": "SCAR-LOCAL-PROC-0001", "reason": "a"}],
+              "2",
+          ),
+          (
+              [
+                  {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2", "reason": "a"},
+                  {"candidateIndex": 1, "disposition": "saved", "axis": "axis1", "scarId": "SCAR-LOCAL-PROC-0001", "reason": "b"},
+              ],
+              "candidate",
+          ),
+          (
+              [
+                  {"candidateIndex": 1, "disposition": "saved", "axis": "axis1", "reason": "Saved."},
+                  {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis2", "reason": "Slip."},
+              ],
+              "scarId",
+          ),
+          (
+              [
+                  {"candidateIndex": 1, "disposition": "saved", "axis": "axis1", "scarId": "SCAR-LOCAL-PROC-0001", "reason": "Saved."},
+                  {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis2", "reason": ""},
+              ],
+              "reason",
+          ),
+      ]
+      for triage_entries, expected_token in cases:
+        payload = dict(base, axisTriage=triage_entries)
+        _write_json(receipt_path, payload)
+        ok, msg, _ = validate_scar_mining_receipt(
+            state_dir, expected_ticket_id="GH-414"
+        )
+        self.assertFalse(ok)
+        self.assertIn(expected_token.lower(), msg.lower())
+
+  def test_single_candidate_backward_compatibility_synthesizes_candidate_index_one(
+      self,
+  ) -> None:
+    """GH-414: single-candidate (N == 1) closeout synthesizes candidateIndex == 1 without --candidate."""
+    from lib.scars.closeout import seal_scar_mining_receipt
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_blockers_state(ws_dir, 1)
+      rec = seal_scar_mining_receipt(
+          state_dir,
+          disposition="saved",
+          saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          reason="Saved single lesson.",
+      )
+      self.assertEqual(len(rec.axis_triage), 1)
+      self.assertEqual(rec.axis_triage[0]["candidateIndex"], 1)
+      self.assertEqual(rec.axis_triage[0]["scarId"], "SCAR-LOCAL-PROC-0001")
+
+  def test_candidate_spec_parser_and_triage_json_loader_boundaries(self) -> None:
+    """GH-414: parse_candidate_disposition_spec and load_candidate_triage_json enforce strict exit-code-2 validation."""
+    from lib.scars.closeout import (
+        CloseoutValidationError,
+        load_candidate_triage_json,
+        parse_candidate_disposition_spec,
+    )
+
+    bad_specs = [
+        "",
+        "1:saved",
+        "1:saved:axis1:SCAR-1:extra",
+        "0:dismissed:axis2",
+        "-1:dismissed:axis2",
+        "²:dismissed:axis2",
+        "1:unknown:axis2",
+        "1:dismissed:axis9",
+        "1:saved:axis1",
+        "1:graduated:axis1",
+        "1:dismissed:axis2:SCAR-LOCAL-PROC-0001",
+    ]
+    for bad in bad_specs:
+      with self.assertRaises(CloseoutValidationError, msg=f"Spec should fail: {bad!r}") as ctx:
+        parse_candidate_disposition_spec(bad)
+      self.assertEqual(ctx.exception.exit_code, 2)
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      with self.assertRaises(CloseoutValidationError):
+        load_candidate_triage_json("")
+      with self.assertRaises(CloseoutValidationError):
+        load_candidate_triage_json(os.path.join(ws_dir, "missing.json"))
+
+      bad_json = os.path.join(ws_dir, "bad.json")
+      with open(bad_json, "w", encoding="utf-8") as fh:
+        fh.write("{not valid json")
+      with self.assertRaises(CloseoutValidationError):
+        load_candidate_triage_json(bad_json)
+
+      for fname, raw_payload in (
+          ("prim.json", "just a string"),
+          ("no_key.json", {"other": []}),
+          ("bad_entry.json", {"candidates": ["not-a-dict"]}),
+      ):
+        p = os.path.join(ws_dir, fname)
+        with open(p, "w", encoding="utf-8") as fh:
+          json.dump(raw_payload, fh)
+        with self.assertRaises(CloseoutValidationError):
+          load_candidate_triage_json(p)
+
+      arr_json = os.path.join(ws_dir, "arr.json")
+      with open(arr_json, "w", encoding="utf-8") as fh:
+        json.dump([{"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2"}], fh)
+      arr_cands, arr_reason = load_candidate_triage_json(arr_json)
+      self.assertEqual(len(arr_cands), 1)
+      self.assertEqual(arr_reason, "")
+
+      axis_key_json = os.path.join(ws_dir, "axis_key.json")
+      _write_json(
+          axis_key_json,
+          {
+              "reason": "Default triage reason.",
+              "axisTriage": [{"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2"}],
+          },
+      )
+      ak_cands, ak_reason = load_candidate_triage_json(axis_key_json)
+      self.assertEqual(len(ak_cands), 1)
+      self.assertEqual(ak_reason, "Default triage reason.")
+
+  def test_reference_manual_documents_step2a_step2b_and_session_audit(
+      self,
+  ) -> None:
+    """GH-414 + GH-419: 12_request_history_ledger.md documents Step 2a/2b, per-candidate flags, and session audit."""
+    manual_path = os.path.join(
+        REPO_ROOT,
+        "skills",
+        "makeflow",
+        "references",
+        "12_request_history_ledger.md",
+    )
+    with open(manual_path, "r", encoding="utf-8") as fh:
+      text = fh.read()
+    for token in (
+        "Step 2a",
+        "Step 2b",
+        "askQuestionSpec",
+        "humanBriefingTemplate",
+        "PLANNER_RESPONSE",
+        "tool_calls: []",
+        "--candidate",
+        "--triage-json",
+        "sessionAudit",
+        "--update-history",
+    ):
+      self.assertIn(token, text)
+
+
 if __name__ == "__main__":
   unittest.main()

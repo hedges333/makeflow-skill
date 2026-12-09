@@ -276,6 +276,29 @@ Returns:
   Tuple ``(allowed, deny_reason)`` where ``deny_reason`` is empty when
   allowed and contains a formatted Vector 4 Reflex when denied.
 
+### `summarize_completed_ask_question_steps(steps, entry_step_idx, predicate = None)`
+
+Summarizes completed post-entry ``ask_question`` calls and plain human replies.
+
+Reuses ``_is_planner_response_step``, ``_is_completed_ask_question_response``,
+and ``is_human_user_input_step`` so Target 90 closeout verification shares one
+canonical transcript parser (GH-414). By default, excludes both SemVer release
+prompts and Step 2b non-triage pickers (storage-tier, config-scope, and
+upstream-sharing prompts) from triage counts while still pairing their
+``USER_INPUT`` responses so excluded prompts never spoof ``hasPlainHumanReply``.
+
+Args:
+  steps: Ordered list of parsed transcript step dictionaries.
+  entry_step_idx: Effective step index of gate entry, or ``-1`` to scan all steps.
+  predicate: Optional callable ``(tool_call) -> bool`` selecting matching
+    ``ask_question`` tool calls. Defaults to Target 90 lesson-triage calls
+    (excluding SemVer release prompts and Step 2b storage-tier, config-scope,
+    and upstream-sharing pickers).
+
+Returns:
+  Dictionary with integer keys ``completedCalls`` and ``answeredQuestions``
+  and boolean key ``hasPlainHumanReply``.
+
 ### `evaluate_t90_release_prompt_boundary(transcript_path, state_dir = None, workspace_dir = None, from_target = '')`
 
 Verifies Target 90 ``make finish`` follows a completed SemVer release ``ask_question``.
