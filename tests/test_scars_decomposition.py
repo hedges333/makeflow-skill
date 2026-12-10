@@ -370,6 +370,102 @@ class TestScarsInjectableSeams(unittest.TestCase):
       ledger_a.save(["SCAR-DOC-16"], state_dir=tmpdir)
       self.assertEqual(ledger_b.load(state_dir=tmpdir), {"SCAR-DOC-16"})
 
+  def test_query_and_session_reminder_omit_ss_id_fields(self) -> None:
+    """Runtime queries (FTS5 and LIKE fallback) and reminders omit ssId/ss_id (GH-418)."""
+    from lib.scars.indexing import enrich_scars_cursor, populate_scars_fts
+    from lib.scars.query import ScarQueryFilter, _query_scars_connection
+    from lib.scars.schema import init_scars_db_schema
+    from lib.scars.session import format_loaded_scar_reminder
+
+    reminder = format_loaded_scar_reminder({
+        "id": "SCAR-ARCH-0005",
+        "ssId": "SCAR-ARCH-05",
+        "ss_id": "SCAR-ARCH-05",
+        "title": "BaseScript Template",
+        "category": "ARCH",
+        "categorySlug": "arch",
+        "socraticProbe": "Did you subclass BaseScript?",
+    })
+    self.assertEqual(reminder["id"], "SCAR-ARCH-0005")
+    self.assertNotIn("ssId", reminder)
+    self.assertNotIn("ss_id", reminder)
+
+    conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      cur.execute(
+          "INSERT INTO scars (id, ss_id, title, category, category_slug, visibility, "
+          "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
+          "raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash, "
+          "wound, trap, circuit_breaker, reflex, socratic_probe, source, "
+          "keywords, languages, frameworks, diagnostic_codes, active, vetted, override) "
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0)",
+          (
+              "SCAR-TEST-0042",
+              "SCAR-UPSTREAM-ONLY-42",
+              "Isolated Seam Guard",
+              "TEST",
+              "test",
+              "public",
+              '["Target 30: tdd"]',
+              "[]",
+              "[30]",
+              "Testing seams",
+              "graduated",
+              "Wound.",
+              "Trap.",
+              "",
+              "Reflex.",
+              "hash42",
+              "Wound.",
+              "Trap.",
+              "",
+              "Reflex.",
+              "Did you isolate the seam?",
+              "upstream",
+              '["isolated seam"]',
+              '["python"]',
+              "[]",
+              "[]",
+          ),
+      )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+
+      # FTS5 query by canonical id returns row without ssId or ss_id
+      by_id = _query_scars_connection(
+          conn, query_filter=ScarQueryFilter(query="SCAR-TEST-0042", limit=5)
+      )
+      self.assertEqual([r["id"] for r in by_id], ["SCAR-TEST-0042"])
+      self.assertNotIn("ssId", by_id[0])
+      self.assertNotIn("ss_id", by_id[0])
+
+      # FTS5 query by ss_id returns zero rows
+      by_ssid_fts = _query_scars_connection(
+          conn,
+          query_filter=ScarQueryFilter(query="SCAR-UPSTREAM-ONLY-42", limit=5),
+      )
+      self.assertEqual(by_ssid_fts, [])
+
+      # LIKE fallback (without scars_fts) also returns zero rows for ss_id
+      conn.execute("DROP TABLE scars_fts")
+      conn.commit()
+      by_ssid_like = _query_scars_connection(
+          conn,
+          query_filter=ScarQueryFilter(query="SCAR-UPSTREAM-ONLY-42", limit=5),
+      )
+      self.assertEqual(by_ssid_like, [])
+      by_id_like = _query_scars_connection(
+          conn, query_filter=ScarQueryFilter(query="SCAR-TEST-0042", limit=5)
+      )
+      self.assertEqual([r["id"] for r in by_id_like], ["SCAR-TEST-0042"])
+      self.assertNotIn("ssId", by_id_like[0])
+      self.assertNotIn("ss_id", by_id_like[0])
+    finally:
+      conn.close()
+
   def test_pure_spans_module_extracts_and_verifies_without_sqlite(self) -> None:
     """lib.scars.spans extracts fenced code/math spans and verifies transformation purely."""
     from lib.scars.spans import extract_protected_spans, verify_scar_transformation

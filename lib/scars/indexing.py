@@ -43,7 +43,7 @@ def enrich_scars_cursor(
     Number of enriched rows.
   """
   base_cols = (
-      "id, ss_id, title, category, category_slug, workflow_phases,"
+      "id, title, category, category_slug, workflow_phases,"
       " ss_targets, applies_when, raw_wound, raw_trap, raw_circuit_breaker,"
       " raw_reflex, wound, trap, circuit_breaker, reflex, socratic_probe,"
       " original_id, keywords, languages"
@@ -61,30 +61,29 @@ def enrich_scars_cursor(
   rows = cur.fetchall()
   enriched_count = 0
   for r in rows:
-    raw_ss_targets = r[6]
+    raw_ss_targets = r[5]
     if raw_ss_targets is None:
-      raw_ss_targets = r[5]
+      raw_ss_targets = r[4]
     scar_row = {
         "id": r[0],
-        "ss_id": r[1],
-        "title": r[2],
-        "category": r[3],
-        "category_slug": r[4],
-        "workflow_phases": r[5],
+        "title": r[1],
+        "category": r[2],
+        "category_slug": r[3],
+        "workflow_phases": r[4],
         "ss_targets": raw_ss_targets,
-        "applies_when": r[7],
-        "raw_wound": r[8],
-        "raw_trap": r[9],
-        "raw_circuit_breaker": r[10],
-        "raw_reflex": r[11],
-        "wound": r[12],
-        "trap": r[13],
-        "circuit_breaker": r[14],
-        "reflex": r[15],
-        "socratic_probe": r[16],
-        "original_id": r[17],
-        "keywords": r[18],
-        "languages": r[19],
+        "applies_when": r[6],
+        "raw_wound": r[7],
+        "raw_trap": r[8],
+        "raw_circuit_breaker": r[9],
+        "raw_reflex": r[10],
+        "wound": r[11],
+        "trap": r[12],
+        "circuit_breaker": r[13],
+        "reflex": r[14],
+        "socratic_probe": r[15],
+        "original_id": r[16],
+        "keywords": r[17],
+        "languages": r[18],
     }
     meta = extract_scar_metadata(scar_row)
     cur.execute(

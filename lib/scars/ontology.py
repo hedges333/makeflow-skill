@@ -327,7 +327,9 @@ _RE_UPSTREAM_SINGLE_TARGET = re.compile(
 _RE_HAS_EXPLICIT_DESIGNATOR = re.compile(
     r"\b(?:target|t)\s*[-]?\s*\d+[a-z]?\b|\bsteps?\s*\d+\b", re.IGNORECASE
 )
-_RE_SCAR_PREFIX_CATEGORY = re.compile(r"^SCAR-([A-Z0-9]+)-\d+$")
+_RE_SCAR_PREFIX_CATEGORY = re.compile(
+    r"^SCAR-(?:LANG-[A-Z0-9]+-|(?:LOCAL|USER|CUSTOM)-)?([A-Z0-9]+)-\d+$"
+)
 _RE_TRAILING_DIGITS = re.compile(r"-(\d+)$")
 
 

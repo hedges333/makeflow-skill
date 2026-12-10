@@ -610,7 +610,6 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
     ``domain_category``.
   """
   scar_id = str(scar_row.get("id") or "").strip()
-  ss_id = str(scar_row.get("ss_id") or scar_row.get("ssId") or "").strip()
   orig_id = str(
       scar_row.get("original_id") or scar_row.get("originalId") or ""
   ).strip()
@@ -651,7 +650,6 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
 
   text_fields = (
       scar_id,
-      ss_id,
       orig_id,
       title,
       category,
@@ -679,7 +677,7 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
 
   domain = normalize_domain_category(
       category or cat_slug,
-      scar_id=ss_id or scar_id,
+      scar_id=scar_id,
       title=title,
       applies_when=applies_when,
       wound=raw_wound_val,
@@ -718,8 +716,6 @@ def extract_scar_metadata(scar_row: Dict[str, Any]) -> Dict[str, Any]:
 
     if scar_id:
       _add_kw(scar_id)
-    if ss_id:
-      _add_kw(ss_id)
     if orig_id:
       _add_kw(orig_id)
     if cat_slug:

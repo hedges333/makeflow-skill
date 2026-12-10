@@ -7677,9 +7677,9 @@ def _collect_compatibility_errors():
             f"{ref_09_rel} must not reference removed target '{removed_doc_term}'"
         )
     import re as _re
-    if not _re.search(r"scars_fts[^\n.]*ss_id", r09_text):
+    if _re.search(r"scars_fts[^\n.]*ss_id", r09_text):
       errors.append(
-          f"{ref_09_rel} must include 'ss_id' in the scars_fts indexed columns list"
+          f"{ref_09_rel} must not include 'ss_id' in the scars_fts indexed columns list (GH-418)"
       )
 
   # 11b. Hub-and-Spoke Category Files (references/scars/)

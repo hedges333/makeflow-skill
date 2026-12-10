@@ -453,7 +453,7 @@ def handle_tools_list(request_id):
               "properties": {
                   "query": {
                       "type": "string",
-                      "description": "Optional keyword or scar ID search query when at least one filter is provided (e.g. 'BaseScript', 'SCAR-ARCH-05')",
+                      "description": "Optional keyword or scar ID search query when at least one filter is provided (e.g. 'BaseScript', 'SCAR-ARCH-0005')",
                   },
                   "category": {
                       "type": "string",

@@ -387,18 +387,17 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
   languages = parse_json_list(row[17]) if len(row) > 17 else []
   frameworks = parse_json_list(row[18]) if len(row) > 18 else []
   diag_codes = parse_json_list(row[19]) if len(row) > 19 else []
-  ss_id = row[20] if len(row) > 20 and row[20] is not None else None
-  ss_targets = parse_json_list(row[21]) if len(row) > 21 else []
-  mf_targets_raw = parse_json_list(row[22]) if len(row) > 22 else []
+  ss_targets = parse_json_list(row[20]) if len(row) > 20 else []
+  mf_targets_raw = parse_json_list(row[21]) if len(row) > 21 else []
   mf_targets: List[int] = []
   for item in mf_targets_raw:
     try:
       mf_targets.append(int(item))
     except (TypeError, ValueError):
       continue
-  raw_lifecycle = row[23] if len(row) > 23 and row[23] is not None else LIFECYCLE_ACTIVE
+  raw_lifecycle = row[22] if len(row) > 22 and row[22] is not None else LIFECYCLE_ACTIVE
   lifecycle = str(raw_lifecycle).strip().lower() or LIFECYCLE_ACTIVE
-  raw_enforced = row[24] if len(row) > 24 and row[24] is not None else None
+  raw_enforced = row[23] if len(row) > 23 and row[23] is not None else None
   enforced_by = (
       str(raw_enforced).strip()
       if raw_enforced is not None and str(raw_enforced).strip()
@@ -407,8 +406,6 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
 
   return {
       "id": row[0],
-      "ssId": ss_id,
-      "ss_id": ss_id,
       "title": row[1],
       "category": row[2],
       "categorySlug": row[3],
@@ -446,13 +443,10 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
 def _is_row_shadowed(
     row: Dict[str, Any],
     shadowed_primary_ids: Set[str],
-    shadowed_ss_ids: Set[str],
     shadowed_original_ids: Set[str],
 ) -> bool:
   """Returns True when a lower-precedence row is shadowed by higher-precedence tier IDs."""
   row_id = str(row.get("id") or "").strip().upper()
-  raw_ss = row.get("ssId") if "ssId" in row else row.get("ss_id")
-  row_ss_id = str(raw_ss or "").strip().upper()
   raw_orig = (
       row.get("originalId") if "originalId" in row else row.get("original_id")
   )
@@ -460,12 +454,7 @@ def _is_row_shadowed(
 
   if row_id and (
       row_id in shadowed_primary_ids
-      or row_id in shadowed_ss_ids
       or row_id in shadowed_original_ids
-  ):
-    return True
-  if row_ss_id and (
-      row_ss_id in shadowed_primary_ids or row_ss_id in shadowed_ss_ids
   ):
     return True
   if row_orig_id and (
@@ -500,7 +489,6 @@ def _inspect_scars_table_capabilities(
       "has_languages": "languages" in cols,
       "has_frameworks": "frameworks" in cols,
       "has_diag_codes": "diagnostic_codes" in cols,
-      "has_ss_id": "ss_id" in cols,
       "has_ss_targets": "ss_targets" in cols,
       "has_mf_targets": "mf_targets" in cols,
       "has_raw_cb": "raw_circuit_breaker" in cols,
@@ -529,7 +517,6 @@ def _inspect_scars_table_capabilities(
       if caps["has_diag_codes"]
       else "'[]' AS diagnostic_codes"
   )
-  ss_id_col = "s.ss_id" if caps["has_ss_id"] else "NULL AS ss_id"
   ss_targets_col = (
       "s.ss_targets" if caps["has_ss_targets"] else "'[]' AS ss_targets"
   )
@@ -554,7 +541,7 @@ def _inspect_scars_table_capabilities(
       f" s.trap, {cb_expr}, s.reflex, s.socratic_probe,"
       f" {source_col}, {orig_id_col}, {raw_hash_col},"
       f" {keywords_col}, {languages_col}, {frameworks_col}, {diag_codes_col},"
-      f" {ss_id_col}, {ss_targets_col}, {mf_targets_col},"
+      f" {ss_targets_col}, {mf_targets_col},"
       f" {lifecycle_col}, {enforced_by_col} "
   )
   return caps
@@ -886,7 +873,7 @@ def _query_scars_connection(
     workflow_phase: Optional[str] = None,
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
-    shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    shadowed_sets: Optional[Tuple[Set[str], Set[str]]] = None,
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
     *,
@@ -913,10 +900,10 @@ def _query_scars_connection(
   excluded_tokens = set(qfilter.exclude_categories)
   eff_limit = qfilter.limit
   if shadowed_sets is not None:
-    shadowed_primary, shadowed_ss, shadowed_orig = shadowed_sets
+    shadowed_primary, shadowed_orig = shadowed_sets
   else:
-    shadowed_primary, shadowed_ss, shadowed_orig = set(), set(), set()
-  has_shadow = bool(shadowed_primary or shadowed_ss or shadowed_orig)
+    shadowed_primary, shadowed_orig = set(), set()
+  has_shadow = bool(shadowed_primary or shadowed_orig)
 
   try:
     cur = conn.cursor()
@@ -935,7 +922,7 @@ def _query_scars_connection(
       for r in cur:
         formatted = _format_scar_row(r)
         if has_shadow and _is_row_shadowed(
-            formatted, shadowed_primary, shadowed_ss, shadowed_orig
+            formatted, shadowed_primary, shadowed_orig
         ):
           continue
         matched.append(formatted)
@@ -1015,7 +1002,6 @@ def _query_scars_connection(
           )
           tok_params = [pattern] * 7
           for cap_key, col_name in (
-              ("has_ss_id", "ss_id"),
               ("has_orig_id", "original_id"),
               ("has_keywords", "keywords"),
               ("has_languages", "languages"),
@@ -1065,7 +1051,7 @@ def _query_single_scars_db(
     workflow_phase: Optional[str] = None,
     mf_target: Optional[int] = None,
     exclude_categories: Optional[Iterable[str]] = None,
-    shadowed_sets: Optional[Tuple[Set[str], Set[str], Set[str]]] = None,
+    shadowed_sets: Optional[Tuple[Set[str], Set[str]]] = None,
     include_dormant: bool = False,
     lifecycle: Optional[str] = None,
     *,
@@ -1109,10 +1095,10 @@ def _query_single_scars_db(
 
 def _collect_db_scar_keys(
     db_path: str,
-) -> Tuple[Set[str], Set[str], Set[str]]:
-  """Collects normalized uppercase ``(primary_ids, ss_ids, original_ids)`` from one DB."""
+) -> Tuple[Set[str], Set[str]]:
+  """Collects normalized uppercase ``(primary_ids, original_ids)`` from one DB."""
   if not db_path or not os.path.isfile(db_path):
-    return set(), set(), set()
+    return set(), set()
   conn = None
   try:
     conn = sqlite3.connect(db_path)
@@ -1121,36 +1107,26 @@ def _collect_db_scar_keys(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='scars'"
     )
     if not cur.fetchone():
-      return set(), set(), set()
+      return set(), set()
     cur.execute("PRAGMA table_info(scars)")
     cols = {r[1] for r in cur.fetchall()}
     if "id" not in cols:
-      return set(), set(), set()
-    has_ss = "ss_id" in cols
+      return set(), set()
     has_orig = "original_id" in cols
     select_cols = ["id"]
-    if has_ss:
-      select_cols.append("ss_id")
     if has_orig:
       select_cols.append("original_id")
     cur.execute(f"SELECT {', '.join(select_cols)} FROM scars")
     primary_ids: Set[str] = set()
-    ss_ids: Set[str] = set()
     original_ids: Set[str] = set()
     for row in cur.fetchall():
       if row[0] is not None and str(row[0]).strip():
         primary_ids.add(str(row[0]).strip().upper())
-      col_idx = 1
-      if has_ss:
-        if row[col_idx] is not None and str(row[col_idx]).strip():
-          ss_ids.add(str(row[col_idx]).strip().upper())
-        col_idx += 1
-      if has_orig:
-        if row[col_idx] is not None and str(row[col_idx]).strip():
-          original_ids.add(str(row[col_idx]).strip().upper())
-    return primary_ids, ss_ids, original_ids
+      if has_orig and row[1] is not None and str(row[1]).strip():
+        original_ids.add(str(row[1]).strip().upper())
+    return primary_ids, original_ids
   except (sqlite3.Error, OSError, ValueError):
-    return set(), set(), set()
+    return set(), set()
   finally:
     if conn:
       conn.close()
@@ -1182,8 +1158,8 @@ def query_scars(
   so dormant and code-graduated scars stay out of hot prompts unless opted in
   via ``include_dormant`` or ``lifecycle``. Sibling rows inside the same SQLite
   database never shadow one another. Between tiers, higher-precedence primary
-  IDs shadow matching lower-precedence rows across all sources while upstream
-  ``ss_id`` and Makeflow legacy ``original_id`` namespaces stay distinct.
+  IDs and legacy ``original_id`` aliases shadow matching lower-precedence rows
+  without reading upstream ``ss_id`` values.
 
   Args:
     db_path: Single SQLite database file path or ordered sequence of paths.
@@ -1248,7 +1224,6 @@ def query_scars(
   eff_limit = qfilter.limit
   combined: List[Dict[str, Any]] = []
   shadowed_primary_ids: Set[str] = set()
-  shadowed_ss_ids: Set[str] = set()
   shadowed_original_ids: Set[str] = set()
 
   for idx, single_path in enumerate(existing_paths):
@@ -1273,7 +1248,6 @@ def query_scars(
         db_path=single_path,
         shadowed_sets=(
             shadowed_primary_ids,
-            shadowed_ss_ids,
             shadowed_original_ids,
         ),
         query_filter=tier_filter,
@@ -1284,9 +1258,8 @@ def query_scars(
         return combined
 
     if idx < len(existing_paths) - 1:
-      tier_primary, tier_ss, tier_orig = _collect_db_scar_keys(single_path)
+      tier_primary, tier_orig = _collect_db_scar_keys(single_path)
       shadowed_primary_ids.update(tier_primary)
-      shadowed_ss_ids.update(tier_ss)
       shadowed_original_ids.update(tier_orig)
 
   return combined

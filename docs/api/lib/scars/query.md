@@ -136,8 +136,8 @@ Returns only complete processed scars (non-empty ``wound``, ``trap``,
 so dormant and code-graduated scars stay out of hot prompts unless opted in
 via ``include_dormant`` or ``lifecycle``. Sibling rows inside the same SQLite
 database never shadow one another. Between tiers, higher-precedence primary
-IDs shadow matching lower-precedence rows across all sources while upstream
-``ss_id`` and Makeflow legacy ``original_id`` namespaces stay distinct.
+IDs and legacy ``original_id`` aliases shadow matching lower-precedence rows
+without reading upstream ``ss_id`` values.
 
 Args:
   db_path: Single SQLite database file path or ordered sequence of paths.

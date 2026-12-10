@@ -2018,6 +2018,8 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
     q_props = tools["workflow_query_scars"]["inputSchema"]["properties"]
     self.assertIn("mfTarget", q_props)
     self.assertEqual(q_props["mfTarget"]["type"], "integer")
+    self.assertIn("SCAR-ARCH-0005", q_props["query"]["description"])
+    self.assertNotIn("'SCAR-ARCH-05'", q_props["query"]["description"])
 
     with tempfile.TemporaryDirectory() as tmp_dir:
       db_path = os.path.join(tmp_dir, "mcp_ontology.db")
@@ -2108,9 +2110,23 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       self.assertEqual(data_t15["totalResults"], 1)
       scar_t15 = data_t15["scars"][0]
       self.assertEqual(scar_t15["id"], "SCAR-LANG-DART-ARCH-0005")
-      self.assertEqual(scar_t15["ssId"], "SCAR-ARCH-05")
+      self.assertNotIn("ssId", scar_t15)
+      self.assertNotIn("ss_id", scar_t15)
       self.assertEqual(scar_t15["ssTargets"], ["Target 3", "Target 4"])
       self.assertEqual(scar_t15["mfTargets"], [15, 20, 30, 40])
+
+      # Repeat query without refreshLoaded emits alreadyLoaded reminder without ssId/ss_id (GH-418)
+      resp_t15_rem = handle_tools_call(
+          3011,
+          "workflow_query_scars",
+          {"query": "", "mfTarget": 15, "dbPath": db_path},
+      )
+      data_t15_rem = json.loads(resp_t15_rem["result"]["content"][0]["text"])
+      self.assertEqual(len(data_t15_rem["alreadyLoaded"]), 1)
+      rem_t15 = data_t15_rem["alreadyLoaded"][0]
+      self.assertEqual(rem_t15["id"], "SCAR-LANG-DART-ARCH-0005")
+      self.assertNotIn("ssId", rem_t15)
+      self.assertNotIn("ss_id", rem_t15)
 
       resp_t20 = handle_tools_call(
           302,
@@ -2126,14 +2142,30 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       data_t20 = json.loads(resp_t20["result"]["content"][0]["text"])
       self.assertEqual(data_t20["totalResults"], 2)
 
+      # Querying by upstream ss_id returns zero matches (GH-418)
       resp_ssid = handle_tools_call(
           303,
           "workflow_query_scars",
           {"query": "SCAR-ARCH-05", "refreshLoaded": True, "dbPath": db_path},
       )
       data_ssid = json.loads(resp_ssid["result"]["content"][0]["text"])
-      self.assertEqual(data_ssid["totalResults"], 1)
-      self.assertEqual(data_ssid["scars"][0]["id"], "SCAR-LANG-DART-ARCH-0005")
+      self.assertEqual(data_ssid["totalResults"], 0)
+
+      # Querying by canonical id matches and omits ssId/ss_id
+      resp_canon = handle_tools_call(
+          3031,
+          "workflow_query_scars",
+          {
+              "query": "SCAR-LANG-DART-ARCH-0005",
+              "refreshLoaded": True,
+              "dbPath": db_path,
+          },
+      )
+      data_canon = json.loads(resp_canon["result"]["content"][0]["text"])
+      self.assertEqual(data_canon["totalResults"], 1)
+      self.assertEqual(data_canon["scars"][0]["id"], "SCAR-LANG-DART-ARCH-0005")
+      self.assertNotIn("ssId", data_canon["scars"][0])
+      self.assertNotIn("ss_id", data_canon["scars"][0])
 
       resp_t75 = handle_tools_call(
           304,
