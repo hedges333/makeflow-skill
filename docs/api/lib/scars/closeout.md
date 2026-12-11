@@ -38,6 +38,8 @@ Attributes:
   diagnostic_invariant: Optional invariant or check that prevents recurrence.
   missed_by_local_critic: Optional Target 70 rationale explaining why Target 40
     missed an accepted PR defect.
+  retrospective_status: Optional plain-English status clarifying whether this
+    item was resolved in an earlier workflow round or remains open (GH-427).
 
 #### `RegretSignal.to_dict(self) -> Dict[str, Any]`
 
@@ -105,8 +107,8 @@ Immutable versioned receipt persisted to ``90_scar_mining_receipt.json``.
 Attributes:
   schema_version: Integer schema version (currently ``1``).
   ticket_id: Canonical ticket identifier bound to this closeout.
-  disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``, or
-    ``dismissed``).
+  disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``,
+    ``dismissed``, or ``already_handled``).
   reason: Concise explanation of the closeout decision.
   regret_signal_count: Number of objective regret signals present at audit.
   axis_triage: Tuple of Tri-Axis classification records.
@@ -173,18 +175,22 @@ Returns:
 
 ### `build_target90_ask_question_spec(report: CloseoutAuditReport) -> List[Dict[str, Any]]`
 
-Builds copy-ready per-candidate ``ask_question`` items for Target 90 triage.
+Builds retrospective per-candidate ``ask_question`` drafts for Target 90 triage.
 
-Produces exactly one structured question per caught issue (``1..N``) using
-the plain-English ``PLAIN_LANGUAGE_TRI_AXIS`` option labels, or an empty
-list when ``report.regret_signal_count == 0`` (GH-414).
+Produces one structured retrospective draft question per caught issue
+(``1..N``) without raw ``file:line`` path clutter using the plain-English
+``PLAIN_LANGUAGE_TRI_AXIS`` option labels, or an empty list when
+``report.regret_signal_count == 0`` (GH-414, GH-427). Agents pre-triage
+candidates into Actionable versus Already handled and rewrite Actionable
+prompts into concise Simple English before calling ``ask_question``.
 
 Args:
   report: Structured ``CloseoutAuditReport`` produced by
     ``audit_target90_state()``.
 
 Returns:
-  List of ``ask_question`` question dictionaries ready for ``questions=...``.
+  List of ``ask_question`` draft dictionaries ready to adapt for actionable
+  candidates.
 
 ### `build_target90_next_required_action(report: CloseoutAuditReport) -> str`
 
@@ -195,23 +201,26 @@ Args:
     ``audit_target90_state()``.
 
 Returns:
-  Concise directive instructing the agent how to complete Target 90 triage
-  and closeout in compliance with SCAR-HCI-08 (GH-414).
+  Concise directive instructing the agent to translate retrospective items
+  into Simple English, separate Actionable versus Already handled buckets,
+  and complete Target 90 triage and closeout in compliance with SCAR-HCI-08
+  (GH-414, GH-427).
 
 ### `render_target90_briefing(report: CloseoutAuditReport) -> str`
 
-Render a plain-English Target 90 review briefing for chat before ``ask_question``.
+Render a plain-English Target 90 retrospective briefing template.
 
-Explains each issue caught during code review, testing, or CI one item at a
-time without unexplained jargon, and includes a plain-English glossary of
-closeout choices (GH-394).
+Frames items clearly as historical findings from earlier review, testing, or
+CI rounds rather than newly discovered live bugs, explains the Actionable
+versus Already handled pre-triage buckets, and includes a plain-English
+glossary of closeout choices (GH-394, GH-427).
 
 Args:
   report: Structured ``CloseoutAuditReport`` produced by
     ``audit_target90_state()``.
 
 Returns:
-  Formatted plain-English Markdown briefing ready to present in chat.
+  Formatted plain-English Markdown retrospective briefing template.
 
 ### `audit_target90_state(state_dir: str, workspace_dir: Optional[str] = None, transcript_path: str = '') -> CloseoutAuditReport`
 
@@ -245,26 +254,33 @@ Args:
     fall back to ``gate_entry.json``).
   state_dir: Optional ``.workflow/state`` directory containing ``gate_entry.json``.
   expected_question_count: Minimum number of answered Target 90 lesson-triage
-    questions required when ``ask_question`` is used (default ``1``).
+    questions required for actionable items (default ``1``; ``0`` returns
+    verified immediately when all items are recorded as ``already_handled``).
 
 Returns:
   Tuple ``(verified, reason)`` where ``verified`` is True when human
-  confirmation satisfies coverage or no transcript file is configured.
+  confirmation satisfies actionable coverage, ``expected_question_count <= 0``,
+  or no transcript file is configured.
 
 ### `parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]`
 
-Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id>]``.
+Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id-or-reference>]``.
+
+Supports ``saved`` and ``graduated`` with a required ``scarId``, ``dismissed``
+without a fourth token, and ``already_handled`` with a required ``reference``
+(preserving colons such as ``tests/test_scar_miner.py:1340`` or issue URLs)
+(GH-414, GH-427).
 
 Args:
   raw: Raw colon-delimited candidate specification string.
 
 Returns:
   Normalized dictionary with ``candidateIndex``, ``disposition``, ``axis``,
-  and optional ``scarId``.
+  and optional ``scarId`` or ``reference``.
 
 Raises:
   CloseoutValidationError: If the specification syntax, index, disposition,
-    axis, or required scar ID is invalid.
+    axis, or required scar ID or reference is invalid.
 
 ### `load_candidate_triage_json(path: str) -> Tuple[List[Dict[str, Any]], str]`
 
@@ -282,25 +298,29 @@ Returns:
 Raises:
   CloseoutValidationError: If the file cannot be read or has invalid structure.
 
-### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', saved_scar_ids: Sequence[str] = (), graduated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
+### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', reference: str = '', saved_scar_ids: Sequence[str] = (), graduated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
 
 Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
 
 Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
 ``report.regret_signal_count`` for all caught issues (``1..N``), supports
-mixed dispositions via ``candidates``, preserves single-candidate ergonomics
-when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
-verifies post-T90 human confirmation and ``ask_question`` coverage whenever
-any candidate is dismissed (GH-414).
+mixed dispositions including ``already_handled`` via ``candidates``,
+preserves single-candidate ergonomics when ``regret_signal_count == 1``,
+preserves ``session_audit`` (GH-419), and verifies post-T90 human
+confirmation and 1-to-1 ``ask_question`` coverage strictly over actionable
+candidates whenever any actionable candidate is dismissed (GH-414, GH-427).
 
 Args:
   state_dir: Path to ``.workflow/state``.
-  disposition: One of ``no_scars``, ``saved``, ``graduated``, or ``dismissed``.
-    May be empty when ``candidates`` is provided so top-level disposition is
-    derived automatically.
-  reason: Concise explanation for the closeout decision.
+  disposition: One of ``no_scars``, ``saved``, ``graduated``, ``dismissed``,
+    or ``already_handled``. May be empty when ``candidates`` is provided so
+    top-level disposition is derived automatically.
+  reason: Concise explanation (or plain-English summary for single-item
+    ``already_handled``) for the closeout decision.
   axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
-    required for single-candidate ``disposition == "dismissed"``.
+    required for single-candidate ``dismissed`` or ``already_handled``.
+  reference: Concrete PR/test path or open issue ID reference; required for
+    single-candidate ``disposition == "already_handled"``.
   saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
   graduated_scar_ids: Scar IDs graduated during Target 90 when
     ``disposition == "graduated"``.
@@ -313,12 +333,12 @@ Returns:
   The persisted ``ScarMiningReceipt`` instance.
 
 Raises:
-  CloseoutValidationError: If disposition, Tri-Axis token, reason, or 1-to-1
-    per-candidate coverage rules are violated (subclass of ``ValueError``,
-    ``exit_code == 2``).
-  CloseoutCoverageError: If any dismissed candidate lacks sufficient post-T90
-    human confirmation or ``ask_question`` coverage (subclass of
-    ``PermissionError``, ``exit_code == 2``).
+  CloseoutValidationError: If disposition, Tri-Axis token, reason, reference,
+    or 1-to-1 per-candidate coverage rules are violated (subclass of
+    ``ValueError``, ``exit_code == 2``).
+  CloseoutCoverageError: If any dismissed actionable candidate lacks
+    sufficient post-T90 human confirmation or ``ask_question`` coverage
+    (subclass of ``PermissionError``, ``exit_code == 2``).
 
 ### `record_session_audit_in_history(history_path: str, ticket_id: str, session_audit: Optional[Dict[str, Any]]) -> bool`
 

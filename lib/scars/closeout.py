@@ -33,11 +33,13 @@ VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "graduated",
     "dismissed",
+    "already_handled",
 )
 VALID_CANDIDATE_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "graduated",
     "dismissed",
+    "already_handled",
 )
 
 
@@ -100,6 +102,60 @@ _SIGNAL_TYPE_PLAIN_LABELS: Dict[str, str] = {
     "ci_failure": "CI check failure",
     "retracted_premise_bounce": "Plan revision during implementation",
     "tdd_forensic_anomaly": "Test verification anomaly",
+}
+
+SIMPLE_ENGLISH_WRITING_RULE = (
+    "Be brief. Start directly with core meaning. Express one concept or "
+    "thought per sentence. Use active voice. Avoid multi-clause sentences. "
+    "Keep sentences under 25 words. Rewrite longer sentences into multiple "
+    "sentences. Do not use contractions, semicolons, or em-dashes. Omit "
+    "conversational filler, idioms, slang, emotional appeals, and figurative "
+    "expressions. Get to the point."
+)
+
+TARGET90_TRIAGE_GUIDANCE: Dict[str, Any] = {
+    "retrospectiveFraming": (
+        "Target 90 items are retrospective findings from earlier review, "
+        "testing, or CI rounds, not newly discovered live bugs. State "
+        "clearly when an earlier Round 1+ blocker was already fixed before "
+        "merge."
+    ),
+    "simpleEnglishRule": (
+        f"{SIMPLE_ENGLISH_WRITING_RULE} Describe both the issue and "
+        "potential resolutions in plain Simple English (what happened, why "
+        "it mattered, and what is already fixed or still open)."
+    ),
+    "noVerbatimPaste": (
+        "Treat humanBriefingTemplate and candidates as raw audit input. "
+        "Never paste raw critic wound, trap, diagnosticInvariant, internal "
+        "symbol dumps, or file line ranges verbatim into chat or "
+        "ask_question. Prefer short plain-English summaries such as "
+        "'Contradictory CLI flags were accepted.'"
+    ),
+    "abstractionRule": (
+        "Generalize and abstract candidate lessons before proposing an "
+        "axis1 scar. Never propose a scar for a narrow one-off bug already "
+        "fixed in this ticket. Propose a scar only when the mistake reflects "
+        "a broader reusable engineering rule across tickets."
+    ),
+    "buckets": {
+        "actionable": (
+            "General, abstractable pitfalls worth a reusable synthetic scar (axis1). "
+            "Also include unaddressed bugs in this project (axis3a) or Makeflow (axis3b). "
+            "Include only bugs not yet fixed and not yet tracked in an open issue. "
+            "Ask 1 plain-English ask_question per actionable item."
+        ),
+        "already_handled": (
+            "Ticket-specific bugs already fixed and covered by automated "
+            "tests in this ticket, or project or Makeflow issues already "
+            "filed in an existing open issue. Omit these items from "
+            "interactive ask_question prompts. Summarize them briefly in "
+            "plain English in chat and explicitly tell the operator they can "
+            "ask for full details on any item if desired. Record them in "
+            "closeout with disposition already_handled, a plain-English "
+            "summary, and a concrete PR, test, or open issue reference."
+        ),
+    },
 }
 
 _ROUND_REVIEW_RE = re.compile(r"^40_critic_review_round([1-9][0-9]*)\.json$")
@@ -201,6 +257,8 @@ class RegretSignal:
     diagnostic_invariant: Optional invariant or check that prevents recurrence.
     missed_by_local_critic: Optional Target 70 rationale explaining why Target 40
       missed an accepted PR defect.
+    retrospective_status: Optional plain-English status clarifying whether this
+      item was resolved in an earlier workflow round or remains open (GH-427).
   """
 
   source: str
@@ -211,6 +269,7 @@ class RegretSignal:
   trap: str = ""
   diagnostic_invariant: str = ""
   missed_by_local_critic: str = ""
+  retrospective_status: str = ""
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this regret signal into a JSON-ready dictionary.
@@ -233,6 +292,8 @@ class RegretSignal:
       out["diagnosticInvariant"] = self.diagnostic_invariant
     if self.missed_by_local_critic:
       out["missedByLocalCritic"] = self.missed_by_local_critic
+    if self.retrospective_status:
+      out["retrospectiveStatus"] = self.retrospective_status
     return out
 
 
@@ -327,6 +388,10 @@ class CloseoutAuditReport:
         "plainLanguageOptions": {
             key: dict(val) for key, val in PLAIN_LANGUAGE_TRI_AXIS.items()
         },
+        "triageGuidance": {
+            key: dict(val) if isinstance(val, dict) else val
+            for key, val in TARGET90_TRIAGE_GUIDANCE.items()
+        },
         "askQuestionSpec": build_target90_ask_question_spec(self),
         "nextRequiredAction": build_target90_next_required_action(self),
         "sessionAudit": (
@@ -339,29 +404,35 @@ class CloseoutAuditReport:
 
 
 def _concise_signal_detail(sig: RegretSignal, max_chars: int = 120) -> str:
-  """Returns a single-line plain-English summary snippet for one caught issue."""
+  """Returns a single-sentence plain-English snippet without backtick clutter."""
   raw = (sig.wound or sig.summary or "").strip()
-  collapsed = " ".join(raw.split()).rstrip(".")
-  if len(collapsed) <= max_chars:
-    return collapsed
-  return collapsed[: max_chars - 3].rstrip() + "..."
+  collapsed = " ".join(raw.replace("`", "").split())
+  first_sentence = re.split(r"(?<=[.!?])\s+", collapsed, maxsplit=1)[0]
+  cleaned = first_sentence.rstrip(".!?")
+  if len(cleaned) <= max_chars:
+    return cleaned
+  return cleaned[: max_chars - 3].rstrip() + "..."
 
 
 def build_target90_ask_question_spec(
     report: CloseoutAuditReport,
 ) -> List[Dict[str, Any]]:
-  """Builds copy-ready per-candidate ``ask_question`` items for Target 90 triage.
+  """Builds retrospective per-candidate ``ask_question`` drafts for Target 90 triage.
 
-  Produces exactly one structured question per caught issue (``1..N``) using
-  the plain-English ``PLAIN_LANGUAGE_TRI_AXIS`` option labels, or an empty
-  list when ``report.regret_signal_count == 0`` (GH-414).
+  Produces one structured retrospective draft question per caught issue
+  (``1..N``) without raw ``file:line`` path clutter using the plain-English
+  ``PLAIN_LANGUAGE_TRI_AXIS`` option labels, or an empty list when
+  ``report.regret_signal_count == 0`` (GH-414, GH-427). Agents pre-triage
+  candidates into Actionable versus Already handled and rewrite Actionable
+  prompts into concise Simple English before calling ``ask_question``.
 
   Args:
     report: Structured ``CloseoutAuditReport`` produced by
       ``audit_target90_state()``.
 
   Returns:
-    List of ``ask_question`` question dictionaries ready for ``questions=...``.
+    List of ``ask_question`` draft dictionaries ready to adapt for actionable
+    candidates.
   """
   count = report.regret_signal_count
   if count == 0:
@@ -371,12 +442,11 @@ def build_target90_ask_question_spec(
   spec: List[Dict[str, Any]] = []
   for idx, sig in enumerate(report.regret_signals, start=1):
     label = _SIGNAL_TYPE_PLAIN_LABELS.get(sig.signal_type, "Caught issue")
-    loc_part = f" ({sig.location})" if sig.location else ""
     detail = _concise_signal_detail(sig)
     detail_part = f": {detail}" if detail else ""
     question = (
-        f"Item {idx} of {count}: {label}{loc_part}{detail_part}. "
-        "How should we classify this issue?"
+        f"Item {idx} of {count} (Retrospective - {label}){detail_part}. "
+        "How should we classify this retrospective item?"
     )
     spec.append(
         {
@@ -396,8 +466,10 @@ def build_target90_next_required_action(report: CloseoutAuditReport) -> str:
       ``audit_target90_state()``.
 
   Returns:
-    Concise directive instructing the agent how to complete Target 90 triage
-    and closeout in compliance with SCAR-HCI-08 (GH-414).
+    Concise directive instructing the agent to translate retrospective items
+    into Simple English, separate Actionable versus Already handled buckets,
+    and complete Target 90 triage and closeout in compliance with SCAR-HCI-08
+    (GH-414, GH-427).
   """
   count = report.regret_signal_count
   if count == 0:
@@ -408,12 +480,18 @@ def build_target90_next_required_action(report: CloseoutAuditReport) -> str:
     )
   noun = "issue" if count == 1 else "issues"
   return (
-      f"Detected {count} caught {noun}. "
-      "Step 2a (Class 2 picker): Print humanBriefingTemplate and file:// links in PLANNER_RESPONSE content. "
-      f"Call ask_question(questions=askQuestionSpec) on that step with all {count} question(s). "
-      "Step 2b (Class 1 draft review): Print full axis1 scar drafts in plain chat. "
-      "Stop (tool_calls: []) for operator review before saving. "
-      f"Then run 'python3 scripts/scar_miner.py closeout' covering items 1..{count}."
+      f"Detected {count} retrospective {noun} from earlier rounds. "
+      "Follow triageGuidance to rewrite issues and potential resolutions into concise Simple English. "
+      "Never paste humanBriefingTemplate or raw critic text verbatim. "
+      "Split items into Actionable (abstract scar candidates or untracked bugs) and Already handled. "
+      "Already handled covers bugs fixed and tested here or tracked in open issues. "
+      "Omit Already handled items from ask_question. "
+      "Summarize them briefly in plain English and invite the operator to ask for full details. "
+      "Step 2a (Class 2 picker): Print your Simple English summary and file:// links in PLANNER_RESPONSE content. "
+      "Call ask_question on that step with 1 plain-English question per Actionable item (adapted from askQuestionSpec). "
+      "Step 2b (Class 1 draft review): Print full axis1 scar drafts in plain chat and stop (tool_calls: []). "
+      f"Then run 'python3 scripts/scar_miner.py closeout' covering items 1..{count}. "
+      "Record Already handled items with disposition already_handled, summary, and reference."
   )
 
 
@@ -459,28 +537,30 @@ def _append_session_audit_briefing_lines(
 
 
 def render_target90_briefing(report: CloseoutAuditReport) -> str:
-  """Render a plain-English Target 90 review briefing for chat before ``ask_question``.
+  """Render a plain-English Target 90 retrospective briefing template.
 
-  Explains each issue caught during code review, testing, or CI one item at a
-  time without unexplained jargon, and includes a plain-English glossary of
-  closeout choices (GH-394).
+  Frames items clearly as historical findings from earlier review, testing, or
+  CI rounds rather than newly discovered live bugs, explains the Actionable
+  versus Already handled pre-triage buckets, and includes a plain-English
+  glossary of closeout choices (GH-394, GH-427).
 
   Args:
     report: Structured ``CloseoutAuditReport`` produced by
       ``audit_target90_state()``.
 
   Returns:
-    Formatted plain-English Markdown briefing ready to present in chat.
+    Formatted plain-English Markdown retrospective briefing template.
   """
   ticket_label = report.ticket_id or "this ticket"
   lines: List[str] = [
-      f"# End-of-Ticket Lessons Review: {ticket_label}",
+      f"# End-of-Ticket Lessons Review (Retrospective): {ticket_label}",
       "",
       (
-          "Before finishing this ticket, we review issues caught during code "
-          "review, testing, or CI. You can decide whether each issue is already "
-          "prevented by an automated check or should be saved as a short "
-          "reusable lesson (called a scar) for future tickets."
+          "This retrospective reviews earlier issues caught during code "
+          "review, testing, or CI. Findings from earlier review rounds were "
+          "already resolved before merge unless marked open. Summarize each "
+          "item and its potential resolutions in brief Simple English instead "
+          "of copying raw technical dumps verbatim."
       ),
   ]
 
@@ -498,17 +578,19 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
     return "\n".join(lines) + "\n"
 
   count = report.regret_signal_count
-  noun = "issue" if count == 1 else "issues"
+  noun = "item" if count == 1 else "items"
   lines.extend(
       [
           "",
-          f"## Issues Caught on This Ticket ({count} {noun})",
+          f"## Retrospective Items From Earlier Rounds ({count} {noun})",
           "",
       ]
   )
   for idx, sig in enumerate(report.regret_signals, start=1):
     label = _SIGNAL_TYPE_PLAIN_LABELS.get(sig.signal_type, "Caught issue")
     lines.append(f"### {idx}. {label}")
+    if sig.retrospective_status:
+      lines.append(f"- **Status**: {sig.retrospective_status}")
     lines.append(f"- **Source**: `{sig.source}`")
     if sig.location:
       lines.append(f"- **Location**: `{sig.location}`")
@@ -524,6 +606,22 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
 
   lines.extend(
       [
+          "## Pre-Triage Buckets",
+          "",
+          (
+              "- **Actionable** (prompt via interactive choice): General, "
+              "abstractable pitfalls worth a reusable lesson (`axis1`), or "
+              "unaddressed bugs in this project (`axis3a`) or Makeflow "
+              "(`axis3b`) not yet fixed or tracked in an open issue."
+          ),
+          (
+              "- **Already handled** (omit from interactive prompts): "
+              "Ticket-specific bugs already fixed and covered by automated "
+              "tests in this ticket, or issues already tracked in an open "
+              "issue. Summarize these briefly in plain English and let the "
+              "operator know they can ask for full details on any item."
+          ),
+          "",
           "## What Your Choices Mean",
           "",
       ]
@@ -547,8 +645,10 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
           "## Next Step",
           "",
           (
-              "Review each numbered item above and choose whether to save a "
-              "reusable lesson, rely on an automated check, or dismiss it."
+              "Summarize Already handled items briefly in plain English and "
+              "invite detail requests. For each Actionable item, choose "
+              "whether to save an abstract reusable lesson, file an "
+              "untracked bug, rely on an automated check, or dismiss it."
           ),
       ]
   )
@@ -563,8 +663,8 @@ class ScarMiningReceipt:
   Attributes:
     schema_version: Integer schema version (currently ``1``).
     ticket_id: Canonical ticket identifier bound to this closeout.
-    disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``, or
-      ``dismissed``).
+    disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``,
+      ``dismissed``, or ``already_handled``).
     reason: Concise explanation of the closeout decision.
     regret_signal_count: Number of objective regret signals present at audit.
     axis_triage: Tuple of Tri-Axis classification records.
@@ -603,12 +703,22 @@ class ScarMiningReceipt:
     Returns:
       Dictionary matching ``90_scar_mining_receipt.json`` schema version 1.
     """
+    already_handled_count = sum(
+        1
+        for item in self.axis_triage
+        if isinstance(item, dict)
+        and str(item.get("disposition") or self.disposition or "").strip().lower()
+        == "already_handled"
+    )
+    actionable_count = max(0, len(self.axis_triage) - already_handled_count)
     payload: Dict[str, Any] = {
         "schemaVersion": self.schema_version,
         "ticketId": self.ticket_id,
         "disposition": self.disposition,
         "reason": self.reason,
         "regretSignalCount": self.regret_signal_count,
+        "actionableCount": actionable_count,
+        "alreadyHandledCount": already_handled_count,
         "axisTriage": [dict(item) for item in self.axis_triage],
         "savedScarIds": list(self.saved_scar_ids),
         "graduatedScarIds": list(self.graduated_scar_ids),
@@ -832,11 +942,26 @@ def audit_target90_state(
   review_files = _list_critic_review_files(state_dir)
   critic_rounds = len(review_files)
   critic_blockers = 0
+  parsed_reviews: List[Tuple[int, str, Dict[str, Any]]] = []
+  approved_clear_rounds: List[int] = []
   for round_num, rev_path in review_files:
     rev_data = _read_json_dict(rev_path)
     if not rev_data:
       continue
+    parsed_reviews.append((round_num, rev_path, rev_data))
+    verdict = str(rev_data.get("verdict") or "").strip().upper()
+    raw_blks = rev_data.get("blockers")
+    if verdict == "APPROVED" and (not isinstance(raw_blks, list) or len(raw_blks) == 0):
+      approved_clear_rounds.append(round_num)
+
+  for round_num, rev_path, rev_data in parsed_reviews:
     raw_blockers = rev_data.get("blockers")
+    resolved_in_later_round = any(r > round_num for r in approved_clear_rounds)
+    retro_status = (
+        f"Resolved in an earlier review round (Round {round_num} blocker fixed before merge)"
+        if resolved_in_later_round
+        else f"Historical Round {round_num} review finding"
+    )
     if isinstance(raw_blockers, list):
       for blk in raw_blockers:
         if not isinstance(blk, dict):
@@ -862,6 +987,7 @@ def audit_target90_state(
                 wound=wound,
                 trap=trap,
                 diagnostic_invariant=invariant,
+                retrospective_status=retro_status,
             )
         )
 
@@ -888,6 +1014,7 @@ def audit_target90_state(
                 f"Session recorded {retracted_bounces} RETRACTED_PREMISE "
                 "plan bounce(s) (T30 -> T20 or T42 -> T20)."
             ),
+            retrospective_status="Historical plan revision during earlier implementation",
         )
     )
 
@@ -902,6 +1029,7 @@ def audit_target90_state(
               source="70_bot_triage.json",
               signal_type="ci_failure",
               summary="Target 70 recorded CI status FAILING.",
+              retrospective_status="Earlier CI check failure during ticket execution",
           )
       )
     raw_checks = bot_data.get("checks")
@@ -919,6 +1047,7 @@ def audit_target90_state(
                   signal_type="ci_failure",
                   summary=f"CI check '{chk_name}' reported {chk_status}"
                   + (f": {chk_details}" if chk_details else ""),
+                  retrospective_status="Earlier CI check failure during ticket execution",
               )
           )
     raw_findings = bot_data.get("findings")
@@ -930,6 +1059,7 @@ def audit_target90_state(
         if action != "Accept":
           continue
         bot_findings_accepted += 1
+        is_resolved = bool(finding.get("resolved"))
         signals.append(
             RegretSignal(
                 source="70_bot_triage.json",
@@ -941,6 +1071,11 @@ def audit_target90_state(
                 missed_by_local_critic=str(
                     finding.get("missed_by_local_critic") or ""
                 ).strip(),
+                retrospective_status=(
+                    "Resolved before merge in pull request review"
+                    if is_resolved
+                    else "Open pull request review finding"
+                ),
             )
         )
 
@@ -961,6 +1096,7 @@ def audit_target90_state(
               source="30_tdd_receipt.json",
               signal_type="tdd_forensic_anomaly",
               summary=f"TDD receipt forensic anomaly: {desc}",
+              retrospective_status="Earlier test verification anomaly during ticket execution",
           )
       )
 
@@ -1043,12 +1179,17 @@ def verify_human_dismissal_turn(
       fall back to ``gate_entry.json``).
     state_dir: Optional ``.workflow/state`` directory containing ``gate_entry.json``.
     expected_question_count: Minimum number of answered Target 90 lesson-triage
-      questions required when ``ask_question`` is used (default ``1``).
+      questions required for actionable items (default ``1``; ``0`` returns
+      verified immediately when all items are recorded as ``already_handled``).
 
   Returns:
     Tuple ``(verified, reason)`` where ``verified`` is True when human
-    confirmation satisfies coverage or no transcript file is configured.
+    confirmation satisfies actionable coverage, ``expected_question_count <= 0``,
+    or no transcript file is configured.
   """
+  if int(expected_question_count) <= 0:
+    return True, ""
+
   from lib.guards.turn_boundary import (
       load_transcript_steps,
       read_gate_entry,
@@ -1073,7 +1214,7 @@ def verify_human_dismissal_turn(
     if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
       entry_step_idx = raw_idx
 
-  required_count = max(1, int(expected_question_count))
+  required_count = int(expected_question_count)
   summary = summarize_completed_ask_question_steps(steps, entry_step_idx)
   completed_calls = summary["completedCalls"]
   answered_questions = summary["answeredQuestions"]
@@ -1088,19 +1229,20 @@ def verify_human_dismissal_turn(
             violation_code="TARGET90_TRIAGE_COVERAGE_SHORTFALL",
             trigger=(
                 f"Target 90 ask_question triage answered {answered_questions} of "
-                f"{required_count} caught issue(s) (shortfall: {shortfall})."
+                f"{required_count} actionable issue(s) (shortfall: {shortfall})."
             ),
             rejected=(
-                "Collapsing multiple Target 90 caught issues into fewer "
-                "ask_question prompts than regretSignalCount."
+                "Collapsing multiple actionable Target 90 issues into fewer "
+                "ask_question prompts than actionableCount."
             ),
             reflex=(
                 "Run 'python3 scripts/scar_miner.py audit --workspace .', print "
-                "humanBriefingTemplate in content on the PLANNER_RESPONSE step "
-                "calling ask_question(questions=askQuestionSpec) with all "
-                f"{required_count} per-candidate question(s), then re-run "
-                "'python3 scripts/scar_miner.py closeout' with 1-to-1 candidate "
-                "dispositions."
+                "a concise Simple English retrospective summary in content on "
+                "the PLANNER_RESPONSE step calling ask_question with all "
+                f"{required_count} actionable question(s) (adapted from "
+                "askQuestionSpec), and record already-handled items with "
+                "disposition already_handled, summary, and reference before "
+                "re-running 'python3 scripts/scar_miner.py closeout'."
             ),
         ),
     )
@@ -1113,20 +1255,23 @@ def verify_human_dismissal_turn(
       _format_t90_triage_reflex(
           violation_code="TARGET90_DISMISSAL_CONFIRMATION_REQUIRED",
           trigger=(
-              "Dismissing Target 90 caught issues requires explicit post-T90 "
+              "Dismissing actionable Target 90 issues requires explicit post-T90 "
               "human confirmation via ask_question or a plain-chat USER_INPUT "
               "turn in transcriptPath."
           ),
           rejected=(
-              "Dismissing Target 90 caught issues without human confirmation "
+              "Dismissing actionable Target 90 issues without human confirmation "
               "or after a denied ask_question call."
           ),
           reflex=(
               "Run 'python3 scripts/scar_miner.py audit --workspace .', print "
-              "humanBriefingTemplate in content on the PLANNER_RESPONSE step "
-              "calling ask_question(questions=askQuestionSpec) (or print "
-              "humanBriefingTemplate with tool_calls: [] for a plain-chat "
-              "human reply), then re-run 'python3 scripts/scar_miner.py closeout'."
+              "a concise Simple English retrospective summary in content on "
+              "the PLANNER_RESPONSE step calling ask_question for each "
+              "Actionable item (adapted from askQuestionSpec), or print your "
+              "Simple English summary with tool_calls: [] for a plain-chat "
+              "human reply. Record already-handled items with disposition "
+              "already_handled, summary, and reference, then re-run "
+              "'python3 scripts/scar_miner.py closeout'."
           ),
       ),
   )
@@ -1172,31 +1317,37 @@ class Target90CloseoutStore:
 
 
 def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
-  """Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id>]``.
+  """Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id-or-reference>]``.
+
+  Supports ``saved`` and ``graduated`` with a required ``scarId``, ``dismissed``
+  without a fourth token, and ``already_handled`` with a required ``reference``
+  (preserving colons such as ``tests/test_scar_miner.py:1340`` or issue URLs)
+  (GH-414, GH-427).
 
   Args:
     raw: Raw colon-delimited candidate specification string.
 
   Returns:
     Normalized dictionary with ``candidateIndex``, ``disposition``, ``axis``,
-    and optional ``scarId``.
+    and optional ``scarId`` or ``reference``.
 
   Raises:
     CloseoutValidationError: If the specification syntax, index, disposition,
-      axis, or required scar ID is invalid.
+      axis, or required scar ID or reference is invalid.
   """
   if not isinstance(raw, str) or not raw.strip():
     raise CloseoutValidationError(
-        "Empty --candidate specification. Expected '<index>:<disposition>:<axis>[:<scar-id>]'."
+        "Empty --candidate specification. Expected "
+        "'<index>:<disposition>:<axis>[:<scar-id-or-reference>]'."
     )
-  parts = [part.strip() for part in raw.strip().split(":")]
-  if len(parts) not in (3, 4):
+  parts = [part.strip() for part in raw.strip().split(":", 3)]
+  if len(parts) < 3:
     raise CloseoutValidationError(
         f"Invalid --candidate value '{raw}'. Expected "
-        "'<index>:<disposition>:<axis>[:<scar-id>]'."
+        "'<index>:<disposition>:<axis>[:<scar-id-or-reference>]'."
     )
   raw_idx, raw_disp, raw_axis = parts[0], parts[1], parts[2]
-  raw_scar_id = parts[3] if len(parts) == 4 else ""
+  raw_tail = parts[3] if len(parts) == 4 else ""
 
   if not raw_idx.isascii() or not raw_idx.isdigit() or int(raw_idx) < 1:
     raise CloseoutValidationError(
@@ -1215,23 +1366,42 @@ def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
         f"Invalid candidate axis '{raw_axis}' in '--candidate {raw}'. "
         f"Expected one of: {', '.join(VALID_TRI_AXIS)}."
     )
-  if disp in ("saved", "graduated") and not raw_scar_id:
+
+  if disp == "already_handled":
+    if not raw_tail:
+      raise CloseoutValidationError(
+          f"Candidate {raw_idx} with disposition='already_handled' requires a "
+          f"non-empty reference in '--candidate {raw}'."
+      )
+    return {
+        "candidateIndex": int(raw_idx),
+        "disposition": disp,
+        "axis": axis,
+        "reference": raw_tail,
+    }
+
+  if ":" in raw_tail:
+    raise CloseoutValidationError(
+        f"Invalid --candidate value '{raw}'. Expected "
+        "'<index>:<disposition>:<axis>[:<scar-id>]'."
+    )
+  if disp in ("saved", "graduated") and not raw_tail:
     raise CloseoutValidationError(
         f"Candidate {raw_idx} with disposition='{disp}' requires a non-empty "
         f"scarId in '--candidate {raw}'."
     )
-  if disp == "dismissed" and raw_scar_id:
+  if disp == "dismissed" and raw_tail:
     raise CloseoutValidationError(
         f"Candidate {raw_idx} with disposition='dismissed' must not specify "
-        f"scarId '{raw_scar_id}' in '--candidate {raw}'."
+        f"scarId '{raw_tail}' in '--candidate {raw}'."
     )
   out: Dict[str, Any] = {
       "candidateIndex": int(raw_idx),
       "disposition": disp,
       "axis": axis,
   }
-  if raw_scar_id:
-    out["scarId"] = raw_scar_id.upper()
+  if raw_tail:
+    out["scarId"] = raw_tail.upper()
   return out
 
 
@@ -1354,10 +1524,37 @@ def _normalize_candidate_entries(
       raise CloseoutValidationError(
           f"Candidate {raw_idx} with disposition='{disp}' requires a non-empty scarId."
       )
-    if disp == "dismissed" and raw_scar:
+    if disp in ("dismissed", "already_handled") and raw_scar:
       raise CloseoutValidationError(
-          f"Candidate {raw_idx} with disposition='dismissed' must not specify scarId '{raw_scar}'."
+          f"Candidate {raw_idx} with disposition='{disp}' must not specify scarId '{raw_scar}'."
       )
+
+    if disp == "already_handled":
+      entry_ref = str(raw.get("reference") or "").strip()
+      if not entry_ref:
+        raise CloseoutValidationError(
+            f"Candidate {raw_idx} with disposition='already_handled' requires a "
+            "non-empty reference (PR/test path or open issue ID)."
+        )
+      entry_summary = str(
+          raw.get("summary") or raw.get("reason") or default_reason or ""
+      ).strip()
+      if not entry_summary:
+        raise CloseoutValidationError(
+            f"Candidate {raw_idx} with disposition='already_handled' requires a "
+            "non-empty plain-English summary."
+        )
+      explicit_reason = str(raw.get("reason") or "").strip()
+      normalized: Dict[str, Any] = {
+          "candidateIndex": raw_idx,
+          "axis": axis,
+          "disposition": disp,
+          "summary": entry_summary,
+          "reference": entry_ref,
+          "reason": explicit_reason or f"Already handled ({entry_ref}): {entry_summary}",
+      }
+      by_index[raw_idx] = normalized
+      continue
 
     entry_reason = str(raw.get("reason") or default_reason or "").strip()
     if disp == "dismissed" and not entry_reason:
@@ -1365,7 +1562,7 @@ def _normalize_candidate_entries(
           f"Candidate {raw_idx} with disposition='dismissed' requires a non-empty reason."
       )
 
-    normalized: Dict[str, Any] = {
+    normalized = {
         "candidateIndex": raw_idx,
         "axis": axis,
         "disposition": disp,
@@ -1399,6 +1596,7 @@ def seal_scar_mining_receipt(
     disposition: str = "",
     reason: str = "",
     axis: str = "",
+    reference: str = "",
     saved_scar_ids: Sequence[str] = (),
     graduated_scar_ids: Sequence[str] = (),
     candidates: Optional[Sequence[Dict[str, Any]]] = None,
@@ -1409,19 +1607,23 @@ def seal_scar_mining_receipt(
 
   Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
   ``report.regret_signal_count`` for all caught issues (``1..N``), supports
-  mixed dispositions via ``candidates``, preserves single-candidate ergonomics
-  when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
-  verifies post-T90 human confirmation and ``ask_question`` coverage whenever
-  any candidate is dismissed (GH-414).
+  mixed dispositions including ``already_handled`` via ``candidates``,
+  preserves single-candidate ergonomics when ``regret_signal_count == 1``,
+  preserves ``session_audit`` (GH-419), and verifies post-T90 human
+  confirmation and 1-to-1 ``ask_question`` coverage strictly over actionable
+  candidates whenever any actionable candidate is dismissed (GH-414, GH-427).
 
   Args:
     state_dir: Path to ``.workflow/state``.
-    disposition: One of ``no_scars``, ``saved``, ``graduated``, or ``dismissed``.
-      May be empty when ``candidates`` is provided so top-level disposition is
-      derived automatically.
-    reason: Concise explanation for the closeout decision.
+    disposition: One of ``no_scars``, ``saved``, ``graduated``, ``dismissed``,
+      or ``already_handled``. May be empty when ``candidates`` is provided so
+      top-level disposition is derived automatically.
+    reason: Concise explanation (or plain-English summary for single-item
+      ``already_handled``) for the closeout decision.
     axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
-      required for single-candidate ``disposition == "dismissed"``.
+      required for single-candidate ``dismissed`` or ``already_handled``.
+    reference: Concrete PR/test path or open issue ID reference; required for
+      single-candidate ``disposition == "already_handled"``.
     saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
     graduated_scar_ids: Scar IDs graduated during Target 90 when
       ``disposition == "graduated"``.
@@ -1434,12 +1636,12 @@ def seal_scar_mining_receipt(
     The persisted ``ScarMiningReceipt`` instance.
 
   Raises:
-    CloseoutValidationError: If disposition, Tri-Axis token, reason, or 1-to-1
-      per-candidate coverage rules are violated (subclass of ``ValueError``,
-      ``exit_code == 2``).
-    CloseoutCoverageError: If any dismissed candidate lacks sufficient post-T90
-      human confirmation or ``ask_question`` coverage (subclass of
-      ``PermissionError``, ``exit_code == 2``).
+    CloseoutValidationError: If disposition, Tri-Axis token, reason, reference,
+      or 1-to-1 per-candidate coverage rules are violated (subclass of
+      ``ValueError``, ``exit_code == 2``).
+    CloseoutCoverageError: If any dismissed actionable candidate lacks
+      sufficient post-T90 human confirmation or ``ask_question`` coverage
+      (subclass of ``PermissionError``, ``exit_code == 2``).
   """
   clean_disp = str(disposition or "").strip().lower()
   if clean_disp and clean_disp not in VALID_CLOSEOUT_DISPOSITIONS:
@@ -1450,6 +1652,7 @@ def seal_scar_mining_receipt(
 
   clean_reason = str(reason or "").strip()
   clean_axis = str(axis or "").strip().lower()
+  clean_reference = str(reference or "").strip()
   explicit_saved = [
       str(x).strip().upper() for x in saved_scar_ids if str(x).strip()
   ]
@@ -1477,6 +1680,11 @@ def seal_scar_mining_receipt(
       raise CloseoutValidationError(
           "Cannot combine --no-scars with per-candidate triage entries."
       )
+    if clean_reference:
+      raise CloseoutValidationError(
+          "Do not combine top-level --reference with per-candidate triage "
+          "entries. Place reference inside each already_handled candidate."
+      )
     axis_entries, cand_saved, cand_grad = _normalize_candidate_entries(
         candidates, report.regret_signal_count, clean_reason
     )
@@ -1486,11 +1694,23 @@ def seal_scar_mining_receipt(
         clean_disp = "saved"
       elif "graduated" in cand_disps:
         clean_disp = "graduated"
-      else:
+      elif "dismissed" in cand_disps:
         clean_disp = "dismissed"
-    elif clean_disp == "dismissed" and cand_disps != {"dismissed"}:
+      else:
+        clean_disp = "already_handled"
+    elif clean_disp == "already_handled" and cand_disps != {"already_handled"}:
       raise CloseoutValidationError(
-          "Top-level --dismissed cannot be combined with saved or graduated candidates."
+          "Top-level --already-handled cannot be combined with actionable "
+          "saved, graduated, or dismissed candidates."
+      )
+    elif clean_disp == "dismissed" and (
+        "saved" in cand_disps
+        or "graduated" in cand_disps
+        or "dismissed" not in cand_disps
+    ):
+      raise CloseoutValidationError(
+          "Top-level --dismissed requires at least one dismissed candidate and "
+          "cannot be combined with saved or graduated candidates."
       )
     elif clean_disp == "saved" and not cand_saved:
       raise CloseoutValidationError(
@@ -1519,7 +1739,30 @@ def seal_scar_mining_receipt(
     if not clean_disp:
       raise CloseoutValidationError(
           "Closeout requires a disposition (--no-scars, --saved, --graduated, "
-          "--dismissed) or per-candidate triage (--candidate / --triage-json)."
+          "--dismissed, --already-handled) or per-candidate triage "
+          "(--candidate / --triage-json)."
+      )
+    if clean_reference and clean_disp != "already_handled":
+      raise CloseoutValidationError(
+          f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
+          "--reference. Pass --reference only with --already-handled."
+      )
+    if (explicit_saved or explicit_grad) and clean_disp in (
+        "no_scars",
+        "dismissed",
+        "already_handled",
+    ):
+      raise CloseoutValidationError(
+          f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
+          "--scar-id, saved_scar_ids, or graduated_scar_ids."
+      )
+    if clean_disp == "saved" and explicit_grad:
+      raise CloseoutValidationError(
+          "Closeout with --saved must not specify graduated_scar_ids."
+      )
+    if clean_disp == "graduated" and explicit_saved:
+      raise CloseoutValidationError(
+          "Closeout with --graduated must not specify saved_scar_ids."
       )
     if clean_disp == "no_scars":
       if report.regret_signal_count > 0:
@@ -1538,9 +1781,30 @@ def seal_scar_mining_receipt(
           "collapsed into a single aggregate closeout. Provide 1-to-1 per-candidate "
           "dispositions for items 1.."
           f"{report.regret_signal_count} using repeatable "
-          "--candidate <index>:<disposition>:<axis>[:<scar-id>] or --triage-json <path> "
-          "matching askQuestionSpec."
+          "--candidate <index>:<disposition>:<axis>[:<scar-id-or-reference>] "
+          "or --triage-json <path>."
       )
+    elif clean_disp == "already_handled":
+      if report.regret_signal_count == 0:
+        raise CloseoutValidationError(
+            "Cannot seal closeout as --already-handled when regretSignalCount is 0. "
+            "Use --no-scars instead."
+        )
+      if not clean_axis:
+        raise CloseoutValidationError(
+            "Closeout with --already-handled requires --axis "
+            f"({', '.join(VALID_TRI_AXIS)})."
+        )
+      if not clean_reference:
+        raise CloseoutValidationError(
+            "Closeout with --already-handled requires a non-empty --reference "
+            "(PR/test path or open issue ID)."
+        )
+      if not clean_reason:
+        raise CloseoutValidationError(
+            "Closeout with --already-handled requires a non-empty --reason "
+            "containing a concise plain-English summary."
+        )
     elif clean_disp == "saved":
       if not clean_saved:
         raise CloseoutValidationError(
@@ -1567,28 +1831,43 @@ def seal_scar_mining_receipt(
         )
 
     if clean_axis:
-      single_entry: Dict[str, Any] = {
-          "axis": clean_axis,
-          "disposition": clean_disp,
-          "reason": clean_reason or f"Closed out with {clean_disp}.",
-      }
-      if report.regret_signal_count == 1:
-        single_entry["candidateIndex"] = 1
-      if clean_disp == "saved" and clean_saved:
-        single_entry["scarId"] = clean_saved[0]
-      elif clean_disp == "graduated" and clean_grad:
-        single_entry["scarId"] = clean_grad[0]
+      if clean_disp == "already_handled":
+        single_entry: Dict[str, Any] = {
+            "candidateIndex": 1,
+            "axis": clean_axis,
+            "disposition": clean_disp,
+            "summary": clean_reason,
+            "reference": clean_reference,
+            "reason": f"Already handled ({clean_reference}): {clean_reason}",
+        }
+      else:
+        single_entry = {
+            "axis": clean_axis,
+            "disposition": clean_disp,
+            "reason": clean_reason or f"Closed out with {clean_disp}.",
+        }
+        if report.regret_signal_count == 1:
+          single_entry["candidateIndex"] = 1
+        if clean_disp == "saved" and clean_saved:
+          single_entry["scarId"] = clean_saved[0]
+        elif clean_disp == "graduated" and clean_grad:
+          single_entry["scarId"] = clean_grad[0]
       axis_entries = (single_entry,)
 
+  actionable_count = sum(
+      1
+      for entry in axis_entries
+      if str(entry.get("disposition") or "").strip().lower() != "already_handled"
+  )
   has_dismissed_candidate = clean_disp == "dismissed" or any(
       str(entry.get("disposition") or "").strip().lower() == "dismissed"
       for entry in axis_entries
   )
-  if report.regret_signal_count > 0 and has_dismissed_candidate:
+  if report.regret_signal_count > 0 and actionable_count > 0 and has_dismissed_candidate:
     verified, err_msg = verify_human_dismissal_turn(
         transcript_path,
         state_dir=state_dir,
-        expected_question_count=report.regret_signal_count,
+        expected_question_count=actionable_count,
     )
     if not verified:
       raise CloseoutCoverageError(err_msg)
@@ -1747,6 +2026,13 @@ def validate_scar_mining_receipt(
         receipt,
     )
   if receipt.disposition == "dismissed":
+    if receipt.saved_scar_ids or receipt.graduated_scar_ids:
+      return (
+          False,
+          "Closeout receipt with disposition='dismissed' must not contain "
+          "savedScarIds or graduatedScarIds.",
+          receipt,
+      )
     if not receipt.reason:
       return (
           False,
@@ -1766,6 +2052,22 @@ def validate_scar_mining_receipt(
           receipt,
       )
 
+  if receipt.disposition == "already_handled":
+    if receipt.saved_scar_ids or receipt.graduated_scar_ids:
+      return (
+          False,
+          "Closeout receipt with disposition='already_handled' must not contain "
+          "savedScarIds or graduatedScarIds.",
+          receipt,
+      )
+    if not receipt.axis_triage:
+      return (
+          False,
+          "Closeout receipt with disposition='already_handled' requires non-empty "
+          "axisTriage entries with summary and reference fields.",
+          receipt,
+      )
+
   live_audit = audit_target90_state(state_dir)
   expected_count = live_audit.regret_signal_count
   if receipt.disposition == "no_scars" and expected_count > 0:
@@ -1773,6 +2075,13 @@ def validate_scar_mining_receipt(
         False,
         f"Closeout receipt claims 'no_scars', but {expected_count} "
         "objective regret signal(s) exist in .workflow/state/.",
+        receipt,
+    )
+  if receipt.disposition == "already_handled" and expected_count == 0:
+    return (
+        False,
+        "Closeout receipt claims 'already_handled', but zero objective regret "
+        "signals exist in .workflow/state/. Use --no-scars instead.",
         receipt,
     )
 
@@ -1787,6 +2096,7 @@ def validate_scar_mining_receipt(
           receipt,
       )
     seen_indices = set()
+    seen_disps = set()
     saved_id_set = {s.upper() for s in receipt.saved_scar_ids}
     grad_id_set = {s.upper() for s in receipt.graduated_scar_ids}
     for pos, item in enumerate(receipt.axis_triage, start=1):
@@ -1812,6 +2122,7 @@ def validate_scar_mining_receipt(
             f"Closeout receipt axisTriage entry #{pos} has invalid disposition '{entry_disp}'.",
             receipt,
         )
+      seen_disps.add(entry_disp)
       entry_scar_id = str(item.get("scarId") or "").strip().upper()
       if entry_disp == "saved":
         if not saved_id_set:
@@ -1853,6 +2164,28 @@ def validate_scar_mining_receipt(
               "requires a non-empty reason.",
               receipt,
           )
+      if entry_disp == "already_handled":
+        if entry_scar_id:
+          return (
+              False,
+              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              f"must not specify scarId '{entry_scar_id}'.",
+              receipt,
+          )
+        if not str(item.get("summary") or "").strip():
+          return (
+              False,
+              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              "requires a non-empty summary.",
+              receipt,
+          )
+        if not str(item.get("reference") or "").strip():
+          return (
+              False,
+              f"Closeout receipt axisTriage entry #{pos} with disposition='already_handled' "
+              "requires a non-empty reference.",
+              receipt,
+          )
       raw_idx = item.get("candidateIndex")
       if raw_idx is None:
         if expected_count == 1:
@@ -1881,5 +2214,38 @@ def validate_scar_mining_receipt(
             receipt,
         )
       seen_indices.add(cand_idx)
+
+    if receipt.disposition == "already_handled" and seen_disps != {"already_handled"}:
+      return (
+          False,
+          "Closeout receipt with disposition='already_handled' requires every "
+          "axisTriage entry to have disposition='already_handled'.",
+          receipt,
+      )
+    if receipt.disposition == "dismissed" and (
+        "saved" in seen_disps
+        or "graduated" in seen_disps
+        or "dismissed" not in seen_disps
+    ):
+      return (
+          False,
+          "Closeout receipt with disposition='dismissed' requires at least one "
+          "dismissed candidate entry and forbids saved or graduated entries.",
+          receipt,
+      )
+    if receipt.disposition == "saved" and "saved" not in seen_disps:
+      return (
+          False,
+          "Closeout receipt with disposition='saved' requires at least one "
+          "saved candidate entry in axisTriage.",
+          receipt,
+      )
+    if receipt.disposition == "graduated" and "graduated" not in seen_disps:
+      return (
+          False,
+          "Closeout receipt with disposition='graduated' requires at least one "
+          "graduated candidate entry in axisTriage.",
+          receipt,
+      )
 
   return True, "", receipt

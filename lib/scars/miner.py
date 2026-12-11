@@ -1434,11 +1434,17 @@ class ScarMinerScript(BaseScript):
         default=False,
         help="Seal closeout after human-confirmed Tri-Axis dismissal of regret signals.",
     )
+    disp_group.add_argument(
+        "--already-handled",
+        action="store_true",
+        default=False,
+        help="Seal closeout when a single retrospective item was already fixed and tested or tracked in an open issue.",
+    )
     closeout_p.add_argument(
         "--candidate",
         action="append",
         default=[],
-        help="Per-candidate triage spec '<index>:<disposition>:<axis>[:<scar-id>]' (repeatable).",
+        help="Per-candidate triage spec '<index>:<disposition>:<axis>[:<scar-id-or-reference>]' (repeatable).",
     )
     closeout_p.add_argument(
         "--triage-json",
@@ -1450,6 +1456,11 @@ class ScarMinerScript(BaseScript):
         choices=VALID_TRI_AXIS,
         default="",
         help="Tri-Axis classification (axis1, axis2, axis3a, axis3b).",
+    )
+    closeout_p.add_argument(
+        "--reference",
+        default="",
+        help="PR/test path or open issue ID reference for single-item --already-handled closeout.",
     )
     closeout_p.add_argument(
         "--scar-id",
@@ -1720,6 +1731,8 @@ class ScarMinerScript(BaseScript):
       disposition = "graduated"
     elif ns.dismissed:
       disposition = "dismissed"
+    elif ns.already_handled:
+      disposition = "already_handled"
     else:
       disposition = ""
 
@@ -1730,10 +1743,13 @@ class ScarMinerScript(BaseScript):
         raise CloseoutValidationError(
             "Provide either repeatable --candidate flags or --triage-json, not both."
         )
-      if (ns.candidate or ns.triage_json) and (ns.scar_id or ns.axis):
+      if (ns.candidate or ns.triage_json) and (
+          ns.scar_id or ns.axis or ns.reference
+      ):
         raise CloseoutValidationError(
-            "Do not combine top-level --scar-id or --axis with --candidate or "
-            "--triage-json. Place axes and scar IDs inside each candidate specification."
+            "Do not combine top-level --scar-id, --axis, or --reference with "
+            "--candidate or --triage-json. Place axes, scar IDs, and references "
+            "inside each candidate specification."
         )
       if ns.candidate:
         candidates = [
@@ -1744,6 +1760,14 @@ class ScarMinerScript(BaseScript):
         if not eff_reason and json_reason:
           eff_reason = json_reason
 
+      if ns.scar_id and disposition not in ("saved", "graduated"):
+        disp_label = (
+            f"--{disposition.replace('_', '-')}" if disposition else "closeout"
+        )
+        raise CloseoutValidationError(
+            f"Do not combine --scar-id with {disp_label}. Pass --scar-id only "
+            "with --saved or --graduated."
+        )
       saved_ids = tuple(ns.scar_id) if disposition == "saved" else ()
       grad_ids = tuple(ns.scar_id) if disposition == "graduated" else ()
       receipt = seal_scar_mining_receipt(
@@ -1751,6 +1775,7 @@ class ScarMinerScript(BaseScript):
           disposition=disposition,
           reason=eff_reason,
           axis=ns.axis or "",
+          reference=ns.reference or "",
           saved_scar_ids=saved_ids,
           graduated_scar_ids=grad_ids,
           candidates=candidates,
