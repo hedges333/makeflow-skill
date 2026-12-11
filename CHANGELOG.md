@@ -65,6 +65,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-401: Detect GNU Make 3.81+ with gmake fallback in lib/gnu_make.py, fail fast in init-makefile and install.sh, warn in SessionStart, and document prerequisites.
 - GH-419: Run scoped active-session transcript audit during Target 90 closeout before cleanup, add --update-history, and fix PreToolUse denial classification.
 - GH-414: Emit per-candidate askQuestionSpec from scar_miner.py audit, enforce 1-to-1 Target 90 triage coverage, exclude Step 2b pickers, and record per-candidate telemetry axes.
+- GH-427: Simplify Target 90 scar_miner.py briefings into Simple English, add Actionable versus Already handled pre-triage buckets, and support already_handled closeout with actionable-only ask_question coverage.
 
 ### Changed
 
