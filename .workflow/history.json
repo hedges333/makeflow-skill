@@ -4691,5 +4691,112 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-425",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/425",
+    "title": "Support native commit-and-rebase sync for pre-Target-50 upstream conflicts with pending review actions",
+    "request": "Add atomic pending_review_actions.json persistence, prepare-sync and complete-sync Makefile/CLI gates, T40->T30/T20 and T45->T20 DAG recovery edges, PreToolUse wip(sync): checkpoint gating under force_ask, Target 50/60 merge-base..HEAD WIP commit blocking, MCP workflow_get_state pendingSync visibility, governance parity, docs sync, and hermetic tests.",
+    "branch": "feat/425-pre-t50-commit-rebase-sync",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-10T02:00:00Z",
+    "completed_at": "2026-12-11T21:11:06Z",
+    "commit_sha": "833dc0462bc23078c2169767441c7f93e381f77f",
+    "pr_number": 431,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/431",
+    "closes_issue": true,
+    "tests_added": 16,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0010"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-API-0006",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0003",
+          "SCAR-DOC-0004",
+          "SCAR-DOC-0005",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-LOCAL-DATA-0001",
+          "SCAR-LOCAL-DATA-0002"
+        ],
+        "cited_not_returned": [
+          "SCAR-DOC-07",
+          "SCAR-DOC-16",
+          "SCAR-ERR-02",
+          "SCAR-GIT-20",
+          "SCAR-GIT-23",
+          "SCAR-GIT-25",
+          "SCAR-GIT-31",
+          "SCAR-PROC-102",
+          "SCAR-PROC-159",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-45"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 3
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 2,
+        "violations": 1
+      }
+    }
   }
 ]

@@ -67,6 +67,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-414: Emit per-candidate askQuestionSpec from scar_miner.py audit, enforce 1-to-1 Target 90 triage coverage, exclude Step 2b pickers, and record per-candidate telemetry axes.
 - GH-427: Simplify Target 90 scar_miner.py briefings into Simple English, add Actionable versus Already handled pre-triage buckets, and support already_handled closeout with actionable-only ask_question coverage.
 - GH-410: Enforce Target 42 and Target 45 chat display templates across gate output, next-action cards, PreToolUse guards, and transcript audits.
+- GH-425: Add native pre-Target-50 commit-and-rebase sync with prepare-sync, complete-sync, pending_review_actions.json persistence, T40/T45 recovery edges, PreToolUse wip(sync) gating, and Target 50/60 WIP commit blocking.
 
 ### Changed
 
