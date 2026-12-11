@@ -1568,6 +1568,306 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
       self.assertEqual(res_tj["graduatedScarIds"], ["SCAR-LOCAL-PROC-0002"])
       self.assertEqual(len(res_tj["axisTriage"]), 2)
 
+  def test_closeout_cli_already_handled_shorthand_candidate_triage_json_and_errors(
+      self,
+  ):
+    """GH-427: closeout CLI supports --already-handled/--reference, --candidate already_handled, and mixed --triage-json."""
+    with tempfile.TemporaryDirectory() as ws_one:
+      state_dir = os.path.join(ws_one, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticketId": "GH-427"}, fh)
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "blockers": [
+                    {
+                        "id": "BLK-1",
+                        "pillar": "Verification",
+                        "location": "lib/scars/closeout.py:10",
+                        "wound": "One-off CLI bug.",
+                        "trap": "Trap.",
+                        "diagnostic_invariant": "Invariant.",
+                    }
+                ],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      # Missing --reference fails closed with exit code 2
+      out_bad, err_bad = io.StringIO(), io.StringIO()
+      rc_bad = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_one,
+              "--home",
+              ws_one,
+              "--already-handled",
+              "--axis",
+              "axis2",
+              "--reason",
+              "Fixed and tested.",
+          ],
+          stdout=out_bad,
+          stderr=err_bad,
+      )
+      self.assertEqual(rc_bad, 2, msg=err_bad.getvalue())
+
+      # Single-item --already-handled with --reference succeeds
+      out_one, err_one = io.StringIO(), io.StringIO()
+      rc_one = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_one,
+              "--home",
+              ws_one,
+              "--already-handled",
+              "--axis",
+              "axis2",
+              "--reference",
+              "PR #426 / tests/test_scar_miner.py",
+              "--reason",
+              "Contradictory CLI flags were fixed and tested.",
+          ],
+          stdout=out_one,
+          stderr=err_one,
+      )
+      self.assertEqual(rc_one, 0, msg=err_one.getvalue())
+      res_one = json.loads(out_one.getvalue())
+      self.assertEqual(res_one["disposition"], "already_handled")
+      self.assertEqual(res_one["actionableCount"], 0)
+      self.assertEqual(res_one["alreadyHandledCount"], 1)
+      self.assertTrue(res_one["telemetryIngested"])
+
+    with tempfile.TemporaryDirectory() as ws_two:
+      _, transcript_path = self._seed_two_blocker_workspace(ws_two)
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(
+                {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"}
+            )
+            + "\n"
+        )
+
+      # Ambiguous --reference combined with --candidate fails with exit code 2
+      out_amb, err_amb = io.StringIO(), io.StringIO()
+      rc_amb = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_two,
+              "--home",
+              ws_two,
+              "--candidate",
+              "1:already_handled:axis2:PR #426",
+              "--candidate",
+              "2:already_handled:axis3b:GH-427",
+              "--reference",
+              "extra",
+              "--reason",
+              "Both handled.",
+          ],
+          stdout=out_amb,
+          stderr=err_amb,
+      )
+      self.assertEqual(rc_amb, 2, msg=err_amb.getvalue())
+
+      # All already_handled via repeatable --candidate seals cleanly without ask_question
+      out_all, err_all = io.StringIO(), io.StringIO()
+      rc_all = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_two,
+              "--home",
+              ws_two,
+              "--transcript",
+              transcript_path,
+              "--candidate",
+              "1:already_handled:axis2:PR #426 / tests/test_scar_miner.py:1340",
+              "--candidate",
+              "2:already_handled:axis3b:GH-427",
+              "--reason",
+              "Both earlier items were already fixed or tracked.",
+          ],
+          stdout=out_all,
+          stderr=err_all,
+      )
+      self.assertEqual(rc_all, 0, msg=err_all.getvalue())
+      res_all = json.loads(out_all.getvalue())
+      self.assertEqual(res_all["disposition"], "already_handled")
+      self.assertEqual(res_all["actionableCount"], 0)
+      self.assertEqual(res_all["alreadyHandledCount"], 2)
+      self.assertEqual(
+          res_all["axisTriage"][0]["reference"],
+          "PR #426 / tests/test_scar_miner.py:1340",
+      )
+
+      # Mixed --triage-json (1 already_handled + 1 actionable dismissed) passes with 1 answered ask_question
+      out_a, err_a = io.StringIO(), io.StringIO()
+      self.assertEqual(
+          ScarMinerScript().execute(
+              args=["audit", "--workspace", ws_two], stdout=out_a, stderr=err_a
+          ),
+          0,
+      )
+      spec = json.loads(out_a.getvalue())["askQuestionSpec"]
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        for rec in (
+            {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+            {
+                "step_index": 6,
+                "type": "PLANNER_RESPONSE",
+                "content": "Item 1 is already handled (ask for details). Item 2 is actionable.",
+                "tool_calls": [
+                    {"name": "ask_question", "args": {"questions": [spec[1]]}}
+                ],
+            },
+            {"step_index": 7, "type": "GENERIC", "content": "A1: One-off slip"},
+        ):
+          fh.write(json.dumps(rec) + "\n")
+
+      triage_json = os.path.join(ws_two, "mixed_triage.json")
+      with open(triage_json, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "candidates": [
+                    {
+                        "candidateIndex": 1,
+                        "disposition": "already_handled",
+                        "axis": "axis2",
+                        "summary": "Contradictory flags were accepted.",
+                        "reference": "PR #426",
+                    },
+                    {
+                        "candidateIndex": 2,
+                        "disposition": "dismissed",
+                        "axis": "axis2",
+                        "reason": "One-off slip.",
+                    },
+                ]
+            },
+            fh,
+        )
+      out_mix, err_mix = io.StringIO(), io.StringIO()
+      rc_mix = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_two,
+              "--home",
+              ws_two,
+              "--transcript",
+              transcript_path,
+              "--triage-json",
+              triage_json,
+          ],
+          stdout=out_mix,
+          stderr=err_mix,
+      )
+      self.assertEqual(rc_mix, 0, msg=err_mix.getvalue())
+      res_mix = json.loads(out_mix.getvalue())
+      self.assertEqual(res_mix["disposition"], "dismissed")
+      self.assertEqual(res_mix["actionableCount"], 1)
+      self.assertEqual(res_mix["alreadyHandledCount"], 1)
+
+  def test_closeout_cli_rejects_contradictory_reference_and_scar_id_flags(self):
+    """GH-427 Round 1 BLOCKER-3: closeout CLI fails closed with exit code 2 on incompatible --reference or --scar-id."""
+    with tempfile.TemporaryDirectory() as ws_zero:
+      state_zero = os.path.join(ws_zero, ".workflow", "state")
+      os.makedirs(state_zero, exist_ok=True)
+      with open(
+          os.path.join(state_zero, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticketId": "GH-427"}, fh)
+
+      for extra in (
+          ["--no-scars", "--reason", "Clean.", "--reference", "PR #1"],
+          ["--no-scars", "--reason", "Clean.", "--scar-id", "SCAR-LOCAL-PROC-0001"],
+      ):
+        out, err = io.StringIO(), io.StringIO()
+        rc = ScarMinerScript().execute(
+            args=["closeout", "--workspace", ws_zero, "--home", ws_zero] + extra,
+            stdout=out,
+            stderr=err,
+        )
+        self.assertEqual(rc, 2, msg=f"Expected exit 2 for {extra}, got {rc}: {err.getvalue()}")
+
+    with tempfile.TemporaryDirectory() as ws_one:
+      state_one = os.path.join(ws_one, ".workflow", "state")
+      os.makedirs(state_one, exist_ok=True)
+      with open(
+          os.path.join(state_one, "10_ticket.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"ticketId": "GH-427"}, fh)
+      with open(
+          os.path.join(state_one, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "blockers": [
+                    {
+                        "id": "BLK-1",
+                        "pillar": "Architecture",
+                        "location": "lib/scars/closeout.py:5",
+                        "wound": "Single blocker.",
+                        "trap": "Trap.",
+                        "diagnostic_invariant": "Invariant.",
+                    }
+                ],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      for extra in (
+          ["--dismissed", "--axis", "axis2", "--reason", "Slip.", "--reference", "PR #1"],
+          ["--saved", "--scar-id", "SCAR-LOCAL-PROC-0001", "--reference", "PR #1"],
+          ["--graduated", "--scar-id", "SCAR-LOCAL-PROC-0001", "--reference", "PR #1"],
+          [
+              "--already-handled",
+              "--axis",
+              "axis2",
+              "--reference",
+              "PR #1",
+              "--reason",
+              "Fixed.",
+              "--scar-id",
+              "SCAR-LOCAL-PROC-0001",
+          ],
+          [
+              "--dismissed",
+              "--axis",
+              "axis2",
+              "--reason",
+              "Slip.",
+              "--scar-id",
+              "SCAR-LOCAL-PROC-0001",
+          ],
+      ):
+        out, err = io.StringIO(), io.StringIO()
+        rc = ScarMinerScript().execute(
+            args=["closeout", "--workspace", ws_one, "--home", ws_one] + extra,
+            stdout=out,
+            stderr=err,
+        )
+        self.assertEqual(rc, 2, msg=f"Expected exit 2 for {extra}, got {rc}: {err.getvalue()}")
+
 
 if __name__ == "__main__":
   unittest.main()

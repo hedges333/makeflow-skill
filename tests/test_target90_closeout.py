@@ -761,7 +761,8 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
       q1 = report_one["askQuestionSpec"][0]
       self.assertIn("Item 1 of 1", q1["question"])
       self.assertIn("Code review blocker", q1["question"])
-      self.assertIn("lib/scars/closeout.py:40", q1["question"])
+      self.assertIn("retrospective", q1["question"].lower())
+      self.assertNotIn("lib/scars/closeout.py:40", q1["question"])
       self.assertNotIn("regret signal", q1["question"].lower())
       self.assertNotIn("D < N * C", q1["question"])
       self.assertEqual(q1["options"], self._EXPECTED_PLAIN_OPTIONS)
@@ -1494,6 +1495,972 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
         "--update-history",
     ):
       self.assertIn(token, text)
+
+
+class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
+  """Hermetic behavioral tests for GH-427 Simple English retrospective briefings and pre-triage."""
+
+  def _seed_state(
+      self,
+      ws_dir: str,
+      *,
+      blockers: list,
+      round2_approved: bool = True,
+      bot_findings: list = (),
+  ) -> str:
+    """Seeds a Target 90 state directory for GH-427 behavioral tests."""
+    state_dir = os.path.join(ws_dir, ".workflow", "state")
+    os.makedirs(state_dir, exist_ok=True)
+    _write_json(
+        os.path.join(state_dir, "10_ticket.json"), {"ticketId": "GH-427"}
+    )
+    if blockers:
+      _write_json(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          {
+              "round": 1,
+              "verdict": "REJECTED",
+              "blockers": blockers,
+              "non_blocking_observations": [],
+          },
+      )
+      if round2_approved:
+        _write_json(
+            os.path.join(state_dir, "40_critic_review_round2.json"),
+            {
+                "round": 2,
+                "verdict": "APPROVED",
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+        )
+    if bot_findings:
+      _write_json(
+          os.path.join(state_dir, "70_bot_triage.json"),
+          {
+              "hosting_mode": "GITHUB",
+              "pr_number": 427,
+              "ci_status": "PASSING",
+              "quiescence_satisfied": True,
+              "checks": [{"name": "ci", "status": "SUCCESS", "details": "ok"}],
+              "findings": list(bot_findings),
+              "ready_to_land": True,
+          },
+      )
+    return state_dir
+
+  def test_audit_emits_retrospective_status_simple_english_guidance_and_path_free_spec(
+      self,
+  ) -> None:
+    """GH-427: audit marks resolved retrospectives, embeds Be brief rule and pre-triage buckets, and cleans askQuestionSpec."""
+    from lib.scars.closeout import (
+        SIMPLE_ENGLISH_WRITING_RULE,
+        TARGET90_TRIAGE_GUIDANCE,
+        audit_target90_state,
+        render_target90_briefing,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_state(
+          ws_dir,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Architecture",
+                  "location": "lib/scars/miner.py:1412-1440",
+                  "wound": (
+                      "Contradictory `--candidate` and `--axis` flags were accepted. "
+                      "Internal `_run_closeout()` helper skipped validation."
+                  ),
+                  "trap": "Checked flags only in single-item branch.",
+                  "diagnostic_invariant": "Reject contradictory CLI flag combinations.",
+              }
+          ],
+          round2_approved=True,
+          bot_findings=[
+              {
+                  "source": "copilot",
+                  "location": "lib/scars/closeout.py:88",
+                  "summary": "Missing reference check on closeout entry.",
+                  "action": "Accept",
+                  "rationale": "Added non-empty reference validation.",
+                  "resolved": True,
+              },
+              {
+                  "source": "copilot",
+                  "location": "lib/scars/closeout.py:120",
+                  "summary": "Unresolved follow-up gap in docs.",
+                  "action": "Accept",
+                  "rationale": "Track in follow-up ticket.",
+                  "resolved": False,
+              },
+          ],
+      )
+
+      report = audit_target90_state(state_dir)
+      data = report.to_dict()
+
+      self.assertTrue(SIMPLE_ENGLISH_WRITING_RULE.startswith("Be brief."))
+      self.assertIn("Do not use contractions", SIMPLE_ENGLISH_WRITING_RULE)
+      self.assertEqual(data["triageGuidance"], TARGET90_TRIAGE_GUIDANCE)
+
+      guidance = data["triageGuidance"]
+      self.assertIn("Be brief.", guidance["simpleEnglishRule"])
+      self.assertIn("potential resolutions", guidance["simpleEnglishRule"].lower())
+      self.assertIn("verbatim", guidance["noVerbatimPaste"].lower())
+      self.assertIn(
+          "Contradictory CLI flags were accepted", guidance["noVerbatimPaste"]
+      )
+      self.assertIn("retrospective", guidance["retrospectiveFraming"].lower())
+      self.assertIn("one-off", guidance["abstractionRule"].lower())
+      self.assertIn("actionable", guidance["buckets"])
+      self.assertIn("already_handled", guidance["buckets"])
+      self.assertIn(
+          "ask_question", guidance["buckets"]["already_handled"].lower()
+      )
+      self.assertIn(
+          "details", guidance["buckets"]["already_handled"].lower()
+      )
+
+      candidates = data["candidates"]
+      self.assertEqual(len(candidates), 3)
+      self.assertIn("resolved", candidates[0]["retrospectiveStatus"].lower())
+      self.assertIn("round 1", candidates[0]["retrospectiveStatus"].lower())
+      self.assertIn("resolved", candidates[1]["retrospectiveStatus"].lower())
+      self.assertIn("open", candidates[2]["retrospectiveStatus"].lower())
+
+      spec = data["askQuestionSpec"]
+      self.assertEqual(len(spec), 3)
+      q0 = spec[0]["question"]
+      self.assertIn("retrospective", q0.lower())
+      self.assertNotIn("lib/scars/miner.py:1412-1440", q0)
+      self.assertNotIn("`", q0)
+      self.assertNotIn("_run_closeout()", q0)
+      self.assertIn("Contradictory --candidate and --axis flags were accepted", q0)
+
+      briefing = render_target90_briefing(report)
+      self.assertIn("retrospective", briefing.lower())
+      self.assertIn("## Pre-Triage Buckets", briefing)
+      self.assertIn("Actionable", briefing)
+      self.assertIn("Already handled", briefing)
+      self.assertIn("Resolved in an earlier review round", briefing)
+      self.assertNotIn("D < N * C", briefing)
+      self.assertNotIn("regret signal", briefing.lower())
+      self.assertNotIn("asking the user", briefing.lower())
+
+      next_action = data["nextRequiredAction"]
+      self.assertIn("Simple English", next_action)
+      self.assertIn("already_handled", next_action)
+      self.assertIn("verbatim", next_action.lower())
+      self.assertIn("humanBriefingTemplate", next_action)
+      self.assertIn("askQuestionSpec", next_action)
+
+  def test_mixed_already_handled_and_actionable_enforces_actionable_only_coverage_and_telemetry(
+      self,
+  ) -> None:
+    """GH-427: mixed closeout enforces ask_question coverage strictly on actionable items and preserves telemetry."""
+    import sqlite3
+    from lib.scars.closeout import (
+        CloseoutCoverageError,
+        audit_target90_state,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      blockers = [
+          {
+              "id": f"BLK-{idx}",
+              "pillar": "Architecture",
+              "location": f"lib/scars/closeout.py:{idx * 30}",
+              "wound": f"Earlier blocker {idx} happened.",
+              "trap": f"Trap {idx}.",
+              "diagnostic_invariant": f"Invariant {idx}.",
+          }
+          for idx in range(1, 4)
+      ]
+      state_dir = self._seed_state(ws_dir, blockers=blockers, round2_approved=True)
+      spec = audit_target90_state(state_dir).to_dict()["askQuestionSpec"]
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_json(
+          os.path.join(state_dir, "gate_entry.json"),
+          {"gate": "T90", "entryStepIndex": 5, "transcriptPath": transcript_path},
+      )
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Summary of 2 already-handled items and 1 actionable item.",
+                  "tool_calls": [
+                      {"name": "ask_question", "args": {"questions": [spec[2]]}}
+                  ],
+              },
+              {"step_index": 7, "type": "GENERIC", "content": "A1: One-off slip"},
+          ],
+      )
+
+      # 2 already_handled + 1 actionable dismissed -> 1 answered ask_question passes!
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          reason="Mixed actionable and already-handled closeout.",
+          candidates=[
+              {
+                  "candidateIndex": 1,
+                  "disposition": "already_handled",
+                  "axis": "axis2",
+                  "summary": "Contradictory CLI flags were accepted.",
+                  "reference": "PR #426 / tests/test_scar_miner.py",
+              },
+              {
+                  "candidateIndex": 2,
+                  "disposition": "already_handled",
+                  "axis": "axis3b",
+                  "summary": "Target 90 briefing echoed raw critic jargon.",
+                  "reference": "GH-427",
+              },
+              {
+                  "candidateIndex": 3,
+                  "disposition": "dismissed",
+                  "axis": "axis2",
+                  "reason": "One-off typo during draft.",
+              },
+          ],
+          transcript_path=transcript_path,
+      )
+      self.assertEqual(receipt.disposition, "dismissed")
+      self.assertEqual(receipt.regret_signal_count, 3)
+      rec_dict = receipt.to_dict()
+      self.assertEqual(rec_dict["actionableCount"], 1)
+      self.assertEqual(rec_dict["alreadyHandledCount"], 2)
+      self.assertEqual(
+          receipt.axis_triage[0]["summary"],
+          "Contradictory CLI flags were accepted.",
+      )
+      self.assertEqual(
+          receipt.axis_triage[0]["reference"],
+          "PR #426 / tests/test_scar_miner.py",
+      )
+
+      ok_val, msg_val, loaded = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_val, msg_val)
+      self.assertIsNotNone(loaded)
+      assert loaded is not None
+      self.assertEqual(loaded.axis_triage[1]["reference"], "GH-427")
+
+      tel_db = os.path.join(ws_dir, "scar_telemetry.db")
+      ingest = ScarTelemetryStore(tel_db).ingest_receipt(
+          receipt, repo_fingerprint="fp-gh427", makeflow_version="1.0.0"
+      )
+      self.assertEqual(ingest["axisEventsRecorded"], 3)
+      conn = sqlite3.connect(tel_db)
+      try:
+        rows = conn.execute(
+            "SELECT axis, disposition FROM axis_events ORDER BY axis, disposition"
+        ).fetchall()
+      finally:
+        conn.close()
+      self.assertEqual(
+          rows,
+          [
+              ("axis2", "already_handled"),
+              ("axis2", "dismissed"),
+              ("axis3b", "already_handled"),
+          ],
+      )
+
+      # 1 already_handled + 2 actionable (saved + dismissed) with only 1 answered ask_question MUST fail closed!
+      with self.assertRaises(CloseoutCoverageError) as ctx_cov:
+        seal_scar_mining_receipt(
+            state_dir,
+            reason="Two actionable items with only one question answered.",
+            candidates=[
+                {
+                    "candidateIndex": 1,
+                    "disposition": "already_handled",
+                    "axis": "axis2",
+                    "summary": "Fixed in PR.",
+                    "reference": "PR #426",
+                },
+                {
+                    "candidateIndex": 2,
+                    "disposition": "saved",
+                    "axis": "axis1",
+                    "scarId": "SCAR-LOCAL-PROC-0001",
+                },
+                {
+                    "candidateIndex": 3,
+                    "disposition": "dismissed",
+                    "axis": "axis2",
+                    "reason": "One-off slip.",
+                },
+            ],
+            transcript_path=transcript_path,
+        )
+      self.assertEqual(ctx_cov.exception.exit_code, 2)
+      self.assertIn("SCAR-ID: HCI-08", str(ctx_cov.exception))
+      self.assertIn("1 of 2", str(ctx_cov.exception))
+
+  def test_all_already_handled_closeout_omits_ask_question_and_validates_evidence(
+      self,
+  ) -> None:
+    """GH-427: all-already-handled closeout seals without ask_question, enforces summary+reference, and validates receipts."""
+    from lib.scars.closeout import (
+        SCAR_MINING_RECEIPT_FILENAME,
+        CloseoutValidationError,
+        parse_candidate_disposition_spec,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+        verify_human_dismissal_turn,
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      blockers = [
+          {
+              "id": f"BLK-{idx}",
+              "pillar": "Verification",
+              "location": f"lib/scars/closeout.py:{idx * 25}",
+              "wound": f"Ticket-specific defect {idx}.",
+              "trap": f"Trap {idx}.",
+              "diagnostic_invariant": f"Invariant {idx}.",
+          }
+          for idx in range(1, 3)
+      ]
+      state_dir = self._seed_state(ws_dir, blockers=blockers, round2_approved=True)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_json(
+          os.path.join(state_dir, "gate_entry.json"),
+          {"gate": "T90", "entryStepIndex": 5, "transcriptPath": transcript_path},
+      )
+      # Transcript has ZERO ask_question calls and ZERO post-T90 USER_INPUT turns
+      _write_jsonl(
+          transcript_path,
+          [
+              {"step_index": 5, "type": "PLANNER_RESPONSE", "content": "Enter T90"},
+              {
+                  "step_index": 6,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "Both earlier items are already handled. Ask if you want full details.",
+              },
+          ],
+      )
+
+      ok_zero, msg_zero = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=0
+      )
+      self.assertTrue(ok_zero, msg_zero)
+
+      receipt = seal_scar_mining_receipt(
+          state_dir,
+          reason="All retrospective items already handled.",
+          candidates=[
+              {
+                  "candidateIndex": 1,
+                  "disposition": "already_handled",
+                  "axis": "axis2",
+                  "summary": "Contradictory flags were accepted.",
+                  "reference": "PR #426 / tests/test_scar_miner.py:1340",
+              },
+              {
+                  "candidateIndex": 2,
+                  "disposition": "already_handled",
+                  "axis": "axis3b",
+                  "summary": "Briefing copied raw critic text.",
+                  "reference": "GH-427",
+              },
+          ],
+          transcript_path=transcript_path,
+      )
+      self.assertEqual(receipt.disposition, "already_handled")
+      self.assertEqual(receipt.to_dict()["actionableCount"], 0)
+      self.assertEqual(receipt.to_dict()["alreadyHandledCount"], 2)
+
+      ok_rec, msg_rec, _ = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_rec, msg_rec)
+
+      # Parser accepts colons inside already_handled references and rejects missing reference
+      parsed_ref = parse_candidate_disposition_spec(
+          "1:already_handled:axis2:tests/test_scar_miner.py:1340"
+      )
+      self.assertEqual(parsed_ref["disposition"], "already_handled")
+      self.assertEqual(parsed_ref["reference"], "tests/test_scar_miner.py:1340")
+      with self.assertRaises(CloseoutValidationError):
+        parse_candidate_disposition_spec("1:already_handled:axis2")
+
+      # Invalid already_handled combinations fail closed with exit_code 2
+      invalid_cases = [
+          dict(
+              reason="",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed."},
+                  {"candidateIndex": 2, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426"},
+              ],
+          ),
+          dict(
+              reason="",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "reference": "PR #426"},
+                  {"candidateIndex": 2, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426"},
+              ],
+          ),
+          dict(
+              reason="No scarId allowed.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426", "scarId": "SCAR-LOCAL-PROC-0001"},
+                  {"candidateIndex": 2, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426"},
+              ],
+          ),
+          dict(
+              disposition="already_handled",
+              reason="Contradictory top-level.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426"},
+                  {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis2", "reason": "Dismissed."},
+              ],
+          ),
+          dict(
+              disposition="dismissed",
+              reason="Top-level dismissed with only already_handled.",
+              candidates=[
+                  {"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426"},
+                  {"candidateIndex": 2, "disposition": "already_handled", "axis": "axis2", "summary": "Tracked.", "reference": "GH-427"},
+              ],
+          ),
+      ]
+      for kwargs in invalid_cases:
+        with self.assertRaises(CloseoutValidationError) as ctx_err:
+          seal_scar_mining_receipt(
+              state_dir, transcript_path=transcript_path, **kwargs
+          )
+        self.assertEqual(ctx_err.exception.exit_code, 2)
+
+      # Tampered receipts missing summary, missing reference, or carrying scarId fail validate_scar_mining_receipt
+      receipt_path = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+      for bad_entry, token in (
+          ({"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "reference": "PR #426"}, "summary"),
+          ({"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed."}, "reference"),
+          ({"candidateIndex": 1, "disposition": "already_handled", "axis": "axis2", "summary": "Fixed.", "reference": "PR #426", "scarId": "SCAR-LOCAL-PROC-0001"}, "scarid"),
+      ):
+        _write_json(
+            receipt_path,
+            {
+                "schemaVersion": 1,
+                "ticketId": "GH-427",
+                "disposition": "already_handled",
+                "reason": "All handled.",
+                "regretSignalCount": 2,
+                "savedScarIds": [],
+                "graduatedScarIds": [],
+                "axisTriage": [
+                    bad_entry,
+                    {
+                        "candidateIndex": 2,
+                        "disposition": "already_handled",
+                        "axis": "axis3b",
+                        "summary": "Tracked.",
+                        "reference": "GH-427",
+                    },
+                ],
+            },
+        )
+        ok_bad, msg_bad, _ = validate_scar_mining_receipt(
+            state_dir, expected_ticket_id="GH-427"
+        )
+        self.assertFalse(ok_bad)
+        self.assertIn(token, msg_bad.lower())
+
+    # Single-candidate (N == 1) shorthand for already_handled
+    with tempfile.TemporaryDirectory() as ws_one:
+      state_one = self._seed_state(
+          ws_one,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Verification",
+                  "location": "lib/scars/closeout.py:10",
+                  "wound": "One-off bug.",
+                  "trap": "Trap.",
+                  "diagnostic_invariant": "Invariant.",
+              }
+          ],
+          round2_approved=True,
+      )
+      rec_one = seal_scar_mining_receipt(
+          state_one,
+          disposition="already_handled",
+          axis="axis2",
+          reference="PR #426 / tests/test_target90_closeout.py",
+          reason="Fixed and covered by tests in current ticket.",
+      )
+      self.assertEqual(rec_one.disposition, "already_handled")
+      self.assertEqual(rec_one.axis_triage[0]["candidateIndex"], 1)
+      self.assertEqual(
+          rec_one.axis_triage[0]["reference"],
+          "PR #426 / tests/test_target90_closeout.py",
+      )
+      self.assertEqual(
+          rec_one.axis_triage[0]["summary"],
+          "Fixed and covered by tests in current ticket.",
+      )
+      ok_one, msg_one, _ = validate_scar_mining_receipt(
+          state_one, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_one, msg_one)
+
+  def test_reference_manual_documents_simple_english_retrospective_and_already_handled(
+      self,
+  ) -> None:
+    """GH-427: 12_request_history_ledger.md embeds Simple English rules, retrospective framing, and pre-triage buckets."""
+    manual_path = os.path.join(
+        REPO_ROOT,
+        "skills",
+        "makeflow",
+        "references",
+        "12_request_history_ledger.md",
+    )
+    with open(manual_path, "r", encoding="utf-8") as fh:
+      text = fh.read()
+    for token in (
+        "Be brief.",
+        "retrospective",
+        "verbatim",
+        "potential resolutions",
+        "Actionable",
+        "Already handled",
+        "already_handled",
+        "--already-handled",
+        "--reference",
+        "Contradictory CLI flags were accepted",
+        "full details",
+    ):
+      self.assertIn(token, text)
+
+  def test_round1_remediation_blockers_and_nbos(self) -> None:
+    """GH-427 Round 1 remediation: verifies BLOCKER-1..3 and NBO-1..4 boundaries."""
+    import re
+    from lib.scars.closeout import (
+        SCAR_MINING_RECEIPT_FILENAME,
+        TARGET90_TRIAGE_GUIDANCE,
+        CloseoutValidationError,
+        ScarMiningReceipt,
+        audit_target90_state,
+        build_target90_ask_question_spec,
+        build_target90_next_required_action,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+        verify_human_dismissal_turn,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore
+
+    # NBO-1: TARGET90_TRIAGE_GUIDANCE['buckets']['actionable'] and nextRequiredAction
+    # model Simple English (<= 25 words per sentence, zero semicolons)
+    def _assert_simple_sentences(text: str) -> None:
+      self.assertNotIn(";", text)
+      for sent in re.split(r"(?<=[.!?])\s+", text.strip()):
+        words = [w for w in sent.split() if w]
+        self.assertLessEqual(
+            len(words),
+            25,
+            msg=f"Sentence exceeds 25 words ({len(words)}): {sent}",
+        )
+
+    _assert_simple_sentences(TARGET90_TRIAGE_GUIDANCE["buckets"]["actionable"])
+
+    # NBO-2: ScarMiningReceipt.to_dict() falls back to self.disposition
+    handcrafted = ScarMiningReceipt(
+        schema_version=1,
+        ticket_id="GH-427",
+        disposition="already_handled",
+        reason="All handled.",
+        regret_signal_count=1,
+        axis_triage=(
+            {
+                "candidateIndex": 1,
+                "axis": "axis2",
+                "summary": "Fixed.",
+                "reference": "PR #1",
+            },
+        ),
+    )
+    hc_dict = handcrafted.to_dict()
+    self.assertEqual(hc_dict["alreadyHandledCount"], 1)
+    self.assertEqual(hc_dict["actionableCount"], 0)
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = self._seed_state(
+          ws_dir,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Intent",
+                  "location": "lib/scars/closeout.py:10",
+                  "wound": "Why did this happen? Second sentence detail.",
+                  "trap": "Trap.",
+                  "diagnostic_invariant": "Invariant.",
+              },
+              {
+                  "id": "BLK-2",
+                  "pillar": "Verification",
+                  "location": "lib/scars/closeout.py:20",
+                  "wound": "Urgent mismatch!",
+                  "trap": "Trap 2.",
+                  "diagnostic_invariant": "Invariant 2.",
+              },
+          ],
+          round2_approved=True,
+      )
+      report = audit_target90_state(state_dir)
+      _assert_simple_sentences(build_target90_next_required_action(report))
+
+      # NBO-4: wounds ending in '?' or '!' produce no double punctuation
+      spec = build_target90_ask_question_spec(report)
+      self.assertNotIn("?. ", spec[0]["question"])
+      self.assertNotIn("!. ", spec[1]["question"])
+      self.assertIn("Why did this happen. How should we classify", spec[0]["question"])
+      self.assertIn("Urgent mismatch. How should we classify", spec[1]["question"])
+
+      # BLOCKER-1: TARGET90_DISMISSAL_CONFIRMATION_REQUIRED reflex forbids verbatim paste
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_json(
+          os.path.join(state_dir, "gate_entry.json"),
+          {"gate": "T90", "entryStepIndex": 5, "transcriptPath": transcript_path},
+      )
+      _write_jsonl(
+          transcript_path,
+          [{"step_index": 5, "type": "PLANNER_RESPONSE", "content": "Enter T90"}],
+      )
+      ok_conf, msg_conf = verify_human_dismissal_turn(
+          transcript_path, state_dir=state_dir, expected_question_count=1
+      )
+      self.assertFalse(ok_conf)
+      self.assertIn("TARGET90_DISMISSAL_CONFIRMATION_REQUIRED", msg_conf)
+      self.assertNotIn("print humanBriefingTemplate", msg_conf)
+      self.assertNotIn("ask_question(questions=askQuestionSpec)", msg_conf)
+      self.assertIn("Simple English", msg_conf)
+      self.assertIn("already_handled", msg_conf)
+      self.assertIn("askQuestionSpec", msg_conf)
+
+      # BLOCKER-3: Python API rejects reference with candidates
+      with self.assertRaises(CloseoutValidationError) as ctx_ref_cands:
+        seal_scar_mining_receipt(
+            state_dir,
+            reference="PR #426",
+            reason="Contradictory reference with candidates.",
+            candidates=[
+                {
+                    "candidateIndex": 1,
+                    "disposition": "already_handled",
+                    "axis": "axis2",
+                    "summary": "Fixed 1.",
+                    "reference": "PR #426",
+                },
+                {
+                    "candidateIndex": 2,
+                    "disposition": "already_handled",
+                    "axis": "axis2",
+                    "summary": "Fixed 2.",
+                    "reference": "PR #426",
+                },
+            ],
+            transcript_path=transcript_path,
+        )
+      self.assertEqual(ctx_ref_cands.exception.exit_code, 2)
+
+      # NBO-3: compute_stats(tier='all') and record_axis_event(disposition='already_handled')
+      rec_ok = seal_scar_mining_receipt(
+          state_dir,
+          reason="All handled.",
+          candidates=[
+              {
+                  "candidateIndex": 1,
+                  "disposition": "already_handled",
+                  "axis": "axis2",
+                  "summary": "Fixed 1.",
+                  "reference": "PR #426",
+              },
+              {
+                  "candidateIndex": 2,
+                  "disposition": "already_handled",
+                  "axis": "axis3b",
+                  "summary": "Tracked.",
+                  "reference": "GH-427",
+              },
+          ],
+          transcript_path=transcript_path,
+      )
+      tel_db = os.path.join(ws_dir, "telemetry.db")
+      tel_store = ScarTelemetryStore(tel_db)
+      ingested = tel_store.ingest_receipt(
+          rec_ok, repo_fingerprint="fp-nbo3", makeflow_version="1.0.0"
+      )
+      tel_store.record_axis_event(
+          run_id=ingested["runId"],
+          axis="axis2",
+          disposition="already_handled",
+      )
+      stats = tel_store.compute_stats(tier="all")
+      self.assertEqual(stats["summary"]["axisCounts"]["axis2"], 2)
+      self.assertEqual(stats["summary"]["axisCounts"]["axis3b"], 1)
+
+      # BLOCKER-2: validate_scar_mining_receipt rejects mismatched dismissed+saved on N == 2
+      receipt_path = os.path.join(state_dir, SCAR_MINING_RECEIPT_FILENAME)
+      _write_json(
+          receipt_path,
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "dismissed",
+              "reason": "Mixed mismatch.",
+              "regretSignalCount": 2,
+              "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "disposition": "dismissed",
+                      "axis": "axis2",
+                      "reason": "Slip.",
+                  },
+                  {
+                      "candidateIndex": 2,
+                      "disposition": "saved",
+                      "axis": "axis1",
+                      "scarId": "SCAR-LOCAL-PROC-0001",
+                      "reason": "Saved.",
+                  },
+              ],
+          },
+      )
+      ok_dis_mix, _, _ = validate_scar_mining_receipt(
+          state_dir, expected_ticket_id="GH-427"
+      )
+      self.assertFalse(ok_dis_mix)
+
+    # BLOCKER-2 (zero signals): already_handled with expected_count == 0 must fail
+    with tempfile.TemporaryDirectory() as ws_zero:
+      state_zero = self._seed_state(ws_zero, blockers=[], round2_approved=False)
+      _write_json(
+          os.path.join(state_zero, SCAR_MINING_RECEIPT_FILENAME),
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "already_handled",
+              "reason": "Forged zero-signal receipt.",
+              "regretSignalCount": 0,
+              "savedScarIds": [],
+              "graduatedScarIds": [],
+              "axisTriage": [{}],
+          },
+      )
+      ok_zero, msg_zero, _ = validate_scar_mining_receipt(
+          state_zero, expected_ticket_id="GH-427"
+      )
+      self.assertFalse(ok_zero)
+      self.assertIn("--no-scars", msg_zero)
+      self.assertNotIn("--no_scars", msg_zero)
+
+      # BLOCKER-3: no_scars rejects non-empty reference and scar IDs
+      for kwargs in (
+          dict(disposition="no_scars", reason="Clean.", reference="PR #1"),
+          dict(
+              disposition="no_scars",
+              reason="Clean.",
+              saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          ),
+          dict(
+              disposition="no_scars",
+              reason="Clean.",
+              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          ),
+      ):
+        with self.assertRaises(CloseoutValidationError) as ctx_z:
+          seal_scar_mining_receipt(state_zero, **kwargs)
+        self.assertEqual(ctx_z.exception.exit_code, 2)
+
+    # BLOCKER-2 & BLOCKER-3 on N == 1
+    with tempfile.TemporaryDirectory() as ws_one:
+      state_one = self._seed_state(
+          ws_one,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Architecture",
+                  "location": "lib/scars/closeout.py:5",
+                  "wound": "Single blocker.",
+                  "trap": "Trap.",
+                  "diagnostic_invariant": "Invariant.",
+              }
+          ],
+          round2_approved=True,
+      )
+      receipt_one = os.path.join(state_one, SCAR_MINING_RECEIPT_FILENAME)
+      for forged in (
+          # Top-level already_handled with dismissed entry
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "already_handled",
+              "reason": "Forged.",
+              "regretSignalCount": 1,
+              "savedScarIds": [],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {"candidateIndex": 1, "axis": "axis2", "disposition": "dismissed"}
+              ],
+          },
+          # Top-level already_handled with non-empty savedScarIds
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "already_handled",
+              "reason": "Forged.",
+              "regretSignalCount": 1,
+              "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "already_handled",
+                      "summary": "Fixed.",
+                      "reference": "PR #1",
+                  }
+              ],
+          },
+          # Top-level already_handled with non-empty graduatedScarIds
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "already_handled",
+              "reason": "Forged.",
+              "regretSignalCount": 1,
+              "savedScarIds": [],
+              "graduatedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "already_handled",
+                      "summary": "Fixed.",
+                      "reference": "PR #1",
+                  }
+              ],
+          },
+          # Top-level dismissed with only already_handled entry
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "dismissed",
+              "reason": "Forged.",
+              "regretSignalCount": 1,
+              "savedScarIds": [],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "already_handled",
+                      "summary": "Fixed.",
+                      "reference": "PR #1",
+                  }
+              ],
+          },
+          # Round 2 NBO-2: top-level saved with zero saved entries
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "saved",
+              "reason": "Forged saved.",
+              "regretSignalCount": 1,
+              "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "already_handled",
+                      "summary": "Fixed.",
+                      "reference": "PR #1",
+                  }
+              ],
+          },
+          # Round 2 NBO-2: top-level graduated with zero graduated entries
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "graduated",
+              "reason": "Forged graduated.",
+              "regretSignalCount": 1,
+              "savedScarIds": [],
+              "graduatedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "axisTriage": [
+                  {
+                      "candidateIndex": 1,
+                      "axis": "axis2",
+                      "disposition": "dismissed",
+                      "reason": "Slip.",
+                  }
+              ],
+          },
+      ):
+        _write_json(receipt_one, forged)
+        ok_f, _, _ = validate_scar_mining_receipt(
+            state_one, expected_ticket_id="GH-427"
+        )
+        self.assertFalse(ok_f, msg=f"Should reject forged receipt: {forged}")
+
+      # BLOCKER-3: Python API rejects incompatible reference / scar IDs on N == 1
+      bad_single_calls = [
+          dict(
+              disposition="dismissed",
+              axis="axis2",
+              reason="Slip.",
+              reference="PR #1",
+          ),
+          dict(
+              disposition="saved",
+              saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+              reason="Saved.",
+              reference="PR #1",
+          ),
+          dict(
+              disposition="graduated",
+              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+              reason="Graduated.",
+              reference="PR #1",
+          ),
+          dict(
+              disposition="already_handled",
+              axis="axis2",
+              reference="PR #1",
+              reason="Fixed.",
+              saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          ),
+          dict(
+              disposition="already_handled",
+              axis="axis2",
+              reference="PR #1",
+              reason="Fixed.",
+              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          ),
+          dict(
+              disposition="dismissed",
+              axis="axis2",
+              reason="Slip.",
+              saved_scar_ids=("SCAR-LOCAL-PROC-0001",),
+          ),
+      ]
+      for kwargs in bad_single_calls:
+        with self.assertRaises(CloseoutValidationError, msg=f"Should fail: {kwargs}") as ctx_s:
+          seal_scar_mining_receipt(state_one, **kwargs)
+        self.assertEqual(ctx_s.exception.exit_code, 2)
 
 
 if __name__ == "__main__":
