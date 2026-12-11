@@ -112,7 +112,7 @@
     },
     "T40": {
       "next": ["T42", "T45"],
-      "recoveryNext": [],
+      "recoveryNext": ["T30", "T20"],
       "pauseGate": false,
       "evidenceKey": null,
       "entryCards": [],
@@ -128,7 +128,7 @@
     },
     "T45": {
       "next": ["T50"],
-      "recoveryNext": ["T30"],
+      "recoveryNext": ["T30", "T20"],
       "pauseGate": true,
       "evidenceKey": "humanReviewApproved",
       "entryCards": ["40_critic_review.md"],

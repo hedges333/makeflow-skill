@@ -6884,6 +6884,7 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
     self.assertFalse(hasattr(tb, "_PAUSE_GATE_ONLY_EXIT_TARGETS"))
 
     expected_overloaded = frozenset({
+        ("T40", "T30"),
         ("T45", "T30"),
         ("T50", "T30"),
         ("T60", "T30"),
@@ -6898,8 +6899,10 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
         ("T20", "T15"),
         ("T30", "T20"),
         ("T30", "T15"),
+        ("T40", "T20"),
         ("T42", "T20"),
         ("T42", "T15"),
+        ("T45", "T20"),
         ("T60", "T40"),
         ("T75", "T40"),
         ("T80", "T40"),

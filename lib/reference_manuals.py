@@ -205,6 +205,8 @@ AUXILIARY_GATE_TARGET_MAP: Mapping[str, str] = MappingProxyType({
     "verify-regression": "T40",
     "check-post-commit": "T60",
     "post-commit": "T60",
+    "prepare-sync": "T60",
+    "complete-sync": "T30",
 })
 
 _TARGET_NAME_TO_ID: Mapping[str, str] = MappingProxyType({

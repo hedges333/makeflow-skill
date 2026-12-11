@@ -175,13 +175,15 @@ Returns:
 
 ### `validate_head_commit(repo_root: str, state_dir: Optional[str] = None, commit_msg_file: Optional[str] = None) -> HeadCommitCheckResult`
 
-Validates ``HEAD`` commit message, ``50_commit_msg.txt`` match, and tree lock.
+Validates ``HEAD`` commit message, ``50_commit_msg.txt`` match, tree lock, and WIP hygiene.
 
-Checks three post-commit invariants required when exiting Target 50:
-1. ``git log -1 --pretty=%B HEAD`` satisfies Conventional Commits 1.0.0 and
+Checks four post-commit invariants required when exiting Target 50:
+1. Zero temporary ``wip(sync):`` checkpoint commits remain in
+   ``merge-base..HEAD`` or recorded checkpoint SHAs (``SCAR-GIT-20``).
+2. ``git log -1 --pretty=%B HEAD`` satisfies Conventional Commits 1.0.0 and
    remote/local trailer rules (SCAR-GIT-20 / SCAR-GIT-24).
-2. Normalized ``HEAD`` message equals normalized ``50_commit_msg.txt``.
-3. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-23).
+3. Normalized ``HEAD`` message equals normalized ``50_commit_msg.txt``.
+4. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-23).
 
 Args:
   repo_root: Git repository root directory.

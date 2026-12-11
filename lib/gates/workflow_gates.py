@@ -39,6 +39,9 @@ from lib.gates.parking_gates import (
     ParkSessionRequest, ParkingGateOutcome, ResumeParkedRequest,
     run_park_session_gate, run_resume_parked_gate,
 )
+from lib.gates.sync_gates import (
+    CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate,
+)
 from lib.gates.plan_validation import build_plan_spec_failure, validate_plan_file
 from lib.gates.plugin_gates import (
     DEFAULT_AGENTS_MAX_BYTES as DEFAULT_AGENTS_MAX_BYTES,
@@ -153,6 +156,8 @@ class WorkflowGatesScript(BaseScript):
     self.report_type: str = ""
     self.park_request: Optional[ParkSessionRequest] = None
     self.resume_request: Optional[ResumeParkedRequest] = None
+    self.prepare_sync_request: Optional[PrepareSyncRequest] = None
+    self.complete_sync_request: Optional[CompleteSyncRequest] = None
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI arguments and hydrates Make environment variables.
@@ -725,42 +730,33 @@ class WorkflowGatesScript(BaseScript):
       self.stdout.write(outcome.text_output)
     return 0
 
+  def _run_sync_gate(self) -> int:
+    """Delegates pre-Target-50 prepare-sync and complete-sync to lib/gates/sync_gates.py."""
+    return dispatch_sync_gate(self)
+
   def _park_session(self) -> int:
     """Delegates Target 70 park-session execution to lib/gates/parking_gates.py."""
-    req = self.park_request or ParkSessionRequest(repo_root=self.repo_root)
-    return self._emit_parking_outcome(run_park_session_gate(req))
+    return self._emit_parking_outcome(run_park_session_gate(self.park_request or ParkSessionRequest(repo_root=self.repo_root)))
 
   def _resume_parked(self) -> int:
     """Delegates Target 70 resume-parked execution to lib/gates/parking_gates.py."""
-    req = self.resume_request or ResumeParkedRequest(repo_root=self.repo_root)
-    return self._emit_parking_outcome(run_resume_parked_gate(req))
+    return self._emit_parking_outcome(run_resume_parked_gate(self.resume_request or ResumeParkedRequest(repo_root=self.repo_root)))
 
   def _check_plan(self) -> int:
     """Validates .workflow/state/20_plan.md against the canonical 8-section spec."""
     plan_path = os.path.join(self.repo_root, ".workflow", "state", "20_plan.md")
     result = validate_plan_file(plan_path)
     if not result.valid:
-      return self._fail_from(
-          build_plan_spec_failure("; ".join(result.errors)), default_target="T20"
-      )
-    self.stdout.write(
-        (json.dumps(result.to_dict()) if self.as_json else f"Plan validated: {plan_path}") + "\n"
-    )
+      return self._fail_from(build_plan_spec_failure("; ".join(result.errors)), default_target="T20")
+    self.stdout.write((json.dumps(result.to_dict()) if self.as_json else f"Plan validated: {plan_path}") + "\n")
     return 0
 
   def _check_report(self) -> int:
     """Validates a canonical JSON stage report in .workflow/state/ (GH-372)."""
     failure, payload = run_check_report_gate(self.repo_root, self.report_type)
     if failure is not None:
-      return self._fail_from(
-          failure,
-          default_target=_REPORT_TYPE_TARGET.get((self.report_type or "").strip().lower(), ""),
-      )
-    out = (
-        json.dumps(payload)
-        if self.as_json
-        else f"Report validated ({payload['report_type']}): {payload['path']}"
-    )
+      return self._fail_from(failure, default_target=_REPORT_TYPE_TARGET.get((self.report_type or "").strip().lower(), ""))
+    out = json.dumps(payload) if self.as_json else f"Report validated ({payload['report_type']}): {payload['path']}"
     self.stdout.write(out + "\n")
     return 0
 
@@ -778,7 +774,8 @@ class WorkflowGatesScript(BaseScript):
         "skill-budget": self._check_skill_budget, "agents-budget": self._check_agents_budget,
         "intake": self._check_intake, "approved-tree": self._check_approved_tree,
         "commit-msg": self._check_commit_msg, "post-commit": self._check_post_commit,
-        "main-sync": self._check_main_sync, "verify-regression": self._verify_regression,
+        "main-sync": self._check_main_sync, "prepare-sync": self._run_sync_gate,
+        "complete-sync": self._run_sync_gate, "verify-regression": self._verify_regression,
         "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
         "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
         "promote-review": self._promote_review, "park-session": self._park_session,

@@ -13,6 +13,7 @@ from typing import Any, List, Mapping, Optional, Tuple
 from lib.base_script import ReflexArgumentError, SilentArgumentParser
 from lib.gates.parking_gates import ParkSessionRequest, ResumeParkedRequest
 from lib.gates.plugin_gates import DEFAULT_AGENTS_MAX_BYTES, DEFAULT_SKILL_MAX_BYTES
+from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest
 from lib.git_ancestry import (
     DEFAULT_MAX_PATCH_BYTES,
     DEFAULT_TIMEOUT_SECONDS,
@@ -437,6 +438,105 @@ def _register_advance_subparser(subparsers: Any) -> None:
   )
 
 
+def _register_sync_subparsers(subparsers: Any) -> None:
+  """Registers prepare-sync and complete-sync subparsers for pre-Target-50 rebase sync."""
+  p_prep = subparsers.add_parser(
+      "prepare-sync",
+      help="Persist pending review actions and prime pre-Target-50 checkpoint rebase sync.",
+      description="Save pending blocker or NBO actions to pending_review_actions.json and authorize operator-gated wip(sync): commits.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . prepare-sync --return-to T30",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_prep.add_argument(
+      "--return-to",
+      dest="sync_return_to",
+      default="",
+      help="Target destination after sync completes (T20 or T30; default T30).",
+  )
+  p_prep.add_argument(
+      "--actions-json",
+      dest="sync_actions_json",
+      default="",
+      help="Optional JSON array of pending review actions to persist.",
+  )
+  p_prep.add_argument(
+      "--actions-file",
+      dest="sync_actions_file",
+      default="",
+      help="Optional path to a JSON file containing pending review actions.",
+  )
+  p_prep.add_argument(
+      "--upstream-ref",
+      dest="sync_upstream_ref",
+      default="",
+      help="Optional upstream tracking branch reference override (default origin/main).",
+  )
+  p_prep.add_argument(
+      "--no-fetch",
+      action="store_true",
+      dest="no_fetch",
+      help="Inspect local remote-tracking refs without running git fetch.",
+  )
+  p_prep.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_prep.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate RETURN_TO, ACTIONS_JSON, ACTIONS_FILE, UPSTREAM_REF, and NO_FETCH from environment.",
+  )
+
+  p_done = subparsers.add_parser(
+      "complete-sync",
+      help="Verify completed pre-Target-50 rebase and route back to Target 20 or Target 30.",
+      description="Verify no rebase or merge conflicts remain, record wip(sync): commit SHAs, and transition to T20 or T30.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . complete-sync --return-to T30",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_done.add_argument(
+      "--return-to",
+      dest="sync_return_to",
+      default="",
+      help="Optional target destination override (T20 or T30).",
+  )
+  p_done.add_argument(
+      "--approved",
+      dest="adv_approved",
+      nargs="?",
+      const="1",
+      default=None,
+      help="Human approval flag (1/true) when exiting a pause gate such as T42 -> T30.",
+  )
+  p_done.add_argument(
+      "--no-fetch",
+      action="store_true",
+      dest="no_fetch",
+      help="Skip git fetch when routing the workflow target transition.",
+  )
+  p_done.add_argument(
+      "--transcript",
+      dest="adv_transcript",
+      default="",
+      help="Optional transcript JSONL path for pause-gate exit verification.",
+  )
+  p_done.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_done.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate RETURN_TO, APPROVED, NO_FETCH, and TRANSCRIPT from environment.",
+  )
+
+
 def _register_check_plan_subparser(subparsers: Any) -> None:
   """Registers the check-plan subparser for Target 20 canonical plan validation."""
   p_plan = subparsers.add_parser(
@@ -848,6 +948,7 @@ def build_workflow_gates_parser(
   _register_git_ancestry_subparser(subparsers)
   _register_promote_review_subparser(subparsers)
   _register_parking_subparsers(subparsers)
+  _register_sync_subparsers(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
   return parser
@@ -913,6 +1014,14 @@ def hydrate_from_make_env(
     target.tree_count_only = True
   if not getattr(target, "report_type", "") and env.get("REPORT_TYPE", "").strip():
     target.report_type = env["REPORT_TYPE"].strip()
+  if not getattr(target, "sync_return_to", "") and env.get("RETURN_TO", "").strip():
+    target.sync_return_to = env["RETURN_TO"].strip()
+  if not getattr(target, "sync_actions_json", "") and env.get("ACTIONS_JSON", "").strip():
+    target.sync_actions_json = env["ACTIONS_JSON"].strip()
+  if not getattr(target, "sync_actions_file", "") and env.get("ACTIONS_FILE", "").strip():
+    target.sync_actions_file = env["ACTIONS_FILE"].strip()
+  if not getattr(target, "sync_upstream_ref", "") and env.get("UPSTREAM_REF", "").strip():
+    target.sync_upstream_ref = env["UPSTREAM_REF"].strip()
   if not getattr(target, "ancestry_paths", None) and env.get("ANCESTRY_PATHS", "").strip():
     raw_paths = env["ANCESTRY_PATHS"].strip()
     if "," in raw_paths:
@@ -1012,6 +1121,7 @@ def parse_workflow_gates_args(
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
+        "prepare-sync, complete-sync, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1034,6 +1144,23 @@ def parse_workflow_gates_args(
     target.no_fetch = bool(getattr(ns, "no_fetch", False))
     target.fail_on_behind = bool(getattr(ns, "fail_on_behind", False))
     target.allow_conflict = bool(getattr(ns, "allow_conflict", False))
+  elif ns.gate == "prepare-sync":
+    target.sync_return_to = str(getattr(ns, "sync_return_to", "") or "").strip()
+    target.sync_actions_json = str(
+        getattr(ns, "sync_actions_json", "") or ""
+    ).strip()
+    target.sync_actions_file = str(
+        getattr(ns, "sync_actions_file", "") or ""
+    ).strip()
+    target.sync_upstream_ref = str(
+        getattr(ns, "sync_upstream_ref", "") or ""
+    ).strip()
+    target.no_fetch = bool(getattr(ns, "no_fetch", False))
+  elif ns.gate == "complete-sync":
+    target.sync_return_to = str(getattr(ns, "sync_return_to", "") or "").strip()
+    target.adv_approved = getattr(ns, "adv_approved", None)
+    target.no_fetch = bool(getattr(ns, "no_fetch", False))
+    target.adv_transcript = str(getattr(ns, "adv_transcript", "") or "").strip()
   elif ns.gate in (
       "verify-regression",
       "check-regression",
@@ -1151,6 +1278,25 @@ def parse_workflow_gates_args(
 
   if target.make_env:
     hydrate_from_make_env(target)
+
+  if target.gate == "prepare-sync":
+    target.prepare_sync_request = PrepareSyncRequest(
+        repo_root=target.repo_root,
+        return_target=getattr(target, "sync_return_to", ""),
+        actions_json=getattr(target, "sync_actions_json", ""),
+        actions_file=getattr(target, "sync_actions_file", ""),
+        upstream_ref=getattr(target, "sync_upstream_ref", ""),
+        no_fetch=bool(getattr(target, "no_fetch", False)),
+    )
+  elif target.gate == "complete-sync":
+    approved_str = str(getattr(target, "adv_approved", "") or "").strip().lower()
+    target.complete_sync_request = CompleteSyncRequest(
+        repo_root=target.repo_root,
+        return_target=getattr(target, "sync_return_to", ""),
+        approved=approved_str in ("1", "true", "yes"),
+        no_fetch=bool(getattr(target, "no_fetch", False)),
+        transcript_path=getattr(target, "adv_transcript", ""),
+    )
 
   if target.gate == "git-ancestry":
     if not getattr(target, "ancestry_mode", ""):

@@ -399,7 +399,14 @@ def format_upstream_conflict_reflex(
 
   if integration_mode == "rebase":
     integration_step = (
-        f"Request explicit operator approval for 'git rebase {upstream}'."
+        f"For uncommitted pre-Target-50 edits, run 'make -f"
+        f" .workflow/state/Makefile prepare-sync' to persist pending review"
+        f" actions, create an operator-approved 'wip(sync):' checkpoint"
+        f" commit, request explicit operator approval for 'git rebase"
+        f" {upstream}', and run 'make -f .workflow/state/Makefile"
+        f" complete-sync' to route back to Target 20 or Target 30."
+        f" Otherwise request explicit operator approval for 'git rebase"
+        f" {upstream}'."
     )
   else:
     if upstream.startswith("origin/") and len(upstream) > len("origin/"):

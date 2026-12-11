@@ -21,6 +21,7 @@ from lib.commit_msg import (
 )
 from lib.gates.main_sync import _run_repo_git
 from lib.reflex import GateFailure
+from lib.sync_state import SyncStateStore, find_wip_sync_commits, format_wip_squash_guidance
 from lib.trackers.registry import resolve_ticket_id_scheme
 
 _ORIG_DETECT_COMMIT_CONTEXT = detect_commit_context
@@ -341,6 +342,21 @@ def check_post_commit(
       reflex = (
           "Stage the intended tree, re-lock approved_tree.txt, and return"
           " to Target 40 adversarial review before committing."
+      )
+    elif res.violation_code == "UNSQUASHED_WIP_SYNC_COMMIT":
+      sync_state = SyncStateStore(state_dir).load()
+      base_ref = sync_state.upstream_ref if sync_state else None
+      wip_commits = find_wip_sync_commits(
+          repo_root,
+          base_ref=base_ref,
+          recorded_shas=(sync_state.checkpoint_commits if sync_state else ()),
+      )
+      rejected = (
+          "Exiting Target 50 while temporary wip(sync): checkpoint commits"
+          " remain unamended in branch history."
+      )
+      reflex = format_wip_squash_guidance(
+          repo_root, wip_commits, base_ref=base_ref
       )
     elif res.violation_code == "COMMIT_MESSAGE_DRIFT":
       rejected = (
