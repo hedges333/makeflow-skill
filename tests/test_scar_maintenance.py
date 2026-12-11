@@ -141,6 +141,7 @@ class TestScarMetadata(unittest.TestCase):
     self.assertIn("EADDRINUSE", meta["diagnostic_codes"])
     self.assertIn("zombie process", meta["keywords"])
     self.assertIn("SignalTrap", meta["keywords"])
+    self.assertNotIn("SCAR-SYS-07", meta["keywords"])
     self.assertEqual(meta["domain_category"], "SYS")
     self.assertIn(30, meta["mf_targets"])
 
@@ -151,6 +152,109 @@ class TestScarMetadata(unittest.TestCase):
         "Target 30: tdd",
         _normalize_workflow_phases(["T30"], default_fallback=False),
     )
+
+  def test_extract_scar_metadata_excludes_ss_id_from_keywords_and_classification(
+      self,
+  ) -> None:
+    """Verify extract_scar_metadata ignores ss_id and parses 4/5-part canonical IDs (GH-418)."""
+    from lib.scars.ontology import normalize_domain_category
+
+    meta = extract_scar_metadata({
+        "id": "SCAR-ARCH-0042",
+        "ss_id": "SCAR-RIV-42",
+        "title": "Boundary Isolation Guard",
+        "category": "",
+        "raw_wound": "Direct storage calls couple components.",
+        "raw_trap": "Skipping a clean interface boundary.",
+        "raw_reflex": "Separate storage behind a repository boundary.",
+    })
+    self.assertIn("SCAR-ARCH-0042", meta["keywords"])
+    self.assertNotIn("SCAR-RIV-42", meta["keywords"])
+    self.assertEqual(meta["domain_category"], "ARCH")
+    self.assertEqual(meta["languages"], ["universal"])
+    self.assertNotIn("riverpod", meta["frameworks"])
+
+    # NBO-3: normalize_domain_category extracts domain from 5-part LANG and 4-part tier IDs
+    self.assertEqual(
+        normalize_domain_category("", scar_id="SCAR-LANG-DART-RIV-0002"), "RIV"
+    )
+    self.assertEqual(
+        normalize_domain_category("", scar_id="SCAR-LOCAL-DATA-0002"), "DATA"
+    )
+    self.assertEqual(
+        normalize_domain_category("", scar_id="SCAR-USER-API-0001"), "API"
+    )
+    meta_5part = extract_scar_metadata({
+        "id": "SCAR-LANG-PYTHON-DB-0005",
+        "ss_id": "SCAR-ARCH-05",
+        "title": "Query Guard",
+        "category": "",
+        "raw_wound": "Unbounded query scans.",
+        "raw_trap": "Missing index constraint.",
+        "raw_reflex": "Add parameterized query index.",
+    })
+    self.assertEqual(meta_5part["domain_category"], "DB")
+    self.assertNotIn("SCAR-ARCH-05", meta_5part["keywords"])
+
+  def test_enrich_scars_cursor_does_not_read_ss_id_column(self) -> None:
+    """Verify enrich_scars_cursor operates without projecting ss_id from scars (GH-418 NBO-1)."""
+    conn = sqlite3.connect(":memory:")
+    try:
+      cur = conn.cursor()
+      cur.execute(
+          """
+          CREATE TABLE scars (
+              id TEXT PRIMARY KEY,
+              title TEXT,
+              category TEXT,
+              category_slug TEXT,
+              workflow_phases TEXT,
+              ss_targets TEXT,
+              mf_targets TEXT,
+              applies_when TEXT,
+              raw_wound TEXT,
+              raw_trap TEXT,
+              raw_circuit_breaker TEXT,
+              raw_reflex TEXT,
+              wound TEXT,
+              trap TEXT,
+              circuit_breaker TEXT,
+              reflex TEXT,
+              socratic_probe TEXT,
+              original_id TEXT,
+              keywords TEXT,
+              languages TEXT,
+              frameworks TEXT,
+              diagnostic_codes TEXT
+          )
+          """
+      )
+      cur.execute(
+          """
+          INSERT INTO scars (
+              id, title, category, category_slug, workflow_phases,
+              ss_targets, applies_when, raw_wound, raw_trap,
+              raw_circuit_breaker, raw_reflex, wound, trap,
+              circuit_breaker, reflex, socratic_probe, original_id,
+              keywords, languages
+          ) VALUES (
+              'SCAR-LANG-PYTHON-SYS-0005', 'Cross-User Copy Guard', 'SYS', 'sys',
+              '["Target 30: tdd"]', NULL, 'Copying files in Python',
+              'shutil.copy2 fails.', 'Using copystat.', '', 'Use shutil.copyfile.',
+              'shutil.copy2 fails.', 'Using copystat.', '', 'Use shutil.copyfile.',
+              'Did you use shutil.copyfile?', NULL, NULL, NULL
+          )
+          """
+      )
+      enriched = enrich_scars_cursor(cur)
+      self.assertEqual(enriched, 1)
+      row = cur.execute(
+          "SELECT languages, mf_targets FROM scars WHERE id = 'SCAR-LANG-PYTHON-SYS-0005'"
+      ).fetchone()
+      self.assertIn("python", json.loads(row[0]))
+      self.assertIn(30, json.loads(row[1]))
+    finally:
+      conn.close()
 
   def test_extract_scar_metadata_preserves_existing_happy_path_keywords(self) -> None:
     """Verify extract_scar_metadata preserves existing happy-path keywords without copying title words."""

@@ -382,17 +382,22 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
           ],
       )
 
-      # Both rows return on query='SCAR-ARCH-09' AND on category='ARCH'
+      # query='SCAR-ARCH-09' matches only original_id='SCAR-ARCH-09', never ss_id (GH-418)
       by_query = query_scars(fs["bundled_db"], query="SCAR-ARCH-09", limit=10)
       self.assertEqual(
           {r["id"] for r in by_query},
-          {"SCAR-ARCH-0009", "SCAR-LANG-DART-ARCH-0009"},
+          {"SCAR-ARCH-0009"},
       )
+      self.assertNotIn("ssId", by_query[0])
+      self.assertNotIn("ss_id", by_query[0])
       by_cat = query_scars(fs["bundled_db"], category="ARCH", limit=10)
       self.assertEqual(
           {r["id"] for r in by_cat},
           {"SCAR-ARCH-0009", "SCAR-LANG-DART-ARCH-0009"},
       )
+      for row in by_cat:
+        self.assertNotIn("ssId", row)
+        self.assertNotIn("ss_id", row)
 
       # 2. Across tiers: overriding SCAR-ARCH-0009 (with original_id='SCAR-ARCH-09') in project DB
       # suppresses ONLY bundled SCAR-ARCH-0009 and does NOT extinguish SCAR-LANG-DART-ARCH-0009
@@ -412,9 +417,17 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
           ],
       )
 
-      tiered = query_scars(
+      tiered_query = query_scars(
           [fs["project_db"], fs["bundled_db"]],
           query="SCAR-ARCH-09",
+          limit=10,
+      )
+      self.assertEqual([r["id"] for r in tiered_query], ["SCAR-ARCH-0009"])
+      self.assertEqual(tiered_query[0]["source"], "local")
+
+      tiered = query_scars(
+          [fs["project_db"], fs["bundled_db"]],
+          category="ARCH",
           limit=10,
       )
       self.assertEqual(len(tiered), 2)
@@ -424,22 +437,87 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
       self.assertEqual(by_id["SCAR-ARCH-0009"]["source"], "local")
       self.assertEqual(by_id["SCAR-LANG-DART-ARCH-0009"]["source"], "upstream")
 
+  def test_cross_tier_shared_ss_id_does_not_shadow_distinct_primary_ids(self):
+    """Verifies tiered shadowing ignores ss_id and matches only primary id and original_id (GH-418)."""
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fs = _build_mock_fs_root(tmp_root)
+      _seed_db(
+          fs["bundled_db"],
+          [
+              _scar_dict(
+                  "SCAR-ARCH-0099",
+                  ss_id="SCAR-SHARED-99",
+                  title="Bundled Distinct Primary Guard",
+                  category="ARCH",
+                  wound="Bundled wound.",
+                  reflex="Bundled reflex.",
+                  socratic_probe="Did bundled check pass?",
+                  source="upstream",
+              ),
+          ],
+      )
+      _seed_db(
+          fs["project_db"],
+          [
+              _scar_dict(
+                  "SCAR-LOCAL-ARCH-0001",
+                  ss_id="SCAR-SHARED-99",
+                  title="Local Distinct Primary Guard",
+                  category="ARCH",
+                  wound="Local wound.",
+                  reflex="Local reflex.",
+                  socratic_probe="Did local check pass?",
+                  source="local",
+              ),
+          ],
+      )
+
+      ordered = [fs["project_db"], fs["bundled_db"]]
+      by_cat = query_scars(ordered, category="ARCH", limit=10)
+      self.assertEqual(
+          {r["id"] for r in by_cat},
+          {"SCAR-LOCAL-ARCH-0001", "SCAR-ARCH-0099"},
+      )
+      for row in by_cat:
+        self.assertNotIn("ssId", row)
+        self.assertNotIn("ss_id", row)
+      self.assertEqual(query_scars(ordered, query="SCAR-SHARED-99", limit=10), [])
+
   def test_bundled_db_readonly_smoke_preserves_distinct_original_id_and_ss_id_rows(self):
-    """Read-only smoke check against bundled scars_registry.db for SCAR-ARCH-09 and SCAR-ARCH-10 (BLOCKER-1)."""
+    """Read-only smoke check against bundled scars_registry.db for original_id vs canonical id (GH-418)."""
     real_bundled = os.path.join(
         REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
     )
     self.assertTrue(os.path.isfile(real_bundled))
 
+    conn = sqlite3.connect(f"file:{real_bundled}?mode=ro", uri=True)
+    try:
+      fts_cols = {
+          r[1] for r in conn.execute("PRAGMA table_info(scars_fts)").fetchall()
+      }
+      self.assertNotIn("ss_id", fts_cols)
+    finally:
+      conn.close()
+
     res_09 = query_scars(real_bundled, query="SCAR-ARCH-09", limit=10)
     ids_09 = {r["id"] for r in res_09}
     self.assertIn("SCAR-ARCH-0009", ids_09)
-    self.assertIn("SCAR-LANG-DART-ARCH-0009", ids_09)
+    self.assertNotIn("SCAR-LANG-DART-ARCH-0009", ids_09)
+    res_dart_09 = query_scars(
+        real_bundled, query="SCAR-LANG-DART-ARCH-0009", limit=5
+    )
+    self.assertIn("SCAR-LANG-DART-ARCH-0009", {r["id"] for r in res_dart_09})
+    self.assertNotIn("ssId", res_dart_09[0])
+    self.assertNotIn("ss_id", res_dart_09[0])
 
     res_10 = query_scars(real_bundled, query="SCAR-ARCH-10", limit=10)
     ids_10 = {r["id"] for r in res_10}
     self.assertIn("SCAR-ARCH-0010", ids_10)
-    self.assertIn("SCAR-LANG-DART-ARCH-0010", ids_10)
+    self.assertNotIn("SCAR-LANG-DART-ARCH-0010", ids_10)
+    res_dart_10 = query_scars(
+        real_bundled, query="SCAR-LANG-DART-ARCH-0010", limit=5
+    )
+    self.assertIn("SCAR-LANG-DART-ARCH-0010", {r["id"] for r in res_dart_10})
 
   def test_non_matching_prose_filter_mismatch_and_ssid_override_shadowing(self):
     """Verifies higher-tier overrides strictly suppress lower-tier rows even when queries do not match override."""

@@ -1573,11 +1573,15 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
         validate_socratic_probe(row["socratic_probe"], "SCAR-GIT-0018"), []
     )
 
-    # FTS5 query discovers updated SCAR-GIT-0018 by combined-tree terms and ss_id
+    # FTS5 query discovers updated SCAR-GIT-0018 by combined-tree terms and canonical id, not ss_id (GH-418)
     by_trial = query_scars(bundled, query="trial-merge", limit=10)
     self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_trial])
+    by_canon = query_scars(bundled, query="SCAR-GIT-0018", limit=5)
+    self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_canon])
+    self.assertNotIn("ssId", by_canon[0])
+    self.assertNotIn("ss_id", by_canon[0])
     by_ssid = query_scars(bundled, query="SCAR-GIT-18", limit=5)
-    self.assertIn("SCAR-GIT-0018", [r["id"] for r in by_ssid])
+    self.assertNotIn("SCAR-GIT-0018", [r["id"] for r in by_ssid])
 
     # Project-local scar registry also includes migrated override_notes column
     local_db = os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db")
@@ -1652,6 +1656,98 @@ class TestFts5StemmingAndFallback(unittest.TestCase):
       cur.execute("SELECT COUNT(*) FROM scars_fts")
       self.assertEqual(cur.fetchone()[0], 1)
       conn.close()
+
+  def test_init_schema_omits_ss_id_from_fts_and_migrates_legacy_ss_id_fts(
+      self,
+  ) -> None:
+    """Verify scars_fts excludes ss_id on fresh and migrated DBs while keeping scars.ss_id and index (GH-418)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "fts_no_ss_id.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        has_fts5 = init_scars_db_schema(conn)
+        self.assertTrue(has_fts5)
+        cur = conn.cursor()
+
+        # scars table retains ss_id column and idx_scars_ss_id partial unique index
+        scars_cols = {
+            r[1] for r in cur.execute("PRAGMA table_info(scars)").fetchall()
+        }
+        self.assertIn("ss_id", scars_cols)
+        idx_names = {
+            r[1] for r in cur.execute("PRAGMA index_list(scars)").fetchall()
+        }
+        self.assertIn("idx_scars_ss_id", idx_names)
+
+        # Fresh scars_fts table omits ss_id
+        fts_cols = {
+            r[1] for r in cur.execute("PRAGMA table_info(scars_fts)").fetchall()
+        }
+        self.assertNotIn("ss_id", fts_cols)
+        self.assertIn("id", fts_cols)
+        self.assertIn("original_id", fts_cols)
+
+        _insert_scar_row(
+            conn,
+            scar_id="SCAR-SYS-0008",
+            ss_id="SCAR-UPSTREAM-UNIQUE-88",
+            title="Atomic Directory Lock",
+            category="SYS",
+            wound="Concurrent workers corrupt shared lock files.",
+            trap="Checking file existence before creating a lock.",
+            reflex="Use atomic mkdir for directory lock ownership.",
+            socratic_probe="Did you acquire the directory lock atomically?",
+        )
+
+        # Simulate a legacy DB whose scars_fts still has ss_id WITH porter unicode61
+        conn.execute("DROP TABLE scars_fts")
+        conn.execute(
+            """
+            CREATE VIRTUAL TABLE scars_fts USING fts5(
+                id, ss_id, title, category, applies_when,
+                wound, trap, reflex, socratic_probe,
+                keywords, languages, frameworks, diagnostic_codes,
+                workflow_phases, source UNINDEXED, original_id,
+                tokenize='porter unicode61'
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO scars_fts (
+                id, ss_id, title, category, applies_when,
+                wound, trap, reflex, socratic_probe,
+                keywords, languages, frameworks, diagnostic_codes,
+                workflow_phases, source, original_id
+            ) VALUES (
+                'SCAR-SYS-0008', 'SCAR-UPSTREAM-UNIQUE-88', 'Atomic Directory Lock',
+                'SYS', '', 'wound', 'trap', 'reflex', 'probe?',
+                '[]', '[]', '[]', '[]', '[]', 'upstream', ''
+            )
+            """
+        )
+        conn.commit()
+
+        # Re-running init_scars_db_schema must migrate scars_fts to drop ss_id
+        self.assertTrue(init_scars_db_schema(conn))
+        migrated_fts_cols = {
+            r[1] for r in cur.execute("PRAGMA table_info(scars_fts)").fetchall()
+        }
+        self.assertNotIn("ss_id", migrated_fts_cols)
+        cur.execute("SELECT COUNT(*) FROM scars_fts")
+        self.assertEqual(cur.fetchone()[0], 1)
+
+        # Direct FTS5 search must not match ss_id, but must match canonical id
+        cur.execute(
+            'SELECT id FROM scars_fts WHERE scars_fts MATCH \'"SCAR-UPSTREAM-UNIQUE-88"\''
+        )
+        self.assertEqual(cur.fetchall(), [])
+        cur.execute(
+            'SELECT id FROM scars_fts WHERE scars_fts MATCH \'"SCAR-SYS-0008"\''
+        )
+        self.assertEqual(cur.fetchall(), [("SCAR-SYS-0008",)])
+      finally:
+        conn.close()
 
   def test_query_scars_porter_stemming_matches_inflections(self) -> None:
     """Verify Porter stemming matches inflected query terms like locking against lock."""

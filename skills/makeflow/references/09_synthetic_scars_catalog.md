@@ -167,7 +167,7 @@ Query them on demand with `workflow_query_scars` using `language` and `framework
 ## 4. Multi-Dimensional SQLite Registry and FTS5 Search
 
 The bundled SQLite database (`skills/makeflow/data/scars_registry.db`) stores all scars with an FTS5 (full-text search) virtual index using `tokenize='porter unicode61'`.
-The `scars_fts` table indexes `id`, `ss_id`, `original_id`, `keywords`, `languages`, `frameworks`, `diagnostic_codes`, and `workflow_phases` directly.
+The `scars_fts` table indexes `id`, `original_id`, `keywords`, `languages`, `frameworks`, `diagnostic_codes`, and `workflow_phases` directly.
 Queries run strict `AND` first and fall back to BM25-ranked `OR` when strict `AND` returns zero rows.
 Enrichment preserves happy-path trigger phrases stored in `keywords` instead of overwriting them with title words.
 
@@ -175,7 +175,7 @@ Enrichment preserves happy-path trigger phrases stored in `keywords` instead of 
 
 Use `workflow_query_scars` (or `lib/scars/db.py`) to filter scars by multiple dimensions:
 
-1. `query`: Search by canonical `id`, upstream `ss_id`, `original_id`, or technical keywords.
+1. `query`: Search by canonical `id`, `original_id`, or technical keywords.
 2. `category`: Filter by canonical domain code (for example `UI`, `RIV`, `ARCH`), prose name, or language tag.
 3. `language`: Filter by normalized language (for example `dart`, `python`, `rust`, `go`, or `universal`).
 4. `framework`: Filter by framework or library (for example `flutter`, `riverpod`, `bloc`, `a2ui`, `genui`, `opentelemetry`, or `sqlite`).

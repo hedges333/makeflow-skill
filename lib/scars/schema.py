@@ -540,14 +540,13 @@ def populate_scars_fts(cur: sqlite3.Cursor) -> None:
   cur.execute(
       """
       INSERT INTO scars_fts (
-          id, ss_id, title, category, applies_when,
+          id, title, category, applies_when,
           wound, trap, reflex, socratic_probe,
           keywords, languages, frameworks, diagnostic_codes, workflow_phases,
           source, original_id
       )
       SELECT
           id,
-          COALESCE(ss_id, ''),
           title,
           category,
           applies_when,
@@ -707,7 +706,6 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
       fts_cols = {r[1] for r in cur.fetchall()}
       required_fts_cols = {
           "id",
-          "ss_id",
           "title",
           "category",
           "applies_when",
@@ -724,7 +722,7 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
           "original_id",
       }
       if (
-          not required_fts_cols.issubset(fts_cols)
+          fts_cols != required_fts_cols
           or "id unindexed" in fts_sql_norm
           or "original_id unindexed" in fts_sql_norm
           or "porter unicode61" not in fts_sql_norm
@@ -735,7 +733,6 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
         """
         CREATE VIRTUAL TABLE IF NOT EXISTS scars_fts USING fts5(
             id,
-            ss_id,
             title,
             category,
             applies_when,

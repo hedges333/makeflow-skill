@@ -182,8 +182,6 @@ def format_loaded_scar_reminder(scar: Dict[str, Any]) -> Dict[str, Any]:
   probe = str(scar.get("socraticProbe") or scar.get("socratic_probe") or "")
   return {
       "id": scar_id,
-      "ssId": scar.get("ssId") if "ssId" in scar else scar.get("ss_id"),
-      "ss_id": scar.get("ss_id") if "ss_id" in scar else scar.get("ssId"),
       "title": title,
       "category": scar.get("category", ""),
       "categorySlug": scar.get("categorySlug", ""),
