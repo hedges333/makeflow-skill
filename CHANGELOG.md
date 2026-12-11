@@ -8,6 +8,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Added
 
+- GH-303: Promote `SCAR-LOCAL-DATA-0001` into `skills/makeflow/data/scars_registry.db` as `SCAR-DATA-0014` with `NULL` `original_id`, drop superseded `SCAR-LOCAL-DATA-0002`, and retire `.workflow/scars/scars_registry.db` from `makeflow-skill`.
 - GH-379: Block agent `git stash` mutations and `--autostash` overrides in hooks and MCP, add Target 90 `finish` stash notices, and codify `SCAR-GIT-31`.
 - GH-378: Add curated `languages`, `target_namespace`, `target_domain`, atomic ID renaming, and non-shell language filtering in `maintain_scars` and `sync_synthetic_scars`.
 

@@ -4798,5 +4798,118 @@
         "violations": 1
       }
     }
+  },
+  {
+    "id": "GH-303",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/303",
+    "title": "[SCAR] [DATA] Track Fenced Code Block State During Line-Based Markdown Parsing",
+    "request": "Promote SCAR-LOCAL-DATA-0001 to SCAR-DATA-0014 in skills/makeflow/data/scars_registry.db with NULL original_id, drop superseded SCAR-LOCAL-DATA-0002, retire .workflow/scars/scars_registry.db from makeflow-skill, update 09_synthetic_scars_catalog.md, and update contract tests.",
+    "branch": "feat/gh-303-promote-markdown-fence-scar-retire-local-db",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-11T22:06:00Z",
+    "completed_at": "2026-12-11T22:34:19Z",
+    "commit_sha": "fc461fe",
+    "pr_number": 433,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/433",
+    "closes_issue": true,
+    "tests_added": 2,
+    "scars_earned": [
+      "SCAR-DATA-0014"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0009",
+          "SCAR-CRAFT-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DOC-0016",
+          "SCAR-LOCAL-DATA-0001",
+          "SCAR-LOCAL-DATA-0002",
+          "SCAR-TEST-0048"
+        ],
+        "returned_not_cited": [
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0022",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0003",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-DATA-0005",
+          "SCAR-DEP-0001",
+          "SCAR-DOC-0001",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0003",
+          "SCAR-DOC-0004",
+          "SCAR-DOC-0005",
+          "SCAR-DOC-0009",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0013",
+          "SCAR-DOC-0014",
+          "SCAR-DOC-0017",
+          "SCAR-DOC-0018",
+          "SCAR-DOC-0021",
+          "SCAR-GENUI-0002",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-PUB-0001",
+          "SCAR-PUB-0004",
+          "SCAR-REFACTOR-0001",
+          "SCAR-REGEX-0002",
+          "SCAR-REGEX-0004",
+          "SCAR-SEC-0003",
+          "SCAR-SEC-0005",
+          "SCAR-SEC-0011",
+          "SCAR-SSR-0007",
+          "SCAR-STORAGE-0002",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0015",
+          "SCAR-STORAGE-0016",
+          "SCAR-TEST-0007",
+          "SCAR-TEST-0017",
+          "SCAR-TEST-0026",
+          "SCAR-TEST-0028",
+          "SCAR-TEST-0049"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-05",
+          "SCAR-ARCH-08",
+          "SCAR-CRAFT-0012",
+          "SCAR-DATA-0014",
+          "SCAR-DIR-0001",
+          "SCAR-GIT-23",
+          "SCAR-PROC-159",
+          "SCAR-SYS-05",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-45",
+          "SCAR-TEST-47",
+          "SCAR-TOOL-13"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
