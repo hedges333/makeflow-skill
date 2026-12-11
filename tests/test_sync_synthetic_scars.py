@@ -1583,18 +1583,9 @@ class TestScarOntologyAndBundledDb(unittest.TestCase):
     by_ssid = query_scars(bundled, query="SCAR-GIT-18", limit=5)
     self.assertNotIn("SCAR-GIT-0018", [r["id"] for r in by_ssid])
 
-    # Project-local scar registry also includes migrated override_notes column
+    # Retired project-local scar registry does not exist inside makeflow-skill (GH-303)
     local_db = os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db")
-    if os.path.isfile(local_db):
-      local_conn = sqlite3.connect(f"file:{local_db}?mode=ro", uri=True)
-      try:
-        local_cols = {
-            r[1]
-            for r in local_conn.execute("PRAGMA table_info(scars)").fetchall()
-        }
-      finally:
-        local_conn.close()
-      self.assertIn("override_notes", local_cols)
+    self.assertFalse(os.path.exists(local_db))
 
     # docs/scar-maintenance.md documents interactive agy prompt and maintain_scars.py workflow
     notes_path = os.path.join(_REPO_ROOT, "docs", "scar-maintenance.md")
@@ -1893,28 +1884,30 @@ class TestFts5StemmingAndFallback(unittest.TestCase):
           [],
       )
 
-  def test_bundled_and_local_registries_use_porter_unicode61(self) -> None:
-    """Verify checked-in SQLite registries have scars_fts indexed with porter unicode61 (GH-364)."""
-    registry_paths = [
-        os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"),
-        os.path.join(_REPO_ROOT, ".workflow", "scars", "scars_registry.db"),
-    ]
-    for reg_path in registry_paths:
-      if not os.path.isfile(reg_path):
-        continue
-      conn = sqlite3.connect(f"file:{reg_path}?mode=ro", uri=True)
-      try:
-        row = conn.execute(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name='scars_fts'"
-        ).fetchone()
-      finally:
-        conn.close()
-      self.assertIsNotNone(row, f"Missing scars_fts in {reg_path}")
-      self.assertIn(
-          "porter unicode61",
-          str(row[0] or "").lower(),
-          f"Expected porter unicode61 tokenizer in {reg_path}",
-      )
+  def test_bundled_registry_uses_porter_unicode61_and_local_db_is_retired(self) -> None:
+    """Verify bundled SQLite registry uses porter unicode61 and project-local DB is retired (GH-364, GH-303)."""
+    bundled_path = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    local_path = os.path.join(
+        _REPO_ROOT, ".workflow", "scars", "scars_registry.db"
+    )
+    self.assertTrue(os.path.isfile(bundled_path))
+    self.assertFalse(os.path.exists(local_path))
+
+    conn = sqlite3.connect(f"file:{bundled_path}?mode=ro", uri=True)
+    try:
+      row = conn.execute(
+          "SELECT sql FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      ).fetchone()
+    finally:
+      conn.close()
+    self.assertIsNotNone(row, f"Missing scars_fts in {bundled_path}")
+    self.assertIn(
+        "porter unicode61",
+        str(row[0] or "").lower(),
+        f"Expected porter unicode61 tokenizer in {bundled_path}",
+    )
 
   def test_sync_preserves_renamed_id_category_and_curated_languages_on_resync(
       self,

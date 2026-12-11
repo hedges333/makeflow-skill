@@ -1035,28 +1035,46 @@ class TestScarMinerScriptSubcommands(unittest.TestCase):
 
 
 class TestRepositoryMigrationVerification(unittest.TestCase):
-  """Verifies SCAR-LOCAL-DATA-0001 migration into .workflow/scars/scars_registry.db (GH-304)."""
+  """Verifies SCAR-LOCAL-DATA-0001 promotion to bundled SCAR-DATA-0014 and local DB retirement (GH-303, GH-304)."""
 
-  def test_scar_local_data_0001_migrated_to_project_sqlite_db_and_markdown_removed(self):
-    """Verifies real workspace .workflow/scars/scars_registry.db holds SCAR-LOCAL-DATA-0001 and data.md is gone."""
+  def test_scar_local_data_0001_promoted_to_bundled_db_and_project_local_db_retired(self):
+    """Verifies legacy data.md and .workflow/scars/scars_registry.db are absent while SCAR-DATA-0014 lives in bundled DB."""
     legacy_md = os.path.join(REPO_ROOT, ".workflow", "scars", "data.md")
     project_db = os.path.join(REPO_ROOT, ".workflow", "scars", "scars_registry.db")
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
     self.assertFalse(
         os.path.exists(legacy_md),
-        "Obsolete .workflow/scars/data.md must be deleted after migration.",
+        "Obsolete .workflow/scars/data.md must stay deleted.",
+    )
+    self.assertFalse(
+        os.path.exists(project_db),
+        "Retired .workflow/scars/scars_registry.db must not exist in makeflow-skill.",
     )
     self.assertTrue(
-        os.path.isfile(project_db),
-        "Migrated .workflow/scars/scars_registry.db must exist.",
+        os.path.isfile(bundled_db),
+        "Bundled skills/makeflow/data/scars_registry.db must exist.",
     )
-    hits = query_scars(project_db, query="fenced", limit=5)
-    self.assertEqual(len(hits), 1)
-    self.assertEqual(hits[0]["id"], "SCAR-LOCAL-DATA-0001")
-    self.assertEqual(hits[0]["category"], "DATA")
-    self.assertEqual(hits[0]["source"], "local")
-    self.assertTrue(hits[0]["keywords"])
-    self.assertTrue(hits[0]["workflowPhases"])
-    self.assertIn("fenced", hits[0]["circuitBreaker"].lower())
+    hits = query_scars(
+        bundled_db,
+        query="fenced code block",
+        category="DATA",
+        language="universal",
+        limit=5,
+    )
+    ids = [h["id"] for h in hits]
+    self.assertIn("SCAR-DATA-0014", ids)
+    promoted = next(h for h in hits if h["id"] == "SCAR-DATA-0014")
+    self.assertEqual(promoted["category"], "DATA")
+    self.assertEqual(promoted["source"], "makeflow")
+    self.assertIsNone(promoted["originalId"])
+    self.assertTrue(promoted["keywords"])
+    self.assertTrue(promoted["workflowPhases"])
+    self.assertIn("fenced", promoted["circuitBreaker"].lower())
+
+    canon_hits = query_scars(bundled_db, query="SCAR-DATA-0014", limit=5)
+    self.assertEqual([h["id"] for h in canon_hits], ["SCAR-DATA-0014"])
 
   def test_audit_and_closeout_cli_subcommands(self):
     """GH-402: Verifies scar_miner.py audit and closeout CLI subcommands seal 90_scar_mining_receipt.json."""

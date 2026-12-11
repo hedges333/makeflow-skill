@@ -16,7 +16,11 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
 from lib.config.agent_paths import AgentPathRegistry, PathContext
-from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
+from lib.scars.candidate import (
+    ScarCandidateValidator,
+    validate_keywords,
+    validate_socratic_probe,
+)
 import lib.scars.db as scars_db_mod
 from lib.scars.db import (
     compute_raw_fields_hash,
@@ -943,7 +947,7 @@ class _FakeHttpJsonResponse:
 
 
 class TestDualTierShadowingRegistryScars(unittest.TestCase):
-  """Behavioral tests for GH-323 dual-tier shadowing scars in SQLite registries."""
+  """Behavioral tests for GH-303 and GH-323 bundled DATA scars and hermetic multi-tier coexistence."""
 
   PROJECT_LOCAL_DB = os.path.join(
       REPO_ROOT, ".workflow", "scars", "scars_registry.db"
@@ -952,60 +956,68 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
       REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
   )
 
-  def test_project_local_shadowing_scar_schema_validation_and_preservation(self):
-    """Verifies SCAR-LOCAL-DATA-0002 schema, Simple English rules, and SCAR-LOCAL-DATA-0001 preservation."""
-    self.assertTrue(os.path.isfile(self.PROJECT_LOCAL_DB))
-
-    local_one = _fetch_scar_row_readonly(
-        self.PROJECT_LOCAL_DB, "SCAR-LOCAL-DATA-0001"
+  def test_project_local_registry_retired_and_fenced_markdown_scar_promoted_to_bundled_db(
+      self,
+  ):
+    """Verifies .workflow/scars/scars_registry.db is retired and SCAR-DATA-0014 is valid in bundled DB."""
+    self.assertFalse(
+        os.path.exists(self.PROJECT_LOCAL_DB),
+        "Project-local .workflow/scars/scars_registry.db must be retired from makeflow-skill.",
     )
-    self.assertIsNotNone(local_one)
-    self.assertEqual(local_one["source"], "local")
+    self.assertTrue(os.path.isfile(self.BUNDLED_DB))
 
     expected_title = (
-        "Keep Legacy Original IDs Disjoint from Upstream Short IDs "
-        "During Tiered Registry Shadowing"
+        "Track Fenced Code Block State During Line-Based Markdown Parsing"
+    )
+    expected_applies_when = (
+        "Writing or extending line-based Markdown parsers, linters, or document "
+        "extractors that match headings, lists, or horizontal rules."
     )
     expected_wound = (
-        "Collapsing primary ID, upstream short ID, and legacy original ID "
-        "into one shadowing set drops unrelated upstream scars during registry queries."
+        "Line-based Markdown parsers split or drop records when code examples "
+        "inside fenced blocks contain `---`, `## `, or bullet headers."
     )
     expected_trap = (
-        "Developers assume short legacy tokens belong to one namespace and "
-        "update shadowing sets mid-batch while iterating rows inside a single database."
+        "Parsers match heading and separator syntax on every line without "
+        "tracking active triple-backtick or tilde fences."
     )
     expected_circuit_breaker = (
-        "If a query reads multiple identifiers inside one database tier, "
-        "stop mutating shadowing state until that entire database finishes."
+        "If a line sits inside an open fenced code block, stop structural "
+        "matching until the closing fence appears."
     )
     expected_reflex = (
-        "Keep upstream `ss_id` separate from legacy `original_id` across "
-        "database tiers, and advance shadowing sets only after each "
-        "higher-precedence database completes."
+        "Track fence character and length state across lines. Preserve "
+        "indentation and blank lines inside fenced blocks, and test "
+        "round-trips with embedded `---` and `## ` lines."
     )
     expected_probe = (
-        "If two unrelated records share a legacy token in different columns, "
-        "will one flat shadowing set drop valid rows? "
-        "Do you advance shadowing state only between database tiers?"
+        "Does your line-based Markdown parser track open code fences before "
+        "matching headings or separators? Will indented code examples lose "
+        "formatting on round-trip?"
     )
 
-    row = _fetch_scar_row_readonly(
-        self.PROJECT_LOCAL_DB, "SCAR-LOCAL-DATA-0002"
-    )
+    row = _fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0014")
     self.assertIsNotNone(
-        row, "SCAR-LOCAL-DATA-0002 must exist in .workflow/scars/scars_registry.db"
+        row, "SCAR-DATA-0014 must exist in skills/makeflow/data/scars_registry.db"
     )
     self.assertEqual(row["title"], expected_title)
+    self.assertEqual(row["applies_when"], expected_applies_when)
     self.assertEqual(row["wound"], expected_wound)
     self.assertEqual(row["trap"], expected_trap)
     self.assertEqual(row["circuit_breaker"], expected_circuit_breaker)
     self.assertEqual(row["reflex"], expected_reflex)
     self.assertEqual(row["socratic_probe"], expected_probe)
-    self.assertEqual(row["source"], "local")
-    self.assertEqual(row["visibility"], "local")
-    self.assertEqual(row["graduation_status"], "local")
+    self.assertEqual(row["source"], "makeflow")
+    self.assertEqual(row["visibility"], "public")
+    self.assertEqual(row["graduation_status"], "graduated")
+    self.assertEqual(row["lifecycle"], "active")
+    self.assertIsNone(row["enforced_by"])
     self.assertIsNone(row["ss_id"])
     self.assertIsNone(row["original_id"])
+    self.assertEqual(row["active"], 1)
+    self.assertEqual(row["vetted"], 1)
+    self.assertEqual(row["override"], 0)
+    self.assertIsNone(row["override_notes"])
     self.assertEqual(row["category"], "DATA")
     self.assertEqual(row["category_slug"], "data")
     self.assertEqual(json.loads(row["languages"]), ["universal"])
@@ -1026,57 +1038,75 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
     self.assertEqual(
         row["raw_hash"],
         compute_raw_fields_hash(
-            expected_wound,
-            expected_trap,
-            expected_circuit_breaker,
-            expected_reflex,
+            row["raw_wound"],
+            row["raw_trap"],
+            row["raw_circuit_breaker"],
+            row["raw_reflex"],
         ),
     )
 
     validator = ScarCandidateValidator()
     self.assertEqual(validator.validate(row), [])
     self.assertEqual(
-        validate_socratic_probe(row["socratic_probe"], "SCAR-LOCAL-DATA-0002"),
+        validate_socratic_probe(row["socratic_probe"], "SCAR-DATA-0014"),
         [],
     )
+    keywords = json.loads(row["keywords"])
+    self.assertEqual(validate_keywords(keywords, "SCAR-DATA-0014"), [])
+    self.assertGreaterEqual(len(keywords), 5)
+    self.assertLessEqual(len(keywords), 10)
+    for kw in keywords:
+      for bad_word in ("error", "bug", "leak", "deadlock", "crash", "fail"):
+        self.assertNotIn(
+            bad_word,
+            kw.lower(),
+            f"SCAR-DATA-0014 keyword '{kw}' must stay happy-path without '{bad_word}'",
+        )
 
     # Negative falsification checks confirm validators catch contract violations.
     mutated = dict(row)
     mutated["wound"] = f"{row['wound']}; forbidden semicolon."
     self.assertNotEqual(validator.validate(mutated), [])
     self.assertNotEqual(
-        validate_socratic_probe("Not a question.", "SCAR-LOCAL-DATA-0002"), []
+        validate_socratic_probe("Not a question.", "SCAR-DATA-0014"), []
     )
 
-  def test_project_local_shadowing_scar_fts5_and_target_queries(self):
-    """Verifies SCAR-LOCAL-DATA-0002 is discoverable by ID, keywords, and Targets 15..40."""
-    by_id = query_scars(
-        self.PROJECT_LOCAL_DB, query="SCAR-LOCAL-DATA-0002", limit=5
-    )
-    self.assertEqual([r["id"] for r in by_id], ["SCAR-LOCAL-DATA-0002"])
+  def test_promoted_fenced_markdown_scar_fts5_and_target_queries(self):
+    """Verifies SCAR-DATA-0014 is discoverable by ID, keywords, and Targets 15..40 without private original_id."""
+    by_id = query_scars(self.BUNDLED_DB, query="SCAR-DATA-0014", limit=5)
+    self.assertEqual([r["id"] for r in by_id], ["SCAR-DATA-0014"])
+    self.assertEqual(by_id[0]["source"], "makeflow")
+    self.assertIsNone(by_id[0]["originalId"])
     self.assertEqual(by_id[0]["languages"], ["universal"])
     self.assertEqual(by_id[0]["mf_targets"], [15, 20, 30, 40])
 
-    for keyword in ("ss_id", "original_id", "shadowing"):
-      matches = query_scars(self.PROJECT_LOCAL_DB, query=keyword, limit=5)
+    for phrase in ("fenced code block", "markdown parser", "tilde fence"):
+      matches = query_scars(
+          self.BUNDLED_DB,
+          query=phrase,
+          language="universal",
+          exclude_categories=["WORKFLOW"],
+          limit=10,
+      )
       self.assertIn(
-          "SCAR-LOCAL-DATA-0002",
+          "SCAR-DATA-0014",
           [r["id"] for r in matches],
-          f"Expected SCAR-LOCAL-DATA-0002 to match FTS5 query '{keyword}'",
+          f"Expected SCAR-DATA-0014 to match FTS5 query '{phrase}'",
       )
 
     for target in (15, 20, 30, 40):
       target_matches = query_scars(
-          self.PROJECT_LOCAL_DB,
+          self.BUNDLED_DB,
           category="DATA",
           language="universal",
+          exclude_categories=["WORKFLOW"],
           mf_target=target,
-          limit=10,
+          limit=15,
       )
       self.assertIn(
-          "SCAR-LOCAL-DATA-0002",
+          "SCAR-DATA-0014",
           [r["id"] for r in target_matches],
-          f"Expected SCAR-LOCAL-DATA-0002 to match mf_target={target}",
+          f"Expected SCAR-DATA-0014 to match mf_target={target}",
       )
 
   def test_bundled_shadowing_scar_schema_generalization_and_upstream_preservation(self):
@@ -1226,33 +1256,89 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
           f"Expected SCAR-DATA-0007 to match mf_target={target}",
       )
 
-  def test_multi_tier_coexistence_returns_local_and_bundled_shadowing_scars(self):
-    """Verifies Tier 2 SCAR-LOCAL-DATA-0002 and Tier 1B SCAR-DATA-0007 coexist without shadowing."""
-    results = query_scars(
-        [self.PROJECT_LOCAL_DB, self.BUNDLED_DB],
-        query="shadowing",
-        category="DATA",
-        limit=10,
-    )
-    ids = [r["id"] for r in results]
-    self.assertIn("SCAR-LOCAL-DATA-0002", ids)
-    self.assertIn("SCAR-DATA-0007", ids)
-    self.assertLess(
-        ids.index("SCAR-LOCAL-DATA-0002"),
-        ids.index("SCAR-DATA-0007"),
-    )
+  def test_multi_tier_coexistence_returns_local_and_bundled_data_scars_without_shadowing(
+      self,
+  ):
+    """Verifies a miner-allocated Tier 2 SCAR-LOCAL-DATA-0001 never shadows bundled SCAR-DATA-0014 or SCAR-DATA-0007."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      temp_local_db = os.path.join(tmp_dir, "local_scars_registry.db")
+      allocated_id = next_tier_scar_id(temp_local_db, "DATA", tier="project")
+      self.assertEqual(allocated_id, "SCAR-LOCAL-DATA-0001")
+      upsert_scar(
+          temp_local_db,
+          {
+              "id": allocated_id,
+              "title": "Project Local Tier Shadowing Coexistence Fixture",
+              "category": "DATA",
+              "wound": "Flat shadowing sets drop unrelated rows across tiers.",
+              "trap": "Updating shadowing sets mid-tier drops valid records.",
+              "circuit_breaker": "Stop shadowing updates until the current tier completes.",
+              "reflex": "Advance tier shadowing state only between databases.",
+              "socratic_probe": "Do you advance tier shadowing state only between databases?",
+              "source": "local",
+              "languages": ["universal"],
+          },
+      )
+      shadow_results = query_scars(
+          [temp_local_db, self.BUNDLED_DB],
+          query="shadowing",
+          category="DATA",
+          limit=10,
+      )
+      shadow_ids = [r["id"] for r in shadow_results]
+      self.assertIn(allocated_id, shadow_ids)
+      self.assertIn("SCAR-DATA-0007", shadow_ids)
+      self.assertLess(
+          shadow_ids.index(allocated_id),
+          shadow_ids.index("SCAR-DATA-0007"),
+      )
 
-  def test_upstream_sync_preserves_makeflow_bundled_shadowing_scar(self):
-    """Verifies SyncSyntheticScarsScript preserves SCAR-DATA-0007 on an isolated DB copy."""
+      # BLOCKER-1 regression guard: unrelated external SCAR-LOCAL-DATA-0001 must never shadow SCAR-DATA-0014.
+      by_id = query_scars(
+          [temp_local_db, self.BUNDLED_DB],
+          query="SCAR-DATA-0014",
+          limit=5,
+      )
+      self.assertEqual([r["id"] for r in by_id], ["SCAR-DATA-0014"])
+
+      by_phrase = query_scars(
+          [temp_local_db, self.BUNDLED_DB],
+          query="fenced code block",
+          language="universal",
+          exclude_categories=["WORKFLOW"],
+          limit=10,
+      )
+      self.assertIn("SCAR-DATA-0014", [r["id"] for r in by_phrase])
+
+      for target in (15, 20, 30, 40):
+        by_target = query_scars(
+            [temp_local_db, self.BUNDLED_DB],
+            category="DATA",
+            language="universal",
+            exclude_categories=["WORKFLOW"],
+            mf_target=target,
+            limit=15,
+        )
+        self.assertIn(
+            "SCAR-DATA-0014",
+            [r["id"] for r in by_target],
+            f"Expected SCAR-DATA-0014 to survive stacked mf_target={target} with {allocated_id}",
+        )
+
+  def test_upstream_sync_preserves_makeflow_bundled_shadowing_and_promoted_scars(self):
+    """Verifies SyncSyntheticScarsScript preserves SCAR-DATA-0007 and SCAR-DATA-0014 on an isolated DB copy."""
     with tempfile.TemporaryDirectory() as tmp_dir:
       db_copy = os.path.join(tmp_dir, "scars_registry_copy.db")
       shutil.copyfile(self.BUNDLED_DB, db_copy)
 
-      before_row = _fetch_scar_row_readonly(db_copy, "SCAR-DATA-0007")
-      self.assertIsNotNone(
-          before_row,
-          "SCAR-DATA-0007 must exist in bundled DB before upstream sync check",
-      )
+      tracked_ids = ("SCAR-DATA-0007", "SCAR-DATA-0014")
+      before_rows = {
+          sid: _fetch_scar_row_readonly(db_copy, sid) for sid in tracked_ids
+      }
+      for sid, row in before_rows.items():
+        self.assertIsNotNone(
+            row, f"{sid} must exist in bundled DB before upstream sync check"
+        )
 
       stdout_buf = io.StringIO()
       stderr_buf = io.StringIO()
@@ -1267,15 +1353,20 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         )
 
       self.assertEqual(exit_code, 0, stderr_buf.getvalue())
-      after_row = _fetch_scar_row_readonly(db_copy, "SCAR-DATA-0007")
-      self.assertIsNotNone(after_row)
-      self.assertEqual(after_row["source"], "makeflow")
-      self.assertEqual(after_row["title"], before_row["title"])
-      self.assertEqual(after_row["raw_hash"], before_row["raw_hash"])
-      self.assertEqual(after_row["socratic_probe"], before_row["socratic_probe"])
+      for sid, before_row in before_rows.items():
+        with self.subTest(scar_id=sid):
+          after_row = _fetch_scar_row_readonly(db_copy, sid)
+          self.assertIsNotNone(after_row)
+          self.assertEqual(after_row["source"], "makeflow")
+          self.assertEqual(after_row["title"], before_row["title"])
+          self.assertEqual(after_row["original_id"], before_row["original_id"])
+          self.assertEqual(after_row["raw_hash"], before_row["raw_hash"])
+          self.assertEqual(
+              after_row["socratic_probe"], before_row["socratic_probe"]
+          )
 
-      synced_query = query_scars(db_copy, query="SCAR-DATA-0007", limit=5)
-      self.assertEqual([r["id"] for r in synced_query], ["SCAR-DATA-0007"])
+          synced_query = query_scars(db_copy, query=sid, limit=5)
+          self.assertEqual([r["id"] for r in synced_query], [sid])
 
 
 if __name__ == "__main__":

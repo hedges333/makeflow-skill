@@ -671,7 +671,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
   def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
       self,
   ) -> None:
-    """Bundled DB isolates the 3 upstream dormant rows while keeping 19 Makeflow scars active."""
+    """Bundled DB isolates the 3 upstream dormant rows, keeps 20 Makeflow scars active, and retires local DB."""
     conn = sqlite3.connect(f"file:{self.BUNDLED_DB}?mode=ro", uri=True)
     try:
       cur = conn.cursor()
@@ -697,7 +697,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
           "SELECT COUNT(*) FROM scars WHERE source = 'makeflow' "
           "AND lifecycle = 'active' AND graduation_status = 'graduated'"
       )
-      self.assertEqual(int(cur.fetchone()[0]), 19)
+      self.assertEqual(int(cur.fetchone()[0]), 20)
     finally:
       conn.close()
 
@@ -720,17 +720,10 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         self.assertEqual([r["id"] for r in found], [dormant_id])
         self.assertEqual(found[0]["lifecycle"], "dormant")
 
-    local_conn = sqlite3.connect(f"file:{self.LOCAL_DB}?mode=ro", uri=True)
-    try:
-      cur = local_conn.cursor()
-      cur.execute("PRAGMA table_info(scars)")
-      local_cols = {r[1] for r in cur.fetchall()}
-      self.assertIn("lifecycle", local_cols)
-      self.assertIn("enforced_by", local_cols)
-      cur.execute("SELECT COUNT(*) FROM scars WHERE lifecycle != 'active'")
-      self.assertEqual(int(cur.fetchone()[0]), 0)
-    finally:
-      local_conn.close()
+    self.assertFalse(
+        os.path.exists(self.LOCAL_DB),
+        "Project-local .workflow/scars/scars_registry.db must be retired from makeflow-skill.",
+    )
 
 
 class _FakeSyncResponse:
