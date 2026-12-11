@@ -196,6 +196,61 @@ class TestScarMetadata(unittest.TestCase):
     self.assertEqual(meta_5part["domain_category"], "DB")
     self.assertNotIn("SCAR-ARCH-05", meta_5part["keywords"])
 
+  def test_extract_scar_metadata_matches_canonical_namespaced_framework_ids(
+      self,
+  ) -> None:
+    """Verify _FRAMEWORK_RULES extracts frameworks from canonical SCAR-LANG-* and tier-scoped IDs (GH-434)."""
+    positive_cases = (
+        ("SCAR-LANG-DART-RIV-0005", "RIV", "riverpod"),
+        ("SCAR-LANG-DART-CI-0010", "CI", "github-actions"),
+        ("SCAR-LANG-DART-CI-0014", "CI", "github-actions"),
+        ("SCAR-LANG-DART-CI-0019", "CI", "github-actions"),
+        ("SCAR-LANG-DART-FLUTTER-0001", "FLUTTER", "flutter"),
+        ("SCAR-LANG-DART-BLOC-0001", "BLOC", "bloc"),
+        ("SCAR-LANG-PYTHON-GIT-0001", "GIT", "git"),
+        ("SCAR-LANG-DART-A2UI-0001", "A2UI", "a2ui"),
+        ("SCAR-LANG-DART-GENUI-0001", "GENUI", "genui"),
+        ("SCAR-LANG-GO-OTEL-0001", "OTEL", "opentelemetry"),
+        ("SCAR-LOCAL-RIV-0001", "RIV", "riverpod"),
+        ("SCAR-USER-CI-0001", "CI", "github-actions"),
+        ("SCAR-CUSTOM-OTEL-0001", "OTEL", "opentelemetry"),
+        ("SCAR-RIV-0005", "RIV", "riverpod"),
+        ("SCAR-CI-0010", "CI", "github-actions"),
+    )
+    for scar_id, category, expected_fw in positive_cases:
+      with self.subTest(scar_id=scar_id, expected_fw=expected_fw):
+        meta = extract_scar_metadata({
+            "id": scar_id,
+            "title": "Generic Guard Title",
+            "category": category,
+            "raw_wound": "Untracked scope leaks state.",
+            "raw_trap": "Assuming implicit isolation.",
+            "raw_reflex": "Isolate each scope explicitly.",
+        })
+        self.assertIn(expected_fw, meta["frameworks"])
+
+    negative_cases = (
+        ("SCAR-RIVER-0001", "ARCH", None, "riverpod"),
+        ("SCAR-LANG-DART-RIVER-0001", "ARCH", None, "riverpod"),
+        ("SCAR-CIDR-0001", "NET", None, "github-actions"),
+        ("SCAR-LANG-PYTHON-CIDR-0001", "NET", None, "github-actions"),
+        ("SCAR-ARCH-0042", "ARCH", "SCAR-RIV-42", "riverpod"),
+    )
+    for scar_id, category, ss_id, forbidden_fw in negative_cases:
+      with self.subTest(scar_id=scar_id, forbidden_fw=forbidden_fw):
+        row = {
+            "id": scar_id,
+            "title": "Generic Guard Title",
+            "category": category,
+            "raw_wound": "Untracked scope leaks state.",
+            "raw_trap": "Assuming implicit isolation.",
+            "raw_reflex": "Isolate each scope explicitly.",
+        }
+        if ss_id is not None:
+          row["ss_id"] = ss_id
+        meta = extract_scar_metadata(row)
+        self.assertNotIn(forbidden_fw, meta["frameworks"])
+
   def test_enrich_scars_cursor_does_not_read_ss_id_column(self) -> None:
     """Verify enrich_scars_cursor operates without projecting ss_id from scars (GH-418 NBO-1)."""
     conn = sqlite3.connect(":memory:")
@@ -894,6 +949,323 @@ class TestMaintainScarsCli(unittest.TestCase):
       self.assertEqual(data["counts"]["complete"], 1)
       self.assertGreater(data["db_size_bytes"], 0)
 
+  def test_finalize_leaves_scars_unmodified_while_rebuilding_fts_vacuum_and_meta(
+      self,
+  ) -> None:
+    """Verify finalize never mutates scars rows while rebuilding FTS5, vacuuming, and updating meta (GH-434)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "finalize_non_mutating.db")
+      _seed_maintenance_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-LANG-DART-RIV-0005",
+                  "ss_id": "SCAR-RIV-05",
+                  "title": "Override Scoping Guard",
+                  "category": "RIV",
+                  "applies_when": "Scoping container overrides",
+                  "wound": "Shared container state leaks across scopes.",
+                  "trap": "Reusing one container across scopes.",
+                  "circuit_breaker": "",
+                  "reflex": "Isolate each container scope cleanly.",
+                  "socratic_probe": "Does each container scope isolate its overrides?",
+                  "keywords": ["container override"],
+                  "languages": ["dart"],
+                  "active": 1,
+                  "vetted": 1,
+                  "override": 0,
+              },
+              {
+                  "id": "SCAR-LANG-DART-CI-0014",
+                  "ss_id": "SCAR-CI-14",
+                  "title": "Pipeline Stage Ordering",
+                  "category": "CI",
+                  "applies_when": "Running automated pipeline steps",
+                  "wound": "Pipeline stages run out of order.",
+                  "trap": "Assuming steps serialize implicitly.",
+                  "circuit_breaker": "",
+                  "reflex": "Declare stage dependencies explicitly.",
+                  "socratic_probe": "Does every pipeline step declare its dependencies?",
+                  "keywords": ["ci step order"],
+                  "languages": ["dart"],
+                  "active": 1,
+                  "vetted": 1,
+                  "override": 0,
+              },
+          ],
+      )
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      # Populate custom frameworks/diagnostics/targets and create freelist pages + stale FTS5/meta
+      cur.execute(
+          """
+          UPDATE scars
+          SET frameworks = ?,
+              diagnostic_codes = ?,
+              workflow_phases = ?,
+              ss_targets = ?,
+              mf_targets = ?
+          WHERE id = 'SCAR-LANG-DART-RIV-0005'
+          """,
+          (
+              json.dumps(["riverpod", "docker"]),
+              json.dumps(["CUSTOM_CANARY_DIAG"]),
+              json.dumps(["Target 30: tdd"]),
+              json.dumps(["Target 30: tdd"]),
+              json.dumps([30]),
+          ),
+      )
+      cur.execute(
+          """
+          UPDATE scars
+          SET frameworks = ?,
+              diagnostic_codes = ?
+          WHERE id = 'SCAR-LANG-DART-CI-0014'
+          """,
+          (
+              json.dumps(["github-actions"]),
+              json.dumps(["CI_CANARY_DIAG"]),
+          ),
+      )
+      # Create and delete filler rows so SQLite holds non-zero freelist pages before VACUUM
+      for idx in range(40):
+        cur.execute(
+            "INSERT INTO scars (id, title, wound) VALUES (?, ?, ?)",
+            (f"SCAR-TMP-{idx:04d}", "Temp Filler", "X" * 4096),
+        )
+      cur.execute("DELETE FROM scars WHERE id LIKE 'SCAR-TMP-%'")
+      cur.execute("DELETE FROM scars_fts")
+      # Seed a stale non-empty scars_fts row so init_scars_db_schema does not auto-backfill
+      cur.execute(
+          """
+          INSERT INTO scars_fts (
+              id, title, category, applies_when,
+              wound, trap, reflex, socratic_probe,
+              keywords, languages, frameworks, diagnostic_codes, workflow_phases,
+              source, original_id
+          ) VALUES (
+              'SCAR-STALE-0001', 'Stale FTS Row', 'ARCH', 'Stale scope',
+              'Stale wound.', 'Stale trap.', 'Stale reflex.', 'Is this stale?',
+              '["stale ghost token"]', '["universal"]', '[]', '[]', '[]',
+              'upstream', ''
+          )
+          """
+      )
+      cur.execute(
+          "INSERT OR REPLACE INTO meta (key, value) VALUES ('db_size_bytes', '1')"
+      )
+      conn.commit()
+
+      pre_freelist = int(cur.execute("PRAGMA freelist_count").fetchone()[0])
+      self.assertGreater(pre_freelist, 0)
+      self.assertEqual(
+          cur.execute("SELECT id FROM scars_fts ORDER BY id ASC").fetchall(),
+          [("SCAR-STALE-0001",)],
+      )
+      self.assertEqual(
+          cur.execute(
+              "SELECT id FROM scars_fts WHERE scars_fts MATCH 'stale'"
+          ).fetchall(),
+          [("SCAR-STALE-0001",)],
+      )
+      self.assertEqual(
+          cur.execute(
+              "SELECT id FROM scars_fts WHERE scars_fts MATCH 'container'"
+          ).fetchall(),
+          [],
+      )
+      before_rows = cur.execute(
+          "SELECT * FROM scars ORDER BY id ASC"
+      ).fetchall()
+      conn.close()
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = MaintainScarsScript().execute(
+          ["finalize", "--db-path", db_path], stdout=out, stderr=err
+      )
+      self.assertEqual(code, 0, f"Unexpected stderr: {err.getvalue()}")
+      payload = json.loads(out.getvalue())
+      disk_size = os.path.getsize(db_path)
+      self.assertEqual(payload["db_path"], db_path)
+      self.assertEqual(payload["db_size_bytes"], disk_size)
+      self.assertNotIn("enriched", payload)
+      self.assertEqual(payload["counts"]["total"], 2)
+      self.assertEqual(payload["counts"]["complete"], 2)
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      after_rows = cur.execute(
+          "SELECT * FROM scars ORDER BY id ASC"
+      ).fetchall()
+      self.assertEqual(after_rows, before_rows)
+      self.assertEqual(
+          cur.execute("SELECT id FROM scars_fts ORDER BY id ASC").fetchall(),
+          [("SCAR-LANG-DART-CI-0014",), ("SCAR-LANG-DART-RIV-0005",)],
+      )
+      self.assertEqual(
+          cur.execute(
+              "SELECT id FROM scars_fts WHERE scars_fts MATCH 'stale'"
+          ).fetchall(),
+          [],
+      )
+      self.assertEqual(
+          cur.execute(
+              "SELECT id FROM scars_fts WHERE scars_fts MATCH 'container'"
+          ).fetchall(),
+          [("SCAR-LANG-DART-RIV-0005",)],
+      )
+      post_freelist = int(cur.execute("PRAGMA freelist_count").fetchone()[0])
+      self.assertEqual(post_freelist, 0)
+      stored_size = cur.execute(
+          "SELECT value FROM meta WHERE key = 'db_size_bytes'"
+      ).fetchone()[0]
+      self.assertEqual(stored_size, str(disk_size))
+      conn.close()
+
+      # Rebuilt scars_fts removes the stale row and serves exact framework-filtered queries
+      self.assertEqual(
+          query_scars(db_path, query="stale ghost token", limit=5), []
+      )
+      riv_matches = query_scars(
+          db_path, query="container override", framework="riverpod", limit=5
+      )
+      self.assertEqual([m["id"] for m in riv_matches], ["SCAR-LANG-DART-RIV-0005"])
+      ci_matches = query_scars(
+          db_path, query="ci step order", framework="github-actions", limit=5
+      )
+      self.assertEqual([m["id"] for m in ci_matches], ["SCAR-LANG-DART-CI-0014"])
+
+      # Simulated FTS failure exits 1 and leaves scars table untouched
+      err_fail = io.StringIO()
+      with patch(
+          "lib.scars.maintenance.populate_scars_fts",
+          side_effect=sqlite3.OperationalError("simulated finalize FTS failure"),
+      ):
+        code_fail = MaintainScarsScript().execute(
+            ["finalize", "--db-path", db_path],
+            stdout=io.StringIO(),
+            stderr=err_fail,
+        )
+      self.assertEqual(code_fail, 1)
+      self.assertIn("simulated finalize FTS failure", err_fail.getvalue())
+      conn = sqlite3.connect(db_path)
+      self.assertEqual(
+          conn.execute("SELECT * FROM scars ORDER BY id ASC").fetchall(),
+          before_rows,
+      )
+      conn.close()
+
+  def test_save_enriches_saved_canonical_frameworks_without_mutating_untouched_rows(
+      self,
+  ) -> None:
+    """Verify save extracts canonical SCAR-LANG-* frameworks on saved rows while leaving untouched rows intact (GH-434)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "save_canonical_fw.db")
+      _seed_maintenance_db(
+          db_path,
+          [
+              {
+                  "id": "SCAR-LANG-DART-RIV-0005",
+                  "ss_id": "SCAR-RIV-05",
+                  "title": "Container Scope Guard",
+                  "category": "RIV",
+                  "applies_when": "Scoping container overrides",
+                  "raw_wound": "Shared container state leaks across scopes.",
+                  "raw_trap": "Reusing one container across scopes.",
+                  "raw_circuit_breaker": "",
+                  "raw_reflex": "Isolate each container scope cleanly.",
+                  "languages": ["dart"],
+              },
+              {
+                  "id": "SCAR-LANG-DART-CI-0014",
+                  "ss_id": "SCAR-CI-14",
+                  "title": "Untouched CI Row",
+                  "category": "CI",
+                  "applies_when": "Running pipeline jobs",
+                  "wound": "Pipeline stages run out of order.",
+                  "trap": "Assuming implicit stage order.",
+                  "circuit_breaker": "",
+                  "reflex": "Declare stage dependencies.",
+                  "socratic_probe": "Does every pipeline job declare dependencies?",
+                  "keywords": ["pipeline stage"],
+                  "languages": ["dart"],
+                  "active": 1,
+                  "vetted": 1,
+                  "override": 0,
+              },
+          ],
+      )
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      cur.execute(
+          """
+          UPDATE scars
+          SET frameworks = ?,
+              diagnostic_codes = ?
+          WHERE id = 'SCAR-LANG-DART-CI-0014'
+          """,
+          (
+              json.dumps(["github-actions", "custom-canary"]),
+              json.dumps(["UNTOUCHED_CANARY"]),
+          ),
+      )
+      conn.commit()
+      untouched_before = cur.execute(
+          "SELECT * FROM scars WHERE id = 'SCAR-LANG-DART-CI-0014'"
+      ).fetchone()
+      conn.close()
+
+      cand_path = os.path.join(tmpdir, "save_riv.json")
+      with open(cand_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "id": "SCAR-LANG-DART-RIV-0005",
+                "wound": "Shared container state leaks across scopes.",
+                "trap": "Reusing one container across scopes.",
+                "circuit_breaker": "",
+                "reflex": "Isolate each container scope cleanly.",
+                "socratic_probe": "Does each container scope isolate its overrides?",
+                "keywords": ["container override", "scope isolation"],
+                "languages": ["dart"],
+                "active": 1,
+                "vetted": 1,
+                "override": 0,
+                "override_notes": None,
+            },
+            fh,
+        )
+
+      out = io.StringIO()
+      err = io.StringIO()
+      code = MaintainScarsScript().execute(
+          ["save", "--db-path", db_path, "--input", cand_path],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(code, 0, f"out: {out.getvalue()} err: {err.getvalue()}")
+
+      conn = sqlite3.connect(db_path)
+      cur = conn.cursor()
+      saved_fws = json.loads(
+          cur.execute(
+              "SELECT frameworks FROM scars WHERE id = 'SCAR-LANG-DART-RIV-0005'"
+          ).fetchone()[0]
+      )
+      untouched_after = cur.execute(
+          "SELECT * FROM scars WHERE id = 'SCAR-LANG-DART-CI-0014'"
+      ).fetchone()
+      conn.close()
+
+      self.assertEqual(saved_fws, ["riverpod", "docker"])
+      self.assertEqual(untouched_after, untouched_before)
+      matches = query_scars(
+          db_path, query="container override", framework="riverpod", limit=5
+      )
+      self.assertEqual([m["id"] for m in matches], ["SCAR-LANG-DART-RIV-0005"])
+
   def test_read_only_pending_and_validate_do_not_mutate_db(self) -> None:
     """Verify pending and validate operate strictly read-only on 0444 SQLite files (BLOCKER-4)."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1462,7 +1834,7 @@ class TestMaintainScarsCli(unittest.TestCase):
           query_scars(db_path, query="SCAR-LANG-BASH-PROC-0016", limit=5), []
       )
 
-      # finalize preserves curated languages across full enrichment
+      # finalize preserves curated languages without mutating scars rows
       out_f = io.StringIO()
       self.assertEqual(
           MaintainScarsScript().execute(

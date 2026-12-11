@@ -30,9 +30,8 @@ and user-local ``scar_telemetry.db``:
   preserving ``ss_id``, enriches metadata without overwriting curated
   ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
   updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
-- ``finalize``: Re-enriches rows while preserving curated ``languages``,
-  rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
-  status counts as JSON.
+- ``finalize``: Rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``,
+  and prints status counts as JSON without mutating ``scars`` rows.
 - ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or
   ``rollback``) and optional monitored invariant in user-local
   ``scar_telemetry.db`` without dirtying consumer Git history.
