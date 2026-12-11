@@ -136,3 +136,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-384: Parse database connection targets in lib/db_safety.py so local queries, heredocs, and inline scripts mentioning production stay allowed while production targets stay blocked.
 - GH-322: Enforce fresh chat context before ask_question in PreToolUse and codify two-class plain-chat vs ask_question rules in AGENTS.md, SCAR-HCI-08, and manuals.
 - GH-411: Disable terminal title writes during Makefile tests and patch set_terminal_title in the Target 90 state machine gate test.
+- GH-434: Prevent maintain_scars.py finalize from mutating unchanged scars rows and update _FRAMEWORK_RULES to match canonical SCAR-LANG-* and tier-scoped scar IDs.
