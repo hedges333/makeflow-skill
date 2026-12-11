@@ -24,9 +24,8 @@ and user-local ``scar_telemetry.db``:
   preserving ``ss_id``, enriches metadata without overwriting curated
   ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
   updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
-- ``finalize``: Re-enriches rows while preserving curated ``languages``,
-  rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``, and prints
-  status counts as JSON.
+- ``finalize``: Rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``,
+  and prints status counts as JSON without mutating ``scars`` rows.
 - ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or
   ``rollback``) and optional monitored invariant in user-local
   ``scar_telemetry.db`` without dirtying consumer Git history.
@@ -802,7 +801,7 @@ class MaintainScarsScript(BaseScript):
 
     finalize_p = subparsers.add_parser(
         "finalize",
-        help="Enrich metadata, rebuild scars_fts, vacuum, and update meta.db_size_bytes.",
+        help="Rebuild scars_fts, vacuum, and update meta.db_size_bytes without mutating scars rows.",
     )
     finalize_p.add_argument(
         "--db-path",
@@ -1172,10 +1171,9 @@ class MaintainScarsScript(BaseScript):
       cur: sqlite3.Cursor,
       has_fts5: bool,
   ) -> int:
-    """Enrich all scars, rebuild FTS5, vacuum, and update meta.db_size_bytes."""
+    """Rebuild FTS5, vacuum, and update meta.db_size_bytes without mutating scars rows."""
     cur.execute("BEGIN TRANSACTION")
     try:
-      enriched_count = enrich_scars_cursor(cur)
       if has_fts5:
         populate_scars_fts(cur)
       conn.commit()
@@ -1189,7 +1187,6 @@ class MaintainScarsScript(BaseScript):
     counts = count_scar_pipeline_status(cur)
     payload = {
         "db_path": self.db_path,
-        "enriched": enriched_count,
         "db_size_bytes": db_size,
         "counts": counts,
     }

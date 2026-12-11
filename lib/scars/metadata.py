@@ -324,25 +324,27 @@ _LANGUAGE_RULES = (
     ("dlang", re.compile(r"(?:\bdlang\b)", re.IGNORECASE)),
 )
 
+_SCAR_ID_NS_PREFIX = r"\bSCAR-(?:LANG-[A-Z0-9]+-|(?:LOCAL|USER|CUSTOM)-)?"
+
 _FRAMEWORK_RULES = (
     (
         "flutter",
         re.compile(
-            r"(?:\bflutter\b|\bWidgetTester\b|\bStatefulWidget\b|\bStatelessWidget\b|\bBuildContext\b|\bCustomPaint\b|\bRenderObject\b|\bMaterialApp\b|\bScaffold\b|\bChangeNotifier\b|\bValueNotifier\b|\bAnimationController\b|\bGoRouter\b|SCAR-FLUTTER)",
+            rf"(?:\bflutter\b|\bWidgetTester\b|\bStatefulWidget\b|\bStatelessWidget\b|\bBuildContext\b|\bCustomPaint\b|\bRenderObject\b|\bMaterialApp\b|\bScaffold\b|\bChangeNotifier\b|\bValueNotifier\b|\bAnimationController\b|\bGoRouter\b|{_SCAR_ID_NS_PREFIX}FLUTTER\b)",
             re.IGNORECASE,
         ),
     ),
     (
         "bloc",
         re.compile(
-            r"(?:\bbloc\b|\bcubit\b|\bBlocProvider\b|\bBlocBuilder\b|\bBlocListener\b|\bReplayBloc\b|\bReplayCubit\b|\bHydratedBloc\b|\bblocTest\b|SCAR-BLOC)",
+            rf"(?:\bbloc\b|\bcubit\b|\bBlocProvider\b|\bBlocBuilder\b|\bBlocListener\b|\bReplayBloc\b|\bReplayCubit\b|\bHydratedBloc\b|\bblocTest\b|{_SCAR_ID_NS_PREFIX}BLOC\b)",
             re.IGNORECASE,
         ),
     ),
     (
         "riverpod",
         re.compile(
-            r"(?:\briverpod\b|\bProviderContainer\b|\bStateNotifier\b|\bAsyncValue\b|\bAsyncNotifier\b|\bConsumerWidget\b|\bWidgetRef\b|SCAR-RIV)",
+            rf"(?:\briverpod\b|\bProviderContainer\b|\bStateNotifier\b|\bAsyncValue\b|\bAsyncNotifier\b|\bConsumerWidget\b|\bWidgetRef\b|{_SCAR_ID_NS_PREFIX}RIV\b)",
             re.IGNORECASE,
         ),
     ),
@@ -385,14 +387,14 @@ _FRAMEWORK_RULES = (
     (
         "git",
         re.compile(
-            r"(?:\bgit\b|\bworktree\b|\brebase\b|\bmerkle\b|\bwrite-tree\b|SCAR-GIT)",
+            rf"(?:\bgit\b|\bworktree\b|\brebase\b|\bmerkle\b|\bwrite-tree\b|{_SCAR_ID_NS_PREFIX}GIT\b)",
             re.IGNORECASE,
         ),
     ),
     (
         "github-actions",
         re.compile(
-            r"(?:\bgithub\s+actions\b|\bgh\s+pr\b|\bgh\s+issue\b|SCAR-CI)",
+            rf"(?:\bgithub\s+actions\b|\bgh\s+pr\b|\bgh\s+issue\b|{_SCAR_ID_NS_PREFIX}CI\b)",
             re.IGNORECASE,
         ),
     ),
@@ -412,11 +414,11 @@ _FRAMEWORK_RULES = (
     ),
     ("redux", re.compile(r"\bredux\b", re.IGNORECASE)),
     ("swiftui", re.compile(r"\bswiftui\b", re.IGNORECASE)),
-    ("a2ui", re.compile(r"(?:\ba2ui\b|SCAR-A2UI)", re.IGNORECASE)),
-    ("genui", re.compile(r"(?:\bgenui\b|SCAR-GENUI)", re.IGNORECASE)),
+    ("a2ui", re.compile(rf"(?:\ba2ui\b|{_SCAR_ID_NS_PREFIX}A2UI\b)", re.IGNORECASE)),
+    ("genui", re.compile(rf"(?:\bgenui\b|{_SCAR_ID_NS_PREFIX}GENUI\b)", re.IGNORECASE)),
     (
         "opentelemetry",
-        re.compile(r"(?:\bopentelemetry\b|\botel\b|SCAR-OTEL)", re.IGNORECASE),
+        re.compile(rf"(?:\bopentelemetry\b|\botel\b|{_SCAR_ID_NS_PREFIX}OTEL\b)", re.IGNORECASE),
     ),
 )
 

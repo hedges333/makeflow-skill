@@ -55,7 +55,7 @@ make install
   - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), and optional `target_domain`. Validates consistency between `target_namespace`, `target_domain`, and `languages`.
   - Rejects unknown JSON keys and attempts to mutate immutable columns (`source`, `ss_id`, `original_id`, `title`, `category`, `applies_when`, `raw_*`, `raw_hash`).
 - **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, allocates collision-free IDs inside `BEGIN TRANSACTION` when `target_namespace` or `target_domain` requests a rename. Updates `id`, `category`, `category_slug`, `lifecycle`, `enforced_by`, and curated `languages` while keeping `ss_id` unchanged. Rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), updates `meta.db_size_bytes`, and emits old-to-new mappings under `renamed`.
-- **`finalize`**: Enriches all rows while preserving curated `languages`, rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts.
+- **`finalize`**: Rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts without mutating `scars` rows.
 
 ## Candidate JSON Schema
 
