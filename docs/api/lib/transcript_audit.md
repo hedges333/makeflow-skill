@@ -73,6 +73,48 @@ Serialize this flight-recorder summary into a JSON-compatible dictionary.
 Returns:
   Dictionary containing denial counts, retry clusters, and compaction steps.
 
+### `class ReviewChatTemplateCheck`
+
+Immutable audit record for one Target 42 or Target 45 chat presentation (GH-410).
+
+Attributes:
+  transcript_path: Absolute path to the source ``transcript.jsonl`` file.
+  target: Canonical review gate target ID (``"T42"`` or ``"T45"``).
+  entry_step_index: Step index where the gate transition entered ``target``.
+  presentation_step_index: Step index of the audited ``PLANNER_RESPONSE``,
+    or ``-1`` when no assistant chat content was emitted before human reply.
+  nbo_display_format: Active ``review.nboDisplayFormat`` checked
+    (``"list"`` or ``"table"``).
+  valid: True when the chat presentation satisfied the required template.
+  errors: Tuple of violation descriptions.
+  missing_sections: Tuple of missing required section names.
+  missing_fields: Tuple of missing required field labels.
+
+#### `ReviewChatTemplateCheck.to_dict(self) -> Dict[str, Any]`
+
+Serialize this review chat template check into a JSON-compatible dictionary.
+
+Returns:
+  Dictionary containing transcript path, target, step indices, format,
+  validity flag, errors, missing sections, and missing fields.
+
+### `class ReviewChatTemplateAuditSummary`
+
+Aggregated Target 42 and Target 45 chat template audit metrics (GH-410).
+
+Attributes:
+  total_checked: Total Target 42 and Target 45 presentations evaluated.
+  conforming: Count of presentations satisfying all template rules.
+  violations: Count of non-conforming presentations.
+  checks: Ordered tuple of ``ReviewChatTemplateCheck`` records.
+
+#### `ReviewChatTemplateAuditSummary.to_dict(self) -> Dict[str, Any]`
+
+Serialize this summary into a JSON-compatible dictionary.
+
+Returns:
+  Dictionary containing counts and per-presentation check records.
+
 ### `class TranscriptAuditReport`
 
 Aggregated ``workflow_query_scars`` audit report across scanned transcripts.
@@ -93,6 +135,8 @@ Attributes:
   citation_comparison: Optional ``CitationComparison`` against plan/review docs.
   flight_recorder: Optional ``FlightRecorderSummary`` when requested via
     ``include_flight_recorder=True`` (GH-402).
+  review_chat_templates: Optional ``ReviewChatTemplateAuditSummary`` when
+    requested via ``include_review_templates=True`` (GH-410).
 
 #### `TranscriptAuditReport.to_dict(self) -> Dict[str, Any]`
 
@@ -100,8 +144,8 @@ Serialize this audit report into a JSON-compatible dictionary.
 
 Returns:
   Dictionary containing all summary counts, rates, distributions, zero-hit
-  queries, top returned scars, optional citation comparison, and optional
-  flight-recorder summary.
+  queries, top returned scars, optional citation comparison, optional
+  flight-recorder summary, and optional review chat template summary.
 
 ### `class AuditTranscriptsScript(BaseScript)`
 
@@ -167,6 +211,29 @@ Args:
 Returns:
   Tuple ``(denials, retry_clusters, compactions)`` extracted chronologically.
 
+### `extract_review_chat_template_checks(transcript_path: str, *, nbo_display_format: str = 'list', state_dir: Optional[str] = None) -> List[ReviewChatTemplateCheck]`
+
+Extracts and validates Target 42 and Target 45 chat presentations from one transcript.
+
+Scans ``transcript_path`` chronologically for succeeded, non-denied
+transitions into ``T42`` (``triaged-blockers``) or ``T45``
+(``approved-review``), correlating gate-entry tool calls with paired
+``GENERIC`` or ``TOOL_RESULT`` outcomes so denied or failed entry attempts
+are discarded before validating the pause-gate ``PLANNER_RESPONSE`` chat
+presentation emitted before the next human ``USER_INPUT`` turn (GH-410).
+
+Args:
+  transcript_path: Path to a ``transcript.jsonl`` file on disk.
+  nbo_display_format: Active ``review.nboDisplayFormat`` (``"list"`` or
+    ``"table"``).
+  state_dir: Optional ``.workflow/state`` directory for resolving
+    ``FROM``-omitted shell advance calls and canonical ``40_critic_review.json``
+    NBO presence.
+
+Returns:
+  Ordered list of ``ReviewChatTemplateCheck`` results for every Target 42 and
+  Target 45 presentation in the transcript.
+
 ### `extract_cited_scar_ids(markdown_path: str) -> Tuple[str, ...]`
 
 Extract unique scar IDs cited outside fenced code blocks in a Markdown file.
@@ -195,7 +262,7 @@ Returns:
 Raises:
   FileNotFoundError: If any path in ``source_paths`` does not exist.
 
-### `audit_transcripts(root_path: str, plan_path: Optional[str] = None, review_path: Optional[str] = None, top_n: int = 10, include_flight_recorder: bool = False) -> TranscriptAuditReport`
+### `audit_transcripts(root_path: str, plan_path: Optional[str] = None, review_path: Optional[str] = None, top_n: int = 10, include_flight_recorder: bool = False, include_review_templates: bool = False, nbo_display_format: str = 'list', state_dir: Optional[str] = None) -> TranscriptAuditReport`
 
 Scan transcripts under ``root_path`` and aggregate ``workflow_query_scars`` metrics.
 
@@ -206,11 +273,18 @@ Args:
   top_n: Maximum number of top returned scar IDs to include.
   include_flight_recorder: When True, also summarize ``PreToolUse`` denials,
     repeated tool retries, and compaction boundaries (GH-402).
+  include_review_templates: When True, also verify Target 42 and Target 45
+    chat presentations against Section 5.2, Section 6.2/6.3, and
+    ``nbo_display_format`` (GH-410).
+  nbo_display_format: Active ``review.nboDisplayFormat`` (``"list"`` or
+    ``"table"``) used when ``include_review_templates=True``.
+  state_dir: Optional ``.workflow/state`` directory passed to review chat
+    template extraction.
 
 Returns:
   ``TranscriptAuditReport`` containing aggregated counts, rates, distributions,
-  zero-hit queries, top returned scar IDs, optional citation comparison, and
-  optional flight-recorder summary.
+  zero-hit queries, top returned scar IDs, optional citation comparison,
+  optional flight-recorder summary, and optional review chat template summary.
 
 Raises:
   FileNotFoundError: If ``root_path``, ``plan_path``, or ``review_path`` does

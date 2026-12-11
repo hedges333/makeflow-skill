@@ -14,6 +14,11 @@ from typing import Any, Deque, Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib.parse import unquote
 
 from lib.base_script import BaseScript, ScriptArgumentParser
+from lib.review_chat_template import (
+    VALID_NBO_DISPLAY_FORMATS,
+    normalize_nbo_display_format,
+    validate_review_chat_response,
+)
 
 DEFAULT_BRAIN_DIR = os.path.join("~", ".gemini", "antigravity-cli", "brain")
 
@@ -593,6 +598,358 @@ def extract_flight_recorder_events(
 
 
 @dataclass(frozen=True)
+class ReviewChatTemplateCheck:
+  """Immutable audit record for one Target 42 or Target 45 chat presentation (GH-410).
+
+  Attributes:
+    transcript_path: Absolute path to the source ``transcript.jsonl`` file.
+    target: Canonical review gate target ID (``"T42"`` or ``"T45"``).
+    entry_step_index: Step index where the gate transition entered ``target``.
+    presentation_step_index: Step index of the audited ``PLANNER_RESPONSE``,
+      or ``-1`` when no assistant chat content was emitted before human reply.
+    nbo_display_format: Active ``review.nboDisplayFormat`` checked
+      (``"list"`` or ``"table"``).
+    valid: True when the chat presentation satisfied the required template.
+    errors: Tuple of violation descriptions.
+    missing_sections: Tuple of missing required section names.
+    missing_fields: Tuple of missing required field labels.
+  """
+
+  transcript_path: str
+  target: str
+  entry_step_index: int
+  presentation_step_index: int
+  nbo_display_format: str
+  valid: bool
+  errors: Tuple[str, ...]
+  missing_sections: Tuple[str, ...]
+  missing_fields: Tuple[str, ...]
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serialize this review chat template check into a JSON-compatible dictionary.
+
+    Returns:
+      Dictionary containing transcript path, target, step indices, format,
+      validity flag, errors, missing sections, and missing fields.
+    """
+    return {
+        "transcript_path": self.transcript_path,
+        "target": self.target,
+        "entry_step_index": self.entry_step_index,
+        "presentation_step_index": self.presentation_step_index,
+        "nbo_display_format": self.nbo_display_format,
+        "valid": self.valid,
+        "errors": list(self.errors),
+        "missing_sections": list(self.missing_sections),
+        "missing_fields": list(self.missing_fields),
+    }
+
+
+@dataclass(frozen=True)
+class ReviewChatTemplateAuditSummary:
+  """Aggregated Target 42 and Target 45 chat template audit metrics (GH-410).
+
+  Attributes:
+    total_checked: Total Target 42 and Target 45 presentations evaluated.
+    conforming: Count of presentations satisfying all template rules.
+    violations: Count of non-conforming presentations.
+    checks: Ordered tuple of ``ReviewChatTemplateCheck`` records.
+  """
+
+  total_checked: int
+  conforming: int
+  violations: int
+  checks: Tuple[ReviewChatTemplateCheck, ...]
+
+  def to_dict(self) -> Dict[str, Any]:
+    """Serialize this summary into a JSON-compatible dictionary.
+
+    Returns:
+      Dictionary containing counts and per-presentation check records.
+    """
+    return {
+        "total_checked": self.total_checked,
+        "conforming": self.conforming,
+        "violations": self.violations,
+        "checks": [item.to_dict() for item in self.checks],
+    }
+
+
+def _load_full_transcript_planner_contents(transcript_path: str) -> Dict[int, str]:
+  """Loads ``step_index -> content`` for ``PLANNER_RESPONSE`` records from ``transcript_full.jsonl``."""
+  full_path = os.path.join(os.path.dirname(transcript_path), "transcript_full.jsonl")
+  if os.path.abspath(full_path) == os.path.abspath(transcript_path):
+    return {}
+  if not os.path.isfile(full_path):
+    return {}
+  contents: Dict[int, str] = {}
+  try:
+    with open(full_path, "r", encoding="utf-8", errors="replace") as handle:
+      for raw_line in handle:
+        stripped = raw_line.strip()
+        if not stripped:
+          continue
+        try:
+          record = json.loads(stripped)
+        except (ValueError, TypeError):
+          continue
+        if not isinstance(record, dict) or record.get("type") != "PLANNER_RESPONSE":
+          continue
+        step_idx = _safe_step_index(record.get("step_index"))
+        if step_idx >= 0:
+          contents[step_idx] = str(record.get("content") or "")
+  except OSError:
+    return {}
+  return contents
+
+
+def _resolve_planner_step_content(
+    step: Dict[str, Any],
+    transcript_path: str,
+    full_cache: Dict[str, Optional[Dict[int, str]]],
+) -> str:
+  """Returns full ``PLANNER_RESPONSE`` content, resolving truncated compact entries."""
+  raw = step.get("content")
+  text = raw if isinstance(raw, str) else str(raw or "")
+  if _is_content_truncated(step):
+    if "contents" not in full_cache or full_cache["contents"] is None:
+      full_cache["contents"] = _load_full_transcript_planner_contents(transcript_path)
+    step_idx = _safe_step_index(step.get("step_index"))
+    full_map = full_cache["contents"] or {}
+    if step_idx in full_map:
+      return full_map[step_idx]
+  return text
+
+
+_NON_ZERO_EXIT_RE = re.compile(
+    r"(?im)^(?:command exited with code\s+[1-9]\d*\b|the command timed out\b)"
+)
+
+
+def _is_failed_gate_tool_result(content: str, tool_name: str = "") -> bool:
+  """Returns True when a gate-entry tool result indicates denial or execution failure."""
+  if _is_denial_response(content, tool_name=tool_name):
+    return True
+  body = _strip_transcript_response_headers(content)
+  if not body:
+    return False
+  if _NON_ZERO_EXIT_RE.search(body):
+    return True
+  if body.startswith(("BLOCKED:", "Error:", "[SCAR-ID:")):
+    return True
+  parsed = _decode_maybe_json(body)
+  if isinstance(parsed, dict):
+    if parsed.get("ok") is False or parsed.get("isError") is True:
+      return True
+    if str(parsed.get("decision") or "").lower() == "deny":
+      return True
+    if str(parsed.get("status") or "").upper() == "ERROR":
+      return True
+    msg = str(parsed.get("message") or "").strip()
+    if msg.startswith("BLOCKED:"):
+      return True
+  return False
+
+
+def extract_review_chat_template_checks(
+    transcript_path: str,
+    *,
+    nbo_display_format: str = "list",
+    state_dir: Optional[str] = None,
+) -> List[ReviewChatTemplateCheck]:
+  """Extracts and validates Target 42 and Target 45 chat presentations from one transcript.
+
+  Scans ``transcript_path`` chronologically for succeeded, non-denied
+  transitions into ``T42`` (``triaged-blockers``) or ``T45``
+  (``approved-review``), correlating gate-entry tool calls with paired
+  ``GENERIC`` or ``TOOL_RESULT`` outcomes so denied or failed entry attempts
+  are discarded before validating the pause-gate ``PLANNER_RESPONSE`` chat
+  presentation emitted before the next human ``USER_INPUT`` turn (GH-410).
+
+  Args:
+    transcript_path: Path to a ``transcript.jsonl`` file on disk.
+    nbo_display_format: Active ``review.nboDisplayFormat`` (``"list"`` or
+      ``"table"``).
+    state_dir: Optional ``.workflow/state`` directory for resolving
+      ``FROM``-omitted shell advance calls and canonical ``40_critic_review.json``
+      NBO presence.
+
+  Returns:
+    Ordered list of ``ReviewChatTemplateCheck`` results for every Target 42 and
+    Target 45 presentation in the transcript.
+  """
+  from lib.guards.turn_boundary import (
+      _extract_effective_advance_calls,
+      is_human_user_input_step,
+      load_transcript_steps,
+  )
+
+  abs_path = os.path.abspath(os.path.expanduser(transcript_path))
+  fmt = normalize_nbo_display_format(nbo_display_format)
+  steps = load_transcript_steps(abs_path)
+  if not steps:
+    return []
+
+  eff_state_dir = state_dir or ""
+  full_cache: Dict[str, Optional[Dict[int, str]]] = {"contents": None}
+  full_generic_cache: Dict[str, Optional[Dict[int, str]]] = {"contents": None}
+
+  # Collect (target, entry_step_idx, [(step_idx, is_finalized_chat, content)]) windows
+  windows: List[Tuple[str, int, List[Tuple[int, bool, str]]]] = []
+  active_window: Optional[Tuple[str, int, List[Tuple[int, bool, str]]]] = None
+  pending_slots: Deque[Optional[Tuple[str, int, str, str]]] = deque()
+
+  def _close_window() -> None:
+    nonlocal active_window
+    if active_window is not None:
+      windows.append(active_window)
+      active_window = None
+
+  def _open_window(target: str, entry_idx: int, inline_content: str) -> None:
+    nonlocal active_window
+    _close_window()
+    candidates: List[Tuple[int, bool, str]] = []
+    if inline_content.strip():
+      candidates.append((entry_idx, False, inline_content))
+    active_window = (target, entry_idx, candidates)
+
+  def _flush_pending_slots() -> None:
+    while pending_slots:
+      slot = pending_slots.popleft()
+      if slot is not None:
+        target, entry_idx, _, inline_content = slot
+        _open_window(target, entry_idx, inline_content)
+
+  for pos, step in enumerate(steps):
+    if not isinstance(step, dict):
+      continue
+    if is_human_user_input_step(step):
+      _flush_pending_slots()
+      _close_window()
+      continue
+
+    rec_type = str(step.get("type") or "").strip()
+    if rec_type in ("GENERIC", "TOOL_RESULT"):
+      if not pending_slots:
+        continue
+      slot = pending_slots.popleft()
+      if slot is None:
+        continue
+      target, entry_idx, t_name, inline_content = slot
+      raw_resp = step.get("content")
+      resp_text = raw_resp if isinstance(raw_resp, str) else str(raw_resp or "")
+      if _is_content_truncated(step):
+        if full_generic_cache["contents"] is None:
+          full_generic_cache["contents"] = _load_full_transcript_generic_contents(
+              abs_path
+          )
+        g_idx = _safe_step_index(step.get("step_index"))
+        if g_idx in (full_generic_cache["contents"] or {}):
+          resp_text = (full_generic_cache["contents"] or {})[g_idx]
+      if not _is_failed_gate_tool_result(resp_text, tool_name=t_name):
+        _open_window(target, entry_idx, inline_content)
+      continue
+
+    if rec_type != "PLANNER_RESPONSE":
+      continue
+
+    _flush_pending_slots()
+    step_idx = _safe_step_index(step.get("step_index"))
+    eff_idx = step_idx if step_idx >= 0 else pos
+    tool_calls = step.get("tool_calls") or []
+    content = _resolve_planner_step_content(step, abs_path, full_cache)
+    is_finalized = not bool(tool_calls)
+
+    step_has_review_entry = False
+    if isinstance(tool_calls, list) and tool_calls:
+      for tc in tool_calls:
+        entered_review_gate = ""
+        t_name = ""
+        if isinstance(tc, dict):
+          t_name = str(tc.get("name") or "").strip()
+          adv_calls = _extract_effective_advance_calls(
+              [tc], default_state_dir=eff_state_dir
+          )
+          for adv in adv_calls:
+            nxt = str(adv.get("nextTarget") or "").strip()
+            if nxt in ("T42", "T45"):
+              entered_review_gate = nxt
+        if entered_review_gate:
+          step_has_review_entry = True
+          pending_slots.append((entered_review_gate, eff_idx, t_name, content))
+        else:
+          pending_slots.append(None)
+
+    if not step_has_review_entry and active_window is not None and content.strip():
+      active_window[2].append((eff_idx, is_finalized, content))
+
+  _flush_pending_slots()
+  _close_window()
+
+  # Optional canonical review JSON NBO presence for matching final presentation
+  final_review_verdict = ""
+  final_review_has_nbos: Optional[bool] = None
+  if eff_state_dir and os.path.isdir(eff_state_dir):
+    review_json = _read_state_json_dict(
+        os.path.join(eff_state_dir, "40_critic_review.json")
+    )
+    if review_json is not None:
+      final_review_verdict = str(review_json.get("verdict") or "").strip().upper()
+      raw_nbos = review_json.get("non_blocking_observations")
+      if isinstance(raw_nbos, list):
+        final_review_has_nbos = len(raw_nbos) > 0
+
+  last_idx_by_target: Dict[str, int] = {}
+  for w_idx, (target, _, _) in enumerate(windows):
+    last_idx_by_target[target] = w_idx
+
+  checks: List[ReviewChatTemplateCheck] = []
+  for w_idx, (target, entry_idx, candidates) in enumerate(windows):
+    has_nbos: Optional[bool] = None
+    if (
+        final_review_has_nbos is not None
+        and w_idx == last_idx_by_target.get(target)
+        and (
+            (target == "T42" and final_review_verdict == "REJECTED")
+            or (target == "T45" and final_review_verdict == "APPROVED")
+        )
+    ):
+      has_nbos = final_review_has_nbos
+
+    finalized_cands = [c for c in candidates if c[1]]
+    ordered_cands = finalized_cands if finalized_cands else candidates
+
+    chosen_step_idx = -1
+    chosen_result = validate_review_chat_response(
+        target, "", nbo_display_format=fmt, has_nbos=has_nbos
+    )
+    for cand_step_idx, _, cand_text in ordered_cands:
+      res = validate_review_chat_response(
+          target, cand_text, nbo_display_format=fmt, has_nbos=has_nbos
+      )
+      chosen_step_idx = cand_step_idx
+      chosen_result = res
+      if res.valid:
+        break
+
+    checks.append(
+        ReviewChatTemplateCheck(
+            transcript_path=abs_path,
+            target=target,
+            entry_step_index=entry_idx,
+            presentation_step_index=chosen_step_idx,
+            nbo_display_format=fmt,
+            valid=chosen_result.valid,
+            errors=chosen_result.errors,
+            missing_sections=chosen_result.missing_sections,
+            missing_fields=chosen_result.missing_fields,
+        )
+    )
+
+  return checks
+
+
+@dataclass(frozen=True)
 class TranscriptAuditReport:
   """Aggregated ``workflow_query_scars`` audit report across scanned transcripts.
 
@@ -612,6 +969,8 @@ class TranscriptAuditReport:
     citation_comparison: Optional ``CitationComparison`` against plan/review docs.
     flight_recorder: Optional ``FlightRecorderSummary`` when requested via
       ``include_flight_recorder=True`` (GH-402).
+    review_chat_templates: Optional ``ReviewChatTemplateAuditSummary`` when
+      requested via ``include_review_templates=True`` (GH-410).
   """
 
   root_path: str
@@ -628,14 +987,15 @@ class TranscriptAuditReport:
   top_returned_scars: Tuple[Tuple[str, int], ...]
   citation_comparison: Optional[CitationComparison] = None
   flight_recorder: Optional[FlightRecorderSummary] = None
+  review_chat_templates: Optional[ReviewChatTemplateAuditSummary] = None
 
   def to_dict(self) -> Dict[str, Any]:
     """Serialize this audit report into a JSON-compatible dictionary.
 
     Returns:
       Dictionary containing all summary counts, rates, distributions, zero-hit
-      queries, top returned scars, optional citation comparison, and optional
-      flight-recorder summary.
+      queries, top returned scars, optional citation comparison, optional
+      flight-recorder summary, and optional review chat template summary.
     """
     payload: Dict[str, Any] = {
         "root_path": self.root_path,
@@ -663,6 +1023,8 @@ class TranscriptAuditReport:
     }
     if self.flight_recorder is not None:
       payload["flight_recorder"] = self.flight_recorder.to_dict()
+    if self.review_chat_templates is not None:
+      payload["review_chat_templates"] = self.review_chat_templates.to_dict()
     return payload
 
 
@@ -764,6 +1126,9 @@ def audit_transcripts(
     review_path: Optional[str] = None,
     top_n: int = 10,
     include_flight_recorder: bool = False,
+    include_review_templates: bool = False,
+    nbo_display_format: str = "list",
+    state_dir: Optional[str] = None,
 ) -> TranscriptAuditReport:
   """Scan transcripts under ``root_path`` and aggregate ``workflow_query_scars`` metrics.
 
@@ -774,11 +1139,18 @@ def audit_transcripts(
     top_n: Maximum number of top returned scar IDs to include.
     include_flight_recorder: When True, also summarize ``PreToolUse`` denials,
       repeated tool retries, and compaction boundaries (GH-402).
+    include_review_templates: When True, also verify Target 42 and Target 45
+      chat presentations against Section 5.2, Section 6.2/6.3, and
+      ``nbo_display_format`` (GH-410).
+    nbo_display_format: Active ``review.nboDisplayFormat`` (``"list"`` or
+      ``"table"``) used when ``include_review_templates=True``.
+    state_dir: Optional ``.workflow/state`` directory passed to review chat
+      template extraction.
 
   Returns:
     ``TranscriptAuditReport`` containing aggregated counts, rates, distributions,
-    zero-hit queries, top returned scar IDs, optional citation comparison, and
-    optional flight-recorder summary.
+    zero-hit queries, top returned scar IDs, optional citation comparison,
+    optional flight-recorder summary, and optional review chat template summary.
 
   Raises:
     FileNotFoundError: If ``root_path``, ``plan_path``, or ``review_path`` does
@@ -796,6 +1168,7 @@ def audit_transcripts(
   all_denials: List[Dict[str, Any]] = []
   all_retries: List[Dict[str, Any]] = []
   all_compactions: List[Dict[str, Any]] = []
+  all_template_checks: List[ReviewChatTemplateCheck] = []
   for transcript_file in transcript_files:
     calls, malformed = extract_scar_query_calls(transcript_file)
     all_calls.extend(calls)
@@ -807,6 +1180,15 @@ def audit_transcripts(
       all_denials.extend(denials)
       all_retries.extend(retries)
       all_compactions.extend(compactions)
+    if include_review_templates:
+      scoped_state_dir = state_dir if len(transcript_files) == 1 else None
+      all_template_checks.extend(
+          extract_review_chat_template_checks(
+              transcript_file,
+              nbo_display_format=nbo_display_format,
+              state_dir=scoped_state_dir,
+          )
+      )
 
   hit_calls = 0
   zero_hit_queries: List[ScarQueryCall] = []
@@ -854,6 +1236,17 @@ def audit_transcripts(
       else None
   )
 
+  review_chat_templates = (
+      ReviewChatTemplateAuditSummary(
+          total_checked=len(all_template_checks),
+          conforming=sum(1 for chk in all_template_checks if chk.valid),
+          violations=sum(1 for chk in all_template_checks if not chk.valid),
+          checks=tuple(all_template_checks),
+      )
+      if include_review_templates
+      else None
+  )
+
   return TranscriptAuditReport(
       root_path=expanded_root,
       transcripts_scanned=len(transcript_files),
@@ -869,6 +1262,7 @@ def audit_transcripts(
       top_returned_scars=top_returned,
       citation_comparison=citation_comparison,
       flight_recorder=flight_recorder,
+      review_chat_templates=review_chat_templates,
   )
 
 
@@ -1019,12 +1413,37 @@ def audit_active_session(
       else None
   )
 
+  nbo_fmt = "list"
+  if state_dir:
+    try:
+      from lib.config import resolve_workflow_config
+
+      abs_state = os.path.abspath(state_dir)
+      parent = os.path.dirname(abs_state)
+      ws_dir = (
+          os.path.dirname(parent)
+          if (
+              os.path.basename(abs_state) == "state"
+              and os.path.basename(parent) == ".workflow"
+          )
+          else None
+      )
+      cfg = resolve_workflow_config(workspace_dir=ws_dir)
+      review_cfg = cfg.get("review") if isinstance(cfg, dict) else None
+      if isinstance(review_cfg, dict):
+        nbo_fmt = normalize_nbo_display_format(review_cfg.get("nboDisplayFormat"))
+    except (ImportError, OSError, ValueError):
+      nbo_fmt = "list"
+
   return audit_transcripts(
       root_path=resolved,
       plan_path=plan_path,
       review_path=review_path,
       top_n=top_n,
       include_flight_recorder=True,
+      include_review_templates=True,
+      nbo_display_format=nbo_fmt,
+      state_dir=state_dir or None,
   )
 
 
@@ -1075,6 +1494,14 @@ def build_session_audit_summary(
   else:
     summary["flight_recorder"] = None
 
+  if report.review_chat_templates is not None:
+    rct = report.review_chat_templates
+    summary["review_chat_templates"] = {
+        "total_checked": rct.total_checked,
+        "conforming": rct.conforming,
+        "violations": rct.violations,
+    }
+
   return summary
 
 
@@ -1118,6 +1545,14 @@ def strip_session_audit_paths(summary: Dict[str, Any]) -> Dict[str, Any]:
   else:
     portable["flight_recorder"] = None
 
+  rct = summary.get("review_chat_templates")
+  if isinstance(rct, dict):
+    portable["review_chat_templates"] = {
+        "total_checked": int(rct.get("total_checked", 0)),
+        "conforming": int(rct.get("conforming", 0)),
+        "violations": int(rct.get("violations", 0)),
+    }
+
   return portable
 
 
@@ -1151,6 +1586,16 @@ def format_session_audit_summary(summary: Dict[str, Any]) -> str:
     parts.append(
         f"flight_recorder(denials={denials}, retries={retries}, compactions={compactions})"
     )
+
+  rct = summary.get("review_chat_templates")
+  if isinstance(rct, dict):
+    checked = int(rct.get("total_checked", 0))
+    conforming = int(rct.get("conforming", 0))
+    violations = int(rct.get("violations", 0))
+    if checked > 0:
+      parts.append(
+          f"review_templates(checked={checked}, conforming={conforming}, violations={violations})"
+      )
 
   return "Session audit: " + ", ".join(parts) + "."
 
@@ -1229,6 +1674,20 @@ def format_audit_report(report: TranscriptAuditReport) -> str:
     lines.append(f"  Repeated tool retry clusters: {fr.repeated_tool_retries}")
     lines.append(f"  Compaction boundaries: {fr.compaction_events}")
 
+  if report.review_chat_templates is not None:
+    rct = report.review_chat_templates
+    lines.append("")
+    lines.append("Review Chat Template Summary:")
+    lines.append(f"  Target 42/45 presentations checked: {rct.total_checked}")
+    lines.append(f"  Conforming presentations: {rct.conforming}")
+    lines.append(f"  Non-conforming presentations: {rct.violations}")
+    for chk in rct.checks:
+      if not chk.valid:
+        err_summary = "; ".join(chk.errors)
+        lines.append(
+            f"  - [{chk.transcript_path} entry step {chk.entry_step_index}, {chk.target}] {err_summary}"
+        )
+
   return "\n".join(lines) + "\n"
 
 
@@ -1289,6 +1748,23 @@ class AuditTranscriptsScript(BaseScript):
         ),
     )
     parser.add_argument(
+        "--review-templates",
+        action="store_true",
+        help=(
+            "Audit Target 42 and Target 45 chat presentations against Section "
+            "5.2, Section 6.2/6.3, and --nbo-format."
+        ),
+    )
+    parser.add_argument(
+        "--nbo-format",
+        choices=VALID_NBO_DISPLAY_FORMATS,
+        default="list",
+        help=(
+            "Expected review.nboDisplayFormat when --review-templates is "
+            "enabled (default: list)."
+        ),
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit structured JSON report instead of human-readable text.",
@@ -1307,6 +1783,8 @@ class AuditTranscriptsScript(BaseScript):
         review_path=self.parsed_args.review,
         top_n=self.parsed_args.top,
         include_flight_recorder=bool(self.parsed_args.flight_recorder),
+        include_review_templates=bool(self.parsed_args.review_templates),
+        nbo_display_format=str(self.parsed_args.nbo_format),
     )
     if self.parsed_args.json:
       self.stdout.write(json.dumps(report.to_dict(), indent=2) + "\n")

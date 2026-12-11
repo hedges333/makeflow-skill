@@ -87,6 +87,7 @@ from lib.guards.turn_boundary import (
     evaluate_advance_target_turn_boundary,
     evaluate_ask_question_turn_boundary,
     evaluate_command_turn_boundary,
+    evaluate_review_chat_template_boundary,
     evaluate_subagent_airlock,
     evaluate_t90_release_prompt_boundary,
     extract_advance_target_calls,
@@ -646,6 +647,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/reference_manuals.py",
     "lib/repo_tree.py",
     "lib/report_renderers.py",
+    "lib/review_chat_template.py",
     "lib/safe_copy.py",
     "lib/scars/closeout.py",
     "lib/session_start.py",
@@ -1265,6 +1267,12 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
       )
       if not ok:
         return {"decision": "deny", "reason": reason}
+      if (curr_t, next_t) in (("T42", "T30"), ("T45", "T50")):
+        tpl_ok, tpl_reason = evaluate_review_chat_template_boundary(
+            curr_t, next_t, transcript_path, state_dir=eff_state_dir
+        )
+        if not tpl_ok:
+          return {"decision": "deny", "reason": tpl_reason}
   return None
 
 

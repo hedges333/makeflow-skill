@@ -15,6 +15,10 @@ import time
 
 from lib.active_state import ActiveStateStore
 from lib.reflex import emit_reflex
+from lib.review_chat_template import (
+    normalize_nbo_display_format,
+    validate_review_chat_response,
+)
 from lib.guards.shell_safety import (
     ENV_ASSIGN_RE,
     _expand_shell_subcommands,
@@ -1608,6 +1612,221 @@ def evaluate_advance_target_turn_boundary(
     )
 
   return True, ""
+
+
+def _resolve_workspace_from_state_dir(state_dir, workspace_dir=None):
+  """Derives the workspace root directory from explicit workspace_dir or state_dir."""
+  if workspace_dir and isinstance(workspace_dir, str) and workspace_dir.strip():
+    return workspace_dir.strip()
+  if not state_dir or not isinstance(state_dir, str):
+    return ""
+  abs_state = os.path.abspath(state_dir)
+  parent = os.path.dirname(abs_state)
+  if (
+      os.path.basename(abs_state) == "state"
+      and os.path.basename(parent) == ".workflow"
+  ):
+    return os.path.dirname(parent)
+  return ""
+
+
+def _load_full_planner_content_map(transcript_path):
+  """Loads step_index -> content for PLANNER_RESPONSE records in transcript_full.jsonl."""
+  full_path = os.path.join(
+      os.path.dirname(os.path.abspath(transcript_path)),
+      "transcript_full.jsonl",
+  )
+  if os.path.abspath(full_path) == os.path.abspath(transcript_path):
+    return {}
+  if not os.path.isfile(full_path):
+    return {}
+  contents = {}
+  try:
+    with open(full_path, "r", encoding="utf-8", errors="replace") as fh:
+      for raw_line in fh:
+        stripped = raw_line.strip()
+        if not stripped:
+          continue
+        try:
+          rec = json.loads(stripped)
+        except (ValueError, TypeError):
+          continue
+        if not isinstance(rec, dict) or rec.get("type") != "PLANNER_RESPONSE":
+          continue
+        s_idx = rec.get("step_index")
+        if isinstance(s_idx, int) and not isinstance(s_idx, bool) and s_idx >= 0:
+          contents[s_idx] = str(rec.get("content") or "")
+  except OSError:
+    return {}
+  return contents
+
+
+def evaluate_review_chat_template_boundary(
+    current_target,
+    next_target,
+    transcript_path,
+    state_dir=None,
+    workspace_dir=None,
+):
+  """Verifies Target 42 or Target 45 chat presentation conforms before gate exit (GH-410).
+
+  Enforces Section 5.2 (four-section Blocker Digest) on ``T42 -> T30`` and
+  Sections 6.2-6.3 (six canonical headings, ``40_critic_review.md`` link, and
+  ``review.nboDisplayFormat``) on ``T45 -> T50``. Inspects all
+  ``PLANNER_RESPONSE`` steps at or after gate entry so a compliant recovery
+  presentation unlocks exit without deadlocking the operator. Fails open when
+  no readable transcript exists.
+
+  Args:
+    current_target: Active canonical target ID (checks ``"T42"`` and ``"T45"``).
+    next_target: Requested next canonical target ID (checks ``"T30"`` and ``"T50"``).
+    transcript_path: Active session transcript JSONL path.
+    state_dir: Optional path to ``.workflow/state``.
+    workspace_dir: Optional workspace root directory override.
+
+  Returns:
+    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08``
+    ``REVIEW_CHAT_TEMPLATE_VIOLATION`` Vector 4 Reflex when denied.
+  """
+  if (current_target, next_target) not in (("T42", "T30"), ("T45", "T50")):
+    return True, ""
+
+  entry = read_gate_entry(state_dir) if state_dir else None
+  eff_transcript = transcript_path or (
+      str(entry.get("transcriptPath") or "") if entry else ""
+  )
+  if (
+      not eff_transcript
+      or not isinstance(eff_transcript, str)
+      or not os.path.isfile(eff_transcript)
+  ):
+    return True, ""
+
+  steps = load_transcript_steps(eff_transcript)
+  if not steps:
+    return True, ""
+
+  eff_state_dir = state_dir or ""
+  ws_dir = _resolve_workspace_from_state_dir(eff_state_dir, workspace_dir)
+  nbo_fmt = "list"
+  try:
+    from lib.config import resolve_workflow_config
+
+    cfg = resolve_workflow_config(
+        workspace_dir=ws_dir if ws_dir and os.path.isdir(ws_dir) else None
+    )
+    review_cfg = cfg.get("review") if isinstance(cfg, dict) else None
+    if isinstance(review_cfg, dict):
+      nbo_fmt = normalize_nbo_display_format(review_cfg.get("nboDisplayFormat"))
+  except (ImportError, OSError, ValueError):
+    nbo_fmt = "list"
+
+  has_nbos = None
+  if eff_state_dir and os.path.isdir(eff_state_dir):
+    review_path = os.path.join(eff_state_dir, "40_critic_review.json")
+    if os.path.isfile(review_path):
+      try:
+        with open(review_path, "r", encoding="utf-8") as fh:
+          review_json = json.load(fh)
+        if isinstance(review_json, dict):
+          verdict = str(review_json.get("verdict") or "").strip().upper()
+          raw_nbos = review_json.get("non_blocking_observations")
+          if isinstance(raw_nbos, list) and (
+              (current_target == "T42" and verdict == "REJECTED")
+              or (current_target == "T45" and verdict == "APPROVED")
+          ):
+            has_nbos = len(raw_nbos) > 0
+      except (OSError, UnicodeDecodeError, ValueError, TypeError):
+        has_nbos = None
+
+  start_pos = -1
+  for pos, st in enumerate(steps):
+    if step_enters_gate(st, current_target, default_state_dir=eff_state_dir):
+      start_pos = pos
+
+  if start_pos == -1 and entry and entry.get("gate") == current_target:
+    entry_tr = str(entry.get("transcriptPath") or "").strip()
+    same_transcript = (
+        not entry_tr
+        or os.path.abspath(entry_tr) == os.path.abspath(eff_transcript)
+    )
+    raw_idx = entry.get("entryStepIndex")
+    if (
+        same_transcript
+        and isinstance(raw_idx, int)
+        and not isinstance(raw_idx, bool)
+        and raw_idx >= 0
+    ):
+      for pos, st in enumerate(steps):
+        if _step_effective_index(st, pos) >= raw_idx:
+          start_pos = pos
+          break
+
+  if start_pos == -1:
+    return True, ""
+
+  scan_steps = steps[start_pos:]
+  full_content_map = None
+  last_res = None
+
+  for st in scan_steps:
+    if not _is_planner_response_step(st):
+      continue
+    raw_content = _unwrap_json_val(st.get("content"))
+    text = raw_content if isinstance(raw_content, str) else str(raw_content or "")
+    truncated = st.get("truncated_fields")
+    if isinstance(truncated, list) and "content" in truncated:
+      if full_content_map is None:
+        full_content_map = _load_full_planner_content_map(eff_transcript)
+      s_idx = st.get("step_index")
+      if isinstance(s_idx, int) and s_idx in full_content_map:
+        text = full_content_map[s_idx]
+    if not text.strip():
+      continue
+    res = validate_review_chat_response(
+        current_target, text, nbo_display_format=nbo_fmt, has_nbos=has_nbos
+    )
+    if res.valid:
+      return True, ""
+    last_res = res
+
+  if last_res is None:
+    last_res = validate_review_chat_response(
+        current_target, "", nbo_display_format=nbo_fmt, has_nbos=has_nbos
+    )
+
+  section_ref = (
+      "Section 5.2 four-section Blocker Digest (Blocker Manifest with Wound, "
+      "Trap, Diagnostic Invariant; Proposed Remediation Strategy; Documentation "
+      "Impact; Non-Blocking Observations (NBO) Summary)"
+      if current_target == "T42"
+      else "Sections 6.2-6.3 six canonical headings, 40_critic_review.md link, "
+      "and Non-Blocking Observations format"
+  )
+  errors_str = " ".join(last_res.errors)
+  buf = io.StringIO()
+  emit_reflex(
+      stream=buf,
+      scar_id="SCAR-HCI-08",
+      violation_code="REVIEW_CHAT_TEMPLATE_VIOLATION",
+      trigger=(
+          f"Transition {current_target} -> {next_target} was invoked without a "
+          f"conforming {current_target} chat presentation "
+          f"(review.nboDisplayFormat={nbo_fmt}): {errors_str}"
+      ),
+      rejected=(
+          f"Exiting {current_target} after emitting an ad-hoc summary instead of "
+          f"the required {section_ref} from 04_six_pillars_adversarial_review.md."
+      ),
+      reflex=(
+          f"Present the complete {section_ref} matching "
+          f"review.nboDisplayFormat='{nbo_fmt}' in chat (see "
+          ".workflow/state/99_next_action.md or "
+          "skills/makeflow/references/04_six_pillars_adversarial_review.md), "
+          f"then re-run the {current_target} -> {next_target} transition."
+      ),
+  )
+  return False, buf.getvalue().strip()
 
 
 def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):

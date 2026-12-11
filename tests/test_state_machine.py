@@ -2696,6 +2696,15 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
           {
               "step_index": 2,
               "type": "PLANNER_RESPONSE",
+              "content": (
+                  "Target 45 review summary. Full report: `.workflow/state/40_critic_review.md`.\n\n"
+                  "### 1. Intent\nScoped change matches ticket requirements.\n\n"
+                  "### 2. Verification\nHermetic tests pass.\n\n"
+                  "### 3. Architecture\nClean boundaries preserved.\n\n"
+                  "### 4. Blast Radius\nNo sibling regressions.\n\n"
+                  "### 5. Reviewer Defense\nDocumentation synced.\n\n"
+                  "### 6. Immune Defenses & Crash Antibodies\nDefensive checks hold.\n"
+              ),
               "tool_calls": [{
                   "name": "run_command",
                   "args": {

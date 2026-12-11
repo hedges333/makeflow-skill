@@ -244,6 +244,28 @@ Args:
 Returns:
   Tuple of ``(allowed, deny_reason)``.
 
+### `evaluate_review_chat_template_boundary(current_target, next_target, transcript_path, state_dir = None, workspace_dir = None)`
+
+Verifies Target 42 or Target 45 chat presentation conforms before gate exit (GH-410).
+
+Enforces Section 5.2 (four-section Blocker Digest) on ``T42 -> T30`` and
+Sections 6.2-6.3 (six canonical headings, ``40_critic_review.md`` link, and
+``review.nboDisplayFormat``) on ``T45 -> T50``. Inspects all
+``PLANNER_RESPONSE`` steps at or after gate entry so a compliant recovery
+presentation unlocks exit without deadlocking the operator. Fails open when
+no readable transcript exists.
+
+Args:
+  current_target: Active canonical target ID (checks ``"T42"`` and ``"T45"``).
+  next_target: Requested next canonical target ID (checks ``"T30"`` and ``"T50"``).
+  transcript_path: Active session transcript JSONL path.
+  state_dir: Optional path to ``.workflow/state``.
+  workspace_dir: Optional workspace root directory override.
+
+Returns:
+  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08``
+  ``REVIEW_CHAT_TEMPLATE_VIOLATION`` Vector 4 Reflex when denied.
+
 ### `evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir = None)`
 
 Verifies that a pause-gated command is not run in the same turn as gate entry.

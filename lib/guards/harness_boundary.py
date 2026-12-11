@@ -136,6 +136,7 @@ HARNESS_INTERNAL_RELPATHS: FrozenSet[str] = frozenset({
     "lib/reflex.py",
     "lib/repo_tree.py",
     "lib/report_renderers.py",
+    "lib/review_chat_template.py",
     "lib/safe_copy.py",
     "lib/scars/__init__.py",
     "lib/scars/closeout.py",

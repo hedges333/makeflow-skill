@@ -249,7 +249,9 @@ Before explicit human triage arrives, the agent must never take any other action
 Entering Target 42 during wakeup lets a single human reply authorize `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (`T42` to `T30`) under `scripts/pre_tool_guard.py`.
 
 ### 5.2 The Blocker Digest
-Present a structured Blocker Digest directly in chat using the four-section framework below:
+Present a structured Blocker Digest directly in chat using the four-section framework below.
+Running `triaged-blockers` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
+`PreToolUse` verifies Target 42 chat conformance before allowing `T42 -> T30`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 1. **Blocker Manifest**: List every blocker ID, pillar, file location, wound, and trap.
 2. **Remediation Strategy**: Propose a failing reproduction test and upstream root-cause fix for each blocker (`SCAR-ARCH-09`). Avoid downstream workarounds unless upstream changes harm other subsystems.
 3. **Documentation Impact**: Note any documentation or changelog updates required.
@@ -311,6 +313,8 @@ test "$(git write-tree)" = "$(cat .workflow/state/approved_tree.txt)"
 
 ### 6.2 Canonical Prose Presentation
 Present the review summary in chat using the exact six canonical headings. Write 1 to 2 concise sentences under each heading summarizing key findings. Add a `file://` link to `.workflow/state/40_critic_review.md` for the full unabridged review prose. Never paste the full critic review verbatim into chat. Never compress findings into a summary table.
+Running `approved-review` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
+`PreToolUse` verifies Target 45 chat conformance before allowing `T45 -> T50`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 
 ### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)
 If the critic identifies non-blocking observations, read `review.nboDisplayFormat` from `workflow_get_config`.
