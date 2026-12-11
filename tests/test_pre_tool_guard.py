@@ -37,6 +37,37 @@ from scripts.pre_tool_guard import (
 )
 
 
+def _sample_review_gate_chat(gate_id):
+  """Returns compliant Target 42 or Target 45 chat markdown for turn-boundary tests (GH-410)."""
+  if gate_id == "T42":
+    return (
+        "## Target 42: Blocker Digest (Round 1 - VERDICT: REJECTED (1 BLOCKER))\n\n"
+        "Full review report: `.workflow/state/40_critic_review.md`\n\n"
+        "### 1. Blocker Manifest\n\n"
+        "1. **`BLOCKER-1`** (`Verification`, `lib/foo.py:1`)\n"
+        "   - **Wound**: Missing guard check.\n"
+        "   - **Trap**: Skipped edge case.\n"
+        "   - **Diagnostic Invariant**: Reject malformed input.\n\n"
+        "### 2. Proposed Remediation Strategy\n\n"
+        "- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: Add failing Red test and guard.\n\n"
+        "### 3. Documentation Impact\n\n"
+        "- None.\n\n"
+        "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)\n\n"
+        "- None.\n"
+    )
+  if gate_id == "T45":
+    return (
+        "Review sign-off summary. Full review: `.workflow/state/40_critic_review.md`.\n\n"
+        "### 1. Intent\nScoped change matches ticket requirements.\n\n"
+        "### 2. Verification\nHermetic tests pass cleanly.\n\n"
+        "### 3. Architecture\nDesign follows existing module boundaries.\n\n"
+        "### 4. Blast Radius\nSibling callers remain unaffected.\n\n"
+        "### 5. Reviewer Defense\nDocumentation and error paths stay clear.\n\n"
+        "### 6. Immune Defenses & Crash Antibodies\nDefensive checks hold cleanly.\n"
+    )
+  return f"Entering {gate_id}"
+
+
 def _write_transcript(path, steps):
   with open(path, "w", encoding="utf-8") as f:
     for step in steps:
@@ -279,7 +310,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
                   {
                       "step_index": 2,
                       "type": "PLANNER_RESPONSE",
-                      "content": f"Entering {gate_t}",
+                      "content": _sample_review_gate_chat(gate_t),
                       "tool_calls": [{
                           "name": "call_mcp_tool",
                           "args": {
@@ -473,7 +504,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
                   {
                       "step_index": 2,
                       "type": "PLANNER_RESPONSE",
-                      "content": f"Entering {gate_t}",
+                      "content": _sample_review_gate_chat(gate_t),
                       "tool_calls": [{
                           "name": "call_mcp_tool",
                           "args": {
@@ -625,7 +656,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
               {
                   "step_index": 1,
                   "type": "PLANNER_RESPONSE",
-                  "content": "Entering Target 45.",
+                  "content": _sample_review_gate_chat("T45"),
                   "tool_calls": [{
                       "name": "call_mcp_tool",
                       "args": {
@@ -1884,7 +1915,7 @@ class TestPreToolGuardTurnBoundary(unittest.TestCase):
       steps.append({
           "step_index": 12,
           "type": "PLANNER_RESPONSE",
-          "content": "Target 42 Blocker Digest presented. Stopping tool calls.",
+          "content": _sample_review_gate_chat("T42"),
           "tool_calls": [{
               "name": "run_command",
               "args": {"CommandLine": enter_t42_cmd},

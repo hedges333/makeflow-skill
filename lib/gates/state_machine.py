@@ -51,6 +51,7 @@ from lib.reference_manuals import (
     extract_critic_mode,
     resolve_target_breadcrumbs,
 )
+from lib.review_chat_template import render_review_gate_template
 from lib.state_reports import (
     ARCHAEOLOGY_JSON_FILENAME,
     BOT_TRIAGE_JSON_FILENAME,
@@ -846,6 +847,37 @@ def _resolve_state_breadcrumbs(
   )
 
 
+def _resolve_review_chat_template_block(
+    target: str,
+    state_dir: str = "",
+    workspace_dir: str = "",
+) -> str:
+  """Resolves the Target 42 or Target 45 chat display template from config and review JSON."""
+  if target not in ("T42", "T45"):
+    return ""
+  eff_ws = _resolve_effective_workspace(
+      workspace_dir, state_dir, require_git=False
+  )
+  cfg = resolve_workflow_config(
+      workspace_dir=eff_ws if eff_ws and os.path.isdir(eff_ws) else None
+  )
+  review_cfg = cfg.get("review") if isinstance(cfg, dict) else None
+  nbo_fmt = (
+      str(review_cfg.get("nboDisplayFormat") or "list")
+      if isinstance(review_cfg, dict)
+      else "list"
+  )
+  review_data = (
+      load_critic_review(state_dir)
+      if state_dir and os.path.isdir(state_dir)
+      else None
+  )
+  rendered = render_review_gate_template(
+      target, nbo_fmt, review_data=review_data
+  )
+  return rendered.replace("COMPLETE", "Complete") if rendered else ""
+
+
 def _render_active_lines(
     spec: RenderCardSpec,
     meta: Dict[str, str],
@@ -918,6 +950,18 @@ def _render_active_lines(
           skipped_targets=spec.skipped_targets,
       ),
   ])
+  template_block = _resolve_review_chat_template_block(
+      spec.active_target,
+      state_dir=spec.state_dir,
+      workspace_dir=spec.workspace_dir,
+  )
+  if template_block:
+    lines.extend([
+        "",
+        "## Required Chat Display Template",
+        "",
+        template_block,
+    ])
   return lines
 
 
@@ -2439,11 +2483,16 @@ def advance_workflow_target_outcome(
   breadcrumbs = _resolve_state_breadcrumbs(
       next_t, state_dir=state_dir, workspace_dir=eff_ws
   )
+  template_block = _resolve_review_chat_template_block(
+      next_t, state_dir=state_dir, workspace_dir=eff_ws
+  )
+  template_suffix = f"\n\n{template_block}" if template_block else ""
   return TransitionOutcome(
       ok=True,
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
           f" {breadcrumbs.format_inline()}{sync_msg}{audit_notice}{stash_notice}"
+          f"{template_suffix}"
       ),
   )
 
@@ -2692,9 +2741,10 @@ def run_makefile_advance(
             pass
 
   if proc.returncode == 0:
-    for line in reversed((stdout_data or "").splitlines()):
-      if line.strip().startswith("SUCCESS:"):
-        return True, line.strip()
+    out_lines = (stdout_data or "").splitlines()
+    for idx in range(len(out_lines) - 1, -1, -1):
+      if out_lines[idx].strip().startswith("SUCCESS:"):
+        return True, "\n".join(out_lines[idx:]).strip()
     breadcrumbs = _resolve_state_breadcrumbs(
         next_t, state_dir=state_dir, workspace_dir=ws
     )

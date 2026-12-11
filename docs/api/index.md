@@ -72,6 +72,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06). |
 | [`lib/repo_tree.py`](lib/repo_tree.md) | Repository Git file tree indexer with SCAR-TOOL-16 volume triage (GH-246). |
 | [`lib/report_renderers.py`](lib/report_renderers.md) | Pure deterministic Markdown renderers for canonical Makeflow JSON reports (GH-281). |
+| [`lib/review_chat_template.py`](lib/review_chat_template.md) | Target 42 and Target 45 chat display template renderer and validator (GH-410). |
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scars/__init__.py`](lib/scars/__init__.md) | Synthetic scars SQLite registry, query engine, indexing, and maintenance subpackage (GH-317). |
 | [`lib/scars/candidate.py`](lib/scars/candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
