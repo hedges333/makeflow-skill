@@ -45,6 +45,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/gates/review_promotion.py`](lib/gates/review_promotion.md) | Critic review validation and promotion library (GH-221, GH-281). |
 | [`lib/gates/state_machine.py`](lib/gates/state_machine.md) | Shared Makefile workflow DAG state machine and readerboard renderer (GH-219). |
 | [`lib/gates/state_makefile.py`](lib/gates/state_makefile.md) | State Makefile synthesis and .git/info/exclude bootstrap helpers (GH-274). |
+| [`lib/gates/sync_gates.py`](lib/gates/sync_gates.md) | Pre-Target-50 commit-and-rebase sync gate orchestration (GH-425). |
 | [`lib/gates/trial_merge.py`](lib/gates/trial_merge.md) | Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350). |
 | [`lib/gates/workflow_gates.py`](lib/gates/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06). |
 | [`lib/gates/workflow_gates_cli.py`](lib/gates/workflow_gates_cli.md) | CLI parser builder and GNU Make environment hydration for workflow_gates (GH-274). |
@@ -94,6 +95,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-05). |
 | [`lib/signal_trap.py`](lib/signal_trap.md) | POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-07, SCAR-SYS-08). |
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
+| [`lib/sync_state.py`](lib/sync_state.md) | Structured pre-Target-50 sync checkpoint and pending review action state (GH-425). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |
 | [`lib/ticket_state.py`](lib/ticket_state.md) | Structured JSON ticket metadata modeling and persistence (GH-240). |
 | [`lib/trackers/__init__.py`](lib/trackers/__init__.md) | Pluggable issue tracker provider package (GH-314). |

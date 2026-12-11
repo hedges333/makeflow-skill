@@ -20,7 +20,7 @@
     "allowCriticHermeticTests": false
   },
   "planning": {
-    "bddMode": "ask"
+    "bddMode": "adaptive"
   },
   "testing": {
     "regressionCommand": "",

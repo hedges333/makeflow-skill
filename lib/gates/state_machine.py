@@ -70,6 +70,12 @@ from lib.ticket_state import (
     TicketStateStore,
     canonicalize_ticket_id,
 )
+from lib.sync_state import (
+    PENDING_REVIEW_ACTIONS_FILENAME,
+    SyncStateStore,
+    find_wip_sync_commits,
+    format_wip_squash_guidance,
+)
 from lib.guards.turn_boundary import (
     ACTIVE_SUBAGENT_FILENAME,
     GATE_EVIDENCE_KEYS,
@@ -370,6 +376,23 @@ def _post_commit_gate_failure(post_res: Any, message: str) -> GateFailure:
         reflex=(
             "Verify committed files against approved_tree.txt or return to"
             " Target 40 for a fresh review."
+        ),
+        target="T50",
+    )
+  if code == "UNSQUASHED_WIP_SYNC_COMMIT":
+    return GateFailure(
+        scar_id=post_res.scar_id or "GIT-20",
+        code=code,
+        trigger=message,
+        rejected=(
+            "Advancing past Target 50 while temporary wip(sync): checkpoint"
+            " commits remain unamended in branch history."
+        ),
+        reflex=(
+            "Amend or soft-reset squash temporary wip(sync): checkpoint"
+            " commits into one reviewed commit with '-F"
+            " .workflow/state/50_commit_msg.txt', verify approved_tree.txt,"
+            " and re-run check-post-commit."
         ),
         target="T50",
     )
@@ -1564,6 +1587,38 @@ def _validate_transition_inputs(
         target=current,
     )
 
+  if (
+      state_dir
+      and os.path.isdir(state_dir)
+      and next_t in ("T40", "T42", "T45", "T50", "T60", "T70")
+  ):
+    active_sync = SyncStateStore(state_dir).load()
+    if active_sync is not None and active_sync.active:
+      msg = (
+          f"BLOCKED: [SCAR-GIT-20] SYNC_IN_PROGRESS on transition"
+          f" {current} -> {next_t}: pre-Target-50 sync checkpoint in"
+          " pending_review_actions.json is still active."
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=GateFailure(
+              scar_id="GIT-20",
+              code="SYNC_IN_PROGRESS",
+              trigger=msg,
+              rejected=(
+                  "Advancing forward into Target 40 through Target 70 while a"
+                  " pre-Target-50 checkpoint rebase sync is unfinished."
+              ),
+              reflex=(
+                  "Finish resolving rebase conflicts and run 'make -f"
+                  " .workflow/state/Makefile complete-sync' to route back to"
+                  " Target 20 or Target 30 before continuing."
+              ),
+              target=current,
+          ),
+      )
+
   if (current, next_t) == ("T50", "T70"):
     eff_ws = _resolve_effective_workspace(workspace_dir, state_dir)
     eff_state = state_dir or (
@@ -1797,6 +1852,7 @@ def _finalize_completed_ticket(
       "gate_entry.json",
       ACTIVE_SUBAGENT_FILENAME,
       COMPACTION_CURSOR_FILENAME,
+      PENDING_REVIEW_ACTIONS_FILENAME,
   ):
     t_path = os.path.join(state_dir, transient)
     if os.path.isfile(t_path):
@@ -2083,6 +2139,7 @@ def _sync_transition_approvals(
   elif active_target in ("T15", "T20"):
     store.clear_all()
   elif active_target in ("T30", "T40") and previous_target in (
+      "T40",
       "T42",
       "T45",
       "T50",
@@ -2167,7 +2224,9 @@ def _persist_active_transition(
   )
   if (spec.previous_target, spec.active_target) in (
       ("T30", "T20"),
+      ("T40", "T20"),
       ("T42", "T20"),
+      ("T45", "T20"),
   ):
     bounces += 1
   parking_state = (
@@ -2452,6 +2511,81 @@ def advance_workflow_target_outcome(
           failure=_post_commit_gate_failure(post_res, msg),
       )
 
+  wip_squash_notice = ""
+  if (
+      (current, next_t) == ("T45", "T50")
+      and eff_ws
+      and os.path.isdir(eff_ws)
+      and os.path.exists(os.path.join(eff_ws, ".git"))
+  ):
+    sync_state_t50 = (
+        SyncStateStore(state_dir).load()
+        if state_dir and os.path.isdir(state_dir)
+        else None
+    )
+    base_ref_t50 = sync_state_t50.upstream_ref if sync_state_t50 else None
+    wip_t50 = find_wip_sync_commits(
+        eff_ws,
+        base_ref=base_ref_t50,
+        recorded_shas=(
+            sync_state_t50.checkpoint_commits if sync_state_t50 else ()
+        ),
+    )
+    if wip_t50:
+      guidance_t50 = format_wip_squash_guidance(
+          eff_ws, wip_t50, base_ref=base_ref_t50
+      )
+      wip_squash_notice = (
+          f" WIP_SYNC_SQUASH_NOTICE: Found {len(wip_t50)} temporary"
+          f" wip(sync): checkpoint commit(s) on this branch. {guidance_t50}"
+      )
+
+  if (
+      current == "T60"
+      and next_t == "T70"
+      and eff_ws
+      and os.path.isdir(eff_ws)
+      and os.path.exists(os.path.join(eff_ws, ".git"))
+  ):
+    sync_state_t60 = (
+        SyncStateStore(state_dir).load()
+        if state_dir and os.path.isdir(state_dir)
+        else None
+    )
+    base_ref_t60 = sync_state_t60.upstream_ref if sync_state_t60 else None
+    wip_t60 = find_wip_sync_commits(
+        eff_ws,
+        base_ref=base_ref_t60,
+        recorded_shas=(
+            sync_state_t60.checkpoint_commits if sync_state_t60 else ()
+        ),
+    )
+    if wip_t60:
+      summary_t60 = ", ".join(f"{sha[:7]} ({subj})" for sha, subj in wip_t60)
+      guidance_t60 = format_wip_squash_guidance(
+          eff_ws, wip_t60, base_ref=base_ref_t60
+      )
+      msg = (
+          f"BLOCKED: [SCAR-GIT-20] UNSQUASHED_WIP_SYNC_COMMIT on transition"
+          f" {current} -> {next_t}: temporary checkpoint commit(s) remain in"
+          f" branch history: {summary_t60}."
+      )
+      return TransitionOutcome(
+          ok=False,
+          message=msg,
+          failure=GateFailure(
+              scar_id="GIT-20",
+              code="UNSQUASHED_WIP_SYNC_COMMIT",
+              trigger=msg,
+              rejected=(
+                  "Pushing or advancing past Target 60 with unamended"
+                  " temporary wip(sync): checkpoint commits."
+              ),
+              reflex=guidance_t60,
+              target="T60",
+          ),
+      )
+
   stash_notice = ""
   audit_notice = ""
   if state_dir and os.path.isdir(state_dir):
@@ -2491,8 +2625,8 @@ def advance_workflow_target_outcome(
       ok=True,
       message=(
           f"SUCCESS: Target transition {current} -> {next_t} passed."
-          f" {breadcrumbs.format_inline()}{sync_msg}{audit_notice}{stash_notice}"
-          f"{template_suffix}"
+          f" {breadcrumbs.format_inline()}{sync_msg}{wip_squash_notice}"
+          f"{audit_notice}{stash_notice}{template_suffix}"
       ),
   )
 

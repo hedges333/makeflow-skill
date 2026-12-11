@@ -65,6 +65,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/gates/plan_validation.py`
 - `lib/gates/plugin_gates.py`
 - `lib/gates/state_makefile.py`
+- `lib/gates/sync_gates.py`
 - `lib/gates/trial_merge.py`
 - `lib/gates/workflow_gates.py`
 - `lib/gates/workflow_gates_cli.py`
@@ -82,6 +83,7 @@ The `witness-red` gate writes `.workflow/state/30_tdd_receipt.json` with a crypt
 - `lib/report_renderers.py`
 - `lib/signal_trap.py`
 - `lib/state_reports.py`
+- `lib/sync_state.py`
 - `lib/ticket_state.py`
 - `lib/trackers/__init__.py`
 - `lib/trackers/base.py`
@@ -148,4 +150,5 @@ If upstream `origin/main` introduces merge conflicts at Target 30 (or when retur
 1. Stop without altering Git state (`SCAR-GIT-25`). Inspect the upstream commit summary (`git log --oneline --stat HEAD..origin/main`) and conflicting hunks before dispatching `tdd-worker`.
 2. Classify conflicts as trivial/mechanical or complex/semantic, and report affected hunks and trade-offs to the operator.
 3. For complex conflicts, prompt the operator whether to draft and approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`.
-4. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and advance to Target 40 for `adversarial-critic` review (`SCAR-PROC-105`).
+4. For uncommitted pre-Target-50 edits, run `make -f .workflow/state/Makefile prepare-sync` first. Save pending actions in `.workflow/state/pending_review_actions.json`. Create an operator-approved `wip(sync):` checkpoint commit. Run operator-approved `git rebase origin/main` and resolve conflicts natively. Finish with `make -f .workflow/state/Makefile complete-sync` to return to Target 20 or Target 30.
+5. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and advance to Target 40 for `adversarial-critic` review (`SCAR-PROC-105`).

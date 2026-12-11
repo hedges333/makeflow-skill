@@ -77,6 +77,14 @@ from lib.guards.target90_guard import (
     is_target_90_state_dir,
     iter_subcommand_tokens_with_target90,
 )
+from lib.sync_state import (
+    PENDING_REVIEW_ACTIONS_FILENAME,
+    PRE_T50_SYNC_TARGETS,
+    SyncStateStore,
+    find_wip_sync_commits,
+    format_wip_squash_guidance,
+    is_wip_sync_commit_message,
+)
 from lib.guards.turn_boundary import (
     PAUSE_GATE_EXITS,
     PAUSE_GATE_TARGETS,
@@ -232,6 +240,91 @@ def _should_validate_commit_message(
   if _is_post_landing_target(effective_state_dir, transcript_path):
     return False
   return True
+
+
+def _is_authorized_pre_t50_checkpoint_commit(
+    tokens: List[str], effective_state_dir: Optional[str]
+) -> Tuple[bool, str]:
+  """Checks whether ``tokens`` is an authorized pre-Target-50 ``wip(sync):`` commit.
+
+  Allows temporary checkpoint commits outside Target 50 strictly when:
+  1. An active ticket is in a pre-Target-50 target (``T30``, ``T40``, ``T42``,
+     or ``T45``),
+  2. ``.workflow/state/pending_review_actions.json`` has an active sync
+     checkpoint primed via ``prepare-sync``, and
+  3. The commit message starts with ``wip(sync):`` without interactive or
+     alternate message flags.
+
+  Args:
+    tokens: Tokenized single shell subcommand.
+    effective_state_dir: Resolved ``.workflow/state`` directory path, if any.
+
+  Returns:
+    Tuple ``(authorized, force_ask_reason)``. Returns ``(False, "")`` when the
+    command is not an authorized checkpoint commit.
+  """
+  if not effective_state_dir or not is_ticket_active(effective_state_dir):
+    return False, ""
+  current_target = infer_current_target(effective_state_dir)
+  if current_target not in PRE_T50_SYNC_TARGETS:
+    return False, ""
+  sync_state = SyncStateStore(effective_state_dir).load()
+  if sync_state is None or not sync_state.is_checkpoint_commit_authorized():
+    return False, ""
+
+  inv = extract_commit_invocation(tokens)
+  if inv is None:
+    return False, ""
+  if (
+      inv.alternate_message_flags
+      or inv.explicit_edit
+      or inv.is_amend
+      or (inv.message_file is not None and inv.messages)
+  ):
+    return False, ""
+
+  msg_text = ""
+  if inv.message_file is not None:
+    if inv.message_file == "-":
+      return False, ""
+    workspace_root = _derive_workspace_root(effective_state_dir)
+    base_dir = (
+        inv.repo_dir
+        if inv.repo_dir and os.path.isabs(inv.repo_dir)
+        else (
+            os.path.abspath(os.path.join(workspace_root, inv.repo_dir))
+            if inv.repo_dir
+            else workspace_root
+        )
+    )
+    msg_path = (
+        inv.message_file
+        if os.path.isabs(inv.message_file)
+        else os.path.abspath(os.path.join(base_dir, inv.message_file))
+    )
+    if not os.path.isfile(msg_path):
+      return False, ""
+    try:
+      with open(msg_path, "r", encoding="utf-8", errors="replace") as fh:
+        msg_text = fh.read()
+    except OSError:
+      return False, ""
+  elif inv.messages:
+    msg_text = "\n\n".join(inv.messages)
+  else:
+    return False, ""
+
+  if not is_wip_sync_commit_message(msg_text):
+    return False, ""
+
+  return (
+      True,
+      f"Pre-Target-50 Sync Checkpoint Gate ({current_target} ->"
+      f" {sync_state.return_target}): active sync checkpoint is present in"
+      " .workflow/state/pending_review_actions.json. Approve to create the"
+      " temporary wip(sync): commit before git rebase (must be amended or"
+      " squashed at Target 50 before push).",
+  )
 
 
 def _validate_pre_tool_commit_tokens(
@@ -455,6 +548,33 @@ def _evaluate_git_tokens(
       )
       if not ok:
         return "deny", reason
+    if not is_t90_state:
+      effective_state_dir = _resolve_effective_state_dir(state_dir)
+      if effective_state_dir and is_ticket_active(effective_state_dir):
+        workspace_root = _derive_workspace_root(effective_state_dir)
+        sync_state = SyncStateStore(effective_state_dir).load()
+        wip_commits = find_wip_sync_commits(
+            workspace_root,
+            base_ref=(sync_state.upstream_ref if sync_state else None),
+            recorded_shas=(
+                sync_state.checkpoint_commits if sync_state else ()
+            ),
+        )
+        if wip_commits:
+          subjects = ", ".join(
+              f"{sha[:7]} ({subj})" for sha, subj in wip_commits
+          )
+          guidance = format_wip_squash_guidance(
+              workspace_root,
+              wip_commits,
+              base_ref=(sync_state.upstream_ref if sync_state else None),
+          )
+          return (
+              "deny",
+              "BLOCKED: [SCAR-GIT-20] UNSQUASHED_WIP_SYNC_COMMIT: Cannot push"
+              f" branch with temporary checkpoint commit(s): {subjects}."
+              f" {guidance}",
+          )
     if has_review:
       reason = (
           "Target 60 Push Gate: canonical review approval is present in .workflow/state/approvals.json. "
@@ -487,13 +607,36 @@ def _evaluate_git_tokens(
           "force_ask",
           "Target 90 History Ledger Gate: Approve to commit history ledger updates.",
       )
+    effective_state_dir = _resolve_effective_state_dir(state_dir)
+    if not is_t90_state:
+      is_sync_ckpt, sync_reason = _is_authorized_pre_t50_checkpoint_commit(
+          tokens, effective_state_dir
+      )
+      if is_sync_ckpt:
+        return "force_ask", sync_reason
+      if effective_state_dir and is_ticket_active(effective_state_dir):
+        curr_sync_target = infer_current_target(effective_state_dir)
+        active_sync = SyncStateStore(effective_state_dir).load()
+        if (
+            curr_sync_target in PRE_T50_SYNC_TARGETS
+            and active_sync is not None
+            and active_sync.is_checkpoint_commit_authorized()
+        ):
+          return (
+              "deny",
+              "BLOCKED: [SCAR-GIT-20] SYNC_IN_PROGRESS: Pre-Target-50 sync"
+              " checkpoint mode is active in"
+              " .workflow/state/pending_review_actions.json. Only temporary"
+              " 'wip(sync): <description>' commits (using -m or -F <file>"
+              " without --amend, -e, or alternate message flags) are allowed"
+              " before 'make -f .workflow/state/Makefile complete-sync'.",
+          )
     if (transcript_path or state_dir) and not is_t90_state:
       ok, reason = evaluate_command_turn_boundary(
           "T50", transcript_path, state_dir=state_dir
       )
       if not ok:
         return "deny", reason
-    effective_state_dir = _resolve_effective_state_dir(state_dir)
     if _should_validate_commit_message(
         effective_state_dir,
         is_history_msg=is_history_msg,
@@ -586,6 +729,7 @@ STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/gate_entry.json",
     ".workflow/state/active_target.json",
     ".workflow/state/active_subagent.json",
+    f".workflow/state/{PENDING_REVIEW_ACTIONS_FILENAME}",
 })
 
 STATE_GOVERNANCE_DIR_RELPATHS = frozenset({
@@ -626,6 +770,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/gates/plugin_gates.py",
     "lib/gates/state_machine.py",
     "lib/gates/state_makefile.py",
+    "lib/gates/sync_gates.py",
     "lib/gates/trial_merge.py",
     "lib/gates/workflow_gates.py",
     "lib/gates/workflow_gates_cli.py",
@@ -655,6 +800,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/pre_invocation.py",
     "lib/signal_trap.py",
     "lib/state_reports.py",
+    "lib/sync_state.py",
     "lib/ticket_state.py",
     "lib/trackers/__init__.py",
     "lib/trackers/base.py",

@@ -26,6 +26,7 @@ from lib.forges.registry import (
 from lib.reflex import emit_reflex
 from lib.guards.shell_safety import GIT_GLOBAL_VALUE_FLAGS, _unwrap_command_tokens
 from lib.state_reports import load_archaeology_hosting_mode
+from lib.sync_state import SyncStateStore, find_wip_sync_commits
 from lib.ticket_state import TicketStateStore
 from lib.trackers.base import TicketIdScheme
 from lib.trackers.registry import (
@@ -646,13 +647,15 @@ def validate_head_commit(
     state_dir: Optional[str] = None,
     commit_msg_file: Optional[str] = None,
 ) -> HeadCommitCheckResult:
-  """Validates ``HEAD`` commit message, ``50_commit_msg.txt`` match, and tree lock.
+  """Validates ``HEAD`` commit message, ``50_commit_msg.txt`` match, tree lock, and WIP hygiene.
 
-  Checks three post-commit invariants required when exiting Target 50:
-  1. ``git log -1 --pretty=%B HEAD`` satisfies Conventional Commits 1.0.0 and
+  Checks four post-commit invariants required when exiting Target 50:
+  1. Zero temporary ``wip(sync):`` checkpoint commits remain in
+     ``merge-base..HEAD`` or recorded checkpoint SHAs (``SCAR-GIT-20``).
+  2. ``git log -1 --pretty=%B HEAD`` satisfies Conventional Commits 1.0.0 and
      remote/local trailer rules (SCAR-GIT-20 / SCAR-GIT-24).
-  2. Normalized ``HEAD`` message equals normalized ``50_commit_msg.txt``.
-  3. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-23).
+  3. Normalized ``HEAD`` message equals normalized ``50_commit_msg.txt``.
+  4. ``git rev-parse HEAD^{tree}`` equals ``approved_tree.txt`` (SCAR-GIT-23).
 
   Args:
     repo_root: Git repository root directory.
@@ -685,6 +688,29 @@ def validate_head_commit(
         ),
     )
   head_msg = log_proc.stdout
+
+  sync_state = (
+      SyncStateStore(eff_state_dir).load()
+      if eff_state_dir and os.path.isdir(eff_state_dir)
+      else None
+  )
+  wip_commits = find_wip_sync_commits(
+      repo_root,
+      base_ref=(sync_state.upstream_ref if sync_state else None),
+      recorded_shas=(sync_state.checkpoint_commits if sync_state else ()),
+  )
+  if wip_commits:
+    summary = ", ".join(f"{sha[:7]} ({subj})" for sha, subj in wip_commits)
+    return HeadCommitCheckResult(
+        ok=False,
+        scar_id="GIT-20",
+        violation_code="UNSQUASHED_WIP_SYNC_COMMIT",
+        reason=(
+            "Branch history still contains unamended temporary wip(sync):"
+            f" checkpoint commit(s): {summary}."
+        ),
+        head_message=head_msg,
+    )
 
   ctx = resolve_commit_provider_context(
       repo_root, state_dir=eff_state_dir

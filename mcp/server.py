@@ -78,6 +78,7 @@ from lib.state_reports import (
     StateReportStore,
     load_json_report,
 )
+from lib.sync_state import SyncStateStore
 from lib.ticket_state import TICKET_JSON_FILENAME
 from lib.guards.shell_safety import (
     DB_TOOLS,
@@ -1165,6 +1166,13 @@ def _summarize_main_sync(sync):
   }
 
 
+def _summarize_pending_sync(sync_state):
+  """Formats a persisted ``SyncCheckpointState`` as a compact dictionary."""
+  if sync_state is None:
+    return None
+  return sync_state.summary_dict()
+
+
 def _resolve_workspace_provider_modes(ws, state_dir):
   """Resolves decoupled ``(forgeMode, trackerMode)`` strings for ``workflow_get_state``.
 
@@ -1270,6 +1278,7 @@ def _build_workflow_state_payload(ws, state_dir):
         "approvals": ApprovalState().summary_dict(),
         "reports": _empty_reports_summary(),
         "parking": None,
+        "pendingSync": None,
         "mainSync": None,
         "stateFiles": [],
         **bc_t00.to_dict(),
@@ -1295,6 +1304,7 @@ def _build_workflow_state_payload(ws, state_dir):
         "approvals": approvals_summary,
         "reports": reports_summary,
         "parking": None,
+        "pendingSync": None,
         "mainSync": None,
         "stateFiles": [],
         **bc_t00.to_dict(),
@@ -1313,6 +1323,7 @@ def _build_workflow_state_payload(ws, state_dir):
         "approvals": approvals_summary,
         "reports": reports_summary,
         "parking": None,
+        "pendingSync": None,
         "mainSync": None,
         "stateFiles": files,
         **bc_t00.to_dict(),
@@ -1339,6 +1350,7 @@ def _build_workflow_state_payload(ws, state_dir):
       "approvals": approvals_summary,
       "reports": reports_summary,
       "parking": parking_summary,
+      "pendingSync": _summarize_pending_sync(SyncStateStore(state_dir).load()),
       "mainSync": _summarize_main_sync(inspect_main_sync(ws)),
       "stateFiles": files,
       **bc_active.to_dict(),

@@ -19,6 +19,7 @@ from lib.review_chat_template import (
     normalize_nbo_display_format,
     validate_review_chat_response,
 )
+from lib.sync_state import SyncStateStore
 from lib.guards.shell_safety import (
     ENV_ASSIGN_RE,
     _expand_shell_subcommands,
@@ -129,7 +130,7 @@ DEFAULT_TARGETS_CONFIG = {
     },
     "T40": {
         "next": ["T42", "T45"],
-        "recoveryNext": [],
+        "recoveryNext": ["T30", "T20"],
         "pauseGate": False,
         "evidenceKey": None,
         "entryCards": [],
@@ -145,7 +146,7 @@ DEFAULT_TARGETS_CONFIG = {
     },
     "T45": {
         "next": ["T50"],
-        "recoveryNext": ["T30"],
+        "recoveryNext": ["T30", "T20"],
         "pauseGate": True,
         "evidenceKey": "humanReviewApproved",
         "entryCards": ["40_critic_review.md"],
@@ -496,15 +497,32 @@ def _consume_workflow_gates_entry(exe, args):
   return base == "workflow_gates.py"
 
 
+def _resolve_complete_sync_target(raw_return_to, state_dir):
+  """Resolves the destination target ID for a ``complete-sync`` command."""
+  cleaned = str(raw_return_to or "").strip()
+  if cleaned:
+    mapped = _GOAL_OR_INIT_TO_TARGET.get(cleaned.lower(), cleaned.upper())
+    if mapped in TARGETS_CONFIG:
+      return mapped
+  if state_dir and os.path.isdir(state_dir):
+    sync_state = SyncStateStore(state_dir).load()
+    if sync_state is not None and sync_state.return_target in TARGETS_CONFIG:
+      return sync_state.return_target
+  return "T30"
+
+
 def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx):
   """Extracts an advance record from direct workflow_gates.py CLI tokens."""
   args = list(rem)
-  if not _consume_workflow_gates_entry(exe, args) or "advance" not in args:
+  if not _consume_workflow_gates_entry(exe, args):
+    return None
+  is_complete_sync = "complete-sync" in args
+  if "advance" not in args and not is_complete_sync:
     return None
   prior, prefix_env = ctx if isinstance(ctx, tuple) else (str(ctx or ""), {})
 
   repo_root = cwd_dir or ""
-  raw_from, raw_to, approved = "", "", ""
+  raw_from, raw_to, raw_return_to, approved = "", "", "", ""
   complete, use_make_env = False, False
   idx = 0
   while idx < len(args):
@@ -524,6 +542,11 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       continue
     elif tok.startswith("--to="):
       raw_to = tok.split("=", 1)[1]
+    elif tok == "--return-to" and idx + 1 < len(args):
+      raw_return_to, idx = args[idx + 1], idx + 2
+      continue
+    elif tok.startswith("--return-to="):
+      raw_return_to = tok.split("=", 1)[1]
     elif tok == "--approved":
       if idx + 1 < len(args) and not args[idx + 1].startswith("-"):
         approved, idx = args[idx + 1], idx + 2
@@ -541,6 +564,7 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
   if use_make_env and prefix_env:
     raw_from = raw_from or prefix_env.get("FROM", "")
     raw_to = raw_to or prefix_env.get("TO", "")
+    raw_return_to = raw_return_to or prefix_env.get("RETURN_TO", "")
     approved = approved or prefix_env.get("APPROVED", "")
 
   eff_root = "" if repo_root in ("", ".") else repo_root
@@ -549,9 +573,12 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       if eff_root
       else default_state_dir
   )
-  next_t = _GOAL_OR_INIT_TO_TARGET.get(raw_to, raw_to)
-  if raw_to == "finish":
-    complete = True
+  if is_complete_sync:
+    next_t = _resolve_complete_sync_target(raw_return_to, st_dir)
+  else:
+    next_t = _GOAL_OR_INIT_TO_TARGET.get(raw_to, raw_to)
+    if raw_to == "finish":
+      complete = True
   if not next_t:
     return None
   curr_t = (
@@ -565,7 +592,7 @@ def _parse_workflow_gates_cli_advance(exe, rem, cwd_dir, default_state_dir, ctx)
       approved,
       complete,
       (eff_root, st_dir),
-      from_omitted=not bool(raw_from),
+      from_omitted=(False if is_complete_sync else not bool(raw_from)),
   )
 
 
@@ -634,12 +661,17 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
           continue
         for goal in goals:
           complete = goal == "finish"
+          is_complete_sync = goal == "complete-sync"
           if goal in _MAKE_GOAL_TO_TARGET:
             next_t = _MAKE_GOAL_TO_TARGET[goal]
           elif goal == "advance":
             raw_to = mvars.get("TO", "")
             complete = complete or (raw_to == "finish")
             next_t = _GOAL_OR_INIT_TO_TARGET.get(raw_to, raw_to)
+          elif is_complete_sync:
+            next_t = _resolve_complete_sync_target(
+                mvars.get("RETURN_TO", ""), st_dir
+            )
           else:
             continue
           if not next_t:
@@ -658,7 +690,7 @@ def _extract_shell_advance_calls(cmd_str, default_state_dir=""):
               mvars.get("APPROVED"),
               complete,
               (ws_dir, st_dir),
-              from_omitted=not bool(raw_from),
+              from_omitted=(False if is_complete_sync else not bool(raw_from)),
           )
           extracted.append(rec)
           prior_target = next_t

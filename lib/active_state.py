@@ -31,6 +31,7 @@ INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     "active_subagent.json",
     COMPACTION_CURSOR_FILENAME,
     "loaded_scars.json",
+    "pending_review_actions.json",
     "30_tdd_receipt.json",
     "30_regression_receipt.json",
     "70_parking_state.json",
