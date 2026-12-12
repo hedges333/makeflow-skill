@@ -527,7 +527,7 @@ class TestAstScrubScriptLifecycle(unittest.TestCase):
 
 
 class TestAstScrubConsumerLayouts(unittest.TestCase):
-  """Tests consumer-adaptive scanning, ignored tooling dirs, and Reference 14 snippet (GH-245)."""
+  """Tests consumer-adaptive scanning, ignored tooling dirs, and polyglot Python BaseScript snippet (GH-245, GH-447)."""
 
   def setUp(self):
     if ast_scrub is None:
@@ -856,20 +856,31 @@ class TestAstScrubConsumerLayouts(unittest.TestCase):
           self.assertEqual(err.getvalue(), "")
           self.assertEqual(out.getvalue(), "")
 
-  def test_reference_14_basescript_python_snippet_passes_ast_scrub(self):
-    """Reference 14 Python BaseScript example passes scrub_source with zero violations."""
-    ref14_path = os.path.join(
-        _REPO_ROOT, "skills", "makeflow", "references", "14_design_patterns_and_architecture.md"
+  def test_polyglot_python_basescript_snippet_passes_ast_scrub(self):
+    """Polyglot Python BaseScript example passes scrub_source with zero violations (GH-447)."""
+    py_guide_path = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "references", "polyglot", "python.md"
     )
-    with open(ref14_path, "r", encoding="utf-8") as f:
-      ref14_text = f.read()
+    with open(py_guide_path, "r", encoding="utf-8") as f:
+      py_guide_text = f.read()
+    section_match = re.search(
+        r"(?ms)^## Testable Script Pattern \(BaseScript\)\s*\n(.*?)(?=^## |\Z)",
+        py_guide_text,
+    )
+    self.assertIsNotNone(
+        section_match,
+        "Missing '## Testable Script Pattern (BaseScript)' section in polyglot/python.md",
+    )
     match = re.search(
-        r"#### 1\. Python \(`BaseScript`\)\s*```python\n(.*?)\n```",
-        ref14_text,
+        r"```python\n(.*?)\n```",
+        section_match.group(1),
         re.DOTALL,
     )
-    self.assertIsNotNone(match, "Missing Python BaseScript snippet in Reference 14")
+    self.assertIsNotNone(
+        match, "Missing Python BaseScript code block in polyglot/python.md"
+    )
     snippet = match.group(1)
+    self.assertIn("class BaseScript:", snippet)
     self.assertIn("self.stderr.write", snippet)
     violations = scrub_source(snippet, filename="lib/base_script_example.py")
     self.assertEqual(violations, [])

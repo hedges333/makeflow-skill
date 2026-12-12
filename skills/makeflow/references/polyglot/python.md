@@ -52,3 +52,57 @@ Follow five isolation rules in Python tests:
 - **Idiomatic Doc Comment Standard**: Write `PEP 257` docstrings (Google, NumPy, or Sphinx style) documenting `Args:`, `Returns:`, and `Raises:`.
 - **Documentation Tree Assembly Command**: Run `sphinx-build -W -b html docs/ docs/_build/html` or `mkdocs build --strict` to verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `Args:` or `Raises:` sections that mismatch function signatures or mixed docstring styles.
+
+## Testable Script Pattern (BaseScript)
+
+Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable `BaseScript` class.
+
+```python
+import sys
+from typing import List, Optional, TextIO
+
+class BaseScript:
+    def __init__(self) -> None:
+        self.stdout: TextIO = sys.stdout
+        self.stderr: TextIO = sys.stderr
+        self.raw_args: List[str] = []
+
+    def parse_args(self, args: Optional[List[str]] = None) -> None:
+        self.raw_args = list(args) if args is not None else []
+
+    def setup(self) -> None:
+        pass
+
+    def run(self) -> Optional[int]:
+        return 0
+
+    def cleanup(self, exit_code: int) -> None:
+        pass
+
+    def execute(self, args: Optional[List[str]] = None, stdout: Optional[TextIO] = None, stderr: Optional[TextIO] = None) -> int:
+        self.stdout = stdout if stdout is not None else sys.stdout
+        self.stderr = stderr if stderr is not None else sys.stderr
+        if args is None:
+            args = sys.argv[1:]
+        exit_code = 0
+        try:
+            self.parse_args(args)
+            self.setup()
+            res = self.run()
+            exit_code = 0 if res is None else int(res)
+        except Exception as exc:
+            raw_code = getattr(exc, "exit_code", 1)
+            try:
+                exit_code = int(raw_code)
+            except (ValueError, TypeError):
+                exit_code = 1
+            self.stderr.write(f"Error: {exc}\n")
+        finally:
+            self.cleanup(exit_code)
+        return exit_code
+
+if __name__ == "__main__":
+    sys.exit(BaseScript().execute())
+```
+
+Calling `self.stderr.write(...)` inside `except Exception as exc:` logs the error and satisfies `SCAR-AST-01` (the structural syntax tree check). Run `make -f .workflow/state/Makefile ast-lint` directly without inspecting `scripts/ast_scrub.py`.
