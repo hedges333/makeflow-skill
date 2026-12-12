@@ -1,9 +1,9 @@
-"""Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304).
+"""Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480).
 
-Maps all six supported Makeflow agent platforms (gemini, claude, cursor,
-copilot, codex, chatgpt) to immutable AgentPathProfile value objects covering
-user-global JSON config files, legacy config fallbacks, and user-wide SQLite
-scar registries.
+Maps all seven supported Makeflow agent platforms (gemini, claude, cursor,
+copilot, codex, chatgpt, opencode) to immutable AgentPathProfile value objects
+covering user-global JSON config files, legacy config fallbacks, and user-wide
+SQLite scar registries.
 """
 
 from dataclasses import dataclass
@@ -82,6 +82,7 @@ SUPPORTED_AGENTS: Tuple[str, ...] = (
     "copilot",
     "codex",
     "chatgpt",
+    "opencode",
 )
 
 AGENT_ALIASES: Dict[str, str] = {
@@ -96,6 +97,8 @@ AGENT_ALIASES: Dict[str, str] = {
     "openai-codex": "codex",
     "openai_codex": "codex",
     "gpt": "chatgpt",
+    "opencode-ai": "opencode",
+    "opencode_ai": "opencode",
 }
 
 _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
@@ -105,6 +108,7 @@ _AGENT_PLUGIN_DATA_SEGMENTS: Dict[str, Tuple[str, ...]] = {
     "copilot": (".copilot", "plugin_data", "makeflow"),
     "codex": (".codex", "plugin_data", "makeflow"),
     "chatgpt": (".chatgpt", "plugin_data", "makeflow"),
+    "opencode": (".config", "opencode", "plugin_data", "makeflow"),
 }
 
 
@@ -244,7 +248,7 @@ class AgentPathProfile:
 
 
 class AgentPathRegistry:
-  """Registry resolving canonical Makeflow paths across all six supported agents."""
+  """Registry resolving canonical Makeflow paths across all seven supported agents."""
 
   def __init__(self, home_dir: Optional[str] = None) -> None:
     """Initialize the registry anchored to a home directory.
@@ -313,13 +317,13 @@ class AgentPathRegistry:
   def all_profiles(
       self, active_agent: Optional[str] = None
   ) -> List[AgentPathProfile]:
-    """Return all six agent profiles ordered with the active agent first.
+    """Return all seven agent profiles ordered with the active agent first.
 
     Args:
       active_agent: Optional active agent override.
 
     Returns:
-      Ordered list of all six ``AgentPathProfile`` objects.
+      Ordered list of all seven ``AgentPathProfile`` objects.
     """
     active = self.resolve_active_agent(active_agent)
     ordered = [self._profiles[active]]
@@ -329,7 +333,7 @@ class AgentPathRegistry:
     return ordered
 
   def scars_db_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all six user-wide SQLite scar DB paths, active agent first.
+    """Return all seven user-wide SQLite scar DB paths, active agent first.
 
     Args:
       active_agent: Optional active agent override.
@@ -340,7 +344,7 @@ class AgentPathRegistry:
     return [p.scars_db_path for p in self.all_profiles(active_agent)]
 
   def telemetry_db_paths(self, active_agent: Optional[str] = None) -> List[str]:
-    """Return all six user-local SQLite telemetry DB paths, active agent first.
+    """Return all seven user-local SQLite telemetry DB paths, active agent first.
 
     Args:
       active_agent: Optional active agent override.

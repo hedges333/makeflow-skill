@@ -89,7 +89,7 @@ class TestAgentPathRegistry(unittest.TestCase):
       self.assertFalse(hasattr(registry, "scars_dirs"))
       self.assertEqual(
           SUPPORTED_AGENTS,
-          ("gemini", "claude", "cursor", "copilot", "codex", "chatgpt"),
+          ("gemini", "claude", "cursor", "copilot", "codex", "chatgpt", "opencode"),
       )
       expected_plugin_dirs = {
           "gemini": os.path.join(
@@ -109,6 +109,9 @@ class TestAgentPathRegistry(unittest.TestCase):
           ),
           "chatgpt": os.path.join(
               fake_home, ".chatgpt", "plugin_data", "makeflow"
+          ),
+          "opencode": os.path.join(
+              fake_home, ".config", "opencode", "plugin_data", "makeflow"
           ),
       }
       legacy_cfg = os.path.join(fake_home, ".gemini", "config", "makeflow.json")
@@ -158,7 +161,7 @@ class TestAgentPathRegistry(unittest.TestCase):
         self.assertEqual(registry.resolve_active_agent(), "codex")
         ordered = registry.all_profiles()
         self.assertEqual(ordered[0].name, "codex")
-        self.assertEqual(len(ordered), 6)
+        self.assertEqual(len(ordered), 7)
         self.assertEqual(
             registry.scars_db_paths()[0],
             os.path.join(
@@ -230,6 +233,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
           ("codex", "codex"),
           ("cursor", "cursor"),
           ("copilot", "copilot"),
+          ("opencode-ai", "opencode"),
       ):
         with self.subTest(agent=agent_alias):
           expected_agent_db = registry.get_profile(canonical).scars_db_path

@@ -194,11 +194,11 @@ def is_plugin_dir(path):
   """Checks whether a directory is inside a Makeflow plugin installation root.
 
   Checks both the expanded path and its resolved realpath against known agent
-  plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot) so symlinks into
-  installed plugin caches are recognized, then walks upward on both the
-  expanded path and resolved realpath for a non-Git Makeflow ``plugin.json``
-  manifest (treating both ``.git`` directories and worktree ``.git`` files as
-  Git checkouts).
+  plugin cache roots (Gemini, Claude, Codex, Cursor, Copilot, OpenCode) so
+  symlinks into installed plugin caches are recognized, then walks upward on
+  both the expanded path and resolved realpath for a non-Git Makeflow
+  ``plugin.json`` manifest (treating both ``.git`` directories and worktree
+  ``.git`` files as Git checkouts).
 
   Args:
     path: Directory path string to inspect.
@@ -218,6 +218,8 @@ def is_plugin_dir(path):
       "~/.codex/plugins",
       "~/.cursor/plugins",
       "~/.copilot/plugins",
+      "~/.config/opencode/plugins",
+      "~/.config/opencode/plugin_data/makeflow/runtime",
   )
   expanded_prefixes = {
       os.path.abspath(os.path.expanduser(p)) for p in raw_plugin_prefixes

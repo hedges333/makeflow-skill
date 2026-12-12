@@ -12,7 +12,8 @@ Each AI coding platform enforces Makeflow through its native plugin manifests, h
 | Cursor | [`.cursorrules`](../.cursorrules), [`.cursor/rules/makeflow.mdc`](../.cursor/rules/makeflow.mdc), and MCP server | Enable the MCP server in Cursor Settings under Features and MCP. |
 | GitHub Copilot | [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) | Active automatically in VS Code and GitHub Copilot Chat when present in the repository. |
 | ChatGPT | [`adapters/chatgpt/instructions.md`](../adapters/chatgpt/instructions.md) | Paste the prompt into Custom GPT instructions or project instructions. |
+| OpenCode | ESM plugin ([`adapters/opencode/plugins/makeflow.js`](../adapters/opencode/plugins/makeflow.js)), [`adapters/opencode/AGENTS.md`](../adapters/opencode/AGENTS.md), subagents, and MCP server | Run `./install.sh --opencode` or `make install-opencode`. See [OpenCode Setup Guide](opencode.md). |
 
 ## Verification
 
-Run `make test-compat` from a local clone to verify cross-agent adapter parity across all six platforms.
+Run `make test-compat` from a local clone to verify cross-agent adapter parity across all seven platforms.
