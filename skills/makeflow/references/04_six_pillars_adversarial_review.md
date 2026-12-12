@@ -157,12 +157,13 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 
 - **Red-Green-Refactor Protocol with Failure Falsification**:
   - Did the builder author failing reproduction tests *before* modifying production code?
-  - Was each test proven genuine through failure falsification? The critic must verify that tests cannot pass vacuously, tautologically, or by accident.
+  - Was each test proven genuine through failure falsification? Verify that tests cannot pass tautologically (`SCAR-TEST-47`) or vacuously (`SCAR-TEST-50`).
+  - For negative guard tests, confirm fixtures pass without the guard and assertions verify the exact denial code (`SCAR-TEST-50`).
   - If a bug fix is claimed, does the test fail when the fix is removed or reverted?
 - **Comprehensive Boundary and Input Domain Testing**:
   - Does the test suite probe the full operational envelope, rather than a single nominal input?
   - **Boundary Limits**: Are empty collections, zero values, negative values, maximum integer limits, single-item collections, and off-by-one indices explicitly exercised?
-  - **Negative and Error Paths**: Are malformed inputs, schema violations, timeout expiries, missing required fields, and permission rejections verified?
+  - **Negative and Error Paths**: Are malformed inputs, schema violations, timeout expiries, missing required fields, and permission rejections verified? Do negative tests assert exact error types or denial reasons (`SCAR-TEST-50`)?
   - **State Machine Invariants**: Does the test diff maintain a 1-to-1 bijection with all state transitions, entry conditions, exit invariants, and rollback steps?
 - **Defensive and Fallback Branch Preservation (`SCAR-TEST-24`)**:
   - Are fallback branches (`else { super.method(); }`, default switch branches, and catch handlers) thoroughly exercised?

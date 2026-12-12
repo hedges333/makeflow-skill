@@ -31,7 +31,7 @@ Does the diff solve the ticket completely without scope creep, unneeded refactor
 ### 2. Verification
 Rigorously verify that the author followed Test-Driven Development (TDD) methodology and authored comprehensive tests:
 - Did failing reproduction tests run before writing code changes?
-- Was each test verified through failure falsification to prove it cannot pass vacuously or tautologically? If the fix is reverted, does the test fail?
+- Was each test verified through failure falsification to prevent tautological (`SCAR-TEST-47`) or vacuous negative tests (`SCAR-TEST-50`)? If the guard or fix is disabled, does the test fail?
 - Are tests comprehensive across boundary limits, empty collections, zero values, negative values, maximum bounds, and off-by-one conditions?
 - Are negative error paths, schema violations, timeout limits, and permission rejections thoroughly exercised?
 - Does the test suite maintain a 1-to-1 bijection with all state transitions and invariant boundaries?

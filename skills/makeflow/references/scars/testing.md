@@ -21,6 +21,7 @@ This reference manual documents testing and verification scars (`SCAR-TEST-*`, `
 | `SCAR-TEST-47` | Tautological Assertions and Implementation-Coupled Mocks | Public Seams & Boundary-Only Mocking |
 | `SCAR-TEST-48` | False Red Witnesses and Unverified Test-After Rationalization | Test-First Iron Law & Meaningful Red |
 | `SCAR-TEST-49` | Premature Test Refactoring and Skipped Post-Green Cleanup | Post-Green Refactor Discipline |
+| `SCAR-TEST-50` | Vacuous False-Green Negative Tests and Unspecific Denial Assertions | Negative Test Fixtures & Exact Denial Codes |
 | `SCAR-AST-01` | Structural AST Anti-Shortcut Scrubbing Gate | Structural AST Anti-Shortcut Gate |
 
 ---
@@ -138,6 +139,14 @@ This reference manual documents testing and verification scars (`SCAR-TEST-*`, `
 - **Circuit Breaker**: If `verify-green` has not passed for the active slice, never modify sealed test files or fixtures.
 - **Permanent Reflex**: Keep test files untouched until `verify-green` exits 0. Refactor production code and test helpers after Green, then re-run targeted tests.
 - **Socratic Probe**: Did `verify-green` pass before you touched any test file? Did you remove duplicate logic after Green and re-run tests?
+
+### SCAR-TEST-50: Vacuous False-Green Negative Tests and Unspecific Denial Assertions
+
+- **Wound**: Negative guard and security tests pass when the guard is broken because an unrelated check rejects the fixture first.
+- **Trap**: Asserting only broad failure states such as `decision == "deny"`, `ok == False`, or generic exceptions without checking the exact denial reason.
+- **Circuit Breaker**: If a negative test asserts only broad denial without an exact reason code, stop and strengthen the test.
+- **Permanent Reflex**: Build negative test fixtures so the same input passes when the guard under test is disabled. Assert both the rejection status and the exact denial code, error type, or reason token.
+- **Socratic Probe**: If you disable the guard under test, will the negative test fail on that otherwise valid fixture? If a negative assertion checks only broad denial, will you stop and assert the exact denial code or reason?
 
 ### SCAR-AST-01: Structural AST Anti-Shortcut Scrubbing Gate
 

@@ -52,6 +52,16 @@ Follow three rules to prevent tautological tests:
 2. Never import private production constants or helper formulas to construct expected test outputs.
 3. Pair every happy-path assertion with at least one boundary or invalid-input assertion.
 
+### Specific negative-test assertions and fixture preconditions
+
+A negative guard or validation test can pass vacuously when an unrelated precondition rejects the input first (`SCAR-TEST-50`).
+If the test checks only a broad status like `decision == "deny"` or `ok == False`, a broken guard stays hidden.
+
+Follow two rules for negative tests:
+
+1. Configure negative test fixtures so the same input passes when the guard under test is disabled.
+2. Assert both the rejection status and the exact denial code, error type, or reason token (`SCAR-TEST-50`).
+
 ## 4. Boundary-only mocking
 
 Mock only at external system boundaries that are slow, non-deterministic, or out of process (`SCAR-TEST-47`).
