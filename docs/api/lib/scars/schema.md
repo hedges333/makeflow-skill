@@ -63,6 +63,36 @@ Returns:
 Raises:
   ValueError: If ``value`` is neither None nor a string.
 
+### `normalize_provenance_field(value: Any, field_name: str) -> Optional[str]`
+
+Normalize an optional single-line provenance string field.
+
+Args:
+  value: Candidate provenance field value (``license``, ``reference_source``,
+    or ``reference_url``).
+  field_name: Provenance column name used in error diagnostics.
+
+Returns:
+  Stripped non-empty string, or None when ``value`` is None or whitespace.
+
+Raises:
+  ValueError: If ``value`` is neither None nor a string.
+
+### `validate_provenance_fields(license_value: Any, reference_source: Any, reference_url: Any, *, scar_id: Optional[str] = None, require_permissive_license: bool = False) -> List[str]`
+
+Validate optional scar provenance and SPDX license attribution fields.
+
+Args:
+  license_value: Candidate SPDX license string or None.
+  reference_source: Candidate human-readable source attribution string or None.
+  reference_url: Candidate canonical HTTP(S) reference URL string or None.
+  scar_id: Optional scar ID used to prefix diagnostic messages.
+  require_permissive_license: When True, require ``license_value`` to be a
+    non-empty identifier in ``PERMISSIVE_SCAR_LICENSES``.
+
+Returns:
+  List of diagnostic error strings (empty when valid).
+
 ### `validate_lifecycle_enforcement(lifecycle: Any, enforced_by: Any, *, scar_id: Optional[str] = None) -> List[str]`
 
 Validate invariants between ``lifecycle`` and ``enforced_by``.

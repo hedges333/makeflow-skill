@@ -37,7 +37,7 @@ make install
 
 - **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
 - **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, and zero-exposure scars with zero network transfer.
-- **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, and `enforced_by`.
+- **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
   - `unvetted_complete` lists complete rows with `vetted = 0`.
@@ -52,10 +52,19 @@ make install
   - Overridden scars (`override = 1`) require non-empty `override_notes`. They relax raw-span and raw-circuit-breaker parity while enforcing Simple English and Socratic probe rules.
   - Ignored scars (`active = 0`) require `vetted = 1`, `override = 0`, and empty or `null` `override_notes`.
   - Lifecycle fields (`lifecycle` in `active`, `dormant`, `graduated`, and optional `enforced_by`) require non-empty `enforced_by` when `lifecycle = 'graduated'`. Active and dormant rows must keep `enforced_by` empty or `null`.
-  - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), and optional `target_domain`. Validates consistency between `target_namespace`, `target_domain`, and `languages`.
+  - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), optional `target_domain`, and optional provenance fields (`license`, `reference_source`, `reference_url`). Validates consistency between `target_namespace`, `target_domain`, and `languages`, and requires HTTP(S) URLs for non-empty `reference_url`.
   - Rejects unknown JSON keys and attempts to mutate immutable columns (`source`, `ss_id`, `original_id`, `title`, `category`, `applies_when`, `raw_*`, `raw_hash`).
-- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, allocates collision-free IDs inside `BEGIN TRANSACTION` when `target_namespace` or `target_domain` requests a rename. Updates `id`, `category`, `category_slug`, `lifecycle`, `enforced_by`, and curated `languages` while keeping `ss_id` unchanged. Rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), updates `meta.db_size_bytes`, and emits old-to-new mappings under `renamed`.
+- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, allocates collision-free IDs inside `BEGIN TRANSACTION` when `target_namespace` or `target_domain` requests a rename. Updates `id`, `category`, `category_slug`, `lifecycle`, `enforced_by`, `license`, `reference_source`, `reference_url`, and curated `languages` while keeping `ss_id` unchanged. Rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), updates `meta.db_size_bytes`, and emits old-to-new mappings under `renamed`.
 - **`finalize`**: Rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts without mutating `scars` rows.
+
+## Bundled Tier 1 Source and Licensing Policy
+
+The bundled `skills/makeflow/data/scars_registry.db` file is a compilation with per-row SPDX `license`, `reference_source`, and `reference_url` attribution. Follow four rules when authoring or curating bundled Tier 1 scars:
+
+1. **Permissive Sources Only**: Use only permissive open-source and open-content licenses that permit commercial use and derivative works. Allowed SPDX identifiers are `MIT`, `Apache-2.0`, `BSD-*` (`BSD-3-Clause`, `BSD-2-Clause`), `0BSD`, `Zlib`, `BSL-1.0`, `PSF-2.0`, `PostgreSQL`, `CC0-1.0` / `Public-Domain`, `CC-BY-3.0`, and `CC-BY-4.0`.
+2. **Excluded Licenses**: Exclude NonCommercial (`NC`), NoDerivatives (`ND`), GPL and copyleft licenses, and commercial All-Rights-Reserved works from bundled Tier 1 scars.
+3. **Downstream Local Freedom**: Downstream users may synthesize scars from any source they choose into their own project-local `.workflow/scars/scars_registry.db`.
+4. **Original Simple English Prose**: Write original Simple English prose in every bundled scar and record per-row `license`, `reference_source`, and `reference_url` attribution.
 
 ## Candidate JSON Schema
 
@@ -71,6 +80,9 @@ Write one JSON object, a JSON array, or `{"scars": [...]}` to a temporary file c
   "socratic_probe": "What fails if an open pull request lags main? Did you test the combined tree?",
   "keywords": ["open pull request", "trial merge", "branch sync", "combined tree", "forward push"],
   "languages": ["universal"],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
   "active": 1,
   "vetted": 1,
   "override": 0,

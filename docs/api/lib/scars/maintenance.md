@@ -13,7 +13,8 @@ and user-local ``scar_telemetry.db``:
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
   (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
-  (including ``languages``, ``lifecycle``, and ``enforced_by``) as structured JSON.
+  (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
+  ``reference_source``, and ``reference_url``) as structured JSON.
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
   cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
   regression audits.
@@ -23,13 +24,16 @@ and user-local ``scar_telemetry.db``:
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and
-  ``target_domain`` rename fields, lifecycle and ``enforced_by`` invariants,
-  curation invariants, and immutable upstream column guards.
+  ``target_domain`` rename fields, optional provenance fields (``license``,
+  ``reference_source``, ``reference_url``), lifecycle and ``enforced_by``
+  invariants, curation invariants, and immutable upstream column guards.
 - ``save``: Re-validates atomically, allocates collision-free canonical IDs
-  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
-  preserving ``ss_id``, enriches metadata without overwriting curated
-  ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
-  updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
+  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns
+  (including optional ``license``, ``reference_source``, and
+  ``reference_url``) while preserving ``ss_id``, enriches metadata without
+  overwriting curated ``languages``, rebuilds ``scars_fts``, vacuums (unless
+  ``--no-vacuum``), updates ``meta.db_size_bytes``, and emits old-to-new
+  ``renamed`` mappings.
 - ``finalize``: Rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``,
   and prints status counts as JSON without mutating ``scars`` rows.
 - ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or

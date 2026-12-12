@@ -14,6 +14,7 @@ import os
 import re
 import sqlite3
 from typing import Any, Dict, List, Optional, Set, Tuple
+import urllib.parse
 
 from lib.config.normalizers import expand_user_path
 from lib.scars.ontology import normalize_domain_category
@@ -34,6 +35,24 @@ VALID_QUERY_LIFECYCLES: Tuple[str, ...] = (
     *VALID_SCAR_LIFECYCLES,
     "all",
 )
+
+PERMISSIVE_SCAR_LICENSES: Tuple[str, ...] = (
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "0BSD",
+    "Zlib",
+    "BSL-1.0",
+    "PSF-2.0",
+    "PostgreSQL",
+    "CC0-1.0",
+    "CC-BY-3.0",
+    "CC-BY-4.0",
+    "Public-Domain",
+)
+
+_PERMISSIVE_SCAR_LICENSE_SET = frozenset(PERMISSIVE_SCAR_LICENSES)
 
 _DORMANT_STATUS_RE = re.compile(r"^\s*dormant\b", re.IGNORECASE)
 _CODE_GRADUATED_STATUS_RE = re.compile(
@@ -155,6 +174,100 @@ def normalize_enforced_by(value: Any) -> Optional[str]:
     )
   stripped = value.strip()
   return stripped if stripped else None
+
+
+def normalize_provenance_field(value: Any, field_name: str) -> Optional[str]:
+  """Normalize an optional single-line provenance string field.
+
+  Args:
+    value: Candidate provenance field value (``license``, ``reference_source``,
+      or ``reference_url``).
+    field_name: Provenance column name used in error diagnostics.
+
+  Returns:
+    Stripped non-empty string, or None when ``value`` is None or whitespace.
+
+  Raises:
+    ValueError: If ``value`` is neither None nor a string.
+  """
+  if value is None:
+    return None
+  if not isinstance(value, str):
+    raise ValueError(
+        f"Field '{field_name}' must be a string or null, got {type(value).__name__}."
+    )
+  stripped = value.strip()
+  return stripped if stripped else None
+
+
+def validate_provenance_fields(
+    license_value: Any,
+    reference_source: Any,
+    reference_url: Any,
+    *,
+    scar_id: Optional[str] = None,
+    require_permissive_license: bool = False,
+) -> List[str]:
+  """Validate optional scar provenance and SPDX license attribution fields.
+
+  Args:
+    license_value: Candidate SPDX license string or None.
+    reference_source: Candidate human-readable source attribution string or None.
+    reference_url: Candidate canonical HTTP(S) reference URL string or None.
+    scar_id: Optional scar ID used to prefix diagnostic messages.
+    require_permissive_license: When True, require ``license_value`` to be a
+      non-empty identifier in ``PERMISSIVE_SCAR_LICENSES``.
+
+  Returns:
+    List of diagnostic error strings (empty when valid).
+  """
+  prefix = f"Scar '{scar_id}' " if scar_id else ""
+  errors: List[str] = []
+  normalized: Dict[str, Optional[str]] = {}
+
+  for field_name, raw_val in (
+      ("license", license_value),
+      ("reference_source", reference_source),
+      ("reference_url", reference_url),
+  ):
+    if raw_val is not None and not isinstance(raw_val, str):
+      errors.append(
+          f"{prefix}field '{field_name}' must be a string or null, got {type(raw_val).__name__}."
+      )
+      normalized[field_name] = None
+      continue
+    raw_str = raw_val or ""
+    if "\n" in raw_str or "\r" in raw_str or "\x00" in raw_str:
+      errors.append(
+          f"{prefix}field '{field_name}' must be a single line without control characters."
+      )
+      normalized[field_name] = None
+      continue
+    cleaned = raw_str.strip()
+    normalized[field_name] = cleaned if cleaned else None
+
+  norm_license = normalized["license"]
+  if require_permissive_license:
+    if not norm_license:
+      errors.append(
+          f"{prefix}field 'license' must be a non-empty permissive SPDX identifier."
+      )
+    elif norm_license not in _PERMISSIVE_SCAR_LICENSE_SET:
+      allowed = ", ".join(PERMISSIVE_SCAR_LICENSES)
+      errors.append(
+          f"{prefix}field 'license' value '{norm_license}' is not in the bundled "
+          f"permissive allowlist ({allowed})."
+      )
+
+  norm_url = normalized["reference_url"]
+  if norm_url is not None:
+    parsed = urllib.parse.urlparse(norm_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+      errors.append(
+          f"{prefix}field 'reference_url' must be an http:// or https:// URL with a host, got '{norm_url}'."
+      )
+
+  return errors
 
 
 def validate_lifecycle_enforcement(
@@ -325,6 +438,12 @@ _CURATION_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("enforced_by", "TEXT"),
 )
 
+_PROVENANCE_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
+    ("license", "TEXT"),
+    ("reference_source", "TEXT"),
+    ("reference_url", "TEXT"),
+)
+
 _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("id", "TEXT NOT NULL PRIMARY KEY"),
     ("ss_id", "TEXT"),
@@ -354,6 +473,7 @@ _SCARS_COLUMN_DEFS: Tuple[Tuple[str, str], ...] = (
     ("frameworks", "TEXT"),
     ("diagnostic_codes", "TEXT"),
     *_CURATION_COLUMN_DEFS,
+    *_PROVENANCE_COLUMN_DEFS,
 )
 
 _SIMPLE_ENGLISH_COMPLETE_SQL = (
