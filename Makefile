@@ -26,7 +26,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -44,6 +44,7 @@ help:
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
 	@echo "  make sync-scars         - Sync public synthetic scars registry into bundled package database"
+	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json into scars_registry.db"
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
 	@echo "  make test-compat-cwd    - Test arbitrary CWD subprocess timeout (GH-62)"
 	@echo "  make test-opencode      - Test native OpenCode plugin, guards, adapters, and installer (GH-480)"
@@ -172,6 +173,16 @@ sync-scars:
 	@echo "Syncing public synthetic scars registry into bundled package database..."
 	@mkdir -p "$(REPO_ROOT)/skills/makeflow/data"
 	@$(PYTHON) "$(SCRIPTS_DIR)/sync_synthetic_scars.py" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db"
+
+build-scars:
+	@echo "Compiling Makeflow JSON scars into bundled package database..."
+	@mkdir -p "$(REPO_ROOT)/skills/makeflow/data"
+	@$(PYTHON) "$(SCRIPTS_DIR)/build_scars_db.py" --scars-dir "$(REPO_ROOT)/skills/makeflow/data/scars" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id ARCH-05 \
+		--code BUILD_SCARS_FAILED \
+		--trigger "scripts/build_scars_db.py failed to validate or compile Makeflow JSON scars." \
+		--rejected "Shipping invalid scar JSON files or a drifted skills/makeflow/data/scars_registry.db." \
+		--reflex "Fix the reported JSON validation errors and re-run make build-scars."
 
 test-scar-candidate:
 	@echo "Testing synthetic scar candidate validator..."

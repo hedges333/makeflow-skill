@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-TEST-0046",
+  "original_id": "SCAR-TEST-46",
+  "title": "Horizontal Test-First Dumping and Uncalibrated Slice Granularity",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Planning or executing Red-Green-Refactor TDD slices across trivial, moderate, or complex tasks",
+  "wound": "Dumping all tests upfront guesses unbuilt interfaces and breaks early. Padding trivial single-behavior fixes with extra cycles wastes tokens.",
+  "trap": "Developers treat every task with fixed horizontal test dumps or rigid multi-cycle padding regardless of behavioral complexity.",
+  "circuit_breaker": "If a fix changes one behavior, run 1 slice without padding. If multi-behavior, never dump all tests upfront.",
+  "reflex": "Scale TDD slice counts to complexity in `20_plan.md`. Run 1 slice for trivial fixes and ordered vertical slices for multi-behavior tasks.",
+  "socratic_probe": "How many ordered vertical TDD slices in `20_plan.md` match the distinct behaviors of the planned change? If a plan dumps all multi-behavior tests upfront or pads a single-behavior fix, will you halt and recalibrate?",
+  "keywords": [
+    "TDD vertical slice planning",
+    "Red-Green-Refactor cycle granularity",
+    "20_plan.md complexity tier calibration",
+    "single-behavior fix test slice",
+    "multi-behavior incremental TDD plan",
+    "Target 20 test slice count",
+    "Target 30 tdd-worker slice execution",
+    "incremental interface design TDD"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

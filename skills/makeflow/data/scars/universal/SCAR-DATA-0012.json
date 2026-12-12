@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-DATA-0012",
+  "original_id": null,
+  "title": "Nullability over Sentinel Dummy Values in Persistence Schemas and Analytics",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing relational schemas, tabular datasets, ETL pipelines, or analytics columns that store uncalculated, pending, or missing numeric measurements.",
+  "wound": "Downstream SQL aggregates (AVG, MIN) and machine-learning pipelines treat placeholder numbers such as 0.0, -1, 0.5, or 999 as real measurements. Those sentinel numbers silently corrupt metrics and models.",
+  "trap": "Storing arbitrary numeric sentinel values in database columns to satisfy NOT NULL schema constraints for uncalculated or immature records.",
+  "circuit_breaker": "Stop if a schema or dataset stores a magic sentinel number (-1, 0.0, 999) for an absent measurement. Model absence explicitly.",
+  "reflex": "Store uncalculated or absent measurements as explicit NULL in database schemas and tabular datasets rather than magic sentinel numbers. Let downstream SQL queries and analytics handle NULL explicitly. Map nullable persisted fields into explicit Option or sealed lifecycle types in typed domain models (aligned with SCAR-LANG-DART-TYPE-0009).",
+  "socratic_probe": "Does this schema or dataset use magic numeric sentinels (-1, 0.0, 999) instead of explicit NULL for uncalculated states? Could downstream averages or models mistake a placeholder number for a real measurement?",
+  "keywords": [
+    "relational schema nullable column design",
+    "explicit SQL NULL measurement state",
+    "analytics AVG MIN NULL handling",
+    "tabular dataset ETL numeric column",
+    "magic numeric sentinel placeholder",
+    "NOT NULL schema constraint design",
+    "typed Option sealed lifecycle mapping",
+    "pending uncalculated measurement persistence"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

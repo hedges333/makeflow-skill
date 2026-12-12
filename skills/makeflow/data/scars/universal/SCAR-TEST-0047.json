@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-TEST-0047",
+  "original_id": "SCAR-TEST-47",
+  "title": "Tautological Assertions and Implementation-Coupled Mocks",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unit tests, assertions, or test doubles for domain logic and system boundaries",
+  "wound": "Tests that mirror production formulas or mock internal collaborators pass even when broken domain logic ships to users.",
+  "trap": "Copying production equations into assertions or mocking internal helpers instead of testing observable behavior at public seams.",
+  "circuit_breaker": "If a test mocks internal collaborators or copies production formulas, stop and rewrite it at the public seam.",
+  "reflex": "Test observable behavior through declared public seams using independent literal expectations. Mock only external system boundaries through injected interfaces.",
+  "socratic_probe": "Will you stop and rewrite unit tests that mock internal collaborators or mirror production formulas? Do assertions target public seams with literal expectations?",
+  "keywords": [
+    "write unit tests",
+    "mock external dependency",
+    "public seam assertion",
+    "test double design",
+    "injected boundary interface",
+    "literal test expectation",
+    "refactor private helper"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

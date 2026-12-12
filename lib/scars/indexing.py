@@ -8,7 +8,7 @@ re-exports ``populate_scars_fts``, and implements the single-writer
 import json
 import os
 import sqlite3
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from lib.scars.metadata import extract_scar_metadata
 from lib.scars.ontology import normalize_domain_category
@@ -154,7 +154,51 @@ def enrich_scars_database(db_path: str) -> Dict[str, Any]:
     conn.close()
 
 
-def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
+def _merge_curated_list(
+    existing_json: Any,
+    extras: Sequence[str],
+) -> List[str]:
+  """Merge auto-extracted JSON list items with explicit curated extras."""
+  base: List[str] = []
+  if isinstance(existing_json, str) and existing_json.strip():
+    try:
+      parsed = json.loads(existing_json)
+      if isinstance(parsed, list):
+        base = [str(item).strip() for item in parsed if str(item).strip()]
+    except (json.JSONDecodeError, TypeError, ValueError):
+      base = []
+  seen = set(base)
+  merged = list(base)
+  for item in extras:
+    cleaned = str(item or "").strip()
+    if cleaned and cleaned not in seen:
+      seen.add(cleaned)
+      merged.append(cleaned)
+  return merged
+
+
+def _parse_optional_binary_column(
+    record: Dict[str, Any], field_name: str
+) -> Optional[int]:
+  """Parse an optional 0/1 integer flag from a scar record."""
+  if field_name not in record or record[field_name] is None:
+    return None
+  raw = record[field_name]
+  if isinstance(raw, bool) or not isinstance(raw, int) or raw not in (0, 1):
+    raise ValueError(
+        f"Scar field '{field_name}' must be integer 0 or 1, got {raw!r}."
+    )
+  return raw
+
+
+def upsert_scar(
+    db_path: str,
+    record: Dict[str, Any],
+    *,
+    conn: Optional[sqlite3.Connection] = None,
+    rebuild_fts: bool = True,
+    commit: bool = True,
+) -> Dict[str, Any]:
   """Initializes schema, upserts one scar row, enriches metadata, and rebuilds FTS5.
 
   Acts as the single schema writer for all SQLite scar tiers so stored rows,
@@ -165,8 +209,15 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
     db_path: Filesystem path to the target SQLite scars database.
     record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
       ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
-      such as ``keywords``, ``languages``, ``license``, ``reference_source``,
-      and ``reference_url``.
+      such as ``keywords``, ``languages``, ``frameworks``,
+      ``diagnostic_codes``, ``active``, ``vetted``, ``license``,
+      ``reference_source``, and ``reference_url``.
+    conn: Optional open SQLite connection owned by the caller for atomic
+      multi-row transactions. When provided, ``upsert_scar`` does not close it.
+    rebuild_fts: When True (default), rebuilds ``scars_fts`` after upserting.
+      Set False inside caller-managed batch transactions that rebuild FTS5 once.
+    commit: When True (default), commits the transaction and updates
+      ``meta.db_size_bytes``. Set False inside caller-managed transactions.
 
   Returns:
     Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -175,8 +226,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
     row was overwritten).
 
   Raises:
-    ValueError: If ``db_path``, ``id``, or ``title`` is invalid or ``db_path``
-      points to an existing directory.
+    ValueError: If ``db_path``, ``id``, or ``title`` is invalid, ``db_path``
+      points to an existing directory, or lifecycle/provenance/curation flags
+      fail validation.
   """
   if not isinstance(db_path, str) or not db_path.strip() or "\x00" in db_path:
     raise ValueError("db_path must be a non-empty filesystem path.")
@@ -226,6 +278,13 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   if lifecycle_errors:
     raise ValueError("; ".join(lifecycle_errors))
   enforced_by = normalize_enforced_by(raw_enforced)
+
+  explicit_active = _parse_optional_binary_column(record, "active")
+  explicit_vetted = _parse_optional_binary_column(record, "vetted")
+  explicit_override = _parse_optional_binary_column(record, "override")
+  insert_active = 1 if explicit_active is None else explicit_active
+  insert_vetted = 0 if explicit_vetted is None else explicit_vetted
+  insert_override = 0 if explicit_override is None else explicit_override
 
   raw_license = record.get("license")
   raw_ref_source = (
@@ -278,6 +337,18 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   languages_json = _serialize_json_list_field(
       record.get("languages"), default_none=True
   )
+  raw_frameworks = record.get("frameworks")
+  explicit_frameworks = (
+      [str(x).strip() for x in raw_frameworks if str(x).strip()]
+      if isinstance(raw_frameworks, (list, tuple))
+      else []
+  )
+  raw_diag = record.get("diagnostic_codes")
+  explicit_diag = (
+      [str(x).strip() for x in raw_diag if str(x).strip()]
+      if isinstance(raw_diag, (list, tuple))
+      else []
+  )
 
   raw_wound = str(
       record.get("raw_wound") if record.get("raw_wound") is not None else wound
@@ -297,27 +368,55 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   )
   raw_hash = compute_raw_fields_hash(raw_wound, raw_trap, raw_cb, raw_reflex)
 
-  parent_dir = os.path.dirname(abs_db_path)
-  if parent_dir:
-    os.makedirs(parent_dir, exist_ok=True)
+  owns_conn = conn is None
+  if owns_conn:
+    parent_dir = os.path.dirname(abs_db_path)
+    if parent_dir:
+      os.makedirs(parent_dir, exist_ok=True)
+    active_conn = sqlite3.connect(abs_db_path)
+  else:
+    active_conn = conn
 
-  conn = sqlite3.connect(abs_db_path)
   try:
-    has_fts5 = init_scars_db_schema(conn)
-    cur = conn.cursor()
+    cur = active_conn.cursor()
+    if owns_conn:
+      has_fts5 = init_scars_db_schema(active_conn)
+    elif rebuild_fts:
+      cur.execute(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      )
+      has_fts5 = cur.fetchone() is not None
+    else:
+      has_fts5 = False
     cur.execute("SELECT 1 FROM scars WHERE id = ?", (scar_id,))
     existed = cur.fetchone() is not None
 
+    active_update_sql = (
+        "active = excluded.active"
+        if explicit_active is not None
+        else "active = scars.active"
+    )
+    vetted_update_sql = (
+        "vetted = excluded.vetted"
+        if explicit_vetted is not None
+        else "vetted = scars.vetted"
+    )
+    override_update_sql = (
+        "override = excluded.override, override_notes = NULL"
+        if explicit_override is not None
+        else "override = scars.override"
+    )
+
     cur.execute(
-        """
+        f"""
         INSERT INTO scars (
             id, ss_id, title, category, category_slug, visibility,
             workflow_phases, ss_targets, applies_when, graduation_status,
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
-            source, original_id, keywords, languages, lifecycle, enforced_by,
-            license, reference_source, reference_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, original_id, keywords, languages, active, vetted, override,
+            lifecycle, enforced_by, license, reference_source, reference_url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -342,6 +441,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             original_id = excluded.original_id,
             keywords = COALESCE(excluded.keywords, scars.keywords),
             languages = COALESCE(excluded.languages, scars.languages),
+            {active_update_sql},
+            {vetted_update_sql},
+            {override_update_sql},
             lifecycle = excluded.lifecycle,
             enforced_by = excluded.enforced_by,
             license = excluded.license,
@@ -373,6 +475,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             original_id,
             keywords_json,
             languages_json,
+            insert_active,
+            insert_vetted,
+            insert_override,
             lifecycle,
             enforced_by,
             license_val,
@@ -381,14 +486,28 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
-    if has_fts5:
+    if explicit_frameworks or explicit_diag:
+      cur.execute(
+          "SELECT frameworks, diagnostic_codes FROM scars WHERE id = ?",
+          (scar_id,),
+      )
+      fw_row = cur.fetchone()
+      if fw_row is not None:
+        merged_fw = _merge_curated_list(fw_row[0], explicit_frameworks)
+        merged_diag = _merge_curated_list(fw_row[1], explicit_diag)
+        cur.execute(
+            "UPDATE scars SET frameworks = ?, diagnostic_codes = ? WHERE id = ?",
+            (json.dumps(merged_fw), json.dumps(merged_diag), scar_id),
+        )
+    if rebuild_fts and has_fts5:
       populate_scars_fts(cur)
     cur.execute(
         "INSERT OR REPLACE INTO meta (key, value) VALUES ('raw_hash_version', ?)",
         (RAW_HASH_VERSION,),
     )
-    conn.commit()
-    update_db_size_meta(conn, abs_db_path)
+    if commit:
+      active_conn.commit()
+      update_db_size_meta(active_conn, abs_db_path)
     return {
         "id": scar_id,
         "db_path": abs_db_path,
@@ -403,4 +522,5 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
         "updated": existed,
     }
   finally:
-    conn.close()
+    if owns_conn:
+      active_conn.close()

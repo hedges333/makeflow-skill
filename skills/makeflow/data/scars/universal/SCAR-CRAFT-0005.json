@@ -1,0 +1,44 @@
+{
+  "id": "SCAR-CRAFT-0005",
+  "original_id": null,
+  "title": "Question XY-Problem Premises Before Implementation",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan"
+  ],
+  "applies_when": "Evaluating a ticket or user request that prescribes a specific implementation mechanism before confirming the root goal",
+  "wound": "Implementing a prescribed mechanism without checking the underlying goal wastes engineering cycles and ships harmful code. The real user problem remains unsolved because the requested approach targeted a flawed premise.",
+  "trap": "Agents treat every requested mechanism as a fixed specification. They start planning or coding immediately instead of asking what root outcome the mechanism must achieve.",
+  "circuit_breaker": "If a proposed mechanism contradicts the underlying goal or relies on a false premise, stop planning code immediately.",
+  "reflex": "Verify the underlying goal before designing the requested mechanism. Confirm that the premise holds against repository facts. If the mechanism contradicts the root goal, propose a zero-code or root-goal counter-offer at Target 20.",
+  "socratic_probe": "What underlying user goal must this proposed mechanism actually solve? If repository facts disprove the ticket premise, will you halt coding and propose a root-goal counter-offer?",
+  "keywords": [
+    "design requested feature",
+    "evaluate proposed mechanism",
+    "scope ticket requirements",
+    "plan architecture approach",
+    "propose counter-offer",
+    "confirm root user goal"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

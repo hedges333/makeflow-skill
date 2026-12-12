@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-TEST-0045",
+  "original_id": "SCAR-TEST-45",
+  "title": "Ephemeral Temporary Directory Isolation",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing unit or integration tests that create temporary files or directories",
+  "wound": "Fixed `/tmp/<slug>` paths collide across concurrent sessions. Manual `mkdtemp` and `NamedTemporaryFile(delete=False)` cleanups leak temporary artifacts when exceptions occur.",
+  "trap": "Developers hardcode shared `/tmp/` paths or rely on manual cleanup hooks instead of scoped OS temporary helpers.",
+  "circuit_breaker": "If a test writes temporary files, never hardcode `/tmp/` paths or call `mkdtemp`, `mktemp`, or `NamedTemporaryFile(delete=False)`.",
+  "reflex": "Create unique OS ephemeral temporary directories with automatic cleanup. Use `tempfile.TemporaryDirectory()`, `t.TempDir()`, `tempfile::TempDir`, or `mktemp -d` with `trap`.",
+  "socratic_probe": "Does every test writing temporary files use a scoped OS ephemeral directory with automatic cleanup? If a test hardcodes `/tmp/` paths or calls `mkdtemp`, `mktemp`, or `NamedTemporaryFile(delete=False)`, will you halt and switch helpers?",
+  "keywords": [
+    "unit test temporary directory fixture",
+    "Python tempfile TemporaryDirectory",
+    "Go testing t.TempDir helper",
+    "Rust tempfile TempDir isolation",
+    "shell mktemp -d EXIT cleanup",
+    "hermetic filesystem test scratch directory",
+    "concurrent test session isolation",
+    "automatic temporary file teardown"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

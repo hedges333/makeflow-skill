@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-CRAFT-0009",
+  "original_id": null,
+  "title": "Prefer Composable Dataflow Pipelines Over Long Mutable Accumulator Loops",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing multi-step collection transformations, filtering, grouping, or data normalization logic",
+  "wound": "Long nested loops that mutate multiple shared accumulator variables entangle filtering, normalization, and aggregation in one block. Readers cannot trace intermediate data invariants, and small edits introduce hidden state ordering defects.",
+  "trap": "Developers keep adding flags, counters, and temporary lists inside one growing imperative loop instead of separating distinct transformation stages.",
+  "circuit_breaker": "",
+  "reflex": "Decompose multi-step transformations into small, single-purpose pipeline stages. Pass validated intermediate values from one stage to the next without shared mutable accumulators. Retain in-place imperative loops only in empirically measured allocation-sensitive hot paths.",
+  "socratic_probe": "Which distinct transformation stages sit tangled inside this mutable accumulator loop? Would named single-purpose dataflow stages clarify intermediate invariants without violating measured hot-path allocation budgets?",
+  "keywords": [
+    "transform collection items",
+    "filter and aggregate records",
+    "build data processing pipeline",
+    "refactor nested loop",
+    "normalize list data",
+    "compose transformation stages"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

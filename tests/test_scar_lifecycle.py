@@ -672,7 +672,20 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
   def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
       self,
   ) -> None:
-    """Bundled DB isolates the 3 upstream dormant rows, keeps 26 Makeflow scars active, and retires local DB."""
+    """Bundled DB isolates the 3 upstream dormant rows, matches Makeflow JSON scars 1-to-1, and retires local DB."""
+    from lib.scars.builder import check_scars_db_parity, load_scar_json_files
+
+    scars_dir = os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars")
+    loaded_json, load_errors = load_scar_json_files(scars_dir)
+    self.assertEqual(load_errors, [], f"Invalid bundled scar JSON files: {load_errors}")
+    self.assertGreaterEqual(len(loaded_json), 1)
+    expected_makeflow_ids = sorted(rec["id"] for _, rec in loaded_json)
+    expected_active_ids = sorted(
+        rec["id"]
+        for _, rec in loaded_json
+        if rec.get("lifecycle", "active") == "active"
+    )
+
     conn = sqlite3.connect(f"file:{self.BUNDLED_DB}?mode=ro", uri=True)
     try:
       cur = conn.cursor()
@@ -695,12 +708,23 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
       )
 
       cur.execute(
-          "SELECT COUNT(*) FROM scars WHERE source = 'makeflow' "
-          "AND lifecycle = 'active' AND graduation_status = 'graduated'"
+          "SELECT id FROM scars WHERE source = 'makeflow' ORDER BY id"
       )
-      self.assertEqual(int(cur.fetchone()[0]), 26)
+      actual_makeflow_ids = [r[0] for r in cur.fetchall()]
+      self.assertEqual(actual_makeflow_ids, expected_makeflow_ids)
+
+      cur.execute(
+          "SELECT id FROM scars WHERE source = 'makeflow' "
+          "AND lifecycle = 'active' AND graduation_status = 'graduated' "
+          "ORDER BY id"
+      )
+      actual_active_ids = [r[0] for r in cur.fetchall()]
+      self.assertEqual(actual_active_ids, expected_active_ids)
     finally:
       conn.close()
+
+    parity = check_scars_db_parity(self.BUNDLED_DB, scars_dir)
+    self.assertTrue(parity.in_sync, parity.to_dict())
 
     for dormant_id in (
         "SCAR-LANG-DART-ASYNC-0018",

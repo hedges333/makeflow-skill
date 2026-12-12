@@ -37,7 +37,7 @@ Returns:
   Summary dictionary with ``db_path``, ``enriched``, ``enriched_scars``, and
   ``total_scars``.
 
-### `upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]`
+### `upsert_scar(db_path: str, record: Dict[str, Any], *, conn: Optional[sqlite3.Connection] = None, rebuild_fts: bool = True, commit: bool = True) -> Dict[str, Any]`
 
 Initializes schema, upserts one scar row, enriches metadata, and rebuilds FTS5.
 
@@ -49,8 +49,15 @@ Args:
   db_path: Filesystem path to the target SQLite scars database.
   record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
     ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
-    such as ``keywords``, ``languages``, ``license``, ``reference_source``,
-    and ``reference_url``.
+    such as ``keywords``, ``languages``, ``frameworks``,
+    ``diagnostic_codes``, ``active``, ``vetted``, ``license``,
+    ``reference_source``, and ``reference_url``.
+  conn: Optional open SQLite connection owned by the caller for atomic
+    multi-row transactions. When provided, ``upsert_scar`` does not close it.
+  rebuild_fts: When True (default), rebuilds ``scars_fts`` after upserting.
+    Set False inside caller-managed batch transactions that rebuild FTS5 once.
+  commit: When True (default), commits the transaction and updates
+    ``meta.db_size_bytes``. Set False inside caller-managed transactions.
 
 Returns:
   Dictionary with ``id``, ``db_path``, ``category``, ``source``,
@@ -59,5 +66,6 @@ Returns:
   row was overwritten).
 
 Raises:
-  ValueError: If ``db_path``, ``id``, or ``title`` is invalid or ``db_path``
-    points to an existing directory.
+  ValueError: If ``db_path``, ``id``, or ``title`` is invalid, ``db_path``
+    points to an existing directory, or lifecycle/provenance/curation flags
+    fail validation.

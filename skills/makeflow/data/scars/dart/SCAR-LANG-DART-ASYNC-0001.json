@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0001",
+  "original_id": "SCAR-LANG-DART-01",
+  "title": "Async Timers (fakeAsync & Frame Pumping)",
+  "category": "ASYNC",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing or reviewing Dart and Flutter tests that schedule timers, periodic callbacks, or microtasks",
+  "wound": "Asynchronous timers and microtasks hang or fail intermittently in Dart and Flutter widget tests when tests do not control the test clock.",
+  "trap": "You run timer or microtask callbacks in widget tests without fakeAsync or explicit frame pumping.",
+  "circuit_breaker": "If a Dart or Flutter test schedules timers or microtasks without fakeAsync or pump, stop and wrap the test clock.",
+  "reflex": "Wrap timer and microtask tests in fakeAsync or pump widget frames explicitly with tester.pump().",
+  "socratic_probe": "What happens if a Dart or Flutter widget test schedules timers without controlling the test clock? Should you stop and wrap the test clock in fakeAsync or call tester.pump() before asserting?",
+  "keywords": [
+    "Dart fakeAsync timer test",
+    "Flutter widget test tester.pump",
+    "periodic timer unit test",
+    "microtask queue widget test",
+    "controlled test clock Dart",
+    "Flutter frame pumping",
+    "Timer callback testing"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -7,6 +7,16 @@ Users of the `makeflow` plugin do not need to run these steps on their own repos
 
 ## Quick Run
 
+For Makeflow-owned bundled scars (`source = 'makeflow'`), author JSON source files under `skills/makeflow/data/scars/` and compile the SQLite registry:
+
+```bash
+make build-scars
+python3 scripts/build_scars_db.py --check
+make test-sync-scars test-scar-candidate
+```
+
+For upstream `syntheticscars.org` synchronization (`source = 'upstream'`), run:
+
 ```bash
 make sync-scars
 python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_registry.db
@@ -19,6 +29,86 @@ When processing and vetting finish, verify and install the updated plugin:
 python3 scripts/maintain_scars.py finalize --db-path skills/makeflow/data/scars_registry.db
 make test-sync-scars test-scar-candidate
 make install
+```
+
+## Makeflow JSON Scar Source of Truth (`skills/makeflow/data/scars/`)
+
+Makeflow stores every bundled `source = 'makeflow'` scar as a version-controlled JSON file under `skills/makeflow/data/scars/`.
+Store universal or multi-language scars under `skills/makeflow/data/scars/universal/<SCAR-ID>.json`.
+Store single-language scars under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json`, such as `skills/makeflow/data/scars/python/SCAR-LANG-PYTHON-SYS-0005.json`.
+Each filename must match `<SCAR-ID>.json`, and its directory must match the scar primary language.
+
+Run `make build-scars` (`python3 scripts/build_scars_db.py`) to compile the JSON tree into `skills/makeflow/data/scars_registry.db`:
+
+1. Loads all `skills/makeflow/data/scars/**/*.json` files in sorted order and rejects duplicate IDs, filename mismatches, or directory mismatches.
+2. Validates every scar with `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, canonical ontology and ID checks, lifecycle checks, and permissive SPDX `license` provenance checks.
+3. Upserts every scar via `lib/scars/indexing.py:upsert_scar()` as `source = 'makeflow'`, `visibility = 'public'`, `graduation_status = 'graduated'`, `ss_id = NULL`, and `4fields-v1` `raw_hash`.
+4. Deletes stale `source = 'makeflow'` rows whose JSON files were removed or renamed while leaving all `source = 'upstream'` rows untouched.
+5. Rebuilds `scars_fts` (`porter unicode61`), runs `VACUUM`, and updates `meta.db_size_bytes`.
+
+Run `python3 scripts/build_scars_db.py --check` to verify 1-to-1 parity between JSON source files and `skills/makeflow/data/scars_registry.db`.
+The `--check` flag opens SQLite strictly read-only and exits non-zero when any drift exists without mutating the database.
+When rebasing a branch after another scar PR merges to `main`, rebuild the binary registry cleanly in one command:
+
+```bash
+git checkout origin/main -- skills/makeflow/data/scars_registry.db && make build-scars
+```
+
+### Per-Scar Authoring JSON Schema (`skills/makeflow/data/scars/`)
+
+Each file under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json` uses the canonical fields below.
+This authoring schema is separate from the `maintain_scars.py` Candidate JSON Schema used for upstream curation (`override`, `override_notes`, `target_namespace`).
+
+- Required fields: `id`, `title`, `category`, `languages`, `mf_targets` or `workflow_phases`, `wound`, `trap`, `circuit_breaker` (`""` when unused), `reflex`, `socratic_probe`, `keywords`, and permissive SPDX `license`.
+- Optional metadata fields: `original_id` (`null`), `frameworks` (`[]`), `diagnostic_codes` (`[]`), `ss_targets`, and `applies_when` (`""`).
+- Optional provenance and curation fields: `reference_source` (`null`), `reference_url` (`null`), `lifecycle` (`"active"`), `enforced_by` (`null`), `active` (`1`), and `vetted` (`1`).
+
+```json
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0001",
+  "original_id": null,
+  "title": "Use Decimal for Exact Currency Math in Python",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "Computing monetary totals in Python services",
+  "wound": "Binary float totals lose precision during financial reconciliation.",
+  "trap": "Developers store currency totals in Python float fields.",
+  "circuit_breaker": "If monetary code uses float arithmetic, halt and switch to Decimal.",
+  "reflex": "Store monetary totals in decimal.Decimal with explicit quantization.",
+  "socratic_probe": "Does this financial calculation use decimal.Decimal with explicit rounding?",
+  "keywords": [
+    "python currency decimal math",
+    "fixed point financial total",
+    "decimal quantize rounding",
+    "exact monetary arithmetic",
+    "python decimal module"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python Standard Library Documentation (PSF)",
+  "reference_url": "https://docs.python.org/3/library/decimal.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
 ```
 
 ## Two-Part Maintainer Workflow

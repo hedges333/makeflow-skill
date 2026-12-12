@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-ARCH-0010",
+  "original_id": "SCAR-ARCH-10",
+  "title": "Preserve Structured Data Over Lossy Prose Round-Trips",
+  "category": "ARCH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Persisting tracker payloads, API responses, or state metadata read by downstream consumers",
+  "wound": "Serializing structured JSON records into free-form Markdown prose and scraping fields back with regexes causes silent truncation and wrong value extraction.",
+  "trap": "An agent converts structured API or store payloads into prose documents, then writes brittle regex parsers across downstream modules to recover original fields.",
+  "circuit_breaker": "",
+  "reflex": "If upstream systems emit structured JSON or typed records, persist that structured data directly. Read structured fields from one shared module instead of regex-scraping prose. Keep human-readable Markdown notes separate from machine-read state.",
+  "socratic_probe": "Do downstream parsers scrape Markdown prose with regexes for fields already emitted as structured JSON? Can consumers read one shared typed or JSON store instead of parsing rendered prose?",
+  "keywords": [
+    "persist API response JSON state",
+    "parse Markdown report fields",
+    "store workflow stage metadata",
+    "read structured state across modules",
+    "serialize tracker payload to disk",
+    "extract values from generated report"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

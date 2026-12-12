@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-CRAFT-0008",
+  "original_id": null,
+  "title": "Keep Every Commit in a Green Testable State (git bisect Hygiene)",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "applies_when": "Creating commits on a feature branch before review, push, or merge",
+  "wound": "Committing non-compiling checkpoints or half-wired work-in-progress snapshots breaks automated bisecting across repository history. Future engineers running git bisect hit broken intermediate commits and cannot isolate which change introduced a regression.",
+  "trap": "Developers save broken intermediate states as commits assuming a later commit or pull request merge will clean everything up.",
+  "circuit_breaker": "If the current tree fails compilation, static checks, or targeted tests, halt and fix it before creating a commit.",
+  "reflex": "Keep every commit in a compiling, passing state. Verify static checks and relevant tests before each commit. Squash or amend temporary local checkpoints so every published commit supports git bisect.",
+  "socratic_probe": "Does this commit compile cleanly and pass static and unit checks on its own? If tests do not pass yet, will you halt instead of recording a broken checkpoint?",
+  "keywords": [
+    "create git commit",
+    "sequence branch commits",
+    "prepare commit history",
+    "run git bisect",
+    "organize multi-commit branch",
+    "verify commit readiness"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

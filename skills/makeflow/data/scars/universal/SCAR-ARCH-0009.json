@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-ARCH-0009",
+  "original_id": "SCAR-ARCH-09",
+  "title": "Upstream Root-Cause Remediation Over Downstream Workarounds",
+  "category": "ARCH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Fixing defects, designing contracts, or resolving review blockers across callers and subsystems",
+  "wound": "Downstream workarounds accumulate duplicate validation, brittle parsing heuristics, and extra branching while leaving upstream contract defects intact.",
+  "trap": "An agent patches symptoms at the downstream call site instead of tracing control flow upstream to the root cause.",
+  "circuit_breaker": "",
+  "reflex": "Trace each defect or design friction upstream to its earliest safe boundary. If an upstream fix simplifies control flow without breaking other subsystems, fix the root cause upstream. Delete obsolete downstream workarounds instead of stacking defensive patches.",
+  "socratic_probe": "Which earliest upstream boundary owns the contract causing downstream branching? Would fixing the upstream producer allow you to delete downstream workarounds without harming other subsystems?",
+  "keywords": [
+    "normalize caller input at boundary",
+    "add defensive check in consumer",
+    "design cross-module data contract",
+    "refactor caller and callee flow",
+    "simplify multi-layer validation logic",
+    "update shared subsystem interface"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
