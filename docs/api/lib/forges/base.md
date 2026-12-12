@@ -112,9 +112,26 @@ Args:
 Returns:
   True if ``git remote`` reports at least one remote, otherwise False.
 
+#### `GitForgeProvider.list_remote_heads(self, repo_root: Optional[str] = None) -> Optional[List[str]]`
+
+Lists live remote head lines from ``git ls-remote --heads origin``.
+
+Args:
+  repo_root: Optional repository root path override.
+
+Returns:
+  List of non-empty ``<sha>\t<ref>`` output lines when ``origin`` is
+  reachable, or ``None`` when no ``origin`` remote exists, Git fails, or
+  the query times out.
+
 #### `GitForgeProvider.check_remote_branch_conflict(self, ticket_id: str, repo_root: Optional[str] = None) -> Dict[str, Any]`
 
-Checks ``git ls-remote origin */<ticket_id>-*`` for branch collisions.
+Checks live remote heads on ``origin`` for case-insensitive ticket branch collisions.
+
+Lists remote heads via ``git ls-remote --heads origin`` and matches
+``ticket_id`` case-insensitively on segment boundaries (supporting both
+``feat/local-5-slug`` and ``feat/LOCAL-5-slug`` while ignoring
+``feat/local-50-slug``).
 
 Args:
   ticket_id: Ticket identifier prefix to search on remote ``origin``.
@@ -122,7 +139,7 @@ Args:
 
 Returns:
   Dictionary containing ``conflict`` boolean, ``hosting_mode``, and
-  matching ``refs`` list or ``error``.
+  matching ``refs`` list.
 
 #### `GitForgeProvider.create_change_request(self, title: str, body: str = '', base_branch: str = '', head_branch: str = '', draft: bool = False) -> Dict[str, Any]`
 

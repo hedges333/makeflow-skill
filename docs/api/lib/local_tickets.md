@@ -81,13 +81,18 @@ Args:
 Returns:
   Parsed ticket dictionary, or None when missing or malformed.
 
-#### `LocalTicketStore.close_ticket(self, ticket_id: str, comment: Optional[str] = None) -> Optional[Dict[str, Any]]`
+#### `LocalTicketStore.close_ticket(self, ticket_id: str, comment: Optional[str] = None, cleanup_remote_claim: bool = True) -> Optional[Dict[str, Any]]`
 
 Mark a local ticket CLOSED, optionally record a resolution comment, and update updated_at.
+
+When ``cleanup_remote_claim`` is True and ``tracker.enableRemoteClaims`` is
+enabled in workflow configuration, deletes any matching
+``refs/makeflow/claims/local-<N>`` ref on ``origin``.
 
 Args:
   ticket_id: Local ticket identifier (for example 'LOCAL-1' or '1').
   comment: Optional high-level resolution summary recorded at Target 90.
+  cleanup_remote_claim: When True, remove opt-in remote claim ref on close.
 
 Returns:
   Updated ticket dictionary if found, or None if the ticket file does not exist.
@@ -104,11 +109,12 @@ Returns:
 
 #### `LocalTicketStore.list_tickets(self, status: Optional[str] = 'OPEN', include_active: bool = False) -> List[Dict[str, Any]]`
 
-List local tickets filtered by status and active session/branch state.
+List local tickets filtered by status, active locks, branches, and remote claim refs.
 
 Args:
   status: Status filter (``OPEN``, ``CLOSED``, or ``ALL``).
-  include_active: Include tickets with active locks or branches when True.
+  include_active: Include tickets with active locks, live remote or local
+    branches, or ``refs/makeflow/claims/`` remote claim refs when True.
 
 Returns:
   Priority-sorted list of matching ticket dictionaries.

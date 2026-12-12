@@ -107,9 +107,11 @@ Args:
 
 Check remote repository or issue tracker for concurrent work.
 
-Delegates to the resolved ``IssueTrackerProvider`` and falls back to
-``PureGitForgeProvider.check_remote_branch_conflict`` when the active
-tracker is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``.
+Delegates to the resolved ``IssueTrackerProvider``. When the active tracker
+is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``, inspects both live
+remote branches via ``PureGitForgeProvider.check_remote_branch_conflict``
+and remote claim refs via ``tracker.check_remote_conflict`` (short-circuiting
+claim checks when ``origin`` is unreachable).
 
 Args:
   ticket_id: Ticket identifier to inspect.

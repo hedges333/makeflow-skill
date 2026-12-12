@@ -139,10 +139,10 @@ After the user approves landing, merge the changes and clean up local Git state:
    ```bash
    git push origin main && git pull --ff-only
    ```
-   If zero remotes exist, skip push and pull steps.
+   After Target 90 updates `.workflow/history.json`, `CHANGELOG.md`, and `.workflow/tickets/LOCAL-<N>.json`, push `main` again so other clones see the closed ticket. If zero remotes exist, skip push and pull steps.
 4. Verify the squashed commit on `main`. Because `git merge --squash` creates one new commit without merge parents, `git branch -d` fails (`not fully merged`). Request operator confirmation under `SCAR-GIT-25`, then force-delete the local ticket branch:
    ```bash
    git branch -D <branch>
    ```
-5. Release the intake lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-08`).
+5. Release the intake lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-08`). When `tracker.enableRemoteClaims` is `true`, `release-intake` and `scripts/local_tickets.py close` delete the `refs/makeflow/claims/local-<N>` claim ref on `origin`.
 6. Run `make -f .workflow/state/Makefile codified-scars-consolidated` to enter Target 90. Run `make -f .workflow/state/Makefile land APPROVED=1`, `gh pr merge`, and `make -f .workflow/state/Makefile codified-scars-consolidated` in separate shell calls without `&&`.

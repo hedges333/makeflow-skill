@@ -33,7 +33,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_CI_PARKING_CRON` for optional background polling cron expression while parked (default `""`).
    - `MAKEFILE_WORKFLOW_COMPLETED_CARD_ACTION` for completed state card action (`unlink` or `archive`, default `unlink`).
    - `MAKEFILE_WORKFLOW_FORGE_PROVIDER`, `MAKEFILE_WORKFLOW_FORGE_HOST`, and `MAKEFILE_WORKFLOW_FORGE_TOKEN_ENV_VAR` for decoupled Git forge selection and host metadata.
-   - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, and `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR` for decoupled issue tracker selection and project metadata.
+   - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR`, and `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS` for decoupled issue tracker selection, project metadata, and opt-in bare-repo claim refs.
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
    - `MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT` for Target 42 and Target 45 NBO chat display (`list` default or `table`).
    - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`, `opencode`).
@@ -62,7 +62,7 @@ Canonical defaults in `./default_config.json`:
    - `ci.parkingCronExpression`: `""`. Optional background polling cron schedule while parked (for example `"*/30 * * * *"`).
    - `state.completedCardAction`: `unlink` (removes intermediate cards `10_` through `80_` and `approved_tree.txt` at Target 90; set to `archive` to preserve them in `.workflow/archive/<ticket-id>/`).
    - `forge`: `{"provider": "auto", "host": "", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
-   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": ""}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"local"`, or a registered custom tracker).
+   - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
    - `scars.queryLimit`: `25` (default). Positive integer (`>= 1`) setting the default maximum number of scars returned by `workflow_query_scars` when callers omit `limit`. Invalid values fall back safely to `25`. Explicit per-call `limit` arguments override this setting.
    - Database guard: blocks standalone `prod` and `production` names automatically.
@@ -141,7 +141,8 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "provider": "auto",
     "baseUrl": "",
     "project": "",
-    "tokenEnvVar": ""
+    "tokenEnvVar": "",
+    "enableRemoteClaims": false
   },
   "scars": {
     "databases": [

@@ -36,5 +36,6 @@ Thumbs.db
 !.workflow/config.json.example
 .workflow/state/
 .workflow/archive/
+.workflow/locks/
 .workflow/plan.md
 .workflow/commit_msg.txt

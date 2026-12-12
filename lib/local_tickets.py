@@ -15,14 +15,20 @@ import re
 import subprocess
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from lib.config import resolve_workflow_config
 from lib.config.agent_paths import safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, SilentArgumentParser
+from lib.forges.pure_git import PureGitForgeProvider
 from lib.workspace_mutex import WorkspaceMutex
 
 _LOCAL_ID_RE = re.compile(r"^(?:local-)?([1-9][0-9]*)$", re.IGNORECASE)
 _LOCAL_NUM_RE = re.compile(r"^LOCAL-([1-9][0-9]*)$", re.IGNORECASE)
 _BRANCH_LOCAL_RE = re.compile(
     r"(?:^|[\s/])(?:feat|fix|ticket)/local-([1-9][0-9]*)(?:-|$)",
+    re.IGNORECASE,
+)
+_CLAIM_LOCAL_RE = re.compile(
+    r"(?:^|[\s/])refs/makeflow/claims/local-([1-9][0-9]*)$",
     re.IGNORECASE,
 )
 _VALID_PRIORITIES = {"", "P0", "P1", "P2", "P3"}
@@ -99,9 +105,19 @@ class LocalTicketStore:
       return completed
     return completed
 
-  def _git_branch_local_nums(self) -> Set[int]:
-    """Return integer N values from local and remote Git branches matching */local-<N>-*."""
-    nums: Set[int] = set()
+  def _git_branch_and_claim_local_nums(self) -> Tuple[Set[int], Set[int]]:
+    """Return branch and remote claim N sets while short-circuiting unreachable origins."""
+    branch_nums: Set[int] = set()
+    forge = PureGitForgeProvider(repo_root=self.repo_root)
+    remote_heads = forge.list_remote_heads()
+    origin_reachable = remote_heads is not None
+    if remote_heads:
+      for line in remote_heads:
+        parts = line.split(None, 1)
+        ref_name = parts[1] if len(parts) == 2 else parts[0]
+        for m in _BRANCH_LOCAL_RE.finditer(ref_name):
+          branch_nums.add(int(m.group(1)))
+
     try:
       proc = subprocess.run(
           ["git", "branch", "-a"],
@@ -113,10 +129,42 @@ class LocalTicketStore:
       )
       if proc.returncode == 0 and proc.stdout:
         for line in proc.stdout.splitlines():
-          for m in _BRANCH_LOCAL_RE.finditer(line.strip()):
-            nums.add(int(m.group(1)))
+          cleaned = line.strip()
+          if origin_reachable and cleaned.startswith("remotes/origin/"):
+            continue
+          for m in _BRANCH_LOCAL_RE.finditer(cleaned):
+            branch_nums.add(int(m.group(1)))
     except (subprocess.SubprocessError, OSError, ValueError):
+      pass
+
+    claim_nums = self._remote_claim_local_nums() if origin_reachable else set()
+    return branch_nums, claim_nums
+
+  def _git_branch_local_nums(self) -> Set[int]:
+    """Return integer N values from local branches and live ``origin`` heads matching */local-<N>-*.
+
+    When ``origin`` is reachable via ``git ls-remote --heads origin``, live
+    remote heads replace stale local ``remotes/origin/*`` tracking refs. When
+    offline or when no ``origin`` remote exists, falls back silently to
+    ``git branch -a``.
+    """
+    branch_nums, _ = self._git_branch_and_claim_local_nums()
+    return branch_nums
+
+  def _remote_claim_local_nums(self) -> Set[int]:
+    """Return integer N values from active ``refs/makeflow/claims/local-<N>`` refs on ``origin``."""
+    nums: Set[int] = set()
+    remote_claims = PureGitForgeProvider(
+        repo_root=self.repo_root
+    ).list_remote_claims()
+    if not remote_claims:
       return nums
+    for line in remote_claims:
+      parts = line.split(None, 1)
+      ref_name = parts[1] if len(parts) == 2 else parts[0]
+      match = _CLAIM_LOCAL_RE.search(ref_name.strip())
+      if match:
+        nums.add(int(match.group(1)))
     return nums
 
   def _active_locked_local_nums(self) -> Set[int]:
@@ -176,7 +224,12 @@ class LocalTicketStore:
       if num > max_n:
         max_n = num
 
-    for num in self._git_branch_local_nums():
+    branch_nums, claim_nums = self._git_branch_and_claim_local_nums()
+    for num in branch_nums:
+      if num > max_n:
+        max_n = num
+
+    for num in claim_nums:
       if num > max_n:
         max_n = num
 
@@ -281,12 +334,18 @@ class LocalTicketStore:
       self,
       ticket_id: str,
       comment: Optional[str] = None,
+      cleanup_remote_claim: bool = True,
   ) -> Optional[Dict[str, Any]]:
     """Mark a local ticket CLOSED, optionally record a resolution comment, and update updated_at.
+
+    When ``cleanup_remote_claim`` is True and ``tracker.enableRemoteClaims`` is
+    enabled in workflow configuration, deletes any matching
+    ``refs/makeflow/claims/local-<N>`` ref on ``origin``.
 
     Args:
       ticket_id: Local ticket identifier (for example 'LOCAL-1' or '1').
       comment: Optional high-level resolution summary recorded at Target 90.
+      cleanup_remote_claim: When True, remove opt-in remote claim ref on close.
 
     Returns:
       Updated ticket dictionary if found, or None if the ticket file does not exist.
@@ -304,6 +363,17 @@ class LocalTicketStore:
     with open(path, "w", encoding="utf-8") as f:
       json.dump(ticket, f, indent=2)
       f.write("\n")
+
+    if cleanup_remote_claim:
+      try:
+        cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+        if bool((cfg.get("tracker") or {}).get("enableRemoteClaims", False)):
+          PureGitForgeProvider(repo_root=self.repo_root).delete_remote_claim(
+              norm_id
+          )
+      except (OSError, subprocess.SubprocessError):
+        pass
+
     return ticket
 
   def is_ticket_open(self, ticket_id: str) -> bool:
@@ -328,11 +398,12 @@ class LocalTicketStore:
       status: Optional[str] = "OPEN",
       include_active: bool = False,
   ) -> List[Dict[str, Any]]:
-    """List local tickets filtered by status and active session/branch state.
+    """List local tickets filtered by status, active locks, branches, and remote claim refs.
 
     Args:
       status: Status filter (``OPEN``, ``CLOSED``, or ``ALL``).
-      include_active: Include tickets with active locks or branches when True.
+      include_active: Include tickets with active locks, live remote or local
+        branches, or ``refs/makeflow/claims/`` remote claim refs when True.
 
     Returns:
       Priority-sorted list of matching ticket dictionaries.
@@ -342,7 +413,13 @@ class LocalTicketStore:
 
     completed_ids = self._completed_history_ids()
     active_lock_nums = set() if include_active else self._active_locked_local_nums()
-    active_branch_nums = set() if include_active else self._git_branch_local_nums()
+    if include_active:
+      active_branch_nums: Set[int] = set()
+      active_claim_nums: Set[int] = set()
+    else:
+      active_branch_nums, active_claim_nums = (
+          self._git_branch_and_claim_local_nums()
+      )
     filter_status = (status or "ALL").strip().upper()
 
     results: List[Dict[str, Any]] = []
@@ -374,7 +451,11 @@ class LocalTicketStore:
 
       if not include_active:
         num = self._extract_local_num(tid)
-        if num is not None and (num in active_lock_nums or num in active_branch_nums):
+        if num is not None and (
+            num in active_lock_nums
+            or num in active_branch_nums
+            or num in active_claim_nums
+        ):
           continue
 
       results.append(ticket)

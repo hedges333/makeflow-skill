@@ -74,6 +74,7 @@ DEFAULT_WORKFLOW_CONFIG = {
         "baseUrl": "",
         "project": "",
         "tokenEnvVar": "",
+        "enableRemoteClaims": False,
     },
     "database": {
         "prodDatabases": [],
@@ -141,6 +142,10 @@ TRACKER_STR_ENV_MAPPINGS = {
     "MAKEFILE_WORKFLOW_TRACKER_BASE_URL": "baseUrl",
     "MAKEFILE_WORKFLOW_TRACKER_PROJECT": "project",
     "MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR": "tokenEnvVar",
+}
+
+TRACKER_BOOL_ENV_MAPPINGS = {
+    "MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS": "enableRemoteClaims",
 }
 
 _CI_FIELD_SPECS = {

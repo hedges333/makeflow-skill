@@ -48,7 +48,8 @@
     "provider": "auto",
     "baseUrl": "",
     "project": "",
-    "tokenEnvVar": ""
+    "tokenEnvVar": "",
+    "enableRemoteClaims": false
   },
   "database": {
     "prodDatabases": [],

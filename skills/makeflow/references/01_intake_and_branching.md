@@ -58,6 +58,16 @@ Before you create a branch, acquire the ticket lock:
 9. Register the lock with SignalTrap to clean it upon abnormal termination.
 10. At Target 80 and Target 90, run `make -f .workflow/state/Makefile release-intake`.
 
+### Same-Machine Locks vs. Multi-Machine Bare-Repo Claims
+
+1. On one machine, `WorkspaceMutex` prevents multiple clones of the same bare repository from claiming the same ticket via `~/.workflow/locks/<repo-hash>-<ticket>.lock`.
+2. Never point `WORKFLOW_LOCK_DIR` inside cloud-synced folders such as OneDrive, Dropbox, or iCloud. Cloud sync breaks atomic directory locks and spreads stale PIDs across hosts.
+3. For repo-local overrides (`WORKFLOW_LOCK_DIR=.workflow/locks`), `.workflow/locks/` is ignored in `.gitignore` so lock directories are never committed.
+4. Across separate machines sharing a bare `origin` remote, enable `tracker.enableRemoteClaims: true` (or `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS=1`).
+5. When enabled, Target 10 intake atomically pushes a non-force claim ref (`refs/makeflow/claims/local-<N>`) to `origin` without mutating `HEAD` or the working tree (`SCAR-GIT-25`).
+6. Remote conflict checks and `local_tickets.py list` inspect both live `origin` heads and `refs/makeflow/claims/*` read-only, even when `enableRemoteClaims` is `false`.
+7. Running `release-intake` or closing the local ticket deletes `refs/makeflow/claims/local-<N>` on `origin` when `enableRemoteClaims` is enabled.
+
 ### Operational Lock Commands
 
 Use these commands to inspect or clear ticket locks:
@@ -129,6 +139,15 @@ Use `python3 scripts/local_tickets.py` to manage local tickets:
    python3 scripts/local_tickets.py close --ticket LOCAL-1 --comment-file <file>
    python3 scripts/local_tickets.py close --ticket LOCAL-1 --comment "<summary>"
    ```
+
+### Multi-Clone Pure Git Best Practices
+
+When multiple clones share a bare Git remote, follow four habits:
+
+1. Commit and push new `.workflow/tickets/LOCAL-<N>.json` files on `main` so other clones see the backlog.
+2. Run `git pull --ff-only && git fetch --prune` on `main` before backlog discovery to keep ticket files and local refs current.
+3. Use `local_tickets.py next-id` and `list` to query live `origin` heads and `refs/makeflow/claims/*`. Both commands fall back silently to local state when offline.
+4. Push `main` after Target 80 squash-merge and Target 90 closeout so closed ticket files and `.workflow/history.json` reach every clone.
 
 ## 3. Live Readerboard (`99_next_action.md`)
 

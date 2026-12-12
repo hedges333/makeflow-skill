@@ -72,3 +72,75 @@ Args:
 
 Returns:
   Dictionary with ``merged`` boolean, ``mode``, and optional ``error``.
+
+#### `PureGitForgeProvider.remote_claim_ref(ticket_id: str) -> Optional[str]`
+
+Formats the canonical remote claim ref for a local ticket identifier.
+
+Args:
+  ticket_id: Local ticket identifier (for example ``LOCAL-5`` or ``local-5``).
+
+Returns:
+  Canonical ref name ``refs/makeflow/claims/local-<N>`` for valid local
+  ticket identifiers, or ``None`` for non-local identifiers.
+
+#### `PureGitForgeProvider.list_remote_claims(self, repo_root: Optional[str] = None) -> Optional[List[str]]`
+
+Lists active remote claim refs under ``refs/makeflow/claims/*`` on ``origin``.
+
+Args:
+  repo_root: Optional repository root path override.
+
+Returns:
+  List of non-empty ``<sha>\t<ref>`` lines when ``origin`` is reachable,
+  or ``None`` when no ``origin`` remote exists, Git fails, or the query
+  times out.
+
+#### `PureGitForgeProvider.check_remote_claim_conflict(self, ticket_id: str, repo_root: Optional[str] = None) -> Dict[str, Any]`
+
+Checks ``origin`` for an active ``refs/makeflow/claims/local-<N>`` claim ref.
+
+Args:
+  ticket_id: Ticket identifier to check against remote claim refs.
+  repo_root: Optional repository root path override.
+
+Returns:
+  Dictionary with ``conflict`` boolean, ``hosting_mode``, ``refs`` list,
+  and ``reason`` (``"REMOTE_CLAIM_EXISTS"``) when conflicted.
+
+#### `PureGitForgeProvider.publish_remote_claim(self, ticket_id: str, workspace_path: str = '', repo_root: Optional[str] = None) -> Dict[str, Any]`
+
+Atomically publishes a non-force remote claim ref on ``origin``.
+
+Creates a parentless ephemeral root commit over an empty tree via
+``git -c commit.gpgsign=false commit-tree`` without touching ``HEAD``,
+local branches, the index, or the working tree, then pushes it non-force
+with ``-c core.hooksPath=<os.devnull>`` and ``-c push.gpgsign=false`` to
+``refs/makeflow/claims/local-<N>`` (SCAR-GIT-25). Because each claim commit
+is a unique root commit, non-force push atomically rejects any pre-existing
+claim commit and never uploads unpushed local commits or files.
+
+Args:
+  ticket_id: Local ticket identifier to claim on ``origin``.
+  workspace_path: Optional workspace directory recorded in claim metadata.
+  repo_root: Optional repository root path override.
+
+Returns:
+  Dictionary containing ``published`` boolean, ``conflict`` boolean,
+  ``ref`` name, and optional ``reason``, ``refs``, or ``error`` details.
+
+#### `PureGitForgeProvider.delete_remote_claim(self, ticket_id: str, repo_root: Optional[str] = None) -> Dict[str, Any]`
+
+Deletes an existing ``refs/makeflow/claims/local-<N>`` claim ref on ``origin``.
+
+Performs a read-only check first so cleanup is idempotent and exits cleanly
+without errors when offline, when no ``origin`` exists, or when the claim
+ref was already removed.
+
+Args:
+  ticket_id: Local ticket identifier whose remote claim should be deleted.
+  repo_root: Optional repository root path override.
+
+Returns:
+  Dictionary containing ``deleted`` boolean, ``ref`` name, and optional
+  ``error`` text.

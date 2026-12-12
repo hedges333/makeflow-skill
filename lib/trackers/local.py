@@ -7,6 +7,7 @@ remains strictly acyclic with ``lib/workspace_mutex.py`` and ``lib/ticket_state.
 
 from typing import Any, Dict, List, Optional, Sequence
 
+from lib.forges.pure_git import PureGitForgeProvider
 from lib.trackers.base import (
     IssueTrackerProvider,
     TicketDetail,
@@ -104,25 +105,33 @@ class LocalTicketTrackerProvider(IssueTrackerProvider):
     records = self._store().list_tickets(status=status, include_active=False)
     return [_record_to_summary(rec) for rec in records]
 
-  def check_remote_conflict(self, ticket_id: str) -> Dict[str, Any]:
-    """Reports zero tracker-side remote conflicts for file-backed local tickets.
+  def _remote_claims_enabled(self) -> bool:
+    """Returns True when opt-in ``tracker.enableRemoteClaims`` is active."""
+    return bool(self.config.get("enableRemoteClaims", False))
 
-    Remote Git branch collision checks are delegated to
-    ``PureGitForgeProvider.check_remote_branch_conflict`` by ``WorkspaceMutex``.
+  def check_remote_conflict(self, ticket_id: str) -> Dict[str, Any]:
+    """Checks ``origin`` for an active ``refs/makeflow/claims/local-<N>`` claim ref.
+
+    Remote claim inspection is read-only and always runs even when
+    ``tracker.enableRemoteClaims`` is disabled so clones detect claims
+    published by other machines. Remote Git branch collision checks remain
+    delegated to ``PureGitForgeProvider.check_remote_branch_conflict``.
 
     Args:
       ticket_id: Local ticket identifier.
 
     Returns:
-      Non-conflicting status dictionary tagged ``PURE_GIT``.
+      Status dictionary tagged ``PURE_GIT`` with ``conflict`` boolean and
+      optional ``reason`` and ``refs``.
     """
     self.last_raw_issue = None
-    return {
-        "conflict": False,
-        "hosting_mode": "PURE_GIT",
-        "provider": self.provider_name,
-        "ticket_id": ticket_id,
-    }
+    res = PureGitForgeProvider(
+        repo_root=self.repo_root
+    ).check_remote_claim_conflict(ticket_id)
+    out = dict(res)
+    out["provider"] = self.provider_name
+    out["ticket_id"] = ticket_id
+    return out
 
   def check_dependencies(self, ticket_id: str) -> Dict[str, Any]:
     """Checks ``blocked_by`` dependencies in ``.workflow/tickets/LOCAL-<N>.json``.
@@ -143,19 +152,89 @@ class LocalTicketTrackerProvider(IssueTrackerProvider):
     }
 
   def claim_ticket(self, ticket_id: str) -> Dict[str, Any]:
-    """Acknowledges local ticket claim without remote network calls.
+    """Claims a local ticket, optionally publishing a bare-repo remote claim ref.
+
+    When ``tracker.enableRemoteClaims`` is False (default), performs zero
+    remote Git mutations. When True, atomically pushes a non-force claim ref
+    under ``refs/makeflow/claims/local-<N>`` to ``origin`` (SCAR-GIT-25).
 
     Args:
       ticket_id: Local ticket identifier.
 
     Returns:
-      Dictionary with ``claimed: True`` and ``ticket_id``.
+      Dictionary with ``claimed`` boolean, ``ticket_id``, ``provider``,
+      ``remote_published`` boolean, and optional conflict details.
     """
-    return {
+    norm_id = self.id_scheme.canonicalize(ticket_id) or ticket_id
+    if not self._remote_claims_enabled():
+      return {
+          "claimed": True,
+          "conflict": False,
+          "ticket_id": norm_id,
+          "provider": self.provider_name,
+          "remote_published": False,
+      }
+
+    pub = PureGitForgeProvider(repo_root=self.repo_root).publish_remote_claim(
+        norm_id,
+        workspace_path=self.repo_root,
+    )
+    if pub.get("conflict"):
+      return {
+          "claimed": False,
+          "conflict": True,
+          "reason": str(pub.get("reason") or "REMOTE_CLAIM_EXISTS"),
+          "ref": str(pub.get("ref") or ""),
+          "refs": list(pub.get("refs") or []),
+          "ticket_id": norm_id,
+          "provider": self.provider_name,
+          "remote_published": False,
+      }
+
+    res: Dict[str, Any] = {
         "claimed": True,
-        "ticket_id": self.id_scheme.canonicalize(ticket_id) or ticket_id,
+        "conflict": False,
+        "ticket_id": norm_id,
+        "provider": self.provider_name,
+        "remote_published": bool(pub.get("published")),
+        "ref": str(pub.get("ref") or ""),
+    }
+    if pub.get("error"):
+      res["error"] = str(pub["error"])
+    return res
+
+  def release_claim(self, ticket_id: str) -> Dict[str, Any]:
+    """Deletes an opt-in bare-repo remote claim ref for ``ticket_id`` if enabled.
+
+    Args:
+      ticket_id: Local ticket identifier whose remote claim should be removed.
+
+    Returns:
+      Dictionary with ``released`` boolean, ``remote_deleted`` boolean,
+      ``ticket_id``, and ``provider``.
+    """
+    norm_id = self.id_scheme.canonicalize(ticket_id) or ticket_id
+    if not self._remote_claims_enabled():
+      return {
+          "released": True,
+          "remote_deleted": False,
+          "ticket_id": norm_id,
+          "provider": self.provider_name,
+      }
+
+    deleted = PureGitForgeProvider(
+        repo_root=self.repo_root
+    ).delete_remote_claim(norm_id)
+    out: Dict[str, Any] = {
+        "released": True,
+        "remote_deleted": bool(deleted.get("deleted")),
+        "ref": str(deleted.get("ref") or ""),
+        "ticket_id": norm_id,
         "provider": self.provider_name,
     }
+    if deleted.get("error"):
+      out["error"] = str(deleted["error"])
+    return out
 
   def search_open(self, query: str = "") -> List[TicketSummary]:
     """Searches open local tickets by case-insensitive substring match.
@@ -214,7 +293,7 @@ class LocalTicketTrackerProvider(IssueTrackerProvider):
     return _record_to_detail(record)
 
   def close_ticket(self, ticket_id: str, comment: str = "") -> Dict[str, Any]:
-    """Marks a local ticket ``CLOSED`` and records an optional resolution comment.
+    """Marks a local ticket ``CLOSED``, records an optional comment, and releases any remote claim.
 
     Args:
       ticket_id: Local ticket identifier.
@@ -224,7 +303,9 @@ class LocalTicketTrackerProvider(IssueTrackerProvider):
       Dictionary with ``closed`` boolean and normalized ``ticket_id``.
     """
     closed = self._store().close_ticket(
-        ticket_id, comment=comment if (comment and comment.strip()) else None
+        ticket_id,
+        comment=comment if (comment and comment.strip()) else None,
+        cleanup_remote_claim=False,
     )
     if closed is None:
       return {
@@ -232,8 +313,11 @@ class LocalTicketTrackerProvider(IssueTrackerProvider):
           "ticket_id": ticket_id,
           "error": f"Local ticket not found: {ticket_id}",
       }
+    closed_id = str(closed.get("id") or ticket_id)
+    if self._remote_claims_enabled():
+      self.release_claim(closed_id)
     return {
         "closed": True,
-        "ticket_id": str(closed.get("id") or ticket_id),
+        "ticket_id": closed_id,
         "status": str(closed.get("status") or "CLOSED"),
     }

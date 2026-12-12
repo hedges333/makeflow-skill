@@ -30,16 +30,28 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
   """Verifies backward-compatible forge and tracker config defaults and overrides (GH-314)."""
 
   def test_default_config_declares_auto_forge_and_tracker_blocks(self) -> None:
-    """Both default_config.json and DEFAULT_WORKFLOW_CONFIG default to auto providers."""
+    """Both default_config.json, config.json.example, and DEFAULT_WORKFLOW_CONFIG default to auto providers."""
     file_defaults = load_default_config(plugin_root=REPO_ROOT)
-    for cfg in (DEFAULT_WORKFLOW_CONFIG, file_defaults):
+    with open(
+        os.path.join(REPO_ROOT, ".workflow", "config.json.example"),
+        "r",
+        encoding="utf-8",
+    ) as fh:
+      example_defaults = json.load(fh)
+    for cfg in (DEFAULT_WORKFLOW_CONFIG, file_defaults, example_defaults):
       self.assertEqual(
           cfg["forge"],
           {"provider": "auto", "host": "", "tokenEnvVar": ""},
       )
       self.assertEqual(
           cfg["tracker"],
-          {"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": ""},
+          {
+              "provider": "auto",
+              "baseUrl": "",
+              "project": "",
+              "tokenEnvVar": "",
+              "enableRemoteClaims": False,
+          },
       )
 
   def test_workspace_config_and_env_overrides_normalize_forge_and_tracker(
@@ -69,6 +81,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
                     "baseUrl": " https://tracker.example.com/ ",
                     "project": " CORE ",
                     "tokenEnvVar": " TRACKER_TOKEN ",
+                    "enableRemoteClaims": True,
                 },
             },
             fh,
@@ -95,6 +108,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "baseUrl": "https://tracker.example.com/",
               "project": "CORE",
               "tokenEnvVar": "TRACKER_TOKEN",
+              "enableRemoteClaims": True,
           },
       )
 
@@ -106,6 +120,7 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
           "MAKEFILE_WORKFLOW_TRACKER_BASE_URL": "https://issues.internal",
           "MAKEFILE_WORKFLOW_TRACKER_PROJECT": "ENG",
           "MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR": "ISSUE_PAT",
+          "MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS": "false",
       }
       env_cfg = WorkflowConfigLoader(
           context=ctx, env=env_override
@@ -125,11 +140,16 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
               "baseUrl": "https://issues.internal",
               "project": "ENG",
               "tokenEnvVar": "ISSUE_PAT",
+              "enableRemoteClaims": False,
           },
       )
       self.assertIn("MAKEFILE_WORKFLOW_FORGE_PROVIDER=pure_git", env_cfg["envOverrides"])
       self.assertIn(
           "MAKEFILE_WORKFLOW_TRACKER_PROVIDER=custom_tracker",
+          env_cfg["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS=False",
           env_cfg["envOverrides"],
       )
 
@@ -168,8 +188,51 @@ class TestForgeAndTrackerConfig(unittest.TestCase):
       )
       self.assertEqual(
           resolved["tracker"],
-          {"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": ""},
+          {
+              "provider": "auto",
+              "baseUrl": "",
+              "project": "",
+              "tokenEnvVar": "",
+              "enableRemoteClaims": False,
+          },
       )
+
+  def test_malformed_truthy_enable_remote_claims_and_config_facade_reexport(
+      self,
+  ) -> None:
+    """Truthy non-boolean enableRemoteClaims values fall back to False and lib.config re-exports TRACKER_BOOL_ENV_MAPPINGS (GH-444)."""
+    import lib.config as config_pkg
+
+    self.assertIn("TRACKER_BOOL_ENV_MAPPINGS", config_pkg.__all__)
+    self.assertEqual(
+        config_pkg.TRACKER_BOOL_ENV_MAPPINGS,
+        {"MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS": "enableRemoteClaims"},
+    )
+
+    for bad_value in ("true", "1", 1, ["yes"]):
+      with tempfile.TemporaryDirectory() as tmpdir:
+        ws_dir = os.path.join(tmpdir, "repo")
+        fake_home = os.path.join(tmpdir, "home")
+        os.makedirs(os.path.join(ws_dir, ".workflow"), exist_ok=True)
+        os.makedirs(fake_home, exist_ok=True)
+        with open(
+            os.path.join(ws_dir, ".workflow", "config.json"),
+            "w",
+            encoding="utf-8",
+        ) as fh:
+          json.dump(
+              {"tracker": {"provider": "local", "enableRemoteClaims": bad_value}},
+              fh,
+          )
+        ctx = PathContext(
+            workspace_dir=ws_dir,
+            home_dir=fake_home,
+            plugin_root=REPO_ROOT,
+        )
+        resolved = WorkflowConfigLoader(
+            context=ctx, env={}
+        ).resolve_workflow_config()
+        self.assertIs(resolved["tracker"]["enableRemoteClaims"], False)
 
 
 class TestIssueTrackerLayer(unittest.TestCase):

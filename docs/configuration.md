@@ -101,7 +101,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "provider": "auto",
     "baseUrl": "",
     "project": "",
-    "tokenEnvVar": ""
+    "tokenEnvVar": "",
+    "enableRemoteClaims": false
   },
   "release": {
     "promptOnFinish": true
@@ -164,6 +165,7 @@ export MAKEFILE_WORKFLOW_TRACKER_PROVIDER="auto"
 export MAKEFILE_WORKFLOW_TRACKER_BASE_URL=""
 export MAKEFILE_WORKFLOW_TRACKER_PROJECT=""
 export MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR=""
+export MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS="false"
 export MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH="true"
 export MAKEFLOW_AGENT="gemini"
 export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
@@ -182,6 +184,7 @@ Makeflow configures Git forges and issue trackers independently. Both settings d
 - `tracker.baseUrl`: Sets an optional base URL for an external tracker API.
 - `tracker.project`: Sets an optional project key for an external tracker.
 - `tracker.tokenEnvVar`: Names an optional environment variable holding the tracker API token.
+- `tracker.enableRemoteClaims`: Opts in to non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` (default `false`). Target 10 intake publishes the claim ref, and `release-intake` or ticket closeout deletes it.
 
 In `"auto"` mode, Makeflow detects `"github"` when `origin` points to `github.com` and `gh` is available. Otherwise, it falls back to `"pure_git"` and `"local"`.
 
