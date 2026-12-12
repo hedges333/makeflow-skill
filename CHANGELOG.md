@@ -71,6 +71,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-410: Enforce Target 42 and Target 45 chat display templates across gate output, next-action cards, PreToolUse guards, and transcript audits.
 - GH-425: Add native pre-Target-50 commit-and-rebase sync with prepare-sync, complete-sync, pending_review_actions.json persistence, T40/T45 recovery edges, PreToolUse wip(sync) gating, and Target 50/60 WIP commit blocking.
 - GH-436: Require full proposed scar fields in Target 20 plans and add non-blocking scar-field warnings to check-plan.
+- GH-439: Combine GH-27 through GH-30 to codify SCAR-DATA-0011, SCAR-DATA-0012, SCAR-DATA-0013, and SCAR-SEC-0014 in skills/makeflow/data/scars_registry.db, cross-reference them in sql_migrations.md and 04_six_pillars_adversarial_review.md, and add hermetic contract tests.
 
 ### Changed
 
