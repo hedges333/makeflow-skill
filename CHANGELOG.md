@@ -116,6 +116,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-447: Move Section 4 polyglot BaseScript and Runner examples into five matching polyglot guides, add a Rust runner example, and update coupled tests.
 - GH-492: Replace hardcoded Tier 1 spoke scar count in tests/test_cross_agent_compatibility.py with dynamic bidirectional parity validator lib/scars/spoke_parity.py and 12 hermetic SCAR-TEST-50 tests in tests/test_tier1_spoke_parity.py.
 - GH-494: Split combined polyglot guides into 28 1:1 language files, add Bash scaffold, and wire companion-language expansion.
+- GH-484: Consolidate nineteen legacy five-adapter parity loops in tests/test_cross_agent_compatibility.py onto shared six-adapter constants including OpenCode.
 
 ### Fixed
 
