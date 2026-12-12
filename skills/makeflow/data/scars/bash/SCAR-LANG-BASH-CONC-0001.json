@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-CONC-0001",
+  "original_id": null,
+  "title": "Atomic Directory or `flock` Locking Over Check-Then-Create Lockfiles",
+  "category": "CONC",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Coordinating exclusive execution across concurrent shell scripts, cron jobs, or CI steps",
+  "wound": "Checking `test -f \"$lock\"` and then writing `echo $$ > \"$lock\"` lets two concurrent shell jobs acquire the same lock and corrupt shared files.",
+  "trap": "Authors assume testing file existence before creating a lockfile executes as one indivisible operation in shell scripts.",
+  "circuit_breaker": "If a shell lock tests file existence before creating a file, halt immediately.",
+  "reflex": "Acquire portable shell locks with atomic `mkdir \"$lock_dir\"`. Use `flock` on an open file descriptor when Linux util-linux is guaranteed. Register a `trap` handler to release the lock on exit.",
+  "socratic_probe": "When must you halt instead of guarding a lockfile with `test -f` before creation? Does atomic `mkdir` or `flock` prevent concurrent shell scripts from entering the critical section together?",
+  "keywords": [
+    "shell script mutual exclusion",
+    "cron job single instance",
+    "bash lock directory mkdir",
+    "flock file descriptor lock",
+    "atomic shell lock acquisition",
+    "prevent concurrent script runs"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX mkdir atomic filesystem specification",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/mkdir.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

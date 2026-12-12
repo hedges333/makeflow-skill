@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-FAIL-0002",
+  "original_id": null,
+  "title": "Arithmetic `(( count++ ))` Zero-Evaluation Abort Under `set -e`",
+  "category": "FAIL",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Incrementing counters or assigning zero inside Bash `(( ... ))` or `let` statements under `set -e`",
+  "wound": "Running `(( count++ ))` when `count` equals `0` evaluates to `0`, which sets exit status `1`. Under `set -e`, the script aborts on the first loop iteration with zero diagnostic output.",
+  "trap": "Authors treat `(( count++ ))` and `let count++` as side-effect statements that always succeed like `count += 1` in Python or C.",
+  "circuit_breaker": "If a `set -e` script writes `(( var++ ))`, `(( var-- ))`, or `let`, halt and replace it.",
+  "reflex": "Increment counters with `(( ++count ))` or `count=$(( count + 1 ))` instead of post-increment `(( count++ ))`. Use `(( expr )) || true` when a zero result is valid under `set -e`.",
+  "socratic_probe": "When must you halt and replace `(( var++ ))` or `let` in a strict-mode Bash script? What exit status does `(( count++ ))` emit when `count` starts at zero?",
+  "keywords": [
+    "bash increment loop counter",
+    "bash arithmetic expression counter",
+    "shell strict mode arithmetic",
+    "bash let increment variable",
+    "count iterations bash loop",
+    "bash integer math assignment"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Shell Arithmetic)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Shell-Arithmetic.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

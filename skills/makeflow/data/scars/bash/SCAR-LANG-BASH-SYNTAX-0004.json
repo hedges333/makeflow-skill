@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SYNTAX-0004",
+  "original_id": null,
+  "title": "Unquoted Pattern Variable for Bash `[[ =~ ]]` Regular Expression Matching",
+  "category": "SYNTAX",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching strings against regular expressions using Bash `[[ \"$str\" =~ ... ]]`",
+  "wound": "Quoting a regex variable in `[[ \"$ver\" =~ \"$pattern\" ]]` forces literal substring matching without triggering `shellcheck` `SC2076`. Inline backslash escaping inside `[[ =~ ]]` also drifts between Bash 3.2 and Bash 4+.",
+  "trap": "Authors double-quote `$pattern` on the right of `=~` or inline escaped regexes inside `[[ =~ ]]` across Bash versions.",
+  "circuit_breaker": "",
+  "reflex": "Store the regex in a single-quoted variable (`local pattern='^[0-9]+\\.[0-9]+$'`). Reference `$pattern` unquoted on the right of `=~` (`[[ \"$ver\" =~ $pattern ]]`).",
+  "socratic_probe": "Is `$pattern` on the right side of `[[ =~ ]]` left unquoted so Bash matches a regex instead of a literal? Does storing the pattern in a single-quoted variable avoid Bash 3.2 inline escaping drift?",
+  "keywords": [
+    "bash regex match double bracket",
+    "bash string pattern validation",
+    "BASH_REMATCH capture group",
+    "store regex variable bash",
+    "validate semver format bash",
+    "bash conditional regex test"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#testing-strings",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-BASH-TEST-0001",
+  "original_id": null,
+  "title": "BATS `run` Subshell Variable Isolation and Hermetic `PATH` Shim Stubbing",
+  "category": "TEST",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [
+    "bats"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing BATS (`*.bats`) unit tests for Bash functions and CLI scripts",
+  "wound": "BATS `run my_func` executes inside a subshell, so assertions inspecting mutated shell variables after `run` read unchanged parent values. Omitting a temp `PATH` mock `bin/` also invokes live host binaries like `curl` or `git`.",
+  "trap": "Authors assert global variable side effects after `run my_func` or rely on ambient system binaries during shell unit tests.",
+  "circuit_breaker": "",
+  "reflex": "Assert `status`, `output`, or `$BATS_TEST_TMPDIR` files after BATS `run`. Call functions directly without `run` when checking mutated variables. Prepend a temporary mock `bin/` to `PATH` inside `setup()`.",
+  "socratic_probe": "When testing a function with BATS `run`, which assertions inspect stdout or temp files instead of lost variables? Does `setup()` prepend a temporary mock `bin/` to `PATH` to isolate live tools?",
+  "keywords": [
+    "bats unit test bash function",
+    "bats run status output assertion",
+    "mock external cli commands bats",
+    "prepend temp bin PATH shell test",
+    "BATS_TEST_TMPDIR isolated fixture",
+    "hermetic bash script testing"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from BATS-core Testing Framework documentation",
+  "reference_url": "https://bats-core.readthedocs.io/en/stable/writing-tests.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

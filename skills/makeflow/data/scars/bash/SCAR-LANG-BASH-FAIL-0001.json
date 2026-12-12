@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-FAIL-0001",
+  "original_id": null,
+  "title": "Recursive `set -e` Suppression Inside Functions Called in Conditionals or `||`/`&&`",
+  "category": "FAIL",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling shell functions inside `if`, `while`, `!`, `&&`, or `||` lists under `set -e`",
+  "wound": "Calling `if deploy_step; then` or `deploy_step || handle_fallback` disables `set -e` across the entire nested call tree of `deploy_step`. Non-zero commands inside `deploy_step` continue silently instead of aborting.",
+  "trap": "Authors assume top-level `set -euo pipefail` or an inner `set -e` inside the function still aborts on intermediate non-zero commands when the function runs in a conditional list.",
+  "circuit_breaker": "If a critical multi-step function is invoked inside `if`, `&&`, or `||`, halt and check every internal exit path.",
+  "reflex": "Never rely on `set -e` inside functions called in `if`, `&&`, or `||` contexts. Add explicit `|| return 1` guards to every critical command inside helper functions. Run fatal functions as standalone statements when immediate exit is required.",
+  "socratic_probe": "When must you halt and audit internal exit paths for a function called inside `if` or `||`? Does every critical command inside the helper enforce explicit `|| return 1` propagation?",
+  "keywords": [
+    "bash set -e function conditional",
+    "shell function if statement",
+    "bash strict mode helper function",
+    "propagate shell function exit status",
+    "bash errexit behavior functions",
+    "shell wrapper fallback list"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (The Set Builtin)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-ENV-0001",
+  "original_id": null,
+  "title": "Locale Drift Breaking `sort`, `comm`, Character Ranges, and Decimal Parsing",
+  "category": "ENV",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running `sort`, `comm`, `join`, `awk`, or `[a-z]` patterns across developer machines and CI containers",
+  "wound": "Ambient locales change collation order and decimal separators across hosts. Patterns like `[a-z]` match uppercase letters, `comm` rejects sorted inputs, and `awk` formats commas instead of periods.",
+  "trap": "Authors assume `sort`, `join`, `awk`, and `[a-z]` behave identically across macOS, Linux, and internationalized user locales.",
+  "circuit_breaker": "",
+  "reflex": "Pin `LC_ALL=C` around `sort`, `comm`, `join`, and byte-order pipelines. Use POSIX character classes like `[[:lower:]]` instead of `[a-z]`. Set `LC_NUMERIC=C` when formatting or parsing decimal numbers in `awk`.",
+  "socratic_probe": "How will an ambient host locale alter `sort` collation or `[a-z]` matching across developer machines? Does pinning `LC_ALL=C` guarantee identical byte order for `sort` and `comm`?",
+  "keywords": [
+    "bash sort comm pipeline",
+    "shell character range matching",
+    "awk decimal number formatting",
+    "deterministic byte order sorting",
+    "posix locale shell portability",
+    "LC_ALL shell script setting"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX Locale Categories specification",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap07.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

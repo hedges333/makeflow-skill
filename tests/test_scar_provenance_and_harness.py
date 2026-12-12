@@ -618,17 +618,27 @@ class TestMissingPolyglotLanguageDetection(unittest.TestCase):
 class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
   """Verify shared scar contract helpers and bundled DB MIT backfill (GH-446)."""
 
-  def test_bundled_makeflow_rows_carry_mit_license_and_pass_contract_harness(
+  def test_bundled_makeflow_rows_carry_permissive_license_and_pass_contract_harness(
       self,
   ) -> None:
-    """Every bundled source='makeflow' row has license='MIT' and passes contract checks."""
+    """Every bundled source='makeflow' row has a permissive SPDX license and passes contract checks."""
     makeflow_rows = fetch_all_scar_rows_readonly(
         BUNDLED_SCARS_DB, source="makeflow"
     )
     self.assertGreaterEqual(len(makeflow_rows), 26)
     for row in makeflow_rows:
       with self.subTest(scar_id=row["id"]):
-        self.assertEqual(row["license"], "MIT")
+        self.assertIn(row["license"], PERMISSIVE_SCAR_LICENSES)
+        self.assertEqual(
+            validate_provenance_fields(
+                row.get("license"),
+                row.get("reference_source"),
+                row.get("reference_url"),
+                scar_id=row["id"],
+                require_permissive_license=True,
+            ),
+            [],
+        )
 
     craft_spec = ScarContractSpec(
         scar_id="SCAR-CRAFT-0005",

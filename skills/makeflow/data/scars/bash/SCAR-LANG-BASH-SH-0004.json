@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SH-0004",
+  "original_id": null,
+  "title": "Mandatory `${VAR:?}` Parameter Guard Before Destructive Path Operations",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running `rm -rf`, `find -delete`, `rsync --delete`, or `chmod -R` against variable-constructed paths",
+  "wound": "Even under `set -u`, a set-but-empty variable (`BUILD_DIR=\"\"`) turns `rm -rf \"${BUILD_DIR}/dist\"` or `rsync --delete src/ \"${TARGET}/\"` into `/dist` or `/`, wiping host directories.",
+  "trap": "Authors rely on `set -u` (`nounset`) to block empty directory variables, overlooking that `set -u` allows variables explicitly set to `\"\"`.",
+  "circuit_breaker": "If a destructive path command expands an unguarded variable without `${VAR:?}`, halt immediately.",
+  "reflex": "Require non-empty expansion with `${VAR:?message}` on every path variable passed to `rm`, `find -delete`, `rsync --delete`, or `chmod -R`. Reject `/` and `..` before recursive deletion.",
+  "socratic_probe": "When must you halt before running `rm -rf` or `rsync --delete` with an unguarded variable? If `BUILD_DIR` is explicitly empty under `set -u`, does `${BUILD_DIR:?}` block expansion to root?",
+  "keywords": [
+    "bash rm -rf directory cleanup",
+    "rsync delete target directory",
+    "find delete build directory",
+    "bash parameter expansion non-empty",
+    "safe recursive delete shell",
+    "guard path variable bash"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.6.2",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html#tag_18_06_02",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SCRIPT-0005",
+  "original_id": null,
+  "title": "Shell Complexity Threshold and Migration to a Typed Language",
+  "category": "SCRIPT",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Planning automation scripts exceeding ~100 lines, nested JSON/YAML parsing, or complex control flow",
+  "wound": "Growing a shell script beyond roughly 100 lines creates unmaintainable quoting fragility. Nested JSON building, stateful retries, and multi-branch parsers introduce silent edge-case defects.",
+  "trap": "Authors keep adding features to an existing `.sh` utility instead of migrating non-trivial data processing to Python, Dart, or Go.",
+  "circuit_breaker": "If a new or modified shell script exceeds ~100 lines or builds structured JSON/YAML manually, halt and reconsider the runtime.",
+  "reflex": "Keep shell scripts strictly for thin command orchestration and small utilities. Move non-trivial data parsing, structured serialization, or complex control flow into a typed or general-purpose language with unit tests.",
+  "socratic_probe": "When must you halt and move shell logic into Python, Dart, or Go instead of extending a `.sh` script? Does this task orchestrate simple CLI commands or parse structured data better suited to a real language?",
+  "keywords": [
+    "write shell automation script",
+    "parse json yaml in bash",
+    "choose bash versus python script",
+    "shell utility orchestration",
+    "refactor long bash script",
+    "shell script architecture threshold"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#when-to-use-shell",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

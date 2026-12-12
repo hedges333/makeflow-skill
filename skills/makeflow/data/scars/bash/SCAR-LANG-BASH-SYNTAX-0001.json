@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SYNTAX-0001",
+  "original_id": null,
+  "title": "Unmatched Glob Literal Passthrough in Shell `for` Loops",
+  "category": "SYNTAX",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Looping over wildcard file patterns like `for f in \"$dir\"/*.json; do` in Bash or POSIX `sh`",
+  "wound": "When zero files match `*.json`, Bash and POSIX `sh` execute the loop body once with the literal string `\"$dir/*.json\"`. Downstream commands then run on a bogus literal wildcard path.",
+  "trap": "Authors expect wildcard globs in `for` loops to iterate zero times on an empty directory like glob libraries in Python or Go.",
+  "circuit_breaker": "",
+  "reflex": "Guard every glob loop with `[ -e \"$f\" ] || [ -L \"$f\" ] || continue` (portable) or enable `shopt -s nullglob` inside a local scope in Bash scripts.",
+  "socratic_probe": "If zero files match `\"$dir\"/*.json`, what literal value does your `for` loop pass to the first iteration? Does an `[ -e \"$f\" ] || continue` guard or scoped `nullglob` handle empty directories safely?",
+  "keywords": [
+    "bash for loop wildcard glob",
+    "iterate matching files directory",
+    "bash nullglob empty directory",
+    "shell glob pattern loop",
+    "process files by extension bash",
+    "posix shell wildcard iteration"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Filename Expansion)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Filename-Expansion.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

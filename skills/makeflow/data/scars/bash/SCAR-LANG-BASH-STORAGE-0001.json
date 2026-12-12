@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-BASH-STORAGE-0001",
+  "original_id": null,
+  "title": "Portable `mktemp` Creation and Guaranteed Cleanup Over Hardcoded `/tmp` Paths",
+  "category": "STORAGE",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating temporary files or staging directories in cross-platform Linux and macOS shell scripts",
+  "wound": "Hardcoded paths like `/tmp/build.$$` collide across parallel runs and invite symlink attacks. Calling GNU-only `mktemp -d --tmpdir` aborts on macOS BSD `mktemp`, while skipping `trap` leaks temp directories on early exit.",
+  "trap": "Authors use fixed `/tmp/<name>` paths or GNU-specific `mktemp` flags and assume cleanup at the bottom of the script always runs.",
+  "circuit_breaker": "If a shell script writes to a hardcoded `/tmp/<slug>` path without `mktemp`, halt immediately.",
+  "reflex": "Allocate temporary directories portably with `tmp_dir=\"$(mktemp -d \"${TMPDIR:-/tmp}/app.XXXXXX\")\"`. Register a cleanup `trap` on the very next line to remove `\"$tmp_dir\"`.",
+  "socratic_probe": "When must you halt instead of writing to a fixed `/tmp` path in a shell script? Does `mktemp -d \"${TMPDIR:-/tmp}/app.XXXXXX\"` work across Linux and macOS with an immediate cleanup trap?",
+  "keywords": [
+    "bash mktemp portable linux macos",
+    "create temporary directory shell",
+    "staging directory cleanup bash",
+    "TMPDIR fallback shell script",
+    "ephemeral temp files bash",
+    "shell script scratch directory"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX mkdtemp specification",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/mkdtemp.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
