@@ -93,6 +93,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391). |
 | [`lib/scars/session.py`](lib/scars/session.md) | Per-ticket synthetic scar session ledger and reminder formatting (GH-317). |
 | [`lib/scars/spans.py`](lib/scars/spans.md) | Pure protected-span extraction and Simple English scar verification helpers (GH-317). |
+| [`lib/scars/spoke_parity.py`](lib/scars/spoke_parity.md) | Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492). |
 | [`lib/scars/sync.py`](lib/scars/sync.md) | Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378). |
 | [`lib/scars/telemetry.py`](lib/scars/telemetry.md) | User-local SQLite scar telemetry store for cross-repo exposure, soak, and Tri-Axis tracking (GH-394). |
 | [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-05). |
