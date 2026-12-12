@@ -7,7 +7,8 @@ and user-local ``scar_telemetry.db``:
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
   (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
-  (including ``languages``, ``lifecycle``, and ``enforced_by``) as structured JSON.
+  (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
+  ``reference_source``, and ``reference_url``) as structured JSON.
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
   cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
   regression audits.
@@ -17,13 +18,16 @@ and user-local ``scar_telemetry.db``:
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and
-  ``target_domain`` rename fields, lifecycle and ``enforced_by`` invariants,
-  curation invariants, and immutable upstream column guards.
+  ``target_domain`` rename fields, optional provenance fields (``license``,
+  ``reference_source``, ``reference_url``), lifecycle and ``enforced_by``
+  invariants, curation invariants, and immutable upstream column guards.
 - ``save``: Re-validates atomically, allocates collision-free canonical IDs
-  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns while
-  preserving ``ss_id``, enriches metadata without overwriting curated
-  ``languages``, rebuilds ``scars_fts``, vacuums (unless ``--no-vacuum``),
-  updates ``meta.db_size_bytes``, and emits old-to-new ``renamed`` mappings.
+  inside ``BEGIN TRANSACTION`` when renaming, updates mutable columns
+  (including optional ``license``, ``reference_source``, and
+  ``reference_url``) while preserving ``ss_id``, enriches metadata without
+  overwriting curated ``languages``, rebuilds ``scars_fts``, vacuums (unless
+  ``--no-vacuum``), updates ``meta.db_size_bytes``, and emits old-to-new
+  ``renamed`` mappings.
 - ``finalize``: Rebuilds ``scars_fts``, vacuums, updates ``meta.db_size_bytes``,
   and prints status counts as JSON without mutating ``scars`` rows.
 - ``soak``: Updates post-merge soak health (``healthy``, ``hotfix``, or
@@ -69,6 +73,7 @@ from lib.scars.db import (
     init_scars_db_schema,
     normalize_enforced_by,
     normalize_lifecycle,
+    normalize_provenance_field,
     populate_scars_fts,
     resolve_scars_db_path,
     select_scar_row_by_id,
@@ -77,6 +82,7 @@ from lib.scars.db import (
     select_unvetted_complete_scars,
     update_db_size_meta,
     validate_lifecycle_enforcement,
+    validate_provenance_fields,
 )
 from lib.scars.query import _query_scars_connection
 from lib.scars.telemetry import (
@@ -120,6 +126,9 @@ ALLOWED_CANDIDATE_KEYS = frozenset(
         "override_notes",
         "lifecycle",
         "enforced_by",
+        "license",
+        "reference_source",
+        "reference_url",
         *IMMUTABLE_UPSTREAM_COLUMNS,
     )
 )
@@ -489,6 +498,41 @@ def _validate_single_record(
       else None
   )
 
+  raw_license = (
+      record.get("license")
+      if "license" in record
+      else existing.get("license")
+  )
+  raw_ref_source = (
+      record.get("reference_source")
+      if "reference_source" in record
+      else existing.get("reference_source")
+  )
+  raw_ref_url = (
+      record.get("reference_url")
+      if "reference_url" in record
+      else existing.get("reference_url")
+  )
+  provenance_errs = validate_provenance_fields(
+      raw_license, raw_ref_source, raw_ref_url, scar_id=scar_id
+  )
+  errors.extend(provenance_errs)
+  norm_license = (
+      normalize_provenance_field(raw_license, "license")
+      if not provenance_errs
+      else existing.get("license")
+  )
+  norm_ref_source = (
+      normalize_provenance_field(raw_ref_source, "reference_source")
+      if not provenance_errs
+      else existing.get("reference_source")
+  )
+  norm_ref_url = (
+      normalize_provenance_field(raw_ref_url, "reference_url")
+      if not provenance_errs
+      else existing.get("reference_url")
+  )
+
   if active == 0:
     if vetted != 1:
       errors.append(
@@ -642,6 +686,9 @@ def _validate_single_record(
       "override_notes": cleaned_notes if override == 1 else None,
       "lifecycle": norm_lifecycle,
       "enforced_by": norm_enforced,
+      "license": norm_license,
+      "reference_source": norm_ref_source,
+      "reference_url": norm_ref_url,
   }, []
 
 
@@ -1090,6 +1137,9 @@ class MaintainScarsScript(BaseScript):
             "override_notes = ?",
             "lifecycle = ?",
             "enforced_by = ?",
+            "license = ?",
+            "reference_source = ?",
+            "reference_url = ?",
         ]
         params: List[Any] = [
             upd["wound"],
@@ -1103,6 +1153,9 @@ class MaintainScarsScript(BaseScript):
             upd["override_notes"],
             upd["lifecycle"],
             upd["enforced_by"],
+            upd["license"],
+            upd["reference_source"],
+            upd["reference_url"],
         ]
 
         if upd["keywords"] is not None:

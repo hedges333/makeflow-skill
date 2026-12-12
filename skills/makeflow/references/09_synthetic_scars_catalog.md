@@ -37,7 +37,8 @@ references/
 2. **Canonical SQLite Scar IDs**: Single-language SQLite scars use `SCAR-LANG-<FULL_LANGUAGE_NAME>-<DOMAIN_CATEGORY>-<NNNN>`. Universal or multi-language scars use `SCAR-<DOMAIN_CATEGORY>-<NNNN>`.
 3. **End-of-Sequence Appending**: When you add a Tier 1 scar, assign the next sequential integer at the file end.
 4. **Upstream Separation**: SQLite stores raw upstream IDs in nullable `ss_id` with a partial unique index. Makeflow keeps its own primary key in `id`. When migration renames a Makeflow scar, Makeflow records the prior key in `original_id`.
-5. **Four-Part Anatomy & Optional Circuit Breaker**: Every scar in a spoke file must record:
+5. **Per-Row Provenance and Bundled Tier 1 Source Policy**: The bundled `skills/makeflow/data/scars_registry.db` database is a compilation with nullable per-row SPDX `license`, `reference_source`, and `reference_url` attribution. Bundled Tier 1 scars use only permissive open-source and open-content licenses that permit commercial use and derivative works. Allowed SPDX identifiers are `MIT`, `Apache-2.0`, `BSD-*`, `0BSD`, `Zlib`, `BSL-1.0`, `PSF-2.0`, `PostgreSQL`, `CC0-1.0`, `Public-Domain`, `CC-BY-3.0`, and `CC-BY-4.0`. Exclude `NC`, `ND`, GPL and copyleft licenses, and commercial All-Rights-Reserved works from bundled Tier 1 scars. Require original Simple English prose in every bundled scar. Downstream users may synthesize scars from any source they choose into their own local `.workflow/scars/scars_registry.db`.
+6. **Four-Part Anatomy & Optional Circuit Breaker**: Every scar in a spoke file must record:
    - **Wound**: The exact bug, data loss, or broken build that happened.
    - **Trap**: The false assumption or shortcut that caused the failure.
    - **Permanent Reflex**: The mandatory rule that prevents recurrence.

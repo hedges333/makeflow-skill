@@ -110,6 +110,7 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 Copyright (c) 2026 Mark Hedges. To some extent copyright 2026 Randal L. Schwartz where his work was used with permission.
 
 This repository uses the MIT License. Read [`LICENSE`](./LICENSE) for the full license text.
+The bundled database `skills/makeflow/data/scars_registry.db` is a compilation where individual rows may carry per-row SPDX `license`, `reference_source`, and `reference_url` attribution. The rest of `makeflow-skill` remains MIT-licensed.
 
 ### Donations
 

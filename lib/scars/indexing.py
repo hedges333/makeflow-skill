@@ -20,9 +20,11 @@ from lib.scars.schema import (
     init_scars_db_schema,
     normalize_enforced_by,
     normalize_lifecycle,
+    normalize_provenance_field,
     populate_scars_fts,
     update_db_size_meta,
     validate_lifecycle_enforcement,
+    validate_provenance_fields,
 )
 
 
@@ -163,11 +165,14 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
     db_path: Filesystem path to the target SQLite scars database.
     record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
       ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
-      such as ``keywords`` and ``languages``.
+      such as ``keywords``, ``languages``, ``license``, ``reference_source``,
+      and ``reference_url``.
 
   Returns:
     Dictionary with ``id``, ``db_path``, ``category``, ``source``,
-    ``raw_hash``, and ``updated`` (True when an existing row was overwritten).
+    ``lifecycle``, ``enforced_by``, ``license``, ``reference_source``,
+    ``reference_url``, ``raw_hash``, and ``updated`` (True when an existing
+    row was overwritten).
 
   Raises:
     ValueError: If ``db_path``, ``id``, or ``title`` is invalid or ``db_path``
@@ -221,6 +226,28 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
   if lifecycle_errors:
     raise ValueError("; ".join(lifecycle_errors))
   enforced_by = normalize_enforced_by(raw_enforced)
+
+  raw_license = record.get("license")
+  raw_ref_source = (
+      record.get("reference_source")
+      if "reference_source" in record
+      else record.get("referenceSource")
+  )
+  raw_ref_url = (
+      record.get("reference_url")
+      if "reference_url" in record
+      else record.get("referenceUrl")
+  )
+  provenance_errors = validate_provenance_fields(
+      raw_license, raw_ref_source, raw_ref_url, scar_id=scar_id
+  )
+  if provenance_errors:
+    raise ValueError("; ".join(provenance_errors))
+  license_val = normalize_provenance_field(raw_license, "license")
+  reference_source = normalize_provenance_field(
+      raw_ref_source, "reference_source"
+  )
+  reference_url = normalize_provenance_field(raw_ref_url, "reference_url")
 
   raw_ss_id = record.get("ss_id") if "ss_id" in record else record.get("ssId")
   ss_id = (
@@ -288,8 +315,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             workflow_phases, ss_targets, applies_when, graduation_status,
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
-            source, original_id, keywords, languages, lifecycle, enforced_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            source, original_id, keywords, languages, lifecycle, enforced_by,
+            license, reference_source, reference_url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -315,7 +343,10 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             keywords = COALESCE(excluded.keywords, scars.keywords),
             languages = COALESCE(excluded.languages, scars.languages),
             lifecycle = excluded.lifecycle,
-            enforced_by = excluded.enforced_by
+            enforced_by = excluded.enforced_by,
+            license = excluded.license,
+            reference_source = excluded.reference_source,
+            reference_url = excluded.reference_url
         """,
         (
             scar_id,
@@ -344,6 +375,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
             languages_json,
             lifecycle,
             enforced_by,
+            license_val,
+            reference_source,
+            reference_url,
         ),
     )
     enrich_scars_cursor(cur, scar_ids=[scar_id])
@@ -362,6 +396,9 @@ def upsert_scar(db_path: str, record: Dict[str, Any]) -> Dict[str, Any]:
         "source": source,
         "lifecycle": lifecycle,
         "enforced_by": enforced_by,
+        "license": license_val,
+        "reference_source": reference_source,
+        "reference_url": reference_url,
         "raw_hash": raw_hash,
         "updated": existed,
     }
