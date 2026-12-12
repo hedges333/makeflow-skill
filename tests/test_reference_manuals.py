@@ -85,7 +85,18 @@ class TestReferenceManualRegistry(unittest.TestCase):
         for name in os.listdir(polyglot_dir)
         if name.endswith(".md")
     }
+    self.assertEqual(len(disk_polyglot), 28)
     self.assertEqual(set(POLYGLOT_GUIDE_BY_LANGUAGE.values()), disk_polyglot)
+    for retired in (
+        "typescript_javascript.md",
+        "c_cpp.md",
+        "java_kotlin_scala.md",
+        "scientific_r_julia_lua.md",
+    ):
+      self.assertFalse(
+          os.path.exists(os.path.join(polyglot_dir, retired)),
+          f"Retired combined polyglot guide must be removed: {retired}",
+      )
 
     scars_dir = os.path.join(
         _REPO_ROOT, "skills", "makeflow", "references", "scars"
@@ -160,8 +171,10 @@ class TestReferenceManualRegistry(unittest.TestCase):
               exp("skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md"),
               exp("skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md"),
               exp("skills/makeflow/references/polyglot/dart_flutter.md"),
-              exp("skills/makeflow/references/polyglot/typescript_javascript.md"),
-              exp("skills/makeflow/references/polyglot/c_cpp.md"),
+              exp("skills/makeflow/references/polyglot/typescript.md"),
+              exp("skills/makeflow/references/polyglot/javascript.md"),
+              exp("skills/makeflow/references/polyglot/cpp.md"),
+              exp("skills/makeflow/references/polyglot/c.md"),
               exp("skills/makeflow/references/polyglot/python.md"),
           ),
       )
@@ -169,8 +182,10 @@ class TestReferenceManualRegistry(unittest.TestCase):
           t15.polyglot_manuals,
           (
               exp("skills/makeflow/references/polyglot/dart_flutter.md"),
-              exp("skills/makeflow/references/polyglot/typescript_javascript.md"),
-              exp("skills/makeflow/references/polyglot/c_cpp.md"),
+              exp("skills/makeflow/references/polyglot/typescript.md"),
+              exp("skills/makeflow/references/polyglot/javascript.md"),
+              exp("skills/makeflow/references/polyglot/cpp.md"),
+              exp("skills/makeflow/references/polyglot/c.md"),
               exp("skills/makeflow/references/polyglot/python.md"),
           ),
       )
@@ -299,10 +314,12 @@ class TestReferenceManualRegistry(unittest.TestCase):
       )
       expected_suffixes = [
           "skills/makeflow/references/polyglot/go.md",
-          "skills/makeflow/references/polyglot/typescript_javascript.md",
+          "skills/makeflow/references/polyglot/typescript.md",
+          "skills/makeflow/references/polyglot/javascript.md",
           "skills/makeflow/references/polyglot/dart_flutter.md",
           "skills/makeflow/references/polyglot/rust.md",
-          "skills/makeflow/references/polyglot/c_cpp.md",
+          "skills/makeflow/references/polyglot/c.md",
+          "skills/makeflow/references/polyglot/cpp.md",
           "skills/makeflow/references/polyglot/python.md",
           "skills/makeflow/references/polyglot/csharp_dotnet.md",
       ]
@@ -310,6 +327,93 @@ class TestReferenceManualRegistry(unittest.TestCase):
           list(resolved),
           [os.path.join(os.path.abspath(fake_root), s) for s in expected_suffixes],
       )
+
+  def test_polyglot_companion_expansion_bash_and_manifest_resolution(
+      self,
+  ):
+    """Verifies 1:1 split guides, companion expansion, bash markers, and cycle safety (GH-494)."""
+    from lib.reference_manuals import (
+        POLYGLOT_COMPANION_LANGUAGES,
+        _expand_companion_languages,
+        resolve_polyglot_manuals,
+    )
+
+    self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["typescript"], ("javascript",))
+    self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["cpp"], ("c",))
+    self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["c++"], ("c",))
+    for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c"):
+      self.assertNotIn(independent, POLYGLOT_COMPANION_LANGUAGES)
+    with self.assertRaises(TypeError):
+      POLYGLOT_COMPANION_LANGUAGES["kotlin"] = ("java",)  # type: ignore[index]
+
+    with tempfile.TemporaryDirectory() as fake_root:
+      def exp(name: str) -> str:
+        return os.path.join(
+            os.path.abspath(fake_root),
+            f"skills/makeflow/references/polyglot/{name}",
+        )
+
+      self.assertEqual(
+          resolve_polyglot_manuals(["typescript"], plugin_root=fake_root),
+          (exp("typescript.md"), exp("javascript.md")),
+      )
+      self.assertEqual(
+          resolve_polyglot_manuals(["ts"], plugin_root=fake_root),
+          (exp("typescript.md"), exp("javascript.md")),
+      )
+      self.assertEqual(
+          resolve_polyglot_manuals(["cpp"], plugin_root=fake_root),
+          (exp("cpp.md"), exp("c.md")),
+      )
+      self.assertEqual(
+          resolve_polyglot_manuals(["c++"], plugin_root=fake_root),
+          (exp("cpp.md"), exp("c.md")),
+      )
+      for bash_input in ("bash", "sh", "shell", ".shellcheckrc", "tests/smoke.bats"):
+        with self.subTest(bash_input=bash_input):
+          self.assertEqual(
+              resolve_polyglot_manuals([bash_input], plugin_root=fake_root),
+              (exp("bash_shell.md"),),
+          )
+      for lang_key, guide_file in (
+          ("javascript", "javascript.md"),
+          ("c", "c.md"),
+          ("java", "java.md"),
+          ("kotlin", "kotlin.md"),
+          ("scala", "scala.md"),
+          ("r", "r.md"),
+          ("julia", "julia.md"),
+          ("lua", "lua.md"),
+      ):
+        with self.subTest(lang_key=lang_key):
+          self.assertEqual(
+              resolve_polyglot_manuals([lang_key], plugin_root=fake_root),
+              (exp(guide_file),),
+          )
+      self.assertEqual(
+          resolve_polyglot_manuals(["app (package.json)"], plugin_root=fake_root),
+          (exp("javascript.md"),),
+      )
+      self.assertEqual(
+          resolve_polyglot_manuals(["app (tsconfig.json)"], plugin_root=fake_root),
+          (exp("typescript.md"), exp("javascript.md")),
+      )
+
+    # Transitive chain and cycle safety
+    self.assertEqual(
+        _expand_companion_languages(
+            "plpgsql",
+            companion_map={"plpgsql": ("sql",), "sql": ("ansi_sql",)},
+        ),
+        ("plpgsql", "sql", "ansi_sql"),
+    )
+    self.assertEqual(
+        _expand_companion_languages(
+            "alpha",
+            companion_map={"alpha": ("beta",), "beta": ("alpha",)},
+        ),
+        ("alpha", "beta"),
+    )
 
   def test_scar_spoke_resolution_maps_all_known_categories_and_returns_none_for_unknown(
       self,
@@ -487,7 +591,14 @@ class TestStateMachineAndWorkflowGateBreadcrumbs(unittest.TestCase):
       self.assertIn(
           os.path.join(
               PLUGIN_ROOT,
-              "skills/makeflow/references/polyglot/typescript_javascript.md",
+              "skills/makeflow/references/polyglot/typescript.md",
+          ),
+          t15_md,
+      )
+      self.assertIn(
+          os.path.join(
+              PLUGIN_ROOT,
+              "skills/makeflow/references/polyglot/javascript.md",
           ),
           t15_md,
       )
@@ -1157,10 +1268,17 @@ class TestMcpServerBreadcrumbsAndZeroDuplication(unittest.TestCase):
           ),
           os.path.join(
               PLUGIN_ROOT,
-              "skills/makeflow/references/polyglot/typescript_javascript.md",
+              "skills/makeflow/references/polyglot/typescript.md",
           ),
           os.path.join(
-              PLUGIN_ROOT, "skills/makeflow/references/polyglot/c_cpp.md"
+              PLUGIN_ROOT,
+              "skills/makeflow/references/polyglot/javascript.md",
+          ),
+          os.path.join(
+              PLUGIN_ROOT, "skills/makeflow/references/polyglot/cpp.md"
+          ),
+          os.path.join(
+              PLUGIN_ROOT, "skills/makeflow/references/polyglot/c.md"
           ),
           os.path.join(
               PLUGIN_ROOT, "skills/makeflow/references/polyglot/python.md"

@@ -5,9 +5,11 @@ Separates Makeflow scar identity (`id`), domain category normalization,
 from upstream registry schemas (`ss_id` and `ss_targets`).
 """
 
+from collections import deque
 import json
 import re
-from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
+from types import MappingProxyType
+from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
 
 DOMAIN_CATEGORY_ONTOLOGY: Dict[str, str] = {
     # Architecture, Layout, and Reuse
@@ -209,6 +211,55 @@ VALID_SCAR_LANGUAGES: FrozenSet[str] = frozenset({
 })
 
 HELPER_LANGUAGES: FrozenSet[str] = frozenset({"bash", "sql"})
+
+LANGUAGE_QUERY_PARENTS: Mapping[str, Tuple[str, ...]] = MappingProxyType({
+    "typescript": ("javascript",),
+    "cpp": ("c",),
+})
+
+
+def expand_query_languages(
+    language: str,
+    *,
+    parents_map: Optional[Mapping[str, Tuple[str, ...]]] = None,
+) -> Tuple[str, ...]:
+  """Expands a query language into itself plus cycle-safe transitive parents.
+
+  Uses breadth-first traversal over ``parents_map`` so superset languages
+  inherit base language scars deterministically (for example ``typescript`` ->
+  ``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``) while
+  supporting transitive dialect chains (such as ``plpgsql -> sql``) and
+  terminating safely on cyclic graphs.
+
+  Args:
+    language: Raw or normalized language identifier to expand.
+    parents_map: Optional parent-language adjacency mapping override. Defaults
+      to ``LANGUAGE_QUERY_PARENTS``.
+
+  Returns:
+    Ordered deduplicated tuple of canonical lowercase language keys, or an
+    empty tuple when ``language`` is blank.
+  """
+  start = str(language or "").strip().lower()
+  if not start:
+    return ()
+  active_map = (
+      LANGUAGE_QUERY_PARENTS if parents_map is None else parents_map
+  )
+  ordered: List[str] = []
+  seen: Set[str] = set()
+  queue: deque[str] = deque([start])
+  while queue:
+    current = queue.popleft()
+    if not current or current in seen:
+      continue
+    seen.add(current)
+    ordered.append(current)
+    for parent in active_map.get(current, ()):
+      norm_parent = str(parent or "").strip().lower()
+      if norm_parent and norm_parent not in seen:
+        queue.append(norm_parent)
+  return tuple(ordered)
 
 TARGET_INT_TO_PHASE_LABEL: Dict[int, str] = {
     10: "Target 10: intake",

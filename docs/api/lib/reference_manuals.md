@@ -7,7 +7,7 @@
 Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 27 polyglot stack languages, and 8 synthetic scar category
+auxiliary gates, 28 polyglot stack languages, and 8 synthetic scar category
 spokes to deterministic ``PLUGIN_ROOT``-resolved Markdown reference paths.
 
 ## Classes
@@ -125,6 +125,11 @@ Returns:
 ### `resolve_polyglot_manuals(entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
 
 Resolves matching ``polyglot/<lang>.md`` paths for detected languages.
+
+Expands superset languages through ``POLYGLOT_COMPANION_LANGUAGES`` in
+deterministic breadth-first order without duplicates (for example
+``typescript`` -> ``(typescript.md, javascript.md)`` and ``cpp`` ->
+``(cpp.md, c.md)``).
 
 Args:
   entries: Sequence of subproject summary strings or language identifiers.

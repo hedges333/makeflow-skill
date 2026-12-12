@@ -26,10 +26,12 @@ references/
 │   ├── tooling_and_hci.md           <-- SCAR-TOOL-*, SCAR-HCI-*, SCAR-DOC-*
 │   └── architecture.md              <-- SCAR-ARCH-*
 └── polyglot/                        <-- Language Spokes (Domain-Specific)
+    ├── bash_shell.md                <-- Bash and POSIX Shell Stack Guide
     ├── dart_flutter.md              <-- Dart and Flutter Stack Guide
+    ├── javascript.md                <-- JavaScript Stack Guide
     ├── python.md                    <-- Python Stack Guide
-    ├── typescript_javascript.md     <-- TypeScript and JavaScript Stack Guide
-    └── ... (27 languages)
+    ├── typescript.md                <-- TypeScript Stack Guide
+    └── ... (28 languages)
 ```
 
 ### Numbering Rules

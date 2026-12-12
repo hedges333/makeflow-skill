@@ -1,26 +1,24 @@
-# Polyglot Stack Guide: C and C++
+# Polyglot Stack Guide: C
 
-This guide covers detection markers, test and lint commands, smoke test templates, and isolation rules for C and C++.
+This guide covers detection markers, test and lint commands, smoke test templates, and isolation rules for C.
 
 ## 1. Detection Markers
 
-Look for these files when scanning a C or C++ subproject:
+Look for these files when scanning a C subproject:
 
-- `CMakeLists.txt`, `meson.build`, `Makefile`, `vcpkg.json`, `conanfile.txt`, `*.c`, `*.cpp`, `*.h`, `*.hpp`
+- `CMakeLists.txt`, `meson.build`, `Makefile`, `vcpkg.json`, `conanfile.txt`, `*.c`, `*.h`
 
 ## 2. Standard Commands
 
-Run these commands inside the C or C++ subproject directory:
+Run these commands inside the C subproject directory:
 
 - Targeted Test: `ctest -R <test_regex> --output-on-failure` or `make test`
-- Format: `clang-format --dry-run -Werror $(find src -name '*.c' -o -name '*.cpp')`
+- Format: `clang-format --dry-run -Werror $(find src include -name '*.c' -o -name '*.h')`
 - Lint: `clang-tidy -p build/ <source_file>` or `cppcheck --error-exitcode=1 src/`
 
-## 3. Smoke Test Templates
+## 3. Smoke Test Template
 
-If no unit test exists, create `tests/smoke_test.c` or `tests/smoke_test.cpp`.
-
-### C (`tests/smoke_test.c`)
+If no unit test exists, create `tests/smoke_test.c`:
 
 ```c
 #include <assert.h>
@@ -31,23 +29,12 @@ int main(void) {
 }
 ```
 
-### C++ (`tests/smoke_test.cpp`)
-
-```cpp
-#include <cassert>
-
-int main() {
-    assert(true);
-    return 0;
-}
-```
-
 ## 4. Test Isolation and Memory Safety
 
-Follow three safety rules in C and C++ tests:
+Follow three safety rules in C tests:
 
-1. Use function pointer tables or abstract interfaces to stub hardware devices and network sockets.
-2. Do not write to fixed paths under `/tmp`. Create unique scratch directories with `mkdtemp()` or `std::filesystem::temp_directory_path()`.
+1. Use function pointer tables to stub hardware devices and network sockets.
+2. Do not write to fixed paths under `/tmp`. Create unique scratch directories with `mkdtemp()`.
 3. Compile test targets with `-fsanitize=address,undefined` when supported to catch memory errors early.
 
 ## Idiomatic Directory and Module Structure

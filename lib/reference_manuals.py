@@ -1,15 +1,16 @@
 """Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 27 polyglot stack languages, and 8 synthetic scar category
+auxiliary gates, 28 polyglot stack languages, and 8 synthetic scar category
 spokes to deterministic ``PLUGIN_ROOT``-resolved Markdown reference paths.
 """
 
+from collections import deque
 from dataclasses import dataclass
 import os
 import re
 from types import MappingProxyType
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.config.defaults import PLUGIN_ROOT
 
@@ -228,9 +229,12 @@ _TARGET_NAME_TO_ID: Mapping[str, str] = MappingProxyType({
 })
 
 POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
-    "c": f"{_REF_PREFIX}/polyglot/c_cpp.md",
-    "cpp": f"{_REF_PREFIX}/polyglot/c_cpp.md",
-    "c++": f"{_REF_PREFIX}/polyglot/c_cpp.md",
+    "bash": f"{_REF_PREFIX}/polyglot/bash_shell.md",
+    "sh": f"{_REF_PREFIX}/polyglot/bash_shell.md",
+    "shell": f"{_REF_PREFIX}/polyglot/bash_shell.md",
+    "c": f"{_REF_PREFIX}/polyglot/c.md",
+    "cpp": f"{_REF_PREFIX}/polyglot/cpp.md",
+    "c++": f"{_REF_PREFIX}/polyglot/cpp.md",
     "csharp": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
     "c#": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
     "dotnet": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
@@ -245,10 +249,15 @@ POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "go": f"{_REF_PREFIX}/polyglot/go.md",
     "golang": f"{_REF_PREFIX}/polyglot/go.md",
     "haxe": f"{_REF_PREFIX}/polyglot/haxe.md",
-    "java": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
-    "kotlin": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
-    "scala": f"{_REF_PREFIX}/polyglot/java_kotlin_scala.md",
+    "java": f"{_REF_PREFIX}/polyglot/java.md",
+    "javascript": f"{_REF_PREFIX}/polyglot/javascript.md",
+    "js": f"{_REF_PREFIX}/polyglot/javascript.md",
+    "julia": f"{_REF_PREFIX}/polyglot/julia.md",
+    "kotlin": f"{_REF_PREFIX}/polyglot/kotlin.md",
+    "lua": f"{_REF_PREFIX}/polyglot/lua.md",
     "nim": f"{_REF_PREFIX}/polyglot/nim.md",
+    "node": f"{_REF_PREFIX}/polyglot/javascript.md",
+    "nodejs": f"{_REF_PREFIX}/polyglot/javascript.md",
     "odin": f"{_REF_PREFIX}/polyglot/odin.md",
     "perl": f"{_REF_PREFIX}/polyglot/perl.md",
     "php": f"{_REF_PREFIX}/polyglot/php.md",
@@ -256,26 +265,30 @@ POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "pwsh": f"{_REF_PREFIX}/polyglot/powershell.md",
     "python": f"{_REF_PREFIX}/polyglot/python.md",
     "py": f"{_REF_PREFIX}/polyglot/python.md",
+    "r": f"{_REF_PREFIX}/polyglot/r.md",
     "ruby": f"{_REF_PREFIX}/polyglot/ruby.md",
     "rb": f"{_REF_PREFIX}/polyglot/ruby.md",
     "rust": f"{_REF_PREFIX}/polyglot/rust.md",
     "rs": f"{_REF_PREFIX}/polyglot/rust.md",
-    "r": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
-    "julia": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
-    "lua": f"{_REF_PREFIX}/polyglot/scientific_r_julia_lua.md",
+    "scala": f"{_REF_PREFIX}/polyglot/scala.md",
     "sql": f"{_REF_PREFIX}/polyglot/sql_migrations.md",
     "swift": f"{_REF_PREFIX}/polyglot/swift.md",
-    "typescript": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
-    "javascript": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
-    "ts": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
-    "js": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
-    "node": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
-    "nodejs": f"{_REF_PREFIX}/polyglot/typescript_javascript.md",
+    "typescript": f"{_REF_PREFIX}/polyglot/typescript.md",
+    "ts": f"{_REF_PREFIX}/polyglot/typescript.md",
+})
+
+POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
+    "typescript": ("javascript",),
+    "ts": ("javascript",),
+    "cpp": ("c",),
+    "c++": ("c",),
 })
 
 _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
+    ".shellcheckrc": "bash",
+    ".bats": "bash",
     "cargo.toml": "rust",
-    "package.json": "typescript",
+    "package.json": "javascript",
     "tsconfig.json": "typescript",
     "pyproject.toml": "python",
     "requirements.txt": "python",
@@ -470,6 +483,9 @@ def extract_polyglot_languages(
       if tok_lower.endswith(".rockspec"):
         _add("lua")
         continue
+      if tok_lower.endswith(".bats"):
+        _add("bash")
+        continue
       if tok_lower in _SINGLE_LETTER_LANGUAGES:
         if cleaned_tok.isupper():
           _add(tok_lower)
@@ -480,10 +496,43 @@ def extract_polyglot_languages(
   return tuple(found)
 
 
+def _expand_companion_languages(
+    lang_key: str,
+    *,
+    companion_map: Optional[Mapping[str, Tuple[str, ...]]] = None,
+) -> Tuple[str, ...]:
+  """Expands a polyglot language key into itself plus cycle-safe companions."""
+  start = str(lang_key or "").strip().lower()
+  if not start:
+    return ()
+  active_map = (
+      POLYGLOT_COMPANION_LANGUAGES if companion_map is None else companion_map
+  )
+  ordered: List[str] = []
+  seen: Set[str] = set()
+  queue: deque[str] = deque([start])
+  while queue:
+    current = queue.popleft()
+    if not current or current in seen:
+      continue
+    seen.add(current)
+    ordered.append(current)
+    for companion in active_map.get(current, ()):
+      norm_comp = str(companion or "").strip().lower()
+      if norm_comp and norm_comp not in seen:
+        queue.append(norm_comp)
+  return tuple(ordered)
+
+
 def resolve_polyglot_manuals(
     entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None
 ) -> Tuple[str, ...]:
   """Resolves matching ``polyglot/<lang>.md`` paths for detected languages.
+
+  Expands superset languages through ``POLYGLOT_COMPANION_LANGUAGES`` in
+  deterministic breadth-first order without duplicates (for example
+  ``typescript`` -> ``(typescript.md, javascript.md)`` and ``cpp`` ->
+  ``(cpp.md, c.md)``).
 
   Args:
     entries: Sequence of subproject summary strings or language identifiers.
@@ -497,11 +546,14 @@ def resolve_polyglot_manuals(
   resolved: List[str] = []
   seen = set()
   for lang_key in extract_polyglot_languages(entries):
-    rel_path = POLYGLOT_GUIDE_BY_LANGUAGE[lang_key]
-    abs_path = resolve_manual_path(rel_path, plugin_root=plugin_root)
-    if abs_path not in seen:
-      seen.add(abs_path)
-      resolved.append(abs_path)
+    for expanded_key in _expand_companion_languages(lang_key):
+      rel_path = POLYGLOT_GUIDE_BY_LANGUAGE.get(expanded_key)
+      if not rel_path:
+        continue
+      abs_path = resolve_manual_path(rel_path, plugin_root=plugin_root)
+      if abs_path not in seen:
+        seen.add(abs_path)
+        resolved.append(abs_path)
   return tuple(resolved)
 
 

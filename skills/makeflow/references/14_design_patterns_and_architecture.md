@@ -129,7 +129,8 @@ Keep this architecture manual language-agnostic.
 Read the stack-specific `BaseScript` or `Runner` example in each matching polyglot guide.
 
 - **Python**: Read the `BaseScript` example and `SCAR-AST-01` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
-- **TypeScript and JavaScript**: Read the `BaseScript` example in [`polyglot/typescript_javascript.md`](./polyglot/typescript_javascript.md).
+- **TypeScript**: Read the `BaseScript` example in [`polyglot/typescript.md`](./polyglot/typescript.md).
+- **JavaScript**: Read the `BaseScript` example in [`polyglot/javascript.md`](./polyglot/javascript.md).
 - **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
 - **Rust**: Read the `Runner` trait example in [`polyglot/rust.md`](./polyglot/rust.md).
 - **Dart**: Read the `BaseScript` example in [`polyglot/dart_flutter.md`](./polyglot/dart_flutter.md).

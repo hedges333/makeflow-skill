@@ -12,6 +12,25 @@ from upstream registry schemas (`ss_id` and `ss_targets`).
 
 ## Functions
 
+### `expand_query_languages(language: str, *, parents_map: Optional[Mapping[str, Tuple[str, ...]]] = None) -> Tuple[str, ...]`
+
+Expands a query language into itself plus cycle-safe transitive parents.
+
+Uses breadth-first traversal over ``parents_map`` so superset languages
+inherit base language scars deterministically (for example ``typescript`` ->
+``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``) while
+supporting transitive dialect chains (such as ``plpgsql -> sql``) and
+terminating safely on cyclic graphs.
+
+Args:
+  language: Raw or normalized language identifier to expand.
+  parents_map: Optional parent-language adjacency mapping override. Defaults
+    to ``LANGUAGE_QUERY_PARENTS``.
+
+Returns:
+  Ordered deduplicated tuple of canonical lowercase language keys, or an
+  empty tuple when ``language`` is blank.
+
 ### `normalize_domain_category(raw_category: Optional[str], scar_id: str = '', title: str = '', applies_when: str = '', wound: str = '', trap: str = '', reflex: str = '') -> str`
 
 Normalize an upstream or human scar category label into DOMAIN_CATEGORY_ONTOLOGY.

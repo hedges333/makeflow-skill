@@ -19,7 +19,9 @@ Immutable multi-dimensional filter specification for scar registry queries.
 Attributes:
   query: Optional keyword or scar ID search string.
   category: Optional category code or prose alias filter.
-  language: Optional normalized language tag filter.
+  language: Optional normalized language tag filter. Expands superset languages
+    through ``expand_query_languages`` (for example ``typescript`` ->
+    ``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``).
   limit: Maximum number of matching scars to return (default 25).
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
@@ -143,7 +145,10 @@ Args:
   db_path: Single SQLite database file path or ordered sequence of paths.
   query: Optional keyword or scar ID search string.
   category: Optional category code or prose alias filter.
-  language: Optional normalized language tag filter.
+  language: Optional normalized language tag filter. Expands superset languages
+    via ``expand_query_languages`` so ``typescript`` matches ``typescript``
+    and ``javascript`` scars and ``cpp`` matches ``cpp`` and ``c`` scars
+    without reverse leakage.
   limit: Optional maximum number of matching scars to return. When omitted,
     resolves from ``config["scars"]["queryLimit"]`` or falls back to
     ``DEFAULT_SCAR_QUERY_LIMIT`` (25).

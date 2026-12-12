@@ -6,14 +6,19 @@ This manual explains how to scan and test repositories that contain multiple pro
 
 In multi-language repositories (for example a Rust backend, a TypeScript web client, and Python scripts), `archaeology-worker` searches for manifest files:
 
+- Bash and POSIX Shell: `*.sh`, `*.bash`, `.shellcheckrc`, `*.bats`
 - Rust: `Cargo.toml`
-- TypeScript and JavaScript: `package.json`, `tsconfig.json`
+- TypeScript: `tsconfig.json`, `tsconfig.build.json`, `*.ts`
+- JavaScript: `package.json`, `*.js`, `*.mjs`
 - Python: `pyproject.toml`, `requirements.txt`, `setup.py`
 - Go: `go.mod`
 - Dart and Flutter: `pubspec.yaml`
 - PHP: `composer.json`
-- Java, Kotlin, and Scala: `pom.xml`, `build.gradle`, `build.gradle.kts`, `build.sbt`
-- C and C++: `CMakeLists.txt`, `meson.build`, `Makefile`
+- Java: `pom.xml`, `build.gradle`, `*.java`
+- Kotlin: `build.gradle.kts`, `settings.gradle.kts`, `*.kt`
+- Scala: `build.sbt`, `*.scala`
+- C: `CMakeLists.txt`, `meson.build`, `Makefile`, `*.c`, `*.h`
+- C++: `CMakeLists.txt`, `meson.build`, `Makefile`, `*.cpp`, `*.hpp`
 - Elixir: `mix.exs`
 - Perl: `Makefile.PL`, `cpanfile`
 - C# (.NET): `*.csproj`, `*.sln`
@@ -21,7 +26,9 @@ In multi-language repositories (for example a Rust backend, a TypeScript web cli
 - Swift: `Package.swift`
 - Ruby: `Gemfile`
 - SQL and Migrations: `flyway.conf`, `dbt_project.yml`, `migrations/`
-- R, Julia, and Lua: `DESCRIPTION`, `Project.toml`, `*.rockspec`
+- R: `DESCRIPTION`, `NAMESPACE`, `renv.lock`, `*.R`
+- Julia: `Project.toml`, `Manifest.toml`, `*.jl`
+- Lua: `*.rockspec`, `.busted`, `*.lua`
 - GDScript and Godot: `project.godot`, `*.gd`, `*.tscn`
 - Nim: `*.nimble`, `nim.cfg`, `config.nims`
 - Haxe: `build.hxml`, `*.hxml`, `haxelib.json`, `project.xml`

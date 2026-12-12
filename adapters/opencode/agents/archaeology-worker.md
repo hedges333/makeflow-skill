@@ -1,5 +1,5 @@
 ---
-description: Scans repositories, detects 27-language subprojects, checks API patterns, and finds existing tests.
+description: Scans repositories, detects 28-language subprojects, checks API patterns, and finds existing tests.
 mode: subagent
 tools:
   write: false
