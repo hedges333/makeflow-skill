@@ -6055,5 +6055,113 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-480",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/480",
+    "title": "[FEAT] Full native OpenCode support",
+    "request": "Add full native OpenCode support including agent path registry and plugin cache prefixes, PreToolUse and turn-boundary tool parity with read-only permission checks, zero-dependency ESM plugin hooks and subagent prompts in adapters/opencode/, Python and shell installers, dedicated documentation and regenerated API docs, and hermetic unit plus Node.js integration tests.",
+    "branch": "feat/480-native-opencode-support",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-12T04:18:17Z",
+    "completed_at": "2026-12-12T05:40:05Z",
+    "commit_sha": "eb0c0f02f31d626aa142327779dcd0f5b89d07f1",
+    "pr_number": 486,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/486",
+    "closes_issue": true,
+    "tests_added": 20,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 8,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.625,
+      "zero_hit_rate": 0.125,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0006",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0004",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0011",
+          "SCAR-DATA-0012",
+          "SCAR-DATA-0013",
+          "SCAR-DATA-0014",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-LANG-PYTHON-SYS-0005"
+        ],
+        "cited_not_returned": [
+          "SCAR-DOC-16",
+          "SCAR-ERR-02",
+          "SCAR-ERR-03",
+          "SCAR-PROC-102",
+          "SCAR-PROC-124",
+          "SCAR-PROC-159",
+          "SCAR-PROC-161",
+          "SCAR-SYS-05",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-45"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 3
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 3,
+        "violations": 0
+      }
+    }
   }
 ]

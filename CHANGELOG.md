@@ -76,6 +76,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-37: Add hermetic unit tests in tests/test_pure_git_fallback.py for SCAR-GIT-30 Pure Git Mode fallback when gh CLI is missing or unauthenticated.
 - GH-32: Codify SCAR-ARCH-0024 fail-closed sanity envelopes in skills/makeflow/data/scars_registry.db, align architecture and critic review manuals, add contract tests, and consolidate shared test helpers.
 - GH-446: Add scar provenance/license SQLite columns, MIT backfill, compilation licensing docs, five polyglot language rules, and a shared hermetic scar contract-test harness.
+- GH-480: Add full native OpenCode support with plugin hooks, subagent prompts, guard parity, CLI installer, documentation, and hermetic tests.
 
 ### Changed
 
