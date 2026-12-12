@@ -748,7 +748,12 @@ class WorkflowGatesScript(BaseScript):
     result = validate_plan_file(plan_path)
     if not result.valid:
       return self._fail_from(build_plan_spec_failure("; ".join(result.errors)), default_target="T20")
-    self.stdout.write((json.dumps(result.to_dict()) if self.as_json else f"Plan validated: {plan_path}") + "\n")
+    if self.as_json:
+      self.stdout.write(json.dumps(result.to_dict()) + "\n")
+    else:
+      self.stdout.write(f"Plan validated: {plan_path}\n")
+      for warning in result.warnings:
+        self.stdout.write(f"WARNING: {warning}\n")
     return 0
 
   def _check_report(self) -> int:

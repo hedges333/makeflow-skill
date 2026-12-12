@@ -827,5 +827,271 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
       self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
 
 
+class TestScarPlanWarnings(unittest.TestCase):
+  """Tests non-blocking Target 20 scar anatomy/metadata warnings (GH-436)."""
+
+  def _make_plan_targeting(self, target_path: str, extra_body: str = "") -> str:
+    """Builds a valid canonical 8-section plan targeting ``target_path`` in Section 3."""
+    base = make_canonical_plan_markdown()
+    return base.replace(
+        "| `lib/gates/state_machine.py` | Library module | Validate plan on T20. |",
+        (
+            f"| `{target_path}` | Scar catalog | Add or update synthetic scar. |\n"
+            + extra_body
+        ),
+    )
+
+  def test_non_scar_plan_and_quarantined_or_fenced_scar_paths_emit_zero_warnings(
+      self,
+  ) -> None:
+    """Non-scar plans and quarantined/fenced scar path mentions emit no warnings."""
+    from lib.gates.plan_validation import validate_plan_markdown
+
+    # Baseline non-scar plan
+    base = make_canonical_plan_markdown()
+    res_base = validate_plan_markdown(base)
+    self.assertTrue(res_base.valid, res_base.errors)
+    self.assertEqual(res_base.warnings, ())
+    self.assertEqual(res_base.to_dict()["warnings"], [])
+
+    # Scar paths only in quarantine and fenced code blocks
+    quarantined = base.replace(
+        "- `install.sh` remains untouched.",
+        (
+            "- `skills/makeflow/references/scars/process.md` remains untouched.\n"
+            "- `skills/makeflow/data/scars_registry.db` remains untouched.\n"
+            "- `.workflow/scars/scars_registry.db` remains untouched."
+        ),
+    ).replace(
+        "| `lib/gates/state_machine.py` | Library module | Validate plan on T20. |",
+        (
+            "| `lib/gates/state_machine.py` | Library module | Validate plan on T20. |\n\n"
+            "```markdown\n"
+            "- `skills/makeflow/references/scars/data_and_database.md`\n"
+            "- `skills/makeflow/data/scars_registry.db`\n"
+            "```"
+        ),
+    )
+    res_q = validate_plan_markdown(quarantined)
+    self.assertTrue(res_q.valid, res_q.errors)
+    self.assertEqual(res_q.warnings, ())
+
+  def test_markdown_spoke_target_warns_when_anatomy_fields_missing_and_clears_when_present(
+      self,
+  ) -> None:
+    """Tier 1 scar spoke plans warn on missing anatomy fields and pass cleanly when present."""
+    from lib.gates.plan_validation import validate_plan_markdown
+
+    missing_plan = self._make_plan_targeting(
+        "skills/makeflow/references/scars/data_and_database.md"
+    )
+    res_warn = validate_plan_markdown(missing_plan)
+    self.assertTrue(res_warn.valid, res_warn.errors)
+    self.assertEqual(len(res_warn.warnings), 1)
+    warning_text = res_warn.warnings[0]
+    for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
+      self.assertIn(field, warning_text)
+    self.assertIn("02_archaeology_and_planning.md", warning_text)
+
+    # Fenced-only scar fields must NOT satisfy the check (SCAR-LOCAL-DATA-0001)
+    fenced_only = self._make_plan_targeting(
+        "skills/makeflow/references/scars/data_and_database.md",
+        extra_body=(
+            "\n```markdown\n"
+            "- **Wound**: Example wound.\n"
+            "- **Trap**: Example trap.\n"
+            "- **Permanent Reflex**: Example reflex.\n"
+            "- **Socratic Probe**: Example probe?\n"
+            "```\n"
+        ),
+    )
+    res_fenced = validate_plan_markdown(fenced_only)
+    self.assertTrue(res_fenced.valid, res_fenced.errors)
+    self.assertEqual(len(res_fenced.warnings), 1)
+
+    # Unfenced full Tier 1 spoke scar fields clear the warning
+    complete_spoke = self._make_plan_targeting(
+        "skills/makeflow/references/scars/data_and_database.md",
+        extra_body=(
+            "\n#### Proposed Scar: SCAR-DB-10\n\n"
+            "- **Wound**: Query leaks production rows.\n"
+            "- **Trap**: Reusing production DSN in test config.\n"
+            "- **Permanent Reflex**: Isolate test DSNs before query execution.\n"
+            "- **Socratic Probe**: Does the test suite point exclusively to a test database?\n"
+        ),
+    )
+    res_clean = validate_plan_markdown(complete_spoke)
+    self.assertTrue(res_clean.valid, res_clean.errors)
+    self.assertEqual(res_clean.warnings, ())
+
+  def test_sqlite_registry_target_warns_on_missing_metadata_and_anatomy_fields(
+      self,
+  ) -> None:
+    """SQLite scar registry plans check both core anatomy and metadata fields."""
+    from lib.gates.plan_validation import validate_plan_markdown
+
+    for db_path in (
+        "skills/makeflow/data/scars_registry.db",
+        ".workflow/scars/scars_registry.db",
+        "team/custom/scars_registry.db",
+    ):
+      with self.subTest(db_path=db_path):
+        # Plan with anatomy only (missing SQLite metadata) -> still warns for metadata
+        anatomy_only = self._make_plan_targeting(
+            db_path,
+            extra_body=(
+                "\n#### Proposed Scar: SCAR-DATA-0010\n\n"
+                "- **Wound**: Summary hides exact scar prose.\n"
+                "- **Trap**: Summarizing a scar in Target 20.\n"
+                "- **Permanent Reflex**: Print all proposed scar fields in 20_plan.md.\n"
+                "- **Socratic Probe**: Can the reviewer read every scar field at Target 20?\n"
+            ),
+        )
+        res_meta = validate_plan_markdown(anatomy_only)
+        self.assertTrue(res_meta.valid, res_meta.errors)
+        self.assertEqual(len(res_meta.warnings), 1)
+        for field in (
+            "Title",
+            "Category",
+            "Languages",
+            "Workflow Phases",
+            "Applies When",
+            "FTS5 Keywords",
+        ):
+          self.assertIn(field, res_meta.warnings[0])
+
+        # Plan with all SQLite metadata + anatomy fields -> zero warnings
+        complete_sqlite = self._make_plan_targeting(
+            db_path,
+            extra_body=(
+                "\n#### Proposed Scar: SCAR-DATA-0010\n\n"
+                "- **Title**: Full Proposed Scar Disclosure\n"
+                "- **Category**: DATA\n"
+                "- **Languages**: universal\n"
+                "- **Workflow Phases**: Target 20: plan\n"
+                "- **Applies When**: Creating a synthetic scar in Target 20\n"
+                "- **Wound**: Summary hides exact scar prose.\n"
+                "- **Trap**: Summarizing a scar in Target 20.\n"
+                "- **Circuit Breaker**: Stop if proposed scar prose is missing.\n"
+                "- **Permanent Reflex**: Print all proposed scar fields in 20_plan.md.\n"
+                "- **Socratic Probe**: Can the reviewer read every scar field at Target 20?\n"
+                "- **FTS5 Keywords**: target 20 plan scar anatomy fields\n"
+            ),
+        )
+        res_ok = validate_plan_markdown(complete_sqlite)
+        self.assertTrue(res_ok.valid, res_ok.errors)
+        self.assertEqual(res_ok.warnings, ())
+
+  def test_check_plan_cli_surfaces_scar_warnings_in_text_and_json_modes(
+      self,
+  ) -> None:
+    """WorkflowGatesScript check-plan prints WARNING lines in text mode and warnings in JSON."""
+    from lib.gates.workflow_gates import WorkflowGatesScript
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      state_dir = os.path.join(tmpdir, ".workflow", "state")
+      os.makedirs(state_dir)
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      with open(plan_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            self._make_plan_targeting(
+                "skills/makeflow/data/scars_registry.db"
+            )
+        )
+
+      # Text mode: exit 0 with WARNING line on stdout
+      out_txt, err_txt = io.StringIO(), io.StringIO()
+      rc_txt = WorkflowGatesScript().execute(
+          args=["--repo-root", tmpdir, "check-plan"],
+          stdout=out_txt,
+          stderr=err_txt,
+      )
+      self.assertEqual(rc_txt, 0, err_txt.getvalue())
+      self.assertIn("Plan validated:", out_txt.getvalue())
+      self.assertIn("WARNING:", out_txt.getvalue())
+      self.assertIn("Wound", out_txt.getvalue())
+      self.assertIn("FTS5 Keywords", out_txt.getvalue())
+
+      # JSON mode: exit 0 with non-empty warnings array
+      out_js, err_js = io.StringIO(), io.StringIO()
+      rc_js = WorkflowGatesScript().execute(
+          args=["--repo-root", tmpdir, "check-plan", "--json"],
+          stdout=out_js,
+          stderr=err_js,
+      )
+      self.assertEqual(rc_js, 0, err_js.getvalue())
+      payload = json.loads(out_js.getvalue())
+      self.assertTrue(payload["valid"])
+      self.assertEqual(payload["errors"], [])
+      self.assertEqual(len(payload["warnings"]), 1)
+
+  def test_supports_colon_inside_bold_and_table_formats_and_deduplicates_dual_targets(
+      self,
+  ) -> None:
+    """Supports bold-colon and table scar fields and emits one combined warning for dual targets."""
+    from lib.gates.plan_validation import validate_plan_markdown
+
+    # Colon inside bold (**Wound:**) and table rows (| **Trap** | ... |) clear spoke warnings
+    mixed_fmt = self._make_plan_targeting(
+        "skills/makeflow/references/scars/process.md",
+        extra_body=(
+            "\n- **Wound:** Agent skipped scar preview.\n"
+            "| Field | Value |\n"
+            "| :--- | :--- |\n"
+            "| **Trap** | Summarizing scars in prose. |\n"
+            "| **Permanent Reflex** | Print full scar fields in 20_plan.md. |\n"
+            "#### Socratic Probe\n"
+            "Can the reviewer read the exact proposed scar text?\n"
+        ),
+    )
+    res_mixed = validate_plan_markdown(mixed_fmt)
+    self.assertTrue(res_mixed.valid, res_mixed.errors)
+    self.assertEqual(res_mixed.warnings, ())
+
+    # Targeting both a Markdown spoke and a SQLite registry emits one unified warning
+    dual_target = self._make_plan_targeting(
+        "skills/makeflow/references/scars/process.md",
+        extra_body="| `skills/makeflow/data/scars_registry.db` | SQLite registry | Insert scar. |\n",
+    )
+    res_dual = validate_plan_markdown(dual_target)
+    self.assertTrue(res_dual.valid, res_dual.errors)
+    self.assertEqual(len(res_dual.warnings), 1)
+    self.assertIn("Title", res_dual.warnings[0])
+    self.assertIn("Wound", res_dual.warnings[0])
+
+  def test_reference_manuals_require_full_proposed_scar_fields_in_target20_plan(
+      self,
+  ) -> None:
+    """Verifies 02_archaeology_and_planning.md and 09_synthetic_scars_catalog.md enforce GH-436."""
+    plan_manual = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "references", "02_archaeology_and_planning.md"
+    )
+    catalog_manual = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "references", "09_synthetic_scars_catalog.md"
+    )
+    with open(plan_manual, "r", encoding="utf-8") as fh:
+      plan_doc = fh.read()
+    with open(catalog_manual, "r", encoding="utf-8") as fh:
+      catalog_doc = fh.read()
+
+    for token in (
+        "Title",
+        "Category",
+        "Languages",
+        "Workflow Phases",
+        "Applies When",
+        "Wound",
+        "Trap",
+        "Circuit Breaker",
+        "Permanent Reflex",
+        "Socratic Probe",
+        "FTS5 Keywords",
+    ):
+      with self.subTest(manual="02_archaeology_and_planning.md", token=token):
+        self.assertIn(token, plan_doc)
+      with self.subTest(manual="09_synthetic_scars_catalog.md", token=token):
+        self.assertIn(token, catalog_doc)
+
+
 if __name__ == "__main__":
   unittest.main()

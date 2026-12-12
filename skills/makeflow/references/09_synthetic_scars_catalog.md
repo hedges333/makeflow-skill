@@ -145,7 +145,7 @@ Query them on demand with `workflow_query_scars` using `language` and `framework
 ### 3.1 Ticket-Scoped Core Scars (Tier 1)
 
 1. If a core scar is a ticket deliverable, scope it during archaeology at Target 15.
-2. Plan the spoke file, routing row, and unit tests in `.workflow/state/20_plan.md` at Target 20.
+2. Plan the spoke file, routing row, and unit tests in `.workflow/state/20_plan.md` at Target 20. Include the full proposed scar text and metadata fields verbatim outside code fences whenever a ticket creates or updates a Tier 1 spoke scar or SQLite registry scar. Include Scar ID, Title, Category, Languages, Frameworks (when applicable), Workflow Phases, Applies When, Wound, Trap, Circuit Breaker (when applicable or `None`), Permanent Reflex, Socratic Probe, and FTS5 Keywords.
 3. Implement and test the scar with `tdd-worker` at Target 30 on a feature branch.
 4. Audit the scar diff with `adversarial-critic` at Target 40 before merging.
 5. Target 90 never creates or modifies core catalog files on `main`.
