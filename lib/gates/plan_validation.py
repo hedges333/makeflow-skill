@@ -46,6 +46,44 @@ _GWT_PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
     ("When", re.compile(r"(?i)^\s*(?:[-*+]\s+)?(?:\*\*|__)?When(?:\*\*|__)?\b")),
     ("Then", re.compile(r"(?i)^\s*(?:[-*+]\s+)?(?:\*\*|__)?Then(?:\*\*|__)?\b")),
 )
+_SCAR_SPOKE_PREFIX = "skills/makeflow/references/scars/"
+_SCAR_REGISTRY_BASENAME = "scars_registry.db"
+
+
+def _compile_scar_field_pattern(label_regex: str) -> re.Pattern:
+  """Compiles a Markdown field-label matcher for bullets, tables, and headings."""
+  return re.compile(
+      r"(?i)(?:"
+      r"^\s*(?:[-*+]\s+)?(?:(?:\*\*|__|`)?"
+      + label_regex
+      + r"(?:\*\*|__|`)?\s*:|(?:\*\*|__)"
+      + label_regex
+      + r":(?:\*\*|__))"
+      r"|^\s*#{1,6}\s+(?:\*\*|__|`)?"
+      + label_regex
+      + r"(?:\*\*|__|`)?(?:\s*[:\-].*|\s*)$"
+      r"|\|\s*(?:\*\*|__|`)?"
+      + label_regex
+      + r"(?:\*\*|__|`)?\s*\|"
+      r")"
+  )
+
+
+_SCAR_CORE_FIELD_PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
+    ("Wound", _compile_scar_field_pattern(r"Wound")),
+    ("Trap", _compile_scar_field_pattern(r"Trap")),
+    ("Permanent Reflex", _compile_scar_field_pattern(r"Permanent\s+Reflex")),
+    ("Socratic Probe", _compile_scar_field_pattern(r"Socratic\s+Probe")),
+)
+
+_SCAR_SQLITE_METADATA_FIELD_PATTERNS: Tuple[Tuple[str, re.Pattern], ...] = (
+    ("Title", _compile_scar_field_pattern(r"Title")),
+    ("Category", _compile_scar_field_pattern(r"Category")),
+    ("Languages", _compile_scar_field_pattern(r"Languages?")),
+    ("Workflow Phases", _compile_scar_field_pattern(r"Workflow\s+Phases?")),
+    ("Applies When", _compile_scar_field_pattern(r"Applies\s+When")),
+    ("FTS5 Keywords", _compile_scar_field_pattern(r"(?:FTS5\s+)?Keywords")),
+)
 
 
 @dataclass(frozen=True)
@@ -58,22 +96,27 @@ class PlanValidationResult:
       table, and non-empty body checks pass.
     errors: Tuple of deterministic validation diagnostic messages.
     headings_found: Tuple of matched canonical headings in document order.
+    warnings: Tuple of non-blocking advisory diagnostics (for example missing
+      proposed scar anatomy or metadata fields when Section 3 edits scar files).
   """
 
   valid: bool
   errors: Tuple[str, ...]
   headings_found: Tuple[str, ...] = ()
+  warnings: Tuple[str, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes the plan validation result into a JSON-compatible dictionary.
 
     Returns:
-      Dictionary containing ``valid``, ``errors``, and ``headings_found``.
+      Dictionary containing ``valid``, ``errors``, ``headings_found``, and
+      ``warnings``.
     """
     return {
         "valid": self.valid,
         "errors": list(self.errors),
         "headings_found": list(self.headings_found),
+        "warnings": list(self.warnings),
     }
 
 
@@ -253,6 +296,67 @@ def _validate_section7_table(section_lines: Sequence[str]) -> List[str]:
   ]
 
 
+def _detect_scar_plan_targets(plan_text: str) -> Tuple[bool, bool]:
+  """Detects whether Section 3 planned edits target scar spokes or SQLite registries.
+
+  Args:
+    plan_text: Raw UTF-8 contents of ``.workflow/state/20_plan.md``.
+
+  Returns:
+    Tuple ``(targets_markdown_spoke, targets_sqlite_registry)``.
+  """
+  planned_paths = extract_planned_edit_paths(plan_text)
+  targets_spoke = any(
+      path.startswith(_SCAR_SPOKE_PREFIX) and path.endswith(".md")
+      for path in planned_paths
+  )
+  targets_sqlite = any(
+      path == _SCAR_REGISTRY_BASENAME
+      or path.endswith("/" + _SCAR_REGISTRY_BASENAME)
+      for path in planned_paths
+  )
+  return targets_spoke, targets_sqlite
+
+
+def _validate_scar_plan_warnings(
+    plan_text: str, unfenced: Sequence[Tuple[int, str]]
+) -> List[str]:
+  """Builds non-blocking warnings when a scar-targeted plan omits proposed scar fields.
+
+  Args:
+    plan_text: Raw UTF-8 contents of ``.workflow/state/20_plan.md``.
+    unfenced: Ordered unfenced ``(line_index, raw_line)`` tuples outside code fences.
+
+  Returns:
+    List of non-blocking warning strings (empty when no scar fields are missing
+    or when Section 3 does not edit scar spokes or SQLite scar registries).
+  """
+  targets_spoke, targets_sqlite = _detect_scar_plan_targets(plan_text)
+  if not targets_spoke and not targets_sqlite:
+    return []
+
+  required_patterns: List[Tuple[str, re.Pattern]] = list(_SCAR_CORE_FIELD_PATTERNS)
+  if targets_sqlite:
+    required_patterns = list(_SCAR_SQLITE_METADATA_FIELD_PATTERNS) + required_patterns
+
+  unfenced_lines = [raw_line for _idx, raw_line in unfenced]
+  missing_fields = [
+      label
+      for label, pattern in required_patterns
+      if not any(pattern.search(line) for line in unfenced_lines)
+  ]
+  if not missing_fields:
+    return []
+
+  joined = ", ".join(missing_fields)
+  return [
+      "Section 3 targets synthetic scar files, but unfenced plan prose omits "
+      f"proposed scar fields ({joined}). If this ticket creates or updates a "
+      "synthetic scar, include the full proposed scar text and metadata fields "
+      "per skills/makeflow/references/02_archaeology_and_planning.md."
+  ]
+
+
 def validate_plan_markdown(text: str) -> PlanValidationResult:
   """Validates Target 20 plan Markdown text against the canonical 8-section spec.
 
@@ -318,10 +422,13 @@ def validate_plan_markdown(text: str) -> PlanValidationResult:
     elif heading == CANONICAL_PLAN_HEADINGS[6]:
       errors.extend(_validate_section7_table(sec_lines))
 
+  warnings = _validate_scar_plan_warnings(text, unfenced)
+
   return PlanValidationResult(
       valid=(len(errors) == 0),
       errors=tuple(errors),
       headings_found=found_order,
+      warnings=tuple(warnings),
   )
 
 

@@ -23,13 +23,16 @@ Attributes:
     table, and non-empty body checks pass.
   errors: Tuple of deterministic validation diagnostic messages.
   headings_found: Tuple of matched canonical headings in document order.
+  warnings: Tuple of non-blocking advisory diagnostics (for example missing
+    proposed scar anatomy or metadata fields when Section 3 edits scar files).
 
 #### `PlanValidationResult.to_dict(self) -> Dict[str, Any]`
 
 Serializes the plan validation result into a JSON-compatible dictionary.
 
 Returns:
-  Dictionary containing ``valid``, ``errors``, and ``headings_found``.
+  Dictionary containing ``valid``, ``errors``, ``headings_found``, and
+  ``warnings``.
 
 ## Functions
 

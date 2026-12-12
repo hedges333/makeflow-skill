@@ -107,9 +107,12 @@ Every `.workflow/state/20_plan.md` file must include these eight top-level `## `
 - List consulted `skills/makeflow/references/` manuals, carried-forward scar IDs, and Socratic probes for `tdd-worker`.
 ```
 
+When a ticket creates or updates a synthetic scar, include the full proposed scar text and metadata fields inside Section 3 outside code fences.
+The `check-plan` gate emits a non-blocking warning when Section 3 edits a scar spoke or SQLite scar registry without those fields.
+
 ### 2.1 Socratic Pre-Planning Deliberation
 
-Do not draft implementation plans from passive checklists. Before writing `.workflow/state/20_plan.md`, interrogate your proposed solution with these fourteen Socratic questions:
+Do not draft implementation plans from passive checklists. Before writing `.workflow/state/20_plan.md`, interrogate your proposed solution with these fifteen Socratic questions:
 
 1. **Targeted Test Loops (`SCAR-PROC-104`, `SCAR-TEST-09`)**: Will running targeted test loops with fail-fast flags (`-v -x`) isolate failures before running full test suites?
 2. **Hermetic Test Isolation (`SCAR-TEST-08`)**: Can tests run in memory, in temporary directories, or against mock fixtures without touching live databases or systems?
@@ -125,6 +128,7 @@ Do not draft implementation plans from passive checklists. Before writing `.work
 12. **Available Reference Manuals and Scar Carry-Forward**: Did you inspect applicable manuals in `skills/makeflow/references/`? Did you record their paths, scar IDs, and Socratic probes in `20_plan.md` for `tdd-worker`?
 13. **Documentation Impact and Tree Synchronization (`SCAR-DOC-16`, `SCAR-PROC-159`)**: Does `20_plan.md` list every affected docstring, `docs/` page, and `README.md` section? Does it specify the doc build and check command?
 14. **Anti-Anchoring Discipline**: Did you inspect the problem contract and diagnostics before evaluating any speculative snippet pasted in the issue? Does your plan solve the structural root cause instead of locally polishing an incumbent patch?
+15. **Full Proposed Scar Disclosure**: If the ticket creates or updates a synthetic scar, does `.workflow/state/20_plan.md` show the full proposed scar prose and metadata fields instead of a summary? Can the reviewer verify every scar field before implementation begins?
 
 ### 2.2 Socratic Invariant Audit Table
 
@@ -145,7 +149,7 @@ Include this audit table in every `.workflow/state/20_plan.md`:
 
 ### 2.3 Required Plan Disclosures
 
-Include these eleven items in every plan:
+Include these twelve items in every plan:
 
 1. Target subprojects and programming languages involved in the task.
 2. Exact file paths to create or edit, the layer role of each planned file (library module, thin entrypoint, or test), and the three-tier structural posture (`SCAR-ARCH-08`):
@@ -161,6 +165,7 @@ Include these eleven items in every plan:
 9. OO Design Patterns and Module Cohesion: Disclose object composition, module cohesion, size, and decomposition choices from `14_design_patterns_and_architecture.md`.
 10. Red-Green-Refactor TDD Plan: Consult `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`. Declare task complexity (`Trivial`, `Moderate`, or `Complex`), worker round estimate, and pre-agreed public seams. Plan `1` slice with zero padding for trivial fixes, or `2..N` ordered vertical slices for multi-behavior tasks. Disclose failing Red tests, minimal Green steps, and post-green Refactor checks citing `03_tdd_and_code_quality.md` and `04_testing_isolation.md`.
 11. Consulted Reference Manuals and Target 30 Scar Carry-Forward: List inspected paths in `skills/makeflow/references/`. Record applicable scar IDs and Socratic probes in `20_plan.md` for `tdd-worker`.
+12. Full Proposed Scar Text and Metadata Fields (when creating or updating a synthetic scar): Include every proposed scar field verbatim outside code fences before the Target 20 pause gate. For Tier 1 Markdown spoke scars, include Scar ID, Title, Category, Spoke File, Routing Table row, Wound, Trap, optional Circuit Breaker, Permanent Reflex, and Socratic Probe. For SQLite registry scars, include Scar ID (or tier and category prefix), Title, Category, Languages, Frameworks (when applicable), Workflow Phases, Applies When, Wound, Trap, Circuit Breaker (when applicable or `None`), Permanent Reflex, Socratic Probe, and FTS5 Keywords. The `check-plan` gate emits a non-blocking warning when Section 3 edits scar spokes or `scars_registry.db` without those unfenced fields.
 
 ## 3. Human Plan Approval Gate
 
