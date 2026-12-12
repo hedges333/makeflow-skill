@@ -185,7 +185,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 - **API Diamond Invariant (`SCAR-API-06`)**: Does the design maintain a minimal, stable core spine with rich compositional periphery?
 - **Anti-Speculative Defenses and Caller Grounding (`SCAR-ARCH-07`)**: Does the diff defend only against inputs and states reachable by verified, real callers? Prohibit speculative defense layers, multi-source prose regexes, or unrequested CLI flag-order permutation handling for internal scripts invoked only by deterministic targets. Balance "the problem could occur" against "the problem will occur": if an edge case is certain to occur for actual callers, it must be addressed; if it is merely hypothetical problem-hunting without observed failures, defer defense until a bug is observed or reported.
 - **Design Pattern Discipline**: Does the code use suitable Gang of Four or Game Programming Patterns (`14_design_patterns_and_architecture.md`) without introducing unnecessary abstraction layers?
-- **Persistence Boundaries**: Does the code use an ORM for standard entity relationships? If processing high-volume datasets, are parameterized queries cleanly encapsulated behind repository interfaces?
+- **Persistence Boundaries**: Does the code use an ORM for standard entity relationships? If processing high-volume datasets, are parameterized queries cleanly encapsulated behind repository interfaces? Are all runtime values bound via parameters and dynamic SQL identifiers validated against static allowlists (`SCAR-SEC-0014`)?
 - **Structural Decoupling**: Are user interfaces, business logic controllers, and runtime entry points cleanly separated?
 - **Polyglot Layer Separation and Structural Debt Triage (`SCAR-ARCH-08`)**: Does the diff respect `skills/makeflow/references/polyglot/<lang>.md` and one-way dependencies (`entrypoints -> library`)? Treat new layer-boundary violations introduced in the diff as Pillar 3 Blockers. Treat pre-existing structural debt in adjacent legacy files as Non-Blocking Observations (`SCAR-PROC-108`) to prevent unapproved mid-ticket directory reorganizations.
 - **Upstream Root-Cause Remediation (`SCAR-ARCH-09`)**: Does the diff fix defects upstream at the earliest safe boundary instead of adding downstream workarounds? Can downstream defensive branches be removed when fixing the upstream contract keeps other subsystems safe?
@@ -221,7 +221,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
   Do boundary observers and catch blocks catch specific recoverable exception types (e.g. `on Exception catch`)? Broad, silent error-swallowing blocks (such as bare `catch` or catching root `Object`) are strictly prohibited.
 - **Defensive Validation & Range Clamping**:
   - Handle null pointers and empty collections explicitly.
-  - Use `NULL` rather than sentinel dummy numbers (`-1`, `0.0`).
+  - Use `NULL` rather than sentinel dummy numbers (`-1`, `0.0`) (`SCAR-DATA-0012`).
   - Clamp numerical inputs to safe operational envelopes before external calls.
   - Return unmodifiable snapshots of internal collections.
 - **Socratic Probe**: What unexpected runtime exception or resource leak could crash this process under extreme load?
