@@ -11,7 +11,6 @@ import io
 import json
 import os
 import shutil
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -29,6 +28,10 @@ from lib.scars.candidate import (
 from lib.scars.maintenance import MaintainScarsScript
 from lib.scars.db import compute_raw_fields_hash, query_scars
 from lib.scars.sync import SyncSyntheticScarsScript
+from tests.scar_contract_helpers import (
+    FakeHttpJsonResponse,
+    fetch_scar_row_readonly,
+)
 
 BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
@@ -103,27 +106,6 @@ FORBIDDEN_KEYWORD_FAILURE_WORDS = (
 )
 
 
-def _fetch_scar_row_readonly(db_path: str, scar_id: str):
-  """Read one scar row from a SQLite registry using read-only URI mode.
-
-  Args:
-    db_path: Absolute path to the SQLite scars database file.
-    scar_id: Canonical scar identifier to look up.
-
-  Returns:
-    Dictionary mapping column names to stored values, or None when absent.
-  """
-  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-  try:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM scars WHERE id = ?", (scar_id,))
-    row = cur.fetchone()
-    return dict(row) if row is not None else None
-  finally:
-    conn.close()
-
-
 class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
   """Verify schema, validation, and upstream hygiene for SCAR-CRAFT-0005..0012 (GH-382)."""
 
@@ -136,7 +118,7 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
 
     for scar_id, spec in EXPECTED_CRAFT_SPECS.items():
       with self.subTest(scar_id=scar_id):
-        row = _fetch_scar_row_readonly(BUNDLED_DB, scar_id)
+        row = fetch_scar_row_readonly(BUNDLED_DB, scar_id)
         self.assertIsNotNone(
             row, f"{scar_id} must exist in skills/makeflow/data/scars_registry.db"
         )
@@ -215,12 +197,12 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
         "SCAR-CRAFT-0003",
         "SCAR-CRAFT-0004",
     ):
-      row = _fetch_scar_row_readonly(BUNDLED_DB, upstream_id)
+      row = fetch_scar_row_readonly(BUNDLED_DB, upstream_id)
       self.assertIsNotNone(row, f"Existing {upstream_id} must remain intact")
       self.assertEqual(row["source"], "upstream")
       self.assertEqual(row["active"], 1)
 
-    inactive_src = _fetch_scar_row_readonly(
+    inactive_src = fetch_scar_row_readonly(
         BUNDLED_DB, "SCAR-LANG-DART-PROC-0160"
     )
     self.assertIsNotNone(inactive_src)
@@ -230,7 +212,7 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
 
   def test_validators_reject_malformed_craft_scar_mutations(self) -> None:
     """Negative falsification confirms validators reject semicolons, em-dashes, and non-question probes."""
-    row = _fetch_scar_row_readonly(BUNDLED_DB, "SCAR-CRAFT-0005")
+    row = fetch_scar_row_readonly(BUNDLED_DB, "SCAR-CRAFT-0005")
     self.assertIsNotNone(row)
     validator = ScarCandidateValidator()
 
@@ -246,34 +228,6 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
         validate_socratic_probe("Not a question.", "SCAR-CRAFT-0005"), []
     )
     self.assertNotEqual(validate_keywords([], "SCAR-CRAFT-0005"), [])
-
-
-class _FakeHttpJsonResponse:
-  """Minimal context-manager HTTP response double for mocked registry sync."""
-
-  def __init__(self, payload, status: int = 200, etag: str = '"mock-craft-etag"'):
-    """Initialize fake HTTP response with JSON payload, status, and ETag.
-
-    Args:
-      payload: JSON-serializable object returned by read().
-      status: HTTP status code integer.
-      etag: Optional ETag header value.
-    """
-    self._body = json.dumps(payload).encode("utf-8")
-    self.status = status
-    self.headers = {"ETag": etag} if etag else {}
-
-  def read(self) -> bytes:
-    """Return encoded JSON response bytes."""
-    return self._body
-
-  def __enter__(self) -> "_FakeHttpJsonResponse":
-    """Enter context manager returning this response double."""
-    return self
-
-  def __exit__(self, exc_type, exc, tb) -> bool:
-    """Exit context manager without suppressing exceptions."""
-    return False
 
 
 class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
@@ -328,7 +282,7 @@ class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
       shutil.copyfile(BUNDLED_DB, db_copy)
 
       before_rows = {
-          scar_id: _fetch_scar_row_readonly(db_copy, scar_id)
+          scar_id: fetch_scar_row_readonly(db_copy, scar_id)
           for scar_id in EXPECTED_CRAFT_SPECS
       }
       for scar_id, row in before_rows.items():
@@ -338,7 +292,7 @@ class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
       stderr_buf = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeHttpJsonResponse({"scars": []}),
+          return_value=FakeHttpJsonResponse({"scars": []}, etag='"mock-craft-etag"'),
       ):
         exit_code = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_copy],
@@ -349,7 +303,7 @@ class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
       self.assertEqual(exit_code, 0, stderr_buf.getvalue())
       for scar_id, before in before_rows.items():
         with self.subTest(scar_id=scar_id):
-          after = _fetch_scar_row_readonly(db_copy, scar_id)
+          after = fetch_scar_row_readonly(db_copy, scar_id)
           self.assertIsNotNone(after)
           self.assertEqual(after["source"], "makeflow")
           self.assertEqual(after["title"], before["title"])

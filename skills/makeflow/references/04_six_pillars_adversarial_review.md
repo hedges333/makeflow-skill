@@ -222,7 +222,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 - **Defensive Validation & Range Clamping**:
   - Handle null pointers and empty collections explicitly.
   - Use `NULL` rather than sentinel dummy numbers (`-1`, `0.0`) (`SCAR-DATA-0012`).
-  - Clamp numerical inputs to safe operational envelopes before external calls.
+  - Enforce explicit sanity envelopes (`min <= value <= max`, finite, non-NaN) on calculated numbers before external or irreversible calls (`SCAR-ARCH-0024`). Fail closed on irreversible operations instead of silently clamping, and reserve range clamping for safe bounded parameters.
   - Return unmodifiable snapshots of internal collections.
 - **Socratic Probe**: What unexpected runtime exception or resource leak could crash this process under extreme load?
 
