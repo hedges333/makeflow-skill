@@ -65,3 +65,36 @@ Follow three isolation rules in Node.js and TypeScript tests:
 - **Idiomatic Doc Comment Standard**: Write `TSDoc` or `JSDoc` blocks (`/** @param @returns @throws @example */`) on exported functions, classes, and interfaces.
 - **Documentation Tree Assembly Command**: Run `npx typedoc --treatWarningsAsErrors` to build the API documentation tree and catch broken symbol links.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` tags duplicating TypeScript types in `TSDoc`, stale parameter names, or undocumented exports.
+
+## Testable Script Pattern (BaseScript)
+
+Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable TypeScript `BaseScript` class.
+
+```typescript
+import { Writable } from 'node:stream';
+
+export abstract class BaseScript {
+  protected stdout: Writable = process.stdout;
+  protected stderr: Writable = process.stderr;
+
+  abstract run(): Promise<number>;
+  async setup(): Promise<void> {}
+  async cleanup(exitCode: number): Promise<void> {}
+
+  async execute(args: string[] = process.argv.slice(2), stdout?: Writable, stderr?: Writable): Promise<number> {
+    if (stdout) this.stdout = stdout;
+    if (stderr) this.stderr = stderr;
+    let exitCode = 0;
+    try {
+      await this.setup();
+      exitCode = await this.run();
+    } catch (err) {
+      exitCode = 1;
+      this.stderr.write(`Error: ${err}\n`);
+    } finally {
+      await this.cleanup(exitCode);
+    }
+    return exitCode;
+  }
+}
+```

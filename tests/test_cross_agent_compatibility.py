@@ -667,7 +667,7 @@ def validate_basescript_pattern_scar():
   2. skills/makeflow/references/09_synthetic_scars_catalog.md routes
      SCAR-ARCH-05 strictly to scars/architecture.md and indexes architecture.md spoke.
   3. skills/makeflow/references/14_design_patterns_and_architecture.md
-     Section 4 documents SCAR-ARCH-05 and BaseScript pattern with polyglot templates.
+     Section 4 documents SCAR-ARCH-05 and BaseScript pattern with polyglot guide pointers.
   4. rules/AGENTS.md Section 3.1 documents SCAR-ARCH-05 and BaseScript.
   5. All 5 adapters (CLAUDE.md, .cursorrules, .cursor/rules/makeflow.mdc,
      .github/copilot-instructions.md, adapters/chatgpt/instructions.md) document
@@ -2781,28 +2781,114 @@ def validate_tdd_guard_scar():
   return errors
 
 
-def check_ref14_basescript_ast_lint_note(ref14_text: str) -> list[str]:
-  """Verifies Reference 14 Section 4 documents ast-lint (SCAR-AST-01) compatibility in Simple English."""
+POLYGLOT_SCRIPT_PATTERN_GUIDES = (
+    (
+        "python.md",
+        "## Testable Script Pattern (BaseScript)",
+        "python",
+        "class BaseScript:",
+    ),
+    (
+        "typescript_javascript.md",
+        "## Testable Script Pattern (BaseScript)",
+        "typescript",
+        "class BaseScript",
+    ),
+    (
+        "go.md",
+        "## Testable Script Pattern (Runner)",
+        "go",
+        "type Script interface",
+    ),
+    (
+        "rust.md",
+        "## Testable Script Pattern (Runner)",
+        "rust",
+        "pub trait Script",
+    ),
+    (
+        "dart_flutter.md",
+        "## Testable Script Pattern (BaseScript)",
+        "dart",
+        "abstract class BaseScript",
+    ),
+)
+
+
+_MD_FENCE_OPEN_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*(.*)$")
+_MD_FENCE_CLOSE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*$")
+
+
+def _scan_markdown_fences(text: str) -> tuple[list[str], list[str], bool]:
+  """Scans CommonMark fenced code blocks line-by-line (backticks or tildes, >= 3 chars)."""
+  prose_lines: list[str] = []
+  tags: set[str] = set()
+  has_any_fence = False
+  fence_char: str | None = None
+  fence_len = 0
+
+  for line in text.splitlines():
+    if fence_char is None:
+      m_open = _MD_FENCE_OPEN_RE.match(line)
+      if m_open:
+        marker = m_open.group(1)
+        rest = m_open.group(2).strip()
+        if not (marker[0] == "`" and "`" in rest):
+          fence_char = marker[0]
+          fence_len = len(marker)
+          has_any_fence = True
+          if rest:
+            tags.add(rest.split()[0])
+          continue
+      stripped = line.strip()
+      if stripped and not stripped.startswith("#"):
+        prose_lines.append(stripped)
+    else:
+      m_close = _MD_FENCE_CLOSE_RE.match(line)
+      if (
+          m_close
+          and m_close.group(1)[0] == fence_char
+          and len(m_close.group(1)) >= fence_len
+      ):
+        fence_char = None
+        fence_len = 0
+
+  return prose_lines, sorted(tags), has_any_fence
+
+
+def _check_prose_outside_fences_simple_english(
+    label: str, section_text: str, max_words: int = 25
+) -> list[str]:
+  """Checks Simple English punctuation, contractions, and sentence length outside code fences."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import count_words_in_sentence, split_into_sentences
 
-  rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
+  prose_lines, _, _ = _scan_markdown_fences(section_text)
+  prose_text = "\n".join(prose_lines)
+  if not prose_text:
+    return [f"{label} missing Simple English prose"]
+
+  errs = _check_section_simple_english(label, prose_text)
+  for sent in split_into_sentences(prose_text):
+    wc = count_words_in_sentence(sent)
+    if wc > max_words:
+      errs.append(
+          f"{label} exceeds {max_words}-word Simple English sentence ceiling ({wc} words): {sent}"
+      )
+  return errs
+
+
+def check_polyglot_python_basescript_ast_lint_note(py_guide_text: str) -> list[str]:
+  """Verifies polyglot/python.md documents ast-lint (SCAR-AST-01) compatibility in Simple English (GH-245, GH-447)."""
+  rel = "skills/makeflow/references/polyglot/python.md"
   errs: list[str] = []
-  sec4 = _extract_markdown_h2_section(
-      ref14_text, "## 4. Testable Object-Oriented Script Pattern"
+  sec = _extract_markdown_h2_section(
+      py_guide_text, "## Testable Script Pattern (BaseScript)"
   )
-  if not sec4:
-    return [f"{rel} missing Section 4 'Testable Object-Oriented Script Pattern'"]
+  if not sec:
+    return [f"{rel} missing '## Testable Script Pattern (BaseScript)' section"]
 
-  m_py = re.search(
-      r"(?ms)^#### 1\. Python \(`BaseScript`\)\s*\n(.*?)(?=^#### 2\.|\n## |\Z)",
-      sec4,
-  )
-  if not m_py:
-    return [f"{rel} Section 4 missing '#### 1. Python (`BaseScript`)' subsection"]
-
-  py_sub = m_py.group(1)
   for tok in (
       "self.stderr.write",
       "except Exception as exc:",
@@ -2810,30 +2896,111 @@ def check_ref14_basescript_ast_lint_note(ref14_text: str) -> list[str]:
       "make -f .workflow/state/Makefile ast-lint",
       "scripts/ast_scrub.py",
   ):
-    if tok not in py_sub:
+    if tok not in sec:
       errs.append(f"{rel} Python BaseScript section must document '{tok}'")
 
-  prose_lines: list[str] = []
-  in_fence = False
-  for line in py_sub.splitlines():
-    stripped = line.strip()
-    if stripped.startswith("```"):
-      in_fence = not in_fence
-      continue
-    if not in_fence and stripped:
-      prose_lines.append(stripped)
+  errs.extend(
+      _check_prose_outside_fences_simple_english(
+          f"{rel} [Testable Script Pattern]", sec, max_words=25
+      )
+  )
+  return errs
 
-  prose_text = "\n".join(prose_lines)
-  if not prose_text:
-    errs.append(f"{rel} Python BaseScript section missing Simple English ast-lint note")
+
+def check_ref14_section4_polyglot_pointers(
+    ref14_text: str,
+    polyglot_guides: dict[str, str] | None = None,
+    repo_root: str | None = None,
+) -> list[str]:
+  """Verifies Reference 14 Section 4 delegates inline polyglot code to polyglot/*.md guides (GH-447)."""
+  base_dir = repo_root or REPO_ROOT
+  ref14_rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
+  errs: list[str] = []
+
+  sec4 = _extract_markdown_h2_section(
+      ref14_text, "## 4. Testable Object-Oriented Script Pattern"
+  )
+  if not sec4:
+    return [f"{ref14_rel} missing Section 4 'Testable Object-Oriented Script Pattern'"]
+
+  _, tagged_fences, _ = _scan_markdown_fences(sec4)
+  for lang_tag in tagged_fences:
+    errs.append(
+        f"{ref14_rel} Section 4 must not embed inline language code block '{lang_tag}'"
+    )
+
+  poly_h3 = _extract_markdown_h3_section(sec4, "### Polyglot Implementations")
+  if not poly_h3:
+    errs.append(f"{ref14_rel} Section 4 missing '### Polyglot Implementations'")
   else:
-    errs.extend(_check_section_simple_english(f"{rel} [Section 4 Python]", prose_text))
-    for sent in split_into_sentences(prose_text):
-      wc = count_words_in_sentence(sent)
-      if wc > 25:
-        errs.append(
-            f"{rel} [Section 4 Python] exceeds 25-word Simple English sentence ceiling ({wc} words): {sent}"
+    _, _, poly_has_fence = _scan_markdown_fences(poly_h3)
+    if poly_has_fence:
+      errs.append(
+          f"{ref14_rel} Section 4 '### Polyglot Implementations' must not embed fenced code blocks"
+      )
+    errs.extend(
+        _check_prose_outside_fences_simple_english(
+            f"{ref14_rel} [Section 4 Polyglot Implementations]",
+            poly_h3,
+            max_words=25,
         )
+    )
+    for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES:
+      rel_link = f"./polyglot/{fname}"
+      if rel_link not in poly_h3:
+        errs.append(
+            f"{ref14_rel} Section 4 must link to '{rel_link}'"
+        )
+      target_abs = os.path.normpath(
+          os.path.join(base_dir, "skills", "makeflow", "references", "polyglot", fname)
+      )
+      if not os.path.isfile(target_abs):
+        errs.append(
+            f"{ref14_rel} Section 4 pointer target missing on disk: skills/makeflow/references/polyglot/{fname}"
+        )
+
+  guides_map: dict[str, str] = {}
+  if polyglot_guides is not None:
+    guides_map = dict(polyglot_guides)
+  else:
+    for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES:
+      fpath = os.path.normpath(
+          os.path.join(base_dir, "skills", "makeflow", "references", "polyglot", fname)
+      )
+      if os.path.isfile(fpath):
+        with open(fpath, "r", encoding="utf-8") as f:
+          guides_map[fname] = f.read()
+
+  for fname, heading, fence_lang, required_symbol in POLYGLOT_SCRIPT_PATTERN_GUIDES:
+    guide_rel = f"skills/makeflow/references/polyglot/{fname}"
+    if fname not in guides_map:
+      errs.append(f"Missing {guide_rel}")
+      continue
+    sec = _extract_markdown_h2_section(guides_map[fname], heading)
+    if not sec:
+      errs.append(f"{guide_rel} missing required section '{heading}'")
+      continue
+    if "../14_design_patterns_and_architecture.md" not in sec:
+      errs.append(
+          f"{guide_rel} '{heading}' must link back to '../14_design_patterns_and_architecture.md'"
+      )
+    code_match = re.search(
+        rf"```{re.escape(fence_lang)}\n(.*?)\n```", sec, re.DOTALL
+    )
+    if not code_match:
+      errs.append(
+          f"{guide_rel} '{heading}' missing ```{fence_lang} code block"
+      )
+    elif required_symbol not in code_match.group(1):
+      errs.append(
+          f"{guide_rel} '{heading}' code block missing '{required_symbol}'"
+      )
+    errs.extend(
+        _check_prose_outside_fences_simple_english(
+            f"{guide_rel} [{heading}]", sec, max_words=25
+        )
+    )
+
   return errs
 
 
@@ -2930,6 +3097,15 @@ def validate_ast_scrubber_scar_ast_01():
             f"{gates_rel} generate_state_makefile ast-lint must not hardcode '--src-dir {legacy_dir} --strict'"
         )
 
+  py_guide_rel = "skills/makeflow/references/polyglot/python.md"
+  py_guide_path = repo_path(py_guide_rel)
+  if not os.path.exists(py_guide_path):
+    errors.append(f"Missing {py_guide_rel}")
+  else:
+    with open(py_guide_path, "r", encoding="utf-8") as f:
+      py_guide_text = f.read()
+    errors.extend(check_polyglot_python_basescript_ast_lint_note(py_guide_text))
+
   ref14_rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
   ref14_path = repo_path(ref14_rel)
   if not os.path.exists(ref14_path):
@@ -2937,7 +3113,7 @@ def validate_ast_scrubber_scar_ast_01():
   else:
     with open(ref14_path, "r", encoding="utf-8") as f:
       ref14_text = f.read()
-    errors.extend(check_ref14_basescript_ast_lint_note(ref14_text))
+    errors.extend(check_ref14_section4_polyglot_pointers(ref14_text))
 
   for script_rel in ("scripts/ast_scrub.py", "lib/guards/ast_scrub.py", "tests/test_ast_scrub.py"):
     script_path = repo_path(script_rel)
@@ -9678,22 +9854,26 @@ class TestCrossAgentCompatibility(unittest.TestCase):
     """Verifies SCAR-ARCH-10 codification, routing, probe validation, and negative falsifications (GH-240)."""
     self.assertEqual(validate_scar_arch_10_structured_data(), [])
 
-  def test_ref14_basescript_ast_lint_note_simple_english_and_falsifications(self):
-    """Verifies Reference 14 Section 4 ast-lint note passes and rejects missing tokens or Simple English violations (GH-245)."""
-    ref14_path = repo_path("skills/makeflow/references/14_design_patterns_and_architecture.md")
-    with open(ref14_path, "r", encoding="utf-8") as f:
-      ref14_text = f.read()
-    self.assertEqual(check_ref14_basescript_ast_lint_note(ref14_text), [])
+  def test_polyglot_python_basescript_ast_lint_note_and_ref14_pointers(self):
+    """Verifies relocated polyglot BaseScript/Runner examples, Reference 14 pointers, Simple English, and negative falsifications (GH-245, GH-447)."""
+    py_guide_path = repo_path("skills/makeflow/references/polyglot/python.md")
+    with open(py_guide_path, "r", encoding="utf-8") as f:
+      py_guide_text = f.read()
+    self.assertEqual(check_polyglot_python_basescript_ast_lint_note(py_guide_text), [])
 
-    for missing_tok in ("SCAR-AST-01", "make -f .workflow/state/Makefile ast-lint", "scripts/ast_scrub.py"):
-      mut = ref14_text.replace(missing_tok, "REMOVED")
+    for missing_tok in (
+        "SCAR-AST-01",
+        "make -f .workflow/state/Makefile ast-lint",
+        "scripts/ast_scrub.py",
+    ):
+      mut = py_guide_text.replace(missing_tok, "REMOVED")
       self.assertTrue(
-          check_ref14_basescript_ast_lint_note(mut),
-          f"Expected error when '{missing_tok}' is removed",
+          check_polyglot_python_basescript_ast_lint_note(mut),
+          f"Expected error when '{missing_tok}' is removed from polyglot/python.md",
       )
 
-    # Contraction, semicolon, em-dash, and >25 word sentence must fail
-    anchor = "#### 1. Python (`BaseScript`)\n"
+    # Contraction, semicolon, em-dash, and >25 word sentence in python.md must fail
+    anchor = "## Testable Script Pattern (BaseScript)\n"
     for bad_note in (
         "Don't inspect `ast_scrub.py` when running `make -f .workflow/state/Makefile ast-lint` for `SCAR-AST-01`.\n",
         "Check `SCAR-AST-01`; run `make -f .workflow/state/Makefile ast-lint` without reading `ast_scrub.py`.\n",
@@ -9704,11 +9884,121 @@ class TestCrossAgentCompatibility(unittest.TestCase):
             "or violating Simple English word ceilings for SCAR-AST-01 compliance today.\n"
         ),
     ):
-      mut_bad = ref14_text.replace(anchor, anchor + bad_note, 1)
+      mut_bad = py_guide_text.replace(anchor, anchor + bad_note, 1)
       self.assertTrue(
-          check_ref14_basescript_ast_lint_note(mut_bad),
+          check_polyglot_python_basescript_ast_lint_note(mut_bad),
           f"Expected Simple English rejection for: {bad_note!r}",
       )
+
+    # Verify live Reference 14 Section 4 pointers and all 5 polyglot script pattern sections
+    ref14_path = repo_path("skills/makeflow/references/14_design_patterns_and_architecture.md")
+    with open(ref14_path, "r", encoding="utf-8") as f:
+      ref14_text = f.read()
+    guides_map = {}
+    for fname, _, _, _ in POLYGLOT_SCRIPT_PATTERN_GUIDES:
+      with open(
+          repo_path(f"skills/makeflow/references/polyglot/{fname}"),
+          "r",
+          encoding="utf-8",
+      ) as f:
+        guides_map[fname] = f.read()
+
+    self.assertEqual(
+        check_ref14_section4_polyglot_pointers(ref14_text, guides_map), []
+    )
+
+    # Positive preservation: ordinary prose immediately following the untagged ASCII lifecycle diagram must pass
+    mut_diagram_prose = ref14_text.replace(
+        "### Polyglot Implementations\n",
+        "Each lifecycle stage runs in deterministic order.\n\n### Polyglot Implementations\n",
+        1,
+    )
+    self.assertEqual(
+        check_ref14_section4_polyglot_pointers(mut_diagram_prose, guides_map), []
+    )
+
+    ref14_rel = "skills/makeflow/references/14_design_patterns_and_architecture.md"
+    # Negative falsification: any inline language or untagged code block in Section 4 Polyglot Implementations must fail with exact errors (no spurious tag matches)
+    for fence_open, fence_close, expected_tag in (
+        ("```python", "```", "python"),
+        ("```js", "```", "js"),
+        ("```py", "```", "py"),
+        ("```elixir", "```", "elixir"),
+        ("```c++", "```", "c++"),
+        ("```c#", "```", "c#"),
+        ("````python", "````", "python"),
+        ("~~~ts", "~~~", "ts"),
+        ("~~~~c#", "~~~~", "c#"),
+        ("```", "```", None),
+        ("````", "````", None),
+        ("~~~", "~~~", None),
+        ("~~~~", "~~~~", None),
+    ):
+      mut_inline = ref14_text.replace(
+          "### Polyglot Implementations\n",
+          f"### Polyglot Implementations\n\n{fence_open}\ninline_leak()\n{fence_close}\n",
+          1,
+      )
+      expected_errors = []
+      if expected_tag is not None:
+        expected_errors.append(
+            f"{ref14_rel} Section 4 must not embed inline language code block '{expected_tag}'"
+        )
+      expected_errors.append(
+          f"{ref14_rel} Section 4 '### Polyglot Implementations' must not embed fenced code blocks"
+      )
+      self.assertEqual(
+          check_ref14_section4_polyglot_pointers(mut_inline, guides_map),
+          expected_errors,
+          f"Unexpected errors when {fence_open!r} is injected into Reference 14 Section 4",
+      )
+
+    # Negative falsification: language-tagged fence outside Polyglot Implementations (under Execution Lifecycle Stages) must fail with exact error
+    for fence_open, fence_close, expected_tag in (
+        ("```c++", "```", "c++"),
+        ("````python", "````", "python"),
+    ):
+      mut_stage_fence = ref14_text.replace(
+          "### Polyglot Implementations\n",
+          f"{fence_open}\nint main() {{ return 0; }}\n{fence_close}\n\n### Polyglot Implementations\n",
+          1,
+      )
+      self.assertEqual(
+          check_ref14_section4_polyglot_pointers(mut_stage_fence, guides_map),
+          [f"{ref14_rel} Section 4 must not embed inline language code block '{expected_tag}'"],
+      )
+
+    # Negative falsification: removing a polyglot pointer link must fail
+    mut_missing_link = ref14_text.replace("./polyglot/rust.md", "./polyglot/removed.md")
+    self.assertTrue(
+        any(
+            "./polyglot/rust.md" in e
+            for e in check_ref14_section4_polyglot_pointers(mut_missing_link, guides_map)
+        ),
+        "Expected rejection when './polyglot/rust.md' pointer is missing from Reference 14 Section 4",
+    )
+
+    # Negative falsification: removing Testable Script Pattern section from a polyglot guide must fail
+    mut_guides = dict(guides_map)
+    mut_guides["rust.md"] = "# Polyglot Stack Guide: Rust\n\n## 1. Detection Markers\n"
+    self.assertTrue(
+        any(
+            "polyglot/rust.md" in e
+            for e in check_ref14_section4_polyglot_pointers(ref14_text, mut_guides)
+        ),
+        "Expected rejection when polyglot/rust.md omits Testable Script Pattern section",
+    )
+
+    # Negative falsification: Simple English violation in Reference 14 Section 4 pointers must fail
+    mut_ref14_se = ref14_text.replace(
+        "### Polyglot Implementations\n",
+        "### Polyglot Implementations\n\nDon't skip the guides; read them carefully.\n",
+        1,
+    )
+    self.assertTrue(
+        check_ref14_section4_polyglot_pointers(mut_ref14_se, guides_map),
+        "Expected Simple English rejection in Reference 14 Section 4 Polyglot Implementations",
+    )
 
 
   def test_check_makefile_test_discovery_requires_single_active_command(self):

@@ -48,3 +48,41 @@ Follow three isolation rules in Rust tests:
 - **Idiomatic Doc Comment Standard**: Write `rustdoc` `///` item comments and `//!` module headers with `# Errors`, `# Panics`, and `# Examples` sections.
 - **Documentation Tree Assembly Command**: Run `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` and `cargo test --doc` to verify the tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `pub fn` items returning `Result` without `# Errors`, broken intra-doc links, or failing doctests.
+
+## Testable Script Pattern (Runner)
+
+Implement the `SCAR-ARCH-05` runner lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) through a trait without calling `std::process::exit` inside business methods.
+
+```rust
+use std::io::Write;
+
+pub trait Script {
+    fn setup(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+        Ok(())
+    }
+    fn run(
+        &mut self,
+        args: &[String],
+        stdout: &mut dyn Write,
+        stderr: &mut dyn Write,
+    ) -> Result<i32, Box<dyn std::error::Error>>;
+    fn cleanup(&mut self, _exit_code: i32) {}
+}
+
+pub fn execute(
+    script: &mut dyn Script,
+    args: &[String],
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let exit_code = match script.setup().and_then(|()| script.run(args, stdout, stderr)) {
+        Ok(code) => code,
+        Err(err) => {
+            let _ = writeln!(stderr, "Error: {err}");
+            1
+        }
+    };
+    script.cleanup(exit_code);
+    exit_code
+}
+```

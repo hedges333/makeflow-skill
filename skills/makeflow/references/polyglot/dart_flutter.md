@@ -60,3 +60,29 @@ Follow these rules for temporary scripts (`SCAR-TOOL-07`):
 - **Idiomatic Doc Comment Standard**: Write Dartdoc `///` comments starting with a single-sentence summary and `[symbol]` cross-references on public APIs.
 - **Documentation Tree Assembly Command**: Run `dart doc --validate-links` to build the API reference tree and catch unresolved links.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `/** ... */` block comments instead of `///`, unresolved `[symbol]` links, or undocumented public classes.
+
+## Testable Script Pattern (BaseScript)
+
+Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable Dart `BaseScript` class.
+
+```dart
+abstract class BaseScript {
+  Future<int> run();
+  Future<void> setup() async {}
+  Future<void> cleanup(int exitCode) async {}
+
+  Future<int> execute({List<String>? args, StringSink? stdout, StringSink? stderr}) async {
+    int exitCode = 0;
+    try {
+      await setup();
+      exitCode = await run();
+    } catch (e) {
+      exitCode = 1;
+      stderr?.writeln('Error: $e');
+    } finally {
+      await cleanup(exitCode);
+    }
+    return exitCode;
+  }
+}
+```

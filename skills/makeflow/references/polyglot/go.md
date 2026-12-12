@@ -53,3 +53,19 @@ Follow three isolation rules in Go tests:
 - **Idiomatic Doc Comment Standard**: Write `Godoc` `// SymbolName ...` comments as complete sentences directly above every exported package, type, and function.
 - **Documentation Tree Assembly Command**: Run `go doc ./...` and `pkgsite` (or `golangci-lint run`) to verify package documentation trees.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag blank lines between a `Godoc` comment and its declaration, or exported symbols without `// SymbolName` prefixes.
+
+## Testable Script Pattern (Runner)
+
+Implement the `SCAR-ARCH-05` runner lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) through an interface without calling `os.Exit` inside business methods.
+
+```go
+type Script interface {
+    Setup(ctx context.Context) error
+    Run(ctx context.Context) (int, error)
+    Cleanup(exitCode int)
+}
+
+func Execute(s Script, args []string, stdout, stderr io.Writer) int {
+    // Coordinate lifecycle and return integer status code
+}
+```

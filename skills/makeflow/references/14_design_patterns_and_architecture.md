@@ -125,123 +125,14 @@ The Template Method (`execute()`) controls execution flow across five distinct l
 
 ### Polyglot Implementations
 
-#### 1. Python (`BaseScript`)
-```python
-import sys
-from typing import List, Optional, TextIO
+Keep this architecture manual language-agnostic.
+Read the stack-specific `BaseScript` or `Runner` example in each matching polyglot guide.
 
-class BaseScript:
-    def __init__(self) -> None:
-        self.stdout: TextIO = sys.stdout
-        self.stderr: TextIO = sys.stderr
-        self.raw_args: List[str] = []
-
-    def parse_args(self, args: Optional[List[str]] = None) -> None:
-        self.raw_args = list(args) if args is not None else []
-
-    def setup(self) -> None:
-        pass
-
-    def run(self) -> Optional[int]:
-        return 0
-
-    def cleanup(self, exit_code: int) -> None:
-        pass
-
-    def execute(self, args: Optional[List[str]] = None, stdout: Optional[TextIO] = None, stderr: Optional[TextIO] = None) -> int:
-        self.stdout = stdout if stdout is not None else sys.stdout
-        self.stderr = stderr if stderr is not None else sys.stderr
-        if args is None:
-            args = sys.argv[1:]
-        exit_code = 0
-        try:
-            self.parse_args(args)
-            self.setup()
-            res = self.run()
-            exit_code = 0 if res is None else int(res)
-        except Exception as exc:
-            raw_code = getattr(exc, "exit_code", 1)
-            try:
-                exit_code = int(raw_code)
-            except (ValueError, TypeError):
-                exit_code = 1
-            self.stderr.write(f"Error: {exc}\n")
-        finally:
-            self.cleanup(exit_code)
-        return exit_code
-
-if __name__ == "__main__":
-    sys.exit(BaseScript().execute())
-```
-
-Calling `self.stderr.write(...)` inside `except Exception as exc:` logs the error and satisfies `SCAR-AST-01` (the structural syntax tree check). Run `make -f .workflow/state/Makefile ast-lint` directly without inspecting `scripts/ast_scrub.py`.
-
-#### 2. TypeScript / Node (`BaseScript`)
-```typescript
-import { Writable } from 'node:stream';
-
-export abstract class BaseScript {
-  protected stdout: Writable = process.stdout;
-  protected stderr: Writable = process.stderr;
-
-  abstract run(): Promise<number>;
-  async setup(): Promise<void> {}
-  async cleanup(exitCode: number): Promise<void> {}
-
-  async execute(args: string[] = process.argv.slice(2), stdout?: Writable, stderr?: Writable): Promise<number> {
-    if (stdout) this.stdout = stdout;
-    if (stderr) this.stderr = stderr;
-    let exitCode = 0;
-    try {
-      await this.setup();
-      exitCode = await this.run();
-    } catch (err) {
-      exitCode = 1;
-      this.stderr.write(`Error: ${err}\n`);
-    } finally {
-      await this.cleanup(exitCode);
-    }
-    return exitCode;
-  }
-}
-```
-
-#### 3. Go / Rust (`Runner` Pattern)
-In Go and Rust, implement the runner lifecycle via an interface/trait without calling `os::exit` inside business methods:
-```go
-type Script interface {
-    Setup(ctx context.Context) error
-    Run(ctx context.Context) (int, error)
-    Cleanup(exitCode int)
-}
-
-func Execute(s Script, args []string, stdout, stderr io.Writer) int {
-    // Coordinate lifecycle and return integer status code
-}
-```
-
-#### 4. Dart (`BaseScript` with Zones)
-```dart
-abstract class BaseScript {
-  Future<int> run();
-  Future<void> setup() async {}
-  Future<void> cleanup(int exitCode) async {}
-
-  Future<int> execute({List<String>? args, StringSink? stdout, StringSink? stderr}) async {
-    int exitCode = 0;
-    try {
-      await setup();
-      exitCode = await run();
-    } catch (e) {
-      exitCode = 1;
-      stderr?.writeln('Error: $e');
-    } finally {
-      await cleanup(exitCode);
-    }
-    return exitCode;
-  }
-}
-```
+- **Python**: Read the `BaseScript` example and `SCAR-AST-01` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
+- **TypeScript and JavaScript**: Read the `BaseScript` example in [`polyglot/typescript_javascript.md`](./polyglot/typescript_javascript.md).
+- **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
+- **Rust**: Read the `Runner` trait example in [`polyglot/rust.md`](./polyglot/rust.md).
+- **Dart**: Read the `BaseScript` example in [`polyglot/dart_flutter.md`](./polyglot/dart_flutter.md).
 
 ---
 
