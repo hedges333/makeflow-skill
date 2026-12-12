@@ -33,13 +33,14 @@ ROLLBACK;
 
 ## 4. Database Isolation and Query Performance Rules
 
-Follow five mandatory rules in SQL and NoSQL projects:
+Follow six mandatory rules in SQL and NoSQL projects:
 
 1. Never run `flyway migrate`, `liquibase update`, or `dbt run` against staging or production database hosts.
 2. Point every migration test to a local Docker container, a database named `<app>_test`, or a target listed in `database.testDatabases` inside `.workflow/config.json`.
 3. Declare custom live database names and hosts in `.workflow/config.json` or `MAKEFILE_WORKFLOW_PROD_DBS`. If live versus test database names are unclear at Target 15, ask the user.
 4. Wrap SQL test scripts in `BEGIN` and `ROLLBACK` statements so zero test rows persist.
 5. Use an ORM (a library that maps database rows to objects) for standard single-record access. If large datasets outgrow the ORM, encapsulate parameterized SQL or NoSQL queries behind repository methods.
+6. Preserve immutable audit logs and historical ledgers with `ON DELETE SET NULL` or `ON DELETE RESTRICT` instead of `ON DELETE CASCADE`, and store a denormalized identifier snapshot (`SCAR-DATA-0010`).
 
 ## Idiomatic Directory and Module Structure
 

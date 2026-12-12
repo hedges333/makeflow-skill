@@ -38,6 +38,7 @@ Make sure that credentials and live databases stay protected at all times:
 2. If a test needs an API key, make sure that the active value is a dummy or sandbox credential.
 3. Before you run any database migration or test command, make sure that the target host is `localhost`, `127.0.0.1`, `:memory:`, a local container, or a configured `testDatabases` target.
 4. Declare custom live database names and hosts in `.workflow/config.json` (`database.prodDatabases` and `database.prodHosts`) or `MAKEFILE_WORKFLOW_PROD_DBS` so hardware hooks block them automatically.
+5. Never apply `ON DELETE CASCADE` to foreign keys referencing immutable audit logs or historical ledgers. Use `ON DELETE SET NULL` or `ON DELETE RESTRICT` with a denormalized identifier snapshot (`SCAR-DATA-0010`).
 
 ## 4. Destructive Git Command Protection (`SCAR-GIT-25`)
 

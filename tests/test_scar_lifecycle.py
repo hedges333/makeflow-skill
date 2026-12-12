@@ -671,7 +671,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
   def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
       self,
   ) -> None:
-    """Bundled DB isolates the 3 upstream dormant rows, keeps 20 Makeflow scars active, and retires local DB."""
+    """Bundled DB isolates the 3 upstream dormant rows, keeps 21 Makeflow scars active, and retires local DB."""
     conn = sqlite3.connect(f"file:{self.BUNDLED_DB}?mode=ro", uri=True)
     try:
       cur = conn.cursor()
@@ -697,7 +697,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
           "SELECT COUNT(*) FROM scars WHERE source = 'makeflow' "
           "AND lifecycle = 'active' AND graduation_status = 'graduated'"
       )
-      self.assertEqual(int(cur.fetchone()[0]), 20)
+      self.assertEqual(int(cur.fetchone()[0]), 21)
     finally:
       conn.close()
 
