@@ -32,6 +32,10 @@ from lib.scars.db import (
 )
 from lib.scars.sync import SyncSyntheticScarsScript
 from mcp import server as mcp_server
+from tests.scar_contract_helpers import (
+    FakeHttpJsonResponse,
+    fetch_scar_row_readonly,
+)
 
 
 def _isolated_env(home_dir, extra=None):
@@ -897,55 +901,6 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
           self.assertIn("workspace_dir", str(ws_exc.exception))
 
 
-def _fetch_scar_row_readonly(db_path, scar_id):
-  """Read one scar row from a SQLite registry using read-only URI mode.
-
-  Args:
-    db_path: Absolute path to the SQLite scars database file.
-    scar_id: Canonical scar identifier to look up.
-
-  Returns:
-    Dictionary mapping column names to stored values, or None when absent.
-  """
-  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-  try:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM scars WHERE id = ?", (scar_id,))
-    row = cur.fetchone()
-    return dict(row) if row is not None else None
-  finally:
-    conn.close()
-
-
-class _FakeHttpJsonResponse:
-  """Minimal context-manager HTTP response double for mocked registry sync."""
-
-  def __init__(self, payload, status=200, etag='"mock-sync-etag"'):
-    """Initialize fake HTTP response with JSON payload, status, and ETag.
-
-    Args:
-      payload: JSON-serializable object returned by read().
-      status: HTTP status code integer.
-      etag: Optional ETag header value.
-    """
-    self._body = json.dumps(payload).encode("utf-8")
-    self.status = status
-    self.headers = {"ETag": etag} if etag else {}
-
-  def read(self):
-    """Return encoded JSON response bytes."""
-    return self._body
-
-  def __enter__(self):
-    """Enter context manager returning this response double."""
-    return self
-
-  def __exit__(self, exc_type, exc, tb):
-    """Exit context manager without suppressing exceptions."""
-    return False
-
-
 class TestDualTierShadowingRegistryScars(unittest.TestCase):
   """Behavioral tests for GH-303 and GH-323 bundled DATA scars and hermetic multi-tier coexistence."""
 
@@ -996,7 +951,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         "formatting on round-trip?"
     )
 
-    row = _fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0014")
+    row = fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0014")
     self.assertIsNotNone(
         row, "SCAR-DATA-0014 must exist in skills/makeflow/data/scars_registry.db"
     )
@@ -1120,7 +1075,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         "SCAR-LANG-DART-DATA-0004",
         "SCAR-LANG-DART-DATA-0006",
     ):
-      upstream_row = _fetch_scar_row_readonly(self.BUNDLED_DB, upstream_id)
+      upstream_row = fetch_scar_row_readonly(self.BUNDLED_DB, upstream_id)
       self.assertIsNotNone(
           upstream_row,
           f"Existing upstream DATA scar {upstream_id} must remain intact",
@@ -1154,7 +1109,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
         "will you halt shadowing updates until the tier finishes?"
     )
 
-    row = _fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0007")
+    row = fetch_scar_row_readonly(self.BUNDLED_DB, "SCAR-DATA-0007")
     self.assertIsNotNone(
         row, "SCAR-DATA-0007 must exist in skills/makeflow/data/scars_registry.db"
     )
@@ -1333,7 +1288,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
 
       tracked_ids = ("SCAR-DATA-0007", "SCAR-DATA-0014")
       before_rows = {
-          sid: _fetch_scar_row_readonly(db_copy, sid) for sid in tracked_ids
+          sid: fetch_scar_row_readonly(db_copy, sid) for sid in tracked_ids
       }
       for sid, row in before_rows.items():
         self.assertIsNotNone(
@@ -1344,7 +1299,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
       stderr_buf = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeHttpJsonResponse({"scars": []}),
+          return_value=FakeHttpJsonResponse({"scars": []}, etag='"mock-sync-etag"'),
       ):
         exit_code = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_copy],
@@ -1355,7 +1310,7 @@ class TestDualTierShadowingRegistryScars(unittest.TestCase):
       self.assertEqual(exit_code, 0, stderr_buf.getvalue())
       for sid, before_row in before_rows.items():
         with self.subTest(scar_id=sid):
-          after_row = _fetch_scar_row_readonly(db_copy, sid)
+          after_row = fetch_scar_row_readonly(db_copy, sid)
           self.assertIsNotNone(after_row)
           self.assertEqual(after_row["source"], "makeflow")
           self.assertEqual(after_row["title"], before_row["title"])

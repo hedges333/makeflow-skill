@@ -11,7 +11,6 @@ import io
 import json
 import os
 import shutil
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -30,6 +29,10 @@ from lib.scars.db import compute_raw_fields_hash, query_scars
 from lib.scars.maintenance import MaintainScarsScript
 from lib.scars.sync import SyncSyntheticScarsScript
 import mcp.server as mcp_server
+from tests.scar_contract_helpers import (
+    FakeHttpJsonResponse,
+    fetch_scar_row_readonly,
+)
 
 BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
@@ -56,55 +59,6 @@ FORBIDDEN_KEYWORD_FAILURE_WORDS = (
 )
 
 
-def _fetch_scar_row_readonly(db_path: str, scar_id: str):
-  """Read one scar row from a SQLite registry using read-only URI mode.
-
-  Args:
-    db_path: Absolute path to the SQLite scars database file.
-    scar_id: Canonical scar identifier to look up.
-
-  Returns:
-    Dictionary mapping column names to stored values, or None when absent.
-  """
-  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-  try:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM scars WHERE id = ?", (scar_id,))
-    row = cur.fetchone()
-    return dict(row) if row is not None else None
-  finally:
-    conn.close()
-
-
-class _FakeHttpJsonResponse:
-  """Minimal context-manager HTTP response double for mocked registry sync."""
-
-  def __init__(self, payload, status: int = 200, etag: str = '"mock-data10-etag"'):
-    """Initialize fake HTTP response with JSON payload, status, and ETag.
-
-    Args:
-      payload: JSON-serializable object returned by read().
-      status: HTTP status code integer.
-      etag: Optional ETag header value.
-    """
-    self._body = json.dumps(payload).encode("utf-8")
-    self.status = status
-    self.headers = {"ETag": etag} if etag else {}
-
-  def read(self) -> bytes:
-    """Return encoded JSON response bytes."""
-    return self._body
-
-  def __enter__(self) -> "_FakeHttpJsonResponse":
-    """Enter context manager returning this response double."""
-    return self
-
-  def __exit__(self, exc_type, exc, tb) -> bool:
-    """Exit context manager without suppressing exceptions."""
-    return False
-
-
 class TestAuditLedgerPreservationScarSchema(unittest.TestCase):
   """Verify SCAR-DATA-0010 schema, validators, and manual cross-references (GH-26)."""
 
@@ -113,7 +67,7 @@ class TestAuditLedgerPreservationScarSchema(unittest.TestCase):
   ) -> None:
     """SCAR-DATA-0010 exists as an active vetted universal Makeflow row."""
     self.assertTrue(os.path.isfile(BUNDLED_DB))
-    row = _fetch_scar_row_readonly(BUNDLED_DB, SCAR_ID)
+    row = fetch_scar_row_readonly(BUNDLED_DB, SCAR_ID)
     self.assertIsNotNone(
         row, f"{SCAR_ID} must exist in skills/makeflow/data/scars_registry.db"
     )
@@ -163,7 +117,7 @@ class TestAuditLedgerPreservationScarSchema(unittest.TestCase):
 
   def test_validators_reject_malformed_scar_data_0010_mutations(self) -> None:
     """Negative falsification confirms validators reject punctuation and probe violations."""
-    row = _fetch_scar_row_readonly(BUNDLED_DB, SCAR_ID)
+    row = fetch_scar_row_readonly(BUNDLED_DB, SCAR_ID)
     self.assertIsNotNone(row)
     validator = ScarCandidateValidator()
 
@@ -261,14 +215,14 @@ class TestAuditLedgerPreservationScarDiscoveryAndSync(unittest.TestCase):
       db_copy = os.path.join(tmp_dir, "scars_registry_copy.db")
       shutil.copyfile(BUNDLED_DB, db_copy)
 
-      before = _fetch_scar_row_readonly(db_copy, SCAR_ID)
+      before = fetch_scar_row_readonly(db_copy, SCAR_ID)
       self.assertIsNotNone(before, f"{SCAR_ID} missing before sync check")
 
       stdout_buf = io.StringIO()
       stderr_buf = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeHttpJsonResponse({"scars": []}),
+          return_value=FakeHttpJsonResponse({"scars": []}, etag='"mock-data10-etag"'),
       ):
         exit_code = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_copy],
@@ -277,7 +231,7 @@ class TestAuditLedgerPreservationScarDiscoveryAndSync(unittest.TestCase):
         )
 
       self.assertEqual(exit_code, 0, stderr_buf.getvalue())
-      after = _fetch_scar_row_readonly(db_copy, SCAR_ID)
+      after = fetch_scar_row_readonly(db_copy, SCAR_ID)
       self.assertIsNotNone(after)
       self.assertEqual(after["source"], "makeflow")
       self.assertEqual(after["title"], before["title"])

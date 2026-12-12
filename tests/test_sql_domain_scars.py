@@ -12,7 +12,6 @@ import io
 import json
 import os
 import shutil
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -31,6 +30,10 @@ from lib.scars.db import compute_raw_fields_hash, query_scars
 from lib.scars.maintenance import MaintainScarsScript
 from lib.scars.sync import SyncSyntheticScarsScript
 import mcp.server as mcp_server
+from tests.scar_contract_helpers import (
+    FakeHttpJsonResponse,
+    fetch_scar_row_readonly,
+)
 
 BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
@@ -118,55 +121,6 @@ SQL_SCAR_SPECS = (
 )
 
 
-def _fetch_scar_row_readonly(db_path: str, scar_id: str):
-  """Read one scar row from a SQLite registry using read-only URI mode.
-
-  Args:
-    db_path: Absolute path to the SQLite scars database file.
-    scar_id: Canonical scar identifier to look up.
-
-  Returns:
-    Dictionary mapping column names to stored values, or None when absent.
-  """
-  conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-  try:
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM scars WHERE id = ?", (scar_id,))
-    row = cur.fetchone()
-    return dict(row) if row is not None else None
-  finally:
-    conn.close()
-
-
-class _FakeHttpJsonResponse:
-  """Minimal context-manager HTTP response double for mocked registry sync."""
-
-  def __init__(self, payload, status: int = 200, etag: str = '"mock-sql4-etag"'):
-    """Initialize fake HTTP response with JSON payload, status, and ETag.
-
-    Args:
-      payload: JSON-serializable object returned by read().
-      status: HTTP status code integer.
-      etag: Optional ETag header value.
-    """
-    self._body = json.dumps(payload).encode("utf-8")
-    self.status = status
-    self.headers = {"ETag": etag} if etag else {}
-
-  def read(self) -> bytes:
-    """Return encoded JSON response bytes."""
-    return self._body
-
-  def __enter__(self) -> "_FakeHttpJsonResponse":
-    """Enter context manager returning this response double."""
-    return self
-
-  def __exit__(self, exc_type, exc, tb) -> bool:
-    """Exit context manager without suppressing exceptions."""
-    return False
-
-
 class TestSqlDomainScarsSchemaAndManuals(unittest.TestCase):
   """Verify SQL scar schema rows, validators, and negative falsification (GH-439)."""
 
@@ -180,7 +134,7 @@ class TestSqlDomainScarsSchemaAndManuals(unittest.TestCase):
     for spec in SQL_SCAR_SPECS:
       scar_id = spec["id"]
       with self.subTest(scar_id=scar_id):
-        row = _fetch_scar_row_readonly(BUNDLED_DB, scar_id)
+        row = fetch_scar_row_readonly(BUNDLED_DB, scar_id)
         self.assertIsNotNone(
             row,
             f"{scar_id} must exist in skills/makeflow/data/scars_registry.db",
@@ -237,7 +191,7 @@ class TestSqlDomainScarsSchemaAndManuals(unittest.TestCase):
     for spec in SQL_SCAR_SPECS:
       scar_id = spec["id"]
       with self.subTest(scar_id=scar_id):
-        row = _fetch_scar_row_readonly(BUNDLED_DB, scar_id)
+        row = fetch_scar_row_readonly(BUNDLED_DB, scar_id)
         self.assertIsNotNone(row)
 
         mutated_semicolon = dict(row)
@@ -349,7 +303,7 @@ class TestSqlDomainScarsDiscoveryAndSync(unittest.TestCase):
       before_rows = {}
       for spec in SQL_SCAR_SPECS:
         scar_id = spec["id"]
-        row = _fetch_scar_row_readonly(db_copy, scar_id)
+        row = fetch_scar_row_readonly(db_copy, scar_id)
         self.assertIsNotNone(row, f"{scar_id} missing before sync check")
         before_rows[scar_id] = row
 
@@ -357,7 +311,7 @@ class TestSqlDomainScarsDiscoveryAndSync(unittest.TestCase):
       stderr_buf = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeHttpJsonResponse({"scars": []}),
+          return_value=FakeHttpJsonResponse({"scars": []}, etag='"mock-sql4-etag"'),
       ):
         exit_code = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_copy],
@@ -369,7 +323,7 @@ class TestSqlDomainScarsDiscoveryAndSync(unittest.TestCase):
       for spec in SQL_SCAR_SPECS:
         scar_id = spec["id"]
         with self.subTest(scar_id=scar_id):
-          after = _fetch_scar_row_readonly(db_copy, scar_id)
+          after = fetch_scar_row_readonly(db_copy, scar_id)
           self.assertIsNotNone(after)
           self.assertEqual(after["source"], "makeflow")
           self.assertEqual(after["title"], before_rows[scar_id]["title"])

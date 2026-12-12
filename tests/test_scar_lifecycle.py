@@ -37,6 +37,7 @@ from lib.scars.miner import ScarMinerScript
 from lib.scars.query import _query_scars_connection
 from lib.scars.sync import SyncSyntheticScarsScript
 import mcp.server as mcp_server
+from tests.scar_contract_helpers import FakeHttpJsonResponse
 
 
 def _insert_complete_row(
@@ -671,7 +672,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
   def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
       self,
   ) -> None:
-    """Bundled DB isolates the 3 upstream dormant rows, keeps 25 Makeflow scars active, and retires local DB."""
+    """Bundled DB isolates the 3 upstream dormant rows, keeps 26 Makeflow scars active, and retires local DB."""
     conn = sqlite3.connect(f"file:{self.BUNDLED_DB}?mode=ro", uri=True)
     try:
       cur = conn.cursor()
@@ -697,7 +698,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
           "SELECT COUNT(*) FROM scars WHERE source = 'makeflow' "
           "AND lifecycle = 'active' AND graduation_status = 'graduated'"
       )
-      self.assertEqual(int(cur.fetchone()[0]), 25)
+      self.assertEqual(int(cur.fetchone()[0]), 26)
     finally:
       conn.close()
 
@@ -724,24 +725,6 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         os.path.exists(self.LOCAL_DB),
         "Project-local .workflow/scars/scars_registry.db must be retired from makeflow-skill.",
     )
-
-
-class _FakeSyncResponse:
-  """Minimal HTTP response context manager for mocked upstream scar sync."""
-
-  def __init__(self, payload, status: int = 200, etag: str = '"etag-lifecycle"'):
-    self._body = json.dumps(payload).encode("utf-8")
-    self.status = status
-    self.headers = {"ETag": etag}
-
-  def read(self) -> bytes:
-    return self._body
-
-  def __enter__(self) -> "_FakeSyncResponse":
-    return self
-
-  def __exit__(self, exc_type, exc, tb) -> bool:
-    return False
 
 
 class TestSyncLifecycleClassification(unittest.TestCase):
@@ -836,7 +819,7 @@ class TestSyncLifecycleClassification(unittest.TestCase):
       stderr_buf = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeSyncResponse(upstream_payload),
+          return_value=FakeHttpJsonResponse(upstream_payload, etag='"etag-lifecycle"'),
       ):
         rc = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_path],
@@ -1225,7 +1208,7 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       }
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeSyncResponse(payload_same, etag='"etag-same"'),
+          return_value=FakeHttpJsonResponse(payload_same, etag='"etag-same"'),
       ):
         rc_sync = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_path],
@@ -1265,7 +1248,7 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       sync_out = io.StringIO()
       with mock.patch(
           "urllib.request.urlopen",
-          return_value=_FakeSyncResponse(payload_changed, etag='"etag-changed"'),
+          return_value=FakeHttpJsonResponse(payload_changed, etag='"etag-changed"'),
       ):
         rc_sync2 = SyncSyntheticScarsScript().execute(
             args=["--db-path", db_path],

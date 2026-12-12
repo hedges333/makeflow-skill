@@ -255,3 +255,14 @@ Plan module decomposition during Target 15 archaeology and Target 20 planning in
 3. If a new module mixes unrelated concerns or grows hard to scan, split it into cohesive collaborators.
 4. Avoid speculative base classes and pass-through wrappers that add zero validation or transformation.
 5. If an existing module is oversized, keep edits scoped and flag structural debt at Target 20 (`SCAR-ARCH-08`).
+
+---
+
+## 6. External Call Sanity Envelopes and Bounds Guards
+
+Guard calculated numeric quantities before dispatching requests to external, billing, hardware, or irreversible APIs (`SCAR-ARCH-0024`).
+
+1. Assert explicit sanity envelopes (`min <= value <= max`, finite, non-NaN) at the outbound dispatch boundary.
+2. Fail closed with an explicit error when an irreversible operation receives an out-of-envelope value.
+3. Never silently clamp an erroneous calculated value and proceed with an irreversible external call.
+4. Reserve range clamping strictly for safe bounded parameters such as page sizes, UI dimensions, or retry backoff delays.
