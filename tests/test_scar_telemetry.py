@@ -39,7 +39,7 @@ class TestAgentTelemetryPaths(unittest.TestCase):
           )
 
       ordered = registry.telemetry_db_paths(active_agent="claude")
-      self.assertEqual(len(ordered), 6)
+      self.assertEqual(len(ordered), 7)
       self.assertEqual(
           ordered[0],
           os.path.join(

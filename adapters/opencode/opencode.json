@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "~/.config/opencode/plugin_data/makeflow/AGENTS.md"
+  ],
+  "mcp": {
+    "makeflow": {
+      "type": "local",
+      "command": [
+        "python3",
+        "/ABSOLUTE/PATH/TO/.config/opencode/plugin_data/makeflow/runtime/mcp/server.py"
+      ],
+      "environment": {
+        "MAKEFLOW_AGENT": "opencode"
+      },
+      "enabled": true
+    }
+  },
+  "permission": {
+    "bash": {
+      "git commit*": "ask",
+      "git push*": "ask",
+      "git rebase*": "ask",
+      "gh pr merge*": "ask"
+    }
+  }
+}

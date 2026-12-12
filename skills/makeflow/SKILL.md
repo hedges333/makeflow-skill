@@ -1,7 +1,7 @@
 ---
 name: makeflow
 description: Compaction-immune, DAG-based ticket resolution workflow using Stuart Feldman's Makefile architecture, persistent Memento state files, subagent isolation, 27-language polyglot TDD, design pattern guides, adversarial review, and human pause gates. Use whenever resolving tickets, implementing features, fixing bugs, or executing structured coding workflows.
-compatibility: agy claude-code cursor copilot codex
+compatibility: agy claude-code cursor copilot codex opencode
 ---
 
 # Makefile Workflow: Ticket Resolution Engine

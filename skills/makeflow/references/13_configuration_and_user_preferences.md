@@ -36,7 +36,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_TRACKER_PROVIDER`, `MAKEFILE_WORKFLOW_TRACKER_BASE_URL`, `MAKEFILE_WORKFLOW_TRACKER_PROJECT`, and `MAKEFILE_WORKFLOW_TRACKER_TOKEN_ENV_VAR` for decoupled issue tracker selection and project metadata.
    - `MAKEFILE_WORKFLOW_PLANNING_BDD_MODE` for Target 15/20 BDD planning mode. Concrete modes (`adaptive`, `full_gherkin`, `planning_only`) run directly without prompting, while `ask` or unset `""` prompts in Target 15.
    - `MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT` for Target 42 and Target 45 NBO chat display (`list` default or `table`).
-   - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`).
+   - `MAKEFLOW_AGENT` for selecting the active agent path profile (`gemini`, `claude`, `cursor`, `copilot`, `codex`, `chatgpt`, `opencode`).
    - `MAKEFLOW_DISABLE_TERMINAL_TITLE` set to `1` or `true` to disable automatic terminal tab title updates.
 
 Scalar and nested dictionary keys override earlier layers recursively. Setting `scars.databases` overrides the ordered SQLite scar database list verbatim. `MAKEFILE_WORKFLOW_SCAR_DBS` inserts environment paths before the bundled database, or appends them if the bundled database is omitted. Database protection lists combine all layers safely. `workflow_get_config` returns `configSource` (highest-precedence loaded file) and `configSources` (full loaded cascade).
@@ -77,6 +77,7 @@ Canonical defaults in `./default_config.json`:
 | `copilot` | `~/.copilot/plugin_data/makeflow/config.json` | `~/.copilot/plugin_data/makeflow/scars_registry.db` |
 | `codex` | `~/.codex/plugin_data/makeflow/config.json` | `~/.codex/plugin_data/makeflow/scars_registry.db` |
 | `chatgpt` | `~/.chatgpt/plugin_data/makeflow/config.json` | `~/.chatgpt/plugin_data/makeflow/scars_registry.db` |
+| `opencode` | `~/.config/opencode/plugin_data/makeflow/config.json` | `~/.config/opencode/plugin_data/makeflow/scars_registry.db` |
 
 ## 3. Configuration File Schema
 

@@ -583,6 +583,7 @@ class TestDocsTreeAndAccuracy(unittest.TestCase):
         "docs/usage.md",
         "docs/configuration.md",
         "docs/multi-agent.md",
+        "docs/opencode.md",
         "docs/polyglot.md",
         "docs/architecture.md",
         "docs/scar-maintenance.md",

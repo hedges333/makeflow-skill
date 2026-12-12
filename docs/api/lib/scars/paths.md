@@ -17,7 +17,7 @@ Resolves the primary SQLite scars database path by priority cascade.
 
 Args:
   db_path: Optional explicit filesystem path override.
-  agent: Optional agent flavor name (gemini, claude, cursor, copilot, codex, chatgpt).
+  agent: Optional agent flavor name (gemini, claude, cursor, copilot, codex, chatgpt, opencode).
   workspace_dir: Optional workspace directory to check for a project-local DB.
   package_root: Optional plugin root directory override.
   home_dir: Optional home directory override for isolated testing.
