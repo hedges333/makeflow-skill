@@ -276,6 +276,8 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           "lib/hook_io.py",
           "lib/pre_invocation.py",
           "scripts/pre_invocation.py",
+          "lib/guards/stop_guard.py",
+          "scripts/stop_guard.py",
           "lib/workspace_mutex.py",
           "scripts/workspace_mutex.py",
           "lib/gates/review_promotion.py",

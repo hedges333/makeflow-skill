@@ -24,6 +24,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/session_start.py` | SessionStart hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |
 | `scripts/signal_trap.py` | POSIX Signal Trapping & Graceful Teardown CLI entrypoint (SCAR-SYS-07). |
 | `scripts/static_check.py` | Pre-flight structural static analysis runner CLI entrypoint (SCAR-TEST-10). |
+| `scripts/stop_guard.py` | Stop hook CLI entrypoint for Antigravity (GH-479, SCAR-ARCH-05). |
 | `scripts/sync_synthetic_scars.py` | Thin CLI entrypoint for upstream synthetic scars synchronization (GH-209). |
 | `scripts/tdd_guard.py` | Cryptographic Red-Green TDD Guard CLI entrypoint (SCAR-TEST-12). |
 | `scripts/terminal_title.py` | Dynamic Terminal Title Utility CLI entrypoint (GH-73). |

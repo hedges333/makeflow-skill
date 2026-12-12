@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (21 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (22 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -52,7 +52,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/git_ancestry.py`](lib/git_ancestry.md) | Bounded read-only Git commit and patch ancestry collector (GH-393). |
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/gnu_make.py`](lib/gnu_make.md) | Shared GNU Make 3.81+ detection, gmake fallback, and install guidance (GH-401). |
-| [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse hooks, TDD anchoring, and static analysis guard subpackage (GH-317). |
+| [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
 | [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215). |
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
@@ -61,6 +61,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-10). |
+| [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479). |
 | [`lib/guards/target90_guard.py`](lib/guards/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |
 | [`lib/guards/tdd_guard.py`](lib/guards/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12). |
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |

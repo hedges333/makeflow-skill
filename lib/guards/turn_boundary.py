@@ -1065,6 +1065,8 @@ _MAKEFLOW_HOOK_SYSTEM_MARKERS = (
     "injected by a PreInvocation hook",
     "injected by a SessionStart hook",
     "injected by a PostInvocation hook",
+    "injected by a Stop hook",
+    "Makefile Workflow Stop hook:",
     "Makefile Workflow detected context compaction",
     "Makefile Workflow found active ticket state",
     "Makefile Workflow: Workspace is clean",
@@ -2601,6 +2603,47 @@ def _has_completed_ask_question_in_steps(steps, entry_step_idx, predicate):
   return summary["completedCalls"] > 0
 
 
+def resolve_t90_entry_step_index(steps, state_dir=None, entry=None):
+  """Resolves the transcript step index where Target 90 (or T80->T90) began.
+
+  Uses ``gate_entry.json`` when its ``gate`` is ``"T90"`` and carries a valid
+  non-negative integer ``entryStepIndex``. Otherwise scans ``steps`` for the
+  latest non-complete advance into ``T90`` or ``T80``.
+
+  Args:
+    steps: Ordered list of parsed transcript step dictionaries.
+    state_dir: Optional path to ``.workflow/state``.
+    entry: Optional preloaded ``gate_entry.json`` dictionary.
+
+  Returns:
+    Non-negative integer step index of Target 90 entry, or ``-1`` when unknown.
+  """
+  entry_step_idx = -1
+  if isinstance(entry, dict) and entry.get("gate") == "T90":
+    raw_idx = entry.get("entryStepIndex")
+    if (
+        isinstance(raw_idx, int)
+        and not isinstance(raw_idx, bool)
+        and raw_idx >= 0
+    ):
+      entry_step_idx = raw_idx
+
+  if entry_step_idx < 0:
+    eff_state_dir = state_dir or ""
+    for idx, st in enumerate(steps):
+      if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
+        continue
+      for adv in _extract_effective_advance_calls(
+          st.get("tool_calls") or [], default_state_dir=eff_state_dir
+      ):
+        ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
+        nxt = adv.get("nextTarget")
+        if (nxt == "T90" and not bool(ev.get("complete"))) or nxt == "T80":
+          entry_step_idx = _step_effective_index(st, idx)
+
+  return entry_step_idx
+
+
 def evaluate_t90_release_prompt_boundary(
     transcript_path, state_dir=None, workspace_dir=None, from_target=""
 ):
@@ -2666,24 +2709,9 @@ def evaluate_t90_release_prompt_boundary(
     return True, ""
 
   steps = load_transcript_steps(eff_transcript)
-  entry_step_idx = -1
-  if entry and entry.get("gate") == "T90":
-    raw_idx = entry.get("entryStepIndex")
-    if isinstance(raw_idx, int) and not isinstance(raw_idx, bool) and raw_idx >= 0:
-      entry_step_idx = raw_idx
-
-  if entry_step_idx < 0:
-    eff_state_dir = state_dir or ""
-    for idx, st in enumerate(steps):
-      if not isinstance(st, dict) or st.get("type") != "PLANNER_RESPONSE":
-        continue
-      for adv in _extract_effective_advance_calls(
-          st.get("tool_calls") or [], default_state_dir=eff_state_dir
-      ):
-        ev = adv.get("evidence") if isinstance(adv.get("evidence"), dict) else {}
-        nxt = adv.get("nextTarget")
-        if (nxt == "T90" and not bool(ev.get("complete"))) or nxt == "T80":
-          entry_step_idx = _step_effective_index(st, idx)
+  entry_step_idx = resolve_t90_entry_step_index(
+      steps, state_dir=state_dir, entry=entry
+  )
 
   if _has_completed_ask_question_in_steps(
       steps, entry_step_idx, _is_release_ask_question_call

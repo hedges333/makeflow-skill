@@ -321,6 +321,22 @@ Returns:
   Dictionary with integer keys ``completedCalls`` and ``answeredQuestions``
   and boolean key ``hasPlainHumanReply``.
 
+### `resolve_t90_entry_step_index(steps, state_dir = None, entry = None)`
+
+Resolves the transcript step index where Target 90 (or T80->T90) began.
+
+Uses ``gate_entry.json`` when its ``gate`` is ``"T90"`` and carries a valid
+non-negative integer ``entryStepIndex``. Otherwise scans ``steps`` for the
+latest non-complete advance into ``T90`` or ``T80``.
+
+Args:
+  steps: Ordered list of parsed transcript step dictionaries.
+  state_dir: Optional path to ``.workflow/state``.
+  entry: Optional preloaded ``gate_entry.json`` dictionary.
+
+Returns:
+  Non-negative integer step index of Target 90 entry, or ``-1`` when unknown.
+
 ### `evaluate_t90_release_prompt_boundary(transcript_path, state_dir = None, workspace_dir = None, from_target = '')`
 
 Verifies Target 90 ``make finish`` follows a completed SemVer release ``ask_question``.
