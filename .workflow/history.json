@@ -5024,5 +5024,110 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-26",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/26",
+    "title": "[FEAT] Codify SCAR-DATA-0010: Immutable Audit Ledger Preservation (ON DELETE SET NULL over CASCADE)",
+    "request": "Codify SCAR-DATA-0010 in skills/makeflow/data/scars_registry.db with source='makeflow', cross-reference SQL migration and data isolation manuals, and add hermetic contract tests.",
+    "branch": "feat/gh-26-scar-data-0010",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-11T23:40:51Z",
+    "completed_at": "2026-12-12T00:16:30Z",
+    "commit_sha": "8b0ff777811fead8e82dcbd55fbc4808f66bd175",
+    "pr_number": 437,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/437",
+    "closes_issue": true,
+    "tests_added": 6,
+    "scars_earned": [
+      "SCAR-DATA-0010: Immutable Audit Ledger Preservation (ON DELETE SET NULL over CASCADE)"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0014",
+          "SCAR-TEST-0022",
+          "SCAR-TEST-0045"
+        ],
+        "returned_not_cited": [
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0002",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DEP-0001",
+          "SCAR-DOC-0002",
+          "SCAR-DOC-0003",
+          "SCAR-DOC-0004",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0017",
+          "SCAR-DOC-0020",
+          "SCAR-DOC-0021",
+          "SCAR-GENUI-0001",
+          "SCAR-GENUI-0005",
+          "SCAR-GENUI-0011",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-REGEX-0004",
+          "SCAR-SEC-0004",
+          "SCAR-SEC-0005",
+          "SCAR-SEC-0009",
+          "SCAR-STATE-0023",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0002",
+          "SCAR-STORAGE-0003",
+          "SCAR-STORAGE-0004",
+          "SCAR-STORAGE-0005",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0015",
+          "SCAR-STORAGE-0016",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0003",
+          "SCAR-TEST-0017",
+          "SCAR-WIRE-0001"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-09",
+          "SCAR-ARCH-10",
+          "SCAR-DATA-0010",
+          "SCAR-DOC-16",
+          "SCAR-PROC-108",
+          "SCAR-PROC-159",
+          "SCAR-SYS-05",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
