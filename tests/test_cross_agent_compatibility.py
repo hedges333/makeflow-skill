@@ -7,9 +7,11 @@ Verifies the configuration files, manifests, and rules for:
 3. Cursor IDE (.cursorrules, .cursor/rules/makeflow.mdc)
 4. GitHub Copilot (.github/copilot-instructions.md)
 5. ChatGPT (adapters/chatgpt/instructions.md)
-6. Hooks & MCP Declarations (hooks.json, mcp_config.json)
+6. OpenCode (adapters/opencode/AGENTS.md, adapters/opencode/opencode.json)
+7. Hooks & MCP Declarations (hooks.json, mcp_config.json)
 """
 
+import ast
 import glob
 import json
 import os
@@ -33,6 +35,24 @@ from lib.scars.spoke_parity import (
 def repo_path(*parts):
   """Resolves path relative to REPO_ROOT."""
   return os.path.normpath(os.path.join(REPO_ROOT, *parts))
+
+
+# Canonical cross-agent adapter files (GH-484).
+CROSS_AGENT_ADAPTER_FILES: tuple[str, ...] = (
+    "CLAUDE.md",
+    ".cursorrules",
+    ".cursor/rules/makeflow.mdc",
+    ".github/copilot-instructions.md",
+    "adapters/chatgpt/instructions.md",
+    "adapters/opencode/AGENTS.md",
+)
+
+# Adapters that include an explicit Target 90 CHANGELOG.md summary section.
+TARGET_90_SUMMARY_ADAPTER_FILES: tuple[str, ...] = (
+    "CLAUDE.md",
+    "adapters/chatgpt/instructions.md",
+    "adapters/opencode/AGENTS.md",
+)
 
 
 def check_scar_catalog_routing(catalog_text, scar_id, spoke_filename):
@@ -117,24 +137,17 @@ def validate_human_declaration_authority_and_pause_gates():
   Verifies:
   1. All 6 human pause gates (Target 20, Target 42, Target 45, Target 50,
      Target 60, Target 75) are present in rules/AGENTS.md,
-     skills/makeflow/SKILL.md, CLAUDE.md, .cursorrules,
-     .cursor/rules/makeflow.mdc, .github/copilot-instructions.md,
-     and adapters/chatgpt/instructions.md.
+     skills/makeflow/SKILL.md, and all CROSS_AGENT_ADAPTER_FILES.
   2. Agent self-declaration / self-approval is explicitly prohibited in each
      rule and adapter file under SCAR-PROC-102.
   3. SCAR-PROC-102 is indexed in the catalog and process spoke files.
   """
   errors = []
-  target_files = [
+  target_files = (
       "rules/AGENTS.md",
       "skills/makeflow/SKILL.md",
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-      "adapters/opencode/AGENTS.md",
-  ]
+      *CROSS_AGENT_ADAPTER_FILES,
+  )
   required_gates = [
       "Target 20",
       "Target 42",
@@ -526,9 +539,7 @@ def validate_temporary_script_quoting_scar():
   3. skills/makeflow/references/10_security_and_data_isolation.md
      Section 2 documents SCAR-SH-01.
   4. rules/AGENTS.md Section 3.1 documents SCAR-SH-01.
-  5. All 5 adapters (CLAUDE.md, .cursorrules, .cursor/rules/makeflow.mdc,
-     .github/copilot-instructions.md, adapters/chatgpt/instructions.md) document
-     SCAR-SH-01.
+  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SH-01.
   6. Negative falsification:
      - Missing Four-Part Anatomy fields or corrupted text triggers errors.
      - Misrouted catalog table rows trigger errors.
@@ -621,13 +632,7 @@ def validate_temporary_script_quoting_scar():
     if "interpreter" not in agents_sec31.lower():
       errors.append(f"{agents_rel} Section 3.1 must mandate runtime interpreter invocation")
 
-  for adapter_rel in [
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ]:
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     adapter_path = repo_path(adapter_rel)
     if not os.path.exists(adapter_path):
       errors.append(f"Missing {adapter_rel}")
@@ -674,9 +679,7 @@ def validate_basescript_pattern_scar():
   3. skills/makeflow/references/14_design_patterns_and_architecture.md
      Section 4 documents SCAR-ARCH-05 and BaseScript pattern with polyglot guide pointers.
   4. rules/AGENTS.md Section 3.1 documents SCAR-ARCH-05 and BaseScript.
-  5. All 5 adapters (CLAUDE.md, .cursorrules, .cursor/rules/makeflow.mdc,
-     .github/copilot-instructions.md, adapters/chatgpt/instructions.md) document
-     SCAR-ARCH-05.
+  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-ARCH-05.
   6. Makefile defines test-base-script target and discovers tests via unittest discover.
   7. lib/base_script.py and tests/test_base_script.py exist.
   8. Negative falsification:
@@ -759,13 +762,7 @@ def validate_basescript_pattern_scar():
     if "BaseScript" not in agents_text:
       errors.append(f"{agents_rel} Section 3.1 must mention BaseScript")
 
-  for adapter_rel in [
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ]:
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     adapter_path = repo_path(adapter_rel)
     if not os.path.exists(adapter_path):
       errors.append(f"Missing {adapter_rel}")
@@ -1144,13 +1141,7 @@ def validate_polyglot_directory_and_module_structure() -> list[str]:
   return errors
 
 
-SCAR_ARCH_08_ADAPTER_FILES = (
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
-)
+SCAR_ARCH_08_ADAPTER_FILES = CROSS_AGENT_ADAPTER_FILES
 
 SCAR_ARCH_08_TARGET_FILES = (
     "skills/makeflow/references/scars/architecture.md",
@@ -1413,7 +1404,7 @@ def check_scar_arch_08_layer_separation(
           f"{t40_rel} Pillar 3 must classify pre-existing structural debt in adjacent legacy files as Non-Blocking Observations"
       )
 
-  # g. 5 Agent Adapters
+  # g. Cross-agent adapters
   for adapter_rel in SCAR_ARCH_08_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     for tok in ("SCAR-ARCH-08", "SCAR-ARCH-05", "entrypoints -> library"):
@@ -1639,16 +1630,17 @@ def validate_polyglot_layer_separation_scar_arch_08() -> list[str]:
         "Negative falsification failed: missing Pillar 3 Blocker vs NBO distinction in adversarial-critic.md was not rejected"
     )
 
-  # 8) Missing SCAR-ARCH-08 in any of the 5 adapters
-  bad_adapter = dict(sample_files)
-  bad_adapter["CLAUDE.md"] = "Follow SCAR-ARCH-05 only.\n"
-  if not any(
-      "CLAUDE.md" in e and "SCAR-ARCH-08" in e
-      for e in check_scar_arch_08_layer_separation(bad_adapter)
-  ):
-    errors.append(
-        "Negative falsification failed: missing SCAR-ARCH-08 in CLAUDE.md was not rejected"
-    )
+  # 8) Missing SCAR-ARCH-08 in any cross-agent adapter (including OpenCode)
+  for bad_rel in ("CLAUDE.md", "adapters/opencode/AGENTS.md"):
+    bad_adapter = dict(sample_files)
+    bad_adapter[bad_rel] = "Follow SCAR-ARCH-05 only.\n"
+    if not any(
+        bad_rel in e and "SCAR-ARCH-08" in e
+        for e in check_scar_arch_08_layer_separation(bad_adapter)
+    ):
+      errors.append(
+          f"Negative falsification failed: missing SCAR-ARCH-08 in {bad_rel} was not rejected"
+      )
 
   return errors
 
@@ -3608,9 +3600,7 @@ def validate_posix_signal_trapping():
   3. skills/makeflow/references/10_security_and_data_isolation.md
      Section 7 documents SCAR-SYS-07 and POSIX signal trapping.
   4. rules/AGENTS.md Section 2 documents SCAR-SYS-07 and SignalTrap.
-  5. All 5 adapters (CLAUDE.md, .cursorrules, .cursor/rules/makeflow.mdc,
-     .github/copilot-instructions.md, adapters/chatgpt/instructions.md) document
-     SCAR-SYS-07.
+  5. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-SYS-07.
   6. Makefile defines test-signal-trap target and discovers tests via unittest discover.
   7. scripts/signal_trap.py and scripts/test_signal_trap.py exist.
   8. Negative falsification:
@@ -3683,13 +3673,7 @@ def validate_posix_signal_trapping():
     if "SignalTrap" not in agents_text:
       errors.append(f"{agents_rel} must mention SignalTrap under SCAR-SYS-07")
 
-  for adapter_rel in [
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ]:
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     adapter_path = repo_path(adapter_rel)
     if not os.path.exists(adapter_path):
       errors.append(f"Missing {adapter_rel}")
@@ -5101,9 +5085,7 @@ def validate_volume_triage_interview_scar_tool_16():
   2. skills/makeflow/references/09_synthetic_scars_catalog.md Master Routing Table
      strictly routes SCAR-TOOL-16 to scars/tooling_and_hci.md.
   3. rules/AGENTS.md defines Rule 1.11 codifying SCAR-TOOL-16.
-  4. All 5 adapters (CLAUDE.md, .cursorrules, .cursor/rules/makeflow.mdc,
-     .github/copilot-instructions.md, adapters/chatgpt/instructions.md)
-     document SCAR-TOOL-16.
+  4. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-TOOL-16.
   5. Negative mutation falsification tests rejecting incomplete definitions or omissions.
   """
   errors = []
@@ -5138,15 +5120,8 @@ def validate_volume_triage_interview_scar_tool_16():
       agents_text = f.read()
     errors.extend(check_agents_rule_1_11_volume_triage(agents_text))
 
-  # 4. 5 Adapter files
-  adapters = [
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ]
-  for ad in adapters:
+  # 4. Cross-agent adapter files
+  for ad in CROSS_AGENT_ADAPTER_FILES:
     ad_path = repo_path(ad)
     if not os.path.exists(ad_path):
       errors.append(f"Missing {ad}")
@@ -7299,11 +7274,7 @@ def validate_canonical_repo_paths_and_qualified_refs() -> list[str]:
   static_doc_paths = [
       "skills/makeflow/SKILL.md",
       "rules/AGENTS.md",
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
+      *CROSS_AGENT_ADAPTER_FILES,
       "README.md",
   ]
   dynamic_globs = [
@@ -8477,11 +8448,7 @@ def _collect_compatibility_errors():
 
   # Adapter and Platform Guidance Alignment for Local Tickets
   for path, expected_tokens in [
-      ("CLAUDE.md", ["feat/local-", "closes #"]),
-      (".cursorrules", ["feat/local-", "closes #"]),
-      (".cursor/rules/makeflow.mdc", ["feat/local-", "closes #"]),
-      (".github/copilot-instructions.md", ["feat/local-", "closes #"]),
-      ("adapters/chatgpt/instructions.md", ["feat/local-", "closes #"]),
+      *((adapter_rel, ["feat/local-", "closes #"]) for adapter_rel in CROSS_AGENT_ADAPTER_FILES),
       ("skills/makeflow/SKILL.md", ["feat/local-", "closes #", "LOCAL-", "GH-"]),
   ]:
     full_path = repo_path(path)
@@ -8496,7 +8463,7 @@ def _collect_compatibility_errors():
   authority_errors = validate_human_declaration_authority_and_pause_gates()
   errors.extend(authority_errors)
   if not authority_errors:
-    print("✔ Human declaration authority and pause gates (TEST-SCAR-PROC-102) verified across all 7 rule and adapter files.")
+    print(f"✔ Human declaration authority and pause gates (TEST-SCAR-PROC-102) verified across all {len(CROSS_AGENT_ADAPTER_FILES) + 2} rule and adapter files.")
 
   # Plan Artifact Lifecycle and Demotion (TEST-SCAR-PROC-103)
   demotion_errors = validate_plan_artifact_lifecycle_and_demotion()
@@ -10036,9 +10003,8 @@ TARGET_90_CHANGELOG_FILES = (
     "skills/makeflow/references/07_ci_and_bot_triage.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
     "README.md",
-    "CLAUDE.md",
     "rules/AGENTS.md",
-    "adapters/chatgpt/instructions.md",
+    *TARGET_90_SUMMARY_ADAPTER_FILES,
 )
 
 
@@ -10369,9 +10335,8 @@ def check_target_90_changelog_and_release_invariants(
 
   for summary_rel in (
       "README.md",
-      "CLAUDE.md",
       "rules/AGENTS.md",
-      "adapters/chatgpt/instructions.md",
+      *TARGET_90_SUMMARY_ADAPTER_FILES,
   ):
     if "CHANGELOG.md" not in files_map[summary_rel]:
       errs.append(
@@ -10677,9 +10642,8 @@ class TestTarget90ChangelogAndReleaseInvariants(unittest.TestCase):
         "skills/makeflow/references/07_ci_and_bot_triage.md",
         "skills/makeflow/references/09_synthetic_scars_catalog.md",
         "README.md",
-        "CLAUDE.md",
         "rules/AGENTS.md",
-        "adapters/chatgpt/instructions.md",
+        *TARGET_90_SUMMARY_ADAPTER_FILES,
     ):
       mut_sib = dict(base)
       mut_sib[sibling_rel] = mut_sib[sibling_rel].replace(
@@ -10763,11 +10727,7 @@ SCAR_PROC_95_AIRLOCK_FILES = (
     "skills/makeflow/references/08_subagent_orchestration.md",
     "skills/makeflow/references/scars/process.md",
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 
@@ -10928,13 +10888,7 @@ def check_scar_proc_95_subagent_halt_airlock(
         errs.append(f"{agents_rel} Section 1.13 must document '{tok}'")
 
   # 6. Cross-agent adapters
-  for adapter_rel in (
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ):
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     adapter_text = files_map[adapter_rel]
     for tok in (
         "Immediate Supervisory Halt",
@@ -10984,11 +10938,7 @@ class TestScarProc95SubagentHaltAirlock(unittest.TestCase):
         "skills/makeflow/references/02_archaeology_and_planning.md",
         "skills/makeflow/references/08_subagent_orchestration.md",
         "rules/AGENTS.md",
-        "CLAUDE.md",
-        ".cursorrules",
-        ".cursor/rules/makeflow.mdc",
-        ".github/copilot-instructions.md",
-        "adapters/chatgpt/instructions.md",
+        *CROSS_AGENT_ADAPTER_FILES,
     ):
       mut = dict(base)
       mut[rel] = mut[rel].replace("Immediate Supervisory Halt", "Optional Pause")
@@ -11011,11 +10961,7 @@ TARGET_30_REGRESSION_GATE_FILES = (
     "skills/makeflow/references/08_subagent_orchestration.md",
     "skills/makeflow/references/13_configuration_and_user_preferences.md",
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 
@@ -11118,14 +11064,10 @@ def check_target_30_regression_gate_invariants(
       if tok not in files_map[man_rel]:
         errs.append(f"{man_rel} must reference '{tok}'")
 
-  # 5. Rules and all 5 cross-agent adapters
+  # 5. Rules and all cross-agent adapters
   for adapter_rel in (
       "rules/AGENTS.md",
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
+      *CROSS_AGENT_ADAPTER_FILES,
   ):
     for tok in (
         "verify-regression",
@@ -11186,16 +11128,12 @@ class TestTarget30RegressionGateInvariants(unittest.TestCase):
         f"Expected SKILL.md check-regression rejection, got: {errs_skill}",
     )
 
-    # 3. Dropping required tokens from agents, rules, and all 5 adapters
+    # 3. Dropping required tokens from agents, rules, and all cross-agent adapters
     for rel in (
         "agents/tdd-worker.md",
         "agents/adversarial-critic.md",
         "rules/AGENTS.md",
-        "CLAUDE.md",
-        ".cursorrules",
-        ".cursor/rules/makeflow.mdc",
-        ".github/copilot-instructions.md",
-        "adapters/chatgpt/instructions.md",
+        *CROSS_AGENT_ADAPTER_FILES,
     ):
       mut_rel = dict(base)
       mut_rel[rel] = mut_rel[rel].replace("30_regression_receipt.json", "REMOVED")
@@ -11212,11 +11150,7 @@ ARCHAEOLOGY_FILE_TREE_DISPATCH_FILES = (
     "skills/makeflow/references/02_archaeology_and_planning.md",
     "skills/makeflow/references/08_subagent_orchestration.md",
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 
@@ -11329,13 +11263,7 @@ def check_archaeology_file_tree_dispatch_contract(
         errs.append(f"{agents_rel} Section 1.13 must document '{tok}'")
 
   # 6. Cross-agent adapters
-  for adapter_rel in (
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ):
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     if "file tree index" not in ad_text.lower():
       errs.append(f"{adapter_rel} must document Target 15 'file tree index'")
@@ -11377,11 +11305,7 @@ class TestArchaeologyFileTreeDispatch(unittest.TestCase):
         ("skills/makeflow/references/02_archaeology_and_planning.md", "0 of 0 files", "REMOVED"),
         ("skills/makeflow/references/08_subagent_orchestration.md", "workflow_repo_tree", "REMOVED"),
         ("rules/AGENTS.md", "repo-tree", "REMOVED"),
-        ("CLAUDE.md", "file tree index", "REMOVED"),
-        (".cursorrules", "file tree index", "REMOVED"),
-        (".cursor/rules/makeflow.mdc", "file tree index", "REMOVED"),
-        (".github/copilot-instructions.md", "file tree index", "REMOVED"),
-        ("adapters/chatgpt/instructions.md", "file tree index", "REMOVED"),
+        *((ad, "file tree index", "REMOVED") for ad in CROSS_AGENT_ADAPTER_FILES),
     )
     for rel, token, repl in mutations:
       with self.subTest(rel=rel, token=token):
@@ -12279,21 +12203,13 @@ TARGET_42_AIRLOCK_CONTRACT_FILES = (
     "skills/makeflow/references/scars/process.md",
     "skills/makeflow/SKILL.md",
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 TARGET_42_ADAPTER_AND_RULE_FILES = (
     "skills/makeflow/SKILL.md",
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 
@@ -12683,20 +12599,10 @@ REVIEW_PROMOTION_CONTRACT_FILES = (
     "skills/makeflow/references/scars/process.md",
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
-REVIEW_PROMOTION_ADAPTER_FILES = (
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
-)
+REVIEW_PROMOTION_ADAPTER_FILES = CROSS_AGENT_ADAPTER_FILES
 
 
 def check_review_promotion_and_nbo_gate_contract(
@@ -12837,7 +12743,7 @@ def check_review_promotion_and_nbo_gate_contract(
         errs.append(f"{skill_rel} Target 40/42/45 must document '{tok}'")
     errs.extend(_check_section_simple_english(f"{skill_rel} [Target 40/42/45]", t40_sec))
 
-  # 5. All 5 cross-agent adapters
+  # 5. All cross-agent adapters
   for adapter_rel in REVIEW_PROMOTION_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     for tok in (
@@ -12867,7 +12773,7 @@ class TestReviewPromotionAndNboGateContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_review_promotion_and_nbo_gate_contract(self) -> None:
-    """Verifies live manuals, rules, SKILL.md, and all 5 adapters satisfy GH-221."""
+    """Verifies live manuals, rules, SKILL.md, and all cross-agent adapters satisfy GH-221."""
     self.assertEqual(check_review_promotion_and_nbo_gate_contract(), [])
 
   def test_negative_falsification_rejects_missing_promote_review_or_nbo_rules(
@@ -12905,11 +12811,7 @@ class TestReviewPromotionAndNboGateContract(unittest.TestCase):
             "make -f .workflow/state/Makefile promote-review ROUND=<N>",
             "REMOVED_PROMOTE_CMD",
         ),
-        ("CLAUDE.md", "promote-review ROUND=<N>", "REMOVED_PROMOTE"),
-        (".cursorrules", "promote-review ROUND=<N>", "REMOVED_PROMOTE"),
-        (".cursor/rules/makeflow.mdc", "promote-review ROUND=<N>", "REMOVED_PROMOTE"),
-        (".github/copilot-instructions.md", "promote-review ROUND=<N>", "REMOVED_PROMOTE"),
-        ("adapters/chatgpt/instructions.md", "promote-review ROUND=<N>", "REMOVED_PROMOTE"),
+        *((ad, "promote-review ROUND=<N>", "REMOVED_PROMOTE") for ad in CROSS_AGENT_ADAPTER_FILES),
     )
     for rel, token, repl in mutations:
       with self.subTest(file=rel, mutated=token):
@@ -12926,27 +12828,17 @@ class TestReviewPromotionAndNboGateContract(unittest.TestCase):
 BLACK_BOX_HARNESS_CONTRACT_FILES = (
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
-BLACK_BOX_HARNESS_ADAPTER_FILES = (
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
-)
+BLACK_BOX_HARNESS_ADAPTER_FILES = CROSS_AGENT_ADAPTER_FILES
 
 
 def check_black_box_harness_boundary_contract(
     files_by_relpath: dict[str, str] | None = None,
     repo_root: str | None = None,
 ) -> list[str]:
-  """Validates GH-222 Black-Box Harness Boundary rules across AGENTS.md, SKILL.md, and all 5 adapters.
+  """Validates GH-222 Black-Box Harness Boundary rules across AGENTS.md, SKILL.md, and all cross-agent adapters.
 
   Args:
     files_by_relpath: Optional in-memory map of repo-relative paths to contents.
@@ -13022,7 +12914,7 @@ def check_black_box_harness_boundary_contract(
       errs.append(f"{skill_rel} Core Rules must document '{tok}'")
   errs.extend(_check_section_simple_english(f"{skill_rel} [Core Rules]", core_rules))
 
-  # 3. All 5 cross-agent adapters (lean orientation pointer; lockfile list graduated under GH-397)
+  # 3. All cross-agent adapters (lean orientation pointer; lockfile list graduated under GH-397)
   for adapter_rel in BLACK_BOX_HARNESS_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     matching_lines = [
@@ -13059,7 +12951,7 @@ class TestBlackBoxHarnessBoundaryContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_black_box_harness_boundary_contract(self) -> None:
-    """Verifies live AGENTS.md, SKILL.md, and all 5 adapters satisfy GH-222 contracts."""
+    """Verifies live AGENTS.md, SKILL.md, and all cross-agent adapters satisfy GH-222 contracts."""
     self.assertEqual(check_black_box_harness_boundary_contract(), [])
 
   def test_negative_falsification_rejects_dropped_boundary_rules_and_simple_english_drift(
@@ -13075,11 +12967,7 @@ class TestBlackBoxHarnessBoundaryContract(unittest.TestCase):
         ("rules/AGENTS.md", "Do not read", "Don't read"),
         ("skills/makeflow/SKILL.md", "SCAR-PROC-124", "REMOVED_SCAR"),
         ("skills/makeflow/SKILL.md", "black box", "open box"),
-        ("CLAUDE.md", "SCAR-PROC-124", "REMOVED_SCAR"),
-        (".cursorrules", "SCAR-PROC-124", "REMOVED_SCAR"),
-        (".cursor/rules/makeflow.mdc", "SCAR-PROC-124", "REMOVED_SCAR"),
-        (".github/copilot-instructions.md", "SCAR-PROC-124", "REMOVED_SCAR"),
-        ("adapters/chatgpt/instructions.md", "SCAR-PROC-124", "REMOVED_SCAR"),
+        *((ad, "SCAR-PROC-124", "REMOVED_SCAR") for ad in CROSS_AGENT_ADAPTER_FILES),
     )
     for rel, token, repl in mutations:
       with self.subTest(file=rel, mutated=token):
@@ -13108,7 +12996,7 @@ class TestJsonStateAndReportContract(unittest.TestCase):
   """Verifies canonical JSON state and workflow_submit_report contracts across docs and adapters (GH-281)."""
 
   def test_agents_docs_and_adapters_document_workflow_submit_report(self) -> None:
-    """Agent prompts, SKILL.md, AGENTS.md, and all 5 adapters document canonical JSON reports."""
+    """Agent prompts, SKILL.md, AGENTS.md, and all cross-agent adapters document canonical JSON reports."""
     required_files = (
         "agents/archaeology-worker.md",
         "agents/tdd-worker.md",
@@ -13116,11 +13004,7 @@ class TestJsonStateAndReportContract(unittest.TestCase):
         "agents/triage-worker.md",
         "skills/makeflow/SKILL.md",
         "rules/AGENTS.md",
-        "CLAUDE.md",
-        ".cursorrules",
-        ".cursor/rules/makeflow.mdc",
-        ".github/copilot-instructions.md",
-        "adapters/chatgpt/instructions.md",
+        *CROSS_AGENT_ADAPTER_FILES,
     )
     for rel in required_files:
       with self.subTest(file=rel):
@@ -13152,20 +13036,10 @@ PLAN_SPEC_AND_BDD_CONTRACT_FILES = (
     "agents/tdd-worker.md",
     "rules/AGENTS.md",
     "skills/makeflow/SKILL.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
-PLAN_SPEC_ADAPTER_FILES = (
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
-)
+PLAN_SPEC_ADAPTER_FILES = CROSS_AGENT_ADAPTER_FILES
 
 BDD_ATTRIBUTED_REPOS = (
     "cucumber/docs",
@@ -13359,7 +13233,7 @@ def check_plan_spec_and_bdd_interrogation_contract(
     if tok not in skill_text:
       errs.append(f"{skill_rel} must document '{tok}'")
 
-  # 8. All 5 cross-agent adapters
+  # 8. All cross-agent adapters
   for adapter_rel in PLAN_SPEC_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     for tok in ("SCAR-PROC-160", "SCAR-PROC-161"):
@@ -13398,11 +13272,14 @@ class TestPlanSpecAndBddInterrogationContract(unittest.TestCase):
         ("agents/tdd-worker.md", "SCAR-PROC-160", "REMOVED_160"),
         ("rules/AGENTS.md", "SCAR-PROC-161", "REMOVED_161"),
         ("skills/makeflow/SKILL.md", "SCAR-PROC-160", "REMOVED_160"),
-        ("CLAUDE.md", "SCAR-PROC-160", "REMOVED_160"),
-        (".cursorrules", "SCAR-PROC-161", "REMOVED_161"),
-        (".cursor/rules/makeflow.mdc", "SCAR-PROC-160", "REMOVED_160"),
-        (".github/copilot-instructions.md", "SCAR-PROC-161", "REMOVED_161"),
-        ("adapters/chatgpt/instructions.md", "SCAR-PROC-160", "REMOVED_160"),
+        *(
+            (
+                ad,
+                "SCAR-PROC-160" if idx % 2 == 0 else "SCAR-PROC-161",
+                "REMOVED_160" if idx % 2 == 0 else "REMOVED_161",
+            )
+            for idx, ad in enumerate(CROSS_AGENT_ADAPTER_FILES)
+        ),
     )
     for rel, token, repl in mutations:
       with self.subTest(file=rel, mutated=token):
@@ -13695,11 +13572,7 @@ class TestAntiAnchoringAndTarget45CrossExamContract(unittest.TestCase):
 
 GRADUATED_AGENTS_CONTRACT_FILES = (
     "rules/AGENTS.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
 )
 
 GRADUATED_AGENTS_MAX_BYTES = 15000
@@ -13709,7 +13582,7 @@ def check_agents_graduated_prose_contract(
     files_by_relpath: dict[str, str] | None = None,
     repo_root: str | None = None,
 ) -> list[str]:
-  """Validates GH-397 D < N * C graduation trim across rules/AGENTS.md and all five mirrors.
+  """Validates GH-397 D < N * C graduation trim across rules/AGENTS.md and all cross-agent mirrors.
 
   Args:
     files_by_relpath: Optional in-memory map of repo-relative paths to contents.
@@ -13851,7 +13724,7 @@ class TestAgentsGraduatedProseContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_agents_graduated_prose_contract(self) -> None:
-    """Verifies live rules/AGENTS.md and all five mirrors satisfy GH-397 graduation limits."""
+    """Verifies live rules/AGENTS.md and all cross-agent mirrors satisfy GH-397 graduation limits."""
     self.assertEqual(check_agents_graduated_prose_contract(), [])
 
   def test_negative_falsification_rejects_reintroduced_hook_bloat_or_oversized_agents_md(
@@ -13928,11 +13801,7 @@ CRITIC_REVIEW_DISPLAY_CONTRACT_FILES = (
     "skills/makeflow/references/scars/process.md",
     "agents/adversarial-critic.md",
     "skills/makeflow/SKILL.md",
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
+    *CROSS_AGENT_ADAPTER_FILES,
     "docs/usage.md",
     "docs/configuration.md",
 )
@@ -14174,14 +14043,8 @@ def check_critic_review_display_and_artifact_contract(
         )
     )
 
-  # 7. All 5 cross-agent mirrors
-  for adapter_rel in (
-      "CLAUDE.md",
-      ".cursorrules",
-      ".cursor/rules/makeflow.mdc",
-      ".github/copilot-instructions.md",
-      "adapters/chatgpt/instructions.md",
-  ):
+  # 7. All cross-agent mirrors
+  for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     ad_lower = ad_text.lower()
     for tok in ("review.nbodisplayformat", "observation", "recommended action"):
@@ -14282,11 +14145,7 @@ class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
             "REMOVED_FIELD",
         ),
         ("skills/makeflow/SKILL.md", "review.nboDisplayFormat", "REMOVED_CFG"),
-        ("CLAUDE.md", "review.nboDisplayFormat", "REMOVED_CFG"),
-        (".cursorrules", "review.nboDisplayFormat", "REMOVED_CFG"),
-        (".cursor/rules/makeflow.mdc", "review.nboDisplayFormat", "REMOVED_CFG"),
-        (".github/copilot-instructions.md", "review.nboDisplayFormat", "REMOVED_CFG"),
-        ("adapters/chatgpt/instructions.md", "review.nboDisplayFormat", "REMOVED_CFG"),
+        *((ad, "review.nboDisplayFormat", "REMOVED_CFG") for ad in CROSS_AGENT_ADAPTER_FILES),
         ("docs/usage.md", "review.nboDisplayFormat", "REMOVED_CFG"),
         ("docs/configuration.md", "MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT", "REMOVED_ENV"),
     )
@@ -14720,13 +14579,7 @@ class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
         )
 
 
-DART_SCRATCH_SCRIPT_ADAPTER_FILES = (
-    "CLAUDE.md",
-    ".cursorrules",
-    ".cursor/rules/makeflow.mdc",
-    ".github/copilot-instructions.md",
-    "adapters/chatgpt/instructions.md",
-)
+DART_SCRATCH_SCRIPT_ADAPTER_FILES = CROSS_AGENT_ADAPTER_FILES
 
 DART_SCRATCH_SCRIPT_RULE_FILES = (
     "rules/AGENTS.md",
@@ -14896,7 +14749,7 @@ def check_dart_scratch_script_priority_contract(
           f"{dart_rel} Section 5 must require calling workflow_query_scars"
       )
 
-  # 6. All 5 cross-agent adapters
+  # 6. All cross-agent adapters
   for adapter_rel in DART_SCRATCH_SCRIPT_ADAPTER_FILES:
     adapter_text = files_map.get(adapter_rel, "")
     if not adapter_text:
@@ -15057,7 +14910,7 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
             f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
         )
 
-    # 4. Adapter mutations across all 5 cross-agent adapters
+    # 4. Adapter mutations across all cross-agent adapters
     adapter_mutations = (
         ("SCAR-TOOL-07", "REMOVED-SCAR"),
         ("prefer installed Dart over Python", "prefer installed Python over Dart"),
@@ -15194,6 +15047,109 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
         content = fh.read()
       for tok in tokens:
         self.assertIn(tok, content, f"{rel} missing expected token '{tok}'")
+
+  def test_canonical_cross_agent_adapter_files_constant_and_aliases(self) -> None:
+    """CROSS_AGENT_ADAPTER_FILES includes all six adapters and anchors all parity constants (GH-484)."""
+    expected_adapters = (
+        "CLAUDE.md",
+        ".cursorrules",
+        ".cursor/rules/makeflow.mdc",
+        ".github/copilot-instructions.md",
+        "adapters/chatgpt/instructions.md",
+        "adapters/opencode/AGENTS.md",
+    )
+    self.assertEqual(CROSS_AGENT_ADAPTER_FILES, expected_adapters)
+    self.assertEqual(
+        TARGET_90_SUMMARY_ADAPTER_FILES,
+        (
+            "CLAUDE.md",
+            "adapters/chatgpt/instructions.md",
+            "adapters/opencode/AGENTS.md",
+        ),
+    )
+
+    for alias_name, alias_val in (
+        ("SCAR_ARCH_08_ADAPTER_FILES", SCAR_ARCH_08_ADAPTER_FILES),
+        ("REVIEW_PROMOTION_ADAPTER_FILES", REVIEW_PROMOTION_ADAPTER_FILES),
+        ("BLACK_BOX_HARNESS_ADAPTER_FILES", BLACK_BOX_HARNESS_ADAPTER_FILES),
+        ("PLAN_SPEC_ADAPTER_FILES", PLAN_SPEC_ADAPTER_FILES),
+        ("DART_SCRATCH_SCRIPT_ADAPTER_FILES", DART_SCRATCH_SCRIPT_ADAPTER_FILES),
+    ):
+      with self.subTest(alias=alias_name):
+        self.assertEqual(alias_val, CROSS_AGENT_ADAPTER_FILES)
+
+    for tuple_name, files_tuple in (
+        ("SCAR_ARCH_08_TARGET_FILES", SCAR_ARCH_08_TARGET_FILES),
+        ("TARGET_90_CHANGELOG_FILES", TARGET_90_CHANGELOG_FILES),
+        ("SCAR_PROC_95_AIRLOCK_FILES", SCAR_PROC_95_AIRLOCK_FILES),
+        ("TARGET_30_REGRESSION_GATE_FILES", TARGET_30_REGRESSION_GATE_FILES),
+        ("ARCHAEOLOGY_FILE_TREE_DISPATCH_FILES", ARCHAEOLOGY_FILE_TREE_DISPATCH_FILES),
+        ("TARGET_42_AIRLOCK_CONTRACT_FILES", TARGET_42_AIRLOCK_CONTRACT_FILES),
+        ("TARGET_42_ADAPTER_AND_RULE_FILES", TARGET_42_ADAPTER_AND_RULE_FILES),
+        ("REVIEW_PROMOTION_CONTRACT_FILES", REVIEW_PROMOTION_CONTRACT_FILES),
+        ("BLACK_BOX_HARNESS_CONTRACT_FILES", BLACK_BOX_HARNESS_CONTRACT_FILES),
+        ("PLAN_SPEC_AND_BDD_CONTRACT_FILES", PLAN_SPEC_AND_BDD_CONTRACT_FILES),
+        ("GRADUATED_AGENTS_CONTRACT_FILES", GRADUATED_AGENTS_CONTRACT_FILES),
+        ("CRITIC_REVIEW_DISPLAY_CONTRACT_FILES", CRITIC_REVIEW_DISPLAY_CONTRACT_FILES),
+        ("DART_SCRATCH_SCRIPT_RULE_FILES", DART_SCRATCH_SCRIPT_RULE_FILES),
+    ):
+      with self.subTest(contract_tuple=tuple_name):
+        self.assertIn("adapters/opencode/AGENTS.md", files_tuple)
+
+  def test_no_legacy_five_adapter_literal_sequences_remain(self) -> None:
+    """AST guard verifies zero legacy five-adapter literal sequences remain without OpenCode (GH-484)."""
+    legacy_five = set(CROSS_AGENT_ADAPTER_FILES) - {"adapters/opencode/AGENTS.md"}
+
+    def _find_legacy_five_sequences(source_text: str) -> list[int]:
+      tree = ast.parse(source_text)
+      hits: list[int] = []
+      for node in ast.walk(tree):
+        if not isinstance(node, (ast.Tuple, ast.List)):
+          continue
+        direct_strs = {
+            elt.value
+            for elt in node.elts
+            if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+        }
+        nested_first_strs = {
+            elt.elts[0].value
+            for elt in node.elts
+            if isinstance(elt, (ast.Tuple, ast.List))
+            and elt.elts
+            and isinstance(elt.elts[0], ast.Constant)
+            and isinstance(elt.elts[0].value, str)
+        }
+        for candidate in (direct_strs, nested_first_strs):
+          if legacy_five.issubset(candidate) and "adapters/opencode/AGENTS.md" not in candidate:
+            hits.append(node.lineno)
+            break
+      return sorted(set(hits))
+
+    with open(repo_path("tests/test_cross_agent_compatibility.py"), "r", encoding="utf-8") as fh:
+      live_src = fh.read()
+    self.assertEqual(
+        _find_legacy_five_sequences(live_src),
+        [],
+        "Found legacy five-adapter literal sequences omitting adapters/opencode/AGENTS.md",
+    )
+
+    # Negative falsification (SCAR-TEST-50): prove synthetic legacy list and tuple-table are detected
+    sample_legacy_list = (
+        'ADAPTERS = ("CLAUDE.md", ".cursorrules", ".cursor/rules/makeflow.mdc",'
+        ' ".github/copilot-instructions.md", "adapters/chatgpt/instructions.md")\n'
+    )
+    self.assertEqual(_find_legacy_five_sequences(sample_legacy_list), [1])
+
+    sample_legacy_table = (
+        'MUTATIONS = [\n'
+        '    ("CLAUDE.md", "tok", "X"),\n'
+        '    (".cursorrules", "tok", "X"),\n'
+        '    (".cursor/rules/makeflow.mdc", "tok", "X"),\n'
+        '    (".github/copilot-instructions.md", "tok", "X"),\n'
+        '    ("adapters/chatgpt/instructions.md", "tok", "X"),\n'
+        ']\n'
+    )
+    self.assertEqual(_find_legacy_five_sequences(sample_legacy_table), [1])
 
 
 if __name__ == "__main__":
