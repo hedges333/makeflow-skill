@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-TEST-0050",
+  "original_id": "SCAR-TEST-50",
+  "title": "Vacuous False-Green Negative Tests and Unspecific Denial Assertions",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing negative security, guard, validation, or rejection unit tests",
+  "wound": "Negative guard and security tests pass when the guard is broken because an unrelated check rejects the fixture first.",
+  "trap": "Asserting only broad failure states such as `decision == \"deny\"`, `ok == False`, or generic exceptions without checking the exact denial reason.",
+  "circuit_breaker": "If a negative test asserts only broad denial without an exact reason code, stop and strengthen the test.",
+  "reflex": "Build negative test fixtures so the same input passes when the guard under test is disabled. Assert both the rejection status and the exact denial code, error type, or reason token.",
+  "socratic_probe": "If you disable the guard under test, will the negative test fail on that otherwise valid fixture? If a negative assertion checks only broad denial, will you stop and assert the exact denial code or reason?",
+  "keywords": [
+    "write negative unit tests",
+    "test security guard rejection",
+    "assert denial reason code",
+    "guard fixture preconditions",
+    "verify input validation rule",
+    "test hook policy deny decision",
+    "assert specific exception type",
+    "negative test falsification"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
