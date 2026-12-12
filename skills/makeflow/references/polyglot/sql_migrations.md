@@ -33,14 +33,17 @@ ROLLBACK;
 
 ## 4. Database Isolation and Query Performance Rules
 
-Follow six mandatory rules in SQL and NoSQL projects:
+Follow nine mandatory rules in SQL and NoSQL projects:
 
 1. Never run `flyway migrate`, `liquibase update`, or `dbt run` against staging or production database hosts.
 2. Point every migration test to a local Docker container, a database named `<app>_test`, or a target listed in `database.testDatabases` inside `.workflow/config.json`.
 3. Declare custom live database names and hosts in `.workflow/config.json` or `MAKEFILE_WORKFLOW_PROD_DBS`. If live versus test database names are unclear at Target 15, ask the user.
 4. Wrap SQL test scripts in `BEGIN` and `ROLLBACK` statements so zero test rows persist.
-5. Use an ORM (a library that maps database rows to objects) for standard single-record access. If large datasets outgrow the ORM, encapsulate parameterized SQL or NoSQL queries behind repository methods.
+5. Use an ORM (a library that maps database rows to objects) for standard single-record access. If large datasets outgrow the ORM, encapsulate parameterized SQL or NoSQL queries behind repository methods. Validate dynamic table, column, and `ORDER BY` identifiers against an explicit static allowlist (`SCAR-SEC-0014`).
 6. Preserve immutable audit logs and historical ledgers with `ON DELETE SET NULL` or `ON DELETE RESTRICT` instead of `ON DELETE CASCADE`, and store a denormalized identifier snapshot (`SCAR-DATA-0010`).
+7. Normalize SQL aggregate (`SUM`, `AVG`) and `DECIMAL` outputs plus empty-set `NULL` values at the repository boundary. Keep financial math in exact `Decimal` or integer minor units (`SCAR-DATA-0011`).
+8. Store uncalculated or absent numeric measurements as explicit `NULL` rather than magic sentinel numbers (`-1`, `0.0`, `999`) in database schemas and analytics columns (`SCAR-DATA-0012`).
+9. Track incremental batch progress with persisted high-watermark cursors or dirty queues in the application layer. Keep database unique constraints as an idempotency backstop (`SCAR-DATA-0013`).
 
 ## Idiomatic Directory and Module Structure
 
