@@ -24,6 +24,10 @@ if REPO_ROOT not in sys.path:
   sys.path.insert(0, REPO_ROOT)
 
 from lib.scars.candidate import ScarCandidateValidator, split_into_sentences, validate_socratic_probe
+from lib.scars.spoke_parity import (
+    TIER1_SCAR_SPOKE_FILES,
+    validate_tier1_spoke_catalog_parity,
+)
 
 
 def repo_path(*parts):
@@ -7862,45 +7866,21 @@ def _collect_compatibility_errors():
 
   # 11b. Hub-and-Spoke Category Files (references/scars/)
   scars_dir_rel = "skills/makeflow/references/scars"
-  spoke_files = (
-      "process.md",
-      "testing.md",
-      "git_and_shell.md",
-      "system_and_os.md",
-      "data_and_database.md",
-      "security_and_auth.md",
-      "tooling_and_hci.md",
-      "architecture.md",
+  spoke_texts = {}
+  for sf in TIER1_SCAR_SPOKE_FILES:
+    sf_rel = os.path.join(scars_dir_rel, sf)
+    sf_path = repo_path(sf_rel)
+    if os.path.exists(sf_path):
+      with open(sf_path, "r", encoding="utf-8") as f:
+        spoke_texts[sf] = f.read()
+  errors.extend(
+      validate_tier1_spoke_catalog_parity(
+          r09_text,
+          spoke_texts,
+          scars_dir_rel=scars_dir_rel,
+          catalog_rel=ref_09_rel,
+      )
   )
-  for sf in spoke_files:
-    sf_rel = os.path.join(scars_dir_rel, sf)
-    sf_path = repo_path(sf_rel)
-    if not os.path.exists(sf_path):
-      errors.append(f"Missing category spoke file {sf_rel}")
-
-  total_scars_found = 0
-  for sf in spoke_files:
-    sf_rel = os.path.join(scars_dir_rel, sf)
-    sf_path = repo_path(sf_rel)
-    if not os.path.exists(sf_path):
-      continue
-    with open(sf_path) as f:
-      sf_text = f.read()
-    scar_blocks = re.split(r"(?m)(?=^###\s+SCAR-)", sf_text)
-    for block in scar_blocks:
-      if not block.startswith("### SCAR-"):
-        continue
-      total_scars_found += 1
-      scar_id = block.split("\n")[0].replace("###", "").split(":")[0].strip()
-      for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
-        field_match = re.search(rf"\*\*{re.escape(field)}\*\*:\s*([^\n]+)", block)
-        if not field_match or not field_match.group(1).strip():
-          errors.append(f"{sf_rel} {scar_id} missing non-empty '**{field}**:'")
-      if r09_text and not check_scar_catalog_routing(r09_text, scar_id, sf):
-        errors.append(f"{ref_09_rel} Master Routing Table must strictly route {scar_id} to scars/{sf}")
-
-  if total_scars_found != 72:
-    errors.append(f"Expected 72 synthetic scars across category spokes, found {total_scars_found}")
 
   testing_spoke_rel = os.path.join(scars_dir_rel, "testing.md")
   testing_spoke = repo_path(testing_spoke_rel)
