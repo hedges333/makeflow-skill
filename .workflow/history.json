@@ -6721,5 +6721,121 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-432",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/432",
+    "title": "[FEAT] Add synthetic scar for vacuous false-green negative tests",
+    "request": "Codify synthetic scar SCAR-TEST-50 (SCAR-TEST-0050) for vacuous false-green negative tests in skills/makeflow/data/scars/universal/SCAR-TEST-0050.json, compile skills/makeflow/data/scars_registry.db via make build-scars, document SCAR-TEST-50 in scars/testing.md and 09_synthetic_scars_catalog.md, cross-reference it in 02_seams_behavior_and_mocking_boundaries.md, 04_six_pillars_adversarial_review.md, and agents/adversarial-critic.md, update the hardcoded spoke scar count in tests/test_cross_agent_compatibility.py from 71 to 72 (tracked for dynamic parity in GH-492), and add 7 hermetic contract tests in tests/test_vacuous_negative_test_scar.py.",
+    "branch": "feat/432-vacuous-negative-test-scar",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-12T08:41:06Z",
+    "completed_at": "2026-12-12T09:42:00Z",
+    "commit_sha": "5d27c04f9a8d476ba6dc1a8fbee54e9e765f5c1a",
+    "pr_number": 493,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/493",
+    "closes_issue": true,
+    "tests_added": 7,
+    "scars_earned": [
+      "SCAR-TEST-50: Vacuous False-Green Negative Tests and Unspecific Denial Assertions",
+      "SCAR-TEST-0050: Vacuous False-Green Negative Tests and Unspecific Denial Assertions"
+    ],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-DATA-0012"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0004",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0011",
+          "SCAR-DATA-0013",
+          "SCAR-DATA-0014",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-LANG-PYTHON-SYS-0005"
+        ],
+        "cited_not_returned": [
+          "SCAR-AST-01",
+          "SCAR-DOC-16",
+          "SCAR-PROC-108",
+          "SCAR-PROC-159",
+          "SCAR-SYS-05",
+          "SCAR-TEST-0050",
+          "SCAR-TEST-08",
+          "SCAR-TEST-10",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-22",
+          "SCAR-TEST-45",
+          "SCAR-TEST-46",
+          "SCAR-TEST-47",
+          "SCAR-TEST-48",
+          "SCAR-TEST-49",
+          "SCAR-TEST-50"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      },
+      "review_chat_templates": {
+        "total_checked": 1,
+        "conforming": 1,
+        "violations": 0
+      }
+    }
   }
 ]
