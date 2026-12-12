@@ -30,7 +30,7 @@ Move through these targets in dependency order:
 
 3. BLAST RADIUS CONTROL
 - Read target files before editing, keep edits scoped, and note unrelated issues separately.
-- Intercept `SIGTERM`/`SIGINT` (`SCAR-SYS-07`), use atomic `mkdir` locks (`SCAR-SYS-08`), and pass temporary scripts to a runtime interpreter (`SCAR-SH-01`).
+- Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`) and use atomic `mkdir` locks (`SCAR-SYS-08`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-01`).
 - Use `BaseScript` (`SCAR-ARCH-05`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 structural debt triage (`SCAR-ARCH-08`).
 - Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high volume (`SCAR-TOOL-16`).
 - Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction from Target 15 to Target 30.

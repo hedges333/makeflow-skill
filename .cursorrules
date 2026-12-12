@@ -10,7 +10,7 @@ Follow these rules for every coding task in Cursor:
 6. Run targeted tests in Target 30. Run `verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Run the full suite before commit. Keep `review.allowCriticHermeticTests` set to `false` by default.
 7. Write docs and commit messages in Simple English (short sentences, active voice, terms defined at first use).
 8. Cascade config from `~/.cursor/plugin_data/makeflow/config.json` (or legacy `~/.gemini/config/makeflow.json`) and `.workflow/config.json`. Store user scars in `~/.cursor/plugin_data/makeflow/scars_registry.db` alongside `.workflow/scars/scars_registry.db` and `scars.databases`.
-9. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`), use atomic `mkdir` locks (`SCAR-SYS-08`), and pass temporary scripts to a runtime interpreter (`SCAR-SH-01`).
+9. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`) and use atomic `mkdir` locks (`SCAR-SYS-08`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-01`).
 10. Use `BaseScript` (`SCAR-ARCH-05`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 structural debt triage (`SCAR-ARCH-08`).
 11. Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high output volume (`SCAR-TOOL-16`).
 12. Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction from Target 15 to Target 30.
