@@ -67,6 +67,7 @@ def _init_git_repo(repo: str, branch: str = "feat/233-test") -> None:
   _git(repo, "init", "-q", "-b", "main")
   _git(repo, "config", "user.name", "Test User")
   _git(repo, "config", "user.email", "test@example.com")
+  _git(repo, "config", "commit.gpgsign", "false")
   _write_file(os.path.join(repo, "README.md"), "# Temp Repo\n")
   _git(repo, "add", "-A")
   _git(repo, "commit", "-q", "-m", "chore: initial commit")
@@ -1435,6 +1436,7 @@ class TestNativeGitIndexPlumbing(unittest.TestCase):
       _git(repo, "init", "-q", "-b", "main")
       _git(repo, "config", "user.name", "Test User")
       _git(repo, "config", "user.email", "test@example.com")
+      _git(repo, "config", "commit.gpgsign", "false")
       index_path = os.path.join(repo, ".git", "index")
       self.assertFalse(os.path.exists(index_path))
 

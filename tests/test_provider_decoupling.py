@@ -570,6 +570,12 @@ class TestDecoupledIntakeMutexTitleAndCommit(unittest.TestCase):
         capture_output=True,
         check=True,
     )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=repo_dir,
+        capture_output=True,
+        check=True,
+    )
     with open(os.path.join(repo_dir, "README.md"), "w", encoding="utf-8") as fh:
       fh.write("demo\n")
     subprocess.run(["git", "add", "README.md"], cwd=repo_dir, capture_output=True, check=True)

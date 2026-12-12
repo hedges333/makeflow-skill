@@ -557,6 +557,13 @@ class TestAstScrubConsumerLayouts(unittest.TestCase):
         text=True,
     )
     subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
         ["git", "branch", "-M", "main"],
         cwd=repo_dir,
         check=True,

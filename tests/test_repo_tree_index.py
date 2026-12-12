@@ -49,6 +49,13 @@ def _init_git_repo(repo_dir: str) -> None:
       capture_output=True,
       text=True,
   )
+  subprocess.run(
+      ["git", "config", "commit.gpgsign", "false"],
+      cwd=repo_dir,
+      check=True,
+      capture_output=True,
+      text=True,
+  )
 
 
 class TestRepoTreeIndexUnit(unittest.TestCase):

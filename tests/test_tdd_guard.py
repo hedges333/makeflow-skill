@@ -54,6 +54,13 @@ def _init_fixture_repo(repo_dir: str) -> str:
       capture_output=True,
       text=True,
   )
+  subprocess.run(
+      ["git", "config", "commit.gpgsign", "false"],
+      cwd=repo_dir,
+      check=True,
+      capture_output=True,
+      text=True,
+  )
   exclude_path = os.path.join(repo_dir, ".git", "info", "exclude")
   os.makedirs(os.path.dirname(exclude_path), exist_ok=True)
   with open(exclude_path, "a", encoding="utf-8") as f:

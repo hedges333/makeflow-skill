@@ -2566,6 +2566,13 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
         text=True,
     )
     subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=clone1,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
         ["git", "branch", "-M", "main"],
         cwd=clone1,
         check=True,
@@ -2630,6 +2637,13 @@ class TestMcpMainSyncTransitions(unittest.TestCase):
     )
     subprocess.run(
         ["git", "config", "user.name", "Clone Two"],
+        cwd=clone2,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
         cwd=clone2,
         check=True,
         capture_output=True,
@@ -4226,6 +4240,13 @@ class TestMcpRepoTreeTool(unittest.TestCase):
         capture_output=True,
         text=True,
     )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
   def test_workflow_repo_tree_schema_and_plugin_dir_isolation(self):
     """Checks workflow_repo_tree inputSchema properties and workspaceDir isolation."""
@@ -4479,6 +4500,11 @@ class TestMcpPureGitTransitions(unittest.TestCase):
     )
     subprocess.run(
         ["git", "config", "user.name", "Makeflow Test"],
+        cwd=repo_dir,
+        check=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
         cwd=repo_dir,
         check=True,
     )
@@ -5444,6 +5470,13 @@ class TestMcpGitAncestryTool(unittest.TestCase):
     )
     subprocess.run(
         ["git", "config", "user.name", "Test User"],
+        cwd=repo_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
         cwd=repo_dir,
         check=True,
         capture_output=True,

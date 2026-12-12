@@ -411,6 +411,7 @@ class TestStateMachineAndWorkflowGateBreadcrumbs(unittest.TestCase):
         ["git", "init", "-q"],
         ["git", "config", "user.email", "test@example.com"],
         ["git", "config", "user.name", "Makeflow Test"],
+        ["git", "config", "commit.gpgsign", "false"],
         ["git", "branch", "-M", "main"],
     ):
       subprocess.run(args, cwd=repo_dir, check=True, capture_output=True, text=True)
@@ -1308,6 +1309,7 @@ class TestRound1RemediationBoundaries(unittest.TestCase):
           ["git", "init", "-q"],
           ["git", "config", "user.email", "test@example.com"],
           ["git", "config", "user.name", "Makeflow Test"],
+          ["git", "config", "commit.gpgsign", "false"],
           ["git", "branch", "-M", "main"],
       ):
         subprocess.run(git_cmd, cwd=ws, check=True, capture_output=True)

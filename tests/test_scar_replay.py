@@ -177,6 +177,7 @@ class _ReplayWorkspace:
     self.git("init", "-q")
     self.git("config", "user.email", "replay-test@example.com")
     self.git("config", "user.name", "Makeflow Replay Test")
+    self.git("config", "commit.gpgsign", "false")
     self.git("branch", "-M", "main")
     excl_path = os.path.join(self.root_dir, ".git", "info", "exclude")
     os.makedirs(os.path.dirname(excl_path), exist_ok=True)

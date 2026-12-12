@@ -51,6 +51,7 @@ def _init_git_repo(repo_dir: str, branch: str = "feat/47-parking-test") -> None:
   _git(repo_dir, "init", "-q")
   _git(repo_dir, "config", "user.email", "test@example.com")
   _git(repo_dir, "config", "user.name", "Makeflow Test")
+  _git(repo_dir, "config", "commit.gpgsign", "false")
   _git(repo_dir, "branch", "-M", "main")
   with open(os.path.join(repo_dir, "README.md"), "w", encoding="utf-8") as f:
     f.write("# Parking Test Repo\n")

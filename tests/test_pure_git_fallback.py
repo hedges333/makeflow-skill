@@ -71,6 +71,7 @@ def _init_temp_git_repo(
   _git(repo_dir, "init", "-q")
   _git(repo_dir, "config", "user.name", "Makeflow Test")
   _git(repo_dir, "config", "user.email", "test@example.com")
+  _git(repo_dir, "config", "commit.gpgsign", "false")
   _git(repo_dir, "branch", "-M", "main")
   with open(os.path.join(repo_dir, "README.md"), "w", encoding="utf-8") as fh:
     fh.write("# Pure Git Fallback Demo\n")

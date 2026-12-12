@@ -55,6 +55,13 @@ def _init_git_repo(repo_dir: str) -> None:
       capture_output=True,
       text=True,
   )
+  subprocess.run(
+      ["git", "config", "commit.gpgsign", "false"],
+      cwd=repo_dir,
+      check=True,
+      capture_output=True,
+      text=True,
+  )
 
 
 def _commit_file(repo_dir: str, rel_path: str, content: str, message: str) -> None:

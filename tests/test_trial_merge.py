@@ -57,6 +57,7 @@ def _configure_git_identity(repo_dir: str) -> None:
   """Configure local git user identity inside an ephemeral test repo."""
   _git(repo_dir, "config", "user.name", "Test Operator")
   _git(repo_dir, "config", "user.email", "test@makeflow.local")
+  _git(repo_dir, "config", "commit.gpgsign", "false")
 
 
 def _list_worktree_paths(repo_dir: str) -> list:
