@@ -6500,5 +6500,117 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-477",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/477",
+    "title": "[FEAT][POLYGLOT-SCARS] Store Makeflow scars as per-scar JSON source files and add make build-scars compiler",
+    "request": "Export all 26 existing source='makeflow' bundled scars into canonical skills/makeflow/data/scars/<lang>/<SCAR-ID>.json source files, implement deterministic compiler lib/scars/builder.py (BuildScarsDbScript) and scripts/build_scars_db.py with make build-scars and read-only --check drift detection, extend lib/scars/indexing.py:upsert_scar() for atomic single-writer compilation preserving all 683 upstream rows, update tests/test_scar_lifecycle.py for 1-to-1 JSON-vs-SQLite parity, update docs/scar-maintenance.md, skills/makeflow/references/09_synthetic_scars_catalog.md, and docs/api/, and add 19 hermetic unit tests in tests/test_build_scars_db.py.",
+    "branch": "feat/477-per-scar-json-builder",
+    "subprojects": [
+      "root"
+    ],
+    "started_at": "2026-12-12T06:48:32Z",
+    "completed_at": "2026-12-12T08:00:47Z",
+    "commit_sha": "adb427b8a39321ce99e89813d072948a0d45cb4b",
+    "pr_number": 490,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/490",
+    "closes_issue": true,
+    "tests_added": 19,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 5,
+      "zero_hit_calls": 2,
+      "hit_rate": 0.7143,
+      "zero_hit_rate": 0.2857,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0024",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0012",
+          "SCAR-DOC-0016",
+          "SCAR-SEC-0014",
+          "SCAR-STORAGE-0002"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0023",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DOC-0010",
+          "SCAR-DOC-0015",
+          "SCAR-DOC-0021",
+          "SCAR-GENUI-0001",
+          "SCAR-GENUI-0005",
+          "SCAR-INV-0003",
+          "SCAR-LANG-PYTHON-SYS-0005",
+          "SCAR-PERF-0007",
+          "SCAR-REGEX-0002",
+          "SCAR-SEC-0002",
+          "SCAR-SEC-0004",
+          "SCAR-SEC-0007",
+          "SCAR-SEC-0009",
+          "SCAR-SSR-0007",
+          "SCAR-STATE-0021",
+          "SCAR-STATE-0029",
+          "SCAR-STORAGE-0001",
+          "SCAR-STORAGE-0004",
+          "SCAR-STORAGE-0005",
+          "SCAR-STORAGE-0006",
+          "SCAR-STORAGE-0015",
+          "SCAR-STORAGE-0017",
+          "SCAR-TEST-0010",
+          "SCAR-TEST-0026",
+          "SCAR-UI-0011",
+          "SCAR-WIRE-0001"
+        ],
+        "cited_not_returned": [
+          "SCAR-API-0006",
+          "SCAR-ARCH-05",
+          "SCAR-ARCH-08",
+          "SCAR-CRAFT-0005",
+          "SCAR-DOC-07",
+          "SCAR-ERR-02",
+          "SCAR-ERR-03",
+          "SCAR-GIT-0031",
+          "SCAR-PROC-108",
+          "SCAR-PROC-159",
+          "SCAR-SYS-05",
+          "SCAR-TEST-0045",
+          "SCAR-TEST-0049",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-45",
+          "SCAR-TOOL-13"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
