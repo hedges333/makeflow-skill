@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-TEST-0048",
+  "original_id": "SCAR-TEST-48",
+  "title": "False Red Witnesses and Unverified Test-After Rationalization",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Witnessing Red failures or deciding whether to write tests before production code",
+  "wound": "Tests written after production code or Red runs failing on syntax typos pass silently without proving defect detection.",
+  "trap": "Rationalizing that a change is too simple for Red or accepting any non-zero exit code without checking failure semantics.",
+  "circuit_breaker": "If production code precedes a failing test, delete that code and start fresh from a behavioral Red test.",
+  "reflex": "Write a failing test first and inspect the failure output before `witness-red`. Confirm that Red fails on missing behavior.",
+  "socratic_probe": "If production code preceded a behavioral test, will you delete the code first? Does `witness-red` verify missing behavior rather than syntax issues?",
+  "keywords": [
+    "witness-red target",
+    "tdd red phase",
+    "write behavioral test first",
+    "seal tdd receipt",
+    "verify red output",
+    "start vertical slice"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

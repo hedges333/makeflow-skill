@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-CRAFT-0011",
+  "original_id": null,
+  "title": "Upgrade Action-Heavy or Stateful Regular Expressions to Structured Parsers",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing or extending regular expressions to parse structured text, nested delimiters, or multi-step syntax",
+  "wound": "Complex regular expressions that juggle nested delimiters, multi-mode lexical states, or multiple semantic actions grow unreadable and misparse edge cases silently. Small syntax additions trigger cascading escapes, subtle boundary mismatches, or catastrophic backtracking.",
+  "trap": "Developers keep chaining extra capture groups, lookaheads, and match callbacks onto one regular expression because the initial pattern started small.",
+  "circuit_breaker": "If a regular expression tracks nested structure or multiple semantic actions, stop extending it and switch to a parser.",
+  "reflex": "Keep regular expressions strictly for flat lexical tokens and simple patterns. Replace nested, stateful, or action-heavy patterns with a tokenizer or state machine. Use a structured grammar parser for recursive syntax.",
+  "socratic_probe": "Does this regular expression track nested delimiters, multi-mode lexical state, or multiple semantic actions? If complexity grows past flat token matching, will you stop extending the pattern and build a structured parser?",
+  "keywords": [
+    "parse structured text",
+    "write regular expression",
+    "extract tokens from string",
+    "parse nested syntax",
+    "build lexical scanner",
+    "implement grammar parser"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-DATA-0014",
+  "original_id": null,
+  "title": "Track Fenced Code Block State During Line-Based Markdown Parsing",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing or extending line-based Markdown parsers, linters, or document extractors that match headings, lists, or horizontal rules.",
+  "wound": "Line-based Markdown parsers split or drop records when code examples inside fenced blocks contain `---`, `## `, or bullet headers.",
+  "trap": "Parsers match heading and separator syntax on every line without tracking active triple-backtick or tilde fences.",
+  "circuit_breaker": "If a line sits inside an open fenced code block, stop structural matching until the closing fence appears.",
+  "reflex": "Track fence character and length state across lines. Preserve indentation and blank lines inside fenced blocks, and test round-trips with embedded `---` and `## ` lines.",
+  "socratic_probe": "Does your line-based Markdown parser track open code fences before matching headings or separators? Will indented code examples lose formatting on round-trip?",
+  "keywords": [
+    "line-based markdown parser",
+    "fenced code block state",
+    "triple backtick fence",
+    "tilde fence matching",
+    "markdown heading extraction",
+    "markdown section separator",
+    "markdown round-trip formatting"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-DATA-0013",
+  "original_id": null,
+  "title": "Application High-Watermarks vs Database Filter Thrashing",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building incremental batch pipelines, ETL jobs, or backfill workers that compute derived rows and persist them into relational or analytical databases.",
+  "wound": "A batch pipeline spends hours recomputing already-processed records. Database INSERT IGNORE, ON CONFLICT DO NOTHING, or unique indexes then discard 99 percent of writes and saturate CPU and I/O.",
+  "trap": "Relying on database unique constraints as the primary work filter rather than tracking incremental progress in the application layer.",
+  "circuit_breaker": "Stop if a batch pipeline reprocesses full history and relies on database duplicate rejection. Add incremental cursor or dirty-queue filtering.",
+  "reflex": "Maintain persisted high-watermark cursors, change logs, or dirty queues in the application layer. Compute only new or modified records in each batch run. Keep database unique constraints as the idempotency safety net, not the primary workload filter.",
+  "socratic_probe": "Does this batch pipeline filter unprocessed work using high-watermarks or dirty queues before running heavy computation and database writes? Are database unique constraints serving only as an idempotency backstop?",
+  "keywords": [
+    "incremental batch pipeline cursor",
+    "persisted high-watermark progress tracking",
+    "application dirty queue change log",
+    "ETL backfill worker derived rows",
+    "INSERT IGNORE ON CONFLICT DO NOTHING",
+    "database unique constraint idempotency",
+    "scheduled batch job incremental filtering",
+    "analytical database batch persistence"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

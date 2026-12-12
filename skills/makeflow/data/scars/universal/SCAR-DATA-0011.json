@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-DATA-0011",
+  "original_id": null,
+  "title": "Numeric Type Coercion on Database Aggregates and Decimals",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing application arithmetic on values returned from SQL aggregates (SUM, AVG) or fixed-point DECIMAL / NUMERIC database columns.",
+  "wound": "Mathematical calculations fail at runtime with TypeError when mixing database Decimal or numeric aggregate return values with native floats or None. Blindly casting financial DECIMAL columns to binary float also introduces silent IEEE-754 rounding errors.",
+  "trap": "Assuming database drivers return native float or int primitives from SUM(), AVG(), or DECIMAL queries, or casting exact monetary values blindly to binary float.",
+  "circuit_breaker": "Stop if code runs arithmetic on raw SQL aggregate or DECIMAL results without explicit type and NULL handling. Normalize the numeric boundary first.",
+  "reflex": "Normalize database aggregate and DECIMAL outputs at the repository boundary, including NULL results from empty aggregate sets. Keep exact Decimal or integer minor units for monetary and ledger math by converting native operands to Decimal. Cast to binary float or int only for non-exact statistical or analytical math.",
+  "socratic_probe": "Does this repository normalize SQL SUM, AVG, and DECIMAL return values and empty-set NULL results before arithmetic? Does financial math stay in exact Decimal or minor integer units rather than binary float?",
+  "keywords": [
+    "SQL SUM AVG aggregate query",
+    "DECIMAL NUMERIC database column",
+    "repository numeric boundary normalization",
+    "exact fixed-point Decimal financial math",
+    "monetary ledger integer minor units",
+    "empty aggregate set NULL handling",
+    "database driver Decimal return type",
+    "statistical float coercion boundary"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

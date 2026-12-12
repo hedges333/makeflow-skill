@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-DATA-0010",
+  "original_id": null,
+  "title": "Immutable Audit Ledger Preservation (ON DELETE SET NULL over CASCADE)",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing relational database schemas and foreign-key constraints that link mutable parent entities to historical event logs, audit trails, or financial ledgers.",
+  "wound": "Purging an entity from a parent lookup table cascades and silently deletes historical transaction ledgers, audit logs, or financial events.",
+  "trap": "Applying ON DELETE CASCADE uniformly across all relational foreign keys without distinguishing mutable state from immutable event logs.",
+  "circuit_breaker": "If a foreign key targets an immutable audit log or historical ledger table, stop and reject ON DELETE CASCADE.",
+  "reflex": "For historical event ledgers or audit tables, use ON DELETE SET NULL or ON DELETE RESTRICT to prevent cascading purges. Store a denormalized natural key or identifier snapshot so historical records stay legible after parent entity deletion.",
+  "socratic_probe": "Does any foreign key cascade into an immutable audit ledger or financial transaction history table on entity deletion? Will historical records stay legible if the parent entity is purged?",
+  "keywords": [
+    "relational database schema design",
+    "foreign key constraint",
+    "ON DELETE SET NULL",
+    "ON DELETE RESTRICT",
+    "ON DELETE CASCADE",
+    "immutable audit ledger",
+    "financial transaction history table",
+    "historical event log preservation",
+    "denormalized natural key snapshot"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

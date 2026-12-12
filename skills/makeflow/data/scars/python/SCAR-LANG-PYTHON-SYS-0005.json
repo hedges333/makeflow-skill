@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PYTHON-SYS-0005",
+  "original_id": "SCAR-SYS-05",
+  "title": "Cross-User File Promotion (shutil.copyfile over copy2 / copystat)",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "EPERM",
+    "PermissionError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying or promoting files across service accounts or system users in Python",
+  "wound": "Promoting or syncing files across service accounts or system users crashes with `PermissionError: [Errno 1] EPERM`.",
+  "trap": "Assuming `shutil.copy2` or `shutil.copytree` works across user boundaries. Both invoke `copystat` (`os.chmod` and `os.utime`), which requires file ownership privileges.",
+  "circuit_breaker": "",
+  "reflex": "When copying files across user accounts, copy file contents only with `shutil.copyfile`. Create destination directories with caller permissions instead of copying ownership.",
+  "socratic_probe": "When copying files across system users, will `shutil.copy2` trigger permission errors on `copystat`? Can `shutil.copyfile` stream content bytes under caller permissions?",
+  "keywords": [
+    "shutil.copyfile",
+    "shutil.copy2",
+    "shutil.copytree",
+    "copy file across users",
+    "promote artifact file",
+    "sync service account files",
+    "preserve caller permissions"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

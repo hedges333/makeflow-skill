@@ -10,6 +10,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | :--- | :--- |
 | `scripts/ast_scrub.py` | AST-Based Exception-Handling Anti-Pattern Scrubber CLI entrypoint (SCAR-ERR-05). |
 | `scripts/audit_transcripts.py` | Thin CLI entrypoint for auditing agy transcript.jsonl scar queries (GH-365). |
+| `scripts/build_scars_db.py` | Thin CLI entrypoint for compiling Makeflow per-scar JSON files into SQLite (GH-477). |
 | `scripts/changelog.py` | Target 90 Changelog Formatter and Validator CLI entrypoint (GH-228). |
 | `scripts/commit_msg.py` | Commit Message Formatter and Validator CLI entrypoint. |
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |

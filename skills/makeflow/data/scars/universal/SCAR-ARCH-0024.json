@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-ARCH-0024",
+  "original_id": null,
+  "title": "Defensive Sanity Envelopes and Bounds Guards Before External Calls",
+  "category": "ARCH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dispatching calculated numeric quantities, rates, budgets, or scale targets to external, billing, hardware, or irreversible APIs.",
+  "wound": "A calculation bug sends a negative, zero, or 10x value to an external API or storage subsystem. That bad quantity causes severe financial, operational, or data damage. Silently clamping a wildly erroneous value and proceeding with an irreversible call still triggers catastrophic unintended actions.",
+  "trap": "Code passes calculated outputs directly to external APIs without asserting plausible bounds. Alternatively, it silently clamps out-of-envelope values on irreversible operations instead of failing closed.",
+  "circuit_breaker": "Stop if a calculated quantity falls outside its plausible domain envelope before an external or irreversible call. Halt dispatch and fail closed with an explicit error.",
+  "reflex": "Enforce explicit sanity envelopes (`min <= value <= max`, finite, non-NaN) on calculated numbers before dispatching requests to external or irreversible APIs. Fail closed by rejecting out-of-envelope values on irreversible operations rather than silently clamping them. Reserve range clamping strictly for safe, non-critical bounded parameters such as page sizes, UI dimensions, or retry backoff delays.",
+  "socratic_probe": "Are calculated numerical inputs validated against plausible sanity envelopes before dispatch to external endpoints? For irreversible calls, does an out-of-envelope value abort fail-closed instead of silently clamping and executing?",
+  "keywords": [
+    "sanity envelope numeric bounds guard",
+    "external API request validation",
+    "irreversible operation dispatch guard",
+    "billing budget quantity validation",
+    "autoscaling target capacity limits",
+    "hardware rate command bounds",
+    "finite non-NaN numeric precondition",
+    "safe parameter range clamping"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

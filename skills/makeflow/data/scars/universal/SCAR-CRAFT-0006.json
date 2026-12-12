@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-CRAFT-0006",
+  "original_id": null,
+  "title": "Evaluate Surrounding Legacy Code Before Copying Patterns",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading nearby modules or sibling files for conventions before writing new code",
+  "wound": "Blindly copying patterns from neighboring legacy files replicates global mutable state, hidden coupling, and brittle control flow into brand new code. Technical debt spreads across new features even when clean project conventions exist.",
+  "trap": "Developers assume every existing sibling file represents an approved standard. They mirror local shortcuts instead of separating sound project conventions from accumulated legacy debt.",
+  "circuit_breaker": "",
+  "reflex": "Distinguish established project conventions from local legacy shortcuts during archaeology. Match clean naming, types, and layer boundaries. Write new code with clean structure while leaving unrelated legacy debt quarantined in untouched files.",
+  "socratic_probe": "Which surrounding sibling patterns represent intentional project standards versus legacy shortcuts? How will your new code stay clean while keeping unrelated legacy debt quarantined?",
+  "keywords": [
+    "match sibling code style",
+    "follow existing module pattern",
+    "inspect neighboring files",
+    "align with codebase conventions",
+    "write new sibling module",
+    "review existing implementation patterns"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

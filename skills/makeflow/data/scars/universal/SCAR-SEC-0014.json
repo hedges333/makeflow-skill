@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-SEC-0014",
+  "original_id": null,
+  "title": "SQL Injection Prevention (Parameterized Queries and Identifier Allowlisting)",
+  "category": "SEC",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing SQL or NoSQL database queries, repository methods, or dynamic query builders that accept caller or user inputs.",
+  "wound": "Interpolating untrusted inputs into SQL or NoSQL query strings enables query manipulation, unauthorized data exfiltration, or destructive database tampering.",
+  "trap": "Using f-strings, format specifiers, or string concatenation to assemble SQL statements, or interpolating dynamic table, column, and sort-order identifiers directly without validation.",
+  "circuit_breaker": "Stop if a query interpolates any runtime variable into a SQL or NoSQL string. Use bind parameters or static identifier allowlisting.",
+  "reflex": "Always use ORM query builders or parameterized queries with driver bind parameters for runtime values. Never format raw values into query strings. Validate dynamic SQL identifiers like table names, column names, or ORDER BY directions against an explicit static allowlist before assembly.",
+  "socratic_probe": "Are all runtime query values passed through driver bind parameters rather than string interpolation? Are dynamic table, column, or sort identifiers validated against an explicit static allowlist?",
+  "keywords": [
+    "parameterized SQL query bind parameters",
+    "ORM query builder repository method",
+    "dynamic SQL identifier static allowlist",
+    "ORDER BY sort direction allowlisting",
+    "SQL injection prevention",
+    "NoSQL query caller input binding",
+    "dynamic table column name validation",
+    "safe database query assembly"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

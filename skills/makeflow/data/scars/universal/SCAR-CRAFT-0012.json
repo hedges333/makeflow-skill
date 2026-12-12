@@ -1,0 +1,44 @@
+{
+  "id": "SCAR-CRAFT-0012",
+  "original_id": null,
+  "title": "Write Code Comments for Why, Never What",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing inline comments or reviewing code readability in implementation diffs",
+  "wound": "Comments that narrate obvious syntax inflate diffs, drift out of sync with refactored code, and obscure genuine engineering constraints. Readers lose trust in comments and skim past critical warnings.",
+  "trap": "Agents add line-by-line commentary explaining what each statement executes instead of naming identifiers clearly and documenting non-obvious invariants.",
+  "circuit_breaker": "",
+  "reflex": "Omit comments that merely restate what the code does. If code intent looks unclear, improve variable names, function names, and structure first. Reserve comments strictly for non-obvious invariants, trade-offs, and external constraints.",
+  "socratic_probe": "Does each inline comment explain a non-obvious invariant or external constraint rather than restating syntax? Where intent feels unclear, can clearer identifier names replace the comment?",
+  "keywords": [
+    "write inline code comments",
+    "document complex logic",
+    "improve code readability",
+    "review diff comments",
+    "explain design invariant",
+    "add explanatory code comment"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

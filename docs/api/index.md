@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (22 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (23 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -78,6 +78,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/review_chat_template.py`](lib/review_chat_template.md) | Target 42 and Target 45 chat display template renderer and validator (GH-410). |
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scars/__init__.py`](lib/scars/__init__.md) | Synthetic scars SQLite registry, query engine, indexing, and maintenance subpackage (GH-317). |
+| [`lib/scars/builder.py`](lib/scars/builder.md) | Deterministic per-scar JSON compiler and parity checker for Makeflow scars (GH-477). |
 | [`lib/scars/candidate.py`](lib/scars/candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
 | [`lib/scars/closeout.py`](lib/scars/closeout.md) | Target 90 regret-signal auditing, Tri-Axis triage, and scar-mining receipts (GH-402). |
 | [`lib/scars/db.py`](lib/scars/db.md) | Facade for SQLite synthetic scars schema, FTS5 indexing, querying, session ledger, and spans (GH-317). |

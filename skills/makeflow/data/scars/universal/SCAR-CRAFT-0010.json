@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-CRAFT-0010",
+  "original_id": null,
+  "title": "Action-Honest Function Naming (No Hidden Mutations in Read-Named Methods)",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming or implementing query, getter, predicate, validator, or mutating functions and methods",
+  "wound": "Read-named functions such as get, is, has, check, or validate silently mutate shared state, write caches, or trigger external I/O. Callers invoking them inside assertions, logs, or retries corrupt application state unexpectedly.",
+  "trap": "Engineers tuck convenient state initialization, cache writes, or side effects inside query-named helpers instead of keeping queries pure or naming mutations explicitly.",
+  "circuit_breaker": "If a read-named getter, predicate, or validator mutates state or writes I/O, stop and split or rename it.",
+  "reflex": "Separate read-only queries from state-mutating commands. Keep get, is, has, check, and validate functions free of observable side effects. Name every mutating method with an explicit action verb that reveals its real effect.",
+  "socratic_probe": "Does any read-named getter, predicate, or validator trigger hidden state changes or I/O writes? If a query helper mutates state, will you halt and split or rename it explicitly?",
+  "keywords": [
+    "name helper function",
+    "design getter method",
+    "write validator helper",
+    "design class public interface",
+    "implement predicate check",
+    "separate query and command"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

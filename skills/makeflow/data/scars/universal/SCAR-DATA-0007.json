@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-DATA-0007",
+  "original_id": null,
+  "title": "Keep Identifier Namespaces Disjoint and Advance Shadowing Only Between Tiers",
+  "category": "DATA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Merging or querying prioritized multi-tier registries whose records carry primary keys, external IDs, and legacy aliases.",
+  "wound": "Collapsing primary keys, external IDs, and legacy aliases into one shadowing set drops unrelated valid records during layered registry queries.",
+  "trap": "Developers treat distinct identifier columns as one shared namespace. They update shadowing sets mid-batch while scanning rows inside one data tier.",
+  "circuit_breaker": "If a layered query inspects multiple key columns inside one tier, halt shadowing set updates until that tier finishes.",
+  "reflex": "Keep canonical primary keys, external IDs, and legacy aliases in disjoint shadowing sets. Advance shadowing sets only after each higher-precedence tier completes.",
+  "socratic_probe": "If unrelated records share a value across distinct key columns, how will disjoint shadowing sets protect valid rows? When a query scans multiple key columns in one tier, will you halt shadowing updates until the tier finishes?",
+  "keywords": [
+    "multi-tier registry query",
+    "layered record lookup",
+    "primary key resolution",
+    "external ID aliasing",
+    "legacy alias precedence",
+    "tier override merge"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

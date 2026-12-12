@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-GIT-0031",
+  "original_id": "SCAR-GIT-31",
+  "title": "One-Way Git Stash Valve and Orphaned Stash Cruft",
+  "category": "GIT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30,
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "applies_when": "Switching branches, verifying combined trees, or syncing with origin/main inside a Git workspace",
+  "wound": "Work directories accumulate orphaned `git stash` entries across Makeflow sessions. Safety guards block `git stash drop` and `git stash clear`, so agents cannot remove stashes they created.",
+  "trap": "Agents treat `git stash` or `--autostash` as a safe temporary shelf when destructive stash deletion is blocked. This one-way valve leaks permanent stash entries.",
+  "circuit_breaker": "If you need to isolate edits or test another branch, never create a `git stash` or pass `--autostash`.",
+  "reflex": "Keep edits on the active feature branch. Use an ephemeral `git worktree` for isolated verification. Ask the operator when manual stashing is needed. Use read-only `git stash list` and `git stash show` only for inspection.",
+  "socratic_probe": "If an agent creates a `git stash` while deletion is blocked, will orphaned stashes build up? Can you use the feature branch or an ephemeral `git worktree` instead?",
+  "keywords": [
+    "git stash",
+    "autostash",
+    "branch switch",
+    "git worktree",
+    "working tree hygiene",
+    "stash list"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

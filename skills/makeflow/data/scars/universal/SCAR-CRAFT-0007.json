@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-CRAFT-0007",
+  "original_id": null,
+  "title": "Slice Preparatory Structural Refactors from Behavioral Feature Changes",
+  "category": "CRAFT",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "applies_when": "Planning a feature or bug fix that requires both structural refactoring and new runtime behavior",
+  "wound": "Mixing behavior-preserving structural refactors with new behavioral features in one pull request hides logic changes inside mechanical file churn. Reviewers miss subtle behavior regressions, and rolling back the feature reverts safe structural improvements.",
+  "trap": "Engineers bundle foundation restructuring and new feature behavior into one oversized pull request because both serve the same end goal.",
+  "circuit_breaker": "If one pull request shifts structural foundations and changes runtime behavior together, split the work before coding.",
+  "reflex": "Slice structural preparation from behavioral change into sequential pull requests. Land the behavior-preserving refactor first with full test coverage and zero behavioral drift. Build the new feature on that clean foundation in the follow-up pull request.",
+  "socratic_probe": "Can you separate behavior-preserving structural preparation from the new behavioral change into sequential pull requests? If both appear in one diff, will you split the work before coding?",
+  "keywords": [
+    "plan structural refactor",
+    "prepare architecture for feature",
+    "sequence pull requests",
+    "slice large feature ticket",
+    "decouple refactor from feature",
+    "plan preparatory refactoring"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

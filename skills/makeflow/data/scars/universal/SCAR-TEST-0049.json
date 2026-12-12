@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-TEST-0049",
+  "original_id": "SCAR-TEST-49",
+  "title": "Premature Test Refactoring and Skipped Post-Green Cleanup",
+  "category": "TEST",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "EACCES_TEST_TAMPERING"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transitioning between witness-red, verify-green, and post-green Refactor phases",
+  "wound": "Editing test files before `verify-green` triggers `EACCES_TEST_TAMPERING`. Skipping post-green cleanup leaves duplicate logic and brittle helpers across slices.",
+  "trap": "Tidying test files during Green before sealing the receipt, or rushing straight to the next slice without refactoring.",
+  "circuit_breaker": "If `verify-green` has not passed for the active slice, never modify sealed test files or fixtures.",
+  "reflex": "Keep test files untouched until `verify-green` exits 0. Refactor production code and test helpers after Green, then re-run targeted tests.",
+  "socratic_probe": "If `verify-green` has not exited zero, will you keep sealed test files untouched? Did post-green refactoring clean helpers and re-run targeted tests?",
+  "keywords": [
+    "verify-green target",
+    "tdd refactor phase",
+    "cleanup test helpers",
+    "edit sealed test fixtures",
+    "advance tdd slice",
+    "rerun targeted tests"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
