@@ -6958,5 +6958,110 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-494",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/494",
+    "title": "[REFACTOR][POLYGLOT-SCARS] Split combined polyglot guides into 28 1:1 language files, add Bash scaffold, and wire companion-language expansion",
+    "request": "Split the 4 combined polyglot guides into 10 dedicated 1:1 language files, add bash_shell.md as the 28th polyglot guide, and wire cycle-safe companion and parent language expansion into polyglot manual resolution and SQLite scar queries.",
+    "branch": "feat/494-split-polyglot-guides-companion",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-12T21:31:53Z",
+    "completed_at": "2026-12-12T22:42:00Z",
+    "commit_sha": "8845a5f7dedd232ad0de3d076990146ff1d67f19",
+    "pr_number": 496,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/496",
+    "closes_issue": true,
+    "tests_added": 8,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0024",
+          "SCAR-DATA-0012"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0006",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0004",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0011",
+          "SCAR-DATA-0013",
+          "SCAR-DATA-0014",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-LANG-PYTHON-SYS-0005"
+        ],
+        "cited_not_returned": [
+          "SCAR-DOC-16",
+          "SCAR-PROC-159",
+          "SCAR-SEC-0014",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-24",
+          "SCAR-TEST-45",
+          "SCAR-TEST-50"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]
