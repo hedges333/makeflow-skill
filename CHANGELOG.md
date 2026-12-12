@@ -114,6 +114,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-397: Graduate hook-enforced prose in rules/AGENTS.md and adapters, add Target 15/20/40 anti-anchoring rules, and add Target 45 live Socratic cross-examination notes.
 - GH-418: Restrict ss_id usage to import, sync, and maintenance only. Remove ss_id from scars_fts, runtime queries, shadowing, session reminders, and metadata keywords.
 - GH-447: Move Section 4 polyglot BaseScript and Runner examples into five matching polyglot guides, add a Rust runner example, and update coupled tests.
+- GH-492: Replace hardcoded Tier 1 spoke scar count in tests/test_cross_agent_compatibility.py with dynamic bidirectional parity validator lib/scars/spoke_parity.py and 12 hermetic SCAR-TEST-50 tests in tests/test_tier1_spoke_parity.py.
 
 ### Fixed
 
