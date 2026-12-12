@@ -28,13 +28,16 @@ class TestScarsSubpackageStructure(unittest.TestCase):
 
     expected_identity = {
         "DEFAULT_REGISTRY_URL": schema.DEFAULT_REGISTRY_URL,
+        "PERMISSIVE_SCAR_LICENSES": schema.PERMISSIVE_SCAR_LICENSES,
         "RAW_HASH_VERSION": schema.RAW_HASH_VERSION,
         "VALID_SCAR_LIFECYCLES": schema.VALID_SCAR_LIFECYCLES,
         "VALID_QUERY_LIFECYCLES": schema.VALID_QUERY_LIFECYCLES,
         "GraduationAssessment": schema.GraduationAssessment,
         "normalize_lifecycle": schema.normalize_lifecycle,
         "normalize_enforced_by": schema.normalize_enforced_by,
+        "normalize_provenance_field": schema.normalize_provenance_field,
         "validate_lifecycle_enforcement": schema.validate_lifecycle_enforcement,
+        "validate_provenance_fields": schema.validate_provenance_fields,
         "classify_upstream_lifecycle": schema.classify_upstream_lifecycle,
         "evaluate_graduation_crossover": schema.evaluate_graduation_crossover,
         "build_graduation_prompt": schema.build_graduation_prompt,

@@ -49,11 +49,14 @@ Args:
   db_path: Filesystem path to the target SQLite scars database.
   record: Dictionary containing ``id``, ``title``, ``category``, ``wound``,
     ``trap``, ``reflex``, ``socratic_probe``, and optional metadata fields
-    such as ``keywords`` and ``languages``.
+    such as ``keywords``, ``languages``, ``license``, ``reference_source``,
+    and ``reference_url``.
 
 Returns:
   Dictionary with ``id``, ``db_path``, ``category``, ``source``,
-  ``raw_hash``, and ``updated`` (True when an existing row was overwritten).
+  ``lifecycle``, ``enforced_by``, ``license``, ``reference_source``,
+  ``reference_url``, ``raw_hash``, and ``updated`` (True when an existing
+  row was overwritten).
 
 Raises:
   ValueError: If ``db_path``, ``id``, or ``title`` is invalid or ``db_path``

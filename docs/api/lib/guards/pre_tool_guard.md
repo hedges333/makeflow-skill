@@ -70,7 +70,10 @@ Evaluates a PreToolUse hook payload and returns a decision dictionary.
 
 Args:
   payload: Parsed JSON hook payload dictionary containing ``toolCall``,
-    ``workspacePaths``, and optional ``transcriptPath``.
+    ``workspacePaths``, optional ``transcriptPath``, and optional boolean
+    ``readOnly`` or ``checkOnly`` flags that suppress state persistence
+    (such as ``gate_entry.json`` and ``active_subagent.json``) during
+    speculative permission checks.
 
 Returns:
   Decision dictionary with ``decision`` (``"allow"``, ``"deny"``, or

@@ -225,7 +225,7 @@ def select_scars_needing_probe_writer(
 
 
 def _pending_lifecycle_cols_sql(cur: sqlite3.Cursor) -> str:
-  """Returns SQL projection for ``lifecycle`` and ``enforced_by`` safe on legacy DBs."""
+  """Returns SQL projection for lifecycle and provenance columns safe on legacy DBs."""
   cur.execute("PRAGMA table_info(scars)")
   cols = {r[1] for r in cur.fetchall()}
   lc_sql = (
@@ -237,7 +237,16 @@ def _pending_lifecycle_cols_sql(cur: sqlite3.Cursor) -> str:
       )
   )
   enf_sql = "enforced_by" if "enforced_by" in cols else "NULL AS enforced_by"
-  return f"{lc_sql}, {enf_sql}"
+  lic_sql = "license" if "license" in cols else "NULL AS license"
+  src_sql = (
+      "reference_source"
+      if "reference_source" in cols
+      else "NULL AS reference_source"
+  )
+  url_sql = (
+      "reference_url" if "reference_url" in cols else "NULL AS reference_url"
+  )
+  return f"{lc_sql}, {enf_sql}, {lic_sql}, {src_sql}, {url_sql}"
 
 
 def select_scars_needing_processing(
@@ -355,6 +364,9 @@ def select_scar_row_by_id(
     result["lifecycle"] = "dormant" if grad.startswith("dormant") else "active"
   if "enforced_by" not in result:
     result["enforced_by"] = None
+  for prov_col in ("license", "reference_source", "reference_url"):
+    if prov_col not in result:
+      result[prov_col] = None
   return result
 
 
@@ -403,6 +415,24 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       if raw_enforced is not None and str(raw_enforced).strip()
       else None
   )
+  raw_license = row[24] if len(row) > 24 and row[24] is not None else None
+  license_val = (
+      str(raw_license).strip()
+      if raw_license is not None and str(raw_license).strip()
+      else None
+  )
+  raw_ref_source = row[25] if len(row) > 25 and row[25] is not None else None
+  reference_source = (
+      str(raw_ref_source).strip()
+      if raw_ref_source is not None and str(raw_ref_source).strip()
+      else None
+  )
+  raw_ref_url = row[26] if len(row) > 26 and row[26] is not None else None
+  reference_url = (
+      str(raw_ref_url).strip()
+      if raw_ref_url is not None and str(raw_ref_url).strip()
+      else None
+  )
 
   return {
       "id": row[0],
@@ -421,6 +451,11 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
       "lifecycle": lifecycle,
       "enforcedBy": enforced_by,
       "enforced_by": enforced_by,
+      "license": license_val,
+      "referenceSource": reference_source,
+      "reference_source": reference_source,
+      "referenceUrl": reference_url,
+      "reference_url": reference_url,
       "wound": row[8],
       "trap": row[9],
       "circuitBreaker": row[10],
@@ -496,6 +531,9 @@ def _inspect_scars_table_capabilities(
       "has_override": "override" in cols,
       "has_lifecycle": "lifecycle" in cols,
       "has_enforced_by": "enforced_by" in cols,
+      "has_license": "license" in cols,
+      "has_reference_source": "reference_source" in cols,
+      "has_reference_url": "reference_url" in cols,
   }
   cb_expr = "COALESCE(s.circuit_breaker, '')" if caps["has_cb"] else "''"
   source_col = "s.source" if caps["has_source"] else "'upstream' AS source"
@@ -534,6 +572,17 @@ def _inspect_scars_table_capabilities(
   enforced_by_col = (
       "s.enforced_by" if caps["has_enforced_by"] else "NULL AS enforced_by"
   )
+  license_col = "s.license" if caps["has_license"] else "NULL AS license"
+  reference_source_col = (
+      "s.reference_source"
+      if caps["has_reference_source"]
+      else "NULL AS reference_source"
+  )
+  reference_url_col = (
+      "s.reference_url"
+      if caps["has_reference_url"]
+      else "NULL AS reference_url"
+  )
 
   caps["select_fields"] = (
       "s.id, s.title, s.category, s.category_slug, s.visibility,"
@@ -542,7 +591,8 @@ def _inspect_scars_table_capabilities(
       f" {source_col}, {orig_id_col}, {raw_hash_col},"
       f" {keywords_col}, {languages_col}, {frameworks_col}, {diag_codes_col},"
       f" {ss_targets_col}, {mf_targets_col},"
-      f" {lifecycle_col}, {enforced_by_col} "
+      f" {lifecycle_col}, {enforced_by_col},"
+      f" {license_col}, {reference_source_col}, {reference_url_col} "
   )
   return caps
 

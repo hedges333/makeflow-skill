@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Compaction-immune, DAG-based software engineering assistant workflow for Google Antigravity, Claude Code, OpenAI Codex, Cursor, GitHub Copilot, and ChatGPT.
+  Compaction-immune, DAG-based software engineering assistant workflow for Google Antigravity, Claude Code, OpenAI Codex, Cursor, GitHub Copilot, ChatGPT, and OpenCode.
 </p>
 
 <p align="center">Stop arguing with the AI coding assistant as if it is a "junior" or even a "person." Make it work like the machine that it is.</p>
@@ -66,7 +66,22 @@ From a local clone, validate, test, and install with:
 make install
 ```
 
-See [Multi-Agent Setup](docs/multi-agent.md) for Claude Code, OpenAI Codex, Cursor, GitHub Copilot, and ChatGPT setup.
+### OpenCode
+
+Install Makeflow natively into `~/.config/opencode/` (plugin bridge, MCP server, skill, four subagents, and rules):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hedges333/makeflow-skill/main/install.sh | bash -s -- --opencode
+```
+
+From a local clone:
+
+```bash
+make install-opencode
+```
+
+See the [OpenCode Setup Guide](docs/opencode.md) for project-local installs, plugin hooks, and uninstallation.
+See [Multi-Agent Setup](docs/multi-agent.md) for Claude Code, OpenAI Codex, Cursor, GitHub Copilot, ChatGPT, and OpenCode setup.
 
 ### Built-in Technical English and TDD Guidelines
 
@@ -95,7 +110,8 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 | [Documentation Index](docs/index.md) | Reading map across user guides, maintainer guides, and generated API docs. |
 | [Usage Guide](docs/usage.md) | Starting tickets (Chat/Local, GitHub, Backlog), 14-target DAG, Pure Git Mode, six pause gates, test isolation, and Target 90 history ledger. |
 | [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all four worker roles, Antigravity model tiers and `/effort` inheritance, environment variables, peer reviews, and session parking. |
-| [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, and ChatGPT. |
+| [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, ChatGPT, and OpenCode. |
+| [OpenCode Setup Guide](docs/opencode.md) | Native OpenCode installer, ESM plugin bridge, MCP config, four subagents, troubleshooting, and clean uninstall. |
 | [Polyglot Support (27 Languages)](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across 27 stacks. |
 | [Architecture and Foundations](docs/architecture.md) | Six computer science models, Vector 4 Reflex gates, MCP tools, lifecycle hooks, and repository layout. |
 | [Scar Maintenance](docs/scar-maintenance.md) | Internal maintainer workflow for `make sync-scars`, `scripts/maintain_scars.py`, interactive `agy` processing, and scar vetting. |
@@ -110,6 +126,7 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 Copyright (c) 2026 Mark Hedges. To some extent copyright 2026 Randal L. Schwartz where his work was used with permission.
 
 This repository uses the MIT License. Read [`LICENSE`](./LICENSE) for the full license text.
+The bundled database `skills/makeflow/data/scars_registry.db` is a compilation where individual rows may carry per-row SPDX `license`, `reference_source`, and `reference_url` attribution. The rest of `makeflow-skill` remains MIT-licensed.
 
 ### Donations
 

@@ -3,8 +3,11 @@ set -euo pipefail
 
 # Makefile Workflow Installer
 # Usage:
-#   ./install.sh                # Install locally
-#   ./install.sh --dry-run      # Check files without installing
+#   ./install.sh                                  # Install for Antigravity
+#   ./install.sh --dry-run                        # Check files without installing
+#   ./install.sh --opencode                       # Install globally for OpenCode
+#   ./install.sh --opencode --project /path/repo  # Install locally for OpenCode
+#   ./install.sh --uninstall-opencode             # Uninstall from OpenCode
 #   curl -fsSL https://raw.githubusercontent.com/hedges333/makeflow-skill/main/install.sh | bash
 
 PLUGIN_NAME="makeflow"
@@ -28,10 +31,36 @@ RUNTIME_ALLOWLIST=(
 )
 
 DRY_RUN=false
-for arg in "$@"; do
-  if [ "$arg" = "--dry-run" ]; then
-    DRY_RUN=true
-  fi
+OPENCODE_MODE=""
+OPENCODE_PROJECT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=true
+      ;;
+    --opencode)
+      OPENCODE_MODE="install"
+      ;;
+    --uninstall-opencode)
+      OPENCODE_MODE="uninstall"
+      ;;
+    --project)
+      shift
+      if [ $# -eq 0 ] || [ -z "$1" ]; then
+        echo "ERROR: --project requires a non-empty directory path." >&2
+        exit 1
+      fi
+      OPENCODE_PROJECT="$1"
+      ;;
+    --project=*)
+      OPENCODE_PROJECT="${1#--project=}"
+      if [ -z "${OPENCODE_PROJECT}" ]; then
+        echo "ERROR: --project requires a non-empty directory path." >&2
+        exit 1
+      fi
+      ;;
+  esac
+  shift
 done
 
 is_gnu_make_bin() {
@@ -110,9 +139,53 @@ install_with_agy_from_dir() {
   fi
 }
 
+run_opencode_installer() {
+  local src_dir="$1"
+  local action="$2"
+  local py_args=("${action}" "--source-root" "${src_dir}")
+  if [ -n "${OPENCODE_PROJECT}" ]; then
+    py_args+=("--project" "${OPENCODE_PROJECT}")
+  fi
+  if [ "${DRY_RUN}" = true ]; then
+    py_args+=("--dry-run")
+  fi
+  python3 "${src_dir}/scripts/install_opencode.py" "${py_args[@]}"
+}
+
 echo "=== Installing Makefile Workflow Plugin ==="
 
 check_gnu_make
+
+if [ -n "${OPENCODE_PROJECT}" ] && [ -z "${OPENCODE_MODE}" ]; then
+  echo "ERROR: --project requires --opencode or --uninstall-opencode." >&2
+  exit 1
+fi
+
+if [ -n "${OPENCODE_MODE}" ]; then
+  if [ -f "plugin.json" ] && [ -f "scripts/install_opencode.py" ]; then
+    run_opencode_installer "." "${OPENCODE_MODE}"
+  elif [ "${OPENCODE_MODE}" = "uninstall" ]; then
+    if [ "${DRY_RUN}" = true ]; then
+      echo "Dry run: will clone ${REPO_URL} and uninstall Makeflow from OpenCode."
+      exit 0
+    fi
+    TEMP_DIR=$(mktemp -d)
+    trap 'rm -rf "${TEMP_DIR}"' EXIT
+    git clone --depth 1 "${REPO_URL}" "${TEMP_DIR}"
+    run_opencode_installer "${TEMP_DIR}" "uninstall"
+  else
+    if [ "${DRY_RUN}" = true ]; then
+      echo "Dry run: will clone ${REPO_URL} and install Makeflow for OpenCode."
+      exit 0
+    fi
+    TEMP_DIR=$(mktemp -d)
+    trap 'rm -rf "${TEMP_DIR}"' EXIT
+    git clone --depth 1 "${REPO_URL}" "${TEMP_DIR}"
+    run_opencode_installer "${TEMP_DIR}" "install"
+  fi
+  echo "=== Makefile Workflow OpenCode Setup Complete ==="
+  exit 0
+fi
 
 if command -v agy >/dev/null 2>&1; then
   echo "Found Antigravity CLI (agy)."

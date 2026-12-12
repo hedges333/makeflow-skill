@@ -21,7 +21,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/ci_polling.py`](lib/ci_polling.md) | Repository hosting mode discovery and CI quiescence polling facade (GH-213, GH-47, GH-314). |
 | [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-05). |
 | [`lib/config/__init__.py`](lib/config/__init__.md) | Shared configuration, plugin root detection, and Memento state resolution package (GH-169, GH-317). |
-| [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304). |
+| [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480). |
 | [`lib/config/defaults.py`](lib/config/defaults.md) | Default workflow configuration constants, Make env sanitizer, and model tier mapping (GH-169, GH-317). |
 | [`lib/config/loader.py`](lib/config/loader.md) | Cascaded workflow configuration loader with injectable PathContext and env (GH-317). |
 | [`lib/config/normalizers.py`](lib/config/normalizers.md) | Pure workflow configuration normalizers, parsers, and env override helpers (GH-317). |
@@ -67,6 +67,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |
 | [`lib/hook_io.py`](lib/hook_io.md) | Zero-dependency leaf helpers for Antigravity hook stdin/stdout payloads (GH-392). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
+| [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |

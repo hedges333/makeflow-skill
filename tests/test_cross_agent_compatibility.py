@@ -129,6 +129,7 @@ def validate_human_declaration_authority_and_pause_gates():
       ".cursor/rules/makeflow.mdc",
       ".github/copilot-instructions.md",
       "adapters/chatgpt/instructions.md",
+      "adapters/opencode/AGENTS.md",
   ]
   required_gates = [
       "Target 20",
@@ -15134,6 +15135,85 @@ class TestDartScratchScriptPriorityContract(unittest.TestCase):
             any(adapter_rel in e and "20 words" in e for e in errs_long),
             f"Expected >20-word procedural rejection in {adapter_rel}, got: {errs_long}",
         )
+
+
+class TestOpenCodeCrossAgentParity(unittest.TestCase):
+  """Verifies native OpenCode adapter, SKILL.md compatibility, and docs parity (GH-480)."""
+
+  def test_skill_frontmatter_and_opencode_adapter_parity(self) -> None:
+    """SKILL.md lists opencode and adapters/opencode/ satisfies cross-agent parity invariants."""
+    with open(repo_path("skills/makeflow/SKILL.md"), "r", encoding="utf-8") as fh:
+      skill_text = fh.read()
+    compat_line = next(
+        (ln for ln in skill_text.splitlines() if ln.startswith("compatibility:")),
+        "",
+    )
+    self.assertIn("opencode", compat_line.split())
+
+    with open(repo_path("adapters/opencode/AGENTS.md"), "r", encoding="utf-8") as fh:
+      oc_agents = fh.read()
+    for required_token in (
+        "SCAR-PROC-102",
+        "SCAR-SH-01",
+        "SCAR-ARCH-05",
+        "SCAR-ARCH-08",
+        "SCAR-TOOL-07",
+        "SCAR-TOOL-16",
+        "SCAR-PROC-95",
+        "SCAR-PROC-124",
+        "SCAR-PROC-160",
+        "SCAR-PROC-161",
+        "SCAR-PROC-162",
+        "SCAR-GIT-20",
+        "Target 20",
+        "Target 42",
+        "Target 45",
+        "Target 50",
+        "Target 60",
+        "Target 75",
+    ):
+      self.assertIn(required_token, oc_agents)
+    self.assertNotIn("<brain>", oc_agents)
+
+    for rel in (
+        "adapters/opencode/opencode.json",
+        "adapters/opencode/plugins/makeflow.js",
+        "adapters/opencode/agents/archaeology-worker.md",
+        "adapters/opencode/agents/tdd-worker.md",
+        "adapters/opencode/agents/adversarial-critic.md",
+        "adapters/opencode/agents/triage-worker.md",
+    ):
+      self.assertTrue(os.path.isfile(repo_path(rel)), f"Missing {rel}")
+
+  def test_opencode_documented_across_readme_and_docs_tree(self) -> None:
+    """README.md, docs/index.md, docs/multi-agent.md, docs/opencode.md, docs/configuration.md, and ref 13 cover OpenCode."""
+    checks = {
+        "README.md": ("OpenCode", "docs/opencode.md", "--opencode"),
+        "docs/index.md": ("OpenCode", "opencode.md"),
+        "docs/multi-agent.md": ("OpenCode", "opencode.md", "seven"),
+        "docs/opencode.md": (
+            "install.sh --opencode",
+            "make install-opencode",
+            "opencode.json",
+            "makeflow.js",
+            "uninstall",
+        ),
+        "docs/configuration.md": (
+            "`opencode`",
+            "~/.config/opencode/plugin_data/makeflow/config.json",
+        ),
+        "skills/makeflow/references/13_configuration_and_user_preferences.md": (
+            "`opencode`",
+            "~/.config/opencode/plugin_data/makeflow/config.json",
+        ),
+    }
+    for rel, tokens in checks.items():
+      full = repo_path(rel)
+      self.assertTrue(os.path.isfile(full), f"Missing doc file: {rel}")
+      with open(full, "r", encoding="utf-8") as fh:
+        content = fh.read()
+      for tok in tokens:
+        self.assertIn(tok, content, f"{rel} missing expected token '{tok}'")
 
 
 if __name__ == "__main__":

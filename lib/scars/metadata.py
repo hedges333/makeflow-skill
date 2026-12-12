@@ -322,6 +322,41 @@ _LANGUAGE_RULES = (
     ("haxe", re.compile(r"(?:\bhaxe\b)", re.IGNORECASE)),
     ("odin", re.compile(r"(?:\bodin\b)", re.IGNORECASE)),
     ("dlang", re.compile(r"(?:\bdlang\b)", re.IGNORECASE)),
+    (
+        "powershell",
+        re.compile(
+            r"(?:\bpowershell\b|\bpwsh\b|\bInvoke-Pester\b|\bInvoke-ScriptAnalyzer\b|\bCmdletBinding\b|\bPSDrive\b|\.(?:ps1|psm1|psd1)\b|```(?:powershell|pwsh|ps1)\b|SCAR-(?:MF-)?LANG-POWERSHELL)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "scala",
+        re.compile(
+            r"(?:\bscala\b|\bscalatest\b|\bscalafmt\b|\bscaladoc\b|\bbuild\.sbt\b|\bsbt\s+(?:test|testOnly|compile|doc)\b|\.scala\b|```scala\b|SCAR-(?:MF-)?LANG-SCALA)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "r",
+        re.compile(
+            r"(?:\bRscript\b|\btestthat\b|\broxygen2\b|\brenv\.lock\b|\bpkgdown\b|\brstudio\b|\blintr\b|\bstyler::|\btidyverse\b|\bdplyr\b|\bggplot2\b|\bdata\.frame\b|\bcran\b|(?-i:(?<!\\)\bin\s+R\b|\bR\s+(?:package|packages|script|scripts|language|runtime|session|vector|vectors|factor|factors|tibble)\b|(?<![A-Za-z0-9_.])[A-Za-z0-9_.-]*/[A-Za-z0-9_-]+\.R\b(?!\.)|(?<![A-Za-z0-9_./])[A-Z][a-z0-9_-]+\.R\b(?![.(])|(?<![A-Za-z0-9_./])[a-z0-9]+[-_][a-z0-9_-]+\.R\b(?![.(]))|```r\b|SCAR-(?:MF-)?LANG-R-)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "julia",
+        re.compile(
+            r"(?:\bjulia\b|\bJuliaFormatter\b|\bDocumenter\.jl\b|\bPkg\.(?:test|add|activate)\b|(?<!\w)@testset\b|\.jl\b|```(?:julia|jl)\b|SCAR-(?:MF-)?LANG-JULIA)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "lua",
+        re.compile(
+            r"(?:\blua\b|\bluajit\b|\bluacheck\b|\bluarocks\b|\bstylua\b|\.lua\b|\.rockspec\b|```lua\b|SCAR-(?:MF-)?LANG-LUA)",
+            re.IGNORECASE,
+        ),
+    ),
 )
 
 _SCAR_ID_NS_PREFIX = r"\bSCAR-(?:LANG-[A-Z0-9]+-|(?:LOCAL|USER|CUSTOM)-)?"

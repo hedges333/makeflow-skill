@@ -1275,6 +1275,11 @@ def _check_direct_file_governance(tool_name, args, workspace_paths, state_dir):
   if tool_name not in (
       "write_file",
       "edit_file",
+      "write",
+      "Write",
+      "edit",
+      "Edit",
+      "patch",
       "ReplaceFileContent",
       "MultiReplaceFileContent",
   ):
@@ -1282,6 +1287,7 @@ def _check_direct_file_governance(tool_name, args, workspace_paths, state_dir):
   target_path = str(
       args.get("Path")
       or args.get("TargetFile")
+      or args.get("filePath")
       or args.get("file_path")
       or args.get("path")
       or ""
@@ -1470,7 +1476,10 @@ def evaluate_tool_call(payload):
 
   Args:
     payload: Parsed JSON hook payload dictionary containing ``toolCall``,
-      ``workspacePaths``, and optional ``transcriptPath``.
+      ``workspacePaths``, optional ``transcriptPath``, and optional boolean
+      ``readOnly`` or ``checkOnly`` flags that suppress state persistence
+      (such as ``gate_entry.json`` and ``active_subagent.json``) during
+      speculative permission checks.
 
   Returns:
     Decision dictionary with ``decision`` (``"allow"``, ``"deny"``, or
@@ -1481,6 +1490,7 @@ def evaluate_tool_call(payload):
   args = tool_call.get("args", {})
   transcript_path = payload.get("transcriptPath") or ""
   workspace_paths = payload.get("workspacePaths") or []
+  read_only = bool(payload.get("readOnly") or payload.get("checkOnly"))
   state_dir = resolve_state_dir(payload)
 
   airlock_ok, airlock_reason = evaluate_subagent_airlock(payload, state_dir)
@@ -1488,14 +1498,14 @@ def evaluate_tool_call(payload):
     return {"decision": "deny", "reason": airlock_reason}
 
   if tool_name not in ("run_command", "Bash", "bash", "shell"):
-    if tool_name == "ask_question":
+    if tool_name in ("ask_question", "question"):
       ok, reason = evaluate_ask_question_turn_boundary(
           transcript_path, state_dir=state_dir
       )
       if not ok:
         return {"decision": "deny", "reason": reason}
       return {"decision": "allow"}
-    if tool_name == "read_file":
+    if tool_name in ("read_file", "read", "Read"):
       ok, reason = evaluate_harness_read_boundary(
           payload, state_dir, workspace_paths=workspace_paths
       )
@@ -1514,7 +1524,8 @@ def evaluate_tool_call(payload):
       deny = _validate_advance_calls_guard(adv_calls, state_dir, transcript_path)
       if deny is not None:
         return deny
-      _commit_advance_calls_state(adv_calls, state_dir, transcript_path)
+      if not read_only:
+        _commit_advance_calls_state(adv_calls, state_dir, transcript_path)
     return {"decision": "allow"}
 
   cmd = str(
@@ -1586,7 +1597,7 @@ def evaluate_tool_call(payload):
     }
   if git_res.get("decision") == "deny":
     return git_res
-  if shell_adv_calls:
+  if shell_adv_calls and not read_only:
     _commit_advance_calls_state(shell_adv_calls, state_dir, transcript_path)
   return git_res
 

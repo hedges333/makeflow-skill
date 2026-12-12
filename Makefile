@@ -26,7 +26,7 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars test-scar-candidate test-compat test-compat-cwd test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
@@ -44,8 +44,9 @@ help:
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
 	@echo "  make sync-scars         - Sync public synthetic scars registry into bundled package database"
-	@echo "  make test-compat        - Check Claude, Cursor, Copilot, and ChatGPT adapters"
+	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
 	@echo "  make test-compat-cwd    - Test arbitrary CWD subprocess timeout (GH-62)"
+	@echo "  make test-opencode      - Test native OpenCode plugin, guards, adapters, and installer (GH-480)"
 	@echo "  make test-base-script   - Test BaseScript execution lifecycle (SCAR-ARCH-05)"
 	@echo "  make test-hooks         - Test SessionStart and PreToolUse hook scripts"
 	@echo "  make test-reflex        - Test Vector 4 Reflex emitter and workflow gates (SCAR-ARCH-06)"
@@ -63,6 +64,8 @@ help:
 	@echo "  make check-agents-budget - Check rules/AGENTS.md 24000-byte ceiling (SCAR-DOC-16)"
 	@echo "  make install            - Install plugin into ~/.gemini/config/plugins/$(PLUGIN_NAME)"
 	@echo "  make uninstall          - Remove plugin from ~/.gemini/config/plugins/$(PLUGIN_NAME)"
+	@echo "  make install-opencode   - Install Makeflow natively into ~/.config/opencode/"
+	@echo "  make uninstall-opencode - Remove Makeflow from ~/.config/opencode/ preserving user data"
 
 validate:
 	@if command -v agy >/dev/null 2>&1; then \
@@ -196,6 +199,15 @@ test-compat-cwd:
 		--trigger "tests/test_compat_cwd.py failed." \
 		--rejected "Failing arbitrary CWD timeout or exception handling unit tests." \
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_compat_cwd.py, fix failing tests, and re-run make test-compat-cwd."
+
+test-opencode:
+	@echo "Testing native OpenCode plugin, guards, adapters, and installer..."
+	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_opencode_support.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id DOC-16 \
+		--code OPENCODE_SUPPORT_SUITE_FAILED \
+		--trigger "tests/test_opencode_support.py failed." \
+		--rejected "Breaking native OpenCode paths, guards, ESM plugin hooks, or installer." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_opencode_support.py, fix failing tests, and re-run make test-opencode."
 
 test-base-script:
 	@echo "Testing BaseScript execution lifecycle..."
@@ -380,3 +392,9 @@ uninstall:
 	fi
 	@rm -rf "$(INSTALL_DIR)"
 	@echo "Uninstalled $(PLUGIN_NAME)."
+
+install-opencode: test
+	@$(PYTHON) "$(SCRIPTS_DIR)/install_opencode.py" install --source-root "$(MKFILE_DIR)"
+
+uninstall-opencode:
+	@$(PYTHON) "$(SCRIPTS_DIR)/install_opencode.py" uninstall --source-root "$(MKFILE_DIR)"

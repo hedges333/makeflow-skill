@@ -38,6 +38,8 @@ PLUGIN_CACHE_RAW_PREFIXES: Tuple[str, ...] = (
     "~/.codex/plugins",
     "~/.cursor/plugins",
     "~/.copilot/plugins",
+    "~/.config/opencode/plugins",
+    "~/.config/opencode/plugin_data/makeflow/runtime",
 )
 KNOWN_PLUGIN_CACHE_PREFIXES: Tuple[str, ...] = tuple(
     os.path.abspath(os.path.expanduser(p)) for p in PLUGIN_CACHE_RAW_PREFIXES
@@ -605,13 +607,17 @@ def evaluate_harness_read_boundary(
 
   raw_tc = payload.get("toolCall")
   tool_call = raw_tc if isinstance(raw_tc, Mapping) else {}
-  if str(tool_call.get("name") or "").strip() != "read_file":
+  if str(tool_call.get("name") or "").strip() not in ("read_file", "read", "Read"):
     return True, ""
 
   raw_args = tool_call.get("args")
   args = raw_args if isinstance(raw_args, Mapping) else {}
   raw_path = str(
-      args.get("Path") or args.get("file_path") or args.get("path") or ""
+      args.get("Path")
+      or args.get("filePath")
+      or args.get("file_path")
+      or args.get("path")
+      or ""
   ).strip()
   if not raw_path:
     return True, ""

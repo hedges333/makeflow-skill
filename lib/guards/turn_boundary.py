@@ -47,6 +47,16 @@ SUPERVISOR_INSPECTION_TOOLS = frozenset({
     "call_mcp_tool",
     "run_command",
 })
+_OPENCODE_INSPECTION_TOOLS = frozenset({
+    "read",
+    "Read",
+    "question",
+    "bash",
+    "Bash",
+})
+_ALL_SUPERVISOR_INSPECTION_TOOLS = (
+    SUPERVISOR_INSPECTION_TOOLS | _OPENCODE_INSPECTION_TOOLS
+)
 
 _MAKE_GOAL_TO_TARGET = {
     "ticket-assigned": "T10",
@@ -72,6 +82,20 @@ _TARGET_TO_MAKE_GOAL = {
 _GOAL_OR_INIT_TO_TARGET = {"read-init-d": "T00", **_MAKE_GOAL_TO_TARGET}
 
 _SHELL_TOOL_NAMES = frozenset({"run_command", "Bash", "bash", "shell"})
+_ASK_QUESTION_TOOL_NAMES = frozenset({"ask_question", "question"})
+
+
+def _extract_question_option_text(opt):
+  """Extracts searchable option text from a string or OpenCode {label, description} dict."""
+  if isinstance(opt, str):
+    return opt.strip()
+  if isinstance(opt, dict):
+    parts = [
+        str(_unwrap_json_val(opt.get(k) or "")).strip()
+        for k in ("label", "description", "title", "value")
+    ]
+    return " ".join(p for p in parts if p)
+  return ""
 
 DEFAULT_TARGETS_CONFIG = {
     "T00": {
@@ -749,7 +773,7 @@ def extract_advance_target_calls(tool_calls, default_state_dir=""):
     elif name in (
         "workflow_advance_target",
         "mcp_makeflow_makeflow_workflow_advance_target",
-    ):
+    ) or (isinstance(name, str) and name.endswith("_workflow_advance_target")):
       inner_args = raw_args
 
     if isinstance(inner_args, dict):
@@ -1223,10 +1247,15 @@ def _tool_call_writes_entry_card(tc, entry_cards):
   tc_args = _unwrap_json_val(tc.get("args", {}))
   if not isinstance(tc_args, dict):
     return False
-  if tc_name in ("write_file", "edit_file"):
+  if tc_name in ("write_file", "edit_file", "write", "Write", "edit", "Edit"):
     path_val = str(
         _unwrap_json_val(
-            tc_args.get("Path") or tc_args.get("TargetFile") or ""
+            tc_args.get("Path")
+            or tc_args.get("TargetFile")
+            or tc_args.get("filePath")
+            or tc_args.get("file_path")
+            or tc_args.get("path")
+            or ""
         )
     )
     base = os.path.basename(path_val.replace("\\", "/"))
@@ -2147,9 +2176,13 @@ def _has_fresh_ask_question_chat_context(steps, last_user_idx, default_state_dir
 
     tool_names = _step_tool_call_names(st, default_state_dir=default_state_dir)
     has_content = _step_has_non_empty_content(st)
-    has_non_ask_tool = any(name != "ask_question" for name in tool_names)
+    has_non_ask_tool = any(
+        name not in _ASK_QUESTION_TOOL_NAMES for name in tool_names
+    )
 
-    if not seen_planner and "ask_question" in tool_names:
+    if not seen_planner and any(
+        name in _ASK_QUESTION_TOOL_NAMES for name in tool_names
+    ):
       seen_planner = True
       if has_content:
         return True
@@ -2272,10 +2305,13 @@ _RELEASE_PROMPT_TOKENS = frozenset({"unreleased", "patch", "minor", "major"})
 
 
 def _is_release_ask_question_call(tool_call):
-  """Returns True when a tool call invokes ``ask_question`` with SemVer release choices."""
+  """Returns True when a tool call invokes ``ask_question`` or ``question`` with SemVer release choices."""
   if not isinstance(tool_call, dict):
     return False
-  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
+  if (
+      str(_unwrap_json_val(tool_call.get("name") or "")).strip()
+      not in _ASK_QUESTION_TOOL_NAMES
+  ):
     return False
   raw_args = _unwrap_json_val(tool_call.get("args"))
   if not isinstance(raw_args, dict):
@@ -2291,9 +2327,10 @@ def _is_release_ask_question_call(tool_call):
     if not isinstance(options, list):
       continue
     for opt in options:
-      if not isinstance(opt, str):
+      opt_text = _extract_question_option_text(opt)
+      if not opt_text:
         continue
-      lowered = opt.lower()
+      lowered = opt_text.lower()
       for tok in _RELEASE_PROMPT_TOKENS:
         if tok in lowered:
           matched_tokens.add(tok)
@@ -2343,7 +2380,10 @@ def _is_step2b_non_triage_ask_question_call(tool_call):
   """Returns True for Target 90 Step 2b non-triage pickers (storage tier, config scope, upstream)."""
   if not isinstance(tool_call, dict):
     return False
-  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
+  if (
+      str(_unwrap_json_val(tool_call.get("name") or "")).strip()
+      not in _ASK_QUESTION_TOOL_NAMES
+  ):
     return False
   raw_args = _unwrap_json_val(tool_call.get("args"))
   if not isinstance(raw_args, dict):
@@ -2363,8 +2403,9 @@ def _is_step2b_non_triage_ask_question_call(tool_call):
     options = _unwrap_json_val(q_item.get("options"))
     if isinstance(options, list):
       for opt in options:
-        if isinstance(opt, str) and opt.strip():
-          option_texts.append(opt.strip().lower())
+        opt_text = _extract_question_option_text(opt)
+        if opt_text:
+          option_texts.append(opt_text.lower())
 
   combined = " ".join(question_texts + option_texts)
   if not combined:
@@ -2408,10 +2449,13 @@ def _is_step2b_non_triage_ask_question_call(tool_call):
 
 
 def _is_non_release_ask_question_call(tool_call):
-  """Returns True when a tool call invokes a Target 90 lesson-triage ``ask_question`` prompt."""
+  """Returns True when a tool call invokes a Target 90 lesson-triage ``ask_question`` or ``question`` prompt."""
   if not isinstance(tool_call, dict):
     return False
-  if str(_unwrap_json_val(tool_call.get("name") or "")).strip() != "ask_question":
+  if (
+      str(_unwrap_json_val(tool_call.get("name") or "")).strip()
+      not in _ASK_QUESTION_TOOL_NAMES
+  ):
     return False
   if _is_release_ask_question_call(tool_call):
     return False
@@ -2496,7 +2540,8 @@ def summarize_completed_ask_question_steps(
         slot_idx
         for slot_idx, tc in enumerate(tool_calls)
         if isinstance(tc, dict)
-        and str(_unwrap_json_val(tc.get("name") or "")).strip() == "ask_question"
+        and str(_unwrap_json_val(tc.get("name") or "")).strip()
+        in _ASK_QUESTION_TOOL_NAMES
     }
     pending_slots = {
         slot_idx: _count_ask_question_items(tc)
@@ -2879,12 +2924,22 @@ def is_human_user_input_step(step):
 def _maybe_record_phase_dispatch(
     tool_name, args, state_dir, caller_cid, transcript_path
 ):
-  """Records active_subagent.json when invoke_subagent starts a phase worker."""
-  if tool_name != "invoke_subagent":
+  """Records active_subagent.json when invoke_subagent or OpenCode task starts a phase worker."""
+  if tool_name == "invoke_subagent":
+    worker_type = str(
+        _unwrap_json_val(args.get("TypeName") or args.get("typeName") or "")
+    ).strip()
+  elif tool_name == "task":
+    worker_type = str(
+        _unwrap_json_val(
+            args.get("subagent_type")
+            or args.get("agent")
+            or args.get("TypeName")
+            or ""
+        )
+    ).strip()
+  else:
     return
-  worker_type = str(
-      _unwrap_json_val(args.get("TypeName") or args.get("typeName") or "")
-  ).strip()
   if worker_type in MAKEFLOW_PHASE_WORKERS:
     record_active_subagent(
         state_dir, caller_cid, worker_type, transcript_path=transcript_path
@@ -2910,15 +2965,17 @@ def evaluate_subagent_airlock(payload, state_dir):
   raw_args = _unwrap_json_val(tool_call.get("args") or {})
   args = raw_args if isinstance(raw_args, dict) else {}
 
+  read_only = bool(payload.get("readOnly") or payload.get("checkOnly"))
   active = read_active_subagent(state_dir)
   if active is None:
-    _maybe_record_phase_dispatch(
-        tool_name,
-        args,
-        state_dir,
-        str(payload.get("conversationId") or "").strip(),
-        str(payload.get("transcriptPath") or "").strip(),
-    )
+    if not read_only:
+      _maybe_record_phase_dispatch(
+          tool_name,
+          args,
+          state_dir,
+          str(payload.get("conversationId") or "").strip(),
+          str(payload.get("transcriptPath") or "").strip(),
+      )
     return True, ""
 
   caller_cid = str(payload.get("conversationId") or "").strip()
@@ -2951,14 +3008,15 @@ def evaluate_subagent_airlock(payload, state_dir):
       has_human_override = True
 
   if has_wakeup:
-    clear_active_subagent(state_dir)
-    _maybe_record_phase_dispatch(
-        tool_name, args, state_dir, caller_cid, eff_transcript
-    )
+    if not read_only:
+      clear_active_subagent(state_dir)
+      _maybe_record_phase_dispatch(
+          tool_name, args, state_dir, caller_cid, eff_transcript
+      )
     return True, ""
 
-  if has_human_override and tool_name in SUPERVISOR_INSPECTION_TOOLS:
-    if tool_name == "manage_subagents":
+  if has_human_override and tool_name in _ALL_SUPERVISOR_INSPECTION_TOOLS:
+    if tool_name == "manage_subagents" and not read_only:
       action = str(
           _unwrap_json_val(args.get("Action") or args.get("action") or "")
       ).strip().lower()
