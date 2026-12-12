@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-PERF-0004",
+  "original_id": null,
+  "title": "Separate Dynamic Dispatch from Hot Loops with Function Barriers",
+  "category": "PERF",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Processing values extracted from `Vector{Any}`, `Dict{Symbol,Any}`, or runtime-selected concrete types in Julia",
+  "wound": "Looping over data whose concrete type is determined dynamically inside the same function prevents LLVM specialization for the entire loop body.",
+  "trap": "Developers unpack heterogeneous containers or parse runtime config and execute the inner compute loop inside the same function body.",
+  "circuit_breaker": "",
+  "reflex": "Extract the concrete value first and pass it into a dedicated inner kernel function. Keep dynamic lookup outside the loop.",
+  "socratic_probe": "When a Julia function unpacks a `Vector{Any}` or `Dict`, will an inner function barrier let LLVM specialize the compute loop?",
+  "keywords": [
+    "julia function barrier pattern",
+    "julia heterogeneous Vector Any",
+    "julia Dict value processing",
+    "julia dynamic dispatch kernel",
+    "split compute kernel julia",
+    "julia runtime type specialization"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

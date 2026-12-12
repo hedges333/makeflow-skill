@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-PERF-0002",
+  "original_id": null,
+  "title": "Column-Major Array Traversal and `@views` Slice Reuse",
+  "category": "PERF",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over multi-dimensional Julia arrays or slicing subarrays in loops",
+  "wound": "Looping in row-major order thrashes CPU caches on column-major Julia arrays. Plain slices like `A[i, :]` allocate a full copy per iteration.",
+  "trap": "Developers trained in C or Python iterate the last index in the inner loop and slice arrays directly without `@views`.",
+  "circuit_breaker": "",
+  "reflex": "Iterate the first index in the innermost loop for column-major order. Wrap array slices in `@views` or `view`.",
+  "socratic_probe": "Does the innermost Julia matrix loop vary the first index for column-major order? Will `@views` eliminate temporary slice copies?",
+  "keywords": [
+    "julia matrix nested loop",
+    "julia array slicing views",
+    "column major array traversal",
+    "julia subarray memory layout",
+    "julia @views macro",
+    "preallocate julia array buffer"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

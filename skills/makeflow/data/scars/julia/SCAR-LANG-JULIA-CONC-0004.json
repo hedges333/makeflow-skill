@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-CONC-0004",
+  "original_id": null,
+  "title": "Use Task-Local or Independent Per-Task RNG Instances in Multithreaded Julia",
+  "category": "CONC",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating random numbers inside `Threads.@threads` or `Threads.@spawn` tasks in Julia",
+  "wound": "Passing one shared `MersenneTwister` or `Xoshiro` RNG instance across concurrent tasks causes data races, corrupted RNG state, and non-reproducible simulations.",
+  "trap": "Developers create one seeded `rng = Xoshiro(42)` outside a threaded loop and pass `rng` to every iteration for reproducibility.",
+  "circuit_breaker": "",
+  "reflex": "Use the built-in task-local `Random.default_rng()` for threaded draws. Assign one independent seeded `Xoshiro` per task for deterministic parallel streams.",
+  "socratic_probe": "Are multiple Julia threads drawing from one shared `Xoshiro` or `MersenneTwister` instance? Can per-task `Random.default_rng()` or independent chunk RNGs preserve safety?",
+  "keywords": [
+    "julia Random default_rng multithreading",
+    "julia Xoshiro MersenneTwister seed",
+    "julia parallel Monte Carlo simulation",
+    "julia reproducible threaded random numbers",
+    "julia per task random generator",
+    "julia Random rand threads"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/multi-threading/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

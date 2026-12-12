@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-PERF-0001",
+  "original_id": null,
+  "title": "Typed Const Globals and Function Parameters Over Untyped Globals",
+  "category": "PERF",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing configuration values, lookup tables, or module-level state across Julia functions",
+  "wound": "Reading an untyped non-const global variable inside a function destroys compiler specialization and causes severe heap allocations on every access.",
+  "trap": "Developers define module-level variables without `const` or type annotations and reference them directly inside compute loops.",
+  "circuit_breaker": "If a compute kernel reads a non-const untyped global variable, halt and pass it as a parameter.",
+  "reflex": "Pass shared state as function arguments. Declare module constants with `const` or typed globals using `Ref` boxes.",
+  "socratic_probe": "Does this Julia compute function read a non-const global variable? Should you halt and pass the state as an argument or declare `const`?",
+  "keywords": [
+    "julia module global variable",
+    "julia const declaration",
+    "julia Ref mutable constant",
+    "pass configuration to julia function",
+    "julia global state performance",
+    "top level script variable julia"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

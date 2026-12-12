@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-PERF-0003",
+  "original_id": null,
+  "title": "Isolate Captured Variables in Closures with `let` Blocks",
+  "category": "PERF",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing outer local variables inside Julia closures, anonymous functions, `do`-blocks, or generators",
+  "wound": "Capturing a reassigned local variable inside a Julia closure wraps that variable in an untyped `Core.Box`, causing allocations and dynamic dispatch.",
+  "trap": "Developers reassign a local variable before or after defining a closure and assume Julia captures its concrete type automatically.",
+  "circuit_breaker": "",
+  "reflex": "Bind captured variables inside a `let x = x` block around the closure. Annotate captured mutable variables with concrete types.",
+  "socratic_probe": "If an outer local variable is reassigned in scope, will Julia box the closure capture in `Core.Box`? Can a `let` block freeze the binding?",
+  "keywords": [
+    "julia closure captured variable",
+    "julia anonymous function do block",
+    "julia let block scope",
+    "julia generator expression capture",
+    "julia Core.Box type inference",
+    "callback closure performance julia"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

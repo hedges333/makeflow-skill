@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JULIA-INTEROP-0001",
+  "original_id": null,
+  "title": "Root Managed Objects with `GC.@preserve` Across Raw Pointer and `ccall` Boundaries",
+  "category": "INTEROP",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting raw pointers with `pointer()` or `unsafe_convert` for `ccall`, `unsafe_load`, or `unsafe_store!` in Julia",
+  "wound": "Passing a raw pointer derived from a Julia object lets the garbage collector free the object mid-use, causing use-after-free corruption or segfaults.",
+  "trap": "Developers store `p = pointer(arr)` in a local variable and assume `arr` stays alive until the enclosing function returns.",
+  "circuit_breaker": "If raw pointer reads or writes execute outside `GC.@preserve` or direct `ccall` argument conversion, halt immediately.",
+  "reflex": "Pass Julia objects directly through typed `ccall` arguments. Wrap any manual `pointer()`, `unsafe_load`, or `unsafe_store!` region in `GC.@preserve`.",
+  "socratic_probe": "If Julia GC runs after `pointer(arr)` is computed, what keeps `arr` rooted? Should you halt and wrap raw pointer access inside `GC.@preserve`?",
+  "keywords": [
+    "julia GC.@preserve pointer",
+    "julia ccall Ref Ptr",
+    "julia pointer unsafe_load unsafe_store",
+    "julia C interop buffer lifetime",
+    "julia unsafe_convert cconvert",
+    "julia foreign library pointer"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/calling-c-and-fortran-code/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

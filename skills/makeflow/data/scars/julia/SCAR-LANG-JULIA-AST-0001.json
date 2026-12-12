@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-AST-0001",
+  "original_id": null,
+  "title": "Keep `@generated` Functions Pure and Handle World-Age Boundaries Explicitly",
+  "category": "AST",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "MethodError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `@generated` functions or invoking dynamically defined methods in Julia",
+  "wound": "Impure `@generated` bodies that mutate global state or call newer methods produce stale cached code, world-age `MethodError` exceptions, or compiler instability.",
+  "trap": "Developers treat `@generated` functions like ordinary runtime functions that may inspect global state or invoke newly defined methods.",
+  "circuit_breaker": "If a `@generated` function mutates global state or reads runtime values, stop and use normal dispatch.",
+  "reflex": "Restrict `@generated` generators to pure computation over argument types only. Prefer regular multiple dispatch or macros, and use `Base.invokelatest` across dynamic world-age boundaries.",
+  "socratic_probe": "Does this `@generated` body depend solely on argument types without mutating global state? Should you halt and replace the `@generated` function with normal dispatch or a macro?",
+  "keywords": [
+    "julia @generated function metaprogramming",
+    "julia world age Base.invokelatest",
+    "julia macro code generation",
+    "julia compile time type dispatch",
+    "julia Expr AST generation",
+    "julia dynamic method invocation"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/metaprogramming/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

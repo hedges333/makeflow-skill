@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-TYPE-0001",
+  "original_id": null,
+  "title": "Concrete Parametric Struct Fields Over Abstract Field Types",
+  "category": "TYPE",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Julia structs or containers used inside performance-critical loops and numerical kernels",
+  "wound": "Structs with abstract fields like `struct Foo; x::Real; end` force heap boxing and dynamic dispatch on every field read inside hot loops.",
+  "trap": "Developers annotate struct fields with abstract supertypes like `Real`, `Number`, or `AbstractVector` to accept multiple concrete types.",
+  "circuit_breaker": "If a hot-path struct declares an abstract field type or untyped container, stop and add type parameters.",
+  "reflex": "Parameterize struct fields with concrete type parameters like `struct Foo{T<:Real}; x::T; end`. Use concrete container element types.",
+  "socratic_probe": "If a struct field holds an abstract type like `Real`, will hot loops box every read? Should you parameterize the struct or stop and refactor?",
+  "keywords": [
+    "julia struct field types",
+    "parametric composite type",
+    "julia AbstractVector struct field",
+    "typed container element performance",
+    "julia immutable struct design",
+    "concrete numeric struct field"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

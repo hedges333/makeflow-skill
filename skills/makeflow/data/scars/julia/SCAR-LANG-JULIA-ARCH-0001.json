@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-ARCH-0001",
+  "original_id": null,
+  "title": "Eliminate Type Piracy to Prevent Method Invalidations and Interop Breakage",
+  "category": "ARCH",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extending functions from `Base`, `Stdlib`, or third-party packages via Julia multiple dispatch",
+  "wound": "Defining a method on a foreign function where all argument types are also foreign causes global method invalidations and breaks unrelated packages.",
+  "trap": "Developers add convenience methods like `Base.length(::Int)` or `Base.:+(::String, ::String)` directly to avoid creating a wrapper type.",
+  "circuit_breaker": "If a new method extends a foreign function using only foreign argument types, stop and redesign ownership.",
+  "reflex": "Own at least the function or one concrete argument type in every method definition. Wrap foreign types in a package-owned struct when needed.",
+  "socratic_probe": "Does this Julia method extend a foreign function on foreign types only? Should you stop and introduce a package-owned function or wrapper struct?",
+  "keywords": [
+    "julia multiple dispatch method extension",
+    "julia Base function overload",
+    "julia type piracy Aqua check",
+    "julia package interop method table",
+    "julia wrapper struct dispatch",
+    "julia extend Base method"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/style-guide/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

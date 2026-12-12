@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JULIA-DATA-0002",
+  "original_id": null,
+  "title": "Use `eachindex` and `axes` Instead of `1:length` for Generic `AbstractArray` Indexing",
+  "category": "DATA",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "BoundsError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing generic Julia functions that accept `AbstractArray` or `AbstractVector` arguments",
+  "wound": "Indexing generic `AbstractArray` inputs with `1:length(A)` or `1:size(A, 1)` fails on custom-indexed arrays like `OffsetArrays` and corrupts memory under `@inbounds`.",
+  "trap": "Developers assume every Julia `AbstractArray` starts at index `1` because standard `Array` is 1-based.",
+  "circuit_breaker": "",
+  "reflex": "Iterate generic arrays with `eachindex(A)` and `axes(A, d)`. Call `Base.require_one_based_indexing(A)` when an algorithm genuinely requires 1-based indexing.",
+  "socratic_probe": "Will this generic `AbstractArray` loop handle non-1-based indices cleanly? Should you replace `1:length(A)` with `eachindex(A)`, `axes(A)`, or `require_one_based_indexing`?",
+  "keywords": [
+    "julia AbstractArray generic indexing",
+    "julia eachindex axes iteration",
+    "julia OffsetArray compatibility",
+    "julia require_one_based_indexing",
+    "julia firstindex lastindex loop",
+    "julia custom array interface"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/interfaces/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

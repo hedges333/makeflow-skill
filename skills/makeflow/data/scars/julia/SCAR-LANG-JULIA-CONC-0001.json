@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-CONC-0001",
+  "original_id": null,
+  "title": "Never Index Shared Buffers by `Threads.threadid()` Under Task Migration",
+  "category": "CONC",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "BoundsError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing multithreaded Julia loops or parallel reductions with `Threads.@threads` or `Threads.@spawn`",
+  "wound": "Indexing a shared buffer array by `Threads.threadid()` causes silent data races and `BoundsError` because Julia tasks migrate across threads and interactive threadpools.",
+  "trap": "Developers allocate `zeros(Threads.nthreads())` and index `acc[Threads.threadid()]` assuming one fixed task per OS thread.",
+  "circuit_breaker": "If multithreaded code indexes mutable state with `Threads.threadid()`, stop and refactor to task-local storage.",
+  "reflex": "Spawn explicit chunked tasks with `Threads.@spawn` that own local buffers, then reduce results. Use a `Channel` pool for reusable scratch buffers.",
+  "socratic_probe": "If a Julia task migrates across threads, will `Threads.threadid()` indexing corrupt shared buffers? Should you stop and switch to per-task buffers?",
+  "keywords": [
+    "julia Threads.@threads parallel loop",
+    "julia Threads.@spawn reduction",
+    "julia thread local scratch buffer",
+    "julia Threads.nthreads parallel sum",
+    "julia Channel worker pool",
+    "julia task based multithreading"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/multi-threading/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

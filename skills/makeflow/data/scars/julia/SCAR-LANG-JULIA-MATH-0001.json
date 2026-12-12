@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-MATH-0001",
+  "original_id": null,
+  "title": "Guard Fixed-Width Integer Overflow and Three-Valued `missing` Comparisons",
+  "category": "MATH",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing large integer arithmetic, powers, combinatorics, or `missing`-aware comparisons in Julia",
+  "wound": "Native Julia integers like `Int64` wrap around silently on overflow without throwing, and `if x == y` throws `TypeError` when `missing` propagates three-valued logic.",
+  "trap": "Developers migrating from Python expect automatic arbitrary-precision promotion on `Int64` overflow and expect `==` to always return a `Bool`.",
+  "circuit_breaker": "",
+  "reflex": "Use `Base.checked_add`, `Base.checked_mul`, `widemul`, or `BigInt` where overflow can occur. Use `isequal`, `coalesce`, or `ismissing` on nullable data.",
+  "socratic_probe": "Can this `Int64` arithmetic expression silently wrap around on large inputs? Should you use `Base.checked_mul`, `BigInt`, or `isequal` for `missing` values?",
+  "keywords": [
+    "julia Int64 integer arithmetic",
+    "julia checked_add checked_mul BigInt",
+    "julia widemul combinatorics power",
+    "julia missing value comparison",
+    "julia isequal coalesce ismissing",
+    "julia numeric precision promotion"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/integers-and-floating-point-numbers/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

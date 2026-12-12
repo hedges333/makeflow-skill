@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-CONC-0002",
+  "original_id": null,
+  "title": "Synchronize Shared Mutable Collections and Struct Fields Across Concurrent Tasks",
+  "category": "CONC",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating shared `Dict`, `Vector`, `Set`, or `mutable struct` instances across Julia tasks or threads",
+  "wound": "Mutating shared Julia collections or non-atomic struct fields concurrently from multiple tasks causes data races, corrupted hash tables, and segfaults.",
+  "trap": "Developers push to one shared `Vector` or insert into one `Dict` inside `Threads.@threads` assuming Julia runtime memory safety covers concurrent mutation.",
+  "circuit_breaker": "If multiple tasks mutate a shared `Dict`, `Vector`, `Set`, or plain struct field without synchronization, halt immediately.",
+  "reflex": "Partition writes into independent per-task buffers and merge after `fetch`. Guard unavoidable shared mutations with `ReentrantLock` or `@atomic` struct fields.",
+  "socratic_probe": "Are concurrent Julia tasks mutating a shared `Dict`, `Vector`, or struct field? Should you halt and add per-task partitioning, `ReentrantLock`, or `@atomic`?",
+  "keywords": [
+    "julia multithreaded Dict Vector push",
+    "julia ReentrantLock lock synchronization",
+    "julia @atomic mutable struct field",
+    "julia concurrent task data sharing",
+    "julia parallel collection update",
+    "julia thread safe state mutation"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/multi-threading/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

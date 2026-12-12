@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-PERF-0005",
+  "original_id": null,
+  "title": "Avoid Runtime `Val` Construction and Unbounded Type-Parameter Specialization",
+  "category": "PERF",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Julia APIs using `Val{x}`, value type parameters, or compile-time dispatch specialization",
+  "wound": "Passing runtime values into `Val(x)` triggers dynamic dispatch and compiles a new specialized machine-code method for every distinct value.",
+  "trap": "Developers lift runtime integers, lengths, or strings into `Val` type parameters expecting automatic speedup without compile-time constants.",
+  "circuit_breaker": "If `Val(x)` receives an unbounded runtime value, stop and replace it with ordinary runtime arguments.",
+  "reflex": "Reserve `Val` for small compile-time constant sets only. Pass variable runtime values as normal function arguments.",
+  "socratic_probe": "Does `Val(x)` receive a runtime-computed value that can take many distinct inputs? Should you stop and use normal value arguments instead?",
+  "keywords": [
+    "julia Val type dispatch",
+    "value type parameter julia",
+    "compile time dispatch julia",
+    "julia method specialization",
+    "julia static array size parameter",
+    "julia type parameter design"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
