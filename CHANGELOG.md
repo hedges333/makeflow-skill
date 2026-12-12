@@ -78,6 +78,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-446: Add scar provenance/license SQLite columns, MIT backfill, compilation licensing docs, five polyglot language rules, and a shared hermetic scar contract-test harness.
 - GH-480: Add full native OpenCode support with plugin hooks, subagent prompts, guard parity, CLI installer, documentation, and hermetic tests.
 - GH-479: Add Antigravity Stop hook guard in hooks.json, lib/guards/stop_guard.py, and scripts/stop_guard.py to enforce ask_question on Target 90 SemVer release prompts.
+- GH-485: Document --triage-json container shapes, per-entry schema fields, and copy-pasteable JSON example in scar_miner.py closeout --help, align 12_request_history_ledger.md, and add end-to-end hermetic CLI test coverage.
 
 ### Changed
 
