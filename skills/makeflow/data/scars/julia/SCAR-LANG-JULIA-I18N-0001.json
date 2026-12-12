@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-I18N-0001",
+  "original_id": null,
+  "title": "Index UTF-8 `String` Values by Valid Codeunit Boundaries Rather Than Character Positions",
+  "category": "I18N",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "StringIndexError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Slicing, indexing, or iterating over UTF-8 `String` values in Julia",
+  "wound": "Indexing a Julia `String` with `s[i]` or `s[1:k]` using character counts throws `StringIndexError` whenever the string contains multi-byte UTF-8 characters.",
+  "trap": "Developers assume `s[i + 1]` advances to the next character or that `length(s)` equals the maximum valid byte index `lastindex(s)`.",
+  "circuit_breaker": "",
+  "reflex": "Iterate strings directly with `for c in s`. Advance indices using `eachindex(s)`, `nextind(s, i)`, `prevind(s, i)`, or `first(s, n)`.",
+  "socratic_probe": "If this Julia `String` contains multi-byte UTF-8 text, will integer arithmetic on `s[i]` hit a mid-character byte? Can `eachindex` or `nextind` replace raw offsets?",
+  "keywords": [
+    "julia String indexing slicing",
+    "julia UTF-8 character iteration",
+    "julia nextind prevind eachindex",
+    "julia lastindex ncodeunits length",
+    "julia substring extraction",
+    "julia Unicode text processing"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/strings/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

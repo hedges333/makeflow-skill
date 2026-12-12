@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JULIA-INTEROP-0002",
+  "original_id": null,
+  "title": "Validate C ABI Signatures, Null Pointers, and Ownership Across `ccall` and `_jll` Libraries",
+  "category": "INTEROP",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV",
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling native C, C++, Fortran, or `_jll` shared libraries via `@ccall`, `ccall`, or `unsafe_wrap` in Julia",
+  "wound": "Calling foreign libraries steps outside Julia memory guarantees. Wrong C integer widths, null pointers, or bad `unsafe_wrap` ownership corrupt heap memory.",
+  "trap": "Developers map C `int` or `size_t` to Julia `Int`, skip `p == C_NULL` checks, or pass `own=true` on non-`malloc` pointers.",
+  "circuit_breaker": "If a `@ccall` signature uses `Int` instead of `Cint`/`Csize_t` or omits length checks, stop and audit headers.",
+  "reflex": "Match C header types with `Cint`, `Csize_t`, and `Cdouble`. Check `C_NULL`, validate buffer lengths, and set `unsafe_wrap` ownership accurately.",
+  "socratic_probe": "Does every `@ccall` or `_jll` wrapper match C ABI widths and check `C_NULL`? Should you halt to audit C header types and `unsafe_wrap` ownership?",
+  "keywords": [
+    "julia @ccall C library",
+    "julia jll artifact wrapper",
+    "julia unsafe_wrap own flag",
+    "julia Cint Csize_t ABI",
+    "julia C_NULL pointer check",
+    "julia foreign function interface"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/calling-c-and-fortran-code/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

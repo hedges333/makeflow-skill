@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-DATA-0001",
+  "original_id": null,
+  "title": "Avoid Shared Mutable References from `fill()` on Mutable Objects",
+  "category": "DATA",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing arrays of vectors, dictionaries, or mutable structs in Julia",
+  "wound": "Calling `fill(Int[], n)` stores the exact same mutable instance in every slot, so mutating `A[1]` silently mutates `A[2]` through `A[n]`.",
+  "trap": "Developers treat `fill(obj, n)` like a factory constructor that creates `n` independent copies of `obj`.",
+  "circuit_breaker": "",
+  "reflex": "Use array comprehensions like `[Int[] for _ in 1:n]` to allocate distinct mutable elements. Reserve `fill` for immutable values only.",
+  "socratic_probe": "Is `fill()` initializing a Julia array with a mutable vector, dictionary, or struct? Should an array comprehension allocate independent instances per slot?",
+  "keywords": [
+    "julia fill array initialization",
+    "julia array of vectors initialization",
+    "julia comprehension mutable struct",
+    "julia nested array allocation",
+    "julia initialize matrix of dicts",
+    "julia repeat mutable elements"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/noteworthy-differences/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

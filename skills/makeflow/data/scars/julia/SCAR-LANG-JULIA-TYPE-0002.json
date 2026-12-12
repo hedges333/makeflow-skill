@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-TYPE-0002",
+  "original_id": null,
+  "title": "Type-Stable Loop Accumulators and Consistent Concrete Return Types",
+  "category": "TYPE",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing numerical loops, reductions, and branching helper functions in Julia",
+  "wound": "Reassigning a loop accumulator from `Int` to `Float64` or returning mismatched branch types breaks type inference and slows loops.",
+  "trap": "Developers initialize numeric accumulators with literal `0` or return `0` in an early branch while returning `Float64` elsewhere.",
+  "circuit_breaker": "",
+  "reflex": "Initialize accumulators with `zero(eltype(x))` or `oftype(x, 0)`. Return one consistent concrete type across all function branches.",
+  "socratic_probe": "If a Julia loop initializes an accumulator to literal `0` for floating inputs, will variable types flip mid-loop? Can `zero(eltype(x))` preserve type stability?",
+  "keywords": [
+    "julia loop accumulator initialization",
+    "julia zero eltype oftype",
+    "julia function return type stability",
+    "julia code_warntype check",
+    "numeric reduction loop julia",
+    "julia branch return value"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

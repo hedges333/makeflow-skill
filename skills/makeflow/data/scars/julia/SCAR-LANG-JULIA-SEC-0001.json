@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JULIA-SEC-0001",
+  "original_id": null,
+  "title": "Guard `@inbounds` Usage with Proven Index Bounds and `@boundscheck`",
+  "category": "SEC",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "BoundsError",
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Optimizing Julia array indexing loops with `@inbounds`, `@boundscheck`, or `@propagate_inbounds`",
+  "wound": "Applying `@inbounds` to unverified indices disables Julia bounds checks and turns off-by-one or axis mismatches into memory corruption or segfaults.",
+  "trap": "Developers scatter `@inbounds` across generic `AbstractArray` loops without checking matching `axes` or profiling whether bounds checks even matter.",
+  "circuit_breaker": "If index bounds across all input `axes` are not formally proven, stop and remove `@inbounds`.",
+  "reflex": "Keep default bounds checks active unless profiling proves overhead. Verify `axes` explicitly and use `@boundscheck checkbounds(A, i)` in custom indexers.",
+  "socratic_probe": "Have you proven every index stays inside `axes(A)` for arbitrary `AbstractArray` inputs? Should you halt and remove `@inbounds` until bounds are checked?",
+  "keywords": [
+    "julia @inbounds macro",
+    "julia @boundscheck checkbounds",
+    "julia array indexing optimization",
+    "julia @propagate_inbounds custom array",
+    "julia memory safe indexing",
+    "julia axes bounds verification"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/devdocs/boundscheck/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

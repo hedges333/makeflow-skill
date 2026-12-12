@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JULIA-API-0001",
+  "original_id": null,
+  "title": "Avoid Calling `eval` Inside Library Functions at Runtime",
+  "category": "API",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "MethodError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dispatching behavior dynamically by name, symbol, or user input inside Julia functions",
+  "wound": "Calling `eval` inside functions runs in global module scope and triggers slow dynamic compilation. It also causes world-age mismatches and code injection.",
+  "trap": "Developers use `eval(Meta.parse(str))` or `eval(:($sym))` to look up functions or evaluate expressions dynamically at runtime.",
+  "circuit_breaker": "If runtime library code calls `eval` on dynamic or external input, halt immediately and replace with explicit dispatch.",
+  "reflex": "Map dynamic names through a `Dict` of functions, multiple dispatch, or explicit parsers. Reserve `eval` strictly for top-level module code generation.",
+  "socratic_probe": "Is a Julia function calling `eval` at runtime to resolve names or expressions? Should you halt and use a dispatch table or `Dict` lookup instead?",
+  "keywords": [
+    "julia Meta.parse dynamic dispatch",
+    "julia symbol function lookup",
+    "julia Dict function registry",
+    "julia runtime expression evaluation",
+    "julia module scope metaprogramming",
+    "julia dynamic API routing"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/performance-tips/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

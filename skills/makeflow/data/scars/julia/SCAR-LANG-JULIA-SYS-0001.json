@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JULIA-SYS-0001",
+  "original_id": null,
+  "title": "Initialize Raw C Pointers and External Handles Inside `__init__()` for Precompilation",
+  "category": "SYS",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGSEGV"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing native library handles, `dlopen` pointers, `@cfunction` pointers, or runtime sockets in precompiled Julia modules",
+  "wound": "Evaluating raw C pointers or open OS handles at module top level serializes invalid addresses into `.ji` precompile caches, segfaulting at load time.",
+  "trap": "Developers initialize `const HANDLE = ccall(...)` at module top level, which succeeds in REPL scripts but breaks once precompiled.",
+  "circuit_breaker": "If a module caches a raw `Ptr` or external OS handle at top level outside `__init__()`, stop and move initialization.",
+  "reflex": "Declare a typed `const HANDLE = Ref{Ptr{Cvoid}}(C_NULL)` at top level. Populate runtime pointers and handles inside `function __init__()`.",
+  "socratic_probe": "Will precompiling this Julia module serialize a stale raw `Ptr` or OS handle? Should you stop and initialize the `Ref` inside `__init__()`?",
+  "keywords": [
+    "julia module __init__ function",
+    "julia package precompilation pointer",
+    "julia dlopen library handle",
+    "julia @cfunction runtime init",
+    "julia Ref Ptr C_NULL",
+    "julia top level module initialization"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/modules/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

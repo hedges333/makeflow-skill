@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JULIA-CONC-0003",
+  "original_id": null,
+  "title": "Avoid Lock Acquisition and Blocking Task Switches Inside GC Finalizers",
+  "category": "CONC",
+  "languages": [
+    "julia"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering resource cleanup callbacks with `finalizer(f, obj)` in Julia",
+  "wound": "Acquiring locks or calling blocking I/O inside a GC `finalizer` hangs the process when garbage collection runs while the active task already holds that lock.",
+  "trap": "Developers write `lock(l)` or synchronous logging inside a `finalizer` expecting cleanup to run on an isolated background thread.",
+  "circuit_breaker": "If a `finalizer` acquires a lock or blocks on I/O, stop and defer cleanup asynchronously.",
+  "reflex": "Provide deterministic `close()` and `do`-block resource managers. Keep `finalizer` callbacks non-blocking or defer work via `@async` or lock-free queues.",
+  "socratic_probe": "If GC invokes this `finalizer` while the current task holds a lock, will the process hang? Should you stop and use explicit `close()` or non-blocking deferral?",
+  "keywords": [
+    "julia finalizer resource cleanup",
+    "julia close do block resource",
+    "julia garbage collector finalizer callback",
+    "julia native handle cleanup",
+    "julia async cleanup queue",
+    "julia object lifecycle disposal"
+  ],
+  "license": "MIT",
+  "reference_source": "Official Julia Manual (JuliaLang/julia)",
+  "reference_url": "https://docs.julialang.org/en/v1/manual/multi-threading/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
