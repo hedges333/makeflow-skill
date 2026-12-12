@@ -24,6 +24,13 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/stop_guard.py",
+        "timeout": 10
+      }
     ]
   }
 }

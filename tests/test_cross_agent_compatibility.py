@@ -7590,6 +7590,7 @@ def _collect_compatibility_errors():
       assert "PreToolUse" in guard
       assert "SessionStart" in guard
       assert "PreInvocation" in guard
+      assert "Stop" in guard
       print(f"✔ Antigravity hooks manifest ({hooks_rel}) valid.")
     except Exception as e:
       errors.append(f"Invalid {hooks_rel}: {e}")
