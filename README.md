@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://github.com/hedges333/makeflow-skill"><img src="https://img.shields.io/badge/plugin-antigravity-38bdf8.svg" alt="Antigravity Plugin"></a>
   <a href="https://github.com/hedges333/makeflow-skill"><img src="https://img.shields.io/badge/protocols-MCP%20%7C%20Hooks%20%7C%20Rules-818cf8.svg" alt="Protocols"></a>
-  <a href="https://github.com/hedges333/makeflow-skill"><img src="https://img.shields.io/badge/polyglot-27%20languages-10b981.svg" alt="27 Languages"></a>
+  <a href="https://github.com/hedges333/makeflow-skill"><img src="https://img.shields.io/badge/polyglot-28%20languages-10b981.svg" alt="28 Languages"></a>
 </p>
 
 <p align="center">
@@ -112,7 +112,7 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 | [Configuration and Models](docs/configuration.md) | Config cascade, full JSON schema, all four worker roles, Antigravity model tiers and `/effort` inheritance, environment variables, peer reviews, and session parking. |
 | [Multi-Agent Setup](docs/multi-agent.md) | Native enforcement and installation for Antigravity ([`./hooks.json`](./hooks.json)), Claude Code, OpenAI Codex, Cursor, Copilot, ChatGPT, and OpenCode. |
 | [OpenCode Setup Guide](docs/opencode.md) | Native OpenCode installer, ESM plugin bridge, MCP config, four subagents, troubleshooting, and clean uninstall. |
-| [Polyglot Support (27 Languages)](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across 27 stacks. |
+| [Polyglot Support (28 Languages)](docs/polyglot.md) | Language detection, test runners, smoke test templates, and linters across 28 stacks. |
 | [Architecture and Foundations](docs/architecture.md) | Six computer science models, Vector 4 Reflex gates, MCP tools, lifecycle hooks, and repository layout. |
 | [Scar Maintenance](docs/scar-maintenance.md) | Internal maintainer workflow for `make sync-scars`, `scripts/maintain_scars.py`, interactive `agy` processing, and scar vetting. |
 | [API Reference](docs/api/index.md) | Auto-generated code documentation for `lib/`, `scripts/`, and `mcp/` built by `make docs` and verified by `make docs-check`. |

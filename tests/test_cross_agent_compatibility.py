@@ -910,7 +910,9 @@ def validate_three_layer_python_architecture():
 
 
 POLYGLOT_DIRECTORY_STRUCTURE_REQUIREMENTS = {
-    "c_cpp.md": ("include/", "src/", "tests/"),
+    "bash_shell.md": ("lib/", "bin/", ".bats"),
+    "c.md": ("include/", "src/", "tests/"),
+    "cpp.md": ("include/", "src/", "tests/"),
     "csharp_dotnet.md": ("src/", "Program.cs", ".Tests"),
     "dart_flutter.md": ("lib/src/", "bin/", "_test.dart"),
     "dlang.md": ("source/", "app.d", "unittest"),
@@ -918,24 +920,24 @@ POLYGLOT_DIRECTORY_STRUCTURE_REQUIREMENTS = {
     "gdscript_godot.md": ("scripts/", "scenes/", "test_"),
     "go.md": ("internal/", "cmd/", "_test.go"),
     "haxe.md": ("src/", "Main.hx", "Test.hx"),
-    "java_kotlin_scala.md": ("src/main/", "src/test/"),
+    "java.md": ("src/main/java/", "src/test/java/"),
+    "javascript.md": ("src/", "index.js", ".test.js"),
+    "julia.md": ("src/", "test/runtests.jl"),
+    "kotlin.md": ("src/main/kotlin/", "src/test/kotlin/"),
+    "lua.md": ("lua/", "_spec.lua"),
     "nim.md": ("src/", "isMainModule", "tests/t_"),
     "odin.md": ("package", "main :: proc()", "_test.odin"),
     "perl.md": ("lib/", ".pm", "t/"),
     "php.md": ("src/", "PSR-4", "Test.php"),
     "powershell.md": ("Public/", "Private/", ".Tests.ps1"),
     "python.md": ("lib/", "scripts/", "tests/test_", "BaseScript"),
+    "r.md": ("R/", "tests/testthat/"),
     "ruby.md": ("lib/", "spec/", "_spec.rb"),
     "rust.md": ("src/lib.rs", "src/main.rs", "#[cfg(test)]", "tests/"),
-    "scientific_r_julia_lua.md": (
-        "R/",
-        "tests/testthat/",
-        "test/runtests.jl",
-        "_spec.lua",
-    ),
+    "scala.md": ("src/main/scala/", "src/test/scala/"),
     "sql_migrations.md": ("migrations/", "models/", "tests/"),
     "swift.md": ("Sources/", "Tests/", "Tests.swift"),
-    "typescript_javascript.md": ("src/", "index.ts", ".test.ts"),
+    "typescript.md": ("src/", "index.ts", ".test.ts"),
 }
 
 POLYGLOT_STRUCTURE_MARKERS = (
@@ -956,7 +958,7 @@ _POLYGLOT_CONTRACTION_RE = re.compile(
 def _check_polyglot_directory_structure_guides(
     guide_files: dict[str, str],
 ) -> list[str]:
-  """Validates Idiomatic Directory and Module Structure sections across all 21 polyglot guides (GH-174)."""
+  """Validates Idiomatic Directory and Module Structure sections across all 28 polyglot guides (GH-174, GH-494)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import (
@@ -1023,7 +1025,7 @@ def _check_polyglot_directory_structure_guides(
 
 
 def validate_polyglot_directory_and_module_structure() -> list[str]:
-  """Validates Idiomatic Directory and Module Structure sections across all 21 polyglot guides (GH-174)."""
+  """Validates Idiomatic Directory and Module Structure sections across all 28 polyglot guides (GH-174, GH-494)."""
   errors = []
   base_rel = "skills/makeflow/references/polyglot"
   guide_files = {}
@@ -1092,22 +1094,22 @@ def validate_polyglot_directory_and_module_structure() -> list[str]:
 
   # 4. Prose semicolon or em-dash in section
   bad_semi = dict(sample_guides)
-  bad_semi["c_cpp.md"] += "- Extra note; with semicolon.\n"
+  bad_semi["cpp.md"] += "- Extra note; with semicolon.\n"
   if not any(
       "semicolon" in e
       for e in _check_polyglot_directory_structure_guides(bad_semi)
   ):
     errors.append(
-        "Negative falsification failed: prose semicolon in c_cpp.md was not rejected"
+        "Negative falsification failed: prose semicolon in cpp.md was not rejected"
     )
   bad_emdash = dict(sample_guides)
-  bad_emdash["c_cpp.md"] += "- Extra note \u2014 with em-dash.\n"
+  bad_emdash["cpp.md"] += "- Extra note \u2014 with em-dash.\n"
   if not any(
       "em-dash" in e
       for e in _check_polyglot_directory_structure_guides(bad_emdash)
   ):
     errors.append(
-        "Negative falsification failed: prose em-dash in c_cpp.md was not rejected"
+        "Negative falsification failed: prose em-dash in cpp.md was not rejected"
     )
 
   # 5. Prose contraction in section
@@ -2790,9 +2792,15 @@ POLYGLOT_SCRIPT_PATTERN_GUIDES = (
         "class BaseScript:",
     ),
     (
-        "typescript_javascript.md",
+        "typescript.md",
         "## Testable Script Pattern (BaseScript)",
         "typescript",
+        "class BaseScript",
+    ),
+    (
+        "javascript.md",
+        "## Testable Script Pattern (BaseScript)",
+        "javascript",
         "class BaseScript",
     ),
     (
@@ -7733,7 +7741,7 @@ def _collect_compatibility_errors():
     else:
       print(f"✔ Design patterns reference manual ({ref_14_rel}) valid.")
 
-  # 11. Polyglot 27-Language Guides and Manifests
+  # 11. Polyglot 28-Language Guides and Manifests
   for guide_name in (
       "gdscript_godot.md",
       "nim.md",
@@ -7785,10 +7793,10 @@ def _collect_compatibility_errors():
       if (
           canonical_version
           and m_data.get("version") != canonical_version
-      ) or "27-language" not in m_data.get("description", ""):
+      ) or "28-language" not in m_data.get("description", ""):
         errors.append(
             f"Manifest {manifest_rel} must match canonical version"
-            f" {canonical_version} and declare 27-language support"
+            f" {canonical_version} and declare 28-language support"
         )
 
   ref_09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -8808,7 +8816,9 @@ validate_all = validate
 
 
 POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS = {
-    "c_cpp.md": ("Doxyfile", "Doxygen", "@param", "@return", "doxygen"),
+    "bash_shell.md": ("shdoc", "@description", "@arg", "shellcheck"),
+    "c.md": ("Doxyfile", "Doxygen", "@param", "@return", "doxygen"),
+    "cpp.md": ("Doxyfile", "Doxygen", "@param", "@return", "doxygen"),
     "csharp_dotnet.md": (
         "GenerateDocumentationFile",
         "<summary>",
@@ -8827,30 +8837,21 @@ POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS = {
     "gdscript_godot.md": ("project.godot", "##", "--doctool"),
     "go.md": ("Godoc", "go doc", "pkgsite"),
     "haxe.md": ("-xml", "dox", "haxelib run dox"),
-    "java_kotlin_scala.md": (
-        "Javadoc",
-        "KDoc",
-        "Scaladoc",
-        "javadoc:javadoc",
-        "dokkaHtml",
-        "sbt doc",
-    ),
+    "java.md": ("Javadoc", "javadoc:javadoc"),
+    "javascript.md": ("jsdoc.json", "JSDoc", "npx jsdoc"),
+    "julia.md": ("Documenter.jl", "docs/make.jl"),
+    "kotlin.md": ("KDoc", "dokkaHtml"),
+    "lua.md": ("LDoc", "ldoc"),
     "nim.md": ("##", "runnableExamples", "nim doc"),
     "odin.md": ("ols.json", "//", "odin doc"),
     "perl.md": ("=head1", "=cut", "podchecker", "pod2html"),
     "php.md": ("phpdoc", "/** @param", "phpstan"),
     "powershell.md": (".SYNOPSIS", ".PARAMETER", ".EXAMPLE", "platyPS"),
     "python.md": ("docs/conf.py", "mkdocs.yml", "PEP 257", "sphinx-build"),
+    "r.md": ("roxygen2", "pkgdown"),
     "ruby.md": (".yardopts", "YARD", "@param", "yard doc"),
     "rust.md": ("rustdoc", "///", "//!", "RUSTDOCFLAGS", "cargo doc"),
-    "scientific_r_julia_lua.md": (
-        "roxygen2",
-        "pkgdown",
-        "Documenter.jl",
-        "docs/make.jl",
-        "LDoc",
-        "ldoc",
-    ),
+    "scala.md": ("Scaladoc", "sbt doc"),
     "sql_migrations.md": (
         "dbt_project.yml",
         "COMMENT ON TABLE",
@@ -8858,12 +8859,7 @@ POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS = {
         "dbt docs generate",
     ),
     "swift.md": ("swift-docc-plugin", "DocC", "///", "generate-documentation"),
-    "typescript_javascript.md": (
-        "typedoc.json",
-        "TSDoc",
-        "JSDoc",
-        "npx typedoc",
-    ),
+    "typescript.md": ("typedoc.json", "TSDoc", "npx typedoc"),
 }
 
 POLYGLOT_DOCUMENTATION_MARKERS = (
@@ -8877,7 +8873,7 @@ POLYGLOT_DOCUMENTATION_MARKERS = (
 def _check_polyglot_documentation_standards_guides(
     guide_files: dict[str, str],
 ) -> list[str]:
-  """Validates Code Documentation Standards and Tree Assembly sections across all 21 polyglot guides (GH-44)."""
+  """Validates Code Documentation Standards and Tree Assembly sections across all 28 polyglot guides (GH-44, GH-494)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import (
@@ -8944,7 +8940,7 @@ def _check_polyglot_documentation_standards_guides(
 
 
 def validate_polyglot_documentation_standards() -> list[str]:
-  """Validates Code Documentation Standards and Tree Assembly sections across all 21 polyglot guides (GH-44)."""
+  """Validates Code Documentation Standards and Tree Assembly sections across all 28 polyglot guides (GH-44, GH-494)."""
   errors: list[str] = []
   base_rel = "skills/makeflow/references/polyglot"
   guide_files: dict[str, str] = {}
@@ -9002,13 +8998,13 @@ def validate_polyglot_documentation_standards() -> list[str]:
 
   # 3. Missing language token
   bad_no_tok = dict(sample_guides)
-  bad_no_tok["c_cpp.md"] = bad_no_tok["c_cpp.md"].replace("Doxyfile", "OtherFile")
+  bad_no_tok["cpp.md"] = bad_no_tok["cpp.md"].replace("Doxyfile", "OtherFile")
   if not any(
       "Doxyfile" in e
       for e in _check_polyglot_documentation_standards_guides(bad_no_tok)
   ):
     errors.append(
-        "Negative falsification failed: missing Doxyfile token in c_cpp.md was not rejected"
+        "Negative falsification failed: missing Doxyfile token in cpp.md was not rejected"
     )
 
   return errors
@@ -9355,7 +9351,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
   """Hermetic unit and negative mutation falsification tests for GH-44 (SCAR-PROC-159, SCAR-DOC-16)."""
 
   def test_live_repository_polyglot_documentation_standards(self):
-    """Verifies all 21 polyglot guides satisfy Code Documentation Standards and Tree Assembly rules."""
+    """Verifies all 28 polyglot guides satisfy Code Documentation Standards and Tree Assembly rules."""
     self.assertEqual(validate_polyglot_documentation_standards(), [])
 
   def test_live_repository_scar_proc_159_and_doc_16(self):
@@ -9416,8 +9412,8 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
         )
 
       mut_no_token = dict(guide_files)
-      mut_no_token["typescript_javascript.md"] = mut_no_token[
-          "typescript_javascript.md"
+      mut_no_token["typescript.md"] = mut_no_token[
+          "typescript.md"
       ].replace("typedoc.json", "omitted_config.json")
       errs_token = _check_polyglot_documentation_standards_guides(mut_no_token)
       self.assertTrue(
@@ -9450,7 +9446,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
       )
 
       mut_semi = dict(guide_files)
-      mut_semi["c_cpp.md"] += "- Document headers; build Doxygen.\n"
+      mut_semi["cpp.md"] += "- Document headers; build Doxygen.\n"
       self.assertTrue(
           any(
               "semicolon" in e
@@ -9459,7 +9455,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
       )
 
       mut_emdash = dict(guide_files)
-      mut_emdash["c_cpp.md"] += "- Document headers \u2014 build Doxygen.\n"
+      mut_emdash["cpp.md"] += "- Document headers \u2014 build Doxygen.\n"
       self.assertTrue(
           any(
               "em-dash" in e
@@ -12041,8 +12037,12 @@ def check_early_design_and_scar_contract(
     errs.append(
         f"{r09_rel} must not contain broken 'typescript_node.md' reference"
     )
-  if "typescript_javascript.md" not in r09_sec1:
-    errs.append(f"{r09_rel} Section 1 tree must reference 'typescript_javascript.md'")
+  if "typescript_javascript.md" in r09_text:
+    errs.append(
+        f"{r09_rel} must not contain retired 'typescript_javascript.md' reference"
+    )
+  if "typescript.md" not in r09_sec1:
+    errs.append(f"{r09_rel} Section 1 tree must reference 'typescript.md'")
 
   r09_playbook = _extract_markdown_h3_section(
       r09_text, "### 4.5 Two-Query MCP Playbook"
@@ -12225,7 +12225,7 @@ class TestEarlyDesignPatternsAndScarsContract(unittest.TestCase):
         ),
         (
             "skills/makeflow/references/09_synthetic_scars_catalog.md",
-            "typescript_javascript.md",
+            "typescript.md",
             "typescript_node.md",
         ),
         (

@@ -1,6 +1,6 @@
 # Git and Shell Execution Scars
 
-This reference manual documents Git operations and shell execution scars (`SCAR-GIT-*` and `SCAR-SH-*`). These rules protect repository trees, history integrity, and shell command tokenization.
+This reference manual documents Git operations and shell execution scars (`SCAR-GIT-*` and `SCAR-SH-*`). These rules protect repository trees, history integrity, and shell command tokenization. For Bash and POSIX Shell detection markers, BATS smoke tests, and project structure rules, read [`polyglot/bash_shell.md`](../polyglot/bash_shell.md).
 
 ## Scars in this Category
 

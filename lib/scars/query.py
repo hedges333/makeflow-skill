@@ -16,6 +16,7 @@ from lib.config.normalizers import _parse_positive_int
 from lib.scars.metadata import _normalize_workflow_phases, parse_json_list
 from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
+    expand_query_languages,
     resolve_category_filter_tokens,
     resolve_excluded_category_tokens,
 )
@@ -67,7 +68,9 @@ class ScarQueryFilter:
   Attributes:
     query: Optional keyword or scar ID search string.
     category: Optional category code or prose alias filter.
-    language: Optional normalized language tag filter.
+    language: Optional normalized language tag filter. Expands superset languages
+      through ``expand_query_languages`` (for example ``typescript`` ->
+      ``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``).
     limit: Maximum number of matching scars to return (default 25).
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
@@ -597,6 +600,46 @@ def _inspect_scars_table_capabilities(
   return caps
 
 
+_LEGACY_PROSE_DELIM_SQL: Tuple[str, ...] = (
+    "','",
+    "'.'",
+    "':'",
+    "';'",
+    "'('",
+    "')'",
+    "'/'",
+    "'-'",
+    "CHAR(10)",
+    "CHAR(9)",
+)
+
+
+def _legacy_boundary_norm_sql(col: str) -> str:
+  """Builds a static SQLite expression normalizing delimiters around prose text."""
+  expr = f"LOWER(COALESCE({col}, ''))"
+  for delim_sql in _LEGACY_PROSE_DELIM_SQL:
+    expr = f"REPLACE({expr}, {delim_sql}, ' ')"
+  return f"(' ' || {expr} || ' ')"
+
+
+def _build_legacy_prose_lang_clause(lang_tok: str) -> Tuple[str, List[str]]:
+  """Builds a parameterized legacy prose predicate safe for single-char tokens."""
+  if len(lang_tok) == 1:
+    pattern = f"% {lang_tok} %"
+    clause = (
+        f"({_legacy_boundary_norm_sql('s.applies_when')} LIKE ? "
+        f"OR {_legacy_boundary_norm_sql('s.title')} LIKE ? "
+        f"OR {_legacy_boundary_norm_sql('s.reflex')} LIKE ?)"
+    )
+    return clause, [pattern, pattern, pattern]
+  pattern = f"%{lang_tok}%"
+  clause = (
+      "(LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
+      "OR LOWER(s.reflex) LIKE ?)"
+  )
+  return clause, [pattern, pattern, pattern]
+
+
 def _append_filter_clauses(
     base_sql: str,
     params_list: List[Any],
@@ -693,25 +736,31 @@ def _append_filter_clauses(
     params_list.extend(lowered_excluded)
 
   if qfilter.language and qfilter.language.strip():
-    lang_clean = qfilter.language.strip().lower()
-    lang_substr = f"%{lang_clean}%"
-    if caps["has_languages"]:
-      lang_json_tok = f'%"{lang_clean}"%'
-      sql_out += (
-          "AND (LOWER(COALESCE(s.languages, '')) LIKE ? "
-          "OR ((s.languages IS NULL OR s.languages = '' OR s.languages = '[]') "
-          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
-          "OR LOWER(s.reflex) LIKE ?))) "
-      )
-      params_list.extend(
-          [lang_json_tok, lang_substr, lang_substr, lang_substr]
-      )
-    else:
-      sql_out += (
-          "AND (LOWER(s.applies_when) LIKE ? OR LOWER(s.title) LIKE ? "
-          "OR LOWER(s.reflex) LIKE ?) "
-      )
-      params_list.extend([lang_substr, lang_substr, lang_substr])
+    expanded_langs = expand_query_languages(qfilter.language)
+    if expanded_langs:
+      fallback_parts: List[str] = []
+      fallback_params: List[str] = []
+      for lang_tok in expanded_langs:
+        part_sql, part_params = _build_legacy_prose_lang_clause(lang_tok)
+        fallback_parts.append(part_sql)
+        fallback_params.extend(part_params)
+      fallback_clauses = " OR ".join(fallback_parts)
+      if caps["has_languages"]:
+        json_clauses = " OR ".join(
+            "LOWER(COALESCE(s.languages, '')) LIKE ?"
+            for _ in expanded_langs
+        )
+        sql_out += (
+            f"AND (({json_clauses}) "
+            "OR ((s.languages IS NULL OR s.languages = '' OR s.languages = '[]') "
+            f"AND ({fallback_clauses}))) "
+        )
+        for lang_tok in expanded_langs:
+          params_list.append(f'%"{lang_tok}"%')
+        params_list.extend(fallback_params)
+      else:
+        sql_out += f"AND ({fallback_clauses}) "
+        params_list.extend(fallback_params)
 
   if qfilter.framework and qfilter.framework.strip():
     fw_clean = qfilter.framework.strip().lower()
@@ -1215,7 +1264,10 @@ def query_scars(
     db_path: Single SQLite database file path or ordered sequence of paths.
     query: Optional keyword or scar ID search string.
     category: Optional category code or prose alias filter.
-    language: Optional normalized language tag filter.
+    language: Optional normalized language tag filter. Expands superset languages
+      via ``expand_query_languages`` so ``typescript`` matches ``typescript``
+      and ``javascript`` scars and ``cpp`` matches ``cpp`` and ``c`` scars
+      without reverse leakage.
     limit: Optional maximum number of matching scars to return. When omitted,
       resolves from ``config["scars"]["queryLimit"]`` or falls back to
       ``DEFAULT_SCAR_QUERY_LIMIT`` (25).
