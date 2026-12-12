@@ -12,7 +12,7 @@ This repository uses the Makefile Workflow. Follow these rules for every coding 
 6. Stop for explicit human approval at all six pause gates (`SCAR-PROC-102`). Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Forbid agent self-approval.
 7. Run targeted tests in Target 30. Run `verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40. Run the full suite at Target 50 and Target 75. Keep `review.allowCriticHermeticTests` set to `false` by default.
 8. Write docs, commit messages, and PR summaries in Simple English (short sentences, active voice).
-9. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`), use atomic `mkdir` locks (`SCAR-SYS-08`), and pass temporary scripts to a runtime interpreter (`SCAR-SH-01`).
+9. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`) and use atomic `mkdir` locks (`SCAR-SYS-08`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-01`).
 10. Use `BaseScript` (`SCAR-ARCH-05`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 messy-layout triage (`SCAR-ARCH-08`).
 11. Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high output volume (`SCAR-TOOL-16`).
 12. Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction from Target 15 to Target 30.

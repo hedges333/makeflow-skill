@@ -11,7 +11,7 @@ Follow the Makefile Workflow lifecycle when assisting in this repository:
 7. Stop for explicit human approval at all six pause gates (`SCAR-PROC-102`). Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75. Forbid agent self-approval and forbid `closes #` on local commits.
 8. Write commit messages, docs, and PR summaries in Simple English (short sentences, active voice).
 9. Cascade config from `~/.copilot/plugin_data/makeflow/config.json` (or legacy `~/.gemini/config/makeflow.json`) and `.workflow/config.json`. Store user scars in `~/.copilot/plugin_data/makeflow/scars_registry.db` alongside `.workflow/scars/scars_registry.db` and `scars.databases`.
-10. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`), use atomic `mkdir` locks (`SCAR-SYS-08`), and pass temporary scripts to a runtime interpreter (`SCAR-SH-01`).
+10. Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`) and use atomic `mkdir` locks (`SCAR-SYS-08`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-01`).
 11. Use `BaseScript` (`SCAR-ARCH-05`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 structural debt triage (`SCAR-ARCH-08`).
 12. Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high output volume (`SCAR-TOOL-16`).
 13. Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction from Target 15 to Target 30.
