@@ -989,6 +989,64 @@ class TestTrialMergeEngine(unittest.TestCase):
       self.assertEqual(exhausted.exit_code, 124)
       self.assertEqual(mock_shell.call_count, 1)
 
+  def test_ephemeral_trial_merge_disables_gpg_commit_signing(self) -> None:
+    """Verify ephemeral trial-merge disables GPG signing under global or local commit.gpgsign=true (GH-448)."""
+    broken_gpg = "/nonexistent/makeflow-broken-gpg-signer"
+    for scope in ("global_git_config", "local_repo_config"):
+      with self.subTest(scope=scope):
+        with tempfile.TemporaryDirectory() as tmpdir:
+          repos = _create_bare_and_clone_repo(tmpdir)
+          work = repos["work"]
+          _advance_main(repos, "ok.py", "OK = 1\n", "chore: advance main")
+
+          if scope == "global_git_config":
+            poisoned_cfg = os.path.join(tmpdir, "poisoned.gitconfig")
+            with open(poisoned_cfg, "w", encoding="utf-8") as fh:
+              fh.write(
+                  "[commit]\n"
+                  "\tgpgsign = true\n"
+                  "[gpg]\n"
+                  f"\tprogram = {broken_gpg}\n"
+              )
+            # Remove fixture's local override so work inherits host GIT_CONFIG_GLOBAL.
+            _git(work, "config", "--unset", "commit.gpgsign")
+            env_patch = {
+                "GIT_CONFIG_GLOBAL": poisoned_cfg,
+                "GIT_CONFIG_NOSYSTEM": "1",
+            }
+          else:
+            _git(work, "config", "commit.gpgsign", "true")
+            _git(work, "config", "gpg.program", broken_gpg)
+            env_patch = {
+                "GIT_CONFIG_GLOBAL": "/dev/null",
+                "GIT_CONFIG_NOSYSTEM": "1",
+            }
+
+          with patch.dict(os.environ, env_patch):
+            # Confirm poisoned signing config is genuinely active on work before trial-merge.
+            self.assertEqual(
+                _git(work, "config", "--bool", "--get", "commit.gpgsign"),
+                "true",
+            )
+            self.assertEqual(
+                _git(work, "config", "--get", "gpg.program"),
+                broken_gpg,
+            )
+
+            decision = ensure_trial_merge_verified(work)
+
+          self.assertTrue(
+              decision.ok,
+              f"Expected trial-merge to disable GPG signing ({scope}): {decision.failure}",
+          )
+          self.assertEqual(decision.status, "PASSED")
+          self.assertFalse(decision.cached)
+          receipt = load_trial_merge_receipt(work)
+          self.assertIsNotNone(receipt)
+          self.assertTrue(receipt["verified"])
+          self.assertEqual(receipt["exit_code"], 0)
+          self.assertEqual(_list_worktree_paths(work), [os.path.realpath(work)])
+
 
 def _advance_main(repos: dict, name: str, content: str, message: str) -> None:
   """Commit and push one file to origin/main from the seed clone."""
