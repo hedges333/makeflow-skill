@@ -7,6 +7,7 @@ issue upstreaming, and a BaseScript CLI controller with explicit subcommands
 (SCAR-API-0001, SCAR-ARCH-05).
 """
 
+import argparse
 from dataclasses import dataclass
 import json
 import os
@@ -1126,6 +1127,44 @@ class UpstreamFeedbackPublisher:
     }
 
 
+_CLOSEOUT_TRIAGE_JSON_EPILOG = """\
+--triage-json schema:
+  Accepted containers:
+    - Top-level JSON array of candidate objects: [ { ... }, ... ]
+    - JSON object with "candidates" or "axisTriage" array and optional "reason" string.
+
+  Per-entry fields (1-to-1 covering candidateIndex 1..N):
+    - candidateIndex (int, required): 1-based item index from audit output.
+    - disposition (str, required): saved, graduated, dismissed, or already_handled.
+    - axis (str): axis1, axis2, axis3a, or axis3b. Required for dismissed or already_handled. Defaults to axis1 for saved or graduated.
+    - scarId (str): Required for saved or graduated. Forbidden for dismissed or already_handled.
+    - reference (str): Required for already_handled (PR/test path or open issue ID).
+    - summary (str): Required for already_handled (plain-English summary).
+    - reason (str): Required for dismissed unless top-level reason or --reason is set. Optional otherwise.
+
+Example (--triage-json payload):
+{
+  "reason": "Triaged all retrospective items.",
+  "candidates": [
+    {
+      "candidateIndex": 1,
+      "disposition": "already_handled",
+      "axis": "axis2",
+      "summary": "Fixed and covered by unit tests.",
+      "reference": "PR #123"
+    },
+    {
+      "candidateIndex": 2,
+      "disposition": "saved",
+      "axis": "axis1",
+      "scarId": "SCAR-LOCAL-PROC-0001",
+      "reason": "Saved reusable lesson."
+    }
+  ]
+}
+"""
+
+
 def _add_scar_record_args(parser: ScriptArgumentParser) -> None:
   """Register shared scar field CLI flags on save and upstream-submit subparsers."""
   parser.add_argument(
@@ -1396,6 +1435,8 @@ class ScarMinerScript(BaseScript):
     closeout_p = subparsers.add_parser(
         "closeout",
         help="Seal .workflow/state/90_scar_mining_receipt.json after Target 90 regret-signal triage.",
+        epilog=_CLOSEOUT_TRIAGE_JSON_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     closeout_p.add_argument("--workspace", default=None, help="Project root directory.")
     closeout_p.add_argument("--state-dir", default=None, help="Explicit .workflow/state directory.")
@@ -1449,7 +1490,10 @@ class ScarMinerScript(BaseScript):
     closeout_p.add_argument(
         "--triage-json",
         default="",
-        help="Optional path to a JSON file listing 1-to-1 per-candidate triage dispositions.",
+        help=(
+            "Path to a JSON file with 1-to-1 per-candidate triage dispositions "
+            "(array or object with candidates or axisTriage). See --triage-json schema below."
+        ),
     )
     closeout_p.add_argument(
         "--axis",
