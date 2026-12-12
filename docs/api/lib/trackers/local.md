@@ -38,16 +38,19 @@ Returns:
 
 #### `LocalTicketTrackerProvider.check_remote_conflict(self, ticket_id: str) -> Dict[str, Any]`
 
-Reports zero tracker-side remote conflicts for file-backed local tickets.
+Checks ``origin`` for an active ``refs/makeflow/claims/local-<N>`` claim ref.
 
-Remote Git branch collision checks are delegated to
-``PureGitForgeProvider.check_remote_branch_conflict`` by ``WorkspaceMutex``.
+Remote claim inspection is read-only and always runs even when
+``tracker.enableRemoteClaims`` is disabled so clones detect claims
+published by other machines. Remote Git branch collision checks remain
+delegated to ``PureGitForgeProvider.check_remote_branch_conflict``.
 
 Args:
   ticket_id: Local ticket identifier.
 
 Returns:
-  Non-conflicting status dictionary tagged ``PURE_GIT``.
+  Status dictionary tagged ``PURE_GIT`` with ``conflict`` boolean and
+  optional ``reason`` and ``refs``.
 
 #### `LocalTicketTrackerProvider.check_dependencies(self, ticket_id: str) -> Dict[str, Any]`
 
@@ -62,13 +65,29 @@ Returns:
 
 #### `LocalTicketTrackerProvider.claim_ticket(self, ticket_id: str) -> Dict[str, Any]`
 
-Acknowledges local ticket claim without remote network calls.
+Claims a local ticket, optionally publishing a bare-repo remote claim ref.
+
+When ``tracker.enableRemoteClaims`` is False (default), performs zero
+remote Git mutations. When True, atomically pushes a non-force claim ref
+under ``refs/makeflow/claims/local-<N>`` to ``origin`` (SCAR-GIT-25).
 
 Args:
   ticket_id: Local ticket identifier.
 
 Returns:
-  Dictionary with ``claimed: True`` and ``ticket_id``.
+  Dictionary with ``claimed`` boolean, ``ticket_id``, ``provider``,
+  ``remote_published`` boolean, and optional conflict details.
+
+#### `LocalTicketTrackerProvider.release_claim(self, ticket_id: str) -> Dict[str, Any]`
+
+Deletes an opt-in bare-repo remote claim ref for ``ticket_id`` if enabled.
+
+Args:
+  ticket_id: Local ticket identifier whose remote claim should be removed.
+
+Returns:
+  Dictionary with ``released`` boolean, ``remote_deleted`` boolean,
+  ``ticket_id``, and ``provider``.
 
 #### `LocalTicketTrackerProvider.search_open(self, query: str = '') -> List[TicketSummary]`
 
@@ -96,7 +115,7 @@ Returns:
 
 #### `LocalTicketTrackerProvider.close_ticket(self, ticket_id: str, comment: str = '') -> Dict[str, Any]`
 
-Marks a local ticket ``CLOSED`` and records an optional resolution comment.
+Marks a local ticket ``CLOSED``, records an optional comment, and releases any remote claim.
 
 Args:
   ticket_id: Local ticket identifier.

@@ -1114,5 +1114,680 @@ class TestLocalTicketsSubparserRepoRootGH243(unittest.TestCase):
     self._assert_no_default_repo_writes()
 
 
+class TestPureGitBareRepoCoordination(unittest.TestCase):
+  """Hermetic multi-clone bare-repo coordination tests for Pure Git mode (GH-444)."""
+
+  @staticmethod
+  def _git(cwd: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+  def _init_bare_and_clones(self, tmpdir: str):
+    """Creates a temporary bare origin repo and two configured local clones."""
+    bare_dir = os.path.join(tmpdir, "origin.git")
+    clone_a = os.path.join(tmpdir, "clone_a")
+    clone_b = os.path.join(tmpdir, "clone_b")
+    os.makedirs(bare_dir, exist_ok=True)
+    self._git(bare_dir, "init", "--bare", "-q")
+
+    self._git(tmpdir, "clone", "-q", bare_dir, clone_a)
+    self._git(clone_a, "config", "user.name", "Clone A")
+    self._git(clone_a, "config", "user.email", "a@example.com")
+    self._git(clone_a, "config", "commit.gpgsign", "false")
+    self._git(clone_a, "checkout", "-q", "-b", "main")
+    with open(os.path.join(clone_a, "README.md"), "w", encoding="utf-8") as fh:
+      fh.write("# Pure Git Demo\n")
+    self._git(clone_a, "add", "README.md")
+    self._git(clone_a, "commit", "-q", "-m", "chore: init")
+    self._git(clone_a, "push", "-q", "-u", "origin", "main")
+    self._git(bare_dir, "symbolic-ref", "HEAD", "refs/heads/main")
+
+    self._git(tmpdir, "clone", "-q", bare_dir, clone_b)
+    self._git(clone_b, "config", "user.name", "Clone B")
+    self._git(clone_b, "config", "user.email", "b@example.com")
+    self._git(clone_b, "config", "commit.gpgsign", "false")
+
+    for clone in (clone_a, clone_b):
+      excl = os.path.join(clone, ".git", "info", "exclude")
+      with open(excl, "a", encoding="utf-8") as fh:
+        fh.write("\n.workflow/state/\n.workflow/archive/\n")
+
+    return bare_dir, clone_a, clone_b
+
+  def test_gitignore_ignores_workflow_locks_directory(self) -> None:
+    """Repository .gitignore ignores .workflow/locks/ for local WORKFLOW_LOCK_DIR overrides."""
+    proc = subprocess.run(
+        ["git", "check-ignore", "-q", ".workflow/locks/sample.lock"],
+        cwd=_REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    self.assertEqual(
+        proc.returncode,
+        0,
+        "Expected .workflow/locks/ to be ignored by repository .gitignore",
+    )
+
+  def test_remote_branch_conflict_matches_case_insensitively_with_boundaries(
+      self,
+  ) -> None:
+    """Uppercase LOCAL-<N> matches lowercase and uppercase remote branches without prefix collisions."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      _, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+
+      for branch in (
+          "feat/local-5-lowercase",
+          "fix/LOCAL-6-uppercase",
+          "feat/local-50-prefix-trap",
+      ):
+        self._git(clone_a, "branch", branch)
+        self._git(clone_a, "push", "-q", "origin", branch)
+
+      forge_b = PureGitForgeProvider(repo_root=clone_b)
+      res_lower = forge_b.check_remote_branch_conflict("LOCAL-5")
+      self.assertTrue(res_lower["conflict"])
+      self.assertEqual(res_lower["reason"], "REMOTE_BRANCH_EXISTS")
+      self.assertEqual(len(res_lower["refs"]), 1)
+      self.assertIn("refs/heads/feat/local-5-lowercase", res_lower["refs"][0])
+
+      res_upper = forge_b.check_remote_branch_conflict("LOCAL-6")
+      self.assertTrue(res_upper["conflict"])
+      self.assertEqual(len(res_upper["refs"]), 1)
+      self.assertIn("refs/heads/fix/LOCAL-6-uppercase", res_upper["refs"][0])
+
+      res_missing = forge_b.check_remote_branch_conflict("LOCAL-99")
+      self.assertFalse(res_missing["conflict"])
+      self.assertEqual(res_missing["refs"], [])
+
+      mutex_b = WorkspaceMutex(repo_root=clone_b, lock_dir=lock_dir)
+      mutex_res = mutex_b.check_remote("LOCAL-5", hosting_mode="PURE_GIT")
+      self.assertTrue(mutex_res["conflict"])
+      self.assertEqual(mutex_res["reason"], "REMOTE_BRANCH_EXISTS")
+
+  def test_remote_branch_conflict_falls_back_gracefully_without_remote(
+      self,
+  ) -> None:
+    """Offline repo with no origin remote returns non-conflicting PURE_GIT status."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      offline_repo = os.path.join(tmpdir, "offline")
+      os.makedirs(offline_repo, exist_ok=True)
+      self._git(offline_repo, "init", "-q")
+      forge = PureGitForgeProvider(repo_root=offline_repo)
+      res = forge.check_remote_branch_conflict("LOCAL-5")
+      self.assertFalse(res["conflict"])
+      self.assertEqual(res["hosting_mode"], "PURE_GIT")
+      self.assertEqual(res["refs"], [])
+
+  def test_next_ticket_id_and_list_tickets_see_unfetched_remote_branches(
+      self,
+  ) -> None:
+    """next_ticket_id and list_tickets detect un-fetched branches on bare origin."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      _, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+
+      store_a = LocalTicketStore(repo_root=clone_a, lock_dir=lock_dir)
+      store_a.create_ticket(title="Available task", priority="P1", ticket_id="LOCAL-1")
+      store_a.create_ticket(title="Remote active task", priority="P0", ticket_id="LOCAL-7")
+      self._git(clone_a, "add", ".workflow/tickets")
+      self._git(clone_a, "commit", "-q", "-m", "chore: add local tickets")
+      self._git(clone_a, "push", "-q", "origin", "main")
+      self._git(clone_b, "pull", "-q", "--ff-only", "origin", "main")
+
+      # Clone A pushes two branches; Clone B never fetches them.
+      for branch in ("feat/local-7-api", "fix/local-12-unfetched"):
+        self._git(clone_a, "branch", branch)
+        self._git(clone_a, "push", "-q", "origin", branch)
+
+      store_b = LocalTicketStore(repo_root=clone_b, lock_dir=lock_dir)
+      self.assertEqual(store_b.next_ticket_id(), "LOCAL-13")
+      self.assertEqual(
+          [t["id"] for t in store_b.list_tickets(include_active=False)],
+          ["LOCAL-1"],
+      )
+      self.assertEqual(
+          [t["id"] for t in store_b.list_tickets(include_active=True)],
+          ["LOCAL-7", "LOCAL-1"],
+      )
+
+  def test_stale_remote_tracking_ref_ignored_when_origin_reachable_and_offline_fallback(
+      self,
+  ) -> None:
+    """Live origin heads override stale remotes/origin/* refs, while offline repos fall back cleanly."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      _, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+
+      store_a = LocalTicketStore(repo_root=clone_a, lock_dir=lock_dir)
+      store_a.create_ticket(title="Stale branch ticket", priority="P1", ticket_id="LOCAL-4")
+      self._git(clone_a, "add", ".workflow/tickets")
+      self._git(clone_a, "commit", "-q", "-m", "chore: add LOCAL-4")
+      self._git(clone_a, "push", "-q", "origin", "main")
+      self._git(clone_a, "branch", "feat/local-4-old")
+      self._git(clone_a, "push", "-q", "origin", "feat/local-4-old")
+
+      # Clone B fetches so it caches remotes/origin/feat/local-4-old locally.
+      self._git(clone_b, "pull", "-q", "--ff-only", "origin", "main")
+      self._git(clone_b, "fetch", "-q", "origin")
+
+      # Clone A deletes the remote branch; Clone B does NOT prune.
+      self._git(clone_a, "push", "-q", "origin", ":refs/heads/feat/local-4-old")
+
+      store_b = LocalTicketStore(repo_root=clone_b, lock_dir=lock_dir)
+      self.assertEqual(
+          [t["id"] for t in store_b.list_tickets(include_active=False)],
+          ["LOCAL-4"],
+      )
+
+      # Offline repository without any origin remote falls back silently to local branches.
+      offline_repo = os.path.join(tmpdir, "offline_store")
+      os.makedirs(offline_repo, exist_ok=True)
+      self._git(offline_repo, "init", "-q")
+      self._git(offline_repo, "config", "user.name", "Offline")
+      self._git(offline_repo, "config", "user.email", "off@example.com")
+      self._git(offline_repo, "config", "commit.gpgsign", "false")
+      with open(os.path.join(offline_repo, "a.txt"), "w", encoding="utf-8") as fh:
+        fh.write("x\n")
+      self._git(offline_repo, "add", "a.txt")
+      self._git(offline_repo, "commit", "-q", "-m", "init")
+      self._git(offline_repo, "branch", "feat/local-9-offline")
+
+      offline_store = LocalTicketStore(repo_root=offline_repo, lock_dir=lock_dir)
+      offline_store.create_ticket(title="Offline active", ticket_id="LOCAL-9")
+      offline_store.create_ticket(title="Offline open", ticket_id="LOCAL-2")
+      self.assertEqual(offline_store.next_ticket_id(), "LOCAL-10")
+      self.assertEqual(
+          [t["id"] for t in offline_store.list_tickets(include_active=False)],
+          ["LOCAL-2"],
+      )
+
+  def _write_clone_config(self, clone_dir: str, enable_remote_claims: bool) -> None:
+    """Writes .workflow/config.json in a test clone and excludes it from git status."""
+    wf_dir = os.path.join(clone_dir, ".workflow")
+    os.makedirs(wf_dir, exist_ok=True)
+    with open(os.path.join(wf_dir, "config.json"), "w", encoding="utf-8") as fh:
+      json.dump(
+          {"tracker": {"enableRemoteClaims": enable_remote_claims}},
+          fh,
+      )
+    excl = os.path.join(clone_dir, ".git", "info", "exclude")
+    with open(excl, "a", encoding="utf-8") as fh:
+      fh.write("\n.workflow/config.json\n")
+
+  def test_opt_in_remote_claim_lifecycle_across_separate_clones_and_cleanup(
+      self,
+  ) -> None:
+    """Opt-in remote claims publish on intake, block other machines, filter backlog, and clean up on release/close."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir_a = os.path.join(tmpdir, "locks_machine_a")
+      lock_dir_b = os.path.join(tmpdir, "locks_machine_b")
+      os.makedirs(lock_dir_a, exist_ok=True)
+      os.makedirs(lock_dir_b, exist_ok=True)
+
+      self._write_clone_config(clone_a, enable_remote_claims=True)
+      self._write_clone_config(clone_b, enable_remote_claims=True)
+
+      store_a = LocalTicketStore(repo_root=clone_a, lock_dir=lock_dir_a)
+      store_a.create_ticket(title="Open ticket", priority="P1", ticket_id="LOCAL-1")
+      store_a.create_ticket(title="Claimed ticket", priority="P0", ticket_id="LOCAL-3")
+      self._git(clone_a, "add", ".workflow/tickets")
+      self._git(clone_a, "commit", "-q", "-m", "chore: seed tickets")
+      self._git(clone_a, "push", "-q", "origin", "main")
+      self._git(clone_b, "pull", "-q", "--ff-only", "origin", "main")
+
+      head_before = self._git(clone_a, "rev-parse", "HEAD").stdout.strip()
+
+      # Clone A runs Target 10 intake for LOCAL-3 -> publishes refs/makeflow/claims/local-3.
+      err_a = io.StringIO()
+      code_a = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "intake",
+              "--ticket",
+              "LOCAL-3",
+          ],
+          stdout=io.StringIO(),
+          stderr=err_a,
+      )
+      self.assertEqual(code_a, 0, err_a.getvalue())
+      self.assertEqual(
+          self._git(clone_a, "rev-parse", "HEAD").stdout.strip(),
+          head_before,
+      )
+      self.assertEqual(
+          self._git(clone_a, "status", "--porcelain").stdout.strip(),
+          "",
+      )
+
+      claims_out = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_out, ["refs/makeflow/claims/local-3"])
+
+      # Clone B (separate machine lock dir) excludes LOCAL-3 from backlog and reserves IDs.
+      store_b = LocalTicketStore(repo_root=clone_b, lock_dir=lock_dir_b)
+      self.assertEqual(
+          [t["id"] for t in store_b.list_tickets(include_active=False)],
+          ["LOCAL-1"],
+      )
+      self.assertEqual(store_b.next_ticket_id(), "LOCAL-4")
+
+      # Clone B intake for LOCAL-3 fails with REMOTE_TICKET_COLLISION and releases its local mutex.
+      err_b = io.StringIO()
+      code_b = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_b,
+              "--lock-dir",
+              lock_dir_b,
+              "intake",
+              "--ticket",
+              "LOCAL-3",
+          ],
+          stdout=io.StringIO(),
+          stderr=err_b,
+      )
+      self.assertEqual(code_b, 2)
+      self.assertIn("REMOTE_TICKET_COLLISION", err_b.getvalue())
+      self.assertIn("refs/makeflow/claims/local-3", err_b.getvalue())
+      self.assertEqual(os.listdir(lock_dir_b), [])
+
+      # Clone A runs release-intake -> deletes refs/makeflow/claims/local-3 on origin.
+      code_rel = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "release-intake",
+              "--ticket",
+              "LOCAL-3",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(code_rel, 0)
+      claims_after_release = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_after_release, [])
+      self.assertEqual(
+          [t["id"] for t in store_b.list_tickets(include_active=False)],
+          ["LOCAL-3", "LOCAL-1"],
+      )
+
+      # Re-claim LOCAL-3, then close via LocalTicketStore.close_ticket -> deletes remote claim.
+      code_reclaim = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "intake",
+              "--ticket",
+              "LOCAL-3",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(code_reclaim, 0)
+      closed = store_a.close_ticket("LOCAL-3", comment="Completed in bare repo")
+      self.assertIsNotNone(closed)
+      claims_after_close = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_after_close, [])
+
+  def test_atomic_remote_claim_race_rejection_at_identical_head(self) -> None:
+    """Concurrent non-force claim pushes from two clones at identical HEAD reject the loser atomically."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir_b = os.path.join(tmpdir, "locks_b")
+      os.makedirs(lock_dir_b, exist_ok=True)
+      self._write_clone_config(clone_b, enable_remote_claims=True)
+
+      self.assertEqual(
+          self._git(clone_a, "rev-parse", "HEAD").stdout.strip(),
+          self._git(clone_b, "rev-parse", "HEAD").stdout.strip(),
+      )
+
+      forge_a = PureGitForgeProvider(repo_root=clone_a)
+      forge_b = PureGitForgeProvider(repo_root=clone_b)
+
+      first = forge_a.publish_remote_claim("LOCAL-5", workspace_path=clone_a)
+      self.assertTrue(first["published"])
+      self.assertFalse(first["conflict"])
+      self.assertEqual(first["ref"], "refs/makeflow/claims/local-5")
+
+      # Second clone racing at identical HEAD fails atomically without force-push.
+      second = forge_b.publish_remote_claim("LOCAL-5", workspace_path=clone_b)
+      self.assertFalse(second["published"])
+      self.assertTrue(second["conflict"])
+      self.assertEqual(second["reason"], "REMOTE_CLAIM_EXISTS")
+
+      # Intake fails closed and releases its local mutex if a race occurs after check_remote.
+      err_b = io.StringIO()
+      with mock.patch.object(
+          WorkspaceMutex,
+          "check_remote",
+          return_value={"conflict": False, "hosting_mode": "PURE_GIT", "refs": []},
+      ):
+        code_b = WorkflowGatesScript().execute(
+            args=[
+                "--repo-root",
+                clone_b,
+                "--lock-dir",
+                lock_dir_b,
+                "intake",
+                "--ticket",
+                "LOCAL-5",
+            ],
+            stdout=io.StringIO(),
+            stderr=err_b,
+        )
+      self.assertEqual(code_b, 2)
+      self.assertIn("REMOTE_TICKET_COLLISION", err_b.getvalue())
+      self.assertEqual(os.listdir(lock_dir_b), [])
+
+      # Bare repo still retains Clone A's claim ref untouched.
+      claims = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims, ["refs/makeflow/claims/local-5"])
+
+  def test_disabled_remote_claims_performs_zero_remote_pushes_while_reading_existing_claims(
+      self,
+  ) -> None:
+    """Default enableRemoteClaims=False writes zero remote refs while still detecting existing claims."""
+    from lib.trackers.local import LocalTicketTrackerProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+      lock_dir_a = os.path.join(tmpdir, "locks_a")
+      lock_dir_b = os.path.join(tmpdir, "locks_b")
+      os.makedirs(lock_dir_a, exist_ok=True)
+      os.makedirs(lock_dir_b, exist_ok=True)
+
+      self._write_clone_config(clone_a, enable_remote_claims=False)
+      self._write_clone_config(clone_b, enable_remote_claims=True)
+
+      # Clone A (disabled) runs intake -> zero claim refs pushed to origin.
+      code_a = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "intake",
+              "--ticket",
+              "LOCAL-2",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(code_a, 0)
+      claims_a = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_a, [])
+
+      # Clone B (enabled) publishes claim for LOCAL-8.
+      tracker_b = LocalTicketTrackerProvider(
+          repo_root=clone_b,
+          config={"enableRemoteClaims": True},
+          lock_dir=lock_dir_b,
+      )
+      claim_res = tracker_b.claim_ticket("LOCAL-8")
+      self.assertTrue(claim_res["claimed"])
+      self.assertTrue(claim_res["remote_published"])
+
+      # Clear Clone A's prior 10_ticket.json state card before starting intake on LOCAL-8.
+      WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "release-intake",
+              "--ticket",
+              "LOCAL-2",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      ticket_json_a = os.path.join(clone_a, ".workflow", "state", "10_ticket.json")
+      if os.path.isfile(ticket_json_a):
+        os.unlink(ticket_json_a)
+      err_conflict = io.StringIO()
+      code_conflict = WorkflowGatesScript().execute(
+          args=[
+              "--repo-root",
+              clone_a,
+              "--lock-dir",
+              lock_dir_a,
+              "intake",
+              "--ticket",
+              "LOCAL-8",
+          ],
+          stdout=io.StringIO(),
+          stderr=err_conflict,
+      )
+      self.assertEqual(code_conflict, 2)
+      self.assertIn("REMOTE_TICKET_COLLISION", err_conflict.getvalue())
+
+      # Disabled tracker release_claim is a no-op and does not mutate origin.
+      tracker_a = LocalTicketTrackerProvider(
+          repo_root=clone_a,
+          config={"enableRemoteClaims": False},
+          lock_dir=lock_dir_a,
+      )
+      rel_res = tracker_a.release_claim("LOCAL-8")
+      self.assertFalse(rel_res["remote_deleted"])
+      claims_still_present = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_still_present, ["refs/makeflow/claims/local-8"])
+
+      # Deleting an uppercase remote claim ref removes the exact matched ref on origin.
+      from lib.forges.pure_git import PureGitForgeProvider
+
+      self._git(clone_b, "push", "-q", "origin", "HEAD:refs/makeflow/claims/LOCAL-19")
+      del_upper = PureGitForgeProvider(repo_root=clone_b).delete_remote_claim("LOCAL-19")
+      self.assertTrue(del_upper["deleted"])
+      remaining = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(remaining, ["refs/makeflow/claims/local-8"])
+
+  def test_remote_claim_publish_and_delete_ignore_gpg_signing_and_pre_push_hooks(
+      self,
+  ) -> None:
+    """Remote claim commit-tree and push suppress commit/push GPG signing and host pre-push hooks (GH-444)."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, _ = self._init_bare_and_clones(tmpdir)
+      hooks_dir = os.path.join(tmpdir, "failing_hooks")
+      os.makedirs(hooks_dir, exist_ok=True)
+      pre_push_path = os.path.join(hooks_dir, "pre-push")
+      with open(pre_push_path, "w", encoding="utf-8") as fh:
+        fh.write("#!/bin/sh\necho 'hook should not run' >&2\nexit 1\n")
+      os.chmod(pre_push_path, 0o755)
+
+      failing_gpg = os.path.join(tmpdir, "failing_gpg.sh")
+      with open(failing_gpg, "w", encoding="utf-8") as fh:
+        fh.write("#!/bin/sh\necho 'gpg should not run' >&2\nexit 1\n")
+      os.chmod(failing_gpg, 0o755)
+
+      self._git(clone_a, "config", "commit.gpgsign", "true")
+      self._git(clone_a, "config", "push.gpgsign", "true")
+      self._git(clone_a, "config", "gpg.program", failing_gpg)
+      self._git(clone_a, "config", "core.hooksPath", hooks_dir)
+
+      forge = PureGitForgeProvider(repo_root=clone_a)
+      pub = forge.publish_remote_claim("LOCAL-11", workspace_path=clone_a)
+      self.assertTrue(pub["published"], pub)
+      self.assertFalse(pub["conflict"])
+      claims = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims, ["refs/makeflow/claims/local-11"])
+
+      deleted = forge.delete_remote_claim("LOCAL-11")
+      self.assertTrue(deleted["deleted"], deleted)
+      claims_after = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_after, [])
+
+  def test_parentless_claim_commit_rejects_head_claim_and_avoids_uploading_unpushed_commits(
+      self,
+  ) -> None:
+    """Parentless claim commits reject pre-existing HEAD claims and never upload unpushed local commits (GH-444)."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, clone_b = self._init_bare_and_clones(tmpdir)
+
+      # Clone A manually publishes a claim ref pointing at current main HEAD.
+      self._git(clone_a, "push", "-q", "origin", "HEAD:refs/makeflow/claims/local-14")
+
+      # Clone B creates an unpushed local commit descending from main HEAD.
+      with open(os.path.join(clone_b, "unpushed.txt"), "w", encoding="utf-8") as fh:
+        fh.write("local wip\n")
+      self._git(clone_b, "add", "unpushed.txt")
+      self._git(clone_b, "commit", "-q", "-m", "chore: unpushed work")
+      unpushed_sha = self._git(clone_b, "rev-parse", "HEAD").stdout.strip()
+
+      forge_b = PureGitForgeProvider(repo_root=clone_b)
+      race_res = forge_b.publish_remote_claim("LOCAL-14", workspace_path=clone_b)
+      self.assertFalse(race_res["published"])
+      self.assertTrue(race_res["conflict"])
+      self.assertEqual(race_res["reason"], "REMOTE_CLAIM_EXISTS")
+
+      # Publishing a fresh claim creates a parentless commit and does not upload unpushed_sha.
+      fresh_res = forge_b.publish_remote_claim("LOCAL-15", workspace_path=clone_b)
+      self.assertTrue(fresh_res["published"], fresh_res)
+      parent_line = self._git(
+          bare_dir, "rev-list", "--parents", "-n", "1", "refs/makeflow/claims/local-15"
+      ).stdout.strip()
+      self.assertEqual(len(parent_line.split()), 1)
+      has_unpushed = subprocess.run(
+          ["git", "cat-file", "-e", unpushed_sha],
+          cwd=bare_dir,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertNotEqual(has_unpushed.returncode, 0)
+
+  def test_local_tracker_provider_close_ticket_respects_provider_enable_remote_claims(
+      self,
+  ) -> None:
+    """LocalTicketTrackerProvider.close_ticket honors its own enableRemoteClaims config over disk config (GH-444)."""
+    from lib.forges.pure_git import PureGitForgeProvider
+    from lib.trackers.local import LocalTicketTrackerProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, _ = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+      self._write_clone_config(clone_a, enable_remote_claims=True)
+
+      store = LocalTicketStore(repo_root=clone_a, lock_dir=lock_dir)
+      store.create_ticket(title="Keep claim on false", ticket_id="LOCAL-21")
+      store.create_ticket(title="Delete claim on true", ticket_id="LOCAL-22")
+
+      forge = PureGitForgeProvider(repo_root=clone_a)
+      self.assertTrue(forge.publish_remote_claim("LOCAL-21")["published"])
+      self.assertTrue(forge.publish_remote_claim("LOCAL-22")["published"])
+
+      disabled_tracker = LocalTicketTrackerProvider(
+          repo_root=clone_a,
+          config={"enableRemoteClaims": False},
+          lock_dir=lock_dir,
+      )
+      res_disabled = disabled_tracker.close_ticket("LOCAL-21", comment="Closed locally")
+      self.assertTrue(res_disabled["closed"])
+      claims_mid = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertIn("refs/makeflow/claims/local-21", claims_mid)
+      self.assertIn("refs/makeflow/claims/local-22", claims_mid)
+
+      enabled_tracker = LocalTicketTrackerProvider(
+          repo_root=clone_a,
+          config={"enableRemoteClaims": True},
+          lock_dir=lock_dir,
+      )
+      res_enabled = enabled_tracker.close_ticket("LOCAL-22", comment="Closed remotely")
+      self.assertTrue(res_enabled["closed"])
+      claims_end = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims_end, ["refs/makeflow/claims/local-21"])
+
+  def test_workspace_mutex_claim_issue_resolves_local_ticket_without_explicit_tracker(
+      self,
+  ) -> None:
+    """WorkspaceMutex.claim_issue resolves LocalTicketTrackerProvider for LOCAL-* tickets (GH-444)."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      bare_dir, clone_a, _ = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+      self._write_clone_config(clone_a, enable_remote_claims=True)
+
+      mutex = WorkspaceMutex(repo_root=clone_a, lock_dir=lock_dir)
+      res = mutex.claim_issue("LOCAL-23")
+      self.assertEqual(res["provider"], "local")
+      self.assertTrue(res["claimed"])
+      self.assertTrue(res["remote_published"])
+      claims = self._git(
+          bare_dir, "for-each-ref", "--format=%(refname)", "refs/makeflow/claims/"
+      ).stdout.splitlines()
+      self.assertEqual(claims, ["refs/makeflow/claims/local-23"])
+
+  def test_unreachable_origin_short_circuits_duplicate_ls_remote_calls(self) -> None:
+    """Unreachable origin fails fast after one list_remote_heads call without a second claim ls-remote (GH-444)."""
+    from lib.forges.pure_git import PureGitForgeProvider
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      _, clone_a, _ = self._init_bare_and_clones(tmpdir)
+      lock_dir = os.path.join(tmpdir, "locks")
+      store = LocalTicketStore(repo_root=clone_a, lock_dir=lock_dir)
+      store.create_ticket(title="Offline fast fail", ticket_id="LOCAL-30")
+      mutex = WorkspaceMutex(repo_root=clone_a, lock_dir=lock_dir)
+
+      with mock.patch.object(
+          PureGitForgeProvider, "list_remote_heads", return_value=None
+      ), mock.patch.object(
+          PureGitForgeProvider,
+          "list_remote_claims",
+          side_effect=AssertionError("list_remote_claims must be skipped when origin is unreachable"),
+      ):
+        self.assertEqual(store.next_ticket_id(), "LOCAL-31")
+        self.assertEqual(
+            [t["id"] for t in store.list_tickets(include_active=False)],
+            ["LOCAL-30"],
+        )
+        rem = mutex.check_remote("LOCAL-30", hosting_mode="PURE_GIT")
+        self.assertFalse(rem["conflict"])
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -5,10 +5,18 @@ code-review forge or CLI authentication (SCAR-GIT-30), relying exclusively on
 raw local ``git`` commands.
 """
 
+from datetime import datetime, timezone
+import os
+import re
+import socket
 import subprocess
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
+import uuid
 
 from lib.forges.base import ForgeCapabilities, GitForgeProvider
+
+REMOTE_CLAIM_REF_PREFIX = "refs/makeflow/claims/"
+_LOCAL_CLAIM_TICKET_RE = re.compile(r"^local-([1-9][0-9]*)$", re.IGNORECASE)
 
 
 class PureGitForgeProvider(GitForgeProvider):
@@ -168,5 +176,332 @@ class PureGitForgeProvider(GitForgeProvider):
           "merged": False,
           "mode": "pure_git",
           "branch": clean_branch,
+          "error": str(exc),
+      }
+
+  @staticmethod
+  def remote_claim_ref(ticket_id: str) -> Optional[str]:
+    """Formats the canonical remote claim ref for a local ticket identifier.
+
+    Args:
+      ticket_id: Local ticket identifier (for example ``LOCAL-5`` or ``local-5``).
+
+    Returns:
+      Canonical ref name ``refs/makeflow/claims/local-<N>`` for valid local
+      ticket identifiers, or ``None`` for non-local identifiers.
+    """
+    clean = (ticket_id or "").strip()
+    match = _LOCAL_CLAIM_TICKET_RE.match(clean)
+    if not match:
+      return None
+    return f"{REMOTE_CLAIM_REF_PREFIX}local-{int(match.group(1))}"
+
+  def list_remote_claims(
+      self,
+      repo_root: Optional[str] = None,
+  ) -> Optional[List[str]]:
+    """Lists active remote claim refs under ``refs/makeflow/claims/*`` on ``origin``.
+
+    Args:
+      repo_root: Optional repository root path override.
+
+    Returns:
+      List of non-empty ``<sha>\\t<ref>`` lines when ``origin`` is reachable,
+      or ``None`` when no ``origin`` remote exists, Git fails, or the query
+      times out.
+    """
+    target = repo_root or self.repo_root
+    try:
+      proc = subprocess.run(
+          ["git", "ls-remote", "origin", f"{REMOTE_CLAIM_REF_PREFIX}*"],
+          cwd=target,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=10,
+      )
+      if proc.returncode != 0:
+        return None
+      return [
+          ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()
+      ]
+    except (subprocess.SubprocessError, OSError):
+      return None
+
+  def check_remote_claim_conflict(
+      self,
+      ticket_id: str,
+      repo_root: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Checks ``origin`` for an active ``refs/makeflow/claims/local-<N>`` claim ref.
+
+    Args:
+      ticket_id: Ticket identifier to check against remote claim refs.
+      repo_root: Optional repository root path override.
+
+    Returns:
+      Dictionary with ``conflict`` boolean, ``hosting_mode``, ``refs`` list,
+      and ``reason`` (``"REMOTE_CLAIM_EXISTS"``) when conflicted.
+    """
+    expected_ref = self.remote_claim_ref(ticket_id)
+    if not expected_ref:
+      return {
+          "conflict": False,
+          "hosting_mode": "PURE_GIT",
+          "refs": [],
+      }
+
+    claims = self.list_remote_claims(repo_root=repo_root)
+    if not claims:
+      return {
+          "conflict": False,
+          "hosting_mode": "PURE_GIT",
+          "refs": [],
+      }
+
+    expected_lower = expected_ref.lower()
+    matched: List[str] = []
+    for line in claims:
+      parts = line.split(None, 1)
+      ref_name = parts[1] if len(parts) == 2 else parts[0]
+      if ref_name.strip().lower() == expected_lower:
+        matched.append(line)
+
+    if matched:
+      return {
+          "conflict": True,
+          "hosting_mode": "PURE_GIT",
+          "reason": "REMOTE_CLAIM_EXISTS",
+          "refs": matched,
+      }
+    return {
+        "conflict": False,
+        "hosting_mode": "PURE_GIT",
+        "refs": [],
+    }
+
+  def publish_remote_claim(
+      self,
+      ticket_id: str,
+      workspace_path: str = "",
+      repo_root: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Atomically publishes a non-force remote claim ref on ``origin``.
+
+    Creates a parentless ephemeral root commit over an empty tree via
+    ``git -c commit.gpgsign=false commit-tree`` without touching ``HEAD``,
+    local branches, the index, or the working tree, then pushes it non-force
+    with ``-c core.hooksPath=<os.devnull>`` and ``-c push.gpgsign=false`` to
+    ``refs/makeflow/claims/local-<N>`` (SCAR-GIT-25). Because each claim commit
+    is a unique root commit, non-force push atomically rejects any pre-existing
+    claim commit and never uploads unpushed local commits or files.
+
+    Args:
+      ticket_id: Local ticket identifier to claim on ``origin``.
+      workspace_path: Optional workspace directory recorded in claim metadata.
+      repo_root: Optional repository root path override.
+
+    Returns:
+      Dictionary containing ``published`` boolean, ``conflict`` boolean,
+      ``ref`` name, and optional ``reason``, ``refs``, or ``error`` details.
+    """
+    claim_ref = self.remote_claim_ref(ticket_id)
+    if not claim_ref:
+      return {
+          "published": False,
+          "conflict": False,
+          "ref": "",
+          "error": f"Remote claim refs require a LOCAL-<N> ticket ID, got '{ticket_id}'.",
+      }
+
+    target = repo_root or self.repo_root
+    try:
+      tree_proc = subprocess.run(
+          ["git", "mktree"],
+          cwd=target,
+          input="",
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=5,
+      )
+      tree_sha = (tree_proc.stdout or "").strip()
+      if tree_proc.returncode != 0 or not tree_sha:
+        return {
+            "published": False,
+            "conflict": False,
+            "ref": claim_ref,
+            "error": (tree_proc.stderr or tree_proc.stdout or "").strip()
+            or "Failed to construct empty tree for remote claim publication.",
+        }
+
+      claim_msg = (
+          f"makeflow-claim: {ticket_id.strip().upper()}\n\n"
+          f"host={socket.gethostname()}\n"
+          f"pid={os.getpid()}\n"
+          f"workspace={workspace_path or target}\n"
+          f"timestamp={datetime.now(timezone.utc).isoformat()}\n"
+          f"nonce={uuid.uuid4().hex}\n"
+      )
+      commit_env = dict(os.environ)
+      commit_env.setdefault("GIT_AUTHOR_NAME", "makeflow")
+      commit_env.setdefault("GIT_AUTHOR_EMAIL", "makeflow@local")
+      commit_env.setdefault("GIT_COMMITTER_NAME", "makeflow")
+      commit_env.setdefault("GIT_COMMITTER_EMAIL", "makeflow@local")
+
+      commit_proc = subprocess.run(
+          [
+              "git",
+              "-c",
+              "commit.gpgsign=false",
+              "commit-tree",
+              tree_sha,
+              "-m",
+              claim_msg,
+          ],
+          cwd=target,
+          env=commit_env,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=5,
+      )
+      claim_oid = (commit_proc.stdout or "").strip()
+      if commit_proc.returncode != 0 or not claim_oid:
+        return {
+            "published": False,
+            "conflict": False,
+            "ref": claim_ref,
+            "error": (commit_proc.stderr or commit_proc.stdout or "").strip(),
+        }
+
+      push_proc = subprocess.run(
+          [
+              "git",
+              "-c",
+              f"core.hooksPath={os.devnull}",
+              "-c",
+              "push.gpgsign=false",
+              "push",
+              "origin",
+              f"{claim_oid}:{claim_ref}",
+          ],
+          cwd=target,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=15,
+      )
+      if push_proc.returncode == 0:
+        return {
+            "published": True,
+            "conflict": False,
+            "ref": claim_ref,
+            "oid": claim_oid,
+        }
+
+      existing = self.check_remote_claim_conflict(ticket_id, repo_root=target)
+      if existing.get("conflict"):
+        return {
+            "published": False,
+            "conflict": True,
+            "reason": "REMOTE_CLAIM_EXISTS",
+            "ref": claim_ref,
+            "refs": list(existing.get("refs", [])),
+        }
+
+      return {
+          "published": False,
+          "conflict": False,
+          "ref": claim_ref,
+          "error": (push_proc.stderr or push_proc.stdout or "").strip(),
+      }
+    except (subprocess.SubprocessError, OSError) as exc:
+      return {
+          "published": False,
+          "conflict": False,
+          "ref": claim_ref,
+          "error": str(exc),
+      }
+
+  def delete_remote_claim(
+      self,
+      ticket_id: str,
+      repo_root: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Deletes an existing ``refs/makeflow/claims/local-<N>`` claim ref on ``origin``.
+
+    Performs a read-only check first so cleanup is idempotent and exits cleanly
+    without errors when offline, when no ``origin`` exists, or when the claim
+    ref was already removed.
+
+    Args:
+      ticket_id: Local ticket identifier whose remote claim should be deleted.
+      repo_root: Optional repository root path override.
+
+    Returns:
+      Dictionary containing ``deleted`` boolean, ``ref`` name, and optional
+      ``error`` text.
+    """
+    claim_ref = self.remote_claim_ref(ticket_id)
+    if not claim_ref:
+      return {
+          "deleted": False,
+          "ref": "",
+      }
+
+    target = repo_root or self.repo_root
+    existing = self.check_remote_claim_conflict(ticket_id, repo_root=target)
+    if not existing.get("conflict"):
+      return {
+          "deleted": False,
+          "ref": claim_ref,
+      }
+
+    matched_refs: List[str] = []
+    for line in existing.get("refs") or []:
+      parts = str(line).split(None, 1)
+      ref_name = (parts[1] if len(parts) == 2 else parts[0]).strip()
+      if ref_name.startswith(REMOTE_CLAIM_REF_PREFIX) and ref_name not in matched_refs:
+        matched_refs.append(ref_name)
+    if not matched_refs:
+      matched_refs = [claim_ref]
+
+    try:
+      refspecs = [f":{ref_name}" for ref_name in matched_refs]
+      proc = subprocess.run(
+          [
+              "git",
+              "-c",
+              f"core.hooksPath={os.devnull}",
+              "-c",
+              "push.gpgsign=false",
+              "push",
+              "origin",
+              *refspecs,
+          ],
+          cwd=target,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=15,
+      )
+      if proc.returncode == 0:
+        return {
+            "deleted": True,
+            "ref": matched_refs[0],
+            "refs": matched_refs,
+        }
+      return {
+          "deleted": False,
+          "ref": matched_refs[0],
+          "refs": matched_refs,
+          "error": (proc.stderr or proc.stdout or "").strip(),
+      }
+    except (subprocess.SubprocessError, OSError) as exc:
+      return {
+          "deleted": False,
+          "ref": matched_refs[0],
+          "refs": matched_refs,
           "error": str(exc),
       }

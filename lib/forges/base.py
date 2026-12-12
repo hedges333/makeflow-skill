@@ -8,6 +8,7 @@ issue tracking.
 
 import abc
 from dataclasses import dataclass
+import re
 import subprocess
 from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 
@@ -179,12 +180,49 @@ class GitForgeProvider(abc.ABC):
     except (subprocess.SubprocessError, OSError):
       return False
 
+  def list_remote_heads(
+      self,
+      repo_root: Optional[str] = None,
+  ) -> Optional[List[str]]:
+    """Lists live remote head lines from ``git ls-remote --heads origin``.
+
+    Args:
+      repo_root: Optional repository root path override.
+
+    Returns:
+      List of non-empty ``<sha>\\t<ref>`` output lines when ``origin`` is
+      reachable, or ``None`` when no ``origin`` remote exists, Git fails, or
+      the query times out.
+    """
+    target = repo_root or self.repo_root
+    try:
+      proc = subprocess.run(
+          ["git", "ls-remote", "--heads", "origin"],
+          cwd=target,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=10,
+      )
+      if proc.returncode != 0:
+        return None
+      return [
+          ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()
+      ]
+    except (subprocess.SubprocessError, OSError):
+      return None
+
   def check_remote_branch_conflict(
       self,
       ticket_id: str,
       repo_root: Optional[str] = None,
   ) -> Dict[str, Any]:
-    """Checks ``git ls-remote origin */<ticket_id>-*`` for branch collisions.
+    """Checks live remote heads on ``origin`` for case-insensitive ticket branch collisions.
+
+    Lists remote heads via ``git ls-remote --heads origin`` and matches
+    ``ticket_id`` case-insensitively on segment boundaries (supporting both
+    ``feat/local-5-slug`` and ``feat/LOCAL-5-slug`` while ignoring
+    ``feat/local-50-slug``).
 
     Args:
       ticket_id: Ticket identifier prefix to search on remote ``origin``.
@@ -192,37 +230,60 @@ class GitForgeProvider(abc.ABC):
 
     Returns:
       Dictionary containing ``conflict`` boolean, ``hosting_mode``, and
-      matching ``refs`` list or ``error``.
+      matching ``refs`` list.
     """
-    target = repo_root or self.repo_root
-    try:
-      proc = subprocess.run(
-          ["git", "ls-remote", "origin", f"*/{ticket_id}-*"],
-          cwd=target,
-          capture_output=True,
-          text=True,
-          check=False,
-          timeout=10,
-      )
-      refs = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
-      if refs:
-        return {
-            "conflict": True,
-            "hosting_mode": "PURE_GIT",
-            "reason": "REMOTE_BRANCH_EXISTS",
-            "refs": refs,
-        }
+    clean_ticket = (ticket_id or "").strip()
+    if not clean_ticket:
       return {
           "conflict": False,
           "hosting_mode": "PURE_GIT",
           "refs": [],
       }
-    except (subprocess.SubprocessError, OSError) as exc:
+
+    heads = self.list_remote_heads(repo_root=repo_root)
+    if heads is None:
       return {
           "conflict": False,
           "hosting_mode": "PURE_GIT",
-          "error": str(exc),
+          "refs": [],
+          "remote_reachable": False,
       }
+    if not heads:
+      return {
+          "conflict": False,
+          "hosting_mode": "PURE_GIT",
+          "refs": [],
+          "remote_reachable": True,
+      }
+
+    pattern = re.compile(
+        rf"(?:^|/){re.escape(clean_ticket)}(?:-|$)",
+        re.IGNORECASE,
+    )
+    matched: List[str] = []
+    for line in heads:
+      parts = line.split(None, 1)
+      ref_name = parts[1] if len(parts) == 2 else parts[0]
+      branch_path = (
+          ref_name[len("refs/heads/") :]
+          if ref_name.startswith("refs/heads/")
+          else ref_name
+      )
+      if pattern.search(branch_path):
+        matched.append(line)
+
+    if matched:
+      return {
+          "conflict": True,
+          "hosting_mode": "PURE_GIT",
+          "reason": "REMOTE_BRANCH_EXISTS",
+          "refs": matched,
+      }
+    return {
+        "conflict": False,
+        "hosting_mode": "PURE_GIT",
+        "refs": [],
+    }
 
   @abc.abstractmethod
   def create_change_request(

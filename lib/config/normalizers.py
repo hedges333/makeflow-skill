@@ -23,6 +23,7 @@ from lib.config.defaults import (
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
+    TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
@@ -417,7 +418,7 @@ def _apply_forge_env_overrides(
 
 
 def _normalize_tracker_config(raw_tracker):
-  """Normalizes ``tracker`` provider settings to validated strings."""
+  """Normalizes ``tracker`` provider settings to validated strings and booleans."""
   tracker_dict = raw_tracker if isinstance(raw_tracker, dict) else {}
   raw_provider = tracker_dict.get("provider")
   provider = (
@@ -431,11 +432,16 @@ def _normalize_tracker_config(raw_tracker):
   project = raw_project.strip() if isinstance(raw_project, str) else ""
   raw_token = tracker_dict.get("tokenEnvVar")
   token_env_var = raw_token.strip() if isinstance(raw_token, str) else ""
+  raw_remote_claims = tracker_dict.get("enableRemoteClaims")
+  enable_remote_claims = (
+      raw_remote_claims if isinstance(raw_remote_claims, bool) else False
+  )
   return {
       "provider": provider,
       "baseUrl": base_url,
       "project": project,
       "tokenEnvVar": token_env_var,
+      "enableRemoteClaims": enable_remote_claims,
   }
 
 
@@ -455,4 +461,9 @@ def _apply_tracker_env_overrides(
       )
       tracker_cfg[tracker_key] = cleaned
       applied.append((env_var, cleaned))
+  for env_var, tracker_key in TRACKER_BOOL_ENV_MAPPINGS.items():
+    parsed_bool = _parse_bool_env(source.get(env_var))
+    if parsed_bool is not None:
+      tracker_cfg[tracker_key] = parsed_bool
+      applied.append((env_var, parsed_bool))
   return applied

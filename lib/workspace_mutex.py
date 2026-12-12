@@ -391,9 +391,12 @@ class WorkspaceMutex:
     mode = (hosting_mode or "").strip().upper()
     clean_ticket = (ticket_id or "").strip().upper()
     if mode == "PURE_GIT" or clean_ticket.startswith("LOCAL-"):
+      cfg = resolve_workflow_config(workspace_dir=self.repo_root)
+      tracker_cfg = dict(cfg.get("tracker") or {})
+      tracker_cfg["provider"] = "local"
       return resolve_tracker_provider(
           repo_root=self.repo_root,
-          config={"tracker": {"provider": "local"}},
+          config={"tracker": tracker_cfg},
           forge_provider="pure_git",
           lock_dir=self.lock_dir,
       )
@@ -424,9 +427,11 @@ class WorkspaceMutex:
   ) -> Dict[str, Any]:
     """Check remote repository or issue tracker for concurrent work.
 
-    Delegates to the resolved ``IssueTrackerProvider`` and falls back to
-    ``PureGitForgeProvider.check_remote_branch_conflict`` when the active
-    tracker is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``.
+    Delegates to the resolved ``IssueTrackerProvider``. When the active tracker
+    is ``"local"`` or ``hosting_mode`` is ``"PURE_GIT"``, inspects both live
+    remote branches via ``PureGitForgeProvider.check_remote_branch_conflict``
+    and remote claim refs via ``tracker.check_remote_conflict`` (short-circuiting
+    claim checks when ``origin`` is unreachable).
 
     Args:
       ticket_id: Ticket identifier to inspect.
@@ -447,9 +452,17 @@ class WorkspaceMutex:
       return {"conflict": False, "hosting_mode": mode}
 
     if tracker.provider_name == "local":
-      return PureGitForgeProvider(
+      branch_res = PureGitForgeProvider(
           repo_root=self.repo_root
       ).check_remote_branch_conflict(ticket_id)
+      if branch_res.get("conflict"):
+        return branch_res
+      if branch_res.get("remote_reachable") is False:
+        return branch_res
+      claim_res = tracker.check_remote_conflict(ticket_id)
+      if claim_res.get("conflict"):
+        return claim_res
+      return branch_res
 
     result = tracker.check_remote_conflict(ticket_id)
     self.last_remote_issue = getattr(tracker, "last_raw_issue", None)
@@ -507,7 +520,11 @@ class WorkspaceMutex:
     Returns:
       Dictionary with ``claimed`` boolean, ``ticket_id``, and provider details.
     """
-    tracker = tracker_provider
+    tracker = self._resolve_tracker(
+        ticket_id=ticket_id,
+        hosting_mode="GITHUB",
+        tracker_provider=tracker_provider,
+    )
     if tracker is None:
       cfg = resolve_workflow_config(workspace_dir=self.repo_root)
       tracker = resolve_tracker_provider(

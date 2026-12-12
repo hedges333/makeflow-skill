@@ -203,9 +203,11 @@ def run_intake_gate(
       else:
         matched_scheme = resolve_ticket_id_scheme(ticket_id)
         if matched_scheme is not None and not matched_scheme.accepts_bare_digits:
+          merged_tracker_cfg = dict(cfg.get("tracker") or {})
+          merged_tracker_cfg["provider"] = matched_scheme.provider_name
           tracker = resolve_tracker_provider(
               repo_root=repo_root,
-              config={"tracker": {"provider": matched_scheme.provider_name}},
+              config={"tracker": merged_tracker_cfg},
               forge_provider=forge_provider,
               lock_dir=request.lock_dir,
           )
@@ -282,6 +284,9 @@ def run_intake_gate(
         elif reason == "REMOTE_BRANCH_EXISTS":
           refs = ", ".join(rem.get("refs", []))
           trigger_msg = f"Remote branch exists for ticket {ticket_id}: {refs}."
+        elif reason == "REMOTE_CLAIM_EXISTS":
+          refs = ", ".join(rem.get("refs", []))
+          trigger_msg = f"Remote claim ref exists for ticket {ticket_id}: {refs}."
         else:
           trigger_msg = (
               f"Remote conflict detected for ticket {ticket_id}: {reason}."
@@ -321,11 +326,27 @@ def run_intake_gate(
             ),
         )
 
-      if tracker.provider_name != "local":
-        try:
-          mutex.claim_issue(ticket_id, tracker_provider=tracker)
-        except (OSError, subprocess.SubprocessError):
-          pass
+      claim_res = None
+      try:
+        claim_res = mutex.claim_issue(ticket_id, tracker_provider=tracker)
+      except (OSError, subprocess.SubprocessError):
+        claim_res = None
+
+      if isinstance(claim_res, dict) and claim_res.get("conflict"):
+        mutex.release(ticket_id)
+        refs = ", ".join(claim_res.get("refs", [])) or str(
+            claim_res.get("ref") or ""
+        )
+        return GateFailure(
+            scar_id="SYS-08",
+            code="REMOTE_TICKET_COLLISION",
+            trigger=(
+                f"Remote claim ref already exists for ticket {ticket_id}: "
+                f"{refs}."
+            ),
+            rejected=f"Concurrent intake on ticket {ticket_id} with remote claim ref.",
+            reflex="Coordinate with the active claimant or release the stale remote claim before intake.",
+        )
 
     mutex.register_signal_trap(ticket_id)
 
@@ -520,6 +541,7 @@ def run_release_intake_gate(request: ReleaseIntakeRequest) -> int:
       ticket_id = ""
   ticket_id = canonicalize_ticket_id(ticket_id)
 
+  released_tickets = []
   try:
     from lib.workspace_mutex import WorkspaceMutex
     mutex = WorkspaceMutex(repo_root=repo_root, lock_dir=request.lock_dir)
@@ -529,6 +551,23 @@ def run_release_intake_gate(request: ReleaseIntakeRequest) -> int:
     if not ticket_id and released_tickets:
       ticket_id = canonicalize_ticket_id(released_tickets[0])
   except (ImportError, OSError):
+    pass
+
+  try:
+    cfg = resolve_workflow_config(workspace_dir=repo_root)
+    if bool((cfg.get("tracker") or {}).get("enableRemoteClaims", False)):
+      from lib.forges.pure_git import PureGitForgeProvider
+
+      forge = PureGitForgeProvider(repo_root=repo_root)
+      candidate_ids = []
+      for raw_tid in [ticket_id, *released_tickets]:
+        norm_tid = canonicalize_ticket_id(raw_tid)
+        if norm_tid and norm_tid not in candidate_ids:
+          candidate_ids.append(norm_tid)
+      for candidate_tid in candidate_ids:
+        if forge.remote_claim_ref(candidate_tid):
+          forge.delete_remote_claim(candidate_tid)
+  except (ImportError, OSError, subprocess.SubprocessError):
     pass
 
   from lib.config import is_ticket_active
