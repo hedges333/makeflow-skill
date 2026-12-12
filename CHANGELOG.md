@@ -108,6 +108,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 
 ### Fixed
 
+- GH-442: Isolate the host Git configuration in `make test` and `make install` so temporary test repositories never invoke a GPG signing program.
 - GH-211: Route feature commits touching `CHANGELOG.md` to Target 50 instead of Target 90.
 - GH-217: Allow `ci.quiescenceSeconds=0` and `MAKEFILE_WORKFLOW_CI_QUIESCENCE_SECONDS=0` across hooks, configuration loaders, and `workflow_poll_ci`.
 - GH-216: Run MCP server tests through the `unittest` runner in `make test-mcp` and CI workflows, and split `TestMcpServer` into discrete methods.

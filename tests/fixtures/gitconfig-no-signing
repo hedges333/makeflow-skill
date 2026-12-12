@@ -1,0 +1,7 @@
+# Temporary Git repositories used by the test suites must never invoke a
+# signing program. The suites run through the Makefile TEST_ENV, which points
+# GIT_CONFIG_GLOBAL at this file (GH-442).
+[commit]
+	gpgsign = false
+[tag]
+	gpgsign = false

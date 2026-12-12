@@ -8,7 +8,11 @@ TESTS_DIR := $(MKFILE_DIR)/tests
 PLUGIN_NAME = makeflow
 INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
-TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1
+GIT_TEST_CONFIG := $(TESTS_DIR)/fixtures/gitconfig-no-signing
+# GH-442: keep every temporary test repository away from the host Git config, so a
+# host with commit.gpgsign enabled neither fails nor blocks the suites. The fixture
+# disables commit and tag signing; tests/test_git_signing_isolation.py proves it.
+TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 GIT_CONFIG_GLOBAL=$(GIT_TEST_CONFIG) GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
