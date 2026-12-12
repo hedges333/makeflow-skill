@@ -215,7 +215,7 @@ When a team enables branch protection or `.github/CODEOWNERS`, opt in inside `<w
 ## Trial-Merge Worktree Dependency Hardening
 
 Target 75 runs `BEHIND_CLEAN` trial-merge tests inside an ephemeral detached Git worktree.
-The gate disables host Git hooks with `-c core.hooksPath=/dev/null`.
+The gate disables host Git hooks with `-c core.hooksPath=/dev/null` and disables GPG commit signing with `-c commit.gpgsign=false`.
 It prunes stale `.git/worktrees/` metadata before checkout.
 
 By default, detached worktrees contain only tracked files and fail closed when gitignored dependencies are missing.
