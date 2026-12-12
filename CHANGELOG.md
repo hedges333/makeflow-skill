@@ -106,6 +106,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-388: Replace Markdown approval markers with canonical approvals.json in lib/approval_state.py, persist canonical 70_bot_triage.json during parking, and return compact JSON from workflow_get_state.
 - GH-397: Graduate hook-enforced prose in rules/AGENTS.md and adapters, add Target 15/20/40 anti-anchoring rules, and add Target 45 live Socratic cross-examination notes.
 - GH-418: Restrict ss_id usage to import, sync, and maintenance only. Remove ss_id from scars_fts, runtime queries, shadowing, session reminders, and metadata keywords.
+- GH-447: Move Section 4 polyglot BaseScript and Runner examples into five matching polyglot guides, add a Rust runner example, and update coupled tests.
 
 ### Fixed
 
