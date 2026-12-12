@@ -7171,5 +7171,132 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-469",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/469",
+    "title": "[FEAT][POLYGLOT-SCARS] Add Julia synthetic scars and idiomatic defaults",
+    "request": "Author 22 vetted MIT-attributed Julia synthetic scars under skills/makeflow/data/scars/julia/, compile skills/makeflow/data/scars_registry.db via make build-scars, expand skills/makeflow/references/polyglot/julia.md with Aqua.jl tooling, 65 topical Idiomatic Design Defaults, memory-safety guidance, and curated MIT official Julia manual links, and add hermetic contract tests in tests/test_julia_scars.py.",
+    "branch": "feat/469-julia-scars-idiomatic-defaults",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-12T22:49:00Z",
+    "completed_at": "2026-12-12T23:37:00Z",
+    "commit_sha": "35cfe3fcfae540ecf31ca357b80b3ea4401386e3",
+    "pr_number": 504,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/504",
+    "closes_issue": true,
+    "tests_added": 9,
+    "scars_earned": [
+      "SCAR-LANG-JULIA-API-0001",
+      "SCAR-LANG-JULIA-ARCH-0001",
+      "SCAR-LANG-JULIA-AST-0001",
+      "SCAR-LANG-JULIA-CONC-0001",
+      "SCAR-LANG-JULIA-CONC-0002",
+      "SCAR-LANG-JULIA-CONC-0003",
+      "SCAR-LANG-JULIA-CONC-0004",
+      "SCAR-LANG-JULIA-DATA-0001",
+      "SCAR-LANG-JULIA-DATA-0002",
+      "SCAR-LANG-JULIA-I18N-0001",
+      "SCAR-LANG-JULIA-INTEROP-0001",
+      "SCAR-LANG-JULIA-INTEROP-0002",
+      "SCAR-LANG-JULIA-MATH-0001",
+      "SCAR-LANG-JULIA-PERF-0001",
+      "SCAR-LANG-JULIA-PERF-0002",
+      "SCAR-LANG-JULIA-PERF-0003",
+      "SCAR-LANG-JULIA-PERF-0004",
+      "SCAR-LANG-JULIA-PERF-0005",
+      "SCAR-LANG-JULIA-SEC-0001",
+      "SCAR-LANG-JULIA-SYS-0001",
+      "SCAR-LANG-JULIA-TYPE-0001",
+      "SCAR-LANG-JULIA-TYPE-0002"
+    ],
+    "session_audit": {
+      "total_calls": 7,
+      "hit_calls": 5,
+      "zero_hit_calls": 2,
+      "hit_rate": 0.7143,
+      "zero_hit_rate": 0.2857,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-ARCH-0008"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0001",
+          "SCAR-API-0002",
+          "SCAR-API-0006",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0004",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0011",
+          "SCAR-DATA-0012",
+          "SCAR-DATA-0013",
+          "SCAR-DATA-0014",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-LANG-PYTHON-SYS-0005"
+        ],
+        "cited_not_returned": [
+          "SCAR-DOC-16",
+          "SCAR-PROC-159",
+          "SCAR-SYS-05",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-12",
+          "SCAR-TEST-45",
+          "SCAR-TEST-50"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 0
+      },
+      "review_chat_templates": {
+        "total_checked": 2,
+        "conforming": 2,
+        "violations": 0
+      }
+    }
   }
 ]

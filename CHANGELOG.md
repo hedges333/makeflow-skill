@@ -82,6 +82,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-477: Store Makeflow scars as per-scar JSON files, add the deterministic make build-scars compiler with drift checks, update scar docs, and add 19 hermetic tests.
 - GH-444: Fix case-insensitive remote branch matching and add live origin head queries for Pure Git tickets. Add opt-in bare-repo claim refs (tracker.enableRemoteClaims) and ignore .workflow/locks/.
 - GH-432: Add synthetic scar SCAR-TEST-50 (SCAR-TEST-0050) for vacuous false-green negative tests. Compile SCAR-TEST-0050.json, update TDD and Pillar 2 manuals, and add hermetic contract tests.
+- GH-469: Add 22 MIT-attributed Julia synthetic scars, Idiomatic Design Defaults and memory-safety guidance in julia.md, and hermetic contract tests.
 
 ### Changed
 
