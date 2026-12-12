@@ -73,6 +73,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-436: Require full proposed scar fields in Target 20 plans and add non-blocking scar-field warnings to check-plan.
 - GH-439: Combine GH-27 through GH-30 to codify SCAR-DATA-0011, SCAR-DATA-0012, SCAR-DATA-0013, and SCAR-SEC-0014 in skills/makeflow/data/scars_registry.db, cross-reference them in sql_migrations.md and 04_six_pillars_adversarial_review.md, and add hermetic contract tests.
 - GH-40: Align all five cross-agent adapters with SCAR-TOOL-07 Dart scratch script rules and add contract tests with mutation falsification.
+- GH-37: Add hermetic unit tests in tests/test_pure_git_fallback.py for SCAR-GIT-30 Pure Git Mode fallback when gh CLI is missing or unauthenticated.
 
 ### Changed
 
