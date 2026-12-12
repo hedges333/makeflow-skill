@@ -1886,6 +1886,96 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
         )
         self.assertEqual(rc, 2, msg=f"Expected exit 2 for {extra}, got {rc}: {err.getvalue()}")
 
+  def test_closeout_help_documents_triage_json_schema_and_valid_example(self):
+    """GH-485: closeout --help documents --triage-json schema keys, containers, and a valid JSON example."""
+    out, err = io.StringIO(), io.StringIO()
+    rc = ScarMinerScript().execute(
+        args=["closeout", "--help"],
+        stdout=out,
+        stderr=err,
+    )
+    self.assertEqual(rc, 0, msg=err.getvalue())
+    self.assertEqual(err.getvalue(), "")
+
+    help_text = out.getvalue()
+    for token in (
+        "--triage-json",
+        "candidates",
+        "axisTriage",
+        "candidateIndex",
+        "disposition",
+        "axis",
+        "Required for dismissed or already_handled.",
+        "scarId",
+        "reference",
+        "summary",
+        "reason",
+        "saved",
+        "graduated",
+        "dismissed",
+        "already_handled",
+    ):
+      with self.subTest(token=token):
+        self.assertIn(token, help_text)
+
+    example_marker = help_text.find("Example")
+    self.assertNotEqual(
+        example_marker, -1, msg="closeout --help must include an Example section"
+    )
+    json_start = help_text.find("{", example_marker)
+    self.assertNotEqual(
+        json_start, -1, msg="closeout --help Example section must contain a JSON object"
+    )
+    example_payload, _ = json.JSONDecoder().raw_decode(help_text, json_start)
+    self.assertIsInstance(example_payload, dict)
+
+    candidates = example_payload.get("candidates")
+    self.assertIsInstance(candidates, list)
+    self.assertEqual(len(candidates), 2)
+    observed_keys = set()
+    for entry in candidates:
+      self.assertIsInstance(entry, dict)
+      observed_keys.update(entry.keys())
+    self.assertTrue(
+        {
+            "candidateIndex",
+            "disposition",
+            "axis",
+            "scarId",
+            "reference",
+            "summary",
+            "reason",
+        }.issubset(observed_keys)
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_two_blocker_workspace(ws_dir)
+      triage_path = os.path.join(ws_dir, "triage_example.json")
+      with open(triage_path, "w", encoding="utf-8") as fh:
+        json.dump(example_payload, fh)
+
+      out_close, err_close = io.StringIO(), io.StringIO()
+      rc_close = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              ws_dir,
+              "--triage-json",
+              triage_path,
+          ],
+          stdout=out_close,
+          stderr=err_close,
+      )
+      self.assertEqual(rc_close, 0, msg=err_close.getvalue())
+      self.assertEqual(err_close.getvalue(), "")
+      res_close = json.loads(out_close.getvalue())
+      self.assertEqual(res_close["disposition"], "saved")
+      self.assertEqual(res_close["actionableCount"], 1)
+      self.assertEqual(res_close["alreadyHandledCount"], 1)
+      self.assertEqual(res_close["savedScarIds"], ["SCAR-LOCAL-PROC-0001"])
+
 
 if __name__ == "__main__":
   unittest.main()
