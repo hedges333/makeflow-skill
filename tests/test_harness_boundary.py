@@ -131,6 +131,8 @@ def _run_git(repo_dir, *args):
       "GIT_AUTHOR_EMAIL": "test@example.com",
       "GIT_COMMITTER_NAME": "Test Author",
       "GIT_COMMITTER_EMAIL": "test@example.com",
+      "GIT_CONFIG_GLOBAL": os.devnull,
+      "GIT_CONFIG_NOSYSTEM": "1",
   }
   proc = subprocess.run(
       ["git", *args],

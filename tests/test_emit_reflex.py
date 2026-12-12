@@ -50,6 +50,13 @@ def _init_git_repo(repo_dir: str) -> None:
       capture_output=True,
       text=True,
   )
+  subprocess.run(
+      ["git", "config", "commit.gpgsign", "false"],
+      cwd=repo_dir,
+      check=True,
+      capture_output=True,
+      text=True,
+  )
   seed_path = os.path.join(repo_dir, "README.md")
   with open(seed_path, "w", encoding="utf-8") as f:
     f.write("# Isolated Test Repo\n")
@@ -1444,6 +1451,13 @@ class TestWorkflowGatesScript(unittest.TestCase):
           capture_output=True,
           text=True,
       )
+      subprocess.run(
+          ["git", "config", "commit.gpgsign", "false"],
+          cwd=clone2,
+          check=True,
+          capture_output=True,
+          text=True,
+      )
       with open(os.path.join(clone2, "other.txt"), "w", encoding="utf-8") as f:
         f.write("non-conflicting upstream change\n")
       subprocess.run(
@@ -1927,6 +1941,13 @@ class TestWorkflowGatesScript(unittest.TestCase):
     )
     subprocess.run(
         ["git", "config", "user.name", "Clone Two"],
+        cwd=clone2,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
         cwd=clone2,
         check=True,
         capture_output=True,

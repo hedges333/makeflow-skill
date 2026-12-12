@@ -627,6 +627,277 @@ class TestMakeTestDiscovery(unittest.TestCase):
           f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
       )
 
+  def test_makefile_test_isolates_global_git_config_and_disables_gpg_signing(
+      self,
+  ):
+    """Hermetic make test isolates host Git config so commits succeed when commit.gpgsign is true (GH-442)."""
+    makefile_path = os.path.join(REPO_ROOT, "Makefile")
+    poisoned_gitconfig_body = (
+        "[commit]\n"
+        "\tgpgsign = true\n"
+        "[gpg]\n"
+        "\tprogram = /nonexistent/makeflow-broken-gpg-signer\n"
+    )
+    isolated_commit_suite = (
+        '"""Hermetic Git config isolation fixture (GH-442)."""\n\n'
+        "import os\n"
+        "import subprocess\n"
+        "import tempfile\n"
+        "import unittest\n\n\n"
+        "class TestGitConfigIsolation(unittest.TestCase):\n"
+        '  """Verifies Makefile TEST_ENV isolates Git config and avoids GPG signing."""\n\n'
+        "  def test_temp_git_commit_ignores_host_gpg_signing(self):\n"
+        '    self.assertEqual(os.environ.get("GIT_CONFIG_GLOBAL"), "/dev/null")\n'
+        '    self.assertEqual(os.environ.get("GIT_CONFIG_NOSYSTEM"), "1")\n'
+        "    with tempfile.TemporaryDirectory() as repo:\n"
+        '      subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)\n'
+        '      subprocess.run(["git", "config", "user.name", "Makeflow Test"], cwd=repo, check=True, capture_output=True)\n'
+        '      subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True, capture_output=True)\n'
+        '      with open(os.path.join(repo, "README.md"), "w", encoding="utf-8") as fh:\n'
+        '        fh.write("isolated\\n")\n'
+        '      subprocess.run(["git", "add", "README.md"], cwd=repo, check=True, capture_output=True)\n'
+        "      commit_proc = subprocess.run(\n"
+        '          ["git", "commit", "-q", "-m", "chore: isolated test commit"],\n'
+        "          cwd=repo,\n"
+        "          capture_output=True,\n"
+        "          text=True,\n"
+        "          check=False,\n"
+        "      )\n"
+        "      self.assertEqual(\n"
+        "          commit_proc.returncode,\n"
+        "          0,\n"
+        '          f"git commit failed under TEST_ENV: {commit_proc.stderr}",\n'
+        "      )\n"
+        "      head_proc = subprocess.run(\n"
+        '          ["git", "rev-parse", "HEAD"],\n'
+        "          cwd=repo,\n"
+        "          capture_output=True,\n"
+        "          text=True,\n"
+        "          check=True,\n"
+        "      )\n"
+        "      self.assertEqual(len(head_proc.stdout.strip()), 40)\n"
+        "      gpgsign_proc = subprocess.run(\n"
+        '          ["git", "config", "--bool", "--get", "commit.gpgsign"],\n'
+        "          cwd=repo,\n"
+        "          capture_output=True,\n"
+        "          text=True,\n"
+        "          check=False,\n"
+        "      )\n"
+        "      self.assertNotEqual(gpgsign_proc.returncode, 0)\n\n\n"
+        'if __name__ == "__main__":\n'
+        "  unittest.main()\n"
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "fake_home")
+      xdg_git_dir = os.path.join(fake_home, ".config", "git")
+      os.makedirs(xdg_git_dir, exist_ok=True)
+      with open(
+          os.path.join(fake_home, ".gitconfig"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(poisoned_gitconfig_body)
+      with open(
+          os.path.join(xdg_git_dir, "config"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(poisoned_gitconfig_body)
+      poisoned_gitconfig = os.path.join(tmp_root, "poisoned.gitconfig")
+      with open(poisoned_gitconfig, "w", encoding="utf-8") as fh:
+        fh.write(poisoned_gitconfig_body)
+
+      env_home_poisoned = dict(os.environ)
+      env_home_poisoned.pop("GIT_CONFIG_GLOBAL", None)
+      env_home_poisoned.pop("GIT_CONFIG_SYSTEM", None)
+      env_home_poisoned.pop("GIT_CONFIG_NOSYSTEM", None)
+      env_home_poisoned["HOME"] = fake_home
+      env_home_poisoned["XDG_CONFIG_HOME"] = os.path.join(fake_home, ".config")
+
+      # Falsification control: prove unisolated git commit fails under poisoned HOME/.gitconfig.
+      control_repo = os.path.join(tmp_root, "control_repo")
+      os.makedirs(control_repo, exist_ok=True)
+      subprocess.run(
+          ["git", "init", "-q"],
+          cwd=control_repo,
+          env=env_home_poisoned,
+          check=True,
+          capture_output=True,
+      )
+      subprocess.run(
+          ["git", "config", "user.name", "Makeflow Test"],
+          cwd=control_repo,
+          env=env_home_poisoned,
+          check=True,
+          capture_output=True,
+      )
+      subprocess.run(
+          ["git", "config", "user.email", "test@example.com"],
+          cwd=control_repo,
+          env=env_home_poisoned,
+          check=True,
+          capture_output=True,
+      )
+      with open(
+          os.path.join(control_repo, "README.md"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write("control\n")
+      subprocess.run(
+          ["git", "add", "README.md"],
+          cwd=control_repo,
+          env=env_home_poisoned,
+          check=True,
+          capture_output=True,
+      )
+      control_commit = subprocess.run(
+          ["git", "commit", "-q", "-m", "chore: unisolated control commit"],
+          cwd=control_repo,
+          env=env_home_poisoned,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertNotEqual(
+          control_commit.returncode,
+          0,
+          "Expected unisolated git commit to fail when host ~/.gitconfig sets commit.gpgsign=true with broken gpg.program",
+      )
+
+      # Case 1: make test-mcp isolates poisoned HOME/.gitconfig when GIT_CONFIG_GLOBAL is unset.
+      tmp_tests_mcp = os.path.join(tmp_root, "tests_mcp")
+      os.makedirs(tmp_tests_mcp, exist_ok=True)
+      with open(
+          os.path.join(tmp_tests_mcp, "test_mcp_server.py"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        fh.write(isolated_commit_suite)
+
+      proc_mcp = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test-mcp",
+              f"TESTS_DIR={tmp_tests_mcp}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=env_home_poisoned,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_mcp.returncode,
+          0,
+          f"Expected make test-mcp exit 0 with poisoned HOME/.gitconfig, got {proc_mcp.returncode}\n"
+          f"STDOUT:\n{proc_mcp.stdout}\nSTDERR:\n{proc_mcp.stderr}",
+      )
+
+      # Case 2: make test overrides caller GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM, and GIT_CONFIG_NOSYSTEM.
+      tmp_tests_all = os.path.join(tmp_root, "tests_all")
+      os.makedirs(tmp_tests_all, exist_ok=True)
+      with open(
+          os.path.join(tmp_tests_all, "test_git_config_isolation.py"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        fh.write(isolated_commit_suite)
+
+      env_override_poisoned = dict(os.environ)
+      env_override_poisoned["GIT_CONFIG_GLOBAL"] = poisoned_gitconfig
+      env_override_poisoned["GIT_CONFIG_SYSTEM"] = poisoned_gitconfig
+      env_override_poisoned["GIT_CONFIG_NOSYSTEM"] = "0"
+
+      proc_all = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              makefile_path,
+              "test",
+              f"TESTS_DIR={tmp_tests_all}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          env=env_override_poisoned,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc_all.returncode,
+          0,
+          f"Expected make test exit 0 with poisoned GIT_CONFIG_GLOBAL/SYSTEM, got {proc_all.returncode}\n"
+          f"STDOUT:\n{proc_all.stdout}\nSTDERR:\n{proc_all.stderr}",
+      )
+
+  def test_direct_unittest_git_commit_suites_disable_gpg_signing(self):
+    """Direct python3 -m unittest runs succeed under poisoned host commit.gpgsign = true (GH-442)."""
+    poisoned_gitconfig_body = (
+        "[commit]\n"
+        "\tgpgsign = true\n"
+        "[gpg]\n"
+        "\tprogram = /nonexistent/makeflow-broken-gpg-signer\n"
+    )
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "fake_home")
+      xdg_git_dir = os.path.join(fake_home, ".config", "git")
+      os.makedirs(xdg_git_dir, exist_ok=True)
+      with open(
+          os.path.join(fake_home, ".gitconfig"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(poisoned_gitconfig_body)
+      with open(
+          os.path.join(xdg_git_dir, "config"), "w", encoding="utf-8"
+      ) as fh:
+        fh.write(poisoned_gitconfig_body)
+
+      env_home_poisoned = dict(os.environ)
+      env_home_poisoned.pop("GIT_CONFIG_GLOBAL", None)
+      env_home_poisoned.pop("GIT_CONFIG_SYSTEM", None)
+      env_home_poisoned.pop("GIT_CONFIG_NOSYSTEM", None)
+      env_home_poisoned["HOME"] = fake_home
+      env_home_poisoned["XDG_CONFIG_HOME"] = os.path.join(fake_home, ".config")
+      env_home_poisoned["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
+
+      for suite_rel in (
+          "tests/test_workspace_mutex.py",
+          "tests/test_git_ancestry.py",
+      ):
+        proc = subprocess.run(
+            [sys.executable, "-m", "unittest", "-v", "-f", suite_rel],
+            cwd=REPO_ROOT,
+            env=env_home_poisoned,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"Direct unittest run of {suite_rel} failed under poisoned host ~/.gitconfig "
+            f"(exit {proc.returncode})\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+
+    missing_isolation = []
+    for fname in _list_test_files(TESTS_DIR):
+      fpath = os.path.join(TESTS_DIR, fname)
+      with open(fpath, "r", encoding="utf-8") as fh:
+        content = fh.read()
+      sets_test_git_identity = (
+          "user.email" in content or "GIT_COMMITTER_EMAIL" in content
+      )
+      disables_signing_or_global = (
+          "commit.gpgsign" in content or "GIT_CONFIG_GLOBAL" in content
+      )
+      if sets_test_git_identity and not disables_signing_or_global:
+        missing_isolation.append(fname)
+    self.assertEqual(
+        missing_isolation,
+        [],
+        f"Test suites configuring temporary Git identity must disable commit.gpgsign or isolate GIT_CONFIG_GLOBAL: {missing_isolation}",
+    )
+
 
 if __name__ == "__main__":
   unittest.main()

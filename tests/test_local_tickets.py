@@ -52,6 +52,12 @@ class TestLocalTickets(unittest.TestCase):
         capture_output=True,
         check=True,
     )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=self.repo_root,
+        capture_output=True,
+        check=True,
+    )
     dummy_file = os.path.join(self.repo_root, "init.txt")
     with open(dummy_file, "w", encoding="utf-8") as f:
       f.write("initial commit\n")

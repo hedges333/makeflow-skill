@@ -85,6 +85,7 @@ def _init_git_repo(repo_dir: str, branch: str = "feat/219-test") -> None:
   _git(repo_dir, "init", "-q")
   _git(repo_dir, "config", "user.email", "test@example.com")
   _git(repo_dir, "config", "user.name", "Makeflow Test")
+  _git(repo_dir, "config", "commit.gpgsign", "false")
   _git(repo_dir, "branch", "-M", "main")
   readme = os.path.join(repo_dir, "README.md")
   with open(readme, "w", encoding="utf-8") as f:
@@ -1869,6 +1870,7 @@ class TestFalsificationPrerequisitesMcpAndHooks(unittest.TestCase):
       _git(tmp, "clone", "-q", "-b", "main", bare, clone2)
       _git(clone2, "config", "user.email", "c2@example.com")
       _git(clone2, "config", "user.name", "Clone Two")
+      _git(clone2, "config", "commit.gpgsign", "false")
       _write_file(os.path.join(clone2, "README.md"), "# Upstream Conflict\n")
       _git(clone2, "add", "README.md")
       _git(clone2, "commit", "-q", "-m", "feat: upstream edit")

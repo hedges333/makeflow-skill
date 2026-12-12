@@ -4264,6 +4264,11 @@ class TestPreToolGuardCommitMessageEnforcement(unittest.TestCase):
         cwd=repo_dir,
         check=True,
     )
+    subprocess.run(
+        ["git", "config", "commit.gpgsign", "false"],
+        cwd=repo_dir,
+        check=True,
+    )
     if github_remote:
       subprocess.run(
           ["git", "remote", "add", "origin", "git@github.com:owner/repo.git"],
@@ -6391,6 +6396,11 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           check=True,
       )
       subprocess.run(
+          ["git", "config", "commit.gpgsign", "false"],
+          cwd=ws_dir,
+          check=True,
+      )
+      subprocess.run(
           ["git", "checkout", "-q", "-b", "fix/316-pure-git"],
           cwd=ws_dir,
           check=True,
@@ -6706,6 +6716,11 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
       )
       subprocess.run(
           ["git", "config", "user.email", "test@example.com"],
+          cwd=ws_dir,
+          check=True,
+      )
+      subprocess.run(
+          ["git", "config", "commit.gpgsign", "false"],
           cwd=ws_dir,
           check=True,
       )

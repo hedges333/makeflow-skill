@@ -480,6 +480,7 @@ def _init_temp_git_repo(repo_dir: str) -> str:
       ("init", "-q"),
       ("config", "user.email", "test@example.com"),
       ("config", "user.name", "Makeflow Test"),
+      ("config", "commit.gpgsign", "false"),
       ("branch", "-M", "main"),
   ):
     subprocess.run(

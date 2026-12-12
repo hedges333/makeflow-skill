@@ -642,6 +642,11 @@ class TestStrictCanonicalJsonTransitions(unittest.TestCase):
                 cwd=tmp,
                 check=True,
             )
+            subprocess.run(
+                ["git", "config", "commit.gpgsign", "false"],
+                cwd=tmp,
+                check=True,
+            )
             with open(os.path.join(tmp, "README.md"), "w", encoding="utf-8") as fh:
               fh.write("# Temp\n")
             subprocess.run(["git", "add", "-A"], cwd=tmp, check=True)
