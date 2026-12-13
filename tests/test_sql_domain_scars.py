@@ -39,7 +39,7 @@ BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
 )
 SQL_MIGRATIONS_MANUAL = os.path.join(
-    REPO_ROOT, "skills", "makeflow", "references", "polyglot", "sql_migrations.md"
+    REPO_ROOT, "skills", "makeflow", "references", "polyglot", "sql.md"
 )
 SIX_PILLARS_MANUAL = os.path.join(
     REPO_ROOT,
@@ -219,7 +219,7 @@ class TestSqlDomainScarsSchemaAndManuals(unittest.TestCase):
         "DECIMAL",
         "allowlist",
     ):
-      with self.subTest(manual="sql_migrations.md", token=token):
+      with self.subTest(manual="sql.md", token=token):
         self.assertIn(token, sql_manual)
 
     with open(SIX_PILLARS_MANUAL, "r", encoding="utf-8") as handle:

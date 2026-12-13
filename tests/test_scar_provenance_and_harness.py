@@ -771,6 +771,45 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
       with self.assertRaises(AssertionError):
         assert_scar_row_contract(self, db_path, good_spec)
 
+      # Verify Optional max_keywords=None allows >10 happy-path keywords while max_keywords=10 rejects them.
+      twelve_keywords = [
+          "lua module variable declaration",
+          "local scope lua table",
+          "luacheck global audit",
+          "lua module encapsulation",
+          "lua script helper scope",
+          "lua function local binding",
+          "lua chunk namespace pattern",
+          "lua require module export",
+          "lua table local return",
+          "lua strict global env",
+          "lua luajit module scope",
+          "lua local variable idiom",
+      ]
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET keywords = ? WHERE id = 'SCAR-LANG-LUA-STATE-0001'",
+            (json.dumps(twelve_keywords),),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      uncapped_spec = ScarContractSpec(
+          scar_id="SCAR-LANG-LUA-STATE-0001",
+          category="STATE",
+          languages=("lua",),
+          trigger_queries=("lua module variable declaration",),
+          expected_license="MIT",
+          require_reference=True,
+          min_keywords=5,
+          max_keywords=None,
+      )
+      assert_scar_row_contract(self, db_path, uncapped_spec)
+      with self.assertRaisesRegex(AssertionError, r"12 not less than or equal to 10"):
+        assert_scar_row_contract(self, db_path, good_spec)
+
 
 class TestLicensingAndPermissiveSourcePolicyDocs(unittest.TestCase):
   """Verify per-row licensing and bundled Tier 1 source policy documentation (GH-446)."""

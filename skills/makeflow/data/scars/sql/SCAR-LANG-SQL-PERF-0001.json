@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-PERF-0001",
+  "original_id": null,
+  "title": "Non-Sargable Functions and Implicit Casts Disabling Index Scans",
+  "category": "PERF",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing WHERE or JOIN predicates against indexed SQL columns",
+  "wound": "Indexed lookups degrade into full table scans because a function call or mismatched literal type wraps the indexed column.",
+  "trap": "Writing `WHERE EXTRACT(YEAR FROM created_at) = 2026`, `WHERE LOWER(email) = ?`, or comparing a `VARCHAR` key to an unquoted integer.",
+  "circuit_breaker": "",
+  "reflex": "Keep indexed columns bare on one side of comparisons. Match parameter types to column types or add a matching functional index.",
+  "socratic_probe": "Does any function or implicit cast wrap an indexed column in this `WHERE` clause? Can a bare range predicate use the index?",
+  "keywords": [
+    "SQL WHERE function on indexed column",
+    "filter by year EXTRACT SQL",
+    "case-insensitive email lookup SQL",
+    "sargable predicate SQL",
+    "index scan WHERE clause",
+    "implicit type conversion SQL index",
+    "optimize SQL WHERE query"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Indexes and Expressions",
+  "reference_url": "https://www.postgresql.org/docs/current/indexes-expressional.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

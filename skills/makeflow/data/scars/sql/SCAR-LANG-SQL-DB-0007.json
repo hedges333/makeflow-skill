@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0007",
+  "original_id": null,
+  "title": "UNION Implicit Deduplication Cost and Unintended Row Collapse",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Combining multiple SELECT result sets in SQL",
+  "wound": "Combining ledger or event queries with `UNION` silently drops valid identical rows and forces an expensive full sort or hash deduplication.",
+  "trap": "Writing `UNION` out of habit when result sets are disjoint or when duplicate rows carry distinct business meaning.",
+  "circuit_breaker": "",
+  "reflex": "Use `UNION ALL` by default when combining queries. Use `UNION` only when explicit duplicate removal is required.",
+  "socratic_probe": "Does combining these `SELECT` branches require deduplication? Could `UNION` drop valid rows or add unnecessary sort cost over `UNION ALL`?",
+  "keywords": [
+    "SQL UNION vs UNION ALL",
+    "combine multiple SELECT queries",
+    "append query results SQL",
+    "merge ledger rows SQL",
+    "set operations SQL query",
+    "deduplicate combined rows SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Combining Queries (UNION / UNION ALL)",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-union.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

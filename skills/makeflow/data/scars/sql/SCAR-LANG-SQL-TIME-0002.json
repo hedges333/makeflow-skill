@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-TIME-0002",
+  "original_id": null,
+  "title": "Locale-Dependent Date Strings and Implicit Timezone Offsets",
+  "category": "TIME",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing, comparing, or formatting date and timestamp literals in SQL",
+  "wound": "Ambiguous date literals swap month and day across locales, and naive local timestamps shift or duplicate during daylight saving transitions.",
+  "trap": "Passing locale strings like `'03/04/2026'` or storing server-local wall times without explicit UTC timezone semantics.",
+  "circuit_breaker": "",
+  "reflex": "Format SQL date literals strictly as ISO-8601 (`YYYY-MM-DD`). Store event instants in UTC and convert timezones at presentation boundaries.",
+  "socratic_probe": "Are all SQL date literals formatted in ISO-8601 and stored in UTC? Could DST shifts or session locales alter this timestamp?",
+  "keywords": [
+    "SQL date literal format",
+    "store timestamps in UTC SQL",
+    "ISO-8601 date string SQL",
+    "timezone conversion SQL query",
+    "daylight saving time SQL timestamp",
+    "parse date string SQL",
+    "current timestamp timezone SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Date/Time Types",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-datetime.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

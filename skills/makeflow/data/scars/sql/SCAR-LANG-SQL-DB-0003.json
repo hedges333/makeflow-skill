@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0003",
+  "original_id": null,
+  "title": "UNIQUE Constraints Allowing Multiple NULL Rows by Default",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining single-column or composite UNIQUE constraints containing nullable columns",
+  "wound": "Duplicate logical records accumulate in a table with a `UNIQUE` constraint because one key column holds `NULL`.",
+  "trap": "Assuming `UNIQUE (a, b)` blocks repeated `(1, NULL)` rows. Standard SQL treats every `NULL` as distinct from every other `NULL`.",
+  "circuit_breaker": "If a `UNIQUE` constraint includes a nullable column, stop and confirm desired duplicate behavior.",
+  "reflex": "Mark uniqueness columns `NOT NULL` whenever possible. Otherwise specify explicit null-uniqueness semantics supported by your target engine.",
+  "socratic_probe": "When must you halt on a nullable `UNIQUE` column? Should composite key columns be `NOT NULL` to block duplicates?",
+  "keywords": [
+    "SQL UNIQUE constraint nullable column",
+    "composite UNIQUE key with NULL",
+    "prevent duplicate rows SQL schema",
+    "UNIQUE NULLS NOT DISTINCT",
+    "soft delete unique constraint",
+    "optional column unique index",
+    "natural key uniqueness SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Constraints (Unique Constraints)",
+  "reference_url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

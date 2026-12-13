@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0005",
+  "original_id": null,
+  "title": "One-to-Many Join Fan-Out Inflating SUM and COUNT Totals",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Aggregating metrics across a parent table joined to one or more child tables",
+  "wound": "Financial sums and item counts multiply by two or more when one query joins multiple one-to-many child tables before aggregating.",
+  "trap": "Joining sibling child tables directly onto a parent table and calling `SUM` or `COUNT`. Matching rows form a Cartesian product per parent.",
+  "circuit_breaker": "If a query joins two one-to-many child tables before `SUM` or `COUNT`, stop and restructure it.",
+  "reflex": "Pre-aggregate each child table in its own CTE or subquery grouped by parent key before joining to the parent.",
+  "socratic_probe": "When must you halt on multi-table SQL joins? Can pre-aggregating each child table in a CTE prevent row multiplication?",
+  "keywords": [
+    "SQL join multiple tables SUM",
+    "aggregate across one-to-many join",
+    "GROUP BY with multiple LEFT JOINs",
+    "pre-aggregate CTE before join",
+    "parent child totals SQL query",
+    "order items payments SUM SQL",
+    "COUNT across joined tables"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: WITH Queries (Common Table Expressions)",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-with.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

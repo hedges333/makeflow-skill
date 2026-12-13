@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0002",
+  "original_id": null,
+  "title": "Direct Equality and Inequality Comparisons Against NULL",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing nullable SQL columns in WHERE, JOIN, CASE, or CHECK predicates",
+  "wound": "Predicates using `= NULL`, `!= NULL`, or `a <> b` on nullable columns silently drop matching rows.",
+  "trap": "Treating SQL `NULL` like a regular scalar value. Standard SQL evaluates every `=` or `<>` comparison with `NULL` to `UNKNOWN`.",
+  "circuit_breaker": "",
+  "reflex": "Use `IS NULL` or `IS NOT NULL` for null checks. Use `IS DISTINCT FROM` for nullable column comparisons.",
+  "socratic_probe": "Can either column in this SQL predicate hold `NULL`? Should you use `IS NULL` or `IS DISTINCT FROM` instead?",
+  "keywords": [
+    "SQL NULL comparison",
+    "WHERE column equals NULL",
+    "compare two nullable columns SQL",
+    "IS NULL IS NOT NULL",
+    "IS DISTINCT FROM SQL",
+    "CASE WHEN NULL SQL",
+    "filter nullable status column",
+    "not equal nullable field SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Comparison Functions and Operators",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-comparison.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

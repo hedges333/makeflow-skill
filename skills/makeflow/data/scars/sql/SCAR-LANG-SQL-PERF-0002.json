@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-PERF-0002",
+  "original_id": null,
+  "title": "Deep OFFSET Pagination Linear Scan Cost and Concurrent Drift",
+  "category": "PERF",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Paginating large or frequently updated tables in SQL queries",
+  "wound": "Deep pages slow down linearly with page number and duplicate or skip rows when concurrent writes shift offsets.",
+  "trap": "Using `LIMIT n OFFSET k` for feeds, exports, or large tables where the engine must scan and discard all `k` preceding rows.",
+  "circuit_breaker": "",
+  "reflex": "Implement keyset pagination with `WHERE (sort_col, id) > (?, ?) ORDER BY sort_col, id` backed by a composite index.",
+  "socratic_probe": "Will this table grow large enough for `OFFSET` scans to degrade? Can keyset seek pagination replace `OFFSET` with a composite index?",
+  "keywords": [
+    "SQL OFFSET pagination",
+    "LIMIT OFFSET large table",
+    "keyset seek pagination SQL",
+    "cursor pagination SQL query",
+    "batch export table rows SQL",
+    "infinite scroll SQL query",
+    "composite index pagination"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: LIMIT and OFFSET Performance Notes",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-limit.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0009",
+  "original_id": null,
+  "title": "Unscoped UPDATE or DELETE Missing Key-Bound WHERE Correlation",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing UPDATE or DELETE statements in scripts, repositories, or maintenance queries",
+  "wound": "An `UPDATE` or `DELETE` mutates or wipes every row in the table when a `WHERE` clause is omitted or uncorrelated.",
+  "trap": "Omitting `WHERE` during ad-hoc edits or shadowing outer column names inside a subquery so `WHERE col = col` always evaluates true.",
+  "circuit_breaker": "If an `UPDATE` or `DELETE` lacks a qualified `WHERE` predicate, stop before execution.",
+  "reflex": "Qualify every column with table aliases in `UPDATE` and `DELETE` predicates. Verify affected rows inside `BEGIN` and `ROLLBACK` on test data.",
+  "socratic_probe": "When must you halt on an `UPDATE` or `DELETE` statement? Are all `WHERE` and subquery columns explicitly table-qualified?",
+  "keywords": [
+    "SQL UPDATE WHERE clause",
+    "SQL DELETE rows by subquery",
+    "bulk UPDATE statement SQL",
+    "correlated DELETE subquery",
+    "table alias in UPDATE SQL",
+    "safe SQL data modification"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Updating and Deleting Data",
+  "reference_url": "https://www.postgresql.org/docs/current/dml-update.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0008",
+  "original_id": null,
+  "title": "Non-Aggregated Columns Omitted From GROUP BY",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Selecting detail columns alongside GROUP BY aggregations in portable SQL",
+  "wound": "A `GROUP BY` query fails on strict SQL engines or returns an arbitrary value from a random group row on permissive engines.",
+  "trap": "Listing non-aggregated columns in `SELECT` without grouping by them or selecting a deterministic row via window functions.",
+  "circuit_breaker": "",
+  "reflex": "Include every non-aggregated `SELECT` column in `GROUP BY`. Use `ROW_NUMBER()` or explicit aggregates when picking one row per group.",
+  "socratic_probe": "Is every non-aggregated column in `SELECT` functionally listed in `GROUP BY`? Should a `ROW_NUMBER()` CTE select the exact row per group?",
+  "keywords": [
+    "SQL GROUP BY select columns",
+    "latest row per group SQL",
+    "greatest-n-per-group SQL query",
+    "GROUP BY strict mode portable SQL",
+    "ROW_NUMBER partition by group",
+    "aggregate with detail columns SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: The GROUP BY and HAVING Clauses",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -25,7 +25,7 @@ In multi-language repositories (for example a Rust backend, a TypeScript web cli
 - PowerShell: `*.psd1`, `*.psm1`
 - Swift: `Package.swift`
 - Ruby: `Gemfile`
-- SQL and Migrations: `flyway.conf`, `dbt_project.yml`, `migrations/`
+- Standard SQL: `schema.sql`, `*.sql`, `dbt_project.yml`, `flyway.conf`, `migrations/`
 - R: `DESCRIPTION`, `NAMESPACE`, `renv.lock`, `*.R`
 - Julia: `Project.toml`, `Manifest.toml`, `*.jl`
 - Lua: `*.rockspec`, `.busted`, `*.lua`
