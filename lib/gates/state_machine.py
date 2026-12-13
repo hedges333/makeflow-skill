@@ -88,11 +88,19 @@ from lib.guards.turn_boundary import (
     record_t90_entry,
     verify_mcp_gate_exit,
 )
+from lib.gates.artifact_relock import (
+    ARTIFACT_SYNC_STATE_FILENAME,
+    ArtifactSyncStateStore,
+    record_artifact_sync_snapshot,
+)
 from lib.gates.main_sync import (
     _run_repo_git,
+    classify_artifact_only_conflicts,
     fetch_and_inspect_main_sync,
+    format_artifact_conflict_reflex,
     format_upstream_conflict_reflex,
     inspect_main_sync,
+    load_configured_deterministic_artifacts,
 )
 from lib.gates.trial_merge import ensure_trial_merge_verified
 from lib.workspace_mutex import WorkspaceMutex
@@ -1080,12 +1088,33 @@ def _evaluate_upstream_sync(
         if (current in ("T70", "T75", "T80") or next_t in ("T70", "T75", "T80"))
         else "rebase"
     )
-    guidance = format_upstream_conflict_reflex(
-        upstream_ref,
-        conflicts,
-        integration_mode=integration_mode,
-        conflict_kind="textual",
+    configured_artifacts = load_configured_deterministic_artifacts(
+        workspace_dir
     )
+    classification = classify_artifact_only_conflicts(
+        conflicts, configured_artifacts
+    )
+    record_artifact_sync_snapshot(
+        workspace_dir,
+        sync,
+        integration_mode=integration_mode,
+        source_target=current or next_t,
+        state_dir=state_dir or None,
+        configured_artifacts=configured_artifacts,
+    )
+    if classification.artifact_only:
+      guidance = format_artifact_conflict_reflex(
+          upstream_ref,
+          classification.matched_artifacts,
+          integration_mode=integration_mode,
+      )
+    else:
+      guidance = format_upstream_conflict_reflex(
+          upstream_ref,
+          conflicts,
+          integration_mode=integration_mode,
+          conflict_kind="textual",
+      )
     msg = (
         f"BLOCKED: [SCAR-GIT-20] UPSTREAM_MAIN_CONFLICT on transition"
         f" {current} -> {next_t}: branch is behind {upstream_ref} by"
@@ -1107,6 +1136,11 @@ def _evaluate_upstream_sync(
         ),
     )
 
+  if status != "CONFLICT":
+    if state_dir:
+      ArtifactSyncStateStore(state_dir).clear()
+    elif workspace_dir:
+      ArtifactSyncStateStore.from_repo_root(workspace_dir).clear()
   if status != "BEHIND_CLEAN":
     return TransitionOutcome(ok=True, message="")
   notice = _format_behind_clean_notice(current, next_t, upstream_ref, behind)
@@ -1851,6 +1885,7 @@ def _finalize_completed_ticket(
   for transient in (
       "gate_entry.json",
       ACTIVE_SUBAGENT_FILENAME,
+      ARTIFACT_SYNC_STATE_FILENAME,
       COMPACTION_CURSOR_FILENAME,
       PENDING_REVIEW_ACTIONS_FILENAME,
   ):
@@ -2202,6 +2237,8 @@ def _persist_active_transition(
     _clear_stale_promoted_critic_review(spec.state_dir)
   if spec.active_target != "T70" and spec.state_dir:
     ParkingStateStore(spec.state_dir).clear()
+  if spec.active_target in ("T15", "T20", "T30", "T40") and spec.state_dir:
+    ArtifactSyncStateStore(spec.state_dir).clear()
   if spec.active_target in PAUSE_GATE_TARGETS:
     record_gate_entry(
         spec.state_dir,

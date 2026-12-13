@@ -41,6 +41,7 @@ from lib.config.normalizers import (
     _normalize_release_config,
     _normalize_review_config,
     _normalize_scars_config,
+    _normalize_sync_config,
     _normalize_testing_config,
     _normalize_tracker_config,
     _normalize_workers_config,
@@ -254,6 +255,7 @@ class WorkflowConfigLoader:
     tracker_cfg = _normalize_tracker_config(merged_cfg.get("tracker"))
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
+    sync_cfg = _normalize_sync_config(merged_cfg.get("sync"))
 
     env_applied = []
     for env_var, _ in _apply_worker_env_overrides(workers, env=env_map):
@@ -323,6 +325,7 @@ class WorkflowConfigLoader:
         "tracker": tracker_cfg,
         "database": db_cfg,
         "state": state_cfg,
+        "sync": sync_cfg,
         "release": release_cfg,
         "scars": scars_cfg,
         "configSources": [path for path, _ in loaded_sources],
@@ -408,6 +411,7 @@ class WorkflowConfigLoader:
     config["planning"] = _normalize_planning_config(config.get("planning"))
     config["release"] = _normalize_release_config(config.get("release"))
     config["testing"] = _normalize_testing_config(config.get("testing"))
+    config["sync"] = _normalize_sync_config(config.get("sync"))
 
     for env_var, val in _apply_worker_env_overrides(
         config["workers"], env=env_map

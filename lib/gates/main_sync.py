@@ -9,8 +9,13 @@ from dataclasses import dataclass
 import os
 import re
 import subprocess
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from lib.config import resolve_workflow_config
+from lib.config.normalizers import (
+    _normalize_repo_artifact_path,
+    _normalize_single_line_cmd,
+)
 from lib.git_index import ephemeral_git_index
 from lib.reflex import GateFailure
 
@@ -20,6 +25,9 @@ _MERGE_TREE_STAGE_RE = re.compile(
 _MERGE_TREE_HEADER_RE = re.compile(
     r"^(?:changed in both|added in both|removed in local|removed in remote|"
     r"merged|added in local|added in remote|removed in both)$"
+)
+_BINARY_MERGE_CONFLICT_RE = re.compile(
+    r"Cannot merge binary files:\s*(.+?)(?:\s+\(\.our vs\. \.their\))?\s*$"
 )
 
 
@@ -40,6 +48,178 @@ class MainSyncDecision:
   failure: Optional[GateFailure] = None
 
 
+@dataclass(frozen=True)
+class DeterministicArtifactSpec:
+  """Immutable specification for one declared deterministic generated artifact.
+
+  Attributes:
+    path: Normalized repository-relative POSIX path to the generated artifact.
+    rebuild_cmd: Optional single-line command to rebuild the artifact during
+      conflict resolution.
+    verify_cmd: Required single-line command that exits 0 to prove artifact
+      parity without mutating the workspace.
+  """
+
+  path: str
+  rebuild_cmd: str = ""
+  verify_cmd: str = ""
+
+  @classmethod
+  def from_dict(cls, data: Any) -> Optional["DeterministicArtifactSpec"]:
+    """Constructs a validated ``DeterministicArtifactSpec`` from a mapping.
+
+    Args:
+      data: Candidate configuration mapping containing ``path``, optional
+        ``rebuildCmd`` / ``rebuild_cmd``, and required ``verifyCmd`` /
+        ``verify_cmd``.
+
+    Returns:
+      Immutable ``DeterministicArtifactSpec`` when valid, or ``None`` when
+      malformed, escaping, or missing a non-empty verifier command.
+    """
+    if isinstance(data, cls):
+      norm_path = _normalize_repo_artifact_path(data.path)
+      verify_cmd = _normalize_single_line_cmd(data.verify_cmd)
+      rebuild_cmd = _normalize_single_line_cmd(data.rebuild_cmd)
+      if not norm_path or not verify_cmd or rebuild_cmd is None:
+        return None
+      return cls(path=norm_path, rebuild_cmd=rebuild_cmd, verify_cmd=verify_cmd)
+    if not isinstance(data, Mapping):
+      return None
+    norm_path = _normalize_repo_artifact_path(data.get("path"))
+    if not norm_path:
+      return None
+    raw_verify = data.get("verifyCmd", data.get("verify_cmd"))
+    verify_cmd = _normalize_single_line_cmd(raw_verify)
+    if not verify_cmd:
+      return None
+    raw_rebuild = data.get("rebuildCmd", data.get("rebuild_cmd"))
+    rebuild_cmd = _normalize_single_line_cmd(raw_rebuild)
+    if rebuild_cmd is None:
+      return None
+    return cls(path=norm_path, rebuild_cmd=rebuild_cmd, verify_cmd=verify_cmd)
+
+  def to_dict(self) -> Dict[str, str]:
+    """Serializes this artifact spec into camelCase config dictionary keys.
+
+    Returns:
+      Dictionary containing ``path``, ``rebuildCmd``, and ``verifyCmd``.
+    """
+    return {
+        "path": self.path,
+        "rebuildCmd": self.rebuild_cmd,
+        "verifyCmd": self.verify_cmd,
+    }
+
+
+@dataclass(frozen=True)
+class ArtifactConflictClassification:
+  """Classification of conflicting paths against declared deterministic artifacts.
+
+  Attributes:
+    artifact_only: True only when at least one conflict exists and every
+      conflicting path matches a declared deterministic artifact with a
+      non-empty ``verify_cmd``.
+    matched_artifacts: Sorted tuple of matched ``DeterministicArtifactSpec``
+      entries.
+    non_artifact_conflicts: Sorted tuple of conflicting paths not covered by
+      declared deterministic artifacts.
+  """
+
+  artifact_only: bool
+  matched_artifacts: Tuple[DeterministicArtifactSpec, ...] = ()
+  non_artifact_conflicts: Tuple[str, ...] = ()
+
+
+def load_configured_deterministic_artifacts(
+    repo_root: str,
+) -> Tuple[DeterministicArtifactSpec, ...]:
+  """Loads validated ``sync.deterministicArtifacts`` specs for ``repo_root``.
+
+  Args:
+    repo_root: Workspace Git repository root directory.
+
+  Returns:
+    Ordered tuple of validated ``DeterministicArtifactSpec`` objects.
+  """
+  if not repo_root or not os.path.isdir(repo_root):
+    return ()
+  cfg = resolve_workflow_config(workspace_dir=repo_root)
+  sync_cfg = cfg.get("sync") if isinstance(cfg, dict) else None
+  raw_list = (
+      sync_cfg.get("deterministicArtifacts")
+      if isinstance(sync_cfg, dict)
+      else None
+  )
+  if not isinstance(raw_list, list):
+    return ()
+  order: List[str] = []
+  by_path: Dict[str, DeterministicArtifactSpec] = {}
+  for item in raw_list:
+    spec = DeterministicArtifactSpec.from_dict(item)
+    if spec is None:
+      continue
+    if spec.path not in by_path:
+      order.append(spec.path)
+    by_path[spec.path] = spec
+  return tuple(by_path[p] for p in order)
+
+
+def classify_artifact_only_conflicts(
+    conflicting_files: Sequence[str],
+    configured_artifacts: Sequence[Any],
+) -> ArtifactConflictClassification:
+  """Classifies conflicting file paths against declared deterministic artifacts.
+
+  Args:
+    conflicting_files: Repository-relative conflicting file paths reported by
+      3-way ``git merge-tree``.
+    configured_artifacts: Declared deterministic artifact dicts or
+      ``DeterministicArtifactSpec`` instances.
+
+  Returns:
+    ``ArtifactConflictClassification`` with ``artifact_only=True`` strictly when
+    ``conflicting_files`` is non-empty and every conflicting path matches a
+    validated deterministic artifact.
+  """
+  cleaned_conflicts: List[str] = []
+  seen_conflicts = set()
+  for raw_path in conflicting_files or ():
+    if not isinstance(raw_path, str):
+      continue
+    stripped = raw_path.strip()
+    if not stripped:
+      continue
+    norm = _normalize_repo_artifact_path(stripped) or stripped
+    if norm not in seen_conflicts:
+      seen_conflicts.add(norm)
+      cleaned_conflicts.append(norm)
+
+  if not cleaned_conflicts:
+    return ArtifactConflictClassification(artifact_only=False)
+
+  artifact_map: Dict[str, DeterministicArtifactSpec] = {}
+  for item in configured_artifacts or ():
+    spec = DeterministicArtifactSpec.from_dict(item)
+    if spec is not None:
+      artifact_map[spec.path] = spec
+
+  matched: List[DeterministicArtifactSpec] = []
+  non_artifacts: List[str] = []
+  for path in sorted(cleaned_conflicts):
+    spec = artifact_map.get(path)
+    if spec is not None:
+      matched.append(spec)
+    else:
+      non_artifacts.append(path)
+
+  return ArtifactConflictClassification(
+      artifact_only=bool(matched) and not non_artifacts,
+      matched_artifacts=tuple(matched),
+      non_artifact_conflicts=tuple(non_artifacts),
+  )
+
+
 def _no_remote_sync_result() -> Dict[str, Any]:
   """Returns the default sync payload when no upstream origin/main ref exists."""
   return {
@@ -47,10 +227,14 @@ def _no_remote_sync_result() -> Dict[str, Any]:
       "upstream_ref": None,
       "head_sha": None,
       "upstream_sha": None,
+      "merge_base": None,
       "ahead_count": 0,
       "behind_count": 0,
       "has_conflicts": False,
       "conflicting_files": [],
+      "artifact_only_conflict": False,
+      "conflicting_artifacts": [],
+      "non_artifact_conflicts": [],
       "working_tree_dirty": False,
   }
 
@@ -103,7 +287,9 @@ def _resolve_upstream_main_branch(repo_root: str) -> Optional[str]:
   return None
 
 
-def _parse_merge_tree_conflicts(merge_tree_stdout: str) -> List[str]:
+def _parse_merge_tree_conflicts(
+    merge_tree_stdout: str, merge_tree_stderr: str = ""
+) -> List[str]:
   """Extracts sorted conflicting file paths from 3-way git merge-tree output."""
   conflicts: List[str] = []
   current_header = ""
@@ -159,6 +345,12 @@ def _parse_merge_tree_conflicts(merge_tree_stdout: str) -> List[str]:
       current_has_conflict_marker = True
 
   _flush_block()
+  for line in (merge_tree_stderr or "").splitlines():
+    m_bin = _BINARY_MERGE_CONFLICT_RE.search(line)
+    if m_bin:
+      path = m_bin.group(1).strip()
+      if path and path not in conflicts:
+        conflicts.append(path)
   return sorted(conflicts)
 
 
@@ -236,10 +428,14 @@ def inspect_main_sync(
         "upstream_ref": upstream_ref,
         "head_sha": head_sha,
         "upstream_sha": upstream_sha,
+        "merge_base": upstream_sha,
         "ahead_count": ahead_count,
         "behind_count": 0,
         "has_conflicts": False,
         "conflicting_files": [],
+        "artifact_only_conflict": False,
+        "conflicting_artifacts": [],
+        "non_artifact_conflicts": [],
         "working_tree_dirty": working_tree_dirty,
     }
 
@@ -251,10 +447,14 @@ def inspect_main_sync(
         "upstream_ref": upstream_ref,
         "head_sha": head_sha,
         "upstream_sha": upstream_sha,
+        "merge_base": None,
         "ahead_count": ahead_count,
         "behind_count": behind_count,
         "has_conflicts": False,
         "conflicting_files": [],
+        "artifact_only_conflict": False,
+        "conflicting_artifacts": [],
+        "non_artifact_conflicts": [],
         "working_tree_dirty": working_tree_dirty,
     }
 
@@ -281,17 +481,32 @@ def inspect_main_sync(
   mt_proc = _run_repo_git(
       repo_root, "merge-tree", merge_base, local_tree, upstream_ref
   )
-  conflicting_files = _parse_merge_tree_conflicts(mt_proc.stdout or "")
+  conflicting_files = _parse_merge_tree_conflicts(
+      mt_proc.stdout or "", mt_proc.stderr or ""
+  )
   has_conflicts = bool(conflicting_files)
+  classification = (
+      classify_artifact_only_conflicts(
+          conflicting_files, load_configured_deterministic_artifacts(repo_root)
+      )
+      if has_conflicts
+      else ArtifactConflictClassification(artifact_only=False)
+  )
   return {
       "status": "CONFLICT" if has_conflicts else "BEHIND_CLEAN",
       "upstream_ref": upstream_ref,
       "head_sha": head_sha,
       "upstream_sha": upstream_sha,
+      "merge_base": merge_base,
       "ahead_count": ahead_count,
       "behind_count": behind_count,
       "has_conflicts": has_conflicts,
       "conflicting_files": conflicting_files,
+      "artifact_only_conflict": classification.artifact_only,
+      "conflicting_artifacts": [
+          spec.to_dict() for spec in classification.matched_artifacts
+      ],
+      "non_artifact_conflicts": list(classification.non_artifact_conflicts),
       "working_tree_dirty": working_tree_dirty,
   }
 
@@ -433,11 +648,97 @@ def format_upstream_conflict_reflex(
   )
 
 
+def format_artifact_conflict_reflex(
+    upstream_ref: str,
+    matched_artifacts: Sequence[DeterministicArtifactSpec],
+    *,
+    integration_mode: str = "rebase",
+) -> str:
+  """Formats the deterministic generated-artifact conflict fast-path reflex (GH-506).
+
+  Preserves ``SCAR-GIT-25`` non-destructive halt and ``SCAR-GIT-18`` open-PR
+  forward merge rules while guiding operators through rebuilding declared
+  deterministic artifacts and running ``relock-artifacts`` for verified in-place
+  ``approved_tree.txt`` re-lock without Target 40 critic re-audit.
+
+  Args:
+    upstream_ref: Upstream tracking branch reference (for example
+      ``origin/main``).
+    matched_artifacts: Non-empty sequence of matched
+      ``DeterministicArtifactSpec`` objects.
+    integration_mode: Target integration mode, either ``"rebase"`` (pre-PR
+      targets) or ``"merge"`` (open-PR targets T70, T75, T80).
+
+  Returns:
+    Deterministic Vector 4 Reflex instruction string for artifact-only conflicts.
+
+  Raises:
+    ValueError: When ``integration_mode`` is unsupported.
+  """
+  if integration_mode not in _VALID_INTEGRATION_MODES:
+    raise ValueError(
+        f"Unsupported integration_mode '{integration_mode}'; expected one of"
+        f" {sorted(_VALID_INTEGRATION_MODES)}."
+    )
+  upstream = (upstream_ref or "").strip() or "origin/main"
+  paths_str = ", ".join(spec.path for spec in matched_artifacts) or "declared artifacts"
+  verify_cmds = ", ".join(
+      f"'{spec.verify_cmd}'" for spec in matched_artifacts if spec.verify_cmd
+  )
+  rebuild_cmds = [
+      f"'{spec.rebuild_cmd}'" for spec in matched_artifacts if spec.rebuild_cmd
+  ]
+  rebuild_clause = (
+      "run 'make -f .workflow/state/Makefile rebuild-artifacts'"
+      f" (configured rebuildCmd: {', '.join(rebuild_cmds)})"
+      if rebuild_cmds
+      else "rebuild the conflicting generated artifact(s)"
+  )
+  if integration_mode == "rebase":
+    integration_step = (
+        f"Request explicit operator approval for 'git rebase {upstream}'."
+    )
+    finish_step = (
+        "stage the rebuilt artifact(s) with 'git add', finish with"
+        " operator-approved 'git rebase --continue'"
+    )
+  else:
+    if upstream.startswith("origin/") and len(upstream) > len("origin/"):
+      fetch_branch = upstream.split("/", 1)[1]
+      merge_cmd = f"git fetch origin {fetch_branch} && git merge {upstream}"
+    else:
+      merge_cmd = f"git fetch origin && git merge {upstream}"
+    integration_step = (
+        f"Request explicit operator approval for '{merge_cmd}' (SCAR-GIT-18)."
+    )
+    finish_step = (
+        "stage the rebuilt artifact(s) with 'git add', finish the merge with"
+        " 'GIT_EDITOR=true git merge --continue'"
+    )
+
+  return (
+      "Stop tool calls without altering Git state (SCAR-GIT-25)."
+      f" Deterministic generated-artifact conflict fast path detected for [{paths_str}]."
+      f" {integration_step}"
+      f" During conflict resolution, {rebuild_clause}, {finish_step}, and run"
+      " 'make -f .workflow/state/Makefile relock-artifacts' to verify"
+      " artifact-only conflicts, zero non-artifact blob drift, passing"
+      f" verifyCmd ({verify_cmds}), and verify-regression, then re-lock"
+      " .workflow/state/approved_tree.txt in place without Target 40"
+      " adversarial-critic re-audit."
+      " If any non-artifact file conflicts, any non-artifact blob drifts, or"
+      " any verifier fails, fall back to full SCAR-GIT-20 and SCAR-GIT-23"
+      " Target 40 adversarial-critic re-audit."
+  )
+
+
 def evaluate_main_sync_gate(
     sync: Dict[str, Any],
     *,
     fail_on_behind: bool = False,
     allow_conflict: bool = False,
+    deterministic_artifacts: Optional[Sequence[Any]] = None,
+    integration_mode: str = "rebase",
 ) -> MainSyncDecision:
   """Evaluates an upstream main sync payload against gate policy flags.
 
@@ -448,6 +749,10 @@ def evaluate_main_sync_gate(
       is behind upstream main even without merge conflicts.
     allow_conflict: When True, permit ``CONFLICT`` status with a warning line
       instead of failing.
+    deterministic_artifacts: Optional sequence of declared deterministic
+      artifact specs used to classify artifact-only conflicts.
+    integration_mode: Target Git integration mode, either ``"rebase"`` (pre-PR
+      targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-18).
 
   Returns:
     A ``MainSyncDecision`` capturing pass/fail state, optional stdout notice,
@@ -469,6 +774,32 @@ def evaluate_main_sync_gate(
               f"against {upstream_ref} ({files_str})."
           ),
       )
+    effective_artifacts: Sequence[Any] = (
+        deterministic_artifacts
+        if deterministic_artifacts is not None
+        else (
+            sync.get("conflicting_artifacts") or ()
+            if sync.get("artifact_only_conflict") is True
+            else ()
+        )
+    )
+    classification = classify_artifact_only_conflicts(
+        conflicting_files, effective_artifacts
+    )
+    reflex = (
+        format_artifact_conflict_reflex(
+            upstream_ref,
+            classification.matched_artifacts,
+            integration_mode=integration_mode,
+        )
+        if classification.artifact_only
+        else format_upstream_conflict_reflex(
+            upstream_ref,
+            conflicting_files,
+            integration_mode=integration_mode,
+            conflict_kind="textual",
+        )
+    )
     return MainSyncDecision(
         ok=False,
         sync=sync,
@@ -483,12 +814,7 @@ def evaluate_main_sync_gate(
                 "Advancing or pushing a branch with unresolved 3-way merge conflicts "
                 "against upstream main."
             ),
-            reflex=format_upstream_conflict_reflex(
-                upstream_ref,
-                conflicting_files,
-                integration_mode="rebase",
-                conflict_kind="textual",
-            ),
+            reflex=reflex,
         ),
     )
 

@@ -69,6 +69,7 @@ from lib.config.normalizers import (
     _normalize_review_config,
     _normalize_scars_config,
     _normalize_str_list,
+    _normalize_sync_config,
     _normalize_testing_config,
     _normalize_tracker_config,
     _normalize_workers_config,

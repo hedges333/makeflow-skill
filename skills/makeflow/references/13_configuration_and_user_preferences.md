@@ -53,6 +53,7 @@ Canonical defaults in `./default_config.json`:
    - `testing.regressionTimeoutSeconds`: `300`. Positive timeout in seconds for `verify-regression` execution.
    - `testing.trialMergeSymlinkPaths`: `[]`. Optional list of repository-relative gitignored paths linked into the Target 75 trial-merge worktree and unlinked before removal.
    - `testing.trialMergeSetupCommand`: `""`. Optional setup shell command executed in the Target 75 trial-merge worktree subproject before regression tests.
+   - `sync.deterministicArtifacts`: `[]`. Optional list of `{path, rebuildCmd, verifyCmd}` entries for committed generated artifacts. Enables verified in-place `relock-artifacts` recovery without a Target 40 critic re-audit.
    - `ci.quiescenceSeconds`: `180`. Set to `0` to disable the post-CI quiescence wait.
    - `ci.pollIntervalSeconds`: `30`. Use `1` or higher.
    - `ci.enablePeerReviews`: `false` (sole-developer default). Set to `true` to enforce GitHub branch protection approvals, stale review dismissal, CODEOWNERS, `CHANGES_REQUESTED`, and unresolved review threads.
@@ -114,6 +115,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "regressionTimeoutSeconds": 300,
     "trialMergeSymlinkPaths": [],
     "trialMergeSetupCommand": ""
+  },
+  "sync": {
+    "deterministicArtifacts": []
   },
   "ci": {
     "pollIntervalSeconds": 30,

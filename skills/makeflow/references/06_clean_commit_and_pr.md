@@ -54,6 +54,25 @@ Both `.workflow/state/Makefile` targets and the `workflow_advance_target` MCP to
 6. If the open pull request is `BEHIND_CLEAN`, a clean merge does not prove the combined code works (`SCAR-GIT-18`). Target 75 and Target 80 run an ephemeral trial-merge. The gate merges `origin/main` into a temporary detached `git worktree` and runs the regression command there. It never changes your branch, workspace, or `approved_tree.txt`. Read the `git log --oneline --stat HEAD..origin/main` summary that the gate prints.
 7. If the trial-merge fails with textual or semantic conflicts, follow Steps 4 through 12 in Section 1. Use operator-approved `git merge origin/main` and fix the break at Target 30 (revising `20_plan.md` at Target 20 if complex). Then run `verify-regression`, re-lock `approved_tree.txt`, and return to Target 40 for critic re-audit.
 
+### 1.2 Deterministic Generated-Artifact Conflict Fast Path (`sync.deterministicArtifacts`)
+
+Some repositories commit deterministic generated files (for example `skills/makeflow/data/scars_registry.db`).
+Concurrent branches can edit disjoint source files and rebuild the same binary artifact.
+Only that declared artifact conflicts against `origin/main`.
+Declare those artifacts in `.workflow/config.json` under `sync.deterministicArtifacts` (`path`, optional `rebuildCmd`, and required `verifyCmd`).
+
+1. Upstream sync gates (`check-main-sync`, target transitions, and `verify-trial-merge`) halt without changing Git state (`SCAR-GIT-25`).
+2. When every conflicting path matches a declared artifact, the gate writes `.workflow/state/artifact_sync_state.json`.
+3. Get explicit operator approval for `git rebase origin/main` (pre-PR) or `git merge origin/main` (open PRs, `SCAR-GIT-18`).
+4. While Git stops on the artifact-only conflict, run `make -f .workflow/state/Makefile rebuild-artifacts`.
+5. Stage the rebuilt artifact and run `git rebase --continue` (or `git merge --continue`).
+6. Run `make -f .workflow/state/Makefile relock-artifacts`. It re-locks `approved_tree.txt`, `approvals.json`, and `active_target.json` in place only after four checks pass:
+   - Live `git merge-tree` proves only declared deterministic artifacts conflicted.
+   - `git diff-tree` proves every non-artifact file blob in the branch diff matches the approved tree.
+   - Every affected artifact `verifyCmd` exits 0 without changing workspace files.
+   - `verify-regression` passes on the integrated tree.
+7. Any non-artifact conflict, blob drift, or failed verifier fails closed. Fall back to the full `SCAR-GIT-20` and `SCAR-GIT-23` Target 40 `adversarial-critic` re-audit.
+
 ## 2. Human Push Approval Gate
 
 Target 60 is a mandatory human pause gate.

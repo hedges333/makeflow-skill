@@ -729,6 +729,7 @@ STATE_GOVERNANCE_RELPATHS = frozenset({
     ".workflow/state/gate_entry.json",
     ".workflow/state/active_target.json",
     ".workflow/state/active_subagent.json",
+    ".workflow/state/artifact_sync_state.json",
     f".workflow/state/{PENDING_REVIEW_ACTIONS_FILENAME}",
 })
 
@@ -763,6 +764,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/forges/pure_git.py",
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
+    "lib/gates/artifact_relock.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",
     "lib/gates/main_sync.py",

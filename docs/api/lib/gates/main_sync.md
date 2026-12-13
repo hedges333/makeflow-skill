@@ -22,7 +22,76 @@ Attributes:
   notice: Optional human-readable stdout warning/notice line for text mode.
   failure: Populated ``GateFailure`` when ``ok`` is False; ``None`` otherwise.
 
+### `class DeterministicArtifactSpec`
+
+Immutable specification for one declared deterministic generated artifact.
+
+Attributes:
+  path: Normalized repository-relative POSIX path to the generated artifact.
+  rebuild_cmd: Optional single-line command to rebuild the artifact during
+    conflict resolution.
+  verify_cmd: Required single-line command that exits 0 to prove artifact
+    parity without mutating the workspace.
+
+#### `DeterministicArtifactSpec.from_dict(cls, data: Any) -> Optional['DeterministicArtifactSpec']`
+
+Constructs a validated ``DeterministicArtifactSpec`` from a mapping.
+
+Args:
+  data: Candidate configuration mapping containing ``path``, optional
+    ``rebuildCmd`` / ``rebuild_cmd``, and required ``verifyCmd`` /
+    ``verify_cmd``.
+
+Returns:
+  Immutable ``DeterministicArtifactSpec`` when valid, or ``None`` when
+  malformed, escaping, or missing a non-empty verifier command.
+
+#### `DeterministicArtifactSpec.to_dict(self) -> Dict[str, str]`
+
+Serializes this artifact spec into camelCase config dictionary keys.
+
+Returns:
+  Dictionary containing ``path``, ``rebuildCmd``, and ``verifyCmd``.
+
+### `class ArtifactConflictClassification`
+
+Classification of conflicting paths against declared deterministic artifacts.
+
+Attributes:
+  artifact_only: True only when at least one conflict exists and every
+    conflicting path matches a declared deterministic artifact with a
+    non-empty ``verify_cmd``.
+  matched_artifacts: Sorted tuple of matched ``DeterministicArtifactSpec``
+    entries.
+  non_artifact_conflicts: Sorted tuple of conflicting paths not covered by
+    declared deterministic artifacts.
+
 ## Functions
+
+### `load_configured_deterministic_artifacts(repo_root: str) -> Tuple[DeterministicArtifactSpec, ...]`
+
+Loads validated ``sync.deterministicArtifacts`` specs for ``repo_root``.
+
+Args:
+  repo_root: Workspace Git repository root directory.
+
+Returns:
+  Ordered tuple of validated ``DeterministicArtifactSpec`` objects.
+
+### `classify_artifact_only_conflicts(conflicting_files: Sequence[str], configured_artifacts: Sequence[Any]) -> ArtifactConflictClassification`
+
+Classifies conflicting file paths against declared deterministic artifacts.
+
+Args:
+  conflicting_files: Repository-relative conflicting file paths reported by
+    3-way ``git merge-tree``.
+  configured_artifacts: Declared deterministic artifact dicts or
+    ``DeterministicArtifactSpec`` instances.
+
+Returns:
+  ``ArtifactConflictClassification`` with ``artifact_only=True`` strictly when
+  ``conflicting_files`` is non-empty and every conflicting path matches a
+  validated deterministic artifact.
 
 ### `inspect_main_sync(repo_root: str, ephemeral_index_fn: Optional[Callable[..., Any]] = None) -> Dict[str, Any]`
 
@@ -80,7 +149,30 @@ Returns:
 Raises:
   ValueError: When ``integration_mode`` or ``conflict_kind`` is unsupported.
 
-### `evaluate_main_sync_gate(sync: Dict[str, Any], *, fail_on_behind: bool = False, allow_conflict: bool = False) -> MainSyncDecision`
+### `format_artifact_conflict_reflex(upstream_ref: str, matched_artifacts: Sequence[DeterministicArtifactSpec], *, integration_mode: str = 'rebase') -> str`
+
+Formats the deterministic generated-artifact conflict fast-path reflex (GH-506).
+
+Preserves ``SCAR-GIT-25`` non-destructive halt and ``SCAR-GIT-18`` open-PR
+forward merge rules while guiding operators through rebuilding declared
+deterministic artifacts and running ``relock-artifacts`` for verified in-place
+``approved_tree.txt`` re-lock without Target 40 critic re-audit.
+
+Args:
+  upstream_ref: Upstream tracking branch reference (for example
+    ``origin/main``).
+  matched_artifacts: Non-empty sequence of matched
+    ``DeterministicArtifactSpec`` objects.
+  integration_mode: Target integration mode, either ``"rebase"`` (pre-PR
+    targets) or ``"merge"`` (open-PR targets T70, T75, T80).
+
+Returns:
+  Deterministic Vector 4 Reflex instruction string for artifact-only conflicts.
+
+Raises:
+  ValueError: When ``integration_mode`` is unsupported.
+
+### `evaluate_main_sync_gate(sync: Dict[str, Any], *, fail_on_behind: bool = False, allow_conflict: bool = False, deterministic_artifacts: Optional[Sequence[Any]] = None, integration_mode: str = 'rebase') -> MainSyncDecision`
 
 Evaluates an upstream main sync payload against gate policy flags.
 
@@ -91,6 +183,10 @@ Args:
     is behind upstream main even without merge conflicts.
   allow_conflict: When True, permit ``CONFLICT`` status with a warning line
     instead of failing.
+  deterministic_artifacts: Optional sequence of declared deterministic
+    artifact specs used to classify artifact-only conflicts.
+  integration_mode: Target Git integration mode, either ``"rebase"`` (pre-PR
+    targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-18).
 
 Returns:
   A ``MainSyncDecision`` capturing pass/fail state, optional stdout notice,

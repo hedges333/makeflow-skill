@@ -208,6 +208,8 @@ AUXILIARY_GATE_TARGET_MAP: Mapping[str, str] = MappingProxyType({
     "post-commit": "T60",
     "prepare-sync": "T60",
     "complete-sync": "T30",
+    "rebuild-artifacts": "T60",
+    "relock-artifacts": "T60",
 })
 
 _TARGET_NAME_TO_ID: Mapping[str, str] = MappingProxyType({
