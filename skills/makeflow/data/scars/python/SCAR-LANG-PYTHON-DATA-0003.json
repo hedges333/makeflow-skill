@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0003",
+  "original_id": null,
+  "title": "Shallow Copy Aliasing of Nested Mutable Containers",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Cloning configuration dicts, nested lists, or tree structures before mutation in Python",
+  "wound": "Calling `dict.copy()`, `list.copy()`, slicing `[:]`, or `copy.copy()` duplicates only the outer container. Mutating nested dicts or lists silently corrupts the original object.",
+  "trap": "Developers assume `.copy()` produces an independent deep snapshot of nested structures.",
+  "circuit_breaker": "If cloned data contains nested lists or dicts that will be mutated, stop and use `copy.deepcopy()` or immutable types.",
+  "reflex": "Use `copy.deepcopy()` when isolating nested mutable structures, or model nested data with frozen dataclasses and tuples.",
+  "socratic_probe": "Do nested lists or dicts inside a shallow copy remain aliased to the source object? Did you stop to use `copy.deepcopy()` or frozen tuples?",
+  "keywords": [
+    "python copy nested dict",
+    "clone config dictionary python",
+    "copy.copy vs copy.deepcopy",
+    "duplicate list of dicts",
+    "immutable config snapshot python",
+    "slice copy nested list"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (copy module)",
+  "reference_url": "https://docs.python.org/3/library/copy.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

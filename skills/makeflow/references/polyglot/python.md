@@ -15,6 +15,7 @@ Run these commands inside the Python subproject directory:
 - Targeted Test: `pytest <subproject>/tests/ -v` (or `python3 -m unittest discover <subproject>/tests`)
 - Format: `ruff format --check .` or `black --check .`
 - Lint: `ruff check .` or `flake8 .`
+- Type Check: `mypy .` or `pyright`
 
 ## 3. Smoke Test Template
 
@@ -106,3 +107,112 @@ if __name__ == "__main__":
 ```
 
 Calling `self.stderr.write(...)` inside `except Exception as exc:` logs the error and satisfies `SCAR-AST-01` (the structural syntax tree check). Run `make -f .workflow/state/Makefile ast-lint` directly without inspecting `scripts/ast_scrub.py`.
+
+## Idiomatic Design Defaults
+
+Apply these practical defaults alongside strict `ruff check`, `mypy`, or `pyright` runs. Query `workflow_query_scars` with `language: "python"` for conditional runtime traps.
+
+### Types, Data Models, and Interfaces
+
+- Prefer `@dataclass(frozen=True, slots=True)` for immutable value objects instead of untyped dictionaries at domain boundaries.
+- Use `typing.Protocol` (`PEP 544`) for structural interfaces instead of deep abstract base class hierarchies.
+- Use `TypedDict` only for JSON wire dictionaries that stay dictionary-shaped at API boundaries.
+- Annotate all public function parameters and return types (`PEP 484`), and enable strict `mypy` or `pyright` checks in CI.
+- Accept abstract read-only interfaces (`Sequence`, `Mapping`, `Iterable`) in function parameters and return concrete types (`list`, `dict`, `tuple`).
+- Model finite discrete states with `enum.Enum` or `enum.StrEnum` instead of bare magic strings or integers.
+- Guard runtime integer checks against booleans with `isinstance(val, int) and not isinstance(val, bool)`.
+- Declare `ClassVar` for class constants and `dataclasses.field(default_factory=...)` for mutable per-instance dataclass attributes.
+
+### Functions, State, and Control Flow
+
+- Default optional mutable parameters to `None` and allocate fresh containers inside the function body.
+- Keep functions small, cohesive, and single-purpose with explicit keyword-only arguments (`*`) for boolean flags and options.
+- Bind loop variables eagerly with `functools.partial` or default arguments whenever creating callbacks inside loops.
+- Use comprehensions or iterate over `list(container)` snapshots instead of mutating a list, dict, or set during iteration.
+- Materialize `Iterable` inputs into `tuple(items)` once whenever a function traverses the sequence more than once.
+- Pass `strict=True` to `zip()` whenever paired iterables must have identical lengths, or use `itertools.zip_longest()`.
+- Use `str.removeprefix()` and `str.removesuffix()` instead of `lstrip()` or `rstrip()` for literal token trimming.
+- Use `is None` and `is not None` for `None` checks, and reserve `==` for value comparisons.
+
+### Files, Paths, Encoding, and Resources
+
+- Use `pathlib.Path` for filesystem paths instead of string concatenation or raw `os.path` arithmetic.
+- Pass `encoding="utf-8"` explicitly to every text `open()`, `Path.read_text()`, and `Path.write_text()` call (`PEP 597`).
+- Acquire files, locks, sockets, and database connections through context managers (`with`) or `contextlib.ExitStack`.
+- Resolve untrusted paths with `(base / rel).resolve()` and verify `target.is_relative_to(base.resolve())` before file access.
+- Use `tempfile.TemporaryDirectory()` for scratch files and close handles before handing paths to external readers (`SCAR-TEST-45`).
+- Pass `filter="data"` to `tarfile.extractall()` and validate `zipfile` member paths against the extraction root.
+- Copy files across system users with `shutil.copyfile` instead of `shutil.copy2` (`SCAR-LANG-PYTHON-SYS-0005`).
+- Write large file updates atomically by writing to a sibling temp file, flushing, and calling `os.replace()`.
+
+### Error Handling and Logging
+
+- Catch specific exception classes or `Exception` at boundaries, never `BaseException` unless unconditionally re-raising.
+- Preserve causal tracebacks with `raise DomainError(msg) from exc`, or suppress internal causes explicitly with `from None`.
+- Handle concurrent `asyncio.TaskGroup` errors with `except*` (`PEP 654`) instead of plain `except` blocks.
+- Keep `return`, `break`, and `continue` statements out of `finally` blocks so active exceptions propagate cleanly.
+- Return `False` or `None` from custom `__exit__` methods unless explicitly suppressing a verified exception type.
+- Obtain module loggers with `logging.getLogger(__name__)` and attach only `logging.NullHandler()` inside reusable libraries.
+- Pass lazy `%s` placeholders to logger calls (`logger.info("Loaded %d rows", count)`) instead of eager f-strings.
+- Reserve `logging.basicConfig()` and handler configuration strictly for top-level application entrypoints.
+
+### Concurrency and Asyncio
+
+- Retain strong references to background `asyncio.create_task()` handles in a tracked set, or prefer `asyncio.TaskGroup`.
+- Keep synchronous I/O, `time.sleep()`, and CPU-bound loops off async event loops by offloading via `asyncio.to_thread()`.
+- Always re-raise `asyncio.CancelledError` after cleanup so `asyncio.timeout()` and parent cancellation work cleanly.
+- Select explicit `multiprocessing.get_context("spawn")` or `"forkserver"` whenever threads, sockets, or SQLite handles exist.
+- Open database connections and network sockets inside child worker processes after startup rather than inheriting them.
+- Synchronize shared mutable state across threads with `threading.Lock` or `queue.Queue` instead of relying on the GIL.
+- Bound concurrent async fan-out with `asyncio.Semaphore` and structured `asyncio.TaskGroup` scopes.
+- Run async test suites with `PYTHONASYNCIODEBUG=1` to surface slow callbacks and unawaited coroutines early.
+
+### Subprocesses, OS Interaction, and Security
+
+- Pass explicit `argv` lists with `shell=False` to `subprocess.run()` and place `--` before dynamic positional operands.
+- Drain subprocess pipes with `subprocess.run(..., capture_output=True, timeout=...)` or `Popen.communicate()`, never `Popen.wait()`.
+- Pass a minimal allowlisted `env` mapping when spawning external tools so ambient `os.environ` secrets stay isolated.
+- Never deserialize untrusted data with `pickle`, `marshal`, or `shelve`. Use JSON or explicit schema formats instead.
+- Generate API keys, session IDs, and nonces with `secrets.token_urlsafe()` or `secrets.token_hex()`, never `random`.
+- Compare tokens, API keys, and HMAC signatures with `hmac.compare_digest()` to prevent timing side channels.
+- Parse untrusted XML with `defusedxml` instead of stdlib `xml.etree.ElementTree`, `xml.dom`, or `xml.sax`.
+- Validate full allowlist strings with `re.fullmatch()` or `\A...\Z` so trailing newlines never slip past `$`.
+
+### Data, Serialization, Time, and SQLite
+
+- Construct `decimal.Decimal` from strings or integers (`Decimal("0.1")`) and pass `parse_float=Decimal` to `json.loads()` for currency.
+- Pass `allow_nan=False` to `json.dumps()` on external APIs so non-standard `NaN` or `Infinity` never leak onto the wire.
+- Guard floating-point sorting and comparisons with `math.isfinite()` and test `NaN` strictly with `math.isnan()`.
+- Create timezone-aware UTC timestamps with `datetime.now(timezone.utc)` and convert via `zoneinfo.ZoneInfo` only at display edges.
+- Measure elapsed durations, deadlines, and TTL windows with `time.monotonic()`, never wall-clock `time.time()`.
+- Pass an explicit finite `timeout=` on every `urllib.request.urlopen()`, `http.client`, and `socket` call.
+- Wrap `sqlite3.connect()` in `contextlib.closing()` or `finally: conn.close()` because `with conn:` commits without closing.
+- Run `conn.execute("PRAGMA foreign_keys = ON")` on every opened `sqlite3` connection inside a shared connection factory.
+
+### Modularity, Packaging, and Dependency Injection
+
+- Prefer explicit constructor dependency injection over module-global mutable singletons so components stay testable.
+- Execute package modules via `python3 -m pkg.mod` instead of file path to prevent `__main__` dual-import identity splits.
+- Use `copy.deepcopy()` or immutable value types when cloning nested dicts and lists before mutation.
+- Use `@functools.cached_property` or pure helper functions instead of `@functools.lru_cache` on instance methods.
+- Ensure base URLs end with `/` when calling `urllib.parse.urljoin()` and verify the parsed scheme and host.
+- Keep package dependencies pinned in `pyproject.toml` and avoid import-time network, filesystem, or logging side effects.
+
+### Testing and Static Verification
+
+- Run `ruff check`, `mypy` or `pyright`, and `pytest -v -x` (or `unittest -v -f`) in fast inner loops.
+- Patch imported dependencies at their lookup site with `unittest.mock.patch(..., autospec=True)` or inject test doubles.
+- Run tests with `PYTHONWARNDEFAULTENCODING=1` and `PYTHONWARNINGS=default` to catch locale and deprecation issues early.
+- Keep unit tests hermetic using in-memory SQLite, `tempfile.TemporaryDirectory()`, and mocked network boundaries (`SCAR-TEST-08`).
+- Use `copy.deepcopy()` or fresh factory helpers per test case so shared fixtures never bleed state across tests.
+- Write concrete failure-mode assertions checking specific error types and messages rather than bare non-empty checks (`SCAR-TEST-50`).
+
+### Authoritative Lookup Resources
+
+Use these permissive open-source references when checking Python semantics, style, and lint rules:
+
+- [Python 3 Official Documentation](https://docs.python.org/3/) (`PSF-2.0` / `0BSD`): Language Reference, Data Model, Standard Library, and FAQs.
+- [Python Enhancement Proposals (PEPs)](https://peps.python.org/) (`CC0-1.0` / Public Domain): PEP 8, PEP 20, PEP 484, PEP 544, PEP 597, PEP 618, PEP 654, and PEP 687.
+- [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) (`CC-BY-3.0`): Idiomatic style, exceptions, typing, docstrings, and modularity defaults.
+- [Ruff Linter Rules Reference](https://docs.astral.sh/ruff/rules/) (`MIT`): Semantic opt-in rule rationales (`B`, `ASYNC`, `S`, `PERF`, `DTZ`, `PLW`, `TRY`).
+- [Mypy Documentation](https://mypy.readthedocs.io/en/stable/) (`MIT`) and [Pyright Documentation](https://microsoft.github.io/pyright/) (`MIT`): Static type-checking configuration and strictness options.

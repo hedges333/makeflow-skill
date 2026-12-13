@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-PYTHON-DB-0002",
+  "original_id": null,
+  "title": "sqlite3 Foreign Key Constraints Disabled by Default Per Connection",
+  "category": "DB",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "IntegrityError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing relational foreign keys and cascading deletes with Python sqlite3",
+  "wound": "SQLite starts every new `sqlite3.connect()` session with foreign keys off, so `REFERENCES` clauses and `ON DELETE CASCADE` rules silently do nothing and orphan child rows.",
+  "trap": "Developers define `FOREIGN KEY` constraints in SQLite DDL and assume enforcement persists at the database level across connections.",
+  "circuit_breaker": "If a SQLite schema uses `FOREIGN KEY` constraints, stop and verify every connection runs `PRAGMA foreign_keys = ON`.",
+  "reflex": "Execute `conn.execute(\"PRAGMA foreign_keys = ON\")` immediately on every opened `sqlite3` connection inside a shared connection factory.",
+  "socratic_probe": "Does every opened `sqlite3` connection run `PRAGMA foreign_keys = ON` before queries execute? Did you stop to enforce foreign keys in a connection factory?",
+  "keywords": [
+    "python sqlite3 foreign keys",
+    "sqlite3 PRAGMA foreign_keys ON",
+    "sqlite3 ON DELETE CASCADE",
+    "python sqlite connection factory",
+    "relational integrity sqlite3",
+    "sqlite3 schema references python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (sqlite3)",
+  "reference_url": "https://docs.python.org/3/library/sqlite3.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

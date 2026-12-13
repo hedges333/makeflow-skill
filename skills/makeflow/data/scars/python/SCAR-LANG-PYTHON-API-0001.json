@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PYTHON-API-0001",
+  "original_id": null,
+  "title": "Silent Tail Truncation When Calling zip() Without strict=True",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ValueError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Pairing parallel iterables expected to hold equal lengths in Python",
+  "wound": "Calling `zip(left, right)` stops silently at the shortest iterable and drops trailing records without raising an error.",
+  "trap": "Developers assume `zip()` validates matching lengths across input sequences.",
+  "circuit_breaker": "If paired iterables must match in length, stop and pass `strict=True` to `zip()`.",
+  "reflex": "Pass `strict=True` to `zip()` whenever mismatched lengths indicate a data defect. Use `itertools.zip_longest()` when unequal lengths are valid.",
+  "socratic_probe": "Will calling `zip()` drop trailing items if one iterable is shorter? Did you halt to set `strict=True` or `zip_longest()`?",
+  "keywords": [
+    "python zip parallel iterables",
+    "iterate two lists together",
+    "pair matching sequences",
+    "zip strict equal length",
+    "zip_longest fill value",
+    "combine columnar arrays python"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 618)",
+  "reference_url": "https://peps.python.org/pep-0618/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

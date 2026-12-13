@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-PERF-0001",
+  "original_id": null,
+  "title": "Memory Retention From Applying functools.lru_cache to Instance Methods",
+  "category": "PERF",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Memoizing computed results on Python class methods with functools.lru_cache or functools.cache",
+  "wound": "Decorating an instance method with `@lru_cache` keys the shared class-level cache on `self`, pinning every instance in memory until eviction and preventing garbage collection.",
+  "trap": "Developers apply `@functools.lru_cache` to methods just like module-level functions without noticing `self` becomes a strong cache key.",
+  "circuit_breaker": "If `@lru_cache` or `@cache` decorates an instance method, stop and switch to `@cached_property` or a pure helper function.",
+  "reflex": "Use `@functools.cached_property` for zero-arg per-instance caching, or move parameterized caching to a standalone function taking only value keys.",
+  "socratic_probe": "Will `@lru_cache` on an instance method pin `self` indefinitely in a class-wide cache? Did you stop to use `@cached_property` or a pure helper?",
+  "keywords": [
+    "python lru_cache method memoization",
+    "functools cache class method",
+    "functools cached_property python",
+    "cache computed attribute python",
+    "memoize instance method python",
+    "python object caching pattern"
+  ],
+  "license": "MIT",
+  "reference_source": "Ruff Linter Documentation (B019)",
+  "reference_url": "https://docs.astral.sh/ruff/rules/cached-instance-method/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

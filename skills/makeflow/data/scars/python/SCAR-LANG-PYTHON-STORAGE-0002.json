@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PYTHON-STORAGE-0002",
+  "original_id": null,
+  "title": "Reopening tempfile.NamedTemporaryFile by Path Across Platforms",
+  "category": "STORAGE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "PermissionError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating temporary files passed by filesystem path to subprocesses or secondary readers in Python",
+  "wound": "Reopening an open `tempfile.NamedTemporaryFile` by `tmp.name` raises `PermissionError` on Windows. Setting `delete=False` leaks orphaned temporary files when exceptions occur.",
+  "trap": "Developers test `NamedTemporaryFile` only on POSIX where reopening an open handle succeeds, or disable deletion without guaranteed cleanup.",
+  "circuit_breaker": "If code passes `NamedTemporaryFile().name` to another reader or sets `delete=False`, stop and use `TemporaryDirectory()` instead.",
+  "reflex": "Create files inside `tempfile.TemporaryDirectory()`. Close file handles before passing paths to readers so directory teardown stays automatic.",
+  "socratic_probe": "Will another reader reopen an open `NamedTemporaryFile` path on Windows? Did you stop to create files inside `tempfile.TemporaryDirectory()`?",
+  "keywords": [
+    "python tempfile NamedTemporaryFile",
+    "pass temp file path subprocess",
+    "tempfile TemporaryDirectory cleanup",
+    "cross platform temporary file python",
+    "write temp file and read",
+    "python temporary fixture file"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (tempfile)",
+  "reference_url": "https://docs.python.org/3/library/tempfile.html#tempfile.NamedTemporaryFile",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

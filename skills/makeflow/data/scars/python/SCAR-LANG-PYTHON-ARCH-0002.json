@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-ARCH-0002",
+  "original_id": null,
+  "title": "Library Modules Configuring the Root Logger Instead of Using NullHandler",
+  "category": "ARCH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding logging calls inside reusable Python library packages",
+  "wound": "Calling `logging.basicConfig()` or attaching stream handlers inside a library hijacks the application root logger and duplicates log output across callers.",
+  "trap": "Library authors configure handlers at import time to view local output instead of letting the entrypoint own log routing.",
+  "circuit_breaker": "If reusable library code calls `logging.basicConfig()` or edits root handlers, stop and remove it.",
+  "reflex": "Obtain module loggers with `logging.getLogger(__name__)` and attach only `logging.NullHandler()` at package root. Reserve `basicConfig()` for top-level entrypoints.",
+  "socratic_probe": "Does a reusable library module mutate the global root logger or call `basicConfig()`? Did you stop to attach only `NullHandler()`?",
+  "keywords": [
+    "python logging getLogger library",
+    "configure python logger module",
+    "logging NullHandler package",
+    "structured python log setup",
+    "python logging basicConfig entrypoint",
+    "reusable package logging"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Logging HOWTO)",
+  "reference_url": "https://docs.python.org/3/howto/logging.html#configuring-logging-for-a-library",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

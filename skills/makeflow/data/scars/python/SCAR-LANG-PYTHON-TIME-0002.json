@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-TIME-0002",
+  "original_id": null,
+  "title": "Measuring Elapsed Timeouts With time.time() Instead of time.monotonic()",
+  "category": "TIME",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing elapsed durations, retry deadlines, TTL caches, or rate-limit windows in Python",
+  "wound": "Measuring elapsed seconds with `time.time()` breaks when NTP or system clock adjustments jump backward or forward, causing premature expiration or stalled timeouts.",
+  "trap": "Developers subtract two `time.time()` wall-clock readings to track elapsed durations or deadlines.",
+  "circuit_breaker": "If deadline, TTL, or duration code subtracts `time.time()` values, stop and switch to `time.monotonic()`.",
+  "reflex": "Use `time.monotonic()` for deadlines, timeouts, and TTLs, and `time.perf_counter()` for short benchmarks. Reserve `time.time()` for wall-clock timestamps.",
+  "socratic_probe": "What happens to a timeout or TTL if the system clock adjusts via NTP? Did you halt to switch from `time.time()` to `time.monotonic()`?",
+  "keywords": [
+    "python measure elapsed time",
+    "retry deadline timeout loop",
+    "ttl cache expiration python",
+    "time.monotonic vs time.time",
+    "python rate limiter window",
+    "benchmark duration perf_counter"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (time.monotonic)",
+  "reference_url": "https://docs.python.org/3/library/time.html#time.monotonic",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

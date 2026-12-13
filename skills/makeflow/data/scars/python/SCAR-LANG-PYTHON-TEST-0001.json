@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-TEST-0001",
+  "original_id": null,
+  "title": "unittest.mock.patch Targeting Definition Site Instead of Lookup Site",
+  "category": "TEST",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "unittest"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Patching imported functions or classes with unittest.mock.patch in Python tests",
+  "wound": "Patching `a.func` when module `b` ran `from a import func` leaves `b.func` bound to the real implementation. Omitting `autospec=True` lets renamed signatures pass silently.",
+  "trap": "Developers pass the defining module path to `mock.patch()` instead of the importing module under test, and leave `autospec` off.",
+  "circuit_breaker": "If a test patches an imported symbol at its origin or omits `autospec=True`, stop and patch the lookup site.",
+  "reflex": "Patch where the object is looked up (`mock.patch(\"pkg.b.func\", autospec=True)`), or prefer explicit dependency injection into constructors.",
+  "socratic_probe": "Did module `b` import a symbol directly so patching module `a` misses the call? Did you stop to patch `pkg.b` with `autospec=True`?",
+  "keywords": [
+    "python unittest mock patch",
+    "mock imported function python test",
+    "unittest mock autospec True",
+    "where to patch python unittest",
+    "stub external dependency python test",
+    "pytest unittest mock target"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (unittest.mock Where to patch)",
+  "reference_url": "https://docs.python.org/3/library/unittest.mock.html#where-to-patch",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

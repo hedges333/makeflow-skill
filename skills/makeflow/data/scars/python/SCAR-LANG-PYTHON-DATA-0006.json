@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0006",
+  "original_id": null,
+  "title": "Mutating Hashed Fields or Enabling unsafe_hash on Dataclasses",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing @dataclass instances as dictionary keys or inside Python sets",
+  "wound": "Using `@dataclass(unsafe_hash=True)` on a mutable class lets attribute writes change `hash(obj)` after insertion into a `dict` or `set`, making the entry unreachable.",
+  "trap": "Developers add `unsafe_hash=True` to silence `TypeError: unhashable type` without guaranteeing immutability.",
+  "circuit_breaker": "If a dataclass uses `unsafe_hash=True` to enter a set or dict, stop and make it `frozen=True`.",
+  "reflex": "Mark hashable value objects `@dataclass(frozen=True)` with immutable field types such as `tuple` and `frozenset`. Avoid `unsafe_hash=True` on mutable objects.",
+  "socratic_probe": "Can any attribute on a hashed dictionary key mutate after insertion? Did you halt to use `@dataclass(frozen=True)` instead of `unsafe_hash=True`?",
+  "keywords": [
+    "python dataclass dict key",
+    "dataclass frozen hashable set",
+    "dataclass unsafe_hash value object",
+    "python custom __hash__ equality",
+    "immutable dataclass tuple fields",
+    "store objects in python set"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (dataclasses)",
+  "reference_url": "https://docs.python.org/3/library/dataclasses.html#dataclasses.dataclass",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

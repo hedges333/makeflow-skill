@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-ERR-0005",
+  "original_id": null,
+  "title": "Truthy Return Values in Context Manager __exit__ Suppressing Exceptions",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom __exit__ methods on Python context manager classes",
+  "wound": "Returning any truthy value from `__exit__` instructs Python to swallow exceptions raised inside the `with` block. Returning a cleanup status or helper result hides real failures.",
+  "trap": "Developers return a resource close result from `__exit__` without realizing Python evaluates its truthiness as exception suppression.",
+  "circuit_breaker": "If `__exit__` returns a non-boolean expression or `True` unintentionally, stop and return `False` or `None`.",
+  "reflex": "Return `False` or `None` from `__exit__` unless explicitly suppressing a verified exception type. Prefer `@contextlib.contextmanager` with `try ... finally`.",
+  "socratic_probe": "Could `__exit__` return a truthy value that silently swallows exceptions from a `with` block? Did you stop and return `False` explicitly?",
+  "keywords": [
+    "python custom context manager",
+    "implement __enter__ __exit__",
+    "contextlib contextmanager decorator",
+    "python with statement cleanup",
+    "context manager exception propagation",
+    "class based context manager python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Data Model __exit__)",
+  "reference_url": "https://docs.python.org/3/reference/datamodel.html#object.__exit__",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

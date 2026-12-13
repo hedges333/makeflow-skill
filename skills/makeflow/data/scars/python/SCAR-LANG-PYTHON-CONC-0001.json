@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-CONC-0001",
+  "original_id": null,
+  "title": "Multiprocessing fork Hazards With Threads, SQLite, and Sockets",
+  "category": "CONC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning worker processes with multiprocessing or ProcessPoolExecutor in Python",
+  "wound": "Using the `fork` start method after starting threads or opening SQLite connections copies locked mutexes and shared descriptors, hanging workers or corrupting databases.",
+  "trap": "Developers rely on implicit OS default start methods on Linux without noticing background threads from logging, gRPC, or connection pools.",
+  "circuit_breaker": "If a process uses threads, sockets, or SQLite before spawning workers, stop and select `spawn` or `forkserver`.",
+  "reflex": "Request an explicit context with `multiprocessing.get_context(\"spawn\")` or `\"forkserver\"`. Open database connections and sockets inside each worker after startup.",
+  "socratic_probe": "Could `multiprocessing` copy locked thread mutexes or open SQLite handles across `fork`? Did you halt to select `get_context(\"spawn\")`?",
+  "keywords": [
+    "python multiprocessing worker pool",
+    "ProcessPoolExecutor start method",
+    "multiprocessing get_context spawn",
+    "forkserver parallel python workers",
+    "sqlite connection across processes",
+    "python cpu bound parallelism"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (multiprocessing Contexts)",
+  "reference_url": "https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

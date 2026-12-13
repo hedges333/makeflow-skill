@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-TIME-0001",
+  "original_id": null,
+  "title": "Mixing Naive and Aware datetime Objects or Wall-Clock DST Arithmetic",
+  "category": "TIME",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating, comparing, persisting, or adding durations to datetime timestamps in Python",
+  "wound": "Mixing naive `datetime.now()` or deprecated `datetime.utcnow()` with timezone-aware values raises `TypeError`. Adding `timedelta` in local zones produces wrong results across DST transitions.",
+  "trap": "Developers call `datetime.now()` or `datetime.utcnow()` assuming UTC semantics without attaching `timezone.utc`.",
+  "circuit_breaker": "If timestamp code calls `datetime.utcnow()` or naive `datetime.now()`, stop and attach `datetime.timezone.utc`.",
+  "reflex": "Construct aware UTC timestamps with `datetime.now(timezone.utc)` and compute intervals in UTC. Convert via `zoneinfo.ZoneInfo` only at display boundaries.",
+  "socratic_probe": "Could naive and timezone-aware `datetime` values collide or drift across DST transitions? Did you stop to standardize on `datetime.now(timezone.utc)`?",
+  "keywords": [
+    "python datetime now utc",
+    "timezone aware datetime python",
+    "zoneinfo ZoneInfo conversion",
+    "datetime timedelta arithmetic python",
+    "store utc timestamp python",
+    "iso8601 datetime parsing python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (datetime Aware and Naive Objects)",
+  "reference_url": "https://docs.python.org/3/library/datetime.html#determining-if-an-object-is-aware-or-naive",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

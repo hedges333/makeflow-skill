@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-STATE-0001",
+  "original_id": null,
+  "title": "Late-Binding Closures Inside Loops and Comprehensions",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating lambdas, callbacks, or inner functions referencing loop variables inside Python loops",
+  "wound": "Closures created inside a loop look up the loop variable when called rather than when defined, so every callback observes only the final loop value.",
+  "trap": "Developers register `[lambda: handle(item) for item in items]` expecting each lambda to freeze its iteration value.",
+  "circuit_breaker": "If a lambda or inner function defined in a loop captures the loop variable, stop and bind the value explicitly.",
+  "reflex": "Bind iteration values immediately using `functools.partial(handle, item)` or a default argument (`lambda item=item: handle(item)`).",
+  "socratic_probe": "Will every callback created in a `for` loop read the final iteration variable? Did you stop to bind values with `functools.partial`?",
+  "keywords": [
+    "python lambda in loop",
+    "register callbacks in for loop",
+    "list comprehension functions python",
+    "functools partial loop binding",
+    "closure variable capture python",
+    "dynamic button handlers python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Programming FAQ Closures)",
+  "reference_url": "https://docs.python.org/3/faq/programming.html#why-do-lambdas-defined-in-a-loop-with-different-values-all-return-the-same-result",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PYTHON-WIRE-0001",
+  "original_id": null,
+  "title": "Non-Standard NaN and Infinity Accepted and Emitted by Python json",
+  "category": "WIRE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ValueError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing or parsing JSON payloads exchanged with browsers, Go, Rust, or PostgreSQL jsonb",
+  "wound": "The Python `json.dumps()` function defaults to `allow_nan=True` and emits bare `NaN` or `Infinity` tokens that violate RFC 8259 and break strict downstream JSON parsers.",
+  "trap": "Developers assume `json.dumps()` produces strictly standards-compliant JSON by default.",
+  "circuit_breaker": "If `json.dumps()` serializes numeric API responses without `allow_nan=False`, stop and set `allow_nan=False`.",
+  "reflex": "Pass `allow_nan=False` to `json.dumps()` on external wire boundaries. Pass a rejecting `parse_constant` hook to `json.loads()` for strict RFC 8259 parsing.",
+  "socratic_probe": "Could `json.dumps()` emit non-standard `NaN` or `Infinity` tokens to downstream parsers? Did you halt to set `allow_nan=False`?",
+  "keywords": [
+    "python json dumps api response",
+    "json allow_nan strict rfc 8259",
+    "python json serialize floats",
+    "json loads parse_constant",
+    "postgres jsonb python payload",
+    "standards compliant json python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (json module)",
+  "reference_url": "https://docs.python.org/3/library/json.html#standard-compliance-and-interoperability",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

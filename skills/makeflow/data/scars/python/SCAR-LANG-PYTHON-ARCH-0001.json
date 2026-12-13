@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-ARCH-0001",
+  "original_id": null,
+  "title": "Dual-Import Class Identity Split When Executing Package Modules Directly",
+  "category": "ARCH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running a module inside a Python package directly by file path",
+  "wound": "Executing `python3 pkg/mod.py` loads the file as `__main__` while peer imports load `pkg.mod`. Duplicate classes then make `isinstance()` return False.",
+  "trap": "Developers run package submodules by path instead of module name and assume `sys.modules` deduplicates both imports.",
+  "circuit_breaker": "If a package submodule defines shared classes or exceptions, stop running it directly by file path.",
+  "reflex": "Execute package entrypoints with `python3 -m pkg.mod` or invoke a thin wrapper outside the package. Keep shared types in imported library modules.",
+  "socratic_probe": "Could executing a package submodule directly duplicate classes under `__main__`? Did you stop direct execution and invoke `python3 -m`?",
+  "keywords": [
+    "python run package module",
+    "python -m entrypoint",
+    "isinstance custom class check",
+    "sys.modules package import",
+    "cli script inside package",
+    "module double import python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Import System)",
+  "reference_url": "https://docs.python.org/3/reference/import.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

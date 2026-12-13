@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-CONC-0002",
+  "original_id": null,
+  "title": "Relying on the GIL for Compound Read-Modify-Write Atomicity",
+  "category": "CONC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing counters, caches, or mutable collections across threading workers in Python",
+  "wound": "Compound operations like `counter += 1` or check-then-insert execute multiple bytecode steps. Threads interleave those steps, losing updates even with the GIL and under free-threaded Python.",
+  "trap": "Developers assume the Global Interpreter Lock makes Python statements atomic without explicit synchronization primitives.",
+  "circuit_breaker": "If multiple threads mutate shared state without a lock or queue, stop and add explicit synchronization.",
+  "reflex": "Protect shared mutable state with `threading.Lock`, or pass messages through `queue.Queue`. Never rely on GIL bytecode timing for correctness.",
+  "socratic_probe": "Can two threads interleave bytecode steps during a shared state update? Did you halt to guard mutations with `threading.Lock` or `queue.Queue`?",
+  "keywords": [
+    "python threading shared counter",
+    "ThreadPoolExecutor shared dict",
+    "threading Lock synchronization",
+    "queue.Queue producer consumer",
+    "thread safe cache python",
+    "free threaded python concurrency"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Thread Safety FAQ)",
+  "reference_url": "https://docs.python.org/3/faq/library.html#what-kinds-of-global-value-mutation-are-thread-safe",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

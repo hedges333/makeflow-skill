@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0001",
+  "original_id": null,
+  "title": "Mutable Default Arguments Shared Across Function Calls",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Python function or method signatures with optional collection parameters",
+  "wound": "Python evaluates default parameter expressions once at function definition time. Writing `def f(items=[]):` shares one list across every call and contaminates unrelated callers.",
+  "trap": "Developers expect default argument expressions to evaluate fresh on each function invocation.",
+  "circuit_breaker": "If a function signature uses a mutable default literal like `[]`, `{}`, or `set()`, stop and replace it with `None`.",
+  "reflex": "Use `None` as the default value and allocate a fresh container inside the function body (`items = [] if items is None else items`).",
+  "socratic_probe": "Does a function signature bind a mutable list, dict, or set at definition time? Did you stop to replace mutable defaults with `None`?",
+  "keywords": [
+    "python optional list parameter",
+    "default function argument dict",
+    "python function signature defaults",
+    "initialize optional collection parameter",
+    "default parameter None check",
+    "python method default arguments"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Programming FAQ)",
+  "reference_url": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

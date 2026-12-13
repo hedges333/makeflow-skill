@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-MATH-0001",
+  "original_id": null,
+  "title": "Silent Comparison and Sorting Corruption From float(\"nan\") Values",
+  "category": "MATH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing, sorting, or computing min or max over floating-point metrics in Python",
+  "wound": "Because `float(\"nan\")` compares False against every value including itself, one NaN silently breaks `sorted()` ordering. It also hides from `min()`, `max()`, and equality guards.",
+  "trap": "Developers write `x == float(\"nan\")` or pass unfiltered float streams directly into `sorted()`, `min()`, or `max()`.",
+  "circuit_breaker": "If floating-point inputs can contain NaN or infinity, stop and guard boundaries with `math.isfinite()` before sorting or comparing.",
+  "reflex": "Test NaN strictly with `math.isnan()` and reject non-finite inputs with `math.isfinite()` before sorting, aggregating, or persisting numbers.",
+  "socratic_probe": "How will `sorted()`, `min()`, or `max()` behave when a float sequence contains `NaN`? Did you stop to guard inputs with `math.isfinite()`?",
+  "keywords": [
+    "python sort float list",
+    "python min max float numbers",
+    "math isnan isfinite check",
+    "validate floating point metrics",
+    "numeric ranking python sorted",
+    "check finite float values"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (math.isnan and Sorting HOWTO)",
+  "reference_url": "https://docs.python.org/3/library/math.html#math.isnan",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

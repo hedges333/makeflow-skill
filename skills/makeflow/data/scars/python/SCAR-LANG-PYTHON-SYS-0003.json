@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-SYS-0003",
+  "original_id": null,
+  "title": "Leaking Ambient os.environ Secrets Into External Subprocesses",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning third-party plugins, build hooks, or untrusted tools with subprocess in Python",
+  "wound": "Omitting `env=` in `subprocess.run()` passes the full parent `os.environ`, exposing cloud keys, API tokens, and database passwords to child processes and crash logs.",
+  "trap": "Developers pass `env=os.environ.copy()` or omit `env=` when invoking external binaries.",
+  "circuit_breaker": "If a subprocess executes untrusted or third-party code with inherited `os.environ`, stop and construct an allowlisted environment map.",
+  "reflex": "Build a minimal allowlisted `env` dictionary containing only required variables such as `PATH`, `LANG`, and explicit tool settings.",
+  "socratic_probe": "Does an external `subprocess` inherit parent API keys or credentials from `os.environ`? Did you halt to pass a minimal allowlisted `env` dict?",
+  "keywords": [
+    "python subprocess env parameter",
+    "isolate child process environment",
+    "run plugin binary subprocess python",
+    "minimal subprocess environment variables",
+    "os.environ subprocess inheritance",
+    "sandbox cli invocation python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (subprocess.Popen)",
+  "reference_url": "https://docs.python.org/3/library/subprocess.html#subprocess.Popen",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
