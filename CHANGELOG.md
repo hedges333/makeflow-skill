@@ -85,6 +85,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-469: Add 22 MIT-attributed Julia synthetic scars, Idiomatic Design Defaults and memory-safety guidance in julia.md, and hermetic contract tests.
 - GH-461: Add 25 Bash synthetic scars, 62 Idiomatic Design Defaults in bash_shell.md, and hermetic contract tests.
 - GH-506: Add deterministic generated-artifact conflict fast path with sync.deterministicArtifacts, rebuild-artifacts, and four-check relock-artifacts in lib/gates/artifact_relock.py. Update scars, config docs, API docs, and 30 hermetic tests.
+- GH-471: Add 28 vetted CC-BY-3.0 GDScript synthetic scars, expand gdscript_godot.md with idiomatic defaults and lookup links, and add hermetic contract tests.
 
 ### Changed
 
