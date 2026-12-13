@@ -11146,6 +11146,8 @@ class TestTarget30RegressionGateInvariants(unittest.TestCase):
 
 ARCHAEOLOGY_FILE_TREE_DISPATCH_FILES = (
     "agents/archaeology-worker.md",
+    "adapters/opencode/agents/archaeology-worker.md",
+    "docs/usage.md",
     "skills/makeflow/SKILL.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
     "skills/makeflow/references/08_subagent_orchestration.md",
@@ -11158,7 +11160,7 @@ def check_archaeology_file_tree_dispatch_contract(
     repo_files: dict[str, str] | None = None,
     repo_root: str | None = None,
 ) -> list[str]:
-  """Validates GH-246 Target 15 Git file tree index dispatch invariants across agents, docs, and adapters."""
+  """Validates GH-514 Target 15 on-demand file exploration invariants across agents, docs, and adapters."""
   errs: list[str] = []
   base_dir = repo_root or REPO_ROOT
   files_map: dict[str, str] = {}
@@ -11179,18 +11181,41 @@ def check_archaeology_file_tree_dispatch_contract(
   if errs:
     return errs
 
-  # 1. agents/archaeology-worker.md: read-only, supplied index + workflow_repo_tree fallback, 0 of 0 files
+  # 1. agents/archaeology-worker.md: read-only, on-demand workflow_repo_tree with countOnly/pathPrefix
   aw_rel = "agents/archaeology-worker.md"
   aw_text = files_map[aw_rel]
   if "run_command" in aw_text:
     errs.append(f"{aw_rel} must remain read-only without run_command")
-  for tok in ("file tree index", "workflow_repo_tree", "0 of 0 files"):
-    if tok not in aw_text.lower():
+  for tok in (
+      "workflow_repo_tree",
+      "countOnly",
+      "pathPrefix",
+      "git ls-files --cached --others --exclude-standard",
+      "0 files",
+  ):
+    if tok not in aw_text:
       errs.append(f"{aw_rel} must document '{tok}'")
   if "probe" not in aw_text.lower() and "guess" not in aw_text.lower():
     errs.append(f"{aw_rel} must forbid blind path probing")
 
-  # 2. skills/makeflow/SKILL.md: Target 15 captures repo-tree under SCAR-TOOL-16 before halt
+  # 1b. adapters/opencode/agents/archaeology-worker.md: read-only, on-demand workflow_repo_tree
+  oc_aw_rel = "adapters/opencode/agents/archaeology-worker.md"
+  oc_aw_text = files_map[oc_aw_rel]
+  for ro_tok in ("write: false", "edit: false", "bash: false"):
+    if ro_tok not in oc_aw_text:
+      errs.append(f"{oc_aw_rel} must keep '{ro_tok}'")
+  for tok in (
+      "workflow_repo_tree",
+      "countOnly",
+      "pathPrefix",
+      "git ls-files --cached --others --exclude-standard",
+  ):
+    if tok not in oc_aw_text:
+      errs.append(f"{oc_aw_rel} must document '{tok}'")
+  if "probe" not in oc_aw_text.lower() and "guess" not in oc_aw_text.lower():
+    errs.append(f"{oc_aw_rel} must forbid blind path probing")
+
+  # 2. skills/makeflow/SKILL.md: Target 15 on-demand exploration without mandatory upfront repo-tree gate
   skill_rel = "skills/makeflow/SKILL.md"
   skill_text = files_map[skill_rel]
   if len(skill_text.encode("utf-8")) > 24576:
@@ -11203,29 +11228,42 @@ def check_archaeology_file_tree_dispatch_contract(
         skill_text.split("### Target 15:", 1)[1],
         maxsplit=1,
     )[0]
-    for tok in ("repo-tree", "SCAR-TOOL-16", "file tree index", "archaeology-worker"):
-      if tok.lower() not in t15_sec.lower():
+    for tok in (
+        "git ls-files --cached --others --exclude-standard",
+        "repo-tree",
+        "COUNT_ONLY",
+        "PATH_PREFIX",
+        "workflow_repo_tree",
+        "countOnly",
+        "pathPrefix",
+        "archaeology-worker",
+        "Immediate Supervisory Halt",
+    ):
+      if tok not in t15_sec:
         errs.append(f"{skill_rel} Target 15 must document '{tok}'")
-    tree_pos = t15_sec.find("repo-tree")
-    halt_pos = t15_sec.find("Immediate Supervisory Halt")
-    if tree_pos == -1 or halt_pos == -1 or tree_pos >= halt_pos:
-      errs.append(
-          f"{skill_rel} Target 15 must capture repo-tree before Immediate Supervisory Halt"
-      )
+    for forbidden in ("On exit `2` (`SCAR-TOOL-16`)", "REPO_TREE_VOLUME_TRIAGE_REQUIRED"):
+      if forbidden in t15_sec:
+        errs.append(f"{skill_rel} Target 15 must not require '{forbidden}'")
 
   # 3. skills/makeflow/references/02_archaeology_and_planning.md Section 1
   r02_rel = "skills/makeflow/references/02_archaeology_and_planning.md"
   r02_sec1 = _extract_markdown_h2_section(files_map[r02_rel], "## 1. Target 15")
   for tok in (
-      "repo-tree",
       "git ls-files --cached --others --exclude-standard",
-      "SCAR-TOOL-16",
-      "0 of 0 files",
+      "repo-tree",
+      "COUNT_ONLY",
+      "PATH_PREFIX",
       "workflow_repo_tree",
+      "countOnly",
+      "pathPrefix",
+      "0 files",
       "invoke_subagent",
   ):
     if tok not in r02_sec1:
       errs.append(f"{r02_rel} Section 1 must document '{tok}'")
+  for forbidden in ("REPO_TREE_VOLUME_TRIAGE_REQUIRED", "--no-limit", "--threshold"):
+    if forbidden in r02_sec1:
+      errs.append(f"{r02_rel} Section 1 must not reference removed '{forbidden}'")
 
   # 4. skills/makeflow/references/08_subagent_orchestration.md Section 5
   r08_rel = "skills/makeflow/references/08_subagent_orchestration.md"
@@ -11233,14 +11271,16 @@ def check_archaeology_file_tree_dispatch_contract(
       files_map[r08_rel], "## 5. Socratic Subagent Delegation Protocol"
   )
   for tok in (
-      "repo-tree",
-      "SCAR-TOOL-16",
       "workflow_repo_tree",
-      "0 of 0 files",
-      "file tree index",
+      "countOnly",
+      "pathPrefix",
+      "git ls-files --cached --others --exclude-standard",
+      "0 files",
   ):
     if tok not in r08_sec5:
       errs.append(f"{r08_rel} Section 5 must document '{tok}'")
+  if "exits `2` (`SCAR-TOOL-16`)" in r08_sec5:
+    errs.append(f"{r08_rel} Section 5 must not require upfront repo-tree exit-2 triage")
 
   # 5. rules/AGENTS.md Section 1.13
   agents_rel = "rules/AGENTS.md"
@@ -11253,37 +11293,50 @@ def check_archaeology_file_tree_dispatch_contract(
         r"\n#{2,3}\s+", agents_text.split(sec_hdr, 1)[1], maxsplit=1
     )[0]
     for tok in (
+        "git ls-files --cached --others --exclude-standard",
         "repo-tree",
-        "SCAR-TOOL-16",
+        "COUNT_ONLY",
+        "PATH_PREFIX",
         "workflow_repo_tree",
+        "countOnly",
+        "pathPrefix",
         "archaeology-worker",
-        "file tree index",
     ):
       if tok not in sec_1_13:
         errs.append(f"{agents_rel} Section 1.13 must document '{tok}'")
+    if "SCAR-TOOL-16" in sec_1_13:
+      errs.append(f"{agents_rel} Section 1.13 must not tie repo-tree to SCAR-TOOL-16 exit-2 triage")
 
   # 6. Cross-agent adapters
   for adapter_rel in CROSS_AGENT_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
-    if "file tree index" not in ad_text.lower():
-      errs.append(f"{adapter_rel} must document Target 15 'file tree index'")
-    if (
-        "repo-tree" not in ad_text
-        and "git ls-files --cached --others --exclude-standard" not in ad_text
-    ):
+    if "git ls-files --cached --others --exclude-standard" not in ad_text:
       errs.append(
-          f"{adapter_rel} must reference 'repo-tree' or 'git ls-files --cached --others --exclude-standard'"
+          f"{adapter_rel} must reference 'git ls-files --cached --others --exclude-standard'"
       )
-    if "SCAR-TOOL-16" not in ad_text:
-      errs.append(f"{adapter_rel} must reference 'SCAR-TOOL-16'")
-    if "workflow_repo_tree" not in ad_text:
-      errs.append(f"{adapter_rel} must reference 'workflow_repo_tree'")
+    for tok in ("workflow_repo_tree", "countOnly", "pathPrefix", "SCAR-TOOL-16"):
+      if tok not in ad_text:
+        errs.append(f"{adapter_rel} must reference '{tok}'")
+
+  # 7. docs/usage.md Target 15 bullet
+  usage_rel = "docs/usage.md"
+  usage_text = files_map[usage_rel]
+  if "Captures the Git file tree index" in usage_text:
+    errs.append(f"{usage_rel} must not describe Target 15 as mandatory upfront 'Captures the Git file tree index'")
+  usage_t15_lines = [ln for ln in usage_text.splitlines() if "Target 15 (`archaeology-verified`)" in ln]
+  if not usage_t15_lines:
+    errs.append(f"{usage_rel} missing Target 15 (`archaeology-verified`) bullet")
+  else:
+    usage_t15 = "\n".join(usage_t15_lines)
+    for tok in ("git ls-files", "workflow_repo_tree"):
+      if tok not in usage_t15:
+        errs.append(f"{usage_rel} Target 15 bullet must reference '{tok}'")
 
   return errs
 
 
 class TestArchaeologyFileTreeDispatch(unittest.TestCase):
-  """Regression and negative falsification tests for GH-246 Target 15 file tree index dispatch."""
+  """Regression and negative falsification tests for GH-514 Target 15 on-demand file exploration."""
 
   def _load_base_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -11301,21 +11354,87 @@ class TestArchaeologyFileTreeDispatch(unittest.TestCase):
 
     mutations = (
         ("agents/archaeology-worker.md", "workflow_repo_tree", "REMOVED"),
-        ("skills/makeflow/SKILL.md", "repo-tree", "REMOVED"),
-        ("skills/makeflow/references/02_archaeology_and_planning.md", "0 of 0 files", "REMOVED"),
+        ("agents/archaeology-worker.md", "countOnly", "REMOVED"),
+        ("adapters/opencode/agents/archaeology-worker.md", "pathPrefix", "REMOVED"),
+        ("docs/usage.md", "workflow_repo_tree", "REMOVED"),
+        ("skills/makeflow/SKILL.md", "countOnly", "REMOVED"),
+        ("skills/makeflow/references/02_archaeology_and_planning.md", "0 files", "REMOVED"),
         ("skills/makeflow/references/08_subagent_orchestration.md", "workflow_repo_tree", "REMOVED"),
-        ("rules/AGENTS.md", "repo-tree", "REMOVED"),
-        *((ad, "file tree index", "REMOVED") for ad in CROSS_AGENT_ADAPTER_FILES),
+        ("rules/AGENTS.md", "PATH_PREFIX", "REMOVED"),
+        *((ad, "countOnly", "REMOVED") for ad in CROSS_AGENT_ADAPTER_FILES),
     )
     for rel, token, repl in mutations:
-      with self.subTest(rel=rel, token=token):
+      with self.subTest(kind="omit", rel=rel, token=token):
         mut = dict(base)
         mut[rel] = mut[rel].replace(token, repl)
+        self.assertNotEqual(mut[rel], base[rel], f"Mutation did not change {rel}")
         errs = check_archaeology_file_tree_dispatch_contract(mut)
         self.assertTrue(
             any(rel in e for e in errs),
             f"Expected rejection when '{token}' omitted from {rel}, got: {errs}",
         )
+
+    forbidden_injections = (
+        (
+            "skills/makeflow/SKILL.md",
+            "### Target 15:",
+            "### Target 15:\nREPO_TREE_VOLUME_TRIAGE_REQUIRED",
+        ),
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "## 1. Target 15: Codebase Archaeology",
+            "## 1. Target 15: Codebase Archaeology\n--no-limit",
+        ),
+        (
+            "skills/makeflow/references/02_archaeology_and_planning.md",
+            "## 1. Target 15: Codebase Archaeology",
+            "## 1. Target 15: Codebase Archaeology\n--threshold",
+        ),
+        (
+            "skills/makeflow/references/08_subagent_orchestration.md",
+            "## 5. Socratic Subagent Delegation Protocol",
+            "## 5. Socratic Subagent Delegation Protocol\nexits `2` (`SCAR-TOOL-16`)",
+        ),
+        (
+            "rules/AGENTS.md",
+            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)",
+            "### 1.13 Immediate Supervisory Halt During Subagent Execution (SCAR-PROC-95)\nSCAR-TOOL-16",
+        ),
+        (
+            "docs/usage.md",
+            "**Target 15 (`archaeology-verified`)**:",
+            "**Target 15 (`archaeology-verified`)**: Captures the Git file tree index.",
+        ),
+    )
+    for rel, anchor, injected in forbidden_injections:
+      with self.subTest(kind="inject", rel=rel, anchor=anchor):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(anchor, injected, 1)
+        self.assertNotEqual(mut[rel], base[rel], f"Injection did not change {rel}")
+        errs = check_archaeology_file_tree_dispatch_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when forbidden token injected into {rel}, got: {errs}",
+        )
+
+  def test_bundled_scar_proc_0023_uses_on_demand_workflow_repo_tree(self) -> None:
+    """Bundled SCAR-PROC-0023 directs read-only archaeology-worker to on-demand workflow_repo_tree (GH-514)."""
+    import contextlib
+    import sqlite3
+
+    db_path = repo_path("skills", "makeflow", "data", "scars_registry.db")
+    with contextlib.closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
+      row = conn.execute(
+          "SELECT reflex, socratic_probe, override, vetted, active FROM scars WHERE id = ?",
+          ("SCAR-PROC-0023",),
+      ).fetchone()
+    self.assertIsNotNone(row, "SCAR-PROC-0023 missing from bundled scars_registry.db")
+    reflex, socratic_probe, override, vetted, active = row
+    self.assertEqual((override, vetted, active), (1, 1, 1))
+    for tok in ("workflow_repo_tree", "countOnly", "pathPrefix"):
+      self.assertIn(tok, reflex)
+    self.assertNotIn("Pre-capture required shell outputs such as `repo-tree`", reflex)
+    self.assertIn("workflow_repo_tree", socratic_probe)
 
 
 TEMPDIR_TEST_ISOLATION_FILES = (

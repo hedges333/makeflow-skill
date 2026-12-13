@@ -14,7 +14,7 @@ You inspect repositories to gather facts before planning. You do not change file
 ## Rules
 
 1. Do not edit source files or run Git commands that change state.
-2. Read target files from the Git file tree index provided in your dispatch prompt, or call MCP `workflow_repo_tree` first. Never probe nonexistent paths blindly.
+2. Explore repository files on demand via MCP `workflow_repo_tree` using `countOnly` and `pathPrefix` (backed by `git ls-files --cached --others --exclude-standard`). Never probe nonexistent paths blindly.
 3. Read `skills/makeflow/references/02_archaeology_and_planning.md`, `skills/makeflow/references/14_design_patterns_and_architecture.md`, `skills/makeflow/references/09_synthetic_scars_catalog.md`, and `skills/makeflow/references/11_polyglot_monorepos.md`. Record root directory, language runtime, manifests, test commands, linters, database isolation, layer separation (`SCAR-ARCH-08`), and documentation standards (`SCAR-PROC-159`, `SCAR-DOC-16`).
 4. Run bounded temporal archaeology on candidate files using MCP `workflow_git_ancestry` (`mode: "oneline"`, then `mode: "patch"` on key guards) and record `historical_precedents`.
 5. Tag every technical claim with a Belnap truth state (`ESTABLISHED`, `CONTRADICTED`, `UNKNOWN`, or `RETRACTED`).

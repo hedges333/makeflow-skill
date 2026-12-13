@@ -20,7 +20,6 @@ from lib.git_ancestry import (
     GitAncestryRequest,
     VALID_ANCESTRY_MODES,
 )
-from lib.repo_tree import DEFAULT_REPO_TREE_THRESHOLD
 
 
 def _env_truthy(
@@ -185,12 +184,12 @@ def _register_parking_subparsers(subparsers: Any) -> None:
 
 
 def _register_repo_tree_subparser(subparsers: Any) -> None:
-  """Registers the repo-tree subparser for Target 15 Git file tree indexing."""
+  """Registers the repo-tree subparser for Target 15 Git file tree exploration."""
   p_tree_idx = subparsers.add_parser(
       "repo-tree",
-      help="List repository Git file tree index with SCAR-TOOL-16 volume triage.",
-      description="Collect tracked and non-ignored untracked Git paths for Target 15 archaeology dispatch.",
-      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . repo-tree",
+      help="List repository Git file tree index or top-level counts on demand.",
+      description="Collect tracked and non-ignored untracked Git paths for Target 15 archaeology exploration.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . repo-tree --count-only",
       formatter_class=argparse.RawDescriptionHelpFormatter,
   )
   p_tree_idx.add_argument(
@@ -213,19 +212,6 @@ def _register_repo_tree_subparser(subparsers: Any) -> None:
       help="Print file counts and top-level directory breakdown without listing file paths.",
   )
   p_tree_idx.add_argument(
-      "--no-limit",
-      action="store_true",
-      dest="tree_no_limit",
-      help="Return the full file tree index when the user explicitly approves unbounded output.",
-  )
-  p_tree_idx.add_argument(
-      "--threshold",
-      dest="tree_threshold",
-      type=int,
-      default=DEFAULT_REPO_TREE_THRESHOLD,
-      help=f"Volume triage file threshold (default {DEFAULT_REPO_TREE_THRESHOLD}).",
-  )
-  p_tree_idx.add_argument(
       "--json",
       action="store_true",
       dest="sub_json",
@@ -235,7 +221,7 @@ def _register_repo_tree_subparser(subparsers: Any) -> None:
       "--make-env",
       action="store_true",
       dest="sub_make_env",
-      help="Hydrate PATH_PREFIX, TREE_LIMIT, NO_LIMIT, and COUNT_ONLY from environment.",
+      help="Hydrate PATH_PREFIX, TREE_LIMIT, and COUNT_ONLY from environment.",
   )
 
 
@@ -1071,8 +1057,6 @@ def hydrate_from_make_env(
     if not raw_limit.isascii() or not raw_limit.isdigit() or int(raw_limit) <= 0:
       raise ReflexArgumentError("TREE_LIMIT must be a positive integer.")
     target.tree_approved_limit = int(raw_limit)
-  if not target.tree_no_limit and _env_truthy("NO_LIMIT", environ=env):
-    target.tree_no_limit = True
   if not target.tree_count_only and _env_truthy("COUNT_ONLY", environ=env):
     target.tree_count_only = True
   if not getattr(target, "report_type", "") and env.get("REPORT_TYPE", "").strip():
@@ -1235,15 +1219,11 @@ def parse_workflow_gates_args(
     target.subproject = str(raw_sub).strip() if raw_sub is not None else ""
     target.regression_timeout = getattr(ns, "timeout", None)
   elif ns.gate == "repo-tree":
-    if ns.tree_threshold <= 0:
-      parser.error("--threshold must be a positive integer.")
     if ns.tree_approved_limit is not None and ns.tree_approved_limit <= 0:
       parser.error("--approved-limit must be a positive integer.")
     target.tree_prefix = str(getattr(ns, "tree_prefix", "") or "").strip()
     target.tree_approved_limit = ns.tree_approved_limit
     target.tree_count_only = bool(getattr(ns, "tree_count_only", False))
-    target.tree_no_limit = bool(getattr(ns, "tree_no_limit", False))
-    target.tree_threshold = ns.tree_threshold
   elif ns.gate == "git-ancestry":
     if ns.ancestry_limit is not None and ns.ancestry_limit <= 0:
       parser.error("--limit must be a positive integer.")
@@ -1379,11 +1359,5 @@ def parse_workflow_gates_args(
     )
 
   if target.gate == "repo-tree":
-    if target.tree_approved_limit is not None and target.tree_no_limit:
-      parser.error("--approved-limit and --no-limit cannot be used together.")
-    if target.tree_count_only and (
-        target.tree_approved_limit is not None or target.tree_no_limit
-    ):
-      parser.error(
-          "--count-only cannot be combined with --approved-limit or --no-limit."
-      )
+    if target.tree_count_only and target.tree_approved_limit is not None:
+      parser.error("--count-only cannot be combined with --approved-limit.")
