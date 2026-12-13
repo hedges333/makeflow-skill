@@ -162,3 +162,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-434: Prevent maintain_scars.py finalize from mutating unchanged scars rows and update _FRAMEWORK_RULES to match canonical SCAR-LANG-* and tier-scoped scar IDs.
 - GH-442: Isolate host Git config in Makefile TEST_ENV and disable commit.gpgsign across all 21 temporary Git test suites.
 - GH-448: Disable GPG commit signing on ephemeral detached worktree trial-merge commits in lib/gates/trial_merge.py with hermetic global and local signing tests.
+- GH-514: Remove the 500-file repo-tree threshold wall, simplify unfiltered counts, use on-demand countOnly and pathPrefix exploration at Target 15, and update SCAR-PROC-0023.
