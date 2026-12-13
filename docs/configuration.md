@@ -75,6 +75,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "trialMergeSymlinkPaths": [],
     "trialMergeSetupCommand": ""
   },
+  "sync": {
+    "deterministicArtifacts": []
+  },
   "ci": {
     "pollIntervalSeconds": 30,
     "quiescenceSeconds": 180,
@@ -226,6 +229,36 @@ Consumer repositories can opt in under `testing`:
 
 - `testing.trialMergeSymlinkPaths`: Optional list of repository-relative gitignored paths (such as `[".venv", "node_modules"]`). The gate links them into the worktree and unlinks them before removal.
 - `testing.trialMergeSetupCommand`: Optional shell command run inside the worktree subproject before regression tests (such as `"dart pub get --offline"`). Setup errors fail closed as `TRIAL_MERGE_WORKTREE_ERROR`. Both commands share one `testing.regressionTimeoutSeconds` budget.
+
+---
+
+## Deterministic Generated Artifacts (`sync.deterministicArtifacts`)
+
+Repositories that commit deterministic build outputs (such as `skills/makeflow/data/scars_registry.db`) can declare them under `sync.deterministicArtifacts`:
+
+```json
+{
+  "sync": {
+    "deterministicArtifacts": [
+      {
+        "path": "skills/makeflow/data/scars_registry.db",
+        "rebuildCmd": "git checkout origin/main -- skills/makeflow/data/scars_registry.db && make build-scars",
+        "verifyCmd": "python3 scripts/build_scars_db.py --check"
+      }
+    ]
+  }
+}
+```
+
+- `path`: Normalized repository-relative POSIX path to the committed generated artifact. Absolute, escaping, `.git`, and `.workflow/state` paths are rejected.
+- `rebuildCmd`: Optional single-line command run by `make -f .workflow/state/Makefile rebuild-artifacts` during an active artifact-only conflict.
+- `verifyCmd`: Required read-only single-line parity command that exits 0 without changing workspace files.
+
+When every `origin/main` conflict matches a declared artifact, Makeflow still requires operator approval (`SCAR-GIT-25`) before rebase or merge.
+Rebuild the artifact, finish the rebase or merge, and run `make -f .workflow/state/Makefile relock-artifacts`.
+That gate re-locks `approved_tree.txt`, `approvals.json`, and `active_target.json` in place only after four checks pass.
+It verifies artifact-only conflicts, zero non-artifact blob drift, passing `verifyCmd`, and passing `verify-regression`.
+Any non-artifact conflict, blob drift, or failed verifier falls back to a Target 40 `adversarial-critic` re-audit.
 
 ---
 

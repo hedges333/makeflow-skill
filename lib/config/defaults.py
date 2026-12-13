@@ -55,6 +55,9 @@ DEFAULT_WORKFLOW_CONFIG = {
         "trialMergeSymlinkPaths": [],
         "trialMergeSetupCommand": "",
     },
+    "sync": {
+        "deterministicArtifacts": [],
+    },
     "ci": {
         "pollIntervalSeconds": 30,
         "quiescenceSeconds": 180,

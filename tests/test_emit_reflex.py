@@ -1342,9 +1342,13 @@ class TestWorkflowGatesScript(unittest.TestCase):
               "behind_count": 0,
               "has_conflicts": False,
               "conflicting_files": [],
+              "artifact_only_conflict": False,
+              "conflicting_artifacts": [],
+              "non_artifact_conflicts": [],
               "working_tree_dirty": False,
               "head_sha": None,
               "upstream_sha": None,
+              "merge_base": None,
           },
       )
       out_no_rem = io.StringIO()

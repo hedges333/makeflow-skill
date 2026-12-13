@@ -537,6 +537,68 @@ def _register_sync_subparsers(subparsers: Any) -> None:
   )
 
 
+def _register_artifact_subparsers(subparsers: Any) -> None:
+  """Registers rebuild-artifacts and relock-artifacts subparsers (GH-506)."""
+  p_reb = subparsers.add_parser(
+      "rebuild-artifacts",
+      help="Run configured rebuildCmd for active artifact-only merge or rebase conflicts.",
+      description="Safely execute sync.deterministicArtifacts rebuildCmd entries only when every active unmerged path is a declared deterministic artifact.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . rebuild-artifacts",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_reb.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_reb.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate Make environment variables when invoked via .workflow/state/Makefile.",
+  )
+
+  p_rel = subparsers.add_parser(
+      "relock-artifacts",
+      help="Verify all four deterministic artifact checks and re-lock approved_tree.txt in place.",
+      description="Prove artifact-only conflict, zero non-artifact blob drift, passing artifact verifiers, and passing verify-regression before re-locking approved_tree.txt without Target 40 critic re-audit.",
+      epilog="Example:\n  python3 scripts/workflow_gates.py --repo-root . relock-artifacts",
+      formatter_class=argparse.RawDescriptionHelpFormatter,
+  )
+  p_rel.add_argument(
+      "--cmd",
+      dest="regression_cmd",
+      default="",
+      help="Optional explicit regression command override for verify-regression.",
+  )
+  p_rel.add_argument(
+      "--subproject",
+      dest="subproject",
+      default="",
+      help="Optional relative subproject path for verify-regression.",
+  )
+  p_rel.add_argument(
+      "--timeout",
+      dest="timeout",
+      type=float,
+      default=None,
+      help="Optional timeout in seconds for verifiers and verify-regression.",
+  )
+  p_rel.add_argument(
+      "--json",
+      action="store_true",
+      dest="sub_json",
+      help="Emit output or Vector 4 Reflex errors as JSON.",
+  )
+  p_rel.add_argument(
+      "--make-env",
+      action="store_true",
+      dest="sub_make_env",
+      help="Hydrate REGRESSION_CMD and SUBPROJECT from environment.",
+  )
+
+
 def _register_check_plan_subparser(subparsers: Any) -> None:
   """Registers the check-plan subparser for Target 20 canonical plan validation."""
   p_plan = subparsers.add_parser(
@@ -949,6 +1011,7 @@ def build_workflow_gates_parser(
   _register_promote_review_subparser(subparsers)
   _register_parking_subparsers(subparsers)
   _register_sync_subparsers(subparsers)
+  _register_artifact_subparsers(subparsers)
   _register_check_plan_subparser(subparsers)
   _register_check_report_subparser(subparsers)
   return parser
@@ -1121,7 +1184,7 @@ def parse_workflow_gates_args(
     parser.error(
         "Specify a gate subcommand: init-makefile, plugin-files, skill-budget, "
         "agents-budget, intake, check-plan, check-report, approved-tree, commit-msg, post-commit, main-sync, "
-        "prepare-sync, complete-sync, "
+        "prepare-sync, complete-sync, rebuild-artifacts, relock-artifacts, "
         "verify-regression, check-regression, verify-trial-merge, repo-tree, git-ancestry, promote-review, "
         "park-session, resume-parked, terminal-title, release-intake, "
         "release-lock, read-init-d, or advance."
@@ -1165,6 +1228,7 @@ def parse_workflow_gates_args(
       "verify-regression",
       "check-regression",
       "verify-trial-merge",
+      "relock-artifacts",
   ):
     target.regression_cmd = str(getattr(ns, "regression_cmd", "") or "").strip()
     raw_sub = getattr(ns, "subproject", None)

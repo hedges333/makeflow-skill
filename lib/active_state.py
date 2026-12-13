@@ -36,6 +36,7 @@ INTERNAL_STATE_JSON_FILES: FrozenSet[str] = frozenset({
     "30_regression_receipt.json",
     "70_parking_state.json",
     "90_scar_mining_receipt.json",
+    "artifact_sync_state.json",
 })
 
 _NUMBERED_STATE_JSON_RE = re.compile(r"^[1-9][0-9]_.*\.json$")

@@ -233,6 +233,7 @@ CORE_GOVERNANCE_FILES = (
     "lib/forges/pure_git.py",
     "lib/forges/registry.py",
     "lib/gates/__init__.py",
+    "lib/gates/artifact_relock.py",
     "lib/gates/commit_gates.py",
     "lib/gates/intake_gates.py",
     "lib/gates/main_sync.py",

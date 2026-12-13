@@ -316,6 +316,78 @@ def _normalize_testing_config(raw_testing):
   }
 
 
+_RESERVED_ARTIFACT_PREFIXES = (".git", ".workflow/state")
+
+
+def _normalize_repo_artifact_path(raw_path) -> str:
+  """Normalizes a repo-relative POSIX artifact path or returns empty string if invalid."""
+  if not isinstance(raw_path, str):
+    return ""
+  cleaned = raw_path.strip()
+  if not cleaned or "\x00" in cleaned or "\n" in cleaned or "\r" in cleaned:
+    return ""
+  drive, _ = os.path.splitdrive(cleaned)
+  if drive or os.path.isabs(cleaned) or cleaned.startswith(("/", "\\")):
+    return ""
+  posix = cleaned.replace("\\", "/")
+  parts = [part for part in posix.split("/") if part and part != "."]
+  if not parts or any(part == ".." for part in parts):
+    return ""
+  norm = "/".join(parts)
+  for reserved in _RESERVED_ARTIFACT_PREFIXES:
+    if (
+        norm == reserved
+        or norm.startswith(reserved + "/")
+        or reserved.startswith(norm + "/")
+    ):
+      return ""
+  return norm
+
+
+def _normalize_single_line_cmd(raw_cmd) -> Optional[str]:
+  """Normalizes an optional single-line shell command or returns None if malformed."""
+  if raw_cmd is None:
+    return ""
+  if not isinstance(raw_cmd, str):
+    return None
+  if "\x00" in raw_cmd or "\n" in raw_cmd or "\r" in raw_cmd:
+    return None
+  return raw_cmd.strip()
+
+
+def _normalize_sync_config(raw_sync):
+  """Normalizes ``sync`` configuration block with validated deterministic artifacts."""
+  sync_dict = raw_sync if isinstance(raw_sync, dict) else {}
+  raw_artifacts = sync_dict.get("deterministicArtifacts")
+  if not isinstance(raw_artifacts, list):
+    return {"deterministicArtifacts": []}
+
+  order = []
+  by_path = {}
+  for entry in raw_artifacts:
+    if not isinstance(entry, dict):
+      continue
+    norm_path = _normalize_repo_artifact_path(entry.get("path"))
+    if not norm_path:
+      continue
+    verify_cmd = _normalize_single_line_cmd(entry.get("verifyCmd"))
+    if not verify_cmd:
+      continue
+    rebuild_cmd = _normalize_single_line_cmd(entry.get("rebuildCmd"))
+    if rebuild_cmd is None:
+      continue
+    if norm_path not in by_path:
+      order.append(norm_path)
+    by_path[norm_path] = {
+        "path": norm_path,
+        "rebuildCmd": rebuild_cmd,
+        "verifyCmd": verify_cmd,
+    }
+  return {
+      "deterministicArtifacts": [by_path[p] for p in order],
+  }
+
+
 def _normalize_scars_config(raw_scars, home_dir=None):
   """Normalizes ``scars`` configuration block to ``databases`` and positive ``queryLimit``."""
   scars_dict = raw_scars if isinstance(raw_scars, dict) else {}

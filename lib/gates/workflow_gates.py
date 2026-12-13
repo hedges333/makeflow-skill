@@ -39,9 +39,10 @@ from lib.gates.parking_gates import (
     ParkSessionRequest, ParkingGateOutcome, ResumeParkedRequest,
     run_park_session_gate, run_resume_parked_gate,
 )
-from lib.gates.sync_gates import (
-    CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate,
+from lib.gates.artifact_relock import (
+    dispatch_artifact_gate, infer_sync_integration_mode, record_artifact_sync_snapshot,
 )
+from lib.gates.sync_gates import CompleteSyncRequest, PrepareSyncRequest, dispatch_sync_gate
 from lib.gates.plan_validation import build_plan_spec_failure, validate_plan_file
 from lib.gates.plugin_gates import (
     DEFAULT_AGENTS_MAX_BYTES as DEFAULT_AGENTS_MAX_BYTES,
@@ -51,9 +52,7 @@ from lib.gates.plugin_gates import (
 )
 from lib.reflex import GateFailure, emit_reflex
 from lib.reference_manuals import extract_critic_mode, resolve_gate_breadcrumbs
-from lib.repo_tree import (
-    DEFAULT_REPO_TREE_THRESHOLD, RepoTreeCollector, RepoTreeError,
-)
+from lib.repo_tree import DEFAULT_REPO_TREE_THRESHOLD, RepoTreeCollector, RepoTreeError
 from lib.gates.state_makefile import (
     _DEFAULT_REPO_ROOT as _DEFAULT_REPO_ROOT, _SCRIPTS_DIR as _SCRIPTS_DIR,
     _workflow_target_recipes as _workflow_target_recipes,
@@ -61,10 +60,7 @@ from lib.gates.state_makefile import (
     generate_state_makefile as generate_state_makefile,
     refresh_state_makefile_if_ignored as refresh_state_makefile_if_ignored,
 )
-from lib.state_reports import (
-    build_report_spec_failure,
-    run_check_report_gate,
-)
+from lib.state_reports import build_report_spec_failure, run_check_report_gate
 from lib.gates.trial_merge import verify_trial_merge_gate
 from lib.gates.workflow_gates_cli import (
     _env_truthy as _env_truthy, hydrate_from_make_env, parse_workflow_gates_args,
@@ -329,13 +325,11 @@ class WorkflowGatesScript(BaseScript):
       return 1
 
   def _check_main_sync(self) -> int:
-    sync = (
-        inspect_main_sync(self.repo_root)
-        if self.no_fetch
-        else fetch_and_inspect_main_sync(self.repo_root)
-    )
+    sync = inspect_main_sync(self.repo_root) if self.no_fetch else fetch_and_inspect_main_sync(self.repo_root)
+    mode, src_target = infer_sync_integration_mode(self.repo_root)
+    record_artifact_sync_snapshot(self.repo_root, sync, integration_mode=mode, source_target=src_target)
     decision = evaluate_main_sync_gate(
-        sync, fail_on_behind=self.fail_on_behind, allow_conflict=self.allow_conflict
+        sync, fail_on_behind=self.fail_on_behind, allow_conflict=self.allow_conflict, integration_mode=mode,
     )
     if not decision.ok:
       if decision.failure is not None:
@@ -734,6 +728,10 @@ class WorkflowGatesScript(BaseScript):
     """Delegates pre-Target-50 prepare-sync and complete-sync to lib/gates/sync_gates.py."""
     return dispatch_sync_gate(self)
 
+  def _run_artifact_gate(self) -> int:
+    """Delegates rebuild-artifacts and relock-artifacts to lib/gates/artifact_relock.py."""
+    return dispatch_artifact_gate(self)
+
   def _park_session(self) -> int:
     """Delegates Target 70 park-session execution to lib/gates/parking_gates.py."""
     return self._emit_parking_outcome(run_park_session_gate(self.park_request or ParkSessionRequest(repo_root=self.repo_root)))
@@ -780,7 +778,8 @@ class WorkflowGatesScript(BaseScript):
         "intake": self._check_intake, "approved-tree": self._check_approved_tree,
         "commit-msg": self._check_commit_msg, "post-commit": self._check_post_commit,
         "main-sync": self._check_main_sync, "prepare-sync": self._run_sync_gate,
-        "complete-sync": self._run_sync_gate, "verify-regression": self._verify_regression,
+        "complete-sync": self._run_sync_gate, "rebuild-artifacts": self._run_artifact_gate,
+        "relock-artifacts": self._run_artifact_gate, "verify-regression": self._verify_regression,
         "check-regression": self._check_regression, "verify-trial-merge": self._verify_trial_merge,
         "repo-tree": self._repo_tree, "git-ancestry": self._git_ancestry,
         "promote-review": self._promote_review, "park-session": self._park_session,

@@ -20,11 +20,15 @@ import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from lib.config import resolve_workflow_config
+from lib.gates.artifact_relock import record_artifact_sync_snapshot
 from lib.gates.main_sync import (
     _run_repo_git,
+    classify_artifact_only_conflicts,
     fetch_and_inspect_main_sync,
+    format_artifact_conflict_reflex,
     format_upstream_conflict_reflex,
     inspect_main_sync,
+    load_configured_deterministic_artifacts,
 )
 from lib.reflex import GateFailure
 from lib.guards.regression_gate import (
@@ -439,6 +443,7 @@ def _build_conflict_decision(
     upstream_sha: Optional[str],
     conflicting_files: Any,
     upstream_delta: str,
+    artifact_specs: Sequence[Any] = (),
 ) -> TrialMergeDecision:
   """Build a failing ``TrialMergeDecision`` for textual 3-way merge conflicts.
 
@@ -449,11 +454,27 @@ def _build_conflict_decision(
     upstream_sha: Current upstream commit SHA.
     conflicting_files: Iterable of conflicting file paths.
     upstream_delta: Output of ``git log --oneline --stat HEAD..<upstream_ref>``.
+    artifact_specs: Matched deterministic artifact specs when every conflict is
+      a declared deterministic artifact.
 
   Returns:
     Failing ``TrialMergeDecision`` with ``UPSTREAM_MAIN_CONFLICT``.
   """
   files_str = ", ".join(conflicting_files or []) or "unknown files"
+  reflex = (
+      format_artifact_conflict_reflex(
+          upstream_ref,
+          artifact_specs,
+          integration_mode="merge",
+      )
+      if artifact_specs
+      else format_upstream_conflict_reflex(
+          upstream_ref,
+          list(conflicting_files or ()),
+          integration_mode="merge",
+          conflict_kind="textual",
+      )
+  )
   return TrialMergeDecision(
       ok=False,
       status="TEXTUAL_CONFLICT",
@@ -474,12 +495,7 @@ def _build_conflict_decision(
               "Landing a pull request with unresolved textual merge conflicts "
               "against upstream main."
           ),
-          reflex=format_upstream_conflict_reflex(
-              upstream_ref,
-              list(conflicting_files or ()),
-              integration_mode="merge",
-              conflict_kind="textual",
-          ),
+          reflex=reflex,
       ),
   )
 
@@ -553,6 +569,18 @@ def run_trial_merge_verification(
 
   if status == "CONFLICT":
     _unlink_receipt(receipt_path)
+    configured_artifacts = load_configured_deterministic_artifacts(abs_repo)
+    classification = classify_artifact_only_conflicts(
+        eff_sync.get("conflicting_files") or (), configured_artifacts
+    )
+    record_artifact_sync_snapshot(
+        abs_repo,
+        eff_sync,
+        integration_mode="merge",
+        source_target="T75",
+        state_dir=state_dir,
+        configured_artifacts=configured_artifacts,
+    )
     return _build_conflict_decision(
         upstream_ref=upstream_ref,
         behind_count=behind_count,
@@ -560,6 +588,11 @@ def run_trial_merge_verification(
         upstream_sha=upstream_sha,
         conflicting_files=eff_sync.get("conflicting_files"),
         upstream_delta=upstream_delta,
+        artifact_specs=(
+            classification.matched_artifacts
+            if classification.artifact_only
+            else ()
+        ),
     )
 
   try:
