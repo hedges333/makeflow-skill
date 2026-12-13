@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-SYS-0001",
+  "original_id": null,
+  "title": "subprocess.Popen Pipe Deadlock Using wait() Instead of communicate()",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing stdout or stderr from child processes with subprocess.Popen in Python",
+  "wound": "Calling `proc.wait()` when `stdout=subprocess.PIPE` or `stderr=subprocess.PIPE` hangs forever once child output fills the 64 KB OS pipe buffer.",
+  "trap": "Developers start `Popen(..., stdout=PIPE)` and call `proc.wait()` before reading `proc.stdout.read()`.",
+  "circuit_breaker": "If `Popen` opens `PIPE` streams and calls `wait()`, stop immediately and switch to `communicate()` or `subprocess.run()`.",
+  "reflex": "Use `subprocess.run(..., capture_output=True, timeout=...)` or `proc.communicate(timeout=...)` to drain pipes concurrently and avoid OS buffer hangs.",
+  "socratic_probe": "Will child output exceeding the OS pipe buffer block `proc.wait()` indefinitely? Did you halt to use `proc.communicate()` or `subprocess.run()`?",
+  "keywords": [
+    "python subprocess Popen stdout PIPE",
+    "capture child process output python",
+    "subprocess wait vs communicate",
+    "subprocess run capture_output timeout",
+    "read subprocess stdout stderr",
+    "run cli tool from python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (subprocess.Popen.wait)",
+  "reference_url": "https://docs.python.org/3/library/subprocess.html#subprocess.Popen.wait",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-ERR-0003",
+  "original_id": null,
+  "title": "Plain except Missing ExceptionGroup Errors From Task Groups",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ExceptionGroup",
+    "BaseExceptionGroup"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling concurrent exceptions raised by asyncio.TaskGroup or ExceptionGroup in Python 3.11+",
+  "wound": "A plain `except ValueError:` clause does not match a `ValueError` wrapped inside an `ExceptionGroup`, allowing expected concurrent errors to escape unhandled.",
+  "trap": "Developers migrate from `asyncio.gather()` to `asyncio.TaskGroup` while keeping standard `except SomeError:` blocks.",
+  "circuit_breaker": "If code wraps `asyncio.TaskGroup` with plain `except` clauses for child exceptions, stop and switch to `except*`.",
+  "reflex": "Handle grouped exceptions with `except* ValueError as eg:` so each matching subgroup runs cleanly while unmatched exceptions propagate.",
+  "socratic_probe": "Will `asyncio.TaskGroup` wrap child exceptions inside an `ExceptionGroup` that plain `except` misses? Did you stop and switch to `except*`?",
+  "keywords": [
+    "python asyncio TaskGroup exceptions",
+    "python ExceptionGroup except star",
+    "handle multiple concurrent exceptions",
+    "PEP 654 exception groups",
+    "python 3.11 TaskGroup try",
+    "structured concurrency exception handling"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 654)",
+  "reference_url": "https://peps.python.org/pep-0654/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

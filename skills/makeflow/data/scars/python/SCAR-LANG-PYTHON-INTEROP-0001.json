@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-INTEROP-0001",
+  "original_id": null,
+  "title": "Shared C Global State in Python Extensions Breaking Subinterpreters",
+  "category": "INTEROP",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring or maintaining CPython C-API extension modules",
+  "wound": "Storing Python object references or mutable module state in static C globals causes cross-interpreter state corruption and use-after-free crashes across subinterpreters and reloads.",
+  "trap": "C extension authors use legacy single-phase `PyModule_Create` and file-scope C globals for caches and custom type objects.",
+  "circuit_breaker": "If a CPython extension stores mutable state or heap types in static C globals, stop and migrate to per-module state.",
+  "reflex": "Use multi-phase initialization (`PyModuleDef_Init`), heap types (`PyType_FromModuleAndSpec`), and `PyModule_GetState()` for isolated per-interpreter state.",
+  "socratic_probe": "Does a CPython C extension keep Python references or mutable caches in static C globals? Did you stop to migrate into `PyModule_GetState()`?",
+  "keywords": [
+    "cpython c extension module",
+    "PEP 687 isolated module state",
+    "PyModule_GetState subinterpreter",
+    "multi phase initialization python c api",
+    "PyType_FromModuleAndSpec heap type",
+    "python c api module reload"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 687)",
+  "reference_url": "https://peps.python.org/pep-0687/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

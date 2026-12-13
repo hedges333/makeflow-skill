@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-SEC-0001",
+  "original_id": null,
+  "title": "Arbitrary Code Execution From Unverified pickle Deserialization",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing cached objects, IPC payloads, or stored state in Python",
+  "wound": "Calling `pickle.loads()` or `shelve.open()` on untrusted or writable external bytes executes arbitrary Python callables via `__reduce__`, granting instant remote code execution.",
+  "trap": "Developers pick `pickle` as a convenient serializer for caches, cookies, or RPC messages without validating trust boundaries.",
+  "circuit_breaker": "If `pickle`, `marshal`, or `shelve` reads bytes from an untrusted or network-accessible source, halt immediately and switch formats.",
+  "reflex": "Serialize external or shared data with JSON, MessagePack, or Protobuf and explicit schema validation. Restrict `pickle` strictly to same-process trusted memory.",
+  "socratic_probe": "Could an external actor modify the bytes passed to `pickle.loads()`? Did you halt to replace `pickle` with JSON or an explicit schema format?",
+  "keywords": [
+    "python serialize object cache",
+    "pickle loads dumps python",
+    "shelve persistent dictionary python",
+    "deserialize payload python",
+    "python ipc message serialization",
+    "cache python objects disk"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (pickle module)",
+  "reference_url": "https://docs.python.org/3/library/pickle.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-WIRE-0002",
+  "original_id": null,
+  "title": "urllib.parse.urljoin Path Truncation and Unvalidated URL Schemes",
+  "category": "WIRE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing API endpoint URLs with urllib.parse.urljoin or accepting redirect URLs in Python",
+  "wound": "Calling `urljoin(\"https://api.example.com/v1\", \"users\")` drops `/v1` when the base lacks a trailing slash. Passing `https://evil.test` or `file:///etc/passwd` overrides the base host and scheme.",
+  "trap": "Developers treat `urljoin(base, path)` like a safe path concatenator that always keeps the base origin and prefix.",
+  "circuit_breaker": "If `urljoin()` combines a base URL with untrusted or relative segments without scheme and host checks, stop and validate.",
+  "reflex": "End base URLs with `/` and strip leading `/` from relative paths. Verify `urlparse(result)` matches allowed schemes (`https`) and expected netloc.",
+  "socratic_probe": "Will `urljoin()` drop a base path prefix or switch hosts on a leading `/` or scheme? Did you stop to validate the parsed scheme and netloc?",
+  "keywords": [
+    "python urllib parse urljoin",
+    "build api endpoint url python",
+    "validate redirect url urlparse",
+    "append path to base url",
+    "python url scheme allowlist",
+    "construct rest url python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (urllib.parse.urljoin)",
+  "reference_url": "https://docs.python.org/3/library/urllib.parse.html#urllib.parse.urljoin",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

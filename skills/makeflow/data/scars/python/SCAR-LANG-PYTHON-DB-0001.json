@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-PYTHON-DB-0001",
+  "original_id": null,
+  "title": "sqlite3 Context Manager Commits Transactions Without Closing Connections",
+  "category": "DB",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing sqlite3.Connection lifecycles with with statements in Python",
+  "wound": "Exiting `with sqlite3.connect(path) as conn:` commits or rolls back the transaction but leaves the SQLite connection and file descriptor open until garbage collection.",
+  "trap": "Developers expect `sqlite3.Connection.__exit__` to close the connection like file objects returned by `open()`.",
+  "circuit_breaker": "If `sqlite3.connect()` relies only on `with conn:` for teardown, stop and add explicit `closing()` or `finally: conn.close()`.",
+  "reflex": "Wrap connections with `contextlib.closing(sqlite3.connect(path))` or close `conn` in a `finally` block after `with conn:` manages transactions.",
+  "socratic_probe": "Does exiting `with sqlite3.connect(...) as conn:` leave the database descriptor open? Did you stop to add `contextlib.closing()` or `conn.close()`?",
+  "keywords": [
+    "python sqlite3 context manager",
+    "sqlite3 connect with statement",
+    "close sqlite3 connection python",
+    "contextlib closing sqlite3",
+    "python sqlite transaction commit",
+    "sqlite3 connection lifecycle"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (sqlite3 Connection Context Manager)",
+  "reference_url": "https://docs.python.org/3/library/sqlite3.html#how-to-use-the-connection-context-manager",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

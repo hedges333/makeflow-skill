@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-STATE-0003",
+  "original_id": null,
+  "title": "Silent Second-Pass Exhaustion of Generators and Iterators",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing generators, map(), filter(), zip(), or Iterable arguments to functions that traverse inputs more than once",
+  "wound": "Iterating a generator or `map()` object a second time silently yields zero elements without raising an exception, causing empty writes, zero totals, or skipped checks.",
+  "trap": "Developers accept `Iterable[T]` and loop over it twice, assuming callers always pass reusable lists.",
+  "circuit_breaker": "If a function traverses an `Iterable` argument more than once, stop and materialize a `tuple` or require `Sequence`.",
+  "reflex": "Type multi-pass parameters as `Sequence[T]` or convert once at entry (`items = tuple(items)`). Never iterate an unmaterialized generator twice.",
+  "socratic_probe": "What happens when a caller passes a single-use generator to a multi-pass helper? Did you stop to materialize `tuple(items)` or require `Sequence`?",
+  "keywords": [
+    "python generator multiple passes",
+    "reuse iterator map filter",
+    "python Iterable vs Sequence",
+    "materialize generator to tuple",
+    "python stream processing iterator",
+    "pass generator to helper function"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Glossary Iterator)",
+  "reference_url": "https://docs.python.org/3/glossary.html#term-iterator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

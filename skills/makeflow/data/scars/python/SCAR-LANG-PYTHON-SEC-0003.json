@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-SEC-0003",
+  "original_id": null,
+  "title": "Timing Side Channels Comparing Secrets With == Instead of hmac.compare_digest",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Verifying HMAC webhook signatures, API keys, or authentication digests in Python",
+  "wound": "Comparing secret tokens or signatures with `==` short-circuits on the first mismatched byte, exposing response-time differences that enable iterative signature forgery.",
+  "trap": "Developers verify computed HMAC digests with standard string or bytes equality (`expected == provided`).",
+  "circuit_breaker": "If code compares secrets, tokens, or signatures with `==` or `!=`, stop and switch to `hmac.compare_digest()`.",
+  "reflex": "Compare every secret token, webhook signature, and digest using constant-time `hmac.compare_digest(expected, provided)` on matching types.",
+  "socratic_probe": "Does a signature or API key check compare values with `==`? Did you halt to use constant-time `hmac.compare_digest()`?",
+  "keywords": [
+    "python verify webhook signature",
+    "hmac compare_digest python",
+    "compare api key token",
+    "constant time digest check",
+    "validate bearer token python",
+    "python hmac sha256 verification"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (hmac.compare_digest)",
+  "reference_url": "https://docs.python.org/3/library/hmac.html#hmac.compare_digest",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

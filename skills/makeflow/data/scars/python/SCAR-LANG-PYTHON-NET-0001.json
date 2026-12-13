@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-NET-0001",
+  "original_id": null,
+  "title": "Unbounded Network Hangs From Omitted timeout in Stdlib HTTP and Socket Calls",
+  "category": "NET",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TimeoutError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Issuing outbound HTTP or TCP calls with urllib.request, http.client, or socket in Python",
+  "wound": "Omitting `timeout=` in `urllib.request.urlopen()`, `http.client.HTTPConnection()`, or `socket.create_connection()` blocks the caller indefinitely when a remote peer stalls mid-response.",
+  "trap": "Developers assume Python stdlib network clients enforce a sensible default request timeout.",
+  "circuit_breaker": "If an outbound `urlopen()`, `HTTPConnection()`, or `socket` call omits `timeout=`, stop and add an explicit bound.",
+  "reflex": "Pass an explicit finite `timeout=` parameter on every outbound network call and handle `TimeoutError` cleanly at the client boundary.",
+  "socratic_probe": "Will an outbound `urlopen()` or `socket` call hang forever if the remote server stalls? Did you stop to add an explicit `timeout=`?",
+  "keywords": [
+    "python urllib request urlopen",
+    "http.client HTTPConnection timeout",
+    "python socket create_connection",
+    "outbound http client python",
+    "network request timeout python",
+    "stdlib http fetch python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (urllib.request)",
+  "reference_url": "https://docs.python.org/3/library/urllib.request.html#urllib.request.urlopen",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

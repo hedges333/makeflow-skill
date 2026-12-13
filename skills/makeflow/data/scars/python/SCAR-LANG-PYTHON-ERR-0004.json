@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-ERR-0004",
+  "original_id": null,
+  "title": "Control-Flow Statements Inside finally Swallowing Active Exceptions",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing cleanup blocks with try ... finally in Python functions and loops",
+  "wound": "Executing `return`, `break`, or `continue` inside a `finally` block silently discards any active exception raised in `try`, masking critical failures as normal exits.",
+  "trap": "Developers place a fallback `return` inside `finally` to ensure a function always returns a value.",
+  "circuit_breaker": "If a `finally` block contains `return`, `break`, or `continue`, stop and move control flow outside `finally`.",
+  "reflex": "Keep `finally` strictly for deterministic resource teardown. Place `return`, `break`, and `continue` statements after the `try ... finally` block.",
+  "socratic_probe": "Does a `finally` block run `return`, `break`, or `continue` that erases an active exception? Did you stop and move control flow outside `finally`?",
+  "keywords": [
+    "python try finally return",
+    "python cleanup finally block",
+    "loop try finally break",
+    "resource teardown try finally",
+    "function return value finally",
+    "python exception propagation finally"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (The try statement)",
+  "reference_url": "https://docs.python.org/3/reference/compound_stmts.html#finally-clause",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

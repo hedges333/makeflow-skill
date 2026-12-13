@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-ASYNC-0003",
+  "original_id": null,
+  "title": "Swallowing asyncio.CancelledError and Skipping Cancellation Cleanup",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CancelledError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Canceling tasks or handling timeouts and shutdown in asyncio",
+  "wound": "Catching `asyncio.CancelledError` without re-raising breaks `asyncio.timeout()`, `TaskGroup` shutdown, and parent cancellation propagation. Zombie tasks then run indefinitely.",
+  "trap": "Developers log and return normally inside `except asyncio.CancelledError:` to make shutdown look clean.",
+  "circuit_breaker": "If an `except asyncio.CancelledError:` block omits `raise`, halt and re-raise after cleanup.",
+  "reflex": "Perform brief teardown in `finally` or inside `except asyncio.CancelledError:`. Always re-raise `CancelledError` so callers observe cancellation.",
+  "socratic_probe": "When a parent cancels a coroutine, does `except asyncio.CancelledError:` omit `raise`? Did you halt to re-raise `CancelledError` after cleanup?",
+  "keywords": [
+    "asyncio task cancellation cleanup",
+    "asyncio cancel propagation",
+    "asyncio timeout context manager",
+    "graceful async worker shutdown",
+    "cancel pending asyncio tasks",
+    "python async finally cleanup"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Task Cancellation)",
+  "reference_url": "https://docs.python.org/3/library/asyncio-task.html#task-cancellation",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

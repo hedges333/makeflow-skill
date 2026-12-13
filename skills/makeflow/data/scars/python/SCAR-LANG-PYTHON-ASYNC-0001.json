@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-ASYNC-0001",
+  "original_id": null,
+  "title": "Garbage Collection of Unreferenced asyncio.create_task Tasks",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background coroutines with asyncio.create_task() in Python",
+  "wound": "The event loop holds only weak references to tasks. Fire-and-forget tasks created without a strong reference vanish mid-execution during garbage collection.",
+  "trap": "Developers call `asyncio.create_task(coro())` without storing the returned `Task` handle, assuming the event loop keeps it alive.",
+  "circuit_breaker": "If `asyncio.create_task()` discards its return value, halt and bind the task to a strong reference or `TaskGroup`.",
+  "reflex": "Store background tasks in a set and register `task.add_done_callback(tasks.discard)`. Prefer `asyncio.TaskGroup` for structured concurrency.",
+  "socratic_probe": "Can the garbage collector destroy an unreferenced background `asyncio.Task` before completion? Did you halt to retain a strong reference or use `TaskGroup`?",
+  "keywords": [
+    "asyncio create_task background",
+    "python fire and forget coroutine",
+    "asyncio TaskGroup structured concurrency",
+    "background async task tracking",
+    "add_done_callback task set",
+    "spawn async worker python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (asyncio Tasks)",
+  "reference_url": "https://docs.python.org/3/library/asyncio-task.html#creating-tasks",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

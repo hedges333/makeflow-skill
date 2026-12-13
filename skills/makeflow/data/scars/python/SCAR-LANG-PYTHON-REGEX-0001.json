@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-REGEX-0001",
+  "original_id": null,
+  "title": "Regex $ Matching Before Trailing Newline Instead of End-of-String \\Z",
+  "category": "REGEX",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating identifiers, paths, headers, or tokens with Python re anchors",
+  "wound": "In Python `re`, `$` matches at string end and immediately before a trailing `\\n`. Inputs like `\"valid_name\\n\"` slip past allowlists and inject headers or filenames.",
+  "trap": "Developers assume `re.match(r\"^[a-z]+$\", text)` rejects strings ending with a newline character.",
+  "circuit_breaker": "If regex input validation uses `$` without `re.fullmatch()` or `\\Z`, stop and tighten the anchor.",
+  "reflex": "Validate full strings with `re.fullmatch()` or anchor strictly with `\\A...\\Z` so trailing newlines never bypass allowlists.",
+  "socratic_probe": "Will a validation regex accept an unexpected trailing newline before `$`? Did you stop and tighten the anchor with `re.fullmatch()` or `\\A...\\Z`?",
+  "keywords": [
+    "python regex validate string",
+    "re.fullmatch vs re.match",
+    "python regex end anchor",
+    "validate identifier regex python",
+    "allowlist pattern matching python",
+    "python re dollar newline"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (re Regular Expression Syntax)",
+  "reference_url": "https://docs.python.org/3/library/re.html#regular-expression-syntax",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

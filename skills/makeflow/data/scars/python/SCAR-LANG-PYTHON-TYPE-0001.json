@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-TYPE-0001",
+  "original_id": null,
+  "title": "Shallow Runtime Validation With @runtime_checkable typing.Protocol",
+  "category": "TYPE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking objects at runtime against @runtime_checkable typing.Protocol interfaces in Python",
+  "wound": "Calling `isinstance(obj, MyProtocol)` verifies only that attribute or method names exist. It ignores parameter counts, type annotations, and return types, admitting incompatible objects.",
+  "trap": "Developers treat `@runtime_checkable` `isinstance()` checks as full runtime type enforcement.",
+  "circuit_breaker": "If code relies on `@runtime_checkable` `isinstance()` to validate method signatures, stop and add explicit boundary checks.",
+  "reflex": "Rely on static type checkers (`mypy` or `pyright`) for full `Protocol` signature checks. Validate runtime boundary data explicitly with schemas or field assertions.",
+  "socratic_probe": "Does a `@runtime_checkable` `Protocol` check verify method signatures or only names? Did you halt to add explicit boundary validation?",
+  "keywords": [
+    "python typing Protocol runtime_checkable",
+    "isinstance Protocol interface check",
+    "structural subtyping python PEP 544",
+    "duck typing interface validation",
+    "python Protocol method contract",
+    "runtime interface check python"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 544)",
+  "reference_url": "https://peps.python.org/pep-0544/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

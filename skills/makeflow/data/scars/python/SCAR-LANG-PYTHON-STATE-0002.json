@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-PYTHON-STATE-0002",
+  "original_id": null,
+  "title": "Mutating Lists, Dicts, or Sets During Active Iteration",
+  "category": "STATE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "RuntimeError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering, pruning, or updating Python lists, dictionaries, or sets inside a for loop",
+  "wound": "Removing elements from a `list` during iteration shifts indices and silently skips adjacent items. Mutating a `dict` or `set` raises `RuntimeError` mid-loop.",
+  "trap": "Developers delete matching entries in place inside `for item in items:` to avoid allocating a second collection.",
+  "circuit_breaker": "If a `for` loop mutates the collection it iterates over, stop and iterate over a copy or comprehension.",
+  "reflex": "Build a filtered collection with a comprehension, or iterate over a snapshot (`for key in list(mapping):`) before mutating the container.",
+  "socratic_probe": "Does a `for` loop mutate the active list, dict, or set during traversal? Did you stop to build a comprehension or iterate over `list(mapping)`?",
+  "keywords": [
+    "python remove items while iterating",
+    "prune dictionary keys in loop",
+    "filter list in place python",
+    "iterate and delete set items",
+    "dict keys snapshot iteration",
+    "python comprehension filtering"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Control Flow Tutorial)",
+  "reference_url": "https://docs.python.org/3/tutorial/controlflow.html#for-statements",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

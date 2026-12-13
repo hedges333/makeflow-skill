@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-SYS-0002",
+  "original_id": null,
+  "title": "Subprocess Option Injection and shell=True Argument Splitting",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing dynamic filenames, Git refs, or user parameters to external commands via subprocess in Python",
+  "wound": "Setting `shell=True` enables shell metacharacter injection. Even with `shell=False`, a filename starting with `-` such as `--exec=...` is parsed by child CLIs as an option flag.",
+  "trap": "Developers assume passing an `argv` list with `shell=False` prevents all argument-level injection.",
+  "circuit_breaker": "If `subprocess` uses `shell=True` with dynamic inputs or passes untrusted paths without `--`, stop and harden the argument list.",
+  "reflex": "Pass explicit `argv` lists with `shell=False`. Place `--` before positional operands or prefix relative paths with `./`.",
+  "socratic_probe": "Could a dynamic operand starting with `-` act as a CLI flag in `subprocess`? Did you stop to enforce `shell=False` and a `--` separator?",
+  "keywords": [
+    "python subprocess run arguments",
+    "pass user filename to git subprocess",
+    "subprocess argv list shell false",
+    "cli end of options separator",
+    "invoke external binary python",
+    "subprocess command line parameters"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (subprocess Security Considerations)",
+  "reference_url": "https://docs.python.org/3/library/subprocess.html#security-considerations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

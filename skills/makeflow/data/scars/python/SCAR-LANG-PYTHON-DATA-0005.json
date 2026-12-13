@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0005",
+  "original_id": null,
+  "title": "Boolean Values Matching isinstance(value, int) Checks",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating JSON numbers, flags, IDs, or integer schema fields with isinstance() in Python",
+  "wound": "Because `bool` subclasses `int` in Python, `isinstance(True, int)` returns `True` and accepts JSON booleans as integer counts, ports, or status flags (`1` and `0`).",
+  "trap": "Developers validate integer fields with `isinstance(val, int)` assuming booleans are a disjoint type.",
+  "circuit_breaker": "If runtime validation checks `isinstance(val, int)` on untrusted or JSON input, stop and reject `bool` explicitly.",
+  "reflex": "Guard integer checks with `isinstance(val, int) and not isinstance(val, bool)`. Check `isinstance(val, bool)` first during type dispatch.",
+  "socratic_probe": "Will `isinstance(val, int)` silently accept `True` or `False` as `1` or `0`? Did you stop to reject `isinstance(val, bool)` explicitly?",
+  "keywords": [
+    "python isinstance int validation",
+    "validate json integer field",
+    "python bool subclass int",
+    "strict integer schema check",
+    "type dispatch int vs bool",
+    "parse numeric config flag"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Data Model Standard Type Hierarchy)",
+  "reference_url": "https://docs.python.org/3/reference/datamodel.html#the-standard-type-hierarchy",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

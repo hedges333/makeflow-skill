@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-API-0002",
+  "original_id": null,
+  "title": "Character-Set Stripping With str.strip() Instead of removeprefix or removesuffix",
+  "category": "API",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Trimming known prefixes, suffixes, URL schemes, or file extensions from strings in Python",
+  "wound": "Calling `\"foo_py.py\".rstrip(\".py\")` treats `\".py\"` as a character set and strips trailing characters from the stem, yielding `\"foo_\"` instead of `\"foo_py\"`.",
+  "trap": "Developers assume `lstrip()`, `rstrip()`, and `strip()` remove exact literal substrings rather than any matching character in the set.",
+  "circuit_breaker": "If `lstrip()`, `rstrip()`, or `strip()` takes a multi-character token, stop and switch to `removeprefix()` or `removesuffix()`.",
+  "reflex": "Use `str.removeprefix()` and `str.removesuffix()` for literal prefix or suffix trimming. Use `pathlib.Path.stem` for file extensions.",
+  "socratic_probe": "Does `lstrip()` or `rstrip()` remove individual characters instead of an exact token? Did you stop to use `removeprefix()` or `removesuffix()`?",
+  "keywords": [
+    "python strip file extension",
+    "remove string prefix python",
+    "str removeprefix removesuffix",
+    "trim url prefix python",
+    "python rstrip lstrip string",
+    "strip filename suffix python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (str methods)",
+  "reference_url": "https://docs.python.org/3/library/stdtypes.html#str.strip",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

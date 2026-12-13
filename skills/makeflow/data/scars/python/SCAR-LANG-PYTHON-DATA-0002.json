@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0002",
+  "original_id": null,
+  "title": "Shared Mutable Class Attributes Across Instances",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring collection fields on Python classes and dataclasses",
+  "wound": "Assigning `items = []` directly in a class body binds one list to the class object. Mutating `self.items` in one instance silently alters every sibling instance.",
+  "trap": "Developers declare container fields at class scope as shorthand for per-instance state.",
+  "circuit_breaker": "If a class body assigns a mutable per-instance container, stop and move it to `__init__` or `field(default_factory=...)`.",
+  "reflex": "Initialize per-instance containers inside `__init__` or via `dataclasses.field(default_factory=list)`. Reserve class attributes for immutable constants or `ClassVar`.",
+  "socratic_probe": "Will mutating a class-level container corrupt sibling instances of the class? Did you stop to allocate per-instance state in `__init__` or `field(default_factory=...)`?",
+  "keywords": [
+    "python class attribute list",
+    "dataclass default_factory field",
+    "python class instance attributes",
+    "ClassVar immutable class constant",
+    "initialize per instance state",
+    "python object field declaration"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Classes Tutorial)",
+  "reference_url": "https://docs.python.org/3/tutorial/classes.html#class-and-instance-variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

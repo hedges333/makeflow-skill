@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-STORAGE-0001",
+  "original_id": null,
+  "title": "pathlib.Path Join Override on Leading Slash and Traversal Segments",
+  "category": "STORAGE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Joining untrusted relative paths, filenames, or archive entries onto a base directory with pathlib.Path or os.path.join",
+  "wound": "Evaluating `Path(\"/srv/data\") / \"/etc/passwd\"` silently discards `/srv/data` and returns `/etc/passwd`. Parent `..` segments also escape the base directory entirely.",
+  "trap": "Developers assume `base / user_path` confines the resulting path beneath `base`.",
+  "circuit_breaker": "If untrusted path input joins onto a base directory without canonical containment checks, halt and enforce `is_relative_to()`.",
+  "reflex": "Resolve both paths (`target = (base / rel).resolve()`) and assert `target.is_relative_to(base.resolve())` before opening or writing files.",
+  "socratic_probe": "Could a leading slash or `..` segment in `user_path` escape `base` during `/` join? Did you halt to enforce `target.resolve().is_relative_to(base.resolve())`?",
+  "keywords": [
+    "python pathlib join user path",
+    "safe file upload path python",
+    "pathlib resolve is_relative_to",
+    "os.path.join base directory",
+    "confine file reads to directory",
+    "python static file path resolution"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (pathlib PurePath)",
+  "reference_url": "https://docs.python.org/3/library/pathlib.html#pathlib.PurePath.joinpath",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

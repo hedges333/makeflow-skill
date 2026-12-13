@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-PYTHON-ERR-0002",
+  "original_id": null,
+  "title": "Catching BaseException Swallows Interrupts and Task Cancellation",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "KeyboardInterrupt",
+    "SystemExit",
+    "CancelledError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing broad exception handlers, retry loops, or worker supervision blocks in Python",
+  "wound": "Catching `BaseException` traps `KeyboardInterrupt`, `SystemExit`, and `asyncio.CancelledError`, preventing users and supervisors from terminating hung processes or tasks.",
+  "trap": "Developers write `except BaseException:` to catch every possible failure without noticing system-exit signals inherit directly from `BaseException`.",
+  "circuit_breaker": "If a handler catches `BaseException` without unconditionally re-raising, stop and narrow it to `Exception` or specific types.",
+  "reflex": "Catch specific exception classes or `Exception` at boundaries. Reserve `BaseException` strictly for cleanup blocks that unconditionally re-raise.",
+  "socratic_probe": "Will catching `BaseException` trap `KeyboardInterrupt`, `SystemExit`, or `CancelledError`? Did you halt to narrow the handler to `Exception`?",
+  "keywords": [
+    "python broad exception handler",
+    "retry loop try except",
+    "worker loop exception catch",
+    "BaseException vs Exception python",
+    "python KeyboardInterrupt shutdown",
+    "graceful cli exit python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Built-in Exceptions)",
+  "reference_url": "https://docs.python.org/3/library/exceptions.html#exception-hierarchy",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

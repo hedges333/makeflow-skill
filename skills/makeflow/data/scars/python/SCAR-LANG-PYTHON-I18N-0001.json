@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-I18N-0001",
+  "original_id": null,
+  "title": "Implicit Locale-Dependent File Encoding in open()",
+  "category": "I18N",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UnicodeDecodeError",
+    "UnicodeEncodeError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading or writing text files with open(), Path.read_text(), or Path.write_text() in Python",
+  "wound": "Omitting `encoding=` defaults to the OS locale (`cp1252` on Windows or `ASCII` in minimal containers), breaking UTF-8 files across developer machines and CI runners.",
+  "trap": "Developers rely on Linux UTF-8 locale defaults and omit `encoding=\"utf-8\"` from text file operations.",
+  "circuit_breaker": "If text `open()`, `read_text()`, or `write_text()` omits `encoding=`, stop and declare `encoding=\"utf-8\"` explicitly.",
+  "reflex": "Pass `encoding=\"utf-8\"` explicitly on every text file open, `Path.read_text()`, and `Path.write_text()`. Test with `PYTHONWARNDEFAULTENCODING=1`.",
+  "socratic_probe": "Will omitting `encoding=\"utf-8\"` break a text file read on Windows or minimal Linux containers? Did you stop to declare the encoding explicitly?",
+  "keywords": [
+    "python open text file",
+    "pathlib read_text write_text",
+    "utf-8 file reading python",
+    "PEP 597 EncodingWarning",
+    "cross platform text encoding",
+    "python file io utf8"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 597)",
+  "reference_url": "https://peps.python.org/pep-0597/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

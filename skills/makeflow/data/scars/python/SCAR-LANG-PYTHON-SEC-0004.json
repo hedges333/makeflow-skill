@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-SEC-0004",
+  "original_id": null,
+  "title": "XML Entity Expansion Denial of Service in Stdlib XML Parsers",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing XML uploads, feeds, SAML payloads, or third-party API responses in Python",
+  "wound": "Standard library `xml.etree.ElementTree`, `xml.dom.minidom`, and `xml.sax` can expand malicious DTD entities or quadratic blowups, exhausting server memory from tiny XML inputs.",
+  "trap": "Developers parse external XML directly with `xml.etree.ElementTree.fromstring()` assuming the standard library blocks entity attacks by default.",
+  "circuit_breaker": "If untrusted XML enters stdlib `xml.*` parsers directly, stop and use `defusedxml` or a hardened parser.",
+  "reflex": "Parse untrusted XML with `defusedxml` or disable DTD and external entity resolution explicitly. Restrict stdlib `xml.*` strictly to trusted local fixtures.",
+  "socratic_probe": "Could untrusted external XML trigger entity expansion inside stdlib `xml.etree.ElementTree`? Did you halt to switch to `defusedxml`?",
+  "keywords": [
+    "python parse xml file",
+    "xml etree ElementTree fromstring",
+    "defusedxml safe xml parsing",
+    "parse soap rss xml python",
+    "python xml dom minidom",
+    "untrusted xml input python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (XML Vulnerabilities)",
+  "reference_url": "https://docs.python.org/3/library/xml.html#xml-vulnerabilities",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

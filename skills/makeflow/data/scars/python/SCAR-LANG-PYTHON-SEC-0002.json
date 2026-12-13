@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-SEC-0002",
+  "original_id": null,
+  "title": "Predictable Security Tokens Generated With random Instead of secrets",
+  "category": "SEC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating API keys, session IDs, reset tokens, CSRF nonces, or temporary passwords in Python",
+  "wound": "The Python `random` module uses a deterministic Mersenne Twister whose internal state can be reconstructed from observed outputs, letting attackers forge future tokens.",
+  "trap": "Developers import `random.choices()` or `random.randint()` to generate authentication tokens because it sits in standard examples.",
+  "circuit_breaker": "If code generates tokens, nonces, or passwords using `random`, halt and replace it with `secrets`.",
+  "reflex": "Generate all security-sensitive tokens and nonces with `secrets.token_urlsafe()`, `secrets.token_hex()`, or `secrets.choice()`.",
+  "socratic_probe": "Does a token or nonce generator rely on `random` instead of OS cryptographic entropy? Did you halt to switch to `secrets.token_urlsafe()`?",
+  "keywords": [
+    "python generate api token",
+    "create session id python",
+    "python secrets token_urlsafe",
+    "password reset token python",
+    "csrf nonce generator python",
+    "cryptographic random string python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (secrets module)",
+  "reference_url": "https://docs.python.org/3/library/secrets.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

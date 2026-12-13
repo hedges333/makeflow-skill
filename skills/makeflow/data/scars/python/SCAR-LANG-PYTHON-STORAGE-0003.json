@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-STORAGE-0003",
+  "original_id": null,
+  "title": "Archive Extraction Path Traversal Without tarfile Data Filter",
+  "category": "STORAGE",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting .tar or .zip archives with tarfile or zipfile in Python",
+  "wound": "Calling `tar.extractall(dest)` without `filter=\"data\"` or unpacking unvalidated `zipfile` entries lets crafted archives overwrite files outside `dest` via symlinks or `..` paths.",
+  "trap": "Developers assume `extractall(dest)` restricts extracted members to the target directory by default.",
+  "circuit_breaker": "If `tarfile.extractall()` omits `filter=\"data\"` or `zipfile` unpacks unchecked member paths, halt and add path containment validation.",
+  "reflex": "Pass `filter=\"data\"` to `tarfile.extractall()`. Validate every `zipfile` destination path with `is_relative_to(dest.resolve())` before writing.",
+  "socratic_probe": "Can a crafted tar symlink or zip member path write outside `dest` during `extractall()`? Did you halt to enforce `filter=\"data\"` or `is_relative_to()`?",
+  "keywords": [
+    "python tarfile extractall",
+    "python zipfile unpack archive",
+    "extract tar gz safely python",
+    "tarfile extraction filter data",
+    "validate archive member paths",
+    "unpack uploaded zip python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (tarfile Extraction Filters)",
+  "reference_url": "https://docs.python.org/3/library/tarfile.html#extraction-filters",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-PYTHON-DATA-0004",
+  "original_id": null,
+  "title": "Binary Float Construction of decimal.Decimal Values",
+  "category": "DATA",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting numeric literals, JSON inputs, or currency amounts into decimal.Decimal in Python",
+  "wound": "Constructing `Decimal(0.1)` captures the imprecise IEEE-754 binary approximation (`0.10000000000000000555...`) before `Decimal` runs, corrupting exact totals and rounding boundaries.",
+  "trap": "Developers pass Python `float` literals or parsed JSON floats directly into `Decimal()` assuming exact decimal conversion.",
+  "circuit_breaker": "If `Decimal(...)` receives a `float` literal or variable, halt and convert from `str` or `int` instead.",
+  "reflex": "Construct `Decimal` from strings (`Decimal(\"0.1\")`) or integers, and pass `parse_float=Decimal` to `json.loads()` for financial payloads.",
+  "socratic_probe": "Does `Decimal()` receive an imprecise binary `float` instead of a string or integer? Did you halt to convert from `str` or pass `parse_float=Decimal`?",
+  "keywords": [
+    "python decimal currency math",
+    "Decimal from string literal",
+    "json.loads parse_float Decimal",
+    "exact financial rounding python",
+    "decimal quantize billing total",
+    "fixed point arithmetic python"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (decimal module)",
+  "reference_url": "https://docs.python.org/3/library/decimal.html#decimal-faq",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

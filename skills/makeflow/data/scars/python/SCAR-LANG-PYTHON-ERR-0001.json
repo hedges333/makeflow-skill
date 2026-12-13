@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-ERR-0001",
+  "original_id": null,
+  "title": "Broken Exception Chains Without Explicit raise ... from",
+  "category": "ERR",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Translating low-level exceptions into domain exceptions inside Python except blocks",
+  "wound": "Raising a new exception inside `except` without `from exc` produces an ambiguous traceback instead of explicit causal chaining.",
+  "trap": "Developers write `raise DomainError(msg)` inside an `except` block without setting `__cause__` via `from exc` or suppressing it with `from None`.",
+  "circuit_breaker": "",
+  "reflex": "Chain translated exceptions explicitly with `raise DomainError(msg) from exc`. Write `raise DomainError(msg) from None` when intentionally hiding internal details.",
+  "socratic_probe": "When translating a caught exception into a domain exception, did you preserve the root cause with `raise ... from exc`?",
+  "keywords": [
+    "python custom domain exception",
+    "translate exception in except",
+    "python raise from cause",
+    "exception chaining traceback",
+    "wrap low level exception",
+    "python raise from None"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Python Style Guide (Exceptions)",
+  "reference_url": "https://google.github.io/styleguide/pyguide.html#24-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

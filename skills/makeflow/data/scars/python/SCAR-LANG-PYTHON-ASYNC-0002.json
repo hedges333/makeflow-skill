@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-PYTHON-ASYNC-0002",
+  "original_id": null,
+  "title": "Blocking Synchronous I/O or CPU Work Inside Async Event Loops",
+  "category": "ASYNC",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing async def handlers that perform file I/O, network calls, sleeps, or heavy computation",
+  "wound": "Calling `time.sleep()`, synchronous HTTP clients, or CPU-heavy loops inside `async def` freezes the entire single-threaded event loop and starves concurrent tasks.",
+  "trap": "Developers mix standard blocking libraries into coroutines because Python executes synchronous functions inside `async def` without syntax warnings.",
+  "circuit_breaker": "If an `async def` function invokes blocking I/O or `time.sleep()`, stop and offload or replace it.",
+  "reflex": "Use `asyncio.sleep()` and async drivers for network work. Offload unavoidable blocking calls with `asyncio.to_thread()` or `loop.run_in_executor()`.",
+  "socratic_probe": "Will blocking calls inside an `async def` coroutine stall sibling tasks on the event loop? Did you stop to offload via `asyncio.to_thread()`?",
+  "keywords": [
+    "python async def file io",
+    "asyncio to_thread blocking call",
+    "asyncio run_in_executor",
+    "async sleep python coroutine",
+    "event loop cpu work",
+    "asyncio dev mode slow callback"
+  ],
+  "license": "PSF-2.0",
+  "reference_source": "Python 3 Documentation (Developing with asyncio)",
+  "reference_url": "https://docs.python.org/3/library/asyncio-dev.html#running-blocking-code",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
