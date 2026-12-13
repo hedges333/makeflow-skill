@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-SEC-0001",
+  "original_id": null,
+  "title": "Deserializing Untrusted Saves With `allow_objects` or `ResourceLoader.load()`",
+  "category": "SEC",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading user save files, network packets, or third-party data with `FileAccess`, `bytes_to_var_with_objects()`, or `ResourceLoader`",
+  "wound": "Loading untrusted `.tres` files, calling `bytes_to_var_with_objects()`, or passing `allow_objects = true` to `get_var()` executes embedded scripts.",
+  "trap": "Developers save player profiles as `Resource` files or decode untrusted binary data with `bytes_to_var_with_objects()` or `allow_objects = true`.",
+  "circuit_breaker": "If save or network loading uses `ResourceLoader.load()`, `bytes_to_var_with_objects()`, or `allow_objects = true`, halt immediately.",
+  "reflex": "Serialize user saves and network payloads as JSON or `ConfigFile` data. Use `bytes_to_var()` and keep `allow_objects` set to `false`.",
+  "socratic_probe": "Does this loader call `ResourceLoader.load()`, `bytes_to_var_with_objects()`, or `allow_objects = true` on user data? If object decoding runs on untrusted input, should you halt?",
+  "keywords": [
+    "godot save game serialization",
+    "fileaccess get_var store_var",
+    "bytes_to_var_with_objects packet",
+    "save player data resource",
+    "configfile json save file",
+    "load user save profile"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Saving Games and FileAccess (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

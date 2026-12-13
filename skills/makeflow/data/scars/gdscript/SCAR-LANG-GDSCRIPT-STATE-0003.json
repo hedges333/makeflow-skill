@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0003",
+  "original_id": null,
+  "title": "Accessing `@onready` Variables Before `_ready()` Completes",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring an instantiated scene via setters or setup methods before calling `add_child()`",
+  "wound": "Calling a setup method or property setter before `add_child()` accesses `null` `@onready` child references and fails at runtime.",
+  "trap": "Developers assume `scene.instantiate()` initializes `@onready` variables before the node enters the SceneTree.",
+  "circuit_breaker": "",
+  "reflex": "Guard child-touching setters with `if not is_node_ready(): await ready` or apply cached state inside `_ready()`.",
+  "socratic_probe": "Can a caller invoke this setter before `add_child()` triggers `_ready()`? Does the setter guard `@onready` children with `is_node_ready()`?",
+  "keywords": [
+    "gdscript onready initialization",
+    "scene instantiate setup",
+    "property setter child node",
+    "is_node_ready guard",
+    "node ready order",
+    "configure instantiated scene"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Nodes and Scene Instances (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

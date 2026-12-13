@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0004",
+  "original_id": null,
+  "title": "Shared `Resource` Mutation Across Scene Instances",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mutating custom `Resource` stats, `ShaderMaterial`, `StyleBox`, or `Shape2D` properties on instantiated scenes",
+  "wound": "Mutating an exported `Resource`, `Material`, or `CollisionShape` sub-resource on one enemy modifies every instance of that scene simultaneously.",
+  "trap": "Developers assume instantiating a scene creates fresh per-instance copies of all attached `Resource` objects.",
+  "circuit_breaker": "If runtime code mutates a scene `Resource` without `resource_local_to_scene` or `.duplicate(true)`, halt and isolate the resource.",
+  "reflex": "Enable `resource_local_to_scene` on per-instance sub-resources or call `resource = resource.duplicate(true)` inside `_ready()` before mutating properties.",
+  "socratic_probe": "Is this mutated `Resource` or `ShaderMaterial` shared across scene instances? Should you halt and enable `resource_local_to_scene` or `.duplicate(true)`?",
+  "keywords": [
+    "godot custom resource stats",
+    "shadermaterial per instance",
+    "resource_local_to_scene flag",
+    "duplicate resource gdscript",
+    "enemy scene health resource",
+    "collision shape resize instance"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Resources (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

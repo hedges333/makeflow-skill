@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-ASYNC-0001",
+  "original_id": null,
+  "title": "Resuming `await` Coroutines After Object or Node Freeing",
+  "category": "ASYNC",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Suspending GDScript methods with `await` on timers, tweens, or external signals",
+  "wound": "A coroutine resumed after `await get_tree().create_timer()` or a signal accesses freed nodes or a null scene tree, causing runtime failures.",
+  "trap": "Developers assume the owning node and captured node references remain alive and inside the tree after `await` resumes.",
+  "circuit_breaker": "If code accesses a node or `get_tree()` after `await` without validity checks, stop and guard the resumption.",
+  "reflex": "Check `is_instance_valid(target)` and `is_inside_tree()` immediately after every `await` before mutating node state or accessing `get_tree()`.",
+  "socratic_probe": "When a node leaves the tree before `await` resumes, will unguarded access fail? If validity checks are missing, should you stop and add `is_instance_valid()`?",
+  "keywords": [
+    "gdscript await timer",
+    "create_timer timeout",
+    "await signal coroutine",
+    "async node lifecycle",
+    "is_instance_valid check",
+    "godot coroutine resumption"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: @GlobalScope is_instance_valid (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_%40globalscope.html#class-globalscope-method-is-instance-valid",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

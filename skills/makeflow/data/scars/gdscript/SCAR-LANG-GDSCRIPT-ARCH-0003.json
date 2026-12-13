@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-ARCH-0003",
+  "original_id": null,
+  "title": "Cyclic `preload()` Dependencies Between Scripts and Scenes",
+  "category": "ARCH",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading scenes or scripts with `preload()` across mutually referencing Godot components",
+  "wound": "Mutual `preload()` calls between two scenes or scripts produce circular parse failures or yield null `PackedScene` constants at runtime.",
+  "trap": "Two scenes each `preload()` the other at script parse time so both can spawn each other directly.",
+  "circuit_breaker": "If two scripts or scenes form a `preload()` cycle, stop and break the cycle with `@export` or runtime `load()`.",
+  "reflex": "Inject dependent `PackedScene` references via `@export` or resolve one side at runtime with `load()` or signals.",
+  "socratic_probe": "Do these two scenes `preload()` each other at parse time? Should you stop and break the cycle with `@export`?",
+  "keywords": [
+    "gdscript preload scene",
+    "packedscene constant",
+    "mutual scene spawning",
+    "godot script resource load",
+    "spawn child scene",
+    "gdscript export packedscene"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Resources (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

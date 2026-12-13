@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-DATA-0003",
+  "original_id": null,
+  "title": "Direct Assignment of Untyped `Array` to Typed `Array[T]`",
+  "category": "DATA",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Assigning results of `Array.map()`, `Array.filter()`, `JSON.parse_string()`, or untyped APIs into a typed `Array[T]`",
+  "wound": "Assigning an untyped `Array` directly to a typed `Array[T]` variable fails at runtime because Godot typed arrays are invariant.",
+  "trap": "Developers assign `var ids: Array[int] = raw.map(...)` expecting GDScript to coerce the returned untyped `Array` automatically.",
+  "circuit_breaker": "",
+  "reflex": "Populate a typed `Array[T]` from an untyped `Array` using `typed_array.assign(source_array)` or an explicit typed loop.",
+  "socratic_probe": "Does this statement assign an untyped `Array` from `map()` or JSON directly to `Array[T]`? Should you use `assign()` instead?",
+  "keywords": [
+    "gdscript typed array",
+    "array map typed variable",
+    "array assign method",
+    "json parse_string typed array",
+    "gdscript array filter typing",
+    "typed array conversion"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Static Typing in GDScript (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/static_typing.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

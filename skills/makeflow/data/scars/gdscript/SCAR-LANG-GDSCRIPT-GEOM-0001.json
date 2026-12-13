@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-GEOM-0001",
+  "original_id": null,
+  "title": "Frame-Rate-Dependent Physics in `_process(delta)` vs `_physics_process(delta)`",
+  "category": "GEOM",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating physics bodies, movement collisions, or raycasts inside Godot node update callbacks",
+  "wound": "Moving physics bodies or querying collision state inside `_process(delta)` varies with display framerate and causes wall tunneling and inconsistent jump heights.",
+  "trap": "Developers place movement, gravity, or `PhysicsDirectSpaceState` queries inside `_process(delta)` because it looks identical to `_physics_process(delta)`.",
+  "circuit_breaker": "If physics body movement or space queries run inside `_process(delta)`, halt and move them to `_physics_process(delta)`.",
+  "reflex": "Execute all movement, collision queries, and force updates in `_physics_process(delta)`. Reserve `_process(delta)` for visual and UI updates.",
+  "socratic_probe": "Are physics bodies or raycasts executing inside `_process(delta)`? Should you halt and move fixed-step physics into `_physics_process(delta)`?",
+  "keywords": [
+    "godot process vs physics_process",
+    "character movement loop",
+    "fixed timestep physics",
+    "godot raycast query",
+    "player gravity movement",
+    "frame rate independent movement"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Idle and Physics Processing (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0005",
+  "original_id": null,
+  "title": "Unguarded `@tool` Script Execution Inside the Godot Editor",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Annotating gameplay or procedural scripts with `@tool` for live Godot Editor previews",
+  "wound": "Unguarded `@tool` scripts run gameplay loops in the editor viewport, corrupting saved `.tscn` properties and invoking absent Autoloads.",
+  "trap": "Developers add `@tool` at the top of a gameplay script to preview one exported property without gating runtime hooks.",
+  "circuit_breaker": "If a `@tool` script runs `_process()`, `_physics_process()`, or `queue_free()` without `Engine.is_editor_hint()`, halt and add the guard.",
+  "reflex": "Gate runtime-only logic inside `@tool` scripts with `if Engine.is_editor_hint(): return` so editor previews never mutate scene state.",
+  "socratic_probe": "Does this `@tool` script guard gameplay loops with `Engine.is_editor_hint()`? If editor execution can mutate saved scenes, should you halt?",
+  "keywords": [
+    "godot tool script",
+    "editor viewport preview",
+    "engine is_editor_hint",
+    "custom inspector plugin",
+    "procedural node editor",
+    "gdscript tool annotation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Running Code in the Editor (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/plugins/running_code_in_the_editor.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-ASYNC-0002",
+  "original_id": null,
+  "title": "Reentrant `await` Inside Frame Loops or Rapid Signal Handlers",
+  "category": "ASYNC",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using `await` inside `_process()`, `_physics_process()`, input callbacks, or repeatable signal handlers",
+  "wound": "Putting `await` inside `_process()` or an unguarded signal handler spawns a new coroutine every frame, multiplying timers and state mutations.",
+  "trap": "Developers expect `await` to pause future `_process()` frames or block subsequent signal invocations until the first coroutine finishes.",
+  "circuit_breaker": "If `_process()` or `_physics_process()` contains `await`, halt and replace it with a `Timer`, cooldown float, or state machine.",
+  "reflex": "Track timed actions in frame loops with cooldown accumulators or `Timer` nodes. Guard async signal handlers with an in-flight flag.",
+  "socratic_probe": "Does `_process()` or this signal handler spawn overlapping `await` coroutines? Should you halt and use a `Timer` or state flag?",
+  "keywords": [
+    "gdscript await process loop",
+    "cooldown timer gdscript",
+    "async signal callback",
+    "frame loop delay",
+    "action cooldown state",
+    "godot timed ability"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: GDScript Reference (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

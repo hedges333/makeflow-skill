@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-ARCH-0001",
+  "original_id": null,
+  "title": "Brittle Relative NodePath Coupling vs Call Down, Signal Up",
+  "category": "ARCH",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wiring communication between parent, sibling, and child nodes across Godot scenes",
+  "wound": "Calling `get_node(\"../...\")` or `get_parent()` to reach external nodes breaks whenever a scene moves or runs in isolation.",
+  "trap": "Scripts reach up or across the scene tree with hardcoded relative paths instead of using signals or exported references.",
+  "circuit_breaker": "If a child script traverses `get_parent()` or `../` to mutate ancestors, stop and invert control with a signal.",
+  "reflex": "Call methods down onto direct children or `%UniqueName` nodes. Emit typed signals upward and inject peer dependencies via `@export`.",
+  "socratic_probe": "Does this child script traverse `get_parent()` or `../` paths? Should you stop and emit a typed signal or inject `@export`?",
+  "keywords": [
+    "godot node communication",
+    "scene tree reference",
+    "get_node parent sibling",
+    "call down signal up",
+    "scene unique name export",
+    "decoupled godot scene"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Scene Organization (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/best_practices/scene_organization.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

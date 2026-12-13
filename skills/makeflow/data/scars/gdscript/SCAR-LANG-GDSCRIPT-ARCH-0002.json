@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-ARCH-0002",
+  "original_id": null,
+  "title": "Abusing Autoload Singletons for Scene-Local State",
+  "category": "ARCH",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing gameplay state, level progress, or player references in Godot Autoload singletons",
+  "wound": "Scene-local state stored in Autoload singletons survives scene reloads, leaving stale node references and corrupted state across retries and unit tests.",
+  "trap": "Developers place player stats, enemy lists, or level flags into global Autoload scripts to avoid passing references.",
+  "circuit_breaker": "If an Autoload stores references to scene-local nodes, halt and move ownership into the level scene or a Resource.",
+  "reflex": "Reserve Autoloads for truly global services such as audio buses or settings. Keep gameplay state in scene nodes or Resources.",
+  "socratic_probe": "Does this Autoload retain references to freed scene nodes across reloads? Should you halt and move ownership into a scene?",
+  "keywords": [
+    "godot autoload singleton",
+    "global state manager",
+    "change_scene_to_file state",
+    "persistent service node",
+    "level state ownership",
+    "godot project autoload"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Autoloads Versus Internal Nodes (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/best_practices/autoloads_versus_internal_nodes.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

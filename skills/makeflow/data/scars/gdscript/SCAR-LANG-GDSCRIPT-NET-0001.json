@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-NET-0001",
+  "original_id": null,
+  "title": "Unvalidated `@rpc(\"any_peer\")` Authority on Multiplayer Methods",
+  "category": "NET",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Exposing client-callable remote procedure calls with `@rpc(\"any_peer\")` in Godot multiplayer games",
+  "wound": "Any connected peer can invoke an unvalidated `@rpc(\"any_peer\")` method to spoof another player, deal arbitrary damage, or corrupt server state.",
+  "trap": "Developers use `@rpc(\"any_peer\")` to let clients send actions without verifying `multiplayer.is_server()` or `multiplayer.get_remote_sender_id()`.",
+  "circuit_breaker": "If an `@rpc(\"any_peer\")` mutates authoritative game state without verifying sender authority, halt and enforce server-side peer validation.",
+  "reflex": "Default to `@rpc(\"authority\")`. Inside `@rpc(\"any_peer\")`, verify `multiplayer.is_server()` and match `multiplayer.get_remote_sender_id()` against the owned entity.",
+  "socratic_probe": "Does this `@rpc(\"any_peer\")` method verify `multiplayer.is_server()` and `get_remote_sender_id()`? If sender authority is unverified, should you halt and enforce `@rpc(\"authority\")`?",
+  "keywords": [
+    "godot multiplayer rpc",
+    "rpc any_peer authority",
+    "get_remote_sender_id validation",
+    "server authoritative action",
+    "godot network peer request",
+    "multiplayer player input rpc"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: High-Level Multiplayer (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/networking/high_level_multiplayer.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-TEST-0001",
+  "original_id": null,
+  "title": "Orphan Nodes and Shared `user://` Writes in Headless Godot Tests",
+  "category": "TEST",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing headless GUT or GdUnit4 unit tests that instantiate nodes or exercise save-file persistence",
+  "wound": "Unfreed test nodes leave orphan objects across test runs, and test saves under `user://` overwrite real developer save profiles.",
+  "trap": "Test scripts create nodes with `Node.new()` or instantiate scenes with `PackedScene.instantiate()` without teardown helpers and write to default `user://` paths.",
+  "circuit_breaker": "If a test creates a `Node` without `autofree()` or `auto_free()`, or writes to `user://`, halt and isolate both.",
+  "reflex": "Register test nodes with GUT `autofree()` or `add_child_autofree()`, or GdUnit4 `auto_free()`. Direct test files into `DirAccess.create_temp()` directories.",
+  "socratic_probe": "If a test node skips GUT `autofree()` or GdUnit4 `auto_free()`, should you halt? If test persistence writes to `user://`, should you halt?",
+  "keywords": [
+    "godot headless unit test",
+    "gut test autofree",
+    "gdunit4 scene test",
+    "gdunit4 auto_free",
+    "diraccess create_temp test",
+    "test save file isolation",
+    "godot test fixture setup"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: DirAccess and Node Alternatives (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_diraccess.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-DATA-0001",
+  "original_id": null,
+  "title": "Copy-on-Write Value Semantics of `Packed*Array` Parameters",
+  "category": "DATA",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing `PackedByteArray`, `PackedVector2Array`, or other `Packed*Array` types into GDScript helper functions",
+  "wound": "Appending or modifying elements on a `Packed*Array` function parameter silently mutates a local copy and leaves the caller array unchanged.",
+  "trap": "Developers assume `Packed*Array` passes by reference like standard `Array` and `Dictionary` objects in GDScript.",
+  "circuit_breaker": "",
+  "reflex": "Return mutated `Packed*Array` values from helper functions and assign the result at the call site.",
+  "socratic_probe": "Does this helper mutate a `Packed*Array` parameter expecting caller-visible changes? Will returning and reassigning the `Packed*Array` preserve the updates?",
+  "keywords": [
+    "packedbytearray parameter",
+    "packedvector2array helper",
+    "packedstringarray modify",
+    "gdscript array pass by value",
+    "mesh vertex array update",
+    "packed array append"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: PackedByteArray (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_packedbytearray.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

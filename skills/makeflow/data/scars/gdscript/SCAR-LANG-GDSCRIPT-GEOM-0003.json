@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-GEOM-0003",
+  "original_id": null,
+  "title": "Synchronous Collision State Mutation Inside Physics Callbacks",
+  "category": "GEOM",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Disabling collision shapes, changing `Area` monitoring, or spawning physics nodes inside `body_entered` or `area_entered` callbacks",
+  "wound": "Setting `CollisionShape2D.disabled`, `Area2D.monitoring`, or calling `add_child()` synchronously inside a collision signal drops the change while flushing physics queries.",
+  "trap": "Developers toggle hitboxes or spawn pickup effects directly inside `_on_body_entered()` without deferring until the physics step completes.",
+  "circuit_breaker": "If a physics signal callback mutates `disabled`, `monitoring`, or physics children synchronously, stop and use deferred calls.",
+  "reflex": "Mutate physics properties with `set_deferred()` and spawn or reparent physics nodes with `call_deferred()` inside collision callbacks.",
+  "socratic_probe": "Does this `body_entered` or `area_entered` callback mutate `disabled` or `monitoring` synchronously? Should you stop and use `set_deferred()`?",
+  "keywords": [
+    "area2d body_entered callback",
+    "collisionshape2d disabled toggle",
+    "area monitoring switch",
+    "hitbox pickup disable",
+    "godot set_deferred physics",
+    "collision signal spawn"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Area2D and Object.set_deferred (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_area2d.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
