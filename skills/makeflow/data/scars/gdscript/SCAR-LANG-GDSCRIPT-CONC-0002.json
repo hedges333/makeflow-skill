@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-CONC-0002",
+  "original_id": null,
+  "title": "Dropping a Started `Thread` Without Calling `wait_to_finish()`",
+  "category": "CONC",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background work with `Thread.new()` in GDScript",
+  "wound": "Letting a started `Thread` go out of scope or exit without `wait_to_finish()` leaves dangling OS threads and crashes during shutdown.",
+  "trap": "Developers treat `Thread` like an ordinary `RefCounted` object that cleans itself up automatically when no variable references it.",
+  "circuit_breaker": "If a script calls `thread.start()` without a guaranteed `wait_to_finish()` path in `_exit_tree()`, halt and add teardown joining.",
+  "reflex": "Store started `Thread` instances on the owner, signal exit flags, and call `wait_to_finish()` in `_exit_tree()`, or use `WorkerThreadPool`.",
+  "socratic_probe": "Does every started `Thread` have a guaranteed `wait_to_finish()` call in `_exit_tree()`? Should you halt or switch to `WorkerThreadPool`?",
+  "keywords": [
+    "godot thread start",
+    "background worker gdscript",
+    "thread wait_to_finish",
+    "exit_tree thread cleanup",
+    "workerthreadpool add_task",
+    "godot parallel task"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Using Multiple Threads (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/performance/using_multiple_threads.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-DATA-0002",
+  "original_id": null,
+  "title": "Shared Mutable `Array` or `Dictionary` Containers Across Instances",
+  "category": "DATA",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying template collections or mutating exported or shared `Array` and `Dictionary` fields in GDScript",
+  "wound": "Assigning a shared template `Array` or `Dictionary` across instances causes mutations on one entity to alter every sibling entity silently.",
+  "trap": "Developers assign `inventory = template.items` or copy an exported collection without calling `.duplicate(true)`, assuming assignment clones the container.",
+  "circuit_breaker": "",
+  "reflex": "Clone template or shared `Array` and `Dictionary` containers with `.duplicate(true)` before mutating per-instance state.",
+  "socratic_probe": "Do multiple instances reference the same `Array` or `Dictionary` template? Did you isolate per-instance collections with `.duplicate(true)`?",
+  "keywords": [
+    "gdscript export array",
+    "dictionary default template",
+    "gdscript duplicate deep copy",
+    "inventory array instances",
+    "shared collection property",
+    "copy template dictionary"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: GDScript Exported Properties (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

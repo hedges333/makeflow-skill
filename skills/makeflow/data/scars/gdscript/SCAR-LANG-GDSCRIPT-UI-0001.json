@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-UI-0001",
+  "original_id": null,
+  "title": "Gameplay Clicks in `_input()` Bypassing GUI Controls",
+  "category": "UI",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling mouse clicks, touch taps, or hotkeys for gameplay alongside Godot `Control` HUD elements",
+  "wound": "Clicking a HUD button fires weapon attacks or moves the camera simultaneously because `_input()` runs before GUI controls consume events.",
+  "trap": "Developers place gameplay click and key handlers inside `_input(event)` instead of `_unhandled_input(event)`.",
+  "circuit_breaker": "",
+  "reflex": "Route gameplay actions through `_unhandled_input(event)`, reserve `_input(event)` for global overrides, and set `Control.mouse_filter` accurately.",
+  "socratic_probe": "Does this gameplay action read clicks inside `_input()` before GUI controls run? Should this gameplay handler move into `_unhandled_input(event)` instead?",
+  "keywords": [
+    "godot mouse click input",
+    "unhandled_input gameplay",
+    "hud button control input",
+    "control mouse_filter setting",
+    "inputevent propagation order",
+    "godot ui click handling"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Using InputEvent (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

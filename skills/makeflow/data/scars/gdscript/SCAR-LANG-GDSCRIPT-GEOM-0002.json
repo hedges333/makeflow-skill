@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-GEOM-0002",
+  "original_id": null,
+  "title": "Multiplying `CharacterBody` Velocity by `delta` Before `move_and_slide()`",
+  "category": "GEOM",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Setting `velocity` on `CharacterBody2D` or `CharacterBody3D` before calling `move_and_slide()`",
+  "wound": "Multiplying `velocity` by `delta` before `move_and_slide()` double-scales displacement, slowing characters drastically and coupling speed to the physics tick rate.",
+  "trap": "Developers apply `velocity = direction * speed * delta` out of habit from direct `position += velocity * delta` movement.",
+  "circuit_breaker": "",
+  "reflex": "Assign `velocity` in units per second without `delta` before `move_and_slide()`. Multiply by `delta` only when integrating acceleration into `velocity`.",
+  "socratic_probe": "Does `CharacterBody` multiply `velocity` by `delta` before `move_and_slide()`? Are only acceleration terms like gravity scaled by `delta`?",
+  "keywords": [
+    "characterbody2d move_and_slide",
+    "characterbody3d velocity",
+    "godot player speed movement",
+    "physics_process velocity delta",
+    "platformer movement gdscript",
+    "kinematic character movement"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Using CharacterBody2D (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/physics/using_character_body_2d.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

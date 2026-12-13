@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0001",
+  "original_id": null,
+  "title": "Cyclic References Between `RefCounted` Objects",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Linking parent-child or peer `RefCounted` domain objects or closures that capture their owning `RefCounted` instance",
+  "wound": "Two `RefCounted` objects holding strong references to each other never reach reference count zero and remain allocated until exit.",
+  "trap": "Developers assume GDScript runs a cycle-collecting garbage collector like Python or Java instead of pure reference counting.",
+  "circuit_breaker": "If two `RefCounted` classes store mutual strong references without `WeakRef` or explicit teardown, halt and break the cycle.",
+  "reflex": "Hold non-owning back-references in `weakref(obj)` (`WeakRef`) or explicitly clear references to `null` during teardown.",
+  "socratic_probe": "Do these `RefCounted` classes hold mutual strong references? Should you halt and wrap the back-reference with `weakref()`?",
+  "keywords": [
+    "gdscript refcounted class",
+    "parent child domain model",
+    "weakref back reference",
+    "custom resource graph",
+    "gdscript reference counting",
+    "object ownership hierarchy"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: RefCounted and WeakRef (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_refcounted.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

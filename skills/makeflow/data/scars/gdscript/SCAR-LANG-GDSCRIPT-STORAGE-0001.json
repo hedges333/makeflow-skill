@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STORAGE-0001",
+  "original_id": null,
+  "title": "Writing Runtime Save Files to Read-Only `res://` Instead of `user://`",
+  "category": "STORAGE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing runtime save files, settings, caches, or logs using `FileAccess` or `ConfigFile` in Godot",
+  "wound": "Opening `res://` paths in write mode succeeds in the editor but fails silently in exported builds where packed resources are read-only.",
+  "trap": "Developers test save code only inside the Godot editor, where `res://` maps to a writable local workspace directory.",
+  "circuit_breaker": "If runtime write code opens any `res://` path via `FileAccess.WRITE` or `ConfigFile.save()`, halt and switch to `user://`.",
+  "reflex": "Write all runtime saves, configs, and logs under `user://` paths, and keep `res://` strictly read-only.",
+  "socratic_probe": "Does any `FileAccess.WRITE` or `ConfigFile.save()` target `res://`? Should you halt and redirect runtime persistence to `user://`?",
+  "keywords": [
+    "godot fileaccess write",
+    "save game file path",
+    "configfile save settings",
+    "godot res vs user path",
+    "exported build persistence",
+    "write player preferences"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: File Paths in Godot Projects (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-CONC-0001",
+  "original_id": null,
+  "title": "Mutating the Active SceneTree Directly From Worker Threads",
+  "category": "CONC",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating scene nodes, adding children, or querying physics from a Godot `Thread` or `WorkerThreadPool`",
+  "wound": "Calling `add_child()`, changing active node properties, or touching physics nodes from a worker thread corrupts the SceneTree or crashes Godot.",
+  "trap": "Developers assume Godot node methods are thread-safe because GDScript allows calling them from a `Thread` function.",
+  "circuit_breaker": "If worker thread code mutates an in-tree `Node` directly, halt and marshal the update with `call_deferred()`.",
+  "reflex": "Construct detached nodes or pure data off-tree in worker threads. Attach nodes and update active scene properties via `call_deferred()`.",
+  "socratic_probe": "Does this worker `Thread` mutate an active `SceneTree` node directly? Should you halt and marshal updates via `call_deferred()`?",
+  "keywords": [
+    "godot multithreading scene tree",
+    "workerthreadpool node update",
+    "background thread add_child",
+    "call_deferred main thread",
+    "godot thread safe api",
+    "async procedural generation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Thread-Safe APIs (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/performance/thread_safe_apis.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0002",
+  "original_id": null,
+  "title": "Orphan `Object` and Detached `Node` Instances Outside the SceneTree",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Instantiating raw `Object` subclasses or removing `Node` instances from the SceneTree with `remove_child()`",
+  "wound": "Manual `Object` instances and nodes detached via `remove_child()` stay allocated indefinitely in memory until freed explicitly.",
+  "trap": "Developers assume removing a `Node` with `remove_child()` or dropping a local `Node.new()` variable frees it automatically.",
+  "circuit_breaker": "If code detaches a `Node` with `remove_child()` without re-adding or freeing it, halt and assign explicit free ownership.",
+  "reflex": "Free unneeded nodes with `queue_free()` and manual `Object` instances with `free()`. Reserve `remove_child()` strictly for reparenting or pooling.",
+  "socratic_probe": "Does every detached `Node` or manual `Object` have an owner calling `queue_free()` or `free()`? If free ownership is missing, should you halt?",
+  "keywords": [
+    "godot remove_child node",
+    "node queue_free lifecycle",
+    "instantiate packedscene cleanup",
+    "object manual memory",
+    "reparent node scene tree",
+    "godot node pooling"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Node (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_node.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

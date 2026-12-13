@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-TYPE-0001",
+  "original_id": null,
+  "title": "Untyped `Variant` Duck-Typing and Silent Null `as` Casts",
+  "category": "TYPE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing GDScript signatures, narrowing `Variant` values, or downcasting nodes with `as`",
+  "wound": "Untyped `Variant` variables hide misspelled member calls until runtime, and `value as TargetType` returns `null` silently on type mismatches.",
+  "trap": "Developers omit type annotations or chain `(body as Player).take_damage()` assuming `as` throws immediately on wrong node types.",
+  "circuit_breaker": "",
+  "reflex": "Annotate variables, parameters, and return types explicitly. Guard downcasts with `if body is Player:` before calling subtype methods.",
+  "socratic_probe": "Does this script rely on untyped `Variant` calls or unguarded `as` casts? Will explicit types and `is` checks catch mismatches?",
+  "keywords": [
+    "gdscript static typing",
+    "variant downcast as",
+    "godot body collision type",
+    "gdscript type annotation",
+    "is type check narrowing",
+    "typed function signature"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Static Typing in GDScript (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/static_typing.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

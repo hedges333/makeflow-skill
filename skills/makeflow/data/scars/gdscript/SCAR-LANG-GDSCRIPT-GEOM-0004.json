@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-GEOM-0004",
+  "original_id": null,
+  "title": "Direct Transform Mutation on Active `RigidBody2D` or `RigidBody3D`",
+  "category": "GEOM",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Moving, rotating, or teleporting simulated `RigidBody2D` or `RigidBody3D` nodes",
+  "wound": "Writing `position`, `rotation`, or `global_transform` directly on an active `RigidBody` fights the physics engine, causing jitter, tunneling, or snapped-back transforms.",
+  "trap": "Developers reposition or steer a `RigidBody2D` inside `_physics_process()` as if it were a `CharacterBody2D` or plain `Node2D`.",
+  "circuit_breaker": "If script code assigns `position` or `global_transform` on an active `RigidBody`, halt and switch to forces or `_integrate_forces()`.",
+  "reflex": "Steer rigid bodies with `apply_force()` or `apply_central_impulse()`. Perform teleports inside `_integrate_forces(state)` via `state.transform`.",
+  "socratic_probe": "Does this script assign `position` directly on a `RigidBody`? Should you halt and apply forces or override `_integrate_forces(state)`?",
+  "keywords": [
+    "rigidbody2d teleport position",
+    "rigidbody3d transform update",
+    "godot apply_central_impulse",
+    "integrate_forces physics state",
+    "rigidbody movement steering",
+    "physics body reset position"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: RigidBody2D (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_rigidbody2d.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-MATH-0001",
+  "original_id": null,
+  "title": "Integer Division Truncation in GDScript Ratio Calculations",
+  "category": "MATH",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing percentages, normalized progress ratios, or fractional scales from integer counters in GDScript",
+  "wound": "Dividing two `int` values such as `current_hp / max_hp` truncates toward zero, collapsing health bars and drop rates to `0`.",
+  "trap": "Developers expect `/` in GDScript to promote integers to `float` like Python 3 division.",
+  "circuit_breaker": "",
+  "reflex": "Convert at least one integer operand with `float()` before computing ratios or fractional scales with `/`.",
+  "socratic_probe": "Does this `/` expression divide two `int` counters for a ratio? Did you cast an operand with `float()` first?",
+  "keywords": [
+    "gdscript integer division",
+    "health bar percentage ratio",
+    "progress bar value math",
+    "gdscript float conversion",
+    "normalized drop rate",
+    "stat scaling formula"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: GDScript Reference (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

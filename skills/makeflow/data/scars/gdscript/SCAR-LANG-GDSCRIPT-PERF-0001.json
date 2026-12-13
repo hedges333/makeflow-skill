@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-PERF-0001",
+  "original_id": null,
+  "title": "Main-Thread Stalls From Synchronous `load()` on Large Runtime Assets",
+  "category": "PERF",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Loading large scenes, textures, or audio banks during gameplay or level transitions in Godot",
+  "wound": "Calling synchronous `load()` on heavy level scenes or meshes blocks the main thread, freezing frame rendering and audio playback.",
+  "trap": "Developers call `load()` or `change_scene_to_file()` directly during active gameplay assuming asset I/O completes within one frame.",
+  "circuit_breaker": "",
+  "reflex": "Load large runtime scenes asynchronously with `ResourceLoader.load_threaded_request()`, poll `load_threaded_get_status()`, and retrieve via `load_threaded_get()`.",
+  "socratic_probe": "Will synchronous `load()` on this level scene stall the main frame loop? Can `ResourceLoader.load_threaded_request()` load the scene asynchronously?",
+  "keywords": [
+    "godot level transition loading",
+    "resourceloader load_threaded_request",
+    "background scene loading",
+    "loading screen progress",
+    "async asset streaming",
+    "change_scene_to_packed transition"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Background Loading (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/tutorials/io/background_loading.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

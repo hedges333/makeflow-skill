@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GDSCRIPT-STATE-0006",
+  "original_id": null,
+  "title": "Unbound or Competing `Tween` Lifecycles on Nodes",
+  "category": "STATE",
+  "languages": [
+    "gdscript"
+  ],
+  "frameworks": [
+    "godot"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Animating node properties repeatedly with `create_tween()` in Godot 4",
+  "wound": "Calling `get_tree().create_tween()` leaves animations running after node removal, and overlapping tweens on one property fight each other visually.",
+  "trap": "Developers create fire-and-forget tweens on every hover or damage trigger without storing and killing the previous active `Tween`.",
+  "circuit_breaker": "",
+  "reflex": "Create tweens via `self.create_tween()`, store the active `Tween` reference, and call `_tween.kill()` before starting a replacement animation.",
+  "socratic_probe": "Does this repeated animation bind its `Tween` to the owning node via `create_tween()`? Did you call `kill()` on any prior `Tween`?",
+  "keywords": [
+    "godot create_tween animation",
+    "tween_property hover effect",
+    "ui fade transition tween",
+    "damage flash animation",
+    "replace active tween",
+    "bind_node tween lifecycle"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Official Godot Engine Documentation: Tween (godotengine/godot-docs)",
+  "reference_url": "https://docs.godotengine.org/en/stable/classes/class_tween.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
