@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SH-0005",
+  "original_id": null,
+  "title": "Null-Delimited Path Iteration and `--` Option Termination for Arbitrary Filenames",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over filesystem paths produced by `find`, `git ls-files`, or user arguments in shell scripts",
+  "wound": "Newline-delimited `find` loops split paths with spaces or newlines and trim leading whitespace without `IFS=`. Filenames starting with `-` (like `-rf`) get parsed as CLI flags by `rm`, `mv`, or `grep`.",
+  "trap": "Authors assume replacing `ls` with `find | while read f` handles all valid POSIX filenames safely without `-print0`, `IFS=`, or `--`.",
+  "circuit_breaker": "",
+  "reflex": "Emit paths with `find ... -print0` or `git ls-files -z` and read with `while IFS= read -r -d '' path`. Pass `--` before dynamic path operands (`rm -f -- \"$path\"`, `grep -F -- \"$pat\" \"$file\"`).",
+  "socratic_probe": "How does your `find` loop behave when a filename contains spaces, newlines, or a leading hyphen? Did you combine `-print0`, `IFS= read -r -d ''`, and `--` option termination?",
+  "keywords": [
+    "find print0 while read bash",
+    "handle filenames with spaces bash",
+    "git ls-files null delimited",
+    "option terminator double dash shell",
+    "iterate arbitrary paths bash",
+    "safe file loop shell script"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX Utility Syntax Guidelines Chapter 12",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap12.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

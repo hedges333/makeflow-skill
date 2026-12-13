@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-BASH-SH-0002",
+  "original_id": null,
+  "title": "Empty Array Unbound Variable Abort Under `set -u` in Bash 3.2 to 4.3",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "unbound variable"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Expanding optional Bash argument arrays under `set -u` (`nounset`) on macOS Bash 3.2 or older Linux hosts",
+  "wound": "Under `set -u`, expanding an empty declared array (`args=(); cmd \"${args[@]}\"`) aborts with `args[@]: unbound variable` on macOS Bash 3.2 and Bash 4.0 through 4.3.",
+  "trap": "Authors develop on Bash 4.4+ where empty `\"${args[@]}\"` succeeds and assume scripts with `set -euo pipefail` run safely on default macOS `/bin/bash`.",
+  "circuit_breaker": "",
+  "reflex": "Expand potentially empty arrays under `set -u` with `${args[@]+\"${args[@]}\"}` or guard with `if (( ${#args[@]} > 0 )); then`. Test scripts with zero optional flags enabled.",
+  "socratic_probe": "If an optional Bash array is empty on macOS Bash 3.2 under `set -u`, what happens to `\"${args[@]}\"`? Does `${args[@]+\"${args[@]}\"}` preserve element quoting while staying safe when empty?",
+  "keywords": [
+    "bash optional arguments array",
+    "bash set -u array expansion",
+    "macos bash 3.2 array portability",
+    "pass empty array to command bash",
+    "bash nounset array flags",
+    "conditional cli flags bash array"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Arrays)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Arrays.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

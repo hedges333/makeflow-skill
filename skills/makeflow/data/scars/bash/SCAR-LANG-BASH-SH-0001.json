@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SH-0001",
+  "original_id": null,
+  "title": "Subshell Variable Loss in Pipeline `while read` Loops",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accumulating counters, flags, or array elements while reading command output line by line in Bash",
+  "wound": "Writing `cmd | while IFS= read -r line; do items+=(\"$line\"); done` runs the `while` body in a forked subshell. Every counter increment and array append disappears once the pipeline finishes.",
+  "trap": "Authors assume the right side of a pipeline executes in the parent shell process and shares mutated variables after the loop ends.",
+  "circuit_breaker": "If a `while read` loop mutates variables or arrays on the right side of a pipe, halt and rewrite redirection.",
+  "reflex": "Feed Bash `while IFS= read -r` loops via process substitution `< <(cmd)` or load lines with `mapfile -t`. In POSIX `sh`, redirect from a temporary file or emit aggregated results on stdout.",
+  "socratic_probe": "When must you halt and replace a piped `while read` loop in Bash? Does process substitution `< <(cmd)` or `mapfile -t` preserve array and counter updates in the parent shell?",
+  "keywords": [
+    "bash while read loop array",
+    "read command output into bash array",
+    "accumulate counter bash loop",
+    "bash process substitution read",
+    "mapfile readarray bash lines",
+    "iterate lines from command bash"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#pipes-to-while",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

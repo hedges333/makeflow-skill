@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SCRIPT-0006",
+  "original_id": null,
+  "title": "Side-Effect-Free Sourced Libraries and Caller Shell Option Preservation",
+  "category": "SCRIPT",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring sourceable shell helper libraries in `lib/*.sh` or scripts dual-used as library and CLI",
+  "wound": "Putting `set -euo pipefail`, `shopt -s nullglob`, `cd`, or top-level commands in a sourced `lib/*.sh` mutates the caller's shell options or working directory. Sourcing that file inside BATS tests or interactive shells breaks unrelated steps.",
+  "trap": "Authors copy the executable script header into every sourced helper file under `lib/`, assuming options stay scoped to the sourced file.",
+  "circuit_breaker": "If a sourced `lib/*.sh` file mutates global shell options (`set`, `shopt`) or `PWD` at top level, halt and isolate them.",
+  "reflex": "Keep sourced `lib/*.sh` files limited to function and guarded constant definitions. Wrap executable entrypoints in `main()` and invoke `main \"$@\"` only when `[[ \"${BASH_SOURCE[0]}\" == \"$0\" ]]`.",
+  "socratic_probe": "When must you halt before adding top-level `set` or `shopt` mutations to a sourced `lib/*.sh` library? Does your script guard `main \"$@\"` behind a `BASH_SOURCE` check when sourced by tests?",
+  "keywords": [
+    "sourced bash library structure",
+    "bash main function entrypoint",
+    "BASH_SOURCE sourced script guard",
+    "shell helper module lib directory",
+    "unit test bash functions bats",
+    "reusable shell function library"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#main",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-BASH-SEC-0001",
+  "original_id": null,
+  "title": "Code Execution via `eval`, Arithmetic Contexts, and Associative Array Subscripts",
+  "category": "SEC",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling untrusted strings, numeric inputs, or map keys in Bash scripts",
+  "wound": "Passing unvalidated external strings into `eval`, `(( ... ))`, `$(( ... ))`, `[[ $x -eq 1 ]]`, or `arr[$key]` triggers recursive expansion and runs embedded `$(cmd)` payloads as arbitrary shell commands.",
+  "trap": "Authors avoid `eval` but assume Bash arithmetic operators (`-eq`, `(( ... ))`) and array subscripts treat string variables as passive literals.",
+  "circuit_breaker": "If untrusted input reaches `eval`, arithmetic evaluation, `-eq`/`-lt`, or an associative subscript without validation, halt immediately.",
+  "reflex": "Eliminate `eval` by using Bash arrays for dynamic command arguments. Validate external integers strictly against `^[0-9]+$` before any arithmetic operator or `(( ... ))`. Quote associative keys safely and validate external keys against an allowlist.",
+  "socratic_probe": "When must you halt before passing external input into `(( ... ))`, `-eq`, or an associative array subscript? Did you validate numeric inputs against `^[0-9]+$` and use Bash arrays instead of `eval`?",
+  "keywords": [
+    "bash dynamic command arguments array",
+    "validate integer input bash",
+    "bash associative array key lookup",
+    "compare numbers bash script",
+    "shell script untrusted input handling",
+    "build command line dynamically bash"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#eval",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

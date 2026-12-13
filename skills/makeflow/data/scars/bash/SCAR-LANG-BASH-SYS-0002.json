@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SYS-0002",
+  "original_id": null,
+  "title": "Explicit PID `wait` Status Checking and Background Child Cleanup",
+  "category": "SYS",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running parallel background jobs (`&`) or temporary helper daemons in Bash scripts",
+  "wound": "Calling bare `wait` after launching background jobs (`task_a & task_b & wait`) always exits `0`, masking every non-zero worker status. Aborting early also leaves background child processes orphaned on the host.",
+  "trap": "Authors expect bare `wait` to propagate a non-zero exit code when any background job exits non-zero and expect shell exit to terminate background children.",
+  "circuit_breaker": "If a script launches background jobs and calls bare `wait` without checking each PID, halt and collect PIDs.",
+  "reflex": "Record each background PID (`pids+=(\"$!\")`) and check every `wait \"$pid\"` status in a loop. Terminate all tracked child PIDs inside the script `EXIT` cleanup trap.",
+  "socratic_probe": "When must you halt instead of calling bare `wait` after launching parallel background tasks? Does your script collect each `$!` PID, check every `wait \"$pid\"` status, and stop tracked children on exit?",
+  "keywords": [
+    "bash parallel background jobs wait",
+    "capture background pid exit status",
+    "run concurrent tasks shell script",
+    "clean up child processes bash",
+    "track background worker pids",
+    "shell script job orchestration"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Job Control Builtins)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Job-Control-Builtins.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

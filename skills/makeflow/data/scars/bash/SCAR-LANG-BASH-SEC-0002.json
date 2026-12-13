@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-BASH-SEC-0002",
+  "original_id": null,
+  "title": "Credential Exposure in Process Arguments (`ps`) and `set -x` Traces",
+  "category": "SEC",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing API tokens, passwords, or private keys to CLI tools or tracing Bash scripts in CI",
+  "wound": "Passing `$API_TOKEN` as a CLI argument (`curl -H \"Authorization: Bearer $API_TOKEN\"`) exposes the secret in `ps` and `/proc/<pid>/cmdline`. Enabling `set -x` also prints expanded credentials straight into CI logs.",
+  "trap": "Authors treat CLI flags as private to the process and leave `set -x` enabled globally across scripts that read secret environment variables.",
+  "circuit_breaker": "If a script passes a secret on a command line or enables `set -x` while secrets are in scope, halt immediately.",
+  "reflex": "Pass credentials through stdin, file descriptors, environment variables supported by the tool, or `0600` temporary config files (`curl --config -`). Keep `set -x` disabled whenever secrets enter variable scope.",
+  "socratic_probe": "When must you halt before passing an API token in CLI flags or enabling `set -x`? Can `curl --config -`, stdin, or a `0600` temporary file deliver the credential off the process command line?",
+  "keywords": [
+    "curl authorization header bash script",
+    "pass api token cli shell",
+    "bash script xtrace logging",
+    "shell script secret environment variable",
+    "authenticate cli tool bash",
+    "curl config stdin bash"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (The Set Builtin)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SH-0003",
+  "original_id": null,
+  "title": "Command Substitution Trailing Newline Stripping and NUL Byte Truncation",
+  "category": "SH",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Capturing exact file contents, binary streams, or null-delimited records in Bash variables",
+  "wound": "POSIX and Bash command substitution `$(...)` strips all trailing newlines and drops NUL (`\\0`) bytes. Capturing file payloads, digests, or `find -print0` streams into variables silently corrupts data.",
+  "trap": "Authors assume `content=\"$(cat file)\"` preserves exact bytes and trailing newlines or that Bash variables can store NUL-delimited lists.",
+  "circuit_breaker": "",
+  "reflex": "Never store NUL-delimited or binary payloads in shell variables. Stream NUL records directly via `IFS= read -r -d ''` or `xargs -0`. When exact trailing newlines matter, append a sentinel (`x=$(cmd; printf x); x=${x%x}`).",
+  "socratic_probe": "If a file ends with trailing newlines or contains NUL bytes, how does `var=\"$(cmd)\"` alter the payload? Should this workflow stream bytes directly or apply a trailing sentinel character?",
+  "keywords": [
+    "bash command substitution capture",
+    "preserve trailing newlines bash",
+    "read exact file contents bash",
+    "bash variable binary data stream",
+    "null delimited output bash",
+    "sentinel newline capture shell"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.6.3",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html#tag_18_06_03",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

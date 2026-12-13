@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SYNTAX-0005",
+  "original_id": null,
+  "title": "`printf '%s\\n'` Over `echo` for Arbitrary Strings and Portable Escapes",
+  "category": "SYNTAX",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Printing arbitrary variable values, user inputs, or escape-bearing text in Bash or POSIX `sh`",
+  "wound": "Calling `echo \"$val\"` prints nothing when `$val` is `-n`, `-e`, or `-E` in Bash. Escape sequences like `\\n` and `\\t` also expand differently across `dash`, macOS `/bin/sh`, and GNU Bash.",
+  "trap": "Authors assume `echo \"$var\"` always emits the literal string followed by a newline regardless of leading hyphens or backslashes.",
+  "circuit_breaker": "",
+  "reflex": "Emit arbitrary variable data with `printf '%s\\n' \"$var\"` (or `printf '%s' \"$var\"`). Never pass a variable as the first format argument to `printf`.",
+  "socratic_probe": "If `$var` holds `-n`, `-e`, or Windows backslashes, how does `echo \"$var\"` distort stdout across shells? Does `printf '%s\\n' \"$var\"` emit exact literal bytes without format-string injection?",
+  "keywords": [
+    "print variable value bash",
+    "printf format string shell",
+    "portable posix shell output",
+    "emit arbitrary string stdout",
+    "avoid echo backslash expansion",
+    "shell string output quoting"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX echo Application Usage specification",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/echo.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

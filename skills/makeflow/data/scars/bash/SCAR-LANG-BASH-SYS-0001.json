@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-BASH-SYS-0001",
+  "original_id": null,
+  "title": "Portable Signal Trap Cleanup, Exit-Code Preservation, and Non-Overwriting Handlers",
+  "category": "SYS",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGINT",
+    "SIGTERM"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Registering `trap` cleanup handlers for temp files, locks, or services across Bash and POSIX `sh`",
+  "wound": "A second `trap fn2 EXIT` silently replaces `fn1`, leaking earlier resources. In POSIX `dash`, uncaught `SIGTERM` skips `EXIT` traps, and running commands inside `cleanup` without saving `$?` overwrites the exit status.",
+  "trap": "Authors assume multiple `trap ... EXIT` calls stack automatically, assume `EXIT` runs on `SIGTERM` in every shell, and omit saving `$?` inside cleanup handlers.",
+  "circuit_breaker": "If a script registers a second `trap ... EXIT` without chaining or omits saving `$?` inside `cleanup`, halt and unify cleanup.",
+  "reflex": "Maintain one central idempotent `cleanup()` function bound to `EXIT` in Bash, or `EXIT INT TERM` in POSIX `sh`. Save `rc=$?` first (`local rc=$?` in Bash, plain `rc=$?` in POSIX `sh`) and exit with `\"$rc\"`.",
+  "socratic_probe": "When must you halt before adding a second `trap ... EXIT` call in the same shell script? Does your central `cleanup()` preserve `$?`, stay idempotent on `INT`/`TERM`, and clean every registered resource?",
+  "keywords": [
+    "bash trap exit cleanup function",
+    "shell signal handling int term",
+    "preserve exit code trap handler",
+    "chain multiple cleanup traps bash",
+    "idempotent shell teardown handler",
+    "posix dash trap exit signal"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.14 (trap)",
+  "reference_url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html#tag_18_28",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

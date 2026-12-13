@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-BASH-FAIL-0003",
+  "original_id": null,
+  "title": "SIGPIPE Exit 141 Pipeline Abort Under `set -o pipefail` with Early Readers",
+  "category": "FAIL",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGPIPE",
+    "141"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Piping large output into early-exiting readers like `head`, `grep -q`, or `sed 1q` under `set -o pipefail`",
+  "wound": "Under `set -o pipefail`, `cmd | head -n 5` or `cmd | grep -q pat` aborts with exit code `141` (`SIGPIPE`) once `cmd` produces more than the OS pipe buffer. Small test fixtures pass while large production streams abort.",
+  "trap": "Authors test `cmd | grep -q` on short inputs that fit inside the 64 KiB kernel pipe buffer and never observe `SIGPIPE` until output grows in production.",
+  "circuit_breaker": "",
+  "reflex": "Avoid piping large producers into `grep -q` or `head` under `pipefail`. Match with `awk` or `grep` consuming full input, or explicitly allow exit `141` on the upstream producer. Capture bounded output into a variable or file before slicing when feasible.",
+  "socratic_probe": "What happens to `cmd | head` or `cmd | grep -q` under `set -o pipefail` when upstream output exceeds 64 KiB? Does your pipeline tolerate `SIGPIPE` exit `141` or consume the full stream cleanly?",
+  "keywords": [
+    "bash pipeline head grep -q",
+    "shell strict mode pipe early exit",
+    "large stream pipeline bash",
+    "match first line bash pipe",
+    "check pattern in command output",
+    "shell pipe buffer behavior"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Pipelines)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

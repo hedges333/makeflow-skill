@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-ENV-0002",
+  "original_id": null,
+  "title": "Bash Dynamic Scoping Collisions and Sourced `readonly` Re-Declaration",
+  "category": "ENV",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Bash helper functions, `local -n` namerefs, or sourceable shell libraries with constants",
+  "wound": "Bash uses dynamic scoping, so a callee function reads and mutates a caller's `local` variables. Namerefs (`local -n out=$1`) self-collide on matching names, and re-sourcing top-level `readonly` constants aborts.",
+  "trap": "Authors assume Bash `local` behaves like lexical scope in Python or Go, or assume a library file is sourced only once per shell process.",
+  "circuit_breaker": "",
+  "reflex": "Declare every function variable with `local`. Prefix internal helper and nameref names with double underscores like `__out_ref` to prevent caller collisions. Guard sourced library `readonly` constants with an include-guard variable.",
+  "socratic_probe": "If a caller passes a variable name matching your `local -n` nameref, how does Bash dynamic scoping behave? Does your sourced shell library guard `readonly` declarations against double sourcing?",
+  "keywords": [
+    "bash local variable scope",
+    "bash nameref local -n",
+    "sourced shell library constants",
+    "readonly variable include guard",
+    "helper function variable naming",
+    "modular bash library design"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#local-variables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

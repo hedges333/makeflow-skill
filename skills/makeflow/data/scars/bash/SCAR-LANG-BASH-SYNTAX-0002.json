@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-SYNTAX-0002",
+  "original_id": null,
+  "title": "Same-File Redirection Truncation Before Pipeline Execution",
+  "category": "SYNTAX",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transforming a file in place using `jq`, `awk`, `sed`, `sort`, or shell pipelines",
+  "wound": "Running `jq '.a = 1' \"$cfg\" > \"$cfg\"` or `sort \"$f\" | uniq > \"$f\"` truncates the target file to zero bytes before the upstream command reads it, permanently wiping the file.",
+  "trap": "Authors assume the shell runs the left side of the pipeline to completion before opening the output redirection `>` on the right.",
+  "circuit_breaker": "If a pipeline reads from a file path and redirects `>` to the same path, halt immediately.",
+  "reflex": "Write transformed output to a same-directory temp file (`tmp=\"$(mktemp \"${cfg}.XXXXXX\")\"`). Verify exit status, then replace the original atomically with `mv -- \"$tmp\" \"$cfg\"`.",
+  "socratic_probe": "When must you halt before redirecting `>` back to the same file read by a pipeline? Does writing to a same-directory `mktemp` file followed by `mv` prevent zero-byte truncation?",
+  "keywords": [
+    "modify file in place bash",
+    "jq update json file bash",
+    "sort deduplicate file shell",
+    "atomic file replace mktemp mv",
+    "shell pipeline rewrite config file",
+    "transform text file bash"
+  ],
+  "license": "MIT",
+  "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Redirections)",
+  "reference_url": "https://www.gnu.org/software/bash/manual/html_node/Redirections.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

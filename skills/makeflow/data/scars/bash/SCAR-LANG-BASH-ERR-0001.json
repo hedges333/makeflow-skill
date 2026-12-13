@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-BASH-ERR-0001",
+  "original_id": null,
+  "title": "Immediate Capture of `$?` and `PIPESTATUS` Before Diagnostic Commands",
+  "category": "ERR",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking exit codes from commands or multi-stage pipelines in Bash scripts",
+  "wound": "Running `echo`, `printf`, or `[ ... ]` before reading `$?` or `${PIPESTATUS[@]}` overwrites the previous exit codes with zero. Downstream branch checks then report false success.",
+  "trap": "Authors log a status line or inspect `${PIPESTATUS[0]}` and `${PIPESTATUS[1]}` across separate statements, assuming `PIPESTATUS` persists across commands.",
+  "circuit_breaker": "",
+  "reflex": "Copy `rc=$?` or `pipe_statuses=(\"${PIPESTATUS[@]}\")` on the line immediately after the target command. Inspect saved array elements from `pipe_statuses` instead of re-reading `PIPESTATUS`.",
+  "socratic_probe": "Which exact command immediately precedes your `$?` or `PIPESTATUS` read in this shell script? Did you copy `PIPESTATUS` into a local array before running any test or log command?",
+  "keywords": [
+    "bash PIPESTATUS array check",
+    "capture pipeline exit codes",
+    "shell return value inspection",
+    "multi-stage pipe status bash",
+    "store command exit status",
+    "check shell command result"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google Shell Style Guide (google/styleguide)",
+  "reference_url": "https://google.github.io/styleguide/shellguide.html#checking-return-values",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
