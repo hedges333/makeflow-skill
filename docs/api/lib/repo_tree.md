@@ -4,11 +4,11 @@
 
 [Back to API Reference](../index.md)
 
-Repository Git file tree indexer with SCAR-TOOL-16 volume triage (GH-246).
+Repository Git file tree indexer for on-demand exploration (GH-246, GH-514).
 
 Collects tracked and untracked non-ignored files via ``git ls-files -z`` and
-formats explicit ``(K of N files)`` indexes and volume triage summaries for
-``archaeology-worker`` dispatch, CLI gates, and the MCP server.
+formats explicit file indexes and top-level directory counts for CLI gates and
+the MCP server.
 
 ## Classes
 
@@ -38,28 +38,15 @@ Returns the number of files matching the active prefix filter.
 Returns:
   Integer count of files stored in ``self.files``.
 
-#### `RepoTreeIndex.exceeds_threshold(self, threshold: int = DEFAULT_REPO_TREE_THRESHOLD) -> bool`
-
-Checks whether ``filtered_count`` exceeds ``threshold``.
-
-Args:
-  threshold: Positive integer file count threshold.
-
-Returns:
-  True when ``filtered_count > threshold``.
-
-Raises:
-  ValueError: If ``threshold`` is not a positive integer.
-
 #### `RepoTreeIndex.format_index(self, approved_limit: Optional[int] = None) -> str`
 
-Formats the file tree index with explicit ``(K of N files)`` denominators.
+Formats the file tree index with clean counts or filtered denominators.
 
 Args:
   approved_limit: Optional positive user-approved ceiling on displayed files.
 
 Returns:
-  Deterministic multiline string containing denominator header and paths.
+  Deterministic multiline string containing count header and paths.
 
 Raises:
   ValueError: If ``approved_limit`` is provided and not a positive integer.
@@ -71,35 +58,20 @@ Formats counts and top-level directory breakdown without listing file paths.
 Returns:
   Multiline summary string with total counts and directory breakdown.
 
-#### `RepoTreeIndex.format_triage_summary(self, threshold: int = DEFAULT_REPO_TREE_THRESHOLD) -> str`
+#### `RepoTreeIndex.to_dict(self, approved_limit: Optional[int] = None, *, count_only: bool = False) -> Dict[str, Any]`
 
-Formats a SCAR-TOOL-16 volume triage summary with counts and options.
-
-Args:
-  threshold: Positive integer file count threshold.
-
-Returns:
-  Summary showing matching counts, top-level breakdown, and 4 triage paths.
-
-Raises:
-  ValueError: If ``threshold`` is not a positive integer.
-
-#### `RepoTreeIndex.to_dict(self, approved_limit: Optional[int] = None, threshold: int = DEFAULT_REPO_TREE_THRESHOLD, *, count_only: bool = False, no_limit: bool = False) -> Dict[str, Any]`
-
-Serializes the index into a JSON-ready dictionary respecting SCAR-TOOL-16.
+Serializes the index into a JSON-ready dictionary.
 
 Args:
   approved_limit: Optional user-approved path count limit.
-  threshold: Positive integer volume triage threshold.
   count_only: True to omit file paths and return counts only.
-  no_limit: True when the user explicitly approved unbounded output.
 
 Returns:
-  Dictionary containing file counts, ``triageRequired`` status, top-level
-  directory breakdown, and either paths or triage guidance.
+  Dictionary containing file counts, top-level directory breakdown, and
+  either matching paths or count-only metadata.
 
 Raises:
-  ValueError: If ``threshold`` or ``approved_limit`` is not a positive int.
+  ValueError: If ``approved_limit`` is provided and not a positive int.
 
 ### `class RepoTreeCollector`
 

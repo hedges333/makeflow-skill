@@ -4215,7 +4215,7 @@ class TestMcpQueryScarsDescriptionClarification(unittest.TestCase):
 
 
 class TestMcpRepoTreeTool(unittest.TestCase):
-  """Tests read-only workflow_repo_tree MCP tool schema, isolation, and SCAR-TOOL-16 triage (GH-246)."""
+  """Tests read-only workflow_repo_tree MCP tool schema, isolation, and on-demand filters (GH-246, GH-514)."""
 
   @staticmethod
   def _init_git_repo(repo_dir: str) -> None:
@@ -4249,7 +4249,7 @@ class TestMcpRepoTreeTool(unittest.TestCase):
     )
 
   def test_workflow_repo_tree_schema_and_plugin_dir_isolation(self):
-    """Checks workflow_repo_tree inputSchema properties and workspaceDir isolation."""
+    """Checks workflow_repo_tree inputSchema omits threshold/noLimit and enforces workspaceDir isolation."""
     mcp_server = _load_mcp_server_module()
     tools_resp = mcp_server.handle_tools_list(1)
     tools = {t["name"]: t for t in tools_resp["result"]["tools"]}
@@ -4261,19 +4261,20 @@ class TestMcpRepoTreeTool(unittest.TestCase):
         "pathPrefix",
         "approvedLimit",
         "countOnly",
-        "noLimit",
-        "threshold",
     ):
       with self.subTest(prop=prop):
         self.assertIn(prop, props)
+    for removed in ("threshold", "noLimit"):
+      with self.subTest(removed=removed):
+        self.assertNotIn(removed, props)
 
     with mock.patch.object(mcp_server, "resolve_workspace_dir", return_value=None):
       blocked = mcp_server.handle_tools_call(2, "workflow_repo_tree", {})
       self.assertIs(blocked["result"].get("isError"), True)
       self.assertIn("workspaceDir", blocked["result"]["content"][0]["text"])
 
-  def test_workflow_repo_tree_stdio_greenfield_populated_and_triage(self):
-    """Tests workflow_repo_tree over stdio JSON-RPC for empty, populated, and large trees."""
+  def test_workflow_repo_tree_stdio_greenfield_large_and_on_demand_filters(self):
+    """Tests workflow_repo_tree over stdio JSON-RPC for empty, >500-file, countOnly, and pathPrefix."""
     non_git_cwd = _make_temp_dir(self)
     proc = _start_mcp_server(self, non_git_cwd)
 
@@ -4292,7 +4293,7 @@ class TestMcpRepoTreeTool(unittest.TestCase):
     )
     self.assertIs(err_resp["result"].get("isError"), True)
 
-    # 2. Empty greenfield Git repository returns 0 of 0 files
+    # 2. Empty greenfield Git repository returns clean 0 files wording
     greenfield = _make_temp_dir(self)
     self._init_git_repo(greenfield)
     empty_resp = send_rpc(
@@ -4311,22 +4312,29 @@ class TestMcpRepoTreeTool(unittest.TestCase):
     empty_payload = json.loads(empty_resp["result"]["content"][0]["text"])
     self.assertEqual(empty_payload["totalCount"], 0)
     self.assertEqual(empty_payload["filteredCount"], 0)
-    self.assertEqual(empty_payload["denominator"], "0 of 0 files")
-    self.assertIs(empty_payload["triageRequired"], False)
+    self.assertEqual(empty_payload["denominator"], "0 files")
     self.assertEqual(empty_payload["files"], [])
+    self.assertNotIn("triageRequired", empty_payload)
+    self.assertNotIn("threshold", empty_payload)
 
-    # 3. Populated Git repository with tracked, untracked, spaces, and .gitignore
+    # 3. Large (>500 files) Git repository with .gitignore and .venv exclusion
     repo_dir = _make_temp_dir(self)
     self._init_git_repo(repo_dir)
     with open(os.path.join(repo_dir, ".gitignore"), "w", encoding="utf-8") as f:
-      f.write("*.tmp\n")
+      f.write("*.tmp\n.venv/\n")
     os.makedirs(os.path.join(repo_dir, "lib"))
     os.makedirs(os.path.join(repo_dir, "tests"))
-    for rel in ("lib/a.py", "lib/b.py", "tests/test_a.py"):
-      with open(os.path.join(repo_dir, rel), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.join(repo_dir, ".venv"))
+    with open(os.path.join(repo_dir, ".venv", "skip.py"), "w", encoding="utf-8") as f:
+      f.write("# ignored\n")
+    with open(os.path.join(repo_dir, "skip.tmp"), "w", encoding="utf-8") as f:
+      f.write("ignored\n")
+    for i in range(510):
+      subdir = "lib" if i < 260 else "tests"
+      with open(os.path.join(repo_dir, subdir, f"mod_{i:03d}.py"), "w", encoding="utf-8") as f:
         f.write("# file\n")
     subprocess.run(
-        ["git", "add", ".gitignore", "lib/a.py"],
+        ["git", "add", ".gitignore", "lib/mod_000.py"],
         cwd=repo_dir,
         check=True,
         capture_output=True,
@@ -4339,11 +4347,9 @@ class TestMcpRepoTreeTool(unittest.TestCase):
         capture_output=True,
         text=True,
     )
-    with open(os.path.join(repo_dir, "skip.tmp"), "w", encoding="utf-8") as f:
-      f.write("ignored\n")
 
-    # 3a. Exceeding threshold without override returns triageRequired=True and empty files
-    triage_resp = send_rpc(
+    # 3a. >500 files succeeds unbounded without triage and excludes ignored paths
+    full_resp = send_rpc(
         proc,
         {
             "jsonrpc": "2.0",
@@ -4351,18 +4357,22 @@ class TestMcpRepoTreeTool(unittest.TestCase):
             "method": "tools/call",
             "params": {
                 "name": "workflow_repo_tree",
-                "arguments": {"workspaceDir": repo_dir, "threshold": 2},
+                "arguments": {"workspaceDir": repo_dir},
             },
         },
     )
-    self.assertFalse(triage_resp["result"].get("isError"))
-    triage_payload = json.loads(triage_resp["result"]["content"][0]["text"])
-    self.assertIs(triage_payload["triageRequired"], True)
-    self.assertEqual(triage_payload["totalCount"], 4)
-    self.assertEqual(triage_payload["files"], [])
-    self.assertEqual(triage_payload["topLevelCounts"], {".": 1, "lib": 2, "tests": 1})
+    self.assertFalse(full_resp["result"].get("isError"))
+    full_payload = json.loads(full_resp["result"]["content"][0]["text"])
+    self.assertEqual(full_payload["totalCount"], 511)
+    self.assertEqual(full_payload["returnedCount"], 511)
+    self.assertEqual(full_payload["denominator"], "511 files")
+    self.assertIs(full_payload["truncated"], False)
+    self.assertNotIn("triageRequired", full_payload)
+    self.assertEqual(len(full_payload["files"]), 511)
+    self.assertNotIn(".venv/skip.py", full_payload["files"])
+    self.assertNotIn("skip.tmp", full_payload["files"])
 
-    # 3b. Path 1: pathPrefix narrows results within threshold
+    # 3b. pathPrefix narrows results cleanly with K of N denominator
     prefix_resp = send_rpc(
         proc,
         {
@@ -4374,19 +4384,19 @@ class TestMcpRepoTreeTool(unittest.TestCase):
                 "arguments": {
                     "workspaceDir": repo_dir,
                     "pathPrefix": "lib",
-                    "threshold": 2,
                 },
             },
         },
     )
     self.assertFalse(prefix_resp["result"].get("isError"))
     prefix_payload = json.loads(prefix_resp["result"]["content"][0]["text"])
-    self.assertIs(prefix_payload["triageRequired"], False)
-    self.assertEqual(prefix_payload["files"], ["lib/a.py", "lib/b.py"])
-    self.assertEqual(prefix_payload["denominator"], "2 of 4 files")
+    self.assertEqual(prefix_payload["filteredCount"], 260)
+    self.assertEqual(prefix_payload["returnedCount"], 260)
+    self.assertEqual(prefix_payload["denominator"], "260 of 511 files")
+    self.assertTrue(all(p.startswith("lib/") for p in prefix_payload["files"]))
 
-    # 3c. Path 2: approvedLimit returns bounded slice explicitly marked truncated
-    limit_resp = send_rpc(
+    # 3c. countOnly returns top-level counts without file paths
+    count_resp = send_rpc(
         proc,
         {
             "jsonrpc": "2.0",
@@ -4396,20 +4406,20 @@ class TestMcpRepoTreeTool(unittest.TestCase):
                 "name": "workflow_repo_tree",
                 "arguments": {
                     "workspaceDir": repo_dir,
-                    "approvedLimit": 2,
-                    "threshold": 2,
+                    "countOnly": True,
                 },
             },
         },
     )
-    self.assertFalse(limit_resp["result"].get("isError"))
-    limit_payload = json.loads(limit_resp["result"]["content"][0]["text"])
-    self.assertIs(limit_payload["triageRequired"], False)
-    self.assertIs(limit_payload["truncated"], True)
-    self.assertEqual(limit_payload["files"], [".gitignore", "lib/a.py"])
+    self.assertFalse(count_resp["result"].get("isError"))
+    count_payload = json.loads(count_resp["result"]["content"][0]["text"])
+    self.assertIs(count_payload["countOnly"], True)
+    self.assertEqual(count_payload["files"], [])
+    self.assertEqual(count_payload["denominator"], "511 files")
+    self.assertEqual(count_payload["topLevelCounts"], {".": 1, "lib": 260, "tests": 250})
 
-    # 3d. Path 3: countOnly returns counts without files
-    count_resp = send_rpc(
+    # 3d. approvedLimit returns explicit bounded slice marked truncated
+    limit_resp = send_rpc(
         proc,
         {
             "jsonrpc": "2.0",
@@ -4419,55 +4429,49 @@ class TestMcpRepoTreeTool(unittest.TestCase):
                 "name": "workflow_repo_tree",
                 "arguments": {
                     "workspaceDir": repo_dir,
-                    "countOnly": True,
-                    "threshold": 2,
+                    "approvedLimit": 2,
                 },
             },
         },
     )
-    self.assertFalse(count_resp["result"].get("isError"))
-    count_payload = json.loads(count_resp["result"]["content"][0]["text"])
-    self.assertIs(count_payload["triageRequired"], False)
-    self.assertIs(count_payload["countOnly"], True)
-    self.assertEqual(count_payload["files"], [])
+    self.assertFalse(limit_resp["result"].get("isError"))
+    limit_payload = json.loads(limit_resp["result"]["content"][0]["text"])
+    self.assertIs(limit_payload["truncated"], True)
+    self.assertEqual(limit_payload["approvedLimit"], 2)
+    self.assertEqual(limit_payload["files"], [".gitignore", "lib/mod_000.py"])
+    self.assertEqual(limit_payload["denominator"], "2 of 511 files")
 
-    # 3e. Path 4: noLimit returns full index excluding ignored files
-    full_resp = send_rpc(
-        proc,
-        {
-            "jsonrpc": "2.0",
-            "id": 16,
-            "method": "tools/call",
-            "params": {
-                "name": "workflow_repo_tree",
-                "arguments": {
-                    "workspaceDir": repo_dir,
-                    "noLimit": True,
-                    "threshold": 2,
-                },
-            },
-        },
-    )
-    self.assertFalse(full_resp["result"].get("isError"))
-    full_payload = json.loads(full_resp["result"]["content"][0]["text"])
-    self.assertIs(full_payload["triageRequired"], False)
-    self.assertEqual(
-        full_payload["files"],
-        [".gitignore", "lib/a.py", "lib/b.py", "tests/test_a.py"],
-    )
-
-    # 4. Invalid argument types return isError=True
-    for idx, bad_args in enumerate(
+    # 4. Invalid or removed argument types return isError=True with exact denial reasons (SCAR-TEST-50)
+    for idx, (bad_args, expected_tokens) in enumerate(
         (
-            {"workspaceDir": repo_dir, "approvedLimit": 0},
-            {"workspaceDir": repo_dir, "approvedLimit": True},
-            {"workspaceDir": repo_dir, "threshold": "2"},
-            {"workspaceDir": repo_dir, "threshold": False},
-            {"workspaceDir": repo_dir, "countOnly": "yes"},
-            {"workspaceDir": repo_dir, "noLimit": 1},
-            {"workspaceDir": repo_dir, "pathPrefix": 123},
-            {"workspaceDir": repo_dir, "approvedLimit": 2, "noLimit": True},
-            {"workspaceDir": repo_dir, "countOnly": True, "noLimit": True},
+            (
+                {"workspaceDir": repo_dir, "approvedLimit": 0},
+                ("Invalid 'approvedLimit'", "positive integer >= 1"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "approvedLimit": True},
+                ("Invalid 'approvedLimit'", "positive integer >= 1"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "threshold": 500},
+                ("Invalid argument 'threshold'", "threshold triage was removed"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "noLimit": True},
+                ("Invalid argument 'noLimit'", "threshold triage was removed"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "countOnly": "yes"},
+                ("Invalid 'countOnly'", "Provide a boolean"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "pathPrefix": 123},
+                ("Invalid 'pathPrefix'", "Provide a string"),
+            ),
+            (
+                {"workspaceDir": repo_dir, "countOnly": True, "approvedLimit": 2},
+                ("'countOnly' cannot be combined with 'approvedLimit'",),
+            ),
         ),
         start=20,
     ):
@@ -4485,6 +4489,9 @@ class TestMcpRepoTreeTool(unittest.TestCase):
             },
         )
         self.assertIs(bad_resp["result"].get("isError"), True)
+        err_text = bad_resp["result"]["content"][0]["text"]
+        for tok in expected_tokens:
+          self.assertIn(tok, err_text)
 
 
 class TestMcpPureGitTransitions(unittest.TestCase):

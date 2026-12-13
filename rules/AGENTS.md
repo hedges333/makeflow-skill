@@ -89,7 +89,7 @@ Never unilaterally append arbitrary `--limit`, `-n`, or `head -n` truncation fla
 
 1. Honor `workers.<role>.mode` (`"supervisor"` default for routine phases, `"subagent"` for `adversarial-critic`). In `"subagent"` mode, enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` (`PreToolUse` enforces the airlock per `08_subagent_orchestration.md`).
 2. Defer live bug-reproduction shell commands from Target 15 to `tdd-worker` at Target 30.
-3. Capture the Git file tree index with `make -f .workflow/state/Makefile repo-tree` (under `SCAR-TOOL-16` triage, or `workflow_repo_tree` fallback) before `archaeology-worker` dispatch. On wakeup, submit `.workflow/state/15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
+3. In Target 15 `"supervisor"` mode, explore files on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In `"subagent"` mode, direct read-only `archaeology-worker` to explore via MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`). On wakeup, submit `.workflow/state/15_archaeology_receipt.json` via `workflow_submit_report` without re-reading scanned files.
 
 ### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)
 

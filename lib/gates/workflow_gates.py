@@ -52,7 +52,7 @@ from lib.gates.plugin_gates import (
 )
 from lib.reflex import GateFailure, emit_reflex
 from lib.reference_manuals import extract_critic_mode, resolve_gate_breadcrumbs
-from lib.repo_tree import DEFAULT_REPO_TREE_THRESHOLD, RepoTreeCollector, RepoTreeError
+from lib.repo_tree import RepoTreeCollector, RepoTreeError
 from lib.gates.state_makefile import (
     _DEFAULT_REPO_ROOT as _DEFAULT_REPO_ROOT, _SCRIPTS_DIR as _SCRIPTS_DIR,
     _workflow_target_recipes as _workflow_target_recipes,
@@ -145,8 +145,6 @@ class WorkflowGatesScript(BaseScript):
     self.tree_prefix: str = ""
     self.tree_approved_limit: Optional[int] = None
     self.tree_count_only: bool = False
-    self.tree_no_limit: bool = False
-    self.tree_threshold: int = DEFAULT_REPO_TREE_THRESHOLD
     self.ancestry_request: Optional[GitAncestryRequest] = None
     self.review_round: str = ""
     self.report_type: str = ""
@@ -582,7 +580,7 @@ class WorkflowGatesScript(BaseScript):
     return 0
 
   def _repo_tree(self) -> int:
-    """Collects and formats the Git file tree index with SCAR-TOOL-16 volume triage."""
+    """Collects and formats the Git file tree index for on-demand exploration."""
     try:
       index = RepoTreeCollector(self.repo_root).collect(prefix=self.tree_prefix)
     except RepoTreeError as exc:
@@ -593,41 +591,10 @@ class WorkflowGatesScript(BaseScript):
           target="T15",
       )
 
-    if (
-        index.exceeds_threshold(self.tree_threshold)
-        and not self.tree_no_limit
-        and self.tree_approved_limit is None
-        and not self.tree_count_only
-    ):
-      if self.as_json:
-        self.stdout.write(
-            json.dumps(index.to_dict(threshold=self.tree_threshold)) + "\n"
-        )
-      else:
-        self.stdout.write(
-            index.format_triage_summary(threshold=self.tree_threshold) + "\n"
-        )
-      return self._fail(
-          "TOOL-16", "REPO_TREE_VOLUME_TRIAGE_REQUIRED",
-          f"Repository file tree has {index.filtered_count} of {index.total_count} files, exceeding threshold {self.tree_threshold}.",
-          "Returning an unbounded file tree or silently truncating paths without user triage.",
-          (
-              "Report the file counts and top-level directory breakdown to the "
-              "user and interview them across the 4 SCAR-TOOL-16 paths: "
-              "(1) revise filter criteria (--prefix <dir> / PATH_PREFIX=<dir>), "
-              "(2) impose user-approved limit (--approved-limit <N> / TREE_LIMIT=<N>), "
-              "(3) count files only (--count-only / COUNT_ONLY=1), or "
-              "(4) proceed without limits (--no-limit / NO_LIMIT=1)."
-          ),
-          target="T15",
-      )
-
     if self.as_json:
       payload = index.to_dict(
           approved_limit=self.tree_approved_limit,
-          threshold=self.tree_threshold,
           count_only=self.tree_count_only,
-          no_limit=self.tree_no_limit,
       )
       self.stdout.write(json.dumps(payload) + "\n")
       return 0

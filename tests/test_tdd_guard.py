@@ -2598,7 +2598,6 @@ class TestTddGuardMakeEnvSanitization(unittest.TestCase):
       "SUBPROJECT",
       "PATH_PREFIX",
       "TREE_LIMIT",
-      "NO_LIMIT",
       "COUNT_ONLY",
   )
 

@@ -137,7 +137,6 @@ from lib.git_ancestry import (
     run_git_ancestry_query,
 )
 from lib.repo_tree import (
-    DEFAULT_REPO_TREE_THRESHOLD,
     RepoTreeCollector,
     RepoTreeError,
 )
@@ -534,8 +533,9 @@ def handle_tools_list(request_id):
       {
           "name": "workflow_repo_tree",
           "description": (
-              "Lists the repository Git file tree index (tracked and"
-              " non-ignored untracked files) with SCAR-TOOL-16 volume triage."
+              "Lists repository Git file paths or top-level directory counts on"
+              " demand (tracked and non-ignored untracked files via"
+              " git ls-files --cached --others --exclude-standard)."
           ),
           "inputSchema": {
               "type": "object",
@@ -555,17 +555,6 @@ def handle_tools_list(request_id):
                   "countOnly": {
                       "type": "boolean",
                       "description": "Set true to return only file counts and top-level directory counts without paths",
-                  },
-                  "noLimit": {
-                      "type": "boolean",
-                      "description": "Set true when the user explicitly approved returning the full unbounded index",
-                  },
-                  "threshold": {
-                      "type": "integer",
-                      "description": (
-                          "Optional volume triage threshold (>= 1, default"
-                          f" {DEFAULT_REPO_TREE_THRESHOLD})"
-                      ),
                   },
               },
           },
@@ -760,7 +749,7 @@ def _parse_optional_bool_arg(arguments, field_name):
 
 
 def _handle_workflow_repo_tree(request_id, arguments):
-  """Handles read-only workflow_repo_tree MCP calls with SCAR-TOOL-16 triage."""
+  """Handles read-only workflow_repo_tree MCP calls for on-demand exploration."""
   ws = resolve_workspace_dir(arguments)
   if ws is None:
     return _error_result(
@@ -768,6 +757,14 @@ def _handle_workflow_repo_tree(request_id, arguments):
         "BLOCKED: Running inside plugin installation directory without a workspaceDir. "
         "Pass 'workspaceDir' with the absolute path to the Git repository.",
     )
+
+  for removed_arg in ("threshold", "noLimit"):
+    if removed_arg in arguments:
+      return _error_result(
+          request_id,
+          f"Invalid argument '{removed_arg}': threshold triage was removed; "
+          "use 'countOnly' and 'pathPrefix' for on-demand exploration.",
+      )
 
   raw_prefix = arguments.get("pathPrefix")
   if raw_prefix is None:
@@ -786,29 +783,14 @@ def _handle_workflow_repo_tree(request_id, arguments):
   if err is not None:
     return _error_result(request_id, err)
 
-  threshold, err = _parse_optional_positive_int_arg(
-      arguments, "threshold", default=DEFAULT_REPO_TREE_THRESHOLD
-  )
-  if err is not None:
-    return _error_result(request_id, err)
-
   count_only, err = _parse_optional_bool_arg(arguments, "countOnly")
   if err is not None:
     return _error_result(request_id, err)
 
-  no_limit, err = _parse_optional_bool_arg(arguments, "noLimit")
-  if err is not None:
-    return _error_result(request_id, err)
-
-  if approved_limit is not None and no_limit:
+  if count_only and approved_limit is not None:
     return _error_result(
         request_id,
-        "Invalid arguments: 'approvedLimit' and 'noLimit' cannot both be set.",
-    )
-  if count_only and (approved_limit is not None or no_limit):
-    return _error_result(
-        request_id,
-        "Invalid arguments: 'countOnly' cannot be combined with 'approvedLimit' or 'noLimit'.",
+        "Invalid arguments: 'countOnly' cannot be combined with 'approvedLimit'.",
     )
 
   try:
@@ -818,9 +800,7 @@ def _handle_workflow_repo_tree(request_id, arguments):
 
   payload = index.to_dict(
       approved_limit=approved_limit,
-      threshold=threshold,
       count_only=count_only,
-      no_limit=no_limit,
   )
   return {
       "jsonrpc": "2.0",

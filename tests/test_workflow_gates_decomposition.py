@@ -914,7 +914,6 @@ class TestWorkflowGatesCliModule(unittest.TestCase):
       subproject = ""
       tree_prefix = ""
       tree_approved_limit = None
-      tree_no_limit = False
       tree_count_only = False
 
     target = _Target()

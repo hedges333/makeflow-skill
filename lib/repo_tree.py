@@ -1,8 +1,8 @@
-"""Repository Git file tree indexer with SCAR-TOOL-16 volume triage (GH-246).
+"""Repository Git file tree indexer for on-demand exploration (GH-246, GH-514).
 
 Collects tracked and untracked non-ignored files via ``git ls-files -z`` and
-formats explicit ``(K of N files)`` indexes and volume triage summaries for
-``archaeology-worker`` dispatch, CLI gates, and the MCP server.
+formats explicit file indexes and top-level directory counts for CLI gates and
+the MCP server.
 """
 
 from collections import Counter
@@ -11,7 +11,6 @@ import os
 import subprocess
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-DEFAULT_REPO_TREE_THRESHOLD = 500
 _GIT_LS_FILES_CMD = [
     "git",
     "ls-files",
@@ -95,6 +94,24 @@ def _compute_top_level_counts(paths: Sequence[str]) -> Dict[str, int]:
   return dict(sorted(counts.items(), key=lambda item: item[0]))
 
 
+def _format_file_count(count: int) -> str:
+  """Formats an integer file count using singular or plural wording."""
+  return "1 file" if count == 1 else f"{count} files"
+
+
+def _format_denominator(
+    shown: int,
+    total: int,
+    *,
+    filtered_or_limited: bool,
+) -> str:
+  """Formats a file count header with or without a total denominator."""
+  if filtered_or_limited:
+    noun = "file" if total == 1 else "files"
+    return f"{shown} of {total} {noun}"
+  return _format_file_count(total)
+
+
 def _decode_process_text(raw: Any) -> str:
   """Decodes CompletedProcess stdout or stderr from str or bytes cleanly."""
   if raw is None:
@@ -150,31 +167,14 @@ class RepoTreeIndex:
     """
     return len(self.files)
 
-  def exceeds_threshold(
-      self, threshold: int = DEFAULT_REPO_TREE_THRESHOLD
-  ) -> bool:
-    """Checks whether ``filtered_count`` exceeds ``threshold``.
-
-    Args:
-      threshold: Positive integer file count threshold.
-
-    Returns:
-      True when ``filtered_count > threshold``.
-
-    Raises:
-      ValueError: If ``threshold`` is not a positive integer.
-    """
-    valid_threshold = _validate_positive_int(threshold, "threshold")
-    return self.filtered_count > valid_threshold
-
   def format_index(self, approved_limit: Optional[int] = None) -> str:
-    """Formats the file tree index with explicit ``(K of N files)`` denominators.
+    """Formats the file tree index with clean counts or filtered denominators.
 
     Args:
       approved_limit: Optional positive user-approved ceiling on displayed files.
 
     Returns:
-      Deterministic multiline string containing denominator header and paths.
+      Deterministic multiline string containing count header and paths.
 
     Raises:
       ValueError: If ``approved_limit`` is provided and not a positive integer.
@@ -185,7 +185,14 @@ class RepoTreeIndex:
 
     displayed = self.files[:limit_val] if limit_val is not None else self.files
     shown_count = len(displayed)
-    meta_parts = [f"{shown_count} of {self.total_count} files"]
+    filtered_or_limited = bool(self.prefix) or limit_val is not None
+    meta_parts = [
+        _format_denominator(
+            shown_count,
+            self.total_count,
+            filtered_or_limited=filtered_or_limited,
+        )
+    ]
     if self.prefix:
       meta_parts.append(f"prefix={self.prefix}")
     if limit_val is not None:
@@ -225,126 +232,75 @@ class RepoTreeIndex:
     Returns:
       Multiline summary string with total counts and directory breakdown.
     """
+    count_label = _format_denominator(
+        self.filtered_count,
+        self.total_count,
+        filtered_or_limited=bool(self.prefix),
+    )
     suffix = f", prefix={self.prefix}" if self.prefix else ""
     lines = [
-        f"Repository Git file tree count ({self.filtered_count} of {self.total_count} files{suffix}):",
+        f"Repository Git file tree count ({count_label}{suffix}):",
         "Top-level directory file counts:",
     ]
     lines.extend(self._format_top_level_lines())
     return "\n".join(lines)
 
-  def format_triage_summary(
-      self, threshold: int = DEFAULT_REPO_TREE_THRESHOLD
-  ) -> str:
-    """Formats a SCAR-TOOL-16 volume triage summary with counts and options.
-
-    Args:
-      threshold: Positive integer file count threshold.
-
-    Returns:
-      Summary showing matching counts, top-level breakdown, and 4 triage paths.
-
-    Raises:
-      ValueError: If ``threshold`` is not a positive integer.
-    """
-    valid_threshold = _validate_positive_int(threshold, "threshold")
-    lines = [
-        (
-            f"Repository Git file tree volume triage required: "
-            f"{self.filtered_count} of {self.total_count} files match "
-            f"(threshold: {valid_threshold})."
-        )
-    ]
-    if self.prefix:
-      lines.append(f"Active prefix filter: {self.prefix}")
-    lines.append("Top-level directory file counts:")
-    lines.extend(self._format_top_level_lines())
-    lines.extend([
-        "Select one SCAR-TOOL-16 triage path before listing files:",
-        "  1. Revise filter criteria (--prefix <dir> / pathPrefix)",
-        "  2. Impose explicit user-approved limit (--approved-limit <N> / approvedLimit)",
-        "  3. Count total files only (--count-only / countOnly)",
-        "  4. Proceed without limits (--no-limit / noLimit)",
-    ])
-    return "\n".join(lines)
-
   def to_dict(
       self,
       approved_limit: Optional[int] = None,
-      threshold: int = DEFAULT_REPO_TREE_THRESHOLD,
       *,
       count_only: bool = False,
-      no_limit: bool = False,
   ) -> Dict[str, Any]:
-    """Serializes the index into a JSON-ready dictionary respecting SCAR-TOOL-16.
+    """Serializes the index into a JSON-ready dictionary.
 
     Args:
       approved_limit: Optional user-approved path count limit.
-      threshold: Positive integer volume triage threshold.
       count_only: True to omit file paths and return counts only.
-      no_limit: True when the user explicitly approved unbounded output.
 
     Returns:
-      Dictionary containing file counts, ``triageRequired`` status, top-level
-      directory breakdown, and either paths or triage guidance.
+      Dictionary containing file counts, top-level directory breakdown, and
+      either matching paths or count-only metadata.
 
     Raises:
-      ValueError: If ``threshold`` or ``approved_limit`` is not a positive int.
+      ValueError: If ``approved_limit`` is provided and not a positive int.
     """
-    valid_threshold = _validate_positive_int(threshold, "threshold")
     limit_val: Optional[int] = None
     if approved_limit is not None:
       limit_val = _validate_positive_int(approved_limit, "approved_limit")
 
-    triage_required = (
-        not count_only
-        and not no_limit
-        and limit_val is None
-        and self.exceeds_threshold(valid_threshold)
-    )
     payload: Dict[str, Any] = {
         "repoRoot": self.repo_root,
         "prefix": self.prefix,
         "totalCount": self.total_count,
         "filteredCount": self.filtered_count,
         "returnedCount": 0,
-        "denominator": f"0 of {self.total_count} files",
-        "threshold": valid_threshold,
-        "triageRequired": triage_required,
+        "denominator": _format_denominator(
+            self.filtered_count,
+            self.total_count,
+            filtered_or_limited=bool(self.prefix),
+        ),
         "countOnly": bool(count_only),
-        "noLimit": False,
         "approvedLimit": None,
         "truncated": False,
         "topLevelCounts": dict(self.top_level_counts),
         "files": [],
         "formattedIndex": "",
-        "triageSummary": "",
     }
-    if triage_required:
-      payload["countOnly"] = False
-      payload["triageSummary"] = self.format_triage_summary(
-          threshold=valid_threshold
-      )
-      payload["triagePaths"] = [
-          "Revise the directive or filter criteria (pathPrefix / --prefix).",
-          "Impose explicit user-approved limits (approvedLimit / --approved-limit).",
-          "Count total rows first before reading detailed content (countOnly / --count-only).",
-          "Proceed without limits (noLimit / --no-limit).",
-      ]
-      return payload
-
     if count_only:
-      payload["denominator"] = f"{self.filtered_count} of {self.total_count} files"
       return payload
 
     selected = (
         list(self.files[:limit_val]) if limit_val is not None else list(self.files)
     )
     returned_count = len(selected)
+    filtered_or_limited = bool(self.prefix) or limit_val is not None
     payload.update({
         "returnedCount": returned_count,
-        "denominator": f"{returned_count} of {self.total_count} files",
-        "noLimit": bool(no_limit),
+        "denominator": _format_denominator(
+            returned_count,
+            self.total_count,
+            filtered_or_limited=filtered_or_limited,
+        ),
         "approvedLimit": limit_val,
         "truncated": returned_count < self.filtered_count,
         "files": selected,

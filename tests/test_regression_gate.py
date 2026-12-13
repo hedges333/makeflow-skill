@@ -1021,13 +1021,12 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       "SUBPROJECT",
       "PATH_PREFIX",
       "TREE_LIMIT",
-      "NO_LIMIT",
       "COUNT_ONLY",
       "REPORT_TYPE",
   )
 
   def _polluted_vars(self) -> dict:
-    """Returns a mapping polluting all 5 Make recursion and 21 Makeflow variables."""
+    """Returns a mapping polluting all 5 Make recursion and 20 Makeflow variables."""
     polluted = {k: f"polluted_{k}" for k in self._MAKE_RECURSION_VARS}
     for k in self._MAKEFLOW_EXPORTS:
       polluted[k] = f"polluted_{k}"
@@ -1084,7 +1083,7 @@ class TestMakeSubprocessEnvSanitization(unittest.TestCase):
       if stripped.startswith("export "):
         exported_vars.update(stripped[len("export "):].split())
 
-    self.assertEqual(len(exported_vars), 21)
+    self.assertEqual(len(exported_vars), 20)
     self.assertEqual(set(MAKEFLOW_EXPORTED_ENV_VARS), exported_vars)
 
   def test_regression_shell_strips_make_recursion_and_makeflow_exports(
