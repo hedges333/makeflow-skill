@@ -7441,5 +7441,116 @@
         "violations": 0
       }
     }
+  },
+  {
+    "id": "GH-506",
+    "issue_url": "https://github.com/hedges333/makeflow-skill/issues/506",
+    "title": "[FEAT] Add deterministic generated-artifact conflict fast path to avoid redundant critic re-audits",
+    "request": "Add sync.deterministicArtifacts configuration, artifact-only versus mixed upstream conflict classification, rebuild-artifacts and four-check relock-artifacts gates in lib/gates/artifact_relock.py, state machine/trial merge/CLI/Makefile/governance wiring, updated SCAR-GIT-20/SCAR-GIT-23 and configuration docs, regenerated docs/api/, and 30 hermetic tests.",
+    "branch": "feat/506-artifact-conflict-fast-path",
+    "subprojects": [
+      "."
+    ],
+    "started_at": "2026-12-12T23:45:00Z",
+    "completed_at": "2026-12-13T05:28:55Z",
+    "commit_sha": "036a77b3cf8f5de1c85af1b970ac055066e94bc5",
+    "pr_number": 510,
+    "pr_url": "https://github.com/hedges333/makeflow-skill/pull/510",
+    "closes_issue": true,
+    "tests_added": 30,
+    "scars_earned": [],
+    "session_audit": {
+      "total_calls": 6,
+      "hit_calls": 5,
+      "zero_hit_calls": 1,
+      "hit_rate": 0.8333,
+      "zero_hit_rate": 0.1667,
+      "citation_comparison": {
+        "returned_and_cited": [
+          "SCAR-API-0002",
+          "SCAR-API-0006",
+          "SCAR-ARCH-0007",
+          "SCAR-ARCH-0008",
+          "SCAR-ARCH-0009",
+          "SCAR-ARCH-0010",
+          "SCAR-DATA-0012"
+        ],
+        "returned_not_cited": [
+          "SCAR-A2UI-0001",
+          "SCAR-API-0001",
+          "SCAR-API-0008",
+          "SCAR-API-0010",
+          "SCAR-ARCH-0001",
+          "SCAR-ARCH-0002",
+          "SCAR-ARCH-0003",
+          "SCAR-ARCH-0005",
+          "SCAR-ARCH-0006",
+          "SCAR-ARCH-0012",
+          "SCAR-ARCH-0013",
+          "SCAR-ARCH-0014",
+          "SCAR-ARCH-0016",
+          "SCAR-ARCH-0017",
+          "SCAR-ARCH-0020",
+          "SCAR-ARCH-0021",
+          "SCAR-ARCH-0022",
+          "SCAR-ARCH-0023",
+          "SCAR-ARCH-0024",
+          "SCAR-ASYNC-0001",
+          "SCAR-ASYNC-0004",
+          "SCAR-ASYNC-0009",
+          "SCAR-ASYNC-0011",
+          "SCAR-ASYNC-0013",
+          "SCAR-ASYNC-0019",
+          "SCAR-BUILD-0004",
+          "SCAR-CRAFT-0005",
+          "SCAR-CRAFT-0006",
+          "SCAR-CRAFT-0007",
+          "SCAR-CRAFT-0009",
+          "SCAR-CRAFT-0010",
+          "SCAR-CRAFT-0011",
+          "SCAR-DATA-0001",
+          "SCAR-DATA-0002",
+          "SCAR-DATA-0005",
+          "SCAR-DATA-0007",
+          "SCAR-DATA-0008",
+          "SCAR-DATA-0009",
+          "SCAR-DATA-0010",
+          "SCAR-DATA-0011",
+          "SCAR-DATA-0013",
+          "SCAR-DATA-0014",
+          "SCAR-DEP-0001",
+          "SCAR-DIR-0001",
+          "SCAR-DOC-0001",
+          "SCAR-LANG-PYTHON-SYS-0005"
+        ],
+        "cited_not_returned": [
+          "SCAR-ARCH-18",
+          "SCAR-DOC-07",
+          "SCAR-DOC-16",
+          "SCAR-ERR-02",
+          "SCAR-GIT-18",
+          "SCAR-GIT-20",
+          "SCAR-GIT-23",
+          "SCAR-GIT-25",
+          "SCAR-INV-03",
+          "SCAR-PROC-159",
+          "SCAR-TEST-0002",
+          "SCAR-TEST-08",
+          "SCAR-TEST-11",
+          "SCAR-TEST-45",
+          "SCAR-TEST-50"
+        ]
+      },
+      "flight_recorder": {
+        "pre_tool_denials": 0,
+        "repeated_tool_retries": 0,
+        "compaction_events": 2
+      },
+      "review_chat_templates": {
+        "total_checked": 3,
+        "conforming": 3,
+        "violations": 0
+      }
+    }
   }
 ]

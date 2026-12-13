@@ -84,6 +84,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-432: Add synthetic scar SCAR-TEST-50 (SCAR-TEST-0050) for vacuous false-green negative tests. Compile SCAR-TEST-0050.json, update TDD and Pillar 2 manuals, and add hermetic contract tests.
 - GH-469: Add 22 MIT-attributed Julia synthetic scars, Idiomatic Design Defaults and memory-safety guidance in julia.md, and hermetic contract tests.
 - GH-461: Add 25 Bash synthetic scars, 62 Idiomatic Design Defaults in bash_shell.md, and hermetic contract tests.
+- GH-506: Add deterministic generated-artifact conflict fast path with sync.deterministicArtifacts, rebuild-artifacts, and four-check relock-artifacts in lib/gates/artifact_relock.py. Update scars, config docs, API docs, and 30 hermetic tests.
 
 ### Changed
 
