@@ -936,7 +936,7 @@ POLYGLOT_DIRECTORY_STRUCTURE_REQUIREMENTS = {
     "ruby.md": ("lib/", "spec/", "_spec.rb"),
     "rust.md": ("src/lib.rs", "src/main.rs", "#[cfg(test)]", "tests/"),
     "scala.md": ("src/main/scala/", "src/test/scala/"),
-    "sql_migrations.md": ("migrations/", "models/", "tests/"),
+    "sql.md": ("migrations/", "models/", "tests/"),
     "swift.md": ("Sources/", "Tests/", "Tests.swift"),
     "typescript.md": ("src/", "index.ts", ".test.ts"),
 }
@@ -8799,7 +8799,7 @@ POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS = {
     "ruby.md": (".yardopts", "YARD", "@param", "yard doc"),
     "rust.md": ("rustdoc", "///", "//!", "RUSTDOCFLAGS", "cargo doc"),
     "scala.md": ("Scaladoc", "sbt doc"),
-    "sql_migrations.md": (
+    "sql.md": (
         "dbt_project.yml",
         "COMMENT ON TABLE",
         "COMMENT ON COLUMN",

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-TIME-0001",
+  "original_id": null,
+  "title": "BETWEEN Inclusive Upper-Bound Drift on Timestamps and Ranges",
+  "category": "TIME",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering timestamps, date windows, or continuous numeric ranges in SQL",
+  "wound": "Daily and monthly reports double-count midnight records or drop fractional-second rows when filtered with `BETWEEN`.",
+  "trap": "Using `BETWEEN '2026-01-01' AND '2026-01-31'` or `'2026-01-31 23:59:59'`. `BETWEEN` is inclusive on both ends and misses sub-second instants.",
+  "circuit_breaker": "",
+  "reflex": "Filter timestamps and continuous ranges with half-open bounds: `ts >= start_inclusive AND ts < end_exclusive`.",
+  "socratic_probe": "Could `BETWEEN` double-count midnight instants or drop sub-second timestamps here? Does a half-open `>=` and `<` bound partition windows cleanly?",
+  "keywords": [
+    "SQL BETWEEN date range",
+    "filter timestamps by day SQL",
+    "monthly report date range SQL",
+    "half-open time interval SQL",
+    "WHERE created_at BETWEEN",
+    "timestamp window query SQL",
+    "date range boundary filter"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Comparison Predicates (BETWEEN)",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-comparison.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

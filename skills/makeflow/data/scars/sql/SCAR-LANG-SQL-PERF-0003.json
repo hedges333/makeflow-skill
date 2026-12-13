@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SQL-PERF-0003",
+  "original_id": null,
+  "title": "Leading-Wildcard LIKE Scans and Unescaped Pattern Metacharacters",
+  "category": "PERF",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching user search terms with SQL LIKE patterns",
+  "wound": "Search queries scan full tables on `LIKE '%term%'` or match unintended records when user input contains literal `%` or `_` characters.",
+  "trap": "Interpolating unescaped bind values into `LIKE` patterns and expecting a standard B-tree index to accelerate leading wildcards.",
+  "circuit_breaker": "",
+  "reflex": "Escape `%`, `_`, and the escape token using an explicit `ESCAPE` clause. Use full-text search indexes for substring queries on large tables.",
+  "socratic_probe": "Could user input contain `%` or `_` inside this `LIKE` pattern? Does this table require full-text indexing instead of a leading wildcard?",
+  "keywords": [
+    "SQL LIKE wildcard search",
+    "LIKE prefix substring query",
+    "escape percent underscore LIKE SQL",
+    "SQL ESCAPE clause pattern",
+    "user search box SQL LIKE",
+    "full-text vs LIKE SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Pattern Matching (LIKE and ESCAPE)",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-matching.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

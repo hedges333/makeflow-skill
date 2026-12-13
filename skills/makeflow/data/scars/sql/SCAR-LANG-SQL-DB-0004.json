@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0004",
+  "original_id": null,
+  "title": "LEFT JOIN Converted to INNER JOIN by WHERE Clause Filters",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering joined columns in a SQL LEFT OUTER JOIN query",
+  "wound": "A `LEFT JOIN` silently drops unmatched parent rows because a `WHERE` filter tests a column from the right table.",
+  "trap": "Placing right-table conditions such as `WHERE r.active = TRUE` in `WHERE`. Unmatched rows have `NULL` right columns and fail the predicate.",
+  "circuit_breaker": "",
+  "reflex": "Move right-table match filters into the `LEFT JOIN ... ON` clause. Keep `WHERE` for left-table filters or `IS NULL` anti-joins.",
+  "socratic_probe": "Does any `WHERE` predicate reference a right-table column in this `LEFT JOIN`? Should that filter move into `ON`?",
+  "keywords": [
+    "LEFT JOIN WHERE filter",
+    "LEFT OUTER JOIN ON vs WHERE",
+    "preserve unmatched rows SQL join",
+    "optional related records SQL query",
+    "filter joined child table SQL",
+    "LEFT JOIN status filter",
+    "outer join predicate placement"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Table Expressions (Joined Tables)",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

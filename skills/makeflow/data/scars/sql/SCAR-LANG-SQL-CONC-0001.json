@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-CONC-0001",
+  "original_id": null,
+  "title": "Read-Modify-Write Lost Updates (TOCTOU) Under READ COMMITTED",
+  "category": "CONC",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating balances, inventory counts, quotas, or state machines across concurrent SQL transactions",
+  "wound": "Concurrent requests double-spend balances or oversell inventory when each reads the same row and writes back a stale computed value.",
+  "trap": "Running `SELECT` then computing a new value in application code and running an unguarded `UPDATE` under `READ COMMITTED` isolation.",
+  "circuit_breaker": "If concurrent writers update a shared counter via separate `SELECT` and `UPDATE`, stop and make it atomic.",
+  "reflex": "Use one atomic conditional `UPDATE ... SET qty = qty - ? WHERE id = ? AND qty >= ?`, `SELECT ... FOR UPDATE`, or optimistic version checks.",
+  "socratic_probe": "When must you halt on a read-then-update SQL pattern? Can an atomic conditional `UPDATE` or `SELECT FOR UPDATE` prevent lost updates?",
+  "keywords": [
+    "SQL update account balance",
+    "decrement inventory stock SQL",
+    "READ COMMITTED transaction SQL",
+    "SELECT FOR UPDATE row lock",
+    "optimistic locking version column SQL",
+    "atomic conditional UPDATE SQL",
+    "concurrent counter update SQL"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Transaction Isolation (Read Committed)",
+  "reference_url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

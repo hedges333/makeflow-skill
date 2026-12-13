@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0006",
+  "original_id": null,
+  "title": "Non-Deterministic LIMIT and Window Ranking Without Unique ORDER BY Tie-Breaker",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Paginating, slicing top-N rows, or ranking records with LIMIT, FETCH, or ROW_NUMBER",
+  "wound": "Paginated endpoints return duplicate items on adjacent pages and skip other rows because tied sort keys appear in unstable order.",
+  "trap": "Sorting only by a non-unique column like `created_at` or omitting `ORDER BY` before `LIMIT` or `ROW_NUMBER()`.",
+  "circuit_breaker": "",
+  "reflex": "Append a unique tie-breaker column such as the primary key to every `ORDER BY` used with `LIMIT` or window functions.",
+  "socratic_probe": "Can two rows share the same sort key in this `LIMIT` or `ROW_NUMBER()` query? Did you append a unique tie-breaker column?",
+  "keywords": [
+    "SQL LIMIT without ORDER BY",
+    "ORDER BY created_at LIMIT",
+    "FETCH FIRST ROWS ONLY",
+    "ROW_NUMBER OVER ORDER BY",
+    "top N query SQL",
+    "deterministic SQL pagination",
+    "tie-breaker primary key sort"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: LIMIT and OFFSET",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-limit.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

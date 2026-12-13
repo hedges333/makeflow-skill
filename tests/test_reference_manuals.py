@@ -92,6 +92,7 @@ class TestReferenceManualRegistry(unittest.TestCase):
         "c_cpp.md",
         "java_kotlin_scala.md",
         "scientific_r_julia_lua.md",
+        "sql_migrations.md",
     ):
       self.assertFalse(
           os.path.exists(os.path.join(polyglot_dir, retired)),
@@ -397,6 +398,10 @@ class TestReferenceManualRegistry(unittest.TestCase):
       self.assertEqual(
           resolve_polyglot_manuals(["app (tsconfig.json)"], plugin_root=fake_root),
           (exp("typescript.md"), exp("javascript.md")),
+      )
+      self.assertEqual(
+          resolve_polyglot_manuals(["sql"], plugin_root=fake_root),
+          (exp("sql.md"),),
       )
 
     # Transitive chain and cycle safety

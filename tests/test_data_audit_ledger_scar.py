@@ -38,7 +38,7 @@ BUNDLED_DB = os.path.join(
     REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
 )
 SQL_MIGRATIONS_MANUAL = os.path.join(
-    REPO_ROOT, "skills", "makeflow", "references", "polyglot", "sql_migrations.md"
+    REPO_ROOT, "skills", "makeflow", "references", "polyglot", "sql.md"
 )
 DATA_ISOLATION_MANUAL = os.path.join(
     REPO_ROOT, "skills", "makeflow", "references", "10_security_and_data_isolation.md"

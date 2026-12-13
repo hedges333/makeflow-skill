@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-MATH-0002",
+  "original_id": null,
+  "title": "Binary Floating-Point Drift in Monetary and Exact SQL Columns",
+  "category": "MATH",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing SQL column data types for currency, ledger balances, or exact measurements",
+  "wound": "Financial balances and invoice equality checks drift by fractional cents when stored in binary `FLOAT`, `REAL`, or `DOUBLE PRECISION` columns.",
+  "trap": "Using IEEE-754 binary floating-point SQL types for base-10 decimal amounts that cannot be represented exactly in binary.",
+  "circuit_breaker": "If a schema proposes `FLOAT`, `REAL`, or `DOUBLE` for money, stop and change the column type.",
+  "reflex": "Declare exact decimal columns with `DECIMAL(p, s)` or `NUMERIC(p, s)`, or store integer minor units such as cents.",
+  "socratic_probe": "When must you halt on a floating-point column definition? Should this column use `DECIMAL` or integer minor units instead?",
+  "keywords": [
+    "SQL money column data type",
+    "currency price schema DECIMAL",
+    "NUMERIC vs FLOAT SQL",
+    "store monetary values SQL",
+    "exact decimal column DDL",
+    "invoice balance SQL column",
+    "financial ledger data type"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Numeric Types (Arbitrary Precision vs Floating-Point)",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-numeric.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

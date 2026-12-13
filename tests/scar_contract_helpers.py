@@ -67,7 +67,8 @@ class ScarContractSpec:
       ``reference_url`` attribution fields.
     exclude_categories: Categories excluded during FTS5 discovery queries.
     min_keywords: Minimum allowed happy-path keyword count (default 5).
-    max_keywords: Maximum allowed happy-path keyword count (default 10).
+    max_keywords: Optional maximum happy-path keyword count (default 10; None
+      for uncapped precision/coverage contracts).
     forbidden_tokens: Optional case-insensitive tokens forbidden in scar prose.
   """
 
@@ -84,7 +85,7 @@ class ScarContractSpec:
   require_reference: bool = False
   exclude_categories: Tuple[str, ...] = ("WORKFLOW",)
   min_keywords: int = 5
-  max_keywords: int = 10
+  max_keywords: Optional[int] = 10
   forbidden_tokens: Tuple[str, ...] = ()
 
 
@@ -260,7 +261,8 @@ def assert_scar_row_contract(
   keywords = json.loads(row["keywords"])
   test_case.assertEqual(validate_keywords(keywords, spec.scar_id), [])
   test_case.assertGreaterEqual(len(keywords), spec.min_keywords)
-  test_case.assertLessEqual(len(keywords), spec.max_keywords)
+  if spec.max_keywords is not None:
+    test_case.assertLessEqual(len(keywords), spec.max_keywords)
   for kw in keywords:
     kw_lower = kw.lower()
     for bad_word in FORBIDDEN_KEYWORD_FAILURE_WORDS:

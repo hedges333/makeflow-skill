@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQL-DB-0001",
+  "original_id": null,
+  "title": "NOT IN Subquery Empty-Set Collapse on NULL Values",
+  "category": "DB",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Filtering rows with NOT IN against a subquery or nullable column in SQL",
+  "wound": "A `NOT IN (SELECT ...)` query returns zero rows whenever the subquery yields a single `NULL` value.",
+  "trap": "Assuming `NOT IN` skips `NULL` entries. In three-valued SQL logic, `x <> NULL` evaluates to `UNKNOWN`, rejecting every candidate row.",
+  "circuit_breaker": "If a `NOT IN` subquery reads a nullable column, stop before running the query.",
+  "reflex": "Rewrite anti-joins with `NOT EXISTS` and a correlated predicate. Alternatively filter `IS NOT NULL` inside the subquery.",
+  "socratic_probe": "When must you halt on a `NOT IN` subquery? Could a `NULL` value collapse results unless you use `NOT EXISTS`?",
+  "keywords": [
+    "NOT IN subquery",
+    "SQL anti-join query",
+    "exclude rows matching subquery",
+    "filter unmatched records SQL",
+    "NOT EXISTS correlated subquery",
+    "nullable foreign key filter",
+    "three-valued NULL logic SQL",
+    "exclude IDs from table"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Subquery Expressions (NOT IN / NOT EXISTS)",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-subquery.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

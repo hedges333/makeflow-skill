@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SQL-SYNTAX-0001",
+  "original_id": null,
+  "title": "Empty IN () Parameter List Rejection and Unbounded IN Expansion",
+  "category": "SYNTAX",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating parameterized SQL IN (...) clauses from dynamic runtime collections",
+  "wound": "Queries crash with syntax errors on empty `IN ()` lists or exceed driver bind-parameter limits on large collections.",
+  "trap": "Joining runtime list placeholders directly into `WHERE id IN (...)` without guarding empty arrays or bounding batch size.",
+  "circuit_breaker": "",
+  "reflex": "Short-circuit empty collections before querying or emit `1 = 0`. Chunk large ID lists or join against a temporary table.",
+  "socratic_probe": "What happens if the input ID list for this `IN (...)` clause is empty or holds thousands of items? Did you guard empty and large batches?",
+  "keywords": [
+    "SQL IN clause dynamic list",
+    "parameterized IN list SQL",
+    "WHERE id IN empty array",
+    "batch lookup by IDs SQL",
+    "large IN parameter list SQL",
+    "query by list of IDs"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: The IN and NOT IN Operators and Host Parameter Limits",
+  "reference_url": "https://www.sqlite.org/lang_expr.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

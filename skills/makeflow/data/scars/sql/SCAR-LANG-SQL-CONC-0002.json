@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SQL-CONC-0002",
+  "original_id": null,
+  "title": "Inconsistent Multi-Row Lock Acquisition Order Across Transactions",
+  "category": "CONC",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Locking or updating multiple rows inside one SQL transaction such as transfers or batch updates",
+  "wound": "Concurrent transfers or batch updates trigger circular lock waits and transaction aborts when rows lock in opposite orders.",
+  "trap": "Updating or running `SELECT ... FOR UPDATE` on caller-ordered row IDs (for example `from_id` then `to_id`) without canonical sorting.",
+  "circuit_breaker": "",
+  "reflex": "Sort target primary keys in deterministic ascending order before executing `SELECT ... FOR UPDATE`, `UPDATE`, or `DELETE` across multiple rows.",
+  "socratic_probe": "Can two concurrent SQL transactions lock these target rows in opposite orders? Did you sort row keys canonically before locking?",
+  "keywords": [
+    "SQL transfer between two accounts",
+    "multi-row SELECT FOR UPDATE",
+    "batch UPDATE multiple rows SQL",
+    "canonical lock ordering SQL",
+    "concurrent row locks transaction",
+    "ORDER BY id FOR UPDATE"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Explicit Locking (Deadlocks)",
+  "reference_url": "https://www.postgresql.org/docs/current/explicit-locking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

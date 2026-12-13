@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQL-DATA-0001",
+  "original_id": null,
+  "title": "COUNT(column) and AVG Silent Exclusion of NULL Rows",
+  "category": "DATA",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing row counts, averages, or completion ratios over nullable SQL columns",
+  "wound": "Reporting queries undercount rows or inflate averages because `COUNT(col)` and `AVG(col)` exclude rows with `NULL` values.",
+  "trap": "Treating `COUNT(col)` as identical to `COUNT(*)`, or assuming `AVG(col)` counts `NULL` entries as zero in the denominator.",
+  "circuit_breaker": "",
+  "reflex": "Use `COUNT(*)` for total rows and `COUNT(col)` only for non-null values. Wrap `COALESCE(col, 0)` before `AVG` when missing means zero.",
+  "socratic_probe": "Does this SQL metric treat missing `NULL` rows as excluded unknowns or as zeros? Should you use `COUNT(*)` or `COALESCE`?",
+  "keywords": [
+    "SQL COUNT column vs COUNT star",
+    "SQL AVG nullable column",
+    "calculate average across rows SQL",
+    "count total rows GROUP BY",
+    "COALESCE inside AVG SQL",
+    "KPI aggregation nullable field",
+    "completion ratio SQL query"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Aggregate Functions",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-aggregate.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -273,7 +273,7 @@ POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "rust": f"{_REF_PREFIX}/polyglot/rust.md",
     "rs": f"{_REF_PREFIX}/polyglot/rust.md",
     "scala": f"{_REF_PREFIX}/polyglot/scala.md",
-    "sql": f"{_REF_PREFIX}/polyglot/sql_migrations.md",
+    "sql": f"{_REF_PREFIX}/polyglot/sql.md",
     "swift": f"{_REF_PREFIX}/polyglot/swift.md",
     "typescript": f"{_REF_PREFIX}/polyglot/typescript.md",
     "ts": f"{_REF_PREFIX}/polyglot/typescript.md",

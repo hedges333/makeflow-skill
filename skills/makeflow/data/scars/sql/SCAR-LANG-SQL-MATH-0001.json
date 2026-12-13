@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQL-MATH-0001",
+  "original_id": null,
+  "title": "Integer Division Truncation and Unprotected Zero Denominators",
+  "category": "MATH",
+  "languages": [
+    "sql"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calculating ratios, rates, or percentages from integer counts in SQL",
+  "wound": "Conversion rates and percentages evaluate to `0` due to integer division or abort the entire query on zero denominators.",
+  "trap": "Dividing integer columns or `COUNT(*)` expressions directly without casting to decimal or guarding zero denominators.",
+  "circuit_breaker": "",
+  "reflex": "Cast numerators with `CAST(num AS DECIMAL(18, 6))` before division. Wrap denominators in `NULLIF(denom, 0)` to prevent zero-division aborts.",
+  "socratic_probe": "Could integer division truncate this SQL ratio to zero? Does `NULLIF(denominator, 0)` protect the query when counts are zero?",
+  "keywords": [
+    "SQL percentage calculation",
+    "divide two COUNTs in SQL",
+    "SQL integer division ratio",
+    "CAST AS DECIMAL SQL division",
+    "NULLIF denominator zero SQL",
+    "conversion rate SQL query",
+    "compute ratio in SELECT"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Mathematical Functions and Operators",
+  "reference_url": "https://www.postgresql.org/docs/current/functions-math.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
