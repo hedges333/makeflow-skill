@@ -163,3 +163,4 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-442: Isolate host Git config in Makefile TEST_ENV and disable commit.gpgsign across all 21 temporary Git test suites.
 - GH-448: Disable GPG commit signing on ephemeral detached worktree trial-merge commits in lib/gates/trial_merge.py with hermetic global and local signing tests.
 - GH-514: Remove the 500-file repo-tree threshold wall, simplify unfiltered counts, use on-demand countOnly and pathPrefix exploration at Target 15, and update SCAR-PROC-0023.
+- GH-509: Accept zero-NBO chat notices with trailing pause-gate prose on Target 42 and Target 45 while keeping non-empty NBO validation strict.
