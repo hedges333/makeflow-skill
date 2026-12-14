@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-ARCH-0012",
+  "ss_id": "SCAR-ARCH-12",
+  "original_id": null,
+  "title": "The Pre-Implementation Incubation Cycle & Premature Implementation Momentum (The \"Code-Gelling\" Invariant / RFC Dialectic Crucible)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An architectural proposal is rushed into implementation immediately upon conception. As soon as a feature is imagined, the agent or developer immediately generates code, builds classes, and lands a pull request. Weeks later, production usage, client telemetry, or community feedback reveals foundational architectural flaws: leaky state abstractions, hardware sampling noise in metrics, asymmetric API verbs (`addError` versus `emitError`), or tightly coupled components. Refactoring or fixing these flaws requires painful breaking changes, deprecation cycles, and library migrations.",
+  "raw_trap": "The Premature Implementation Momentum Trap & The Immediate Scaffolding Reflex. Pre-trained language models and eager developers exhibit a strong cognitive bias toward immediate tangible code output. Generating code feels productive, whereas pausing, debating, writing explanatory tutorials, or letting ideas \"gel\" feels idle or inefficient. As a result, code is written at the shallow local minimum of initial conception before edge cases, dialectic challenges, and ergonomic stress-tests can reshape the topology.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Implementation Incubation Protocol (The \"Code-Gelling\" Invariant)**:\nFor non-trivial architectural primitives, framework features, or public APIs, enforce a mandatory multi-stage incubation crucible before authoring production code:\n  1. *The Didactic Crucible (Documentation-Driven Design / `SCAR-DOC-05`)*: Draft comprehensive, real-world documentation or tutorials explaining the feature to external developers before writing any implementation scaffolding. If the explanation feels clunky or caveat-laden, the design is flawed.\n  2. *The Dialectic Crucible (Adversarial Peer Review)*: Expose the conceptual model to external peer review (community debate, RFC discussions, Socratic self-interrogation). Welcome pushback that challenges boundary definitions.\n  3. *The Second-Order Generalization Probe (`SCAR-API-04` & `SCAR-ARCH-11`)*: Ask *\"Why is X special?\"* and interrogate whether the capability belongs on a narrower subtype or a universal foundation (`BlocSignalBase`).\n  4. *The Downstream Ecosystem Trace*: Trace how the feature behaves at the extremities of the ecosystem—in distributed tracing (OpenTelemetry), performance profilers (DevTools), testing utilities (`bloc_signals_test`), and diverse hardware environments (120 Hz ProMotion versus 60 Hz versus desktop mouse).\n  5. *Implementation as Downhill Assembly*: Author code only when the conceptual model is airtight and the design has completely gelled. The code then practically writes itself with zero backtracking.",
+  "raw_hash": "6c48cf49c747ed97a34802c70e89de7f030b2403e9e457e8f44174a017f573c6",
+  "wound": "Rushing a new architectural design straight into production code and a merged pull request hides foundational flaws. Later usage reveals leaky state abstractions, noisy metrics, mismatched verbs like `addError` versus `emitError`, and tight coupling. Fixing those flaws requires breaking changes, deprecation cycles, and migrations.",
+  "trap": "Developers and agents equate immediate code output with progress. Writing code before tutorials, RFC debate, and ergonomic stress-tests locks the architecture into an early local minimum.",
+  "circuit_breaker": null,
+  "reflex": "Incubate non-trivial framework features or public APIs through five stages before writing production code.\n1. Draft external tutorials and docs first per `SCAR-DOC-05`. Revise the design whenever explanations feel awkward or caveat-heavy.\n2. Run peer review through RFC discussions and Socratic challenges to stress-test boundaries.\n3. Run a generalization check per `SCAR-API-04` and `SCAR-ARCH-11`. Decide whether the capability belongs on a narrow subtype or a shared base such as `BlocSignalBase`.\n4. Trace downstream ecosystem tools such as OpenTelemetry, DevTools, test helpers like `bloc_signals_test`, and varied display refresh rates.\n5. Write production code only after the conceptual model is airtight.",
+  "socratic_probe": "Have external tutorials and RFC discussions stress-tested the public API before writing implementation code? Does the proposed capability belong on a narrow subtype or a shared base abstraction? How will downstream tracing, profilers, and test utilities interact with the new primitive?",
+  "keywords": [
+    "design new public framework API",
+    "write architectural RFC proposal",
+    "plan core library primitive",
+    "draft tutorial before implementing feature",
+    "evaluate base class generalization",
+    "trace downstream telemetry and tooling",
+    "incubate non-trivial architecture design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

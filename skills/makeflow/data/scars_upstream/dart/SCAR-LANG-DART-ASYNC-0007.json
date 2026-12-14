@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0007",
+  "ss_id": "SCAR-ASYNC-07",
+  "original_id": null,
+  "title": "The In-Flight Closed Container Emission Assertion Trap (Lifecycle Drain & Trailing Emission Dropping)",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "AssertionError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `close()` on a state container while an asynchronous event handler (such as an event processed under `sequential()`) is suspended across an `await` gap causes the resuming handler to invoke `emit(newState)` on a closed container, triggering an unhandled `AssertionError`:\n```text\n  'package:bloc_signals/src/cubit_signal_mixin.dart': Failed assertion: line 172 pos 7: '!_isClosed': Cannot emit new states after calling close() on TestBloc.\n  ```\n  Concurrently, in-flight event queues continue dequeuing and executing pending backlog events after container teardown, leaking resources and running zombie business logic against discarded controllers.",
+  "raw_trap": "The Synchronous Teardown Illusion & Entrance-Only Gating. Developers check `isClosed` only at the entry of event queue scheduling or assume that invoking `close()` cancels active asynchronous handler execution. Because asynchronous execution suspends across event-loop gaps, `close()` can execute between the handler's start and its eventual `emit()` call.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The In-Flight Closed Container Emission Dropping & Queue Drain Invariant**:\n$$\\forall h \\in \\operatorname{AsyncHandlers}, \\quad \\operatorname{emit}_{\\text{proxied}}(s) \\iff \\neg \\operatorname{host.isClosed}$$\n  $$\\forall e \\in \\operatorname{EventQueue}, \\quad \\operatorname{Execute}(e) \\iff \\neg \\operatorname{host.isClosed}$$\n  1. *Proxied Trailing Emission Dropping*: Event transformers MUST supply a proxied `emit` callback to event handlers that evaluates `if (host != null && host.isClosed) return;` prior to invoking container `emit()`, cleanly and silently dropping trailing post-close emissions without throwing assertions.\n  2. *Queue Backlog Abort*: Concurrency transformers (such as `sequential()`, `droppable()`) MUST inspect `host.isClosed` both before scheduling and immediately upon acquiring execution locks (for example `mutex.protect`), immediately aborting pending backlog entries without executing handlers or recording telemetry.",
+  "raw_hash": "58ad598ea1b4326ab89bc42257eaca2985c8bee1b2c2516661985d9c9d6c081e",
+  "wound": "Calling `close()` on a state container while an asynchronous handler under `sequential()` suspends across an `await` gap causes trouble. When the handler resumes, calling `emit(newState)` on the closed container throws an unhandled `AssertionError`.\n```text\n  'package:bloc_signals/src/cubit_signal_mixin.dart': Failed assertion: line 172 pos 7: '!_isClosed': Cannot emit new states after calling close() on TestBloc.\n  ```\nIn-flight queues also keep dequeuing backlog events after teardown, leaking resources and running logic against discarded controllers.",
+  "trap": "You check `isClosed` only at queue entry or assume `close()` cancels active asynchronous handlers immediately. Because execution suspends across event-loop gaps, `close()` can run before the trailing `emit()` call.",
+  "circuit_breaker": null,
+  "reflex": "Drop trailing emissions and abort queued backlog events when a container closes.\n$$\\forall h \\in \\operatorname{AsyncHandlers}, \\quad \\operatorname{emit}_{\\text{proxied}}(s) \\iff \\neg \\operatorname{host.isClosed}$$\n$$\\forall e \\in \\operatorname{EventQueue}, \\quad \\operatorname{Execute}(e) \\iff \\neg \\operatorname{host.isClosed}$$\n1. Supply a proxied `emit` callback to event handlers.\nEvaluate `if (host != null && host.isClosed) return;` before calling container `emit()`.\nSilently drop trailing post-close emissions without throwing assertions.\n2. In transformers like `sequential()` and `droppable()`, inspect `host.isClosed` before scheduling.\nInspect `host.isClosed` again immediately after acquiring execution locks such as `mutex.protect`.\nAbort pending backlog entries immediately without executing handlers or recording telemetry.",
+  "socratic_probe": "If a state container closes during an `await` gap, will a resuming handler trigger an `AssertionError` on `emit()`? Does a proxied `emit` callback drop trailing emissions whenever `host.isClosed` is true? After acquiring `mutex.protect`, does your concurrency transformer re-check `host.isClosed` and abort queued backlog events?",
+  "keywords": [
+    "Dart state container close lifecycle",
+    "async event handler teardown",
+    "sequential event queue mutex",
+    "proxied emit callback guard",
+    "isClosed check after await",
+    "container disposal queue drain",
+    "BlocSignal concurrency transformer"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

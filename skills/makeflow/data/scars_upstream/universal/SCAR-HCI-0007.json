@@ -1,0 +1,74 @@
+{
+  "id": "SCAR-HCI-0007",
+  "ss_id": "SCAR-HCI-07",
+  "original_id": null,
+  "title": "The Multilingual Boundary Blurt & Cross-Lingual Tool-Dispatch Bleed Hazard (Low-Reasoning Action-Announcement Bleed)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    75,
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing",
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 10, Target 15, Target 20, Target 30, Target 40, Target 50, Target 60, Target 70, Target 75, Target 80, Target 90"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At turn boundaries immediately preceding heavy tool execution or background waits (such as running git commands, invoking subagents, or yielding for timers), the language model emits an English narrative and then abruptly appends a non-English (for example Simplified Chinese) transitional sentence (such as `我将立即执行这些工具调用。`, `我将等待该后台任务完成。`, `我将立即执行提交和验证。`, `我将立即执行推送与批量解决评论线程。`, `我将等待推送完成。`, or `我将立即完成审阅人分配、状态同步和工作区清理。`). This abrupt language switch breaks the professional tone of the session, violates conversational consistency, and induces cognitive friction.",
+  "raw_trap": "**The Multilingual Action-Announcement Attractor Basin on Tool Boundaries**: In multilingual foundation models pre-trained or fine-tuned on vast corpora of agent trajectories, tool-dispatch and task-suspension token sequences in other languages (especially Chinese agent prompts and tool wrappers) have high conditional probability density right at the boundary preceding `<tool_call>` generation or task-yield prompts. When reasoning effort is configured to `Low` or zero-shot (disabling extended chain-of-thought verification), the model's output language constraint filter experiences attentional leakage right at the token boundary between conversational prose and the tool call syntax block, blurting out the high-probability multilingual transition tokens to the user interface immediately before the tool arguments are dispatched.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! The session language is invariant and sovereign across 100% of the conversational turn! Emitting foreign action-announcement tokens (`我将...`) at tool boundaries violates conversational integrity. Never mix languages or emit boundary clutter.\"",
+  "raw_circuit_breaker": "\"HALT! The session language is invariant and sovereign across 100% of the conversational turn! Emitting foreign action-announcement tokens (`我将...`) at tool boundaries violates conversational integrity. Never mix languages or emit boundary clutter.\"",
+  "raw_reflex": "**The Unilingual Continuous Execution Invariant**:\n  $$\\forall \\text{Turn } \\tau, \\quad \\operatorname{Language}(\\tau) \\equiv \\operatorname{Language}(\\mathcal{O}_{\\text{operator}}) \\land \\operatorname{Tokens}_{\\text{boundary}}(\\tau) \\cap \\mathcal{L}_{\\text{foreign}} \\equiv \\emptyset$$\n  1. *Continuous Motor Execution Over Vacuous Boundary Declarations (`SCAR-PROC-94`)*: Never emit redundant closing meta-announcements (\"I will now execute these tool calls\", \"I will wait for this task\", \"我将立即执行...\"). If a tool call or wait state is queued, execute it directly without trailing transitional filler.\n  2. *Strict Language Purity Assertion*: Under low-thinking or mixed-language foundation model runtimes, enforce strict output language invariance matching the operator's language (English by default).\n  3. *Reasoning Effort Calibration*: When operating complex multi-agent workflows with asynchronous timers, background tasks, and supervisory pause gates, ensure the primary orchestrator is provisioned with sufficient reasoning depth (`Medium` or `High` thinking) so that pre-output token verification suppresses cross-lingual boundary leakage.",
+  "raw_hash": "7ff260a1ad8d0dc2dfe8e5845bad1392112488992d43d34825e7ca458c902a93",
+  "wound": "Right before tool calls or background waits, a model writes English prose and appends a foreign closing line. Examples include Simplified Chinese phrases like `我将立即执行这些工具调用。`, `我将等待该后台任务完成。`, `我将立即执行提交和验证。`, `我将立即执行推送与批量解决评论线程。`, `我将等待推送完成。`, or `我将立即完成审阅人分配、状态同步和工作区清理。`. That sudden language shift breaks session consistency and adds cognitive friction for the operator.",
+  "trap": "Multilingual models learn high-probability foreign transition phrases right before `<tool_call>` boundaries from mixed agent training data. Under `Low` reasoning effort, output language filtering weakens at the prose-to-tool boundary and emits foreign filler text.",
+  "circuit_breaker": "Halt any mixed-language output at tool boundaries. Match the operator language across the entire turn and omit foreign transition phrases like `我将...`.",
+  "reflex": "Maintain strict single-language execution across every turn.\n$$\\forall \\text{Turn } \\tau, \\quad \\operatorname{Language}(\\tau) \\equiv \\operatorname{Language}(\\mathcal{O}_{\\text{operator}}) \\land \\operatorname{Tokens}_{\\text{boundary}}(\\tau) \\cap \\mathcal{L}_{\\text{foreign}} \\equiv \\emptyset$$\nExecute queued tool calls and wait states directly without redundant closing announcements (`SCAR-PROC-94`). Enforce output language matching the operator language (English by default) across all prose before tool calls. Provision complex multi-agent workflows with `Medium` or `High` reasoning effort to prevent cross-lingual transition output.",
+  "socratic_probe": "Should you halt trailing meta-announcements before dispatching tool calls? Does your turn match the operator language with sufficient reasoning depth across complex workflows?",
+  "keywords": [
+    "tool call turn boundary",
+    "agent output language",
+    "reasoning effort configuration",
+    "multilingual model orchestration",
+    "assistant prose formatting",
+    "background task wait",
+    "concise tool dispatch"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

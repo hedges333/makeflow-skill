@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0018",
+  "ss_id": "SCAR-RIV-18",
+  "original_id": null,
+  "title": "One-Off `autoDispose` Async Provider Reads in Event Callbacks via `listenManual` / `resolveAsync`",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an imperative event callback (`onTap`, `onPressed`, `onSaved`) needs a one-off read of an `autoDispose` async provider (`ref.read(provider.future)`), calling `ref.read` unpinned risks mid-await disposal, while adding a dummy `ref.watch(provider)` inside `build()` to keep the provider alive triggers unnecessary widget rebuilds and violates Riverpod lifecycle rules (`RIV-19`). Both the initial implementation and Round 1 Critic approved the `ref.watch` pinning workaround in `build()`, only for the automated review bot at Target 70 to block the PR with `2` critical correctness findings.",
+  "raw_trap": "Dropping a throwaway `ref.watch(myAsyncProvider);` at the top of `Widget.build()` with a comment explaining *\"keeps autoDispose provider alive for tap handler\"*, coupling widget rebuilds to a provider the UI does not render.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Do NOT pin an `autoDispose` provider in `build()` with `ref.watch` just to serve an imperative callback! Use `listenManual` scoped to the async call (or `WidgetRef.resolveAsync` / `readKeepAlive`) so the provider stays alive strictly for the duration of the `Future` and unsubscribes in `finally`!",
+  "raw_circuit_breaker": "HALT! Do NOT pin an `autoDispose` provider in `build()` with `ref.watch` just to serve an imperative callback! Use `listenManual` scoped to the async call (or `WidgetRef.resolveAsync` / `readKeepAlive`) so the provider stays alive strictly for the duration of the `Future` and unsubscribes in `finally`!",
+  "raw_reflex": "$$\\operatorname{CallbackRead}(\\text{autoDispose } P) \\implies \\operatorname{ListenManualUntilSettled}(P) \\prec \\operatorname{CloseInFinally}() \\;\\land\\; \\neg \\operatorname{DummyWatchInBuild}(P)$$\n  1. **Use `WidgetRef.resolveAsync` / `listenManual`**: In widget callbacks, resolve `autoDispose` async providers through a helper that attaches `ref.listenManual(provider, (_, _) {})`, awaits `ref.read(provider.future)`, and closes the subscription in `finally` (never `ref.watch` in `build()`).\n  2. **Use `readKeepAlive(ref, provider)` in Notifiers/Providers**: Inside `Ref` scopes, pin via `readKeepAlive` rather than dummy watches.\n  3. **Critic Audit Check (`Target 40`)**: Flag any `ref.watch(...)` in `build()` whose return value is unused as a `BLOCKER`.",
+  "raw_hash": "7ea01974b36ba1565452f2c161c766ccf4114d1480dc46f904b5a87fe7199c67",
+  "wound": "In an event callback (`onTap`, `onPressed`, `onSaved`), calling unpinned `ref.read(provider.future)` on an `autoDispose` provider risks mid-await disposal. Adding a dummy `ref.watch(provider)` inside `build()` triggers redundant widget rebuilds and violates `RIV-19`. Both the author and Round 1 Critic approved dummy `ref.watch` pinning, causing Target 70 review bots to block the PR with `2` critical findings.",
+  "trap": "Developers place a throwaway `ref.watch(myAsyncProvider);` at the top of `Widget.build()` to keep the provider alive for tap handlers. That couples widget rebuilds to a provider the UI never renders.",
+  "circuit_breaker": "Halt. Never pin an `autoDispose` provider in `build()` with `ref.watch` for an imperative callback. Use `listenManual`, `WidgetRef.resolveAsync`, or `readKeepAlive` and unsubscribe inside `finally`.",
+  "reflex": "Keep one-off `autoDispose` callback reads pinned strictly for the future duration.\n$$\\operatorname{CallbackRead}(\\text{autoDispose } P) \\implies \\operatorname{ListenManualUntilSettled}(P) \\prec \\operatorname{CloseInFinally}() \\;\\land\\; \\neg \\operatorname{DummyWatchInBuild}(P)$$\n1. In widget callbacks, use `WidgetRef.resolveAsync` or attach `ref.listenManual(provider, (_, _) {})`, await `ref.read(provider.future)`, and close the subscription in `finally`.\n2. Inside `Ref` scopes such as notifiers or providers, pin via `readKeepAlive(ref, provider)` instead of dummy watches.\n3. At `Target 40`, flag any `ref.watch(...)` in `build()` with an unused return value as `BLOCKER`.",
+  "socratic_probe": "Does this imperative callback resolve its `autoDispose` provider with `ref.listenManual` closed in `finally` instead of `ref.watch` in `build()`? Inside `Ref` scopes, did you use `readKeepAlive`? Would leaving an unused `ref.watch` in `build()` trigger an immediate halt?",
+  "keywords": [
+    "riverpod listenManual autoDispose onPressed callback",
+    "flutter event handler read async provider",
+    "WidgetRef resolveAsync readKeepAlive dart",
+    "riverpod ref.read provider.future onTap",
+    "unsubscribe listenManual finally block flutter",
+    "riverpod build unused ref.watch audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

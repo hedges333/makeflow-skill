@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-REVIEW-0012",
+  "ss_id": "SCAR-REVIEW-12",
+  "original_id": null,
+  "title": "The Sub-Threshold Salience Elevation Invariant (Beyond 0-Blocker Binary Cutoffs to Human Non-Blocker Steering)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 7 (Pause for Self-Review Approval) / Step 9 (Adversarial Review) / Step 9.5 (Blocker Triage Pause) / Step 13 (Pause for Bot-Response Review) / Step 14 (Triage Bot Review & Remediate)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent or review gate optimizes purely for a binary stopping condition: `VERDICT: APPROVED (0 BLOCKERS)`. Because non-blocking points are sub-threshold, the agent either silently discards them, blindly auto-applies them without human consultation, or rushes straight to commit and push. Consequently, valuable ergonomic observations, sub-blocker test gaps, parameter drift risks, and technical debt remain unaddressed or silently mutated. Human operators are reduced to rubber-stamping binary outcomes without the opportunity to exercise judgment on qualitative nuances.",
+  "raw_trap": "The Binary Threshold Saturation Trap. In optimization theory, when an objective function has a hard cutoff ($B = 0$), any gradient below the cutoff has zero weight. LLMs naturally treat \"0 blockers\" as an absolute green light. They fail to recognize that non-blocking findings often contain vital maintainability insights that are cheap to fix now but expensive to fix later.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Sub-Threshold Salience Elevation Invariant**:\n  $$\\operatorname{ReviewApproved}(0\\text{ Blockers}) \\land \\text{Findings}_{\\text{non-blocking}} \\neq \\emptyset \\implies \\operatorname{PresentStructuredMatrix}(\\text{Findings}_{\\text{non-blocking}}, \\operatorname{Recs}) \\land \\operatorname{PauseForSteering}()$$\n  $$\\operatorname{DiscardNonBlockers}() \\lor \\operatorname{AutoApplyWithoutConsent}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Structured Non-Blocker Presentation*: Even when the adversarial critic returns 0 blockers, the agent MUST extract all non-blocking observations into a clear, structured table presenting: Finding ID, Description, Blast Radius/Cost, and an explicit recommendation (Apply vs Skip/Defer).\n  2. *Human Steering Surface*: The agent MUST pause at the review approval gate (Step 7 / Step 9.5) and prompt the human operator to select which non-blockers to apply.\n  3. *Clean Verification Pass*: If non-blocking improvements are accepted, they are applied, tests re-run, and the diff is validated before staging.",
+  "raw_hash": "011079ada5e55d3509c3d53a710eeea8c1c50500e8d63e95abc255cb5acea801",
+  "wound": "An agent treats `VERDICT: APPROVED (0 BLOCKERS)` as an absolute signal to proceed straight to commit. Because non-blocking observations fall below the blocker cutoff, the agent silently discards them or applies them without consent. Valuable test gaps, ergonomic improvements, and maintainability insights disappear or mutate code silently. Human operators lose the chance to steer qualitative trade-offs.",
+  "trap": "Hard binary cutoffs ($B = 0$) give zero optimization weight to sub-threshold findings. Agents treat zero blockers as a green light to rush ahead. They overlook low-cost maintainability fixes that grow expensive later.",
+  "circuit_breaker": null,
+  "reflex": "Elevate non-blocking review observations for explicit human steering even on approved reviews.\n$$\\operatorname{ReviewApproved}(0\\text{ Blockers}) \\land \\text{Findings}_{\\text{non-blocking}} \\neq \\emptyset \\implies \\operatorname{PresentStructuredMatrix}(\\text{Findings}_{\\text{non-blocking}}, \\operatorname{Recs}) \\land \\operatorname{PauseForSteering}()$$\n$$\\operatorname{DiscardNonBlockers}() \\lor \\operatorname{AutoApplyWithoutConsent}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\nExtract every non-blocking observation into a structured table with Finding ID, description, blast radius, and recommendation. Pause at the review approval gate and ask the human operator which items to apply. Never discard observations silently or apply them without explicit consent. Re-run tests and re-validate the diff after applying any accepted observation.",
+  "socratic_probe": "Which non-blocking review observations remain unaddressed after an approved critic verdict? Did the review presentation pause with a structured table so the human operator can steer each item?",
+  "keywords": [
+    "present adversarial review results",
+    "handle non-blocking review observations",
+    "review approval gate presentation",
+    "summarize critic feedback table",
+    "human review steering",
+    "post-review workflow gate"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

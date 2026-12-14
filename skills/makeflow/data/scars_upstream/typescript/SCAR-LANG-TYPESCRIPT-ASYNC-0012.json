@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-ASYNC-0012",
+  "ss_id": "SCAR-ASYNC-12",
+  "original_id": null,
+  "title": "The Multi-Artifact Distributed Upload Ordering Invariant & Atomic Metadata Race Barrier (GCS Trigger Premature Ingestion & Orphaned Asset Stranding)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) / Step 6 (TDD Implementation) / Step 9 (Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An edge client performs on-device processing of a raw capture (such as a 16-bit image capture `.raw`), producing three related artifacts: a JSON metadata sidecar (`X.json`), a downscaled display rendition (`X.png`), and the raw original (`X.raw`). When uploading these files to cloud object storage (Google Cloud Storage), the client uploads in naive or arbitrary order (`X.raw` first). The cloud storage bucket trigger fires immediately upon the arrival of `X.raw`, checks whether `X.json` exists in order to skip redundant processing, discovers that `X.json` has not yet uploaded, and erroneously launches duplicate server-side processing, racing against the device. Simultaneously, an automated cloud pairing function moves `X.raw` into a finalized directory before `X.png` and `X.json` finish uploading, stranding orphaned files permanently in the intake bucket.",
+  "raw_trap": "The Distributed Multi-Object Atomicity Illusion. Agents assume that multi-file uploads into object storage buckets occur as an atomic transaction or batch. In eventual-consistency serverless environments, every object creation is a discrete, asynchronous trigger event. Any trigger expecting sibling files will evaluate against incomplete state unless upload ordering and atomic metadata barriers are enforced.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Triple-Artifact Upload-Order Invariant & Provenance Metadata Guard (`DEVELOPERS.md:107-112`, `TICKET-889` / `PR #1233`)**:\n  $$\\operatorname{UploadOrder} = \\langle \\text{Sidecar.json} \\prec \\text{Rendition.png} \\prec \\text{Original.raw} \\rangle$$\n  $$\\operatorname{SkipServerConversion}(\\text{Original.raw}) \\iff \\operatorname{Exists}(\\text{Sidecar.json}), \\qquad \\operatorname{ObjectCreation}(\\text{Original.raw}) \\implies \\operatorname{HasMetadataHeader}(\\text{\"processedBy: device\"})$$\n  1. *Companion-First, Trigger-Bearing Primary-Last Upload Ordering*: Storage `onObjectFinalized` Cloud Functions (`capture_controller.ts`) trigger as soon as the primary capture file (`<name>.raw`) finishes uploading and skip server-side conversion solely when the sibling `<name>.json` metadata object already exists in Storage (`const [jsonExists] = await jsonFile.exists(); if (jsonExists) return;`). When a client uploads a multi-artifact dataset (companion `<name>.json` metadata, `.png` renditions, `.annotation.json` sidecars, and the primary `<name>.raw` binary), it MUST upload all companion artifacts (including `<name>.json`) first and the trigger-bearing primary artifact last, so `<name>.json` and all renditions already exist in Storage when `onObjectFinalized` fires.\n  2. *Initial `customMetadata` Provenance Recording (`r4252526251`)*: Attach `processedBy: 'device'` directly inside the primary binary's initial upload request `customMetadata` (`putData(metadata: ...)`) when on-device processing generated the companion artifacts, recording device provenance on the finalized primary object (distinct from the sibling `<name>.json` existence check that governs the Cloud Function's conversion skip-guard, as verified and codified in `DEVELOPERS.md` `### Order Multi-Artifact Cloud Storage Uploads` in `TICKET-889` / `PR #1233`).",
+  "raw_hash": "342e8627226ef18665c6b7d7c4e0e251782560a69d1edbad775aa00300574b9a",
+  "wound": "An edge client creates a metadata sidecar (`X.json`), a display rendition (`X.png`), and a primary binary (`X.raw`). If the client uploads `X.raw` first to cloud object storage, the `onObjectFinalized` trigger runs immediately. Companion files have not arrived yet, so server conversion starts prematurely and races with the client. Relocation handlers can also move `X.raw` early and strand companion files in the intake bucket.",
+  "trap": "Developers assume multi-file uploads to cloud object storage commit as an atomic batch. In serverless storage, each uploaded object fires an independent asynchronous event.",
+  "circuit_breaker": null,
+  "reflex": "Upload companion files before the trigger-bearing primary binary and gate server conversion on both metadata and sidecars.\n\n$$\\operatorname{UploadOrder} = \\langle \\text{Sidecar.json} \\prec \\text{Rendition.png} \\prec \\text{Original.raw} \\rangle$$\n\n$$\\operatorname{SkipServerConversion}(P_{\\text{binary}}) \\iff \\operatorname{HasValidMarker}(P_{\\text{binary}}) \\;\\land\\; \\bigwedge_{s \\in \\text{Sidecars}} \\operatorname{Exists}(s)$$\n\n1. Upload every companion sidecar and rendition file before uploading the trigger-bearing primary binary.\n2. Attach `processedBy: 'device'` inside the primary binary upload `customMetadata` when the client performed on-device processing.\n3. In the `onObjectFinalized` handler, skip server conversion only when the client marker and all required sidecars exist (`SCAR-STORAGE-08`).\n4. Run full server-side conversion whenever the marker or any required sidecar is absent.",
+  "socratic_probe": "In what order does the client upload sidecar files and the trigger-bearing binary to cloud object storage? Does the `onObjectFinalized` handler verify both `customMetadata` provenance and every required sidecar before skipping conversion?",
+  "keywords": [
+    "cloud storage multi-file upload order",
+    "onObjectFinalized cloud function",
+    "upload sidecar json before binary",
+    "storage customMetadata provenance",
+    "gcs bucket trigger ordering",
+    "firebase storage multi-artifact upload"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Remove private repo citations and align conversion skip-guard with SCAR-STORAGE-08 while keeping companion-first upload ordering and provenance metadata.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

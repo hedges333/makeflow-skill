@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-GIT-0019",
+  "ss_id": "SCAR-GIT-19",
+  "original_id": null,
+  "title": "The External Audit Fork Divergence Trap (Upstream Lineage Verification before Characterization Intake)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 1 (Intake / Gather Info) / Step 4 (Familiarize & Plan)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent receives access to a third-party fork, external audit repository, or exploratory branch (for example a characterization suite like `Ovid/BlogSignal-testroadmap` generated via automated analysis tools). The agent reviews the findings report, uncritically treats the fork as current production reality, and proposes implementing fixes directly within the fork or structuring its roadmap solely around the fork's codebase. In reality, the fork branched off weeks earlier (commit `21fe096`), missing 10 critical upstream commits on `main` that landed multi-surface navigation, action submission recovery, and zero-chunk stream error handling. Furthermore, the external audit had completely wiped pre-existing test suites to run ground-up characterization. Implementing fixes directly in the stale fork results in severe branch divergence, loss of pre-existing regression test verification, and wasted effort re-solving defects already mitigated upstream.",
+  "raw_trap": "*Autoregressive Audit Myopia & Base-Branch Blindness*. Pre-trained language models exhibit an uncritical acceptance bias toward whichever workspace or findings document is placed before them. When handed an external audit report, the model assumes the workspace represents the canonical ground truth, immediately sampling forward action (patching code, running local tests) without inspecting git ancestry, remote commit logs, or verifying whether upstream `main` has progressed beyond the audit snapshot.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Upstream Lineage & Divergence Audit Invariant**:\n  $$\\text{ExternalAudit}(\\mathcal{F}) \\implies \\operatorname{VerifyLineage}(\\mathcal{F}, \\mathcal{R}_{\\text{upstream}}) \\land \\operatorname{AuditDivergence}(\\mathcal{F}, \\mathcal{R}_{\\text{upstream}})$$\n  Before planning or implementing fixes from an external audit fork or characterization suite:\n  1. *Establish Base Ancestry*: Check the exact commit SHA where the fork branched from upstream `main` (`git merge-base` or branch root commit).\n  2. *Upstream Delta Audit*: Inspect all commits landed on upstream `main` since that divergence point (`git log <fork-base>..origin/main --oneline`). Identify features, fixes, and architectural refactors that landed in the interim.\n  3. *Mitigation Reconciliation*: Correlate the audit findings against upstream commit logs. Determine which findings have already been fixed, partially mitigated, or superseded upstream before authoring implementation plans.\n  4. *Canonical Upstream Preservation*: Never perform production fixes in an isolated external audit fork that discarded pre-existing tests. Port characterization tests into the canonical upstream repository, verify against both new and existing test suites, and manage execution through canonical issue tracking.",
+  "raw_hash": "585531bcc6242c30c7e4df5e7dd6595f35deb47bfa5d456aaabc3007f6243811",
+  "wound": "An agent inspects an external audit fork (for example `Ovid/BlogSignal-testroadmap`) and treats it as current production code. That fork branched weeks earlier at commit `21fe096` and missed 10 upstream commits on `main`. The fork also deleted existing test suites for fresh characterization runs. Patching inside that stale fork causes branch divergence, drops regression tests, and repeats work already fixed upstream.",
+  "trap": "Language models accept whichever workspace or audit report appears first as ground truth. They start patching code without checking git ancestry or recent commits on upstream `main`.",
+  "circuit_breaker": null,
+  "reflex": "Audit upstream git lineage before planning work from any external audit fork.\n$$\\text{ExternalAudit}(\\mathcal{F}) \\implies \\operatorname{VerifyLineage}(\\mathcal{F}, \\mathcal{R}_{\\text{upstream}}) \\land \\operatorname{AuditDivergence}(\\mathcal{F}, \\mathcal{R}_{\\text{upstream}})$$\nFind the branch base commit from upstream `main` using `git merge-base`. Inspect all intervening upstream commits with `git log <fork-base>..origin/main --oneline`. Compare every audit finding against upstream commits to mark resolved or superseded items before planning. Port valid characterization tests into the canonical upstream repository and run them beside existing test suites. Never implement production fixes inside an external audit fork that removed pre-existing tests.",
+  "socratic_probe": "Which upstream commits landed on `origin/main` after the external audit fork branched off? Have you ported characterization tests into the canonical upstream repository instead of patching the fork?",
+  "keywords": [
+    "external audit repository",
+    "characterization test suite",
+    "git merge-base upstream",
+    "git log origin main",
+    "third-party fork review",
+    "port characterization tests",
+    "branch ancestry check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

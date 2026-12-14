@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-REVIEW-0020",
+  "ss_id": "SCAR-REVIEW-20",
+  "original_id": null,
+  "title": "The Ghost Thread Re-Inspection Trap (GraphQL Thread State Injection & Automated Bot Resolution Invariant)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 12 (Address Bots) & Step 13 (Resolve Bot Threads)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Across iterative review cycles on a pull request, an automated AI code review bot (such as Gemini Code Assist / `gemini-3.8-flash` executing in GitHub Actions) repeatedly re-inspects, re-litigates, or re-raises objections that were already fixed in earlier commits. The bot comments declare that historical findings are \"still standing\" or produce repetitive warnings on lines whose surrounding context changed, trapping the pull request in endless review rounds.",
+  "raw_trap": "The Stateless Review Bot Fallacy. Developers and autonomous agents assume that automated review bots evaluate code changes statelessly from scratch on every push. In reality, production review actions (for example `.github/actions/gemini-code-review/review.mjs`) fetch all prior review threads on the pull request via the GitHub GraphQL API (`pullRequest.reviewThreads`) and inject unresolved threads directly into the review model's prompt, instructing the model: *\"Do not repeat comments from previous review threads unless they are still standing.\"* Because prior review threads were never formally closed or resolved on GitHub, the model's attention is biased toward historical grievances, repeatedly hallucinating that past concerns remain unresolved.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Active Review Thread Resolution Invariant**:\n  $$\\forall T \\in \\text{ReviewThreads}, \\quad \\operatorname{Remediated}(T) \\implies \\operatorname{MarkResolvedOnForge}(T)$$\n  1. *Prompt Cleanse via Thread Resolution*: Once a commit addressing a review finding is pushed and verified by local tests, the agent or human operator must explicitly resolve the corresponding thread on GitHub (either via the GitHub Web UI *\"Resolve conversation\"* button or through the GraphQL `resolveReviewThread` mutation).\n  2. *Quiescent Prompt Hygiene*: Formally resolving review threads prevents historical complaints from polluting the prompt context of subsequent review runs, allowing the bot to evaluate new commits cleanly without ghost memory baggage.",
+  "raw_hash": "e5645872857e5488909e319cedb0bcb16646d0049d6997d74cb93022ff9d1c3f",
+  "wound": "Across repeated pull request review cycles, an automated review bot such as `gemini-3.8-flash` keeps re-raising objections fixed in earlier commits. The bot claims historical findings remain standing or posts repeat warnings on shifted lines. The pull request gets trapped in endless review rounds.",
+  "trap": "Developers assume automated review bots evaluate each push statelessly from scratch. Production actions such as `.github/actions/gemini-code-review/review.mjs` actually query GitHub GraphQL `pullRequest.reviewThreads` and inject every unresolved thread into the prompt. Leaving fixed threads open biases the model toward old complaints.",
+  "circuit_breaker": null,
+  "reflex": "Resolve every remediated review thread on the forge after pushing and verifying the fix.\n$$\\forall T \\in \\text{ReviewThreads}, \\quad \\operatorname{Remediated}(T) \\implies \\operatorname{MarkResolvedOnForge}(T)$$\nClose each addressed review thread using the GitHub web UI or the GraphQL `resolveReviewThread` mutation. Verify local tests pass and push the fix commit first. Resolving closed threads keeps future review bot prompts clean of old complaints.",
+  "socratic_probe": "Which addressed pull request review threads remain open in `pullRequest.reviewThreads` on GitHub? Did you resolve each verified thread via the UI or `resolveReviewThread` before the next bot pass?",
+  "keywords": [
+    "resolve GitHub review thread",
+    "GraphQL resolveReviewThread mutation",
+    "pullRequest.reviewThreads query",
+    "manage pull request review conversations",
+    "multi-round bot review cleanup",
+    "close addressed PR comments"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

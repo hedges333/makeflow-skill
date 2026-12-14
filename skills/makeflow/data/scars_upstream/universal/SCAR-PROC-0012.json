@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0012",
+  "ss_id": "SCAR-PROC-12",
+  "original_id": null,
+  "title": "The Monorepo Next-Action Priority Hierarchy (Author Ownership & Task Scheduling Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-engineer repositories with concurrent branches, autonomous agents select tasks out of order—jumping to author new feature tickets while their own open pull requests languish unmerged with reviewer feedback, or hijacking unassigned pull requests opened by collaborators, creating merge collisions, duplicate work, and team friction.",
+  "raw_trap": "Greedy ticket ingestion. Autonomous agents typically pull the top ticket from a project backlog without evaluating in-flight pull request state or collaborator ownership boundaries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The 5-Tier Next-Action Priority Hierarchy**:\nWhen determining the next engineering task, agents must strictly traverse the priority queue in order:\n  1. *Tier 1: Your Pull Requests*: Highest priority. Unblock, triage automated bot reviews, resolve human reviewer comments, and land pull requests authored by the active engineer/agent.\n  2. *Tier 2: Your Assigned In-Progress / TODOs*: Complete active sprint tickets assigned to the active engineer.\n  3. *Tier 3: Your Assigned Backlog*: Future backlog tickets assigned to the active engineer.\n  4. *Tier 4: Unassigned TODOs*: Active sprint work needing an owner.\n  5. *Tier 5: Unassigned Backlog*: General backlog triage.\n  *Author PR Ownership Invariant*: Unassigned or third-party pull requests must unconditionally be treated as in-progress by the engineer who opened them. Never modify, rebase, or claim another collaborator's open pull request without explicit authorization from the author.",
+  "raw_hash": "7e7f6183da7714dc51b25746959cb9f17fca331099cfb3041c02c873f67a3197",
+  "wound": "In multi-engineer repositories with concurrent branches, agents often pick tasks out of order. An agent starts new feature tickets while its own open pull requests wait with unresolved reviewer feedback. Agents also hijack open pull requests opened by collaborators, creating merge collisions, duplicate work, and team friction.",
+  "trap": "Agents use greedy ticket selection. They pull the top item from a project backlog without checking active pull requests or collaborator ownership boundaries.",
+  "circuit_breaker": null,
+  "reflex": "Traverse the five-tier priority queue in order when selecting the next task.\n1. Tier 1: Unblock, triage bot reviews, resolve reviewer comments, and land your open pull requests first.\n2. Tier 2: Complete active sprint tasks assigned to you.\n3. Tier 3: Work assigned backlog tickets after active sprint tasks finish.\n4. Tier 4: Claim unassigned active sprint tasks needing an owner.\n5. Tier 5: Triage unassigned general backlog tickets last.\n6. Treat every collaborator pull request as actively owned by its author.\n7. Never modify, rebase, or claim a collaborator pull request without explicit author authorization.",
+  "socratic_probe": "Do you have open pull requests awaiting bot triage or reviewer responses before starting a new ticket? Who authored this open pull request, and did that author authorize modifications?",
+  "keywords": [
+    "next task selection",
+    "backlog priority order",
+    "open pull request triage",
+    "collaborator pull request ownership",
+    "sprint task scheduling",
+    "monorepo task queue"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

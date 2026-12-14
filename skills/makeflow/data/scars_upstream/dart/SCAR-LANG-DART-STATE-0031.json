@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0031",
+  "ss_id": "SCAR-STATE-31",
+  "original_id": null,
+  "title": "Phantom Internal Lifecycle Watcher Stubs Blocking `SignalOptions` `watched`, `unwatched`, and `autoDispose` Callbacks (The Zero-Baseline Internal Watcher Law)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `BlocSignal` Issue [#323](https://github.com/RandalSchwartz/BlocSignal/issues/323) ([PR #349](https://github.com/RandalSchwartz/BlocSignal/pull/349), Finding `R9` in Epic [#314](https://github.com/RandalSchwartz/BlocSignal/issues/314)), auditing `CubitSignalMixin.initCubitSignal()` in `bloc_signals/lib/src/cubit_signal_mixin.dart` revealed that every `CubitSignal` and `BlocSignal` instance allocated a private `late final SignalModel<void> _lifecycleModel` via `createModel(...)` containing an unconditional `effect(() => _onStateChangedInternal(_state.value), options: EffectOptions(name: '$runtimeType.lifecycleEffect'))` where `_onStateChangedInternal(StateType latestState) {}` was an empty private no-op stub. Because `effect(...)` executes eagerly upon construction and establishes a permanent dependency edge on `_state` for the entire open lifetime of the container (`!isClosed`):\n  1. *Premature `SignalOptions.watched` Execution (`Expected: <0>, Actual: <1>`)*: Any user-supplied `SignalOptions(watched: ...)` callback fired immediately inside the constructor before any external consumer subscribed to `cubit.state` or `bloc.state`.\n  2. *Complete Suppression of `SignalOptions.unwatched` While Open*: Because `_lifecycleModel`'s internal effect pinned the baseline subscriber count on `_state` at $\\ge 1$, attaching and detaching an external subscriber transitioned the total subscriber count along $1 \\to 2 \\to 1$, never reaching $0$ and preventing `options.unwatched` from ever firing while `!isClosed`.\n  3. *Complete Suppression of `SignalOptions(autoDispose: true)` (`Expected: true, Actual: <false>`)*: Because `signals_core` triggers `autoDispose` strictly on the $1 \\to 0$ subscriber boundary, `SignalOptions(autoDispose: true)` could never dispose `_state` when external watchers detached while the container remained open.\n  4. *Unconditional Heap & Dispatch Overhead*: Every `CubitSignal` and `BlocSignal` instance paid a redundant `SignalModel` + `Effect` graph node allocation at initialization and executed a dead closure on every `emit()`.",
+  "raw_trap": "**The Eager Internal Lifecycle Hook Stub (`_lifecycleModel` / `_onStateChangedInternal`) & Unconditional `_state.dispose()` Over-Correction**.\n  When designing a reactive state container (`CubitSignalMixin`, `BlocSignalBase`) on top of fine-grained signals (`signals_core`), engineers and pre-trained models routinely fall into two traps:\n  1. Registering a baseline internal `effect(() => _onStateChangedInternal(_state.value))` or `SignalModel` during constructor initialization as a placeholder hook for future internal logging or teardown synchronization, overlooking that in fine-grained signal graphs, subscriber-count lifecycle hooks (`watched`, `unwatched`, `autoDispose`) are edge-triggered strictly across the $0 \\leftrightarrow 1$ watcher boundary.\n  2. Conversely, when removing `_lifecycleModel.dispose()` from `close()`, attempting to call `_state.dispose()` directly inside `close()`, which breaks the backward-compatibility contract allowing callers to inspect the terminal state snapshot (`cubit.stateValue` or `cubit.state.value`) after `await cubit.close()` when `autoDispose` is `false`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Zero-Baseline Internal Watcher Law & Post-Close State Snapshot Preservation ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\operatorname{Watchers}_{\\text{internal}}(\\texttt{\\_state}, t_{\\text{init}}) \\equiv 0 \\implies \\Big(\\operatorname{Watched}(\\texttt{\\_state}) \\iff \\operatorname{Watchers}_{\\text{external}}(\\texttt{\\_state}) \\ge 1\\Big)$$\n  $$\\forall C \\in \\{\\texttt{CubitSignal}, \\texttt{BlocSignal}\\}, \\quad C.\\texttt{close}() \\implies \\operatorname{Disposed}\\big(C.\\texttt{\\_effectsToDispose}\\big) \\land \\Big(C.\\texttt{state.disposed} \\iff \\operatorname{AutoDispose}(C.\\texttt{options}) \\land \\operatorname{Watchers}_{\\text{external}}(C.\\texttt{state}) == 0\\Big)$$\n  1. *Zero Internal Baseline Watchers at Construction*: A reactive state container MUST maintain **zero internal baseline watchers** on its primary state signal `_state` upon initialization (`initCubitSignal()`). Never register an unconditional internal `effect` or `SignalModel` stub reading `_state.value` inside the constructor. Container-owned reactive side effects must be registered strictly on demand via `createEffect(...)` (tracked in `_effectsToDispose` and disposed in `close()`).\n  2. *Decoupling Container Closure (`isClosed`) from State Signal Disposal (`_state.disposed`)*: In `close()`, dispose all registered `_effectsToDispose` and transition `_isClosed = true`, but do **not** call `_state.dispose()` unconditionally. This preserves post-close state snapshot inspection (`container.stateValue`) by default while allowing consumers who explicitly pass `SignalOptions(autoDispose: true)` to opt into automatic signal disposal when the last external watcher detaches.\n  3. *Lifecycle Callback Regression Matrix*: Every reactive container wrapper forwarding `SignalOptions<T>? options` to an underlying signal MUST test both `CubitSignal` and `BlocSignal` for: (a) `watched == 0` and `unwatched == 0` immediately after construction, (b) `watched == 1` on first external `subscribe` ($0 \\to 1$), (c) `unwatched == 1` on last external `unsubscribe` ($1 \\to 0$) while `!isClosed`, and (d) `state.disposed == true` on last external `unsubscribe` when configured with `SignalOptions(autoDispose: true)`.",
+  "raw_hash": "4977f568160d9698bdfcb886af87b3a64fa09acd2f1fdc9a6e8227c74d389734",
+  "wound": "`CubitSignalMixin.initCubitSignal()` in `bloc_signals/lib/src/cubit_signal_mixin.dart` allocated a private `late final SignalModel<void> _lifecycleModel` via `createModel(...)`. It registered an unconditional `effect(() => _onStateChangedInternal(_state.value), options: EffectOptions(name: '$runtimeType.lifecycleEffect'))` calling an empty `_onStateChangedInternal(StateType latestState) {}` stub.\nBecause `effect(...)` runs eagerly on construction, every container pinned a permanent watcher on `_state` while `!isClosed`.\n1. `SignalOptions.watched` fired inside the constructor before any external consumer subscribed (`Expected: <0>, Actual: <1>`).\n2. Because internal watchers held the count at $\\ge 1$, external subscribe and unsubscribe moved the count along $1 \\to 2 \\to 1$. The count never reached $0$, so `options.unwatched` never fired while `!isClosed`.\n3. `signals_core` triggers `SignalOptions(autoDispose: true)` only at the $1 \\to 0$ boundary, so `_state` stayed alive (`Expected: true, Actual: <false>`).\n4. Every `CubitSignal` and `BlocSignal` allocated an extra `SignalModel` and `Effect` node and ran a dead closure on every `emit()`.",
+  "trap": "Developers building `CubitSignalMixin` or `BlocSignalBase` on `signals_core` often register a placeholder internal `effect` or `SignalModel` in constructors. They overlook that `watched`, `unwatched`, and `autoDispose` fire strictly on the $0 \\leftrightarrow 1$ subscriber boundary.\nWhen removing `_lifecycleModel.dispose()`, they sometimes call `_state.dispose()` inside `close()`. That breaks post-close inspection of `cubit.stateValue` or `cubit.state.value` when `autoDispose` is `false`.",
+  "circuit_breaker": null,
+  "reflex": "Maintain zero internal baseline watchers on `_state` and preserve post-close snapshots ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$).\n$$\\operatorname{Watchers}_{\\text{internal}}(\\texttt{\\_state}, t_{\\text{init}}) \\equiv 0 \\implies \\Big(\\operatorname{Watched}(\\texttt{\\_state}) \\iff \\operatorname{Watchers}_{\\text{external}}(\\texttt{\\_state}) \\ge 1\\Big)$$\n$$\\forall C \\in \\{\\texttt{CubitSignal}, \\texttt{BlocSignal}\\}, \\quad C.\\texttt{close}() \\implies \\operatorname{Disposed}\\big(C.\\texttt{\\_effectsToDispose}\\big) \\land \\Big(C.\\texttt{state.disposed} \\iff \\operatorname{AutoDispose}(C.\\texttt{options}) \\land \\operatorname{Watchers}_{\\text{external}}(C.\\texttt{state}) == 0\\Big)$$\n1. Keep zero internal watchers on `_state` during `initCubitSignal()`. Never attach a placeholder internal `effect` or `SignalModel` reading `_state.value` in the constructor. Register container effects only on demand via `createEffect(...)` and track them in `_effectsToDispose`.\n2. In `close()`, dispose `_effectsToDispose` and set `_isClosed = true`. Do not call `_state.dispose()` unconditionally. This keeps `container.stateValue` readable after `close()` while respecting `SignalOptions(autoDispose: true)`.\n3. Test both `CubitSignal` and `BlocSignal` with `SignalOptions<T>? options`. Assert `watched == 0` and `unwatched == 0` right after construction. Assert `watched == 1` on first external `subscribe` ($0 \\to 1$). Assert `unwatched == 1` and `state.disposed == true` on last `unsubscribe` ($1 \\to 0$) while `!isClosed`.",
+  "socratic_probe": "Does `initCubitSignal()` attach any internal `effect` or `SignalModel` to `_state` before external subscribers connect? Does `close()` dispose `_effectsToDispose` while preserving `_state` snapshots unless `SignalOptions(autoDispose: true)` applies?",
+  "keywords": [
+    "SignalOptions watched unwatched callbacks dart",
+    "signals_core autoDispose subscriber lifecycle",
+    "CubitSignalMixin initCubitSignal setup",
+    "BlocSignal close state snapshot inspection",
+    "dart signal createEffect disposal tracking",
+    "custom reactive state container signals_core"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

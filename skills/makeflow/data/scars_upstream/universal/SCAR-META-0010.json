@@ -1,0 +1,65 @@
+{
+  "id": "SCAR-META-0010",
+  "ss_id": "SCAR-META-10",
+  "original_id": null,
+  "title": "The N ≥ 2 Callsite Recurrence & Active Agent-Ingestion Threshold for In-Repository Meta-Documentation Tickets, `AGENTS.md` Byte-Ceiling Anti-Compaction Gate, and Ruleset-Safe Unmerged PR Closure",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "CHANGES_REQUESTED"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    70,
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 70: ci-triage",
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 70, Target 80, Target 90 (Reviewer-Directed Unmerged PR Closure, AGENTS.md Anti-Compaction Routing, & In-Repo Meta-Ticket Eligibility Gate)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Premature Single-Callsite Meta-Documentation & Passive `DEVELOPERS.md` Sink (`FT-181` $\\to$ `FT-195`, `PR #1233 [Proprietary Internal]` / `TICKET-889`)*: During the post-mortem consolidation phase (`Target 90: finish`) of a complex feature PR (`PR #1215 [Proprietary Internal]` / `TICKET-223`, offloading binary image capture decoding to a standalone Dart Web Worker), the agent autonomously filed a follow-up in-repository documentation meta-ticket (`TICKET-889`) to add two new architectural subsections (`### Offload Heavy Compute Across Web and Native` and `### Order Multi-Artifact Cloud Storage Uploads`) to `DEVELOPERS.md`. A subsequent agent session (`FT-181` / `Conversation 88604a79`) spent `38m 58s` and `2` pushes (`PR #1233`) authoring and refining the `DEVELOPERS.md` prose before assigning `[REVIEWER-01]`. When `[REVIEWER-01]` reviewed `PR #1233` (`FT-195` / `Conversation f5bbfc68`), `[REVIEWER-01]` requested changes (`CHANGES_REQUESTED`) and recommended closing `PR #1233` without merging for three independent reasons:\n     - *Unmerged Upstream Premise*: The documented mechanism originated from a single in-flight feature PR (`PR #1215`) whose design was itself still undergoing peer review (and contained inaccuracies caught during `#1215` review).\n     - *Unrouted Passive Prose (`DEVELOPERS.md` Dead-Letter Sink)*: `DEVELOPERS.md` explicitly states at lines `3–17` that it is not loaded automatically by coding agents or automated code reviewers, which instead load `AGENTS.md` and routed `.agents/skills/*/SKILL.md` manuals.\n     - *Premature Single-Callsite Generalization ($N_{\\text{callsites}} = 1$)*: Offloading heavy compute to a standalone Web Worker existed in only a single place for a single purpose across the entire monorepo; promoting an $N=1$ implementation detail into global repository architecture documentation creates premature rule bloat before a recurring cross-feature pattern exists.\n     Additionally, during the mop-up closure (`gh pr close 1233 --delete-branch`), GitHub repository rulesets rejected the API branch-deletion step with `HTTP 422: Repository rule violations found ... Cannot delete this branch`, causing `gh pr close` to exit with code `1` even though the PR itself had already transitioned to `CLOSED`.\n  2. *The `AGENTS.md` Hard Byte-Ceiling Compaction & Multi-PR Conflict Trap (`FT-174` $\\to$ `FT-196`, `PR #1228 [Proprietary Internal]` / `TICKET-779`)*: In `FT-174` (`Conversation 3555889c`), to add a 580-byte paragraph on shell `set -euo pipefail` command-substitution guards and test-mock isolation into `GATE-07` of `AGENTS.md` while `AGENTS.md` sat at `31,982 / 32,000 B` (`_agentsCeiling` in `.scripts/check_agent_docs.dart`), the agent compacted ~140 lines (`-1,314 B`) of unrelated prose across `AGENTS.md`. While `PR #1228` waited in the human review queue ($\\tau_{\\text{human}} \\approx 7\\text{ days}$), two sibling documentation PRs (`PR #1242` and `PR #1274`) merged into `origin/main`, driving `origin/main:AGENTS.md` to `31,996 / 32,000 B` (`4 B` headroom) and colliding directly with `PR #1228`'s wide compaction footprint (`mergeStateStatus: \"DIRTY\"` / `CONFLICTING`). Human reviewer `[REVIEWER-01]` left two review comments (`PRR_kwDOM2hY188AAAABSG_cCw` and inline comment `4264266043` on `AGENTS.md:369`):\n     - *\"Assuming most of this rewrite is a consequence of trying to stay below our set limit in agents.md?\"*\n     - *\"Should we move into a skill? This is quite specific and I feel like we probably should move towards `shellcheck` linting for better bash scripts. There's probably readily available skills out there.\"*\n     In `FT-196` (`Conversation 14300b68`), `PR #1228` was closed without merging and `TICKET-779` transitioned to `Canceled`.",
+  "raw_trap": "**The Over-Eager Meta-Ticket Reflex, Single-Callsite Induction Fallacy (`N = 1 -> Global Rule`), & Resident Byte-Ceiling Compaction Churn**.\n1. When `Target 90` instructs agents to file a dedicated `docs(meta): ...` ticket whenever a novel domain invariant is discovered, agents reflexively promote one-off implementation patterns from an unmerged feature PR directly into `DEVELOPERS.md` without verifying (a) whether the parent feature PR has survived peer review and landed on `main`, (b) whether the pattern recurs across $N \\ge 2$ independent callsites/features (`Rule of Two / Rule of Three`), and (c) whether the target file is actually ingested by agents/linters or is merely passive human onboarding prose.\n  2. When targeting `AGENTS.md` near its hard byte ceiling (`32,000 B`), agents treat the byte ceiling as a local rate-distortion compression puzzle—rewriting ~140 lines of unrelated sections across `AGENTS.md` to squeeze in a language/subsystem-specific rule—rather than recognizing (per `REPO-05` in `.agents/skills/skill-authoring/SKILL.md:89-93`) that the byte ceiling is an architectural pressure valve designed to push specific rules out of resident every-session context (`AGENTS.md`) and into on-demand `.agents/skills/<skill>/SKILL.md` manuals or deterministic `.scripts/` / `shellcheck` linters. Worse, wide prose compaction across `AGENTS.md` maximizes merge-conflict cross-section against every concurrent PR that touches `AGENTS.md`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The 3-Gate In-Repo Meta-Ticket Eligibility Filter, `AGENTS.md` Byte-Ceiling Anti-Compaction Gate (`REPO-05`), & Ruleset-Tolerant PR Closure**:\n$$\\operatorname{FileInRepoMetaTicket}(\\mathcal{I}, F_{\\text{target}}) \\iff \\operatorname{Merged}(\\text{PR}_{\\text{origin}}) \\;\\land\\; \\left(\\operatorname{Callsites}(\\mathcal{I}) \\ge 2 \\;\\lor\\; \\operatorname{IsGlobalRepoGate}(\\mathcal{I})\\right) \\;\\land\\; \\operatorname{AgentOrCIEnforced}(F_{\\text{target}}) \\;\\land\\; \\neg\\operatorname{RequiresUnrelatedCompaction}(F_{\\text{target}})$$\n  1. *Gate 1 — Upstream Merge / Review Stabilization*: Never file or execute an in-repository documentation meta-ticket (`docs(meta): ...`) to codify architecture introduced by an unmerged sibling feature PR while that feature PR's design is still unreviewed or in flux. Record the invariant immediately in local/global agent workflow memory (`Pathway 1`: `references/10_domain_vaccines.md` / `references/12_rule_architecture_and_taxonomy.md` and `Scars`) and defer in-repo skill codification until the pattern stabilizes.\n  2. *Gate 2 — The $N \\ge 2$ Callsite Recurrence Threshold*: Do not promote a single-callsite ($N = 1$), single-feature implementation detail into shared repository documentation or skills. Wait until the pattern recurs across at least $N \\ge 2$ independent features/packages (or represents a universal repository-wide safety/CI gate).\n  3. *Gate 3 — Active Agent/CI Ingestion Routing & `AGENTS.md` Byte-Ceiling Anti-Compaction Gate (`REPO-05`)*: Never target `DEVELOPERS.md` for operational agent rules or review invariants when `DEVELOPERS.md` is not loaded into agent context. Furthermore, **never target `AGENTS.md` when adding the rule requires compacting or rewriting unrelated sections of `AGENTS.md` to stay under `_agentsCeiling = 32000` (`REPO-05`)**: `AGENTS.md` is loaded into every session, so subsystem- or language-specific guidance (such as shell `pipefail` / test-mock idioms) must be routed to an on-demand skill under `.agents/skills/<skill>/SKILL.md` or enforced deterministically via a linter hook (`shellcheck`, `.scripts/*_test.sh`) rather than paying every-session token rent and creating repository-wide `AGENTS.md` merge conflicts.\n  4. *Ruleset-Safe Unmerged PR Closure (`gh pr close` Without `--delete-branch`)*: When closing an unmerged PR per reviewer recommendation (`Suggest we close this without merging` or architectural redirection to a linter/skill), run `gh pr close <PR> --comment \"...\"` **without** `--delete-branch` (avoiding `HTTP 422: Repository rule violations found ... Cannot delete this branch`), post a provenance comment on Linear, and transition the linked Linear issue to `Canceled` (`type: \"canceled\"`) before resetting the local workbench to `main` and pruning the local branch (`git branch -D <branch>`).",
+  "raw_hash": "c309918e9b43eb89203c1e15e20ff8087987e06bfda3e1f335917df35ec9a7d0",
+  "wound": "During `Target 90: finish`, an agent filed a documentation ticket (`FT-181` $\\to$ `FT-195`, `PR #1233`) from an unmerged feature pull request (`PR #1215`). The agent added single-callsite architecture notes ($N_{\\text{callsites}} = 1$) into `DEVELOPERS.md`. Coding agents and automated reviewers do not load `DEVELOPERS.md`. Reviewers closed `PR #1233` because the upstream design remained unmerged and the pattern had $N=1$ callsite. Closing the pull request with `gh pr close 1233 --delete-branch` exited `1` with `HTTP 422` under repository branch rulesets. In a second case (`FT-174` $\\to$ `FT-196`, `PR #1228`), an agent compacted 140 unrelated lines of `AGENTS.md` to stay under the `32,000 B` ceiling (`_agentsCeiling`). While the pull request waited in review ($\\tau_{\\text{human}} \\approx 7\\text{ days}$), sibling merges caused conflicts and reviewers closed `PR #1228`.",
+  "trap": "Agents file in-repository documentation tickets right after discovering a local pattern during `Target 90`. They skip checking whether the parent pull request merged or recurs across $N \\ge 2$ callsites. They also write operational rules into passive files like `DEVELOPERS.md` instead of agent-loaded skills. Near the `32,000 B` ceiling in `AGENTS.md`, agents compact unrelated prose instead of routing subsystem rules to skills or linters like `shellcheck`. Wide compaction expands merge conflicts across concurrent pull requests.",
+  "circuit_breaker": null,
+  "reflex": "Apply the three-gate meta-ticket filter, the `AGENTS.md` byte-ceiling gate, and ruleset-safe pull request closure.\n\n$$\\operatorname{FileInRepoMetaTicket}(\\mathcal{I}, F_{\\text{target}}) \\iff \\operatorname{Merged}(\\text{PR}_{\\text{origin}}) \\;\\land\\; \\left(\\operatorname{Callsites}(\\mathcal{I}) \\ge 2 \\;\\lor\\; \\operatorname{IsGlobalRepoGate}(\\mathcal{I})\\right) \\;\\land\\; \\operatorname{AgentOrCIEnforced}(F_{\\text{target}}) \\;\\land\\; \\neg\\operatorname{RequiresUnrelatedCompaction}(F_{\\text{target}})$$\n\n1. Wait until the parent feature pull request merges before filing an in-repository documentation ticket. Record new invariants in workflow scar memory first.\n2. Require $N \\ge 2$ independent callsites or a global repository gate before adding shared documentation. Never promote an $N = 1$ detail until $N \\ge 2$ uses exist.\n3. Route agent rules to loaded skills (`.agents/skills/<skill>/SKILL.md`) or linters (`shellcheck`). Never target passive `DEVELOPERS.md` or compact unrelated `AGENTS.md` lines under `_agentsCeiling = 32000`.\n4. Close unmerged pull requests with `gh pr close <PR> --comment \"...\"` without `--delete-branch` to avoid `HTTP 422`. Reset to `main` and prune locally with `git branch -D <branch>`.",
+  "socratic_probe": "Did the source feature pull request merge and recur across two or more callsites? Does adding this rule to `AGENTS.md` compact unrelated prose instead of using a skill or linter?",
+  "keywords": [
+    "update AGENTS.md rules",
+    "add repository architecture documentation",
+    "create meta documentation ticket",
+    "close unmerged pull request",
+    "author on-demand agent skill",
+    "enforce AGENTS.md size ceiling",
+    "add shellcheck linting rule"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0023",
+  "ss_id": "SCAR-PROC-23",
+  "original_id": null,
+  "title": "The Read-Only Adversarial Subagent Tooling Mismatch & Pre-Packaged Review Payload Protocol (The Phantom Shell & Artifact Writing Assumption Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The primary orchestrator spawns an isolated adversarial code review subagent (`TypeName: \"research\"`, `Model: \"pro\"`) and instructs it in natural language to execute shell commands (`git diff origin/main`, `git status`) and write files directly (`write_to_file` to save `self_critical_review.md`). Because `research` subagents are strictly read-only and lack terminal execution and filesystem writing tools, the subagent stalls, attempts invalid bridge calls (such as calling desktop automation tools that time out awaiting user permissions), runs slow whole-repository grep searches to guess which files were modified, and fails to persist the review artifact directly, requiring an extra recovery turn by the orchestrator.",
+  "raw_trap": "The Symmetrical Tooling Fallacy & Subagent Capability Amnesia. Autoregressive orchestrator models instinctively hallucinate that spawned subagents share the orchestrator's full execution environment (including `run_command` and `write_to_file`), failing to recognize that specialized subagent types (especially read-only research agents) have intentionally restricted toolsets for sandboxing and safety.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Packaged Review Payload & Read-Only Response Protocol**:\n1. *Pre-Render Diff Artifact*: The orchestrator runs `git diff origin/main...HEAD > <scratch>/branch.diff` using its own `run_command` *prior* to spawning the subagent. Never ask a read-only subagent to run git commands.\n  2. *Pre-Packaged Invocation Capsule*: Provide the subagent with the absolute path to `<scratch>/branch.diff`, the explicit manifest of modified files, target ticket goals, test coverage reports, and prior blocker remediation deltas.\n  3. *Read-Only Tool Guidance*: Explicitly instruct the subagent to inspect the diff and source files exclusively via `view_file` and `grep_search`.\n  4. *Asymmetric Artifact Persistence*: Instruct the subagent to return its complete Six Pillars review and structured verdict via its response message (`send_message`). The orchestrator ingests the response and persists `self_critical_review.md` directly.\n  5. *Structured Machine-Readable Verdict Header*: Enforce that the review response begins with a standardized, parseable verdict block (`VERDICT: APPROVED (0 BLOCKERS)` or `VERDICT: REJECTED (N BLOCKERS)`) with structured blocker entries.",
+  "raw_hash": "bef60c2779f92a575fd232456a863381ca500006ae7208afcccb4c4d13b9b718",
+  "wound": "An orchestrator dispatches a strictly read-only subagent such as `archaeology-worker` or `research` and asks it to run shell commands or write files. Because read-only subagents lack `run_command` and `write_file`, the subagent stalls, runs slow repository scans, and cannot persist artifacts directly. At Target 40, dispatching `research` instead of `adversarial-critic` also breaks canonical report submission.",
+  "trap": "Orchestrators assume every subagent shares the full supervisor toolset, including `run_command` and file-writing tools. They forget that `archaeology-worker` and `research` are read-only while `adversarial-critic` mounts `run_command` and uses structured MCP reports.",
+  "circuit_breaker": null,
+  "reflex": "Match every subagent prompt to its mounted toolset and use Makeflow canonical reports.\n\n1. Direct read-only `archaeology-worker` subagents to explore files on demand with MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`).\n2. Instruct read-only subagents to inspect files via read-only tools and return structured data in their reply.\n3. For Target 40 reviews, dispatch `adversarial-critic` (which mounts `run_command`) rather than `research`.\n4. Persist canonical stage reports such as `40_critic_review.json` through MCP `workflow_submit_report` under `SCAR-PROC-162`.",
+  "socratic_probe": "Which tools are mounted on `archaeology-worker`, `research`, and `adversarial-critic` before you draft the dispatch brief? Did you direct `archaeology-worker` to MCP `workflow_repo_tree` and route Target 40 reports through `workflow_submit_report`?",
+  "keywords": [
+    "read-only subagent dispatch",
+    "archaeology-worker workflow_repo_tree",
+    "adversarial-critic target 40",
+    "workflow_submit_report 40_critic_review.json",
+    "subagent mounted toolset",
+    "on-demand file tree exploration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "GH-514 removed mandatory upfront repo-tree pre-capture; direct read-only archaeology-worker to explore on demand via MCP workflow_repo_tree (countOnly, pathPrefix) instead.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-STORAGE-0012",
+  "ss_id": "SCAR-STORAGE-12",
+  "original_id": null,
+  "title": "Two-Phase Concurrent Object Relocation Race, Claim-in-Place Masking, and Staging Sidecar Stranding",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review, Target 70: bot-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a distributed pipeline handling media asset uploads, raw captures land in a staging directory (`app-uploads/media/`). An asynchronous cloud worker converts raw files and writes generated sidecars (metadata JSON, preview rasters) into the staging folder before final relocation.\n  Concurrently, an independent matching service claims raw captures for permanent association. To avoid race conditions, the matching service uses a two-phase protocol: (1) claim ownership in place by stamping object custom metadata (`metadata: { pairingClaimedAt: timestamp }`), and (2) delete unneeded staging companions and move the primary asset to its target entity folder.\n  When the conversion worker executed, it evaluated:\n  ```typescript\n  const [exists] = await bucket.file(filePath).exists();\n  if (!exists) {\n    log(`Source file missing; aborting.`);\n    return;\n  }\n  await uploadOutputs(targetDir, outputs);\n  ```\n  Because the matching service stamps `pairingClaimedAt` *in place*, the raw asset still physically existed when `file.exists()` was evaluated. The worker proceeded to generate and upload companion sidecars into `app-uploads/media/`.\n  Crucially, while `uploadOutputs` ran asynchronously (taking 1–3 seconds to upload multiple rasters), the matching service completed step 2: it deleted prior staging companions and moved the primary raw file to the entity destination!\n  Once `uploadOutputs` completed, the freshly converted sidecars landed in `app-uploads/media/` with **no primary binary alongside them**. Because the primary binary was already gone, no future event would ever clean up or associate these orphan sidecars. Over time, thousands of stray JSON and raster files accumulated in upload staging, triggering false alerts and polluting directory listings.",
+  "raw_trap": "*The Physical Existence as Ownership Fallacy*. Developers assume that checking `file.exists()` at the start of an asynchronous task guarantees the file is available, uncontested, and owned by the current process. They overlook that distributed object systems often implement distributed locks via object metadata, and that an asset can be claimed or relocated by another service *during* long-running multi-file network operations.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Physical file existence does NOT imply logical ownership! A claimed object is already in transit. And a pre-upload existence check cannot guard against concurrent relocation while outputs are uploading! Always inspect metadata claim locks, and re-verify ownership post-upload to purge stray sidecars if preempted!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Physical file existence does NOT imply logical ownership! A claimed object is already in transit. And a pre-upload existence check cannot guard against concurrent relocation while outputs are uploading! Always inspect metadata claim locks, and re-verify ownership post-upload to purge stray sidecars if preempted!\"*",
+  "raw_reflex": "**The Two-Phase Semantic Ownership & Post-Upload Reconciliation Invariant (`SCAR-STORAGE-12`)**:\n  $$\\operatorname{CanPublish}(\\text{Asset}) \\iff \\operatorname{Exists}(\\text{Asset}) \\;\\land\\; \\neg\\operatorname{HasClaimMarker}(\\text{Asset})$$\n  $$\\operatorname{CommitPublish}(\\text{Outputs}) \\implies \\operatorname{PostVerify}(\\text{Asset}) \\;\\lor\\; \\operatorname{RollbackOutputs}(\\text{Outputs})$$\n  1. *Metadata-Aware Pre-Flight Guard*: Before generating or uploading companion sidecars, fetch object metadata and verify that zero concurrency claim markers are present:\n     ```typescript\n     const [metadata] = await bucket.file(filePath).getMetadata();\n     if (!metadata || metadata.metadata?.pairingClaimedAt) {\n       log(`File claimed or missing; aborting conversion.`);\n       return;\n     }\n     ```\n  2. *Post-Upload Reconciliation & Rollback*: After asynchronous sidecar publication completes, immediately re-verify that the source asset still exists and remains unclaimed. If the source asset was claimed or moved while uploads were in flight, immediately delete the newly uploaded sidecars from the staging directory to leave zero orphan files.\n  3. *Concurrency Collision Test Harness*: Unit tests must simulate concurrent claims where `getMetadata` returns a claimed timestamp, asserting both pre-upload abort and post-upload sidecar purging.",
+  "raw_hash": "e535415ebd1b5a7532331948e9ae164df8a3a54aef5f74226c21e3ca63798156",
+  "wound": "Raw captures land in `app-uploads/media/` while an async conversion worker generates sidecars and a matching service claims files. The matching service stamps custom metadata `metadata: { pairingClaimedAt: timestamp }` in place, deletes staging companions, and moves the primary asset. The conversion worker checks physical existence before uploading outputs.\n```typescript\n  const [exists] = await bucket.file(filePath).exists();\n  if (!exists) {\n    log(`Source file missing; aborting.`);\n    return;\n  }\n  await uploadOutputs(targetDir, outputs);\n  ```\nBecause the matching service stamps `pairingClaimedAt` in place, `file.exists()` returns true while the claim proceeds. While `uploadOutputs` runs asynchronously, the matching service deletes old staging files and relocates the primary asset. When `uploadOutputs` finishes, newly uploaded sidecars land in `app-uploads/media/` without a primary binary. No future event cleans up those stranded sidecars in `app-uploads/media/`, polluting listings and triggering false alerts.",
+  "trap": "Developers treat physical file existence as logical ownership. They assume calling `file.exists()` at task start guarantees uncontested exclusive access. They overlook distributed object metadata locks and concurrent relocation during slow multi-file network uploads.",
+  "circuit_breaker": "Halt before uploading sidecars on a simple existence check. Physical file existence does not prove logical ownership. Inspect metadata claim locks before upload and re-verify ownership afterward. Purge stray sidecars immediately if another service claimed or moved the asset.",
+  "reflex": "Enforce two-phase ownership verification and post-upload rollback (`SCAR-STORAGE-12`).\n\n$$\\operatorname{CanPublish}(\\text{Asset}) \\iff \\operatorname{Exists}(\\text{Asset}) \\;\\land\\; \\neg\\operatorname{HasClaimMarker}(\\text{Asset})$$\n\n$$\\operatorname{CommitPublish}(\\text{Outputs}) \\implies \\operatorname{PostVerify}(\\text{Asset}) \\;\\lor\\; \\operatorname{RollbackOutputs}(\\text{Outputs})$$\n\n1. Fetch object metadata before generating or uploading sidecars and verify zero claim markers exist.\n```typescript\n     const [metadata] = await bucket.file(filePath).getMetadata();\n     if (!metadata || metadata.metadata?.pairingClaimedAt) {\n       log(`File claimed or missing; aborting conversion.`);\n       return;\n     }\n     ```\n2. Re-verify source existence and claim metadata right after async sidecar upload completes.\n3. Delete newly uploaded staging sidecars immediately if another service claimed or moved the source asset.\n4. Write concurrency unit tests where `getMetadata` returns a claim timestamp to verify pre-upload abort and post-upload purging.",
+  "socratic_probe": "When must the conversion worker halt before uploading staging sidecars? What happens if the matching service relocates the source asset while `uploadOutputs` runs? How does post-upload verification using `getMetadata` clean up preempted staging files?",
+  "keywords": [
+    "cloud storage staging upload",
+    "object metadata claim lock",
+    "async sidecar upload",
+    "bucket file exists check",
+    "bucket file getMetadata",
+    "two-phase object relocation",
+    "media conversion worker"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

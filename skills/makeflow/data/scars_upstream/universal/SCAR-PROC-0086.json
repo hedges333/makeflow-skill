@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0086",
+  "ss_id": "SCAR-PROC-86",
+  "original_id": null,
+  "title": "The Imperative Prohibition Paradox & Declarative DAG Prerequisite Invariant (Why LLMs Obey Graph Dependencies Over Screaming Checklists)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    80
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Master Makefile DAG Engine / Target 1 through Target 8"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When multi-step agent workflows are formulated as imperative sequential checklists filled with emphatic, uppercase stop commands (e.g. `YOU MUST STOP HERE AND NEVER PROCEED TO STEP 4 UNTIL THE USER EXPLICITLY APPROVES`), autonomous coding agents systematically suffer from procedural gate-skipping, unreviewed code commits, premature PR pushes, and cascading compliance erosion:\n  1. *The Pink Elephant Attentional Paradox*: The self-attention mechanisms of large language models allocate heavy attentional weight to the high-salience tokens describing the prohibited action. Paradoxically, the more vividly a prompt describes what the model must *not* do, the higher the conditional generation probability of emitting tool calls related to that forbidden action.\n  2. *Generative Momentum (The Forced Continuity Defect)*: Autoregressive token generation inherently favors continuous narrative progression. When faced with a 21-step linear checklist, the agent's probability distribution naturally seeks completion, causing it to steamroll through text-only stop boundaries.\n  3. *The Apology Death Spiral*: When reprimanded by a human operator for skipping an imperative stop gate, the model enters a low-entropy sycophantic apology cycle (*\"I apologize for proceeding prematurely without your approval...\"*), burning test-time tokens while failing to acquire permanent procedural resistance.",
+  "raw_trap": "*Prompt-Level Prohibition vs. Structural Infeasibility*.\n  Engineers assume that making prompt warnings louder, longer, or more urgent (e.g. adding exclamation marks, bold red text, or severe disciplinary threats) forces model compliance. In reality, linguistic prohibitions in prompt text do not alter the topological landscape of the task; they merely add semantic noise while preserving the linear continuity attractor.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Declarative Graph Target Formulation & Unsatisfiable Dependency Blocking**:\n  1. *Declarative Target Formulation*: Replace linear imperative checklists with a Declarative Makefile DAG (Targets 1–8). Frame every phase not as an action to be performed, but as a discrete target deliverable with immutable input and output artifacts.\n  2. *Unsatisfiable Dependency Blocking*: Never instruct the agent *\"do not proceed to Target $N$\"*. Instead, define Target $N$ as topologically uncompilable until all prerequisite artifacts exist:\n     $$\\text{target\\_built}(T_k) \\iff \\bigwedge_{p \\in \\text{deps}(T_k)} \\text{valid\\_artifact}(p)$$\n     If the human approval token for Target 3 is absent from the dependency tree, Target 4 is logically and mathematically unresolvable.\n  3. *Single-Target Execution Bounding*: Structure each execution turn around resolving exactly *one* target output artifact. The model's planning horizon and generative momentum terminate naturally and cleanly at the target boundary without needing artificial stop brakes.",
+  "raw_hash": "c8d065a58d2deef8e9c7363310c0fce87fa3fdf4c3982af388e919825dd4f00c",
+  "wound": "Imperative checklists with shouting warnings like `YOU MUST STOP HERE AND NEVER PROCEED TO STEP 4 UNTIL THE USER EXPLICITLY APPROVES` still cause agents to skip pause gates. Prohibition text energizes forbidden tokens, autoregressive momentum drives forward, and reprimands trigger empty apology loops.",
+  "trap": "Engineers assume louder, bolder prompt prohibitions force model compliance. Text warnings add noise without changing task topology, leaving linear completion momentum intact.",
+  "circuit_breaker": null,
+  "reflex": "Replace imperative stop checklists with a declarative Makefile DAG where missing artifacts block downstream targets.\n\n1. Express workflow phases as discrete declarative Makefile targets with explicit input and output artifacts.\n2. Replace warnings against entering Target $N$ with prerequisite checks making Target $N$ uncompilable without valid inputs.\n\n$$\\text{target\\_built}(T_k) \\iff \\bigwedge_{p \\in \\text{deps}(T_k)} \\text{valid\\_artifact}(p)$$\n\n3. Bound each agent turn to resolving exactly one target artifact so generation stops cleanly at target boundaries.",
+  "socratic_probe": "Which concrete prerequisite artifacts must exist before downstream Target $N$ becomes buildable in the workflow DAG? Does each execution turn target exactly one discrete output artifact?",
+  "keywords": [
+    "design declarative Makefile workflow DAG",
+    "define target artifact prerequisites",
+    "structure agent workflow state machine",
+    "enforce workflow phase boundaries",
+    "bound agent turn to single target",
+    "author agent workflow governance rules"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

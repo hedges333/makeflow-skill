@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-BASH-SCRIPT-0002",
+  "ss_id": "SCAR-SCRIPT-02",
+  "original_id": null,
+  "title": "Sourced POSIX Shell Pipeline Exit-Status Masking Under Caller `set -euo pipefail` & Portable `bash -c` Subshell Testing",
+  "category": "SCRIPT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 3 (implementation-diff), Target 5 (commit), and Target 7a (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 134 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-777` / PR `#1029`), a shared SDK version guard script (`.scripts/sdk.sh`, sourced via `. \"$REPO_ROOT/.scripts/sdk.sh\"` by repository hook scripts) extracted the active Flutter version via a pipeline assignment:\n  ```sh\n  _RESOLVED_FLUTTER=$(flutter_sdk --version --machine 2>/dev/null | sed -n 's/.*\"frameworkVersion\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n  ```\n  followed on lines 37–44 by an `if [ -z \"$_RESOLVED_FLUTTER\" ] || [ \"$_RESOLVED_FLUTTER\" != \"$_PINNED_FLUTTER\" ]` block that printed a human-readable mismatch diagnostic and `fvm use` instructions before exiting `1`.\n  1. *The Silent Exit Under `set -euo pipefail` Callers*: When sourced by POSIX `sh` callers (which lack `pipefail`), a non-zero exit from `flutter_sdk` was ignored by the pipeline; `sed` output an empty string, `_RESOLVED_FLUTTER` became `\"\"`, and lines 37–44 printed the diagnostic as intended. However, when sourced by `bash` callers running under `set -euo pipefail` (such as `.scripts/dart_code_linter.sh`), a non-zero exit from `flutter_sdk` caused the pipeline inside `$(...)` to return non-zero, and `set -e` immediately terminated the caller script on line 36—with `stderr` redirected to `/dev/null`—producing a completely silent `exit 1` with zero diagnostic output!\n  2. *The `dash` Special-Builtin Trap & Force-Push Drop*: An earlier attempt to test `pipefail` inside the POSIX `#!/usr/bin/env sh` test runner (`.scripts/sdk_test.sh`) ran `set -o pipefail 2>/dev/null || true`. Because `set` is a POSIX **special built-in utility**, passing an unsupported `-o pipefail` option in Debian/Ubuntu `dash` (where `/bin/sh` is `dash`) causes the shell to immediately abort the subshell regardless of `|| true`! Worse, when the branch was force-pushed (`dfae2e0`) to drop the broken `dash` test commit (`292d4d4c7`), the companion `sdk.sh` fix commit (`618a6b2d1`) was inadvertently dropped as well while the GitHub review thread remained marked resolved.",
+  "raw_trap": "**The Sourced-Script Caller Shell-Option Inheritance Blind Spot & POSIX `set` Special-Builtin Fallacy**.\n  1. Authors of sourced shell libraries (`. script.sh`) test them under default `sh` or `bash` flags and assume that if `cmd 2>/dev/null | sed ...` produces an empty string on failure, the subsequent `if [ -z \"$VAR\" ]` diagnostic handler will always execute. They forget that sourced scripts execute inside the **caller's** shell option environment (`$-` / `shopt -o`), where `set -e` + `set -o pipefail` turns any unchecked pipeline failure on the right-hand side of a variable assignment (`VAR=$(failing_cmd | sed ...)`) into an immediate silent abort.\n  2. When writing portable shell tests (`#!/usr/bin/env sh`), engineers assume `set -o some_option 2>/dev/null || true` safely probes whether `some_option` is supported. Under POSIX.1-2017 Section 2.8.1 (*Consequences of Shell Errors*), an option error in a special built-in (`set`, `export`, `readonly`, `shift`, `.`, `eval`, `exec`, `trap`, `unset`) **must exit a non-interactive shell immediately**, bypassing `|| true`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Sourced-Script Pipeline Decoupling & Explicit `bash -c` Subshell Test Invariant ($\\Phi = \\{\\text{Target 3}, \\text{Target 5}, \\text{Target 7a}\\}$)**:\n  $$\\operatorname{SourcedScript}(S) \\land \\operatorname{FallibleCmd}(C) \\implies \\operatorname{CaptureWithOrTrue}\\big(\\texttt{RAW=\\$(}C\\texttt{ 2>/dev/null) || RAW=\"\"}\\big) \\prec \\operatorname{PipeToParser}(\\texttt{printf '\\%s\\textbackslash n' \"\\$RAW\" | sed ...})$$\n  1. *Decouple Fallible Command Substitution from Pipelines in Sourced Scripts*: In any script designed to be sourced (`. script.sh`), never pipe a fallible command directly into `sed`/`awk`/`grep` inside `VAR=$(cmd | ...)`. Capture the raw output first with an explicit `|| VAR=\"\"` guard so `set -e` and `set -o pipefail` callers never abort before reaching the diagnostic block:\n     ```sh\n     _RAW_VERSION_JSON=$(flutter_sdk --version --machine 2>/dev/null) || _RAW_VERSION_JSON=\"\"\n     _RESOLVED_FLUTTER=$(printf '%s\\n' \"$_RAW_VERSION_JSON\" | sed -n 's/.*\"frameworkVersion\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n     ```\n  2. *Never Probe `set -o pipefail` Inside POSIX `sh` / `dash`*: To test `set -euo pipefail` behavior from a POSIX `#!/usr/bin/env sh` test suite without triggering a fatal special-builtin abort in `dash`, spawn an explicit `bash -c` child subshell (`bash -c 'set -euo pipefail; ...'`) for the `pipefail` test case while keeping the outer test harness strictly POSIX `sh`-compatible.\n  3. *Hook Exclusion Granularity for Tool-Managed Pin Files*: When a version manager (such as `fvm use`) writes a configuration pin file (`.fvmrc`) without a trailing newline, exclude that file specifically on the `end-of-file-fixer` hook (`exclude: \"^(\\\\.fvmrc|...)\"`) rather than in the global `.pre-commit-config.yaml` `exclude:` regex, so companion validation hooks (`sdk-test`, `trailing-whitespace`) still trigger whenever the pin file changes.",
+  "raw_hash": "21faeafae6343bf79ea5da59312bd33ade684f66a50b1278cce653a9ed4daf8e",
+  "wound": "1. In `[PROPRIETARY-ENTERPRISE-01]` `TICKET-777` (PR `#1029`), a sourced guard (`.scripts/sdk.sh`, loaded via `. \"$REPO_ROOT/.scripts/sdk.sh\"`) ran a pipeline assignment.\n```sh\n  _RESOLVED_FLUTTER=$(flutter_sdk --version --machine 2>/dev/null | sed -n 's/.*\"frameworkVersion\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n  ```\nLines 37 to 44 checked `if [ -z \"$_RESOLVED_FLUTTER\" ] || [ \"$_RESOLVED_FLUTTER\" != \"$_PINNED_FLUTTER\" ]` to print `fvm use` help before exiting `1`. Under POSIX `sh`, that diagnostic ran, but `bash` callers with `set -euo pipefail` (like `.scripts/dart_code_linter.sh`) aborted silently on `exit 1` with `stderr` sent to `/dev/null`.\n2. Testing `set -o pipefail 2>/dev/null || true` inside POSIX `#!/usr/bin/env sh` (`.scripts/sdk_test.sh`) aborted Debian/Ubuntu `dash` immediately because `set` is a special built-in. A later force-push (`dfae2e0`) dropping `292d4d4c7` also dropped the `sdk.sh` fix (`618a6b2d1`).",
+  "trap": "1. Authors test sourced scripts (`. script.sh`) under default flags and expect `cmd 2>/dev/null | sed ...` to fall through to `if [ -z \"$VAR\" ]`. Under caller `set -e` and `set -o pipefail`, `VAR=$(failing_cmd | sed ...)` aborts immediately inside caller options (`$-` / `shopt -o`).\n2. Authors probe `set -o some_option 2>/dev/null || true` in `#!/usr/bin/env sh` tests. POSIX special built-ins (`set`, `export`, `readonly`, `shift`, `.`, `eval`, `exec`, `trap`, `unset`) abort non-interactive shells immediately on option errors, bypassing `|| true`.",
+  "circuit_breaker": null,
+  "reflex": "Apply Sourced-Script Pipeline Decoupling and Explicit `bash -c` Subshell Testing ($\\Phi = \\{\\text{Target 3}, \\text{Target 5}, \\text{Target 7a}\\}$).\n$$\\operatorname{SourcedScript}(S) \\land \\operatorname{FallibleCmd}(C) \\implies \\operatorname{CaptureWithOrTrue}\\big(\\texttt{RAW=\\$(}C\\texttt{ 2>/dev/null) || RAW=\"\"}\\big) \\prec \\operatorname{PipeToParser}(\\texttt{printf '\\%s\\textbackslash n' \"\\$RAW\" | sed ...})$$\n1. In sourced scripts (`. script.sh`), never pipe a fallible command into `sed`, `awk`, or `grep` inside `VAR=$(cmd | ...)`. Capture output with `|| VAR=\"\"` first so `set -e` and `set -o pipefail` callers reach diagnostics.\n```sh\n     _RAW_VERSION_JSON=$(flutter_sdk --version --machine 2>/dev/null) || _RAW_VERSION_JSON=\"\"\n     _RESOLVED_FLUTTER=$(printf '%s\\n' \"$_RAW_VERSION_JSON\" | sed -n 's/.*\"frameworkVersion\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p')\n     ```\n2. Never probe `set -o pipefail` inside POSIX `sh` or `dash`. Run `bash -c 'set -euo pipefail; ...'` inside a child subshell from your `#!/usr/bin/env sh` suite.\n3. Exclude tool pin files like `.fvmrc` only on `end-of-file-fixer` (`exclude: \"^(\\\\.fvmrc|...)\"`), not globally in `.pre-commit-config.yaml`, so `sdk-test` and `trailing-whitespace` still run.",
+  "socratic_probe": "If a caller sources this shell library under `set -euo pipefail`, does every command substitution capture output with `|| VAR=\"\"` before piping? Does your POSIX `sh` test run `pipefail` cases in `bash -c` instead of probing `set -o pipefail` in `dash`?",
+  "keywords": [
+    "posix sh sourced script set pipefail",
+    "shell command substitution pipe sed awk",
+    "dash portable sh test bash subshell",
+    "pre-commit end-of-file-fixer exclude single hook",
+    "sourced shell helper script exit status",
+    "bash set -euo pipefail caller compatibility"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

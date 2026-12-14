@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-REVIEW-0001",
+  "ss_id": "SCAR-REVIEW-01",
+  "original_id": null,
+  "title": "Reactive Bot-Review Oscillation & Telemetry Stripping (The Bot-Pleasing Trap)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Modifying production code in knee-jerk reaction to automated AI bot review comments (which evaluate pull request diffs in isolation without context or memory of previous turns) strips essential architectural safeguards (such as error logging and stack trace telemetry) or introduces circular regressions across review iterations.",
+  "raw_trap": "Treating automated bot review comments as authoritative directives rather than unverified hypotheses, blindly applying changes to silence the bot without evaluating whole-repo architecture or ticket contracts.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Apply the 3-Question Triage Gate before modifying code in response to bot reviews:\n1. *Codebase Support*: Is the suggestion supported by existing patterns across the codebase (for example global observers vs localized logging)?\n  2. *Scope & Invariants*: Does the change violate the PR contract or core invariants (for example stripping telemetry)?\n  3. *Sound Trade-offs*: Does the fix introduce a worse defect than the edge case it purports to solve?\n  If a bot comment fails any check, politely reject or explain the architectural rationale in the PR thread rather than churning code.",
+  "raw_hash": "6c3b2282d7149693d0dddc58d25039519fd29c3c49265e53d428dfb787ad16f6",
+  "wound": "Modifying production code immediately for automated review bot comments strips vital safeguards such as error logging and telemetry. Reactive edits also cause circular regressions across review turns.",
+  "trap": "Agents treat automated bot review comments as binding commands instead of unverified hypotheses. They apply edits to silence the bot without checking repo architecture or ticket contracts.",
+  "circuit_breaker": null,
+  "reflex": "Apply the 3-Question Triage Gate before editing code for any bot comment.\n1. Does the suggestion match existing codebase patterns such as global observers or localized logging?\n2. Does the change preserve the PR contract and core invariants like telemetry?\n3. Does the edit avoid introducing a worse defect than the reported edge case?\nIf a comment fails any check, explain the architectural rationale in the PR thread instead of editing code.",
+  "socratic_probe": "Does the bot review comment align with existing codebase patterns and preserve telemetry invariants? What tradeoff justifies declining a bot comment in the PR thread?",
+  "keywords": [
+    "triage automated bot review",
+    "respond to PR bot comments",
+    "evaluate review bot suggestion",
+    "Target 70 bot triage",
+    "address code review feedback",
+    "reply to bot PR thread"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

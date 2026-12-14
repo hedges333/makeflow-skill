@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0021",
+  "ss_id": "SCAR-DOC-21",
+  "original_id": null,
+  "title": "Automated Gate Documentation — Sibling Consumer Audit, Action-Polarity Preservation & Defensive-Guard vs. Policy-Scope Separation",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TracePartialFailure",
+    "PROJECT_SCOPES"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology-verified), Target 20 (approved-plan), Target 30 (implementation-diff), Target 40 (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When authoring permanent documentation for an automated multi-component CI/CD or infrastructure approval gate (`.agents/skills/pr-review-triage/SKILL.md` documenting Terraform plan review and apply gates), Target 15 archaeology inspected only the upstream gate library (`.github/actions/terraform/lib/{plan,pr,comment}.mjs`) and workflow triggers (`.github/workflows/terraform-{plan,apply}.yml`), introducing four critical accuracy defects caught by automated review (`C-1..C-4`):\n  1. *Sibling Consumer Omission (`C-1`)*: Failing to read the downstream sibling review publisher (`.github/actions/gemini-code-review/publish.mjs`) led the documentation to state that benign `terraform/plan` status descriptions alone trigger bot approval, omitting seven orthogonal PR-level preconditions (`User`-authored, `Risk: low`, base `main`, wholly under `infra/`, zero toolchain version pins, zero guarded paths, and Markdown-only changes for `\"Nothing to apply\"`).\n  2. *Action-Polarity Compression (`C-2`)*: Compressing `plan.mjs`'s conditional action checks (`writes || change.importing`) into *\"zero forbidden patterns appear\"* erased the distinction between creating/updating/importing forbidden grants (refused) versus removing a banned role or importing an unchanged grant (explicitly permitted).\n  3. *Defensive-Guard vs. Policy-Scope Bleed (`C-3`)*: Observing defensive checks for `google_folder_*` and `google_organization_*` in `plan.mjs` caused the documentation to instruct reviewers to audit folder and organization IAM, contradicting `infra/AGENTS.md` and `infra/README.md` which prohibit above-project IAM because the apply runner holds no roles above the project level.\n  4. *Happy-Path Failure Compression (`C-4`)*: Describing apply failure recovery as *\"fails before changing state\"* erased partial-apply lock retention (`locks/apply.json` remains held whenever `apply` fails after starting, blocking all other PRs until the lock-holding PR re-plans and retries).",
+  "raw_trap": "Treating the primary rule evaluator (`plan.mjs`, `pr.mjs`) as the complete system boundary while skipping downstream sibling consumers (`publish.mjs`) and repository policy docs (`README.md`), and summarizing conditional AST predicates (`create`/`update`/`import` vs. `delete`) or partial-failure lock paths into terse blanket absolutes (*\"zero forbidden patterns\"*, *\"fails before changing state\"*).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A single gate script is almost never the whole gate! Before documenting any automated review, approval, or deployment pipeline, **audit every sibling workflow/publisher that consumes its status and every policy boundary doc (`README.md`, `AGENTS.md`) that constrains its scope.** Never flatten conditional mutating-operation predicates into static pattern bans, and never infer policy permission from defensive enforcement checks!",
+  "raw_circuit_breaker": "HALT! A single gate script is almost never the whole gate! Before documenting any automated review, approval, or deployment pipeline, **audit every sibling workflow/publisher that consumes its status and every policy boundary doc (`README.md`, `AGENTS.md`) that constrains its scope.** Never flatten conditional mutating-operation predicates into static pattern bans, and never infer policy permission from defensive enforcement checks!",
+  "raw_reflex": "$$\\operatorname{DocGate}(G) \\implies \\operatorname{AuditSiblings}(\\operatorname{Consumers}(G) \\cup \\operatorname{PolicyDocs}) \\land \\operatorname{PreservePolarity}(\\text{create/update/import} \\neq \\text{delete}) \\land \\operatorname{TracePartialFailure}(\\text{locks})$$\n  1. *End-to-End Sibling Consumer & Policy-Doc Sweep (Target 15)*: Trace both upstream producers and downstream status consumers (such as `publish.mjs` alongside `plan.mjs`/`pr.mjs`) plus subsystem `README.md`/`AGENTS.md` policy constraints; list all uninspected sibling files as `UNKNOWN` in `15_archaeology_receipt.md` before drafting `plan.md`.\n  2. *Defensive-Guard vs. Policy-Scope Separation*: Whenever enforcement code guards scopes broader than repository policy (`PROJECT_SCOPES` defending against `folder`/`organization` resources while policy restricts `infra/` to project-level IAM), document the repository policy boundary explicitly and distinguish defensive rejection from supported capability.\n  3. *Action-Polarity & Partial-Failure Fidelity (Target 30/40)*: Preserve exact mutating-operation polarity (`create`/`update`/`import` vs. `delete`/unchanged `import`) and explicitly trace resource/lock retention (`locks/apply.json`) on partial mid-step failures rather than compressing error paths to *\"before changing state\"*.",
+  "raw_hash": "721d5028bae2d0c661ac5df92998e92b4ab4b11d720a87819704ba351a6ab440",
+  "wound": "Documenting an automated CI/CD or Terraform gate (`.agents/skills/pr-review-triage/SKILL.md`) from only `.github/actions/terraform/lib/{plan,pr,comment}.mjs` and `.github/workflows/terraform-{plan,apply}.yml` caused four accuracy defects (`C-1..C-4`). Skipping downstream publisher `.github/actions/gemini-code-review/publish.mjs` hid seven preconditions (`User`, `Risk: low`, `main`, `infra/`, zero toolchain pins, zero guarded paths, and Markdown-only `\"Nothing to apply\"`). Flattening `plan.mjs` checks (`writes || change.importing`) into blanket pattern bans erased that deleting banned roles or importing unchanged grants is allowed. Defensive checks for `google_folder_*` and `google_organization_*` blurred policy in `infra/AGENTS.md` and `infra/README.md`, while happy-path wording hid retained locks in `locks/apply.json`.",
+  "trap": "Treating primary rule evaluators (`plan.mjs`, `pr.mjs`) as the complete system skips sibling consumers (`publish.mjs`) and policy docs (`README.md`). Summarizing conditional predicates (`create`, `update`, `import` vs `delete`) or partial-failure lock paths into blanket absolutes misleads operators.",
+  "circuit_breaker": "Halt before documenting any automated review, approval, or deployment pipeline from a single gate script. Audit every sibling consumer workflow and policy file (`README.md`, `AGENTS.md`) first. Never flatten conditional mutating checks into static bans or infer allowed policy scope from defensive guards.",
+  "reflex": "Audit sibling consumers, policy docs, action polarity, and partial-failure lock states before documenting any gate.\n$$\\operatorname{DocGate}(G) \\implies \\operatorname{AuditSiblings}(\\operatorname{Consumers}(G) \\cup \\operatorname{PolicyDocs}) \\land \\operatorname{PreservePolarity}(\\text{create/update/import} \\neq \\text{delete}) \\land \\operatorname{TracePartialFailure}(\\text{locks})$$\nIn Target 15, trace both upstream producers (`plan.mjs`, `pr.mjs`) and downstream consumers (`publish.mjs`).\nInspect subsystem policy docs (`README.md`, `AGENTS.md`) and list uninspected sibling files as `UNKNOWN` in `15_archaeology_receipt.md` before `plan.md`.\nDistinguish defensive guards (`PROJECT_SCOPES` blocking `folder` and `organization` resources) from supported repository policy (`infra/` project IAM).\nIn Target 30 and Target 40, preserve exact mutating polarity (`create`, `update`, `import` vs `delete` and unchanged `import`).\nTrace partial-failure lock retention (`locks/apply.json`) explicitly instead of claiming apply stops before changing state.",
+  "socratic_probe": "Before documenting a gate script, which downstream publisher workflows and policy files (`README.md`, `AGENTS.md`) must you audit first? When should documentation halt rather than infer allowed policy scope from defensive enforcement checks? Does your documentation preserve create, update, and import versus delete polarity and partial-failure lock retention?",
+  "keywords": [
+    "document ci cd approval gate",
+    "document terraform plan workflow",
+    "audit github actions consumers",
+    "write infrastructure policy docs",
+    "document deployment lock behavior",
+    "verify workflow preconditions"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

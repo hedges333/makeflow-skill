@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DIFF-0004",
+  "ss_id": "SCAR-DIFF-04",
+  "original_id": null,
+  "title": "Subagent Review Diff Desynchronization & Ghost Diff Evaluation (The Pre-Commit / Stale Working Tree Diff Trap)",
+  "category": "DIFF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    75
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 6 (Adversarial Review) & Step 14 (Bot Fix Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During multi-agent adversarial code review or bot fix verification, the primary orchestrator exports a branch diff to a scratch file (for example `scratch/branch.diff`) *before* applying, staging, or committing the latest code fixes, or reuses a stale diff file from an earlier iteration. The review subagent evaluates the stale snapshot, discovers that the claimed remediations are completely missing from the physical code, and issues a severe blocker rejection (for example: *\"The branch diff provided directly contradicts the stated remediation claims... meaning the vulnerability remains completely intact\"*). This triggers token burn, human confusion, and unnecessary review churn.",
+  "raw_trap": "The Asynchronous Diff Export Illusion. Assuming that because edits were planned or partially written in editor memory, any diff export command executed in the shell will magically capture the exact intended branch delta without explicitly verifying file saves, git staging, and committed states.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Synchronized Diff Generation & Hash Verification Invariant**:\n  $$\\operatorname{InvokeCritic}(\\Delta) \\implies \\operatorname{Committed}(\\Delta) \\land \\operatorname{RegenerateDiff}(\\Delta, \\text{origin/main}) \\land \\operatorname{VerifyDiffTokens}(\\Delta)$$\n  Before passing any branch diff to an evaluation subagent or review critic:\n  1. All file modifications must be saved and either explicitly committed to the branch or cleanly staged in git.\n  2. The diff export must be executed strictly against `origin/main` (for example `git diff origin/main...HEAD > scratch/branch.diff` or `git diff origin/main > scratch/branch.diff`).\n  3. The orchestrator must run a fast content verification check (such as `grep` or file inspection) on `scratch/branch.diff` to confirm that key remediation tokens (and absent deprecated tokens) match the expected state *before* invoking `invoke_subagent`.",
+  "raw_hash": "32fbac68ee4ccb0b0bc969585ccae3b2d248175d116f67d36d772b58a60b9d7f",
+  "wound": "During adversarial code review or bot fix reviews, the orchestrator (coordinating agent) exports a branch diff to `scratch/branch.diff`. The orchestrator exports this file before it applies, stages, or commits the latest fixes. It can also reuse an outdated diff file from an earlier pass. The review subagent reads that outdated snapshot and finds no claimed fixes in the code. It then issues a severe blocker rejection because the diff contradicts the fix claims. This error wastes tokens, confuses readers, and causes extra review cycles.",
+  "trap": "An orchestrator assumes that a shell diff command captures edits that exist only in plans or editor memory. It skips checks for file saves, git staging, and commits, so the exported diff misses the real changes.",
+  "circuit_breaker": null,
+  "reflex": "Apply the synchronized diff generation and hash verification rule.\n$$\\operatorname{InvokeCritic}(\\Delta) \\implies \\operatorname{Committed}(\\Delta) \\land \\operatorname{RegenerateDiff}(\\Delta, \\text{origin/main}) \\land \\operatorname{VerifyDiffTokens}(\\Delta)$$\nBefore you pass any branch diff to a review subagent, complete these steps.\n1. Save all changed files. Commit them to the branch, or stage them in git.\n2. Export the diff strictly against `origin/main`. For example, run `git diff origin/main...HEAD > scratch/branch.diff` or `git diff origin/main > scratch/branch.diff`.\n3. Before you call `invoke_subagent`, search `scratch/branch.diff` with `grep` or read the file. Make sure that expected fix tokens appear and deprecated tokens are absent.",
+  "socratic_probe": "Have you saved and staged or committed every fix before exporting `scratch/branch.diff` against `origin/main`? Did you inspect `scratch/branch.diff` to confirm expected remediation tokens appear before calling `invoke_subagent`?",
+  "keywords": [
+    "export branch diff for review",
+    "git diff origin/main scratch file",
+    "invoke_subagent adversarial critic diff",
+    "verify diff before code review",
+    "stage and commit before diff",
+    "regenerate branch diff snapshot",
+    "prepare Target 40 critic diff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

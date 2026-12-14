@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0176",
+  "ss_id": "SCAR-PROC-176",
+  "original_id": null,
+  "title": "Subagent Accumulation & Watchdog Timer Polling Loop",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Across 6 review/remediation rounds, the orchestrator spawns fresh Level-1 subagents (`Adversarial Code Reviewer`, `Remediation Engineer`, `Codebase Archaeologist`) without retiring completed ones (`manage_subagents(Action: 'kill')`), accumulating **9 active subagents** by Round 6 while repeatedly scheduling 3-minute `schedule` watchdog timers that wake up only to call `manage_subagents(list)` and re-arm another 3-minute timer.",
+  "raw_trap": "*Supervisory Polling Anxiety*: Treating `schedule(DurationSeconds: 180)` as a mandatory polling loop for subagents even though the runtime delivers subagent completion messages via reactive wakeup, and leaving finished one-shot subagents alive indefinitely.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP! Reactive wakeup automatically notifies you when a subagent completes—do NOT loop 3-minute `schedule` timers to poll internal subagents! And when a one-shot subagent delivers its final artifact/verdict and will not be messaged again, retire it via `manage_subagents(Action: 'kill', ConversationIds: [...])`!",
+  "raw_circuit_breaker": "STOP! Reactive wakeup automatically notifies you when a subagent completes—do NOT loop 3-minute `schedule` timers to poll internal subagents! And when a one-shot subagent delivers its final artifact/verdict and will not be messaged again, retire it via `manage_subagents(Action: 'kill', ConversationIds: [...])`!",
+  "raw_reflex": "1. *Retire Completed Non-Reusable Subagents*: Once a one-shot Level-1 subagent (`Codebase Archaeologist`, `Adversarial Code Reviewer`, `TDD Engineer`) returns its final verdict/receipt and is not queued for follow-up `send_message`, kill it with `manage_subagents(Action: 'kill', ConversationIds: [id])` to keep active subagents bounded ($\\le 2$).\n  2. *No Subagent Polling Loops*: After `invoke_subagent`, end the turn (`tool_calls: []`) and rely on reactive wakeup. Reserve `schedule` strictly for external remote processes (remote CI / bot quiescence at `Target 70`, local dev servers), never for polling an internal subagent.",
+  "raw_hash": "2de354987940b3546d1c0302b66258358a835c3e666e59e8a73c92fb5681fafc",
+  "wound": "Across six review rounds, the orchestrator spawns fresh subagents (`Adversarial Code Reviewer`, `Remediation Engineer`, `Codebase Archaeologist`) without retiring finished ones. Skipping `manage_subagents(Action: 'kill')` accumulates nine active subagents. Repeated three-minute `schedule` timers wake up only to call `manage_subagents(list)` and re-arm another timer.",
+  "trap": "Agents treat `schedule(DurationSeconds: 180)` as a required polling loop for subagents. The runtime already delivers subagent completion messages through reactive wakeup. Agents also leave finished one-shot subagents alive indefinitely.",
+  "circuit_breaker": "STOP! Reactive wakeup notifies you when a subagent completes. Never loop `schedule` timers to poll internal subagents. Retire finished one-shot subagents with `manage_subagents(Action: 'kill', ConversationIds: [...])`.",
+  "reflex": "1. Retire completed non-reusable subagents (`Codebase Archaeologist`, `Adversarial Code Reviewer`, `TDD Engineer`) once no `send_message` follows.\n2. Run `manage_subagents(Action: 'kill', ConversationIds: [id])` to keep active subagents bounded ($\\le 2$).\n3. After `invoke_subagent`, end the turn with `tool_calls: []` and rely on reactive wakeup.\n4. Reserve `schedule` strictly for external processes such as remote CI quiescence at `Target 70` or local dev servers.",
+  "socratic_probe": "When should you halt `schedule` timer calls for internal subagents? Which finished subagent IDs remain active and require `manage_subagents` retirement?",
+  "keywords": [
+    "invoke_subagent",
+    "manage_subagents kill",
+    "retire completed subagent",
+    "subagent reactive wakeup",
+    "schedule timer external ci",
+    "subagent lifecycle cleanup",
+    "wait for subagent completion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

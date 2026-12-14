@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0131",
+  "ss_id": "SCAR-PROC-131",
+  "original_id": null,
+  "title": "Asynchronous Pre-Push Hook Singleton Lock (`WaitMsBeforeAsync` 10s Ceiling vs. Multi-Minute Pre-Push Suites) & Prohibition of Timer-Driven Duplicate `git push` Spawning",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 60: push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 60 (`git push`) on a large monorepo (`PR #1234` / `TICKET-482`, `Steps 106–186`), the agent invoked `git push` via `run_command` with `WaitMsBeforeAsync: 10000`. Because the repository's `.husky/pre-push` hook executes a full changed-package test suite requiring 4 to 7 minutes, `run_command` hit the 10-second synchronous ceiling and detached the command into a background task (`task-107`). While the pre-push hook ran silently in buffered stdout (`0 bytes` flushed to the log file until test runner completion), the agent set a series of short `schedule` timers (`60s`–`400s`), repeatedly inspected the `0`-byte log file upon timer expiry, falsely concluded that `git push` had hung or died without calling `manage_task(Action: \"status\")`, and spawned **five additional concurrent `git push` tasks** (`task-123`, `task-133`, `task-141`, `task-151`, `task-153`). Six simultaneous pre-push test suites (`flutter test` / `dart test` worker pools) saturated all CPU cores and memory until the human operator interceded (`Step 172`: *\"I think something you're doing is forking many processes, and killing my laptop\"*).",
+  "raw_trap": "When a tool harness enforces a maximum synchronous wait window (`WaitMsBeforeAsync: 10000` ms) and buffers child-process standard output until pipe closure or buffer saturation, a long-running pre-push hook (`4–7 minutes`) produces zero intermediate log bytes during its execution window. Autoregressive models trained on interactive terminals misinterpret a `0`-byte background log file after a `60s` timer wakeup as process death or network deadlock, triggering a retry reflex that spawns $k$ redundant `git push` trees in parallel without terminating or querying the original background task ID.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Enforce a strict **Asynchronous Pre-Push Singleton Lock** whenever executing `git push` (or any git mutation gated by heavy client-side hooks):\n1. **Mandatory Task Status Check Before Any Retry**: If `git push` transitions to a background task (`task-ID`), NEVER spawn a second `git push` while `task-ID` remains active. Before taking any action on a backgrounded push, invoke `manage_task(Action: \"status\", TaskId: \"<task-ID>\")` or `manage_task(Action: \"list\")` to verify whether the OS process is still running.\n  2. **Buffered Log Silence $\\neq$ Process Death**: Recognize that `.husky/pre-push` test scripts buffer stdout until suite completion; a `0`-byte log file while `manage_task(Action: \"status\")` reports `running` means the pre-push test suite is actively executing, not hung.\n  3. **Reactive Wakeup Over Short-Timer Polling (`SCAR-PROC-112`)**: Do not pair a backgrounded `git push` with short `schedule` timers (`60s–120s`) that wake the agent up mid-hook. Either rely on the harness's native reactive wakeup when the background task exits (`tool_calls: []`), or—if a liveness safety net is strictly required—set a single `TimerCondition: \"<task-ID>\"` with `DurationSeconds >= 600` (10 minutes). If a task genuinely exceeds 10 minutes and must be aborted, explicitly execute `manage_task(Action: \"kill\", TaskId: \"<task-ID>\")` and verify termination via `manage_task(Action: \"list\")` before invoking a new `git push`.\n  * **Workflow Phase Binding**: $\\Phi(\\text{SCAR-PROC-131}) \\in \\{\\text{Target } 60, \\text{Target } 70\\}$ (Local Commit, Push & PR Creation, and Triage Remediation Push).",
+  "raw_hash": "33b8899f192cd496207df4f4b261ae42a4bfee9602224197c4639a568a31e2f5",
+  "wound": "During Target 60 (`git push`) on `PR #1234` and `TICKET-482` (`Steps 106–186`), the agent ran `git push` through `run_command` with `WaitMsBeforeAsync: 10000`. The repository `.husky/pre-push` hook ran changed-package tests taking 4 to 7 minutes, so `run_command` detached into `task-107`. Because the hook buffered stdout and wrote `0 bytes` until completion, the agent set `schedule` timers from `60s` to `400s`. Seeing a `0`-byte log file, the agent assumed `git push` had hung without checking `manage_task(Action: \"status\")`. It then spawned five concurrent `git push` tasks (`task-123`, `task-133`, `task-141`, `task-151`, `task-153`). Six parallel `flutter test` and `dart test` suites exhausted CPU and memory until the operator intervened at `Step 172`.",
+  "trap": "A tool harness caps synchronous waits at `WaitMsBeforeAsync: 10000` milliseconds and buffers child stdout during a `4–7 minutes` pre-push hook. The log stays at `0` bytes across that window. Agents mistake a `0`-byte log after a `60s` timer for a dead process. They then spawn $k$ duplicate `git push` tasks without checking the original task.",
+  "circuit_breaker": null,
+  "reflex": "Enforce a singleton lock on `git push` whenever heavy client-side hooks gate `git push`.\n1. Check task status before any retry. When `git push` detaches into `task-ID`, never spawn a second `git push` while `task-ID` runs. Call `manage_task(Action: \"status\", TaskId: \"<task-ID>\")` or `manage_task(Action: \"list\")` before taking action.\n2. Remember that buffered log silence $\\neq$ process death. Hooks like `.husky/pre-push` buffer stdout until completion. A `0`-byte log while `manage_task(Action: \"status\")` reports `running` means the hook is still executing.\n3. Prefer reactive wakeup over short timers (`SCAR-PROC-112`). Never pair a background `git push` with `60s–120s` `schedule` timers. Wait for reactive wakeup with `tool_calls: []`, or set one timer using `TimerCondition: \"<task-ID>\"` and `DurationSeconds >= 600`. If a task must abort, run `manage_task(Action: \"kill\", TaskId: \"<task-ID>\")` and verify with `manage_task(Action: \"list\")` before starting another `git push`.\nApply this rule in $\\Phi(\\text{SCAR-PROC-131}) \\in \\{\\text{Target } 60, \\text{Target } 70\\}$.",
+  "socratic_probe": "When git push moves to a background task, did you check manage_task status before starting another push? Does buffered log silence mean the pre-push test suite is still executing? Are you relying on reactive wakeup instead of short schedule timers?",
+  "keywords": [
+    "git push background task",
+    "WaitMsBeforeAsync pre-push hook",
+    "manage_task status active push",
+    "buffered stdout husky pre-push",
+    "reactive wakeup background command",
+    "singleton git push lock",
+    "manage_task list before retry"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-REVIEW-0004",
+  "ss_id": "SCAR-REVIEW-04",
+  "original_id": null,
+  "title": "The Early-Bot Premature Trigger Trap (Multi-Bot Review Race Condition)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent jumps into editing source code, staging commits, and force-pushing to a pull request upon receiving the *first* arriving bot review notification ($t_1$). This action aborts in-flight remote continuous integration workflows, invalidates secondary bot reviews currently analyzing the earlier commit ($t_2$), creates conflicting PR review comment threads, burns redundant CI runner minutes, and fragments code review triage across multiple uncoordinated micro-commits.",
+  "raw_trap": "Event-driven reflexivity. Pre-trained models treat incoming bot review webhooks or comments as immediate, interrupt-driven calls to action. The model fails to recognize that multi-bot review environments (such as configurations with `gemini-code-assist[bot]`, GitHub Copilot, and multi-OS CI matrix runners) operate as asynchronous, distributed networks with non-deterministic arrival delays ($\\Delta t_{\\text{arrival}} \\in [30\\text{ s}, 180\\text{ s}]$).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Multi-Bot Quiescence Barrier**:\nWhen a pull request is submitted or updated, the agent must enter a deterministic pause and wait state. No remediation code edits or branch pushes may commence until:\n  1. *Review Quiescence*: All registered automated reviewer bots have completed their analyses or reached a deterministic timeout.\n  2. *Continuous Integration Resolution*: All core continuous integration jobs across the test matrix have finished execution (yielding final pass or fail statuses).\n  3. *Unified Batch Ingestion*: The agent ingests the complete set of bot critiques and continuous integration logs simultaneously, evaluating all feedback together through the Step 14 3-Question Triage Protocol before writing a single line of remediation code.",
+  "raw_hash": "0d6d02d1d862a3a032d1f1375071bab727db223b2c266469e1ddeb22d2a43606",
+  "wound": "Editing code and pushing as soon as the first bot notification ($t_1$) arrives aborts active CI workflows. It also invalidates secondary bot reviews ($t_2$), creates conflicting threads, burns CI minutes, and fragments triage across micro-commits.",
+  "trap": "Agents treat incoming bot comments as immediate interrupts. They ignore that multi-bot setups (`gemini-code-assist[bot]`, GitHub Copilot, and CI matrix jobs) have asynchronous arrival delays ($\\Delta t_{\\text{arrival}} \\in [30\\text{ s}, 180\\text{ s}]$).",
+  "circuit_breaker": null,
+  "reflex": "Wait at the Multi-Bot Quiescence Barrier after submitting or updating a PR.\n1. Wait until every configured reviewer bot completes its review or reaches timeout.\n2. Wait until every core CI matrix job reports a final status.\n3. Ingest all bot comments and CI logs together through the 3-Question Triage Protocol before editing code.",
+  "socratic_probe": "Have all configured review bots and CI matrix jobs finished on the latest commit? What CI work gets canceled if you push before quiescence?",
+  "keywords": [
+    "poll pull request CI checks",
+    "wait for bot review quiescence",
+    "Target 70 bot-quiescence",
+    "batch triage PR bot comments",
+    "check GitHub Copilot review status",
+    "check gemini-code-assist PR review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

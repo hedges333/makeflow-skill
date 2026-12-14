@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0015",
+  "ss_id": "SCAR-DOC-15",
+  "original_id": null,
+  "title": "The Contributor Onboarding Parity Invariant for Generated & Precompiled Extension Assets",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Step 7 (Document Changes - Tier 1) / Step 10 (Self-Review Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A package distributes precompiled web bundles or generated assets (such as `extension/devtools/build/` for Dart DevTools extensions) that are tracked in version control and protected by `.pubignore` / `.gitignore` negation patterns (`!build`, `!**/extension/devtools/build/**`). While existing maintainers and CI know how the assets were built, external contributors and new developers who clone the repository encounter confusing discrepancies: modifying UI source files has no effect on extension execution, or local validation tests fail because they do not know the required compilation tool commands (`dart run devtools_extensions build_and_copy`).",
+  "raw_trap": "The Inward-Facing Maintainer Assumption. Authors focus exclusively on satisfying automated CI gates and package publishing rules, assuming that passing tests and valid configs are self-explanatory. They fail to document the explicit two-step lifecycle (source edit $\\to$ precompiled asset rebuild $\\to$ validation) in human-facing contributor documentation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Contributor Build Parity Invariant**:\n  $$\\forall \\mathcal{A} \\in \\text{TrackedPrecompiledAssets}, \\quad \\operatorname{Exists}(\\mathcal{A}) \\implies \\operatorname{DocumentedIn}(\\text{README.md}, \\operatorname{BuildCommand}(\\mathcal{A})) \\land \\operatorname{DocumentedIn}(\\text{README.md}, \\operatorname{ValidateCommand}(\\mathcal{A}))$$\n  Whenever a package requires tracked precompiled distribution assets or custom extension build steps:\n  1. *Dual-Audience Documentation*: The package `README.md` must clearly separate **User Setup** (how end-users import and consume the extension) from **Contributor & Developer Workflow** (how developers build and test the extension).\n  2. *Explicit Command Invocation*: Document the exact CLI commands required to compile the web bundle (`dart run devtools_extensions build_and_copy --source=...`) and validate the distribution manifest (`dart run devtools_extensions validate --package=...`).\n  3. *Asset Tracking Explanation*: Explicitly document why precompiled assets are checked into git and preserved in `.pubignore`, eliminating confusion over why build directories are present in version control.",
+  "raw_hash": "1f3552e3ed2ea3988e4d5169375522b8a71ef37d977cbb402ef721dc08aa0659",
+  "wound": "A package ships tracked precompiled assets such as `extension/devtools/build/` for Dart DevTools extensions. Negation rules in `.pubignore` and `.gitignore` such as `!build` and `!**/extension/devtools/build/**` keep those files committed. New contributors edit UI source files and see no runtime change or validation failure. They lack instructions for rebuild commands like `dart run devtools_extensions build_and_copy`.",
+  "trap": "Maintainers focus only on green CI checks and publishing rules. They assume passing tests make the workflow obvious. They omit the source edit $\\to$ precompiled asset rebuild $\\to$ validation lifecycle from contributor docs.",
+  "circuit_breaker": null,
+  "reflex": "Document build and validation commands for every tracked precompiled asset.\n$$\\forall \\mathcal{A} \\in \\text{TrackedPrecompiledAssets}, \\quad \\operatorname{Exists}(\\mathcal{A}) \\implies \\operatorname{DocumentedIn}(\\text{README.md}, \\operatorname{BuildCommand}(\\mathcal{A})) \\land \\operatorname{DocumentedIn}(\\text{README.md}, \\operatorname{ValidateCommand}(\\mathcal{A}))$$\n1. Separate end-user setup from contributor build and test workflows in `README.md`.\n2. List exact commands such as `dart run devtools_extensions build_and_copy --source=...` and `dart run devtools_extensions validate --package=...`.\n3. Explain why git tracks precompiled build outputs and why `.pubignore` preserves them.",
+  "socratic_probe": "Does `README.md` document exact build and validation commands for every tracked precompiled asset? Can a new contributor rebuild `extension/devtools/build/` without reading CI scripts? Did you explain why `.pubignore` keeps generated build files in version control?",
+  "keywords": [
+    "dart devtools extension",
+    "devtools_extensions build_and_copy",
+    "devtools_extensions validate",
+    "pubignore build directory",
+    "tracked generated assets",
+    "contributor readme workflow",
+    "precompiled web bundle dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

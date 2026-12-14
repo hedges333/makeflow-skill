@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0002",
+  "ss_id": "SCAR-RIV-02",
+  "original_id": null,
+  "title": "Riverpod 3 Provider Subtyping & Dart Extension Member Ambiguity (The Redundant Extension Trap)",
+  "category": "RIV",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Defining separate Dart extension methods on both canonical Riverpod base provider types (for example `NotifierProvider`) and their specialized autoDispose subtypes (for example `AutoDisposeNotifierProvider`) causes the Dart analyzer to fail with `ambiguous_extension_member_access` errors when invoking extension methods (such as `.toBlocSignal()`) on autoDispose provider instances at call sites.",
+  "raw_trap": "Writing duplicate or specialized extension methods for both standard and autoDispose provider classes under the mistaken assumption that autoDispose variants require distinct extension dispatch or cannot be matched by base provider signatures.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "In Dart extensions targeting Riverpod providers, bind extension methods strictly to canonical base provider types (`NotifierProvider`, `AsyncNotifierProvider`, `StateNotifierProvider`, `StateProvider`, `StreamNotifierProvider`). Because these base types implement `ProviderListenable`, Dart extension resolution prioritizes specific provider extensions over generic fallback extensions seamlessly across both standard and autoDispose provider instances without ambiguity.",
+  "raw_hash": "14501fa57983293c4fe839782bed709de4cff93771b634c5b2288c1c1b99df38",
+  "wound": "Defining separate Dart extension methods on both canonical base types like `NotifierProvider` and subtypes like `AutoDisposeNotifierProvider` breaks analysis. The Dart analyzer reports `ambiguous_extension_member_access` when callers invoke extension methods like `.toBlocSignal()` on auto-dispose providers.",
+  "trap": "Developers write duplicate extensions for standard and auto-dispose provider classes. They assume auto-dispose variants need separate extension dispatch and cannot match base signatures.",
+  "circuit_breaker": null,
+  "reflex": "Bind Dart provider extensions strictly to canonical base types (`NotifierProvider`, `AsyncNotifierProvider`, `StateNotifierProvider`, `StateProvider`, `StreamNotifierProvider`). These base types implement `ProviderListenable`, so Dart resolves specific extensions cleanly across standard and auto-dispose providers.",
+  "socratic_probe": "Are your Dart provider extensions declared only on canonical base types like `NotifierProvider` and `AsyncNotifierProvider`? Does defining a companion `AutoDisposeNotifierProvider` extension create ambiguous member dispatch at call sites?",
+  "keywords": [
+    "dart extension methods riverpod provider",
+    "NotifierProvider AutoDisposeNotifierProvider extension",
+    "ProviderListenable dart extension dispatch",
+    "AsyncNotifierProvider custom extension method",
+    "riverpod 3 provider subtyping extensions",
+    "StateNotifierProvider StreamNotifierProvider helper"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-MIXIN-0002",
+  "ss_id": "SCAR-MIXIN-02",
+  "original_id": null,
+  "title": "Container Mixin State Emission & Nearest Declaration Scope Boundary Isolation (The Ancestor Scope Leakage Fallacy)",
+  "category": "MIXIN",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In static analyzer lint rules validating state mutation boundaries (such as `avoid_direct_signal_mutation_outside_bloc`), inspecting only `ClassDeclaration` causes legitimate domain mixins (`mixin Pricing on CubitSignal<PriceState>`) calling `this.emit()` to be falsely flagged as illegal external mutations. Conversely, naively checking for ancestor classes and ancestor mixins independently, or failing to halt immediately upon rejecting an `enclosingClass`, allows invalid classes defined locally inside mixin methods to fall through to the outer `enclosingMixin`, inheriting container emission permissions and breaking architectural encapsulation.",
+  "raw_trap": "Independent Ancestor Traversal & Missing Declaration Scope Fallthrough Halt. Naive AST visitors either query `node.thisOrAncestorOfType<ClassDeclaration>()` exclusively, blinding the analyzer to valid polymorphic mixin containers, or query `enclosingClass` and `enclosingMixin` in sequence without stopping when `enclosingClass` fails validation, assuming that a failure at the inner class level warrants checking enclosing ancestor mixins.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Nearest Declaration Scope Resolution & Fast Failure**:\n1. *Nearest Declaration Boundary Targeting*: Resolve the nearest enclosing declaration boundary via `node.thisOrAncestorMatching((n) => n is ClassDeclaration || n is MixinDeclaration)`.\n  2. *Strict Class Boundary Fast-Fail*: If the nearest boundary is a `ClassDeclaration`, validate whether it extends or implements an authorized container base class (`BlocSignalBase` / `CubitSignal`). If invalid, return `false` immediately without checking outer mixin scopes.\n  3. *Mixin Container Superclass Constraint Verification*: If the nearest boundary is a `MixinDeclaration`, inspect its `onClause.superclassConstraints` to verify that it requires an authorized container base class.\n  4. *Negative Branch AST Testing*: Guard every container validation rule with negative unit tests proving that nested classes inside valid mixins are strictly rejected.",
+  "raw_hash": "7acdfbb523416d2d86a7e96ed960d491449de62cdf4f6ce8415f01e26b8a7c86",
+  "wound": "In analyzer rules like `avoid_direct_signal_mutation_outside_bloc`, checking only `ClassDeclaration` falsely flags valid domain mixins like `mixin Pricing on CubitSignal<PriceState>` calling `this.emit()`. Checking `enclosingClass` and `enclosingMixin` separately without halting lets nested local classes inside mixins inherit container emission permissions.",
+  "trap": "AST visitors either call `node.thisOrAncestorOfType<ClassDeclaration>()` alone, missing valid mixins, or check `enclosingClass` then `enclosingMixin` sequentially. Falling through after rejecting an inner class lets nested classes borrow outer mixin authority.",
+  "circuit_breaker": null,
+  "reflex": "Resolve the nearest enclosing declaration scope and fail fast on invalid classes.\n1. Find the nearest boundary with `node.thisOrAncestorMatching((n) => n is ClassDeclaration || n is MixinDeclaration)`.\n2. If the boundary is a `ClassDeclaration`, verify `BlocSignalBase` or `CubitSignal` inheritance, or return `false` immediately.\n3. If the boundary is a `MixinDeclaration`, verify `onClause.superclassConstraints` requires an authorized container base class.\n4. Add negative AST tests rejecting nested classes inside valid mixins.",
+  "socratic_probe": "Which AST boundary encloses the mutation site, a `ClassDeclaration` or a `MixinDeclaration`? If an inner class fails validation, does the visitor return `false` before checking outer mixins?",
+  "keywords": [
+    "dart analyzer ast scope resolution",
+    "ClassDeclaration MixinDeclaration visitor",
+    "onClause superclassConstraints dart",
+    "thisOrAncestorMatching dart analyzer",
+    "custom lint state boundary",
+    "dart mixin superclass constraint",
+    "nested class ast lint test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

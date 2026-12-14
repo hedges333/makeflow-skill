@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-PROC-0164",
+  "ss_id": "SCAR-PROC-164",
+  "original_id": null,
+  "title": "The In-Flight Framework Migration Skill Preemption Barrier & Upstream Architectural Shift Reflex",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    50
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "3, 4, 11\\ (Target 15: rebase / Target 25: implementation / Target 50: commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During a rebase, merge conflict resolution, or upstream synchronization (`git rebase origin/main`), an agent discovers that upstream has executed a major framework, language, or package migration (for example migrating from built-in Flutter Material to standalone `package:material_ui/material_ui.dart`, unbundling Cupertino, adopting Riverpod 3 notifier syntax, or Dart 3 primary constructors). The agent treats the resulting compiler diagnostics and test failures as isolated, local typos or test glitches. It begins guessing import paths, generating local shims, trial-and-error patching, or omitting required global wiring (such as standalone UI localization delegates). Consequently, the code diverges from repository conventions, breaks test suites across packages, burns context window tokens, and requires human operator intervention to point the agent to the project's migration standards.",
+  "raw_trap": "1. *Local Symptom Patching*: Seeing an import error or missing class and attempting ad-hoc in-file replacements without investigating whether a repo-wide architectural migration landed upstream.\n  2. *Ungrounded Training Hallucination*: Relying on web pre-training instincts for legacy or superseded APIs rather than inspecting the authoritative repository documentation.\n  3. *Ignoring Dedicated Skill Manuals*: Overlooking available environment or project skills (such as `flutter-sdk-changelog`, `material-ui-and-cupertino-ui-migration.md`, or `dart-sdk-changelog`) that contain exact, pre-formulated migration patterns and required harnesses.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! When an upstream rebase or merge conflict reveals that a framework or core package was migrated, DO NOT GUESS import directives or mock harness signatures! Immediately pause code modifications, identify the authoritative migration skill or reference manual, and read it completely before touching source files.",
+  "raw_circuit_breaker": "HALT! When an upstream rebase or merge conflict reveals that a framework or core package was migrated, DO NOT GUESS import directives or mock harness signatures! Immediately pause code modifications, identify the authoritative migration skill or reference manual, and read it completely before touching source files.",
+  "raw_reflex": "**The In-Flight Framework Migration Skill Preemption Invariant (`SCAR-PROC-164`)**:\n  1. *Immediate Migration Skill Preemption*: Upon detecting that upstream commits introduced a framework migration or architectural package transition, query and read the corresponding agent skill or reference guide (for example `flutter-sdk-changelog/references/material-ui-and-cupertino-ui-migration.md` or `dart-sdk-changelog/SKILL.md`) as the very first step.\n  2. *Check Global Translation / Localization Wiring*: Verify if standalone UI libraries require specialized localization delegates (such as `appLocalizationsDelegates` combining `GlobalMaterialLocalizations.delegates` + `AppLocalizations.localizationsDelegates`) in both production entrypoints and test harnesses (`MaterialApp`).\n  3. *Linter Directives Ordering*: When migrating imports, strictly sort directives alphabetically per `directives_ordering` to prevent pre-commit hook or linter rejections.\n  4. *Subagent Context Inheritance*: When spawning a rebase or worker subagent, explicitly pass links or citations to the relevant migration manuals in the subagent's initial task brief.",
+  "raw_hash": "819abe5066ca6ed503cec123bbc41c41c13d01e7ce355454c2bfaff69b88df55",
+  "wound": "During `git rebase origin/main` or upstream sync, an agent encounters a major framework migration. Examples include Flutter Material moving to `package:material_ui/material_ui.dart`, Cupertino unbundling, Riverpod 3 notifiers, or Dart 3 primary constructors. The agent treats the resulting compiler diagnostics and test failures as local typos. It guesses import paths, invents local shims, and omits required global wiring like UI localization delegates. The branch diverges from repository conventions, breaks cross-package tests, wastes context tokens, and forces human intervention.",
+  "trap": "Agents patch missing imports locally without checking whether upstream landed a repo-wide framework migration. They rely on stale pre-training knowledge instead of authoritative repository docs. They overlook dedicated migration skills such as `flutter-sdk-changelog`, `material-ui-and-cupertino-ui-migration.md`, or `dart-sdk-changelog` that specify exact patterns and test harnesses.",
+  "circuit_breaker": "HALT! When an upstream rebase reveals a framework migration, stop guessing import paths or mock harness signatures. Pause code edits immediately. Identify the authoritative migration skill or reference manual and read it completely before modifying source files.",
+  "reflex": "Apply the migration skill preemption invariant (`SCAR-PROC-164`) before resolving framework migration conflicts.\n1. Read the migration skill first. When upstream introduces a framework transition, read `flutter-sdk-changelog/references/material-ui-and-cupertino-ui-migration.md` or `dart-sdk-changelog/SKILL.md` before editing code.\n2. Check global localization wiring. Verify whether standalone UI packages need `appLocalizationsDelegates` combining `GlobalMaterialLocalizations.delegates` and `AppLocalizations.localizationsDelegates` in production and test `MaterialApp` harnesses.\n3. Sort migrated import directives alphabetically per `directives_ordering` to satisfy linter and pre-commit checks.\n4. Pass explicit migration manual links in the initial brief when spawning rebase or worker subagents.",
+  "socratic_probe": "When an upstream rebase reveals a framework migration, will you halt code edits and read the migration guide first? Did you verify MaterialApp localization delegates and alphabetical directives_ordering across production and test files? Did your worker subagent prompt cite the migration manual?",
+  "keywords": [
+    "git rebase upstream framework migration",
+    "Flutter material_ui migration guide",
+    "Dart SDK changelog skill",
+    "appLocalizationsDelegates MaterialApp wiring",
+    "directives_ordering alphabetical imports",
+    "pass migration references to subagent",
+    "Riverpod notifier syntax update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

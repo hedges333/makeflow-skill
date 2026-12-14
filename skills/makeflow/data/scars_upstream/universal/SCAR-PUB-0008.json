@@ -1,0 +1,70 @@
+{
+  "id": "SCAR-PUB-0008",
+  "ss_id": "SCAR-PUB-08",
+  "original_id": null,
+  "title": "The Reddit Rich Text Formatting Trap & The Blockquote Prison Invariant (The Clean Unquoted Prose Standard)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Social media promotional copy or technical forum posts generated for platforms utilizing modern rich-text editors (specifically Reddit `r/FlutterDev` or WYSIWYG forum interfaces) formatted with Markdown blockquotes (`> Post Title: ...\\n> Body: ...`). When the human operator copies the text into Reddit's browser interface (Rich Text editor), Reddit interprets the leading blockquotes as a persistent, sticky visual blockquote container. The user cannot easily strip or un-indent the blockquote in the browser UI without clearing all formatting or retyping paragraphs from scratch. The post is either abandoned, delayed, or published with artificial blockquote styling that flags it as an unformatted paste.",
+  "raw_trap": "Generic Markdown Scaffolding Reflex. Large language models habitually wrap draft text, quoted copy, or multi-paragraph templates in Markdown blockquote syntax (`> ...`) to visually demarcate the draft from assistant conversation text. While blockquotes render cleanly in static Markdown readers (such as DEV.to or GitHub issues), rich-text WYSIWYG DOM editors map Markdown blockquotes to rigid formatting elements that resist deletion and indent modification.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Clean Unquoted Prose Invariant for Rich Text Channels**:\nWhen generating copy intended for Reddit or any Rich Text / WYSIWYG editor:\n  1. *Zero Blockquotes*: NEVER output Reddit post titles, body text, or comment replies wrapped in markdown blockquotes (`>`).\n  2. *Clean Paragraph Output*: Output Reddit copy directly as clean, unquoted plain paragraphs with standard line breaks.\n  3. *Zero `pbcopy` for Reddit*: Never pipe raw markdown to `pbcopy` for Reddit (which pastes raw markdown characters into Rich Text fields); present plain formatted text directly in the chat response for direct native copy-paste.",
+  "raw_hash": "b1fd022aed78060f3d21ec26db719c7d128e627957442204f1bc45ca518408e4",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": "",
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "FlutterDev",
+    "Post",
+    "Title",
+    "Body",
+    "pbcopy",
+    "SCAR-PUB-0008",
+    "pub",
+    "reddit",
+    "rich",
+    "text",
+    "formatting",
+    "trap",
+    "blockquote",
+    "prison",
+    "invariant",
+    "clean",
+    "unquoted",
+    "prose",
+    "standard"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

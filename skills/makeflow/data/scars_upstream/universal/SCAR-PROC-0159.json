@@ -1,0 +1,71 @@
+{
+  "id": "SCAR-PROC-0159",
+  "ss_id": "SCAR-PROC-159",
+  "original_id": null,
+  "title": "The Smalltalk-80 Append-Only Delta Invariant & Mutable Snapshot Anti-Pattern (Enforcing the 3-Trigger Checkpoint Law Over Flat Image Overwrites)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ACTIVE_PROMISE"
+  ],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "All Workflow Transitions (Target 00 through Target 90)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When managing the Smalltalk-80 `thisContext` execution fabric, the agent treats `state/baseline.sources` as a flat, mutable configuration file. Instead of preserving the initial baseline and appending immutable delta chunks (`state/changes-$timestamp.changes`) as phase transitions, loop iterations, and exception/rewind events occur, the agent either overwrites `baseline.sources` in place or fails to update it entirely. Consequently:\n  1. The chronological epistemic history and rationale for state transitions (for example, premise contradictions and DAG rewinds) are erased.\n  2. The active activation context drifts out of sync (for example, declaring Target 30 while the agent is executing Target 45 or Target 70).\n  3. If context compaction occurs, the Smalltalk bootloader cannot reconstruct the true activation stack, leading to execution amnesia or repeat regressions.",
+  "raw_trap": "1. *Flat File Bias*: Treating Smalltalk image files like standard static JSON/YAML configs that get mutated in place rather than understanding the Dan Ingalls (1980) image + changes journal duality.\n  2. *The Omission of Delta Chunks*: Seeding `baseline.sources` once at Target 00 and then writing zero `changes-*.changes` files during the remainder of the session.\n  3. *Rewind Erasure*: When a premise contradiction occurs (Target 15 $\\to$ Target 10), overwriting the base file without recording the `on:do:` exception chunk, leaving behind orphaned receipt files from previous tickets.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never mutate `baseline.sources` in place during mid-flight execution, and never advance past a phase gate without writing a Smalltalk delta chunk! In the Smalltalk-80 architecture, `baseline.sources` is strictly read-only until clean condensation (`Smalltalk condenseChanges`). Every state transition, loop iteration, and exception event MUST emit an append-only `state/changes-$timestamp.changes` chunk!",
+  "raw_circuit_breaker": "HALT! Never mutate `baseline.sources` in place during mid-flight execution, and never advance past a phase gate without writing a Smalltalk delta chunk! In the Smalltalk-80 architecture, `baseline.sources` is strictly read-only until clean condensation (`Smalltalk condenseChanges`). Every state transition, loop iteration, and exception event MUST emit an append-only `state/changes-$timestamp.changes` chunk!",
+  "raw_reflex": "**The Smalltalk-80 Delta Logging Invariant (`SCAR-PROC-159`)**:\n  $$\\forall t \\in \\text{Transitions},\\quad \\operatorname{EmitChunk}(\\texttt{state/changes-}\\{t\\}.\\texttt{changes}) \\prec \\operatorname{EnterNextTarget}()$$\n  Under the **3-Trigger Checkpoint Law**, the agent MUST write an immutable `changes-$timestamp.changes` `#storeString` chunk upon:\n  1. *Phase/Human Gate Boundaries*: Entering or completing Targets 10, 20, 30, 40, 45, 50, 60, 70, 75, 80.\n  2. *Loop Iterations*: Every completed iteration of a multi-step `do:` loop (such as bot review triage threads).\n  3. *Exception & Rewind Events*: Every `on:do:` exception, premise contradiction, or DAG backtrack event.\n  \n  **Format of the Delta Chunk**:\n  ```smalltalk\n  !MethodContext methodsFor: 'transition'!\n  transitionToTarget70\n      thisContext\n          target: #Target70BotQuiescence;\n          pc: (thisContext pc + 1);\n          commitments at: #state put: #ACTIVE_PROMISE;\n          commitments at: #byWhen put: #botQuiescence;\n          commitments at: #pr put: 1560;\n          yourself.\n      ^ thisContext! !\n  ```\n  \n  **Clean Condensation at Session Epilogue**:\n  Only at Target 90 / epilogue does the agent execute `Smalltalk condenseChanges`: atomically folding cumulative delta chunks into `state/baseline.sources` and moving historical `.changes` files to `state/history/` for $O(1)$ wakeups.",
+  "raw_hash": "c02911bb9e766c6c07a9b9d51929831e69284def919bfb163a097c97ca373a81",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "thisContext",
+    "state",
+    "baseline.sources",
+    "changes",
+    "timestamp.changes",
+    "on",
+    "do",
+    "Smalltalk",
+    "condenseChanges",
+    "storeString",
+    "history",
+    "SCAR-PROC-0159",
+    "proc",
+    "smalltalk-80",
+    "append-only",
+    "delta",
+    "invariant",
+    "mutable",
+    "snapshot",
+    "anti-pattern",
+    "enforcing",
+    "trigger",
+    "checkpoint",
+    "law"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

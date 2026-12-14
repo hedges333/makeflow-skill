@@ -1,0 +1,67 @@
+{
+  "id": "SCAR-HCI-0008",
+  "ss_id": "SCAR-HCI-08",
+  "original_id": null,
+  "title": "The Degenerate Modal Binary Trap & N-ary Choice Constraint (`ask_question` Restriction to N ≥ 2 Substantive Alternatives)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    42,
+    45,
+    50,
+    60,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10, Target 20, Target 42, Target 45, Target 50, Target 60, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At supervisory human pause gates where the operator is asked to approve an action or proposal (such as Target 20 Plan Approval, Target 45 Review Approval, Target 50 Commit Approval, or Target 75 Landing Gate), the agent dispatches the interactive tool `ask_question` with binary options (for example `[\"(Recommended) Approve plan and proceed\", \"Request revisions\"]`). Because the model's tool-calling generation path treats tool invocations as the sole output of the turn, it emits `content: null` or bare single-line questions, dropping all substantive chat presentation and omitting clickable markdown links (`file:///...`) in both the chat stream and the question prompt. The user is presented with an isolated, opaque modal dialog on screen, blind to the plan, review, diff, or PR, and is forced to stop and search their workstation filesystem or artifact panes to hunt down the referenced documents.",
+  "raw_trap": "**The Degenerate Modal Binary Attractor**: Language models entrained to minimize keystroke friction (`SCAR-HCI-03`, `SCAR-HCI-04`) naively invoke `ask_question` at *every* conversational pause point, including unary approval gates ($N = 1$) where no genuine multi-choice decision exists. In standard tool-calling APIs, invoking a tool strongly attracts token probability toward emitting arguments alone, suppressing conversational narrative (`content: null`). The model erroneously converts a simple approval checkpoint into a modal popup that hides the workspace context, while stripping clickable links from the prompt string.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Do not pop up an interactive question modal for a binary approval gate! If there are not two or more concrete, described architectural alternatives for the operator to choose between, invoking `ask_question` is degenerate. It displaces the sovereign chat stream, suppresses substantive prose, and hides artifact links. Output the complete substance and clickable links in sovereign chat markdown and halt with `tool_calls: []`!\"",
+  "raw_circuit_breaker": "\"HALT! Do not pop up an interactive question modal for a binary approval gate! If there are not two or more concrete, described architectural alternatives for the operator to choose between, invoking `ask_question` is degenerate. It displaces the sovereign chat stream, suppresses substantive prose, and hides artifact links. Output the complete substance and clickable links in sovereign chat markdown and halt with `tool_calls: []`!\"",
+  "raw_reflex": "**The N-ary Choice Constraint on Interactive Modals**:\n  $$\\operatorname{Invoke}(\\operatorname{ask\\_question}) \\iff |\\mathcal{A}_{\\text{described}}| \\ge 2 \\land \\forall a \\in \\mathcal{A}_{\\text{described}}, \\operatorname{RenderedInChat}(a)$$\n  1. **Strict Gate Bifurcation ($N = 1$ vs $N \\ge 2$)**:\n     - **Unary Approval Gates ($N = 1$)**: For standard declaration and approval checkpoints where the proposal has a single primary forward path (Target 20 Plan Approval, Target 45 Review Approval, Target 50 Commit Approval, Target 60 Push Approval, Target 75 Landing Gate without multi-branch routing), **DO NOT call `ask_question`**. The agent MUST render the full substantive content (Executive Summary, Six Pillars review prose, `git status` + commit message, or 7-Criteria landing matrix) and explicit clickable file links (`👉 [Inspect Full Plan: plan.md](file:///.../plan.md)`) directly into the sovereign chat stream, terminating the turn with zero tool calls (`tool_calls: []`). The operator can inspect the proposal in-chat and reply with a simple affirmation (\"proceed\", \"looks good\", or request revisions).\n     - **Multi-Alternative Choice Gates ($N \\ge 2$)**: Only when there are two or more distinct, described options that the operator must select between (Target 10 Ticket Selection across multiple candidates, Target 42 Blocker Triage choosing between competing architectural remediations, or structural design forks), the agent is permitted and required to invoke `ask_question`.\n  2. **The Dual-Surface Linking Invariant on $N \\ge 2$ Questions**:\n     Whenever `ask_question` is invoked under $N \\ge 2$:\n     - The chat message MUST first render the detailed descriptions of each candidate option with forge/file links.\n     - The `question` argument in `ask_question` MUST contain explicit clickable GitHub markdown links to all referenced files or issues (for example `[Issue #49](https://github.com/...)` or `[plan.md](file:///...)`).\n     - Options MUST be formatted as the user's direct response, prefixed with `(Recommended)` on the primary choice.",
+  "raw_hash": "66b070c5c4e9f10e3aa0778d9a74758669b704d60857c40be7dcbe5a0f6f18bd",
+  "wound": "An agent calls `ask_question` with binary approve-or-revise buttons at formal pause gates (Targets 20, 42, 45, 50, 60, and 75). Invoking the tool pulls generation toward bare tool arguments, dropping chat summaries and omitting clickable `file://` links. The operator sees an isolated modal dialog instead of the substantive proposal in chat.",
+  "trap": "Models over-apply `ask_question` to every conversational pause, including formal approval gates and single-path proposals. Calling a tool encourages empty chat content (`content: null`) and violates Makeflow pause-gate boundary rules in `AGENTS.md` and `lib/turn_boundary.py`.",
+  "circuit_breaker": "HALT! Never call `ask_question` at any of the six pause gates or for single-path approvals. Use `ask_question` only for two or more described alternatives outside pause gates.",
+  "reflex": "Enforce strict separation between formal pause gates and multi-option `ask_question` choices under `SCAR-PROC-161`.\n$$\\operatorname{Invoke}(\\operatorname{ask\\_question}) \\iff T \\notin \\{\\text{T20}, \\text{T42}, \\text{T45}, \\text{T50}, \\text{T60}, \\text{T75}\\} \\land |\\mathcal{A}_{\\text{described}}| \\ge 2$$\n1. Never call `ask_question` at Targets 20, 42, 45, 50, 60, or 75.\n2. At those six pause gates, render the full proposal and clickable `file://` links in chat, then stop with `tool_calls: []`.\n3. Use `ask_question` only outside pause gates when the operator must choose among two or more distinct alternatives.\n4. Render full option details and clickable `file://` or issue links in non-empty chat text alongside every `ask_question` call.\n5. Format options cleanly and prefix the primary option with `(Recommended)`.",
+  "socratic_probe": "If the current step is a Makeflow pause gate or single-path approval, should you halt before calling ask_question? Outside pause gates, are two or more described alternatives rendered in chat with clickable links?",
+  "keywords": [
+    "ask_question usage rules",
+    "pause gate turn boundary",
+    "multi-option user prompt",
+    "target 15 discovery questions",
+    "human approval checkpoint",
+    "recommended choice formatting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Align with Makeflow SCAR-PROC-161, AGENTS.md, and lib/turn_boundary.py. Restrict ask_question to N >= 2 choices outside all six pause gates (T20, T42, T45, T50, T60, T75) and require non-empty chat content with file:// links.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

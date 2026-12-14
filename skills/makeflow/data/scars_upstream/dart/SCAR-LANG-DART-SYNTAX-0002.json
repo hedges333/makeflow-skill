@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-SYNTAX-0002",
+  "ss_id": "SCAR-SYNTAX-02",
+  "original_id": null,
+  "title": "Extension Getter Invocation in Constant Expressions & The Documentation String-Literal Blind Spot (`const [].lock` vs `const IList.empty()`)",
+  "category": "SYNTAX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Emitting `const <T>[].lock` or `const <K, V>{}.lock` triggers fatal compiler errors (`Error: The expression doesn't evaluate to a constant value.`) because extension methods and getters cannot be evaluated at compile time within `const` expressions. Worse, when this invalid syntax is embedded inside multiline strings in documentation files (such as `docs_state_modeling.dart`), static analysis engines (`dart analyze`) treat string literals as opaque prose and report zero issues. The invalid syntax survives undetected in public developer documentation until human somatic recoil spots the error or downstream users copy-paste broken code into their projects.",
+  "raw_trap": "The Extension-as-Constructor Fallacy & The String-Literal Analysis Blind Spot. Pre-trained language models conflate fluent extension conversion getters (such as `.lock` in `package:fast_immutable_collections`) with compile-time constant constructors, erroneously prefixing `const` to extension invocations. Concurrently, autonomous agents assume that passing workspace static analysis proves that code snippets embedded within documentation string literals are valid, syntactically correct code.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Canonical Constant Constructor & Doc Snippet Invariance**:\n1. *Extension Getters are Strictly Non-Const*: Never invoke extension getters or methods in a `const` context. For immutable data structures, always use canonical constant constructors provided by the package: `const IList.empty()`, `const ISet.empty()`, `const IMap.empty()`, or `const IListConst([...])`.\n  2. *String-Literal Code Verification Invariant*: Code samples housed within documentation strings or Markdown files must never be assumed valid based solely on whole-project `dart analyze`. They must be mirrored into executable, analyzer-checked test fixtures (such as `docs_code_snippets_syntax_test.dart`) or verified with compile-time checks before publication.",
+  "raw_hash": "90d1df289be0f7e284234152a92a158a98f0085ed94c7dd367d3cd05ee680f62",
+  "wound": "Writing `const <T>[].lock` or `const <K, V>{}.lock` causes compile errors (`Error: The expression doesn't evaluate to a constant value.`) because Dart cannot evaluate extension methods or getters inside `const` expressions.\nWhen this code sits inside multiline documentation strings (such as `docs_state_modeling.dart`), `dart analyze` treats strings as prose and reports zero warnings. Broken examples then ship in public docs until readers copy them.",
+  "trap": "Agents confuse fluent extension getters like `.lock` from `package:fast_immutable_collections` with compile-time `const` constructors. They also assume passing `dart analyze` proves that code snippets inside documentation strings or Markdown files compile.",
+  "circuit_breaker": null,
+  "reflex": "Use canonical `const` constructors for immutable collections and verify doc snippets with executable tests.\n1. Never invoke extension getters or methods inside a `const` expression. Use `const IList.empty()`, `const ISet.empty()`, `const IMap.empty()`, or `const IListConst([...])`.\n2. Never trust whole-project `dart analyze` to validate code inside string literals or Markdown docs. Mirror documentation code samples into analyzer-checked test fixtures like `docs_code_snippets_syntax_test.dart`.",
+  "socratic_probe": "Does your `const` collection use `const IList.empty()` or `const IListConst([...])` instead of the `.lock` extension getter? Are documentation code snippets inside string literals or Markdown mirrored into a compiled `dart analyze` test fixture?",
+  "keywords": [
+    "dart fast_immutable_collections const IList empty",
+    "dart const IMap ISet IListConst constructor",
+    "dart extension getter const expression rules",
+    "dart analyze documentation code snippet test",
+    "flutter immutable collection default const parameter",
+    "dart doc example compilation verification test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

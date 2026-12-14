@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-UI-0010",
+  "ss_id": "SCAR-UI-10",
+  "original_id": null,
+  "title": "Controller Text Presence vs Omitted Optional Values (The `tryParse` Null Conflation Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In interactive form controllers and modal input dialogs with optional numeric or dimension fields, parsing user input with functions that return nullable types on format failure (such as `double.tryParse` or `Length.fromTextController`) produces `null` for two completely distinct user states: (1) the user intentionally left the optional input blank, and (2) the user typed invalid, unparsable characters (such as `\".\"`, `\"-\"`, or arbitrary textual strings). Evaluating only `if (parsedValue != null)` conflates unparsable input with intentional omission. The application silently drops the invalid user text or executes automated fallback calculations (for example deriving end position as $\\text{start} + \\text{width}$), corrupting domain measurements and bypassing required validation without notifying the human operator.",
+  "raw_trap": "Pre-trained foundation models treat `null` as universally signifying field absence (\"omitted optional value\"). The model evaluates nullability on the parsed domain object while failing to inspect whether the underlying input controller's text buffer (`controller.text.trim().isNotEmpty`) contains unparsable characters.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "In optional form inputs where parsing can fail, always assert controller text presence independently from the parsed domain value:\n```dart\n  final hasText = controller.text.trim().isNotEmpty;\n  if (hasText && parsedValue == null) {\n    // Explicitly reject unparsable non-empty user input\n    messenger.showSnackBar(SnackBar(content: Text(local.invalidInputMessage)));\n    return;\n  }\n  ```\n  Never conflate an empty field with an unparsable field.",
+  "raw_hash": "8994dd785d43ed5460c7dc2cd75cb4def0ea0ec19eb5350c7ac0cb28cf61ec8b",
+  "wound": "Optional numeric inputs parsed with `double.tryParse` or `Length.fromTextController` return `null` for two different user states. The user either left the field blank or typed invalid text like `\".\"` or `\"-\"`. Checking only `if (parsedValue != null)` treats invalid input as an intentional blank field. The form drops bad text or computes fallbacks like $\\text{start} + \\text{width}$, corrupting saved measurements without alerting the user.",
+  "trap": "Developers treat a `null` parse result as an omitted optional value. They inspect only the parsed domain object and ignore `controller.text.trim().isNotEmpty` on the underlying text controller.",
+  "circuit_breaker": null,
+  "reflex": "Check controller text presence separately from the parsed domain value in optional inputs.\n```dart\n  final hasText = controller.text.trim().isNotEmpty;\n  if (hasText && parsedValue == null) {\n    // Explicitly reject unparsable non-empty user input\n    messenger.showSnackBar(SnackBar(content: Text(local.invalidInputMessage)));\n    return;\n  }\n  ```\nNever treat an unparsable non-empty field as an omitted optional field.",
+  "socratic_probe": "How does your form distinguish an empty TextEditingController from non-empty text that double.tryParse cannot parse? Which validation path notifies the operator when controller text is present?",
+  "keywords": [
+    "Flutter optional numeric input",
+    "double.tryParse form validation",
+    "TextEditingController text parsing",
+    "optional dimension form field",
+    "Flutter modal form controller",
+    "input controller trim check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

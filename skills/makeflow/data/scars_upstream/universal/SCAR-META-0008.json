@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-META-0008",
+  "ss_id": "SCAR-META-08",
+  "original_id": null,
+  "title": "The Shared-Reducer Witness Illusion & Self-Authored Receipt Validation (The \"Guard Marking Its Own Homework\" Trap)",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A multi-stage verification pipeline or agent governance gate (`Target 40`) is tasked with verifying that a producer or Performer subagent accurately transformed an upstream input into an output artifact or test receipt. The verification gate recomputes a checksum or control total on every run and executes in a separate process, appearing externally witnessed. However, because the verification script imports the producer's own `reduce()` / parsing helper—or validates the receipt by comparing a field against a hash that the receipt itself authored—when the producer suffers a silent early-exit truncation (for example, crashing or breaking cleanly on a malformed record after processing 2 of 4 items and logging `\"Processing complete: 0 warnings\"`), the witness executes the identical defective code path, computes the identical truncated total (`rows=2 total=5`), and declares `MATCH (green)`. Silent data loss and unverified patches pass straight through the verification gate.",
+  "raw_trap": "Confusing *process separation* or *re-execution* with *epistemic independence*. Developers and agents assume a check is an \"external witness\" because it runs in a separate script after the worker exits, overlooking that a witness importing the worker's reducer (or validating a seal against a self-authored receipt field) is structurally coupled to the exact bug or forgery it was built to catch. Similarly, logging a numerator without a denominator (`\"0 warnings\"`) masks silent truncation because zero warnings is equally true of a complete run and an aborted run.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Independent Witness & Consume-Time Live Recomputation Protocol**:\n1. *The Witness Must Not Import the Reducer*: Any verification gate (`Target 40`) must compute its expected control total or invariant directly from the upstream system of record (for example, raw ingestion row count, control sum, or live `git diff HEAD | sha256sum` at consume time) using an independent code path that shares zero parsing or reduction helpers with the Performer.\n  2. *Never Validate Against Self-Authored Receipt Fields*: At consume time, `governance_seal.py --verify` must recompute the cryptographic diff hash and governance hash directly from the live git working tree and a provision-time scalar pin, never trusting a hash field written by the receipt itself.\n  3. *Mandatory Denominators in Status Receipts*: Never accept or emit denominator-free status summaries (`\"0 warnings\"`, `\"all tests passed\"`). Every verification log and receipt must state the explicit denominator against the upstream tally (`processed N of N rows, 0 warnings`).",
+  "raw_hash": "c50635a4b049b3ebc5276f2bc096b54ba2927a7c3cac88e7ceb80124317b7601",
+  "wound": "A verification gate checks whether a worker transformed inputs into a valid output or test receipt. The gate runs in a separate process and recomputes a checksum, which looks independent. However, the gate imports the worker `reduce()` helper or checks a hash authored by the receipt. When the worker stops early after two of four items and logs `\"Processing complete: 0 warnings\"`, the witness runs the same broken helper. The witness computes the same truncated total (`rows=2 total=5`) and approves silent data loss.",
+  "trap": "Developers confuse process separation with independent verification. Running a check in a second script feels like an external witness. However, importing the producer helper couples the witness to the exact defect inside the worker. Validating a receipt against a self-authored hash creates the same blind spot. Logging a numerator like `\"0 warnings\"` without a denominator hides early exits because aborted runs also have zero warnings.",
+  "circuit_breaker": null,
+  "reflex": "Compute verification totals through an independent code path at Target 40.\nKeep producer parsing and `reduce()` helpers out of every verification witness.\nDerive expected row counts and control sums directly from the upstream source of record.\nVerify working tree integrity with the Target 40 Merkle tree lock and `workflow_verify_tree`.\nRecompute the live Git tree hash from disk instead of trusting a hash field inside a receipt.\nRequire explicit denominators in every status log and receipt, such as `processed N of N rows, 0 warnings`.",
+  "socratic_probe": "If the verifier imports the producer `reduce()` helper, will both paths compute the same truncated total? Does `workflow_verify_tree` recompute the live Target 40 Merkle tree hash instead of reading a self-authored receipt field? Does every verification receipt state an explicit upstream denominator like `processed N of N rows`?",
+  "keywords": [
+    "workflow_verify_tree",
+    "Target 40 Merkle tree lock",
+    "independent verification witness",
+    "control total reconciliation",
+    "live tree hash recomputation",
+    "verification receipt denominator",
+    "row count audit",
+    "receipt integrity check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep independent witness verification, live tree hash recomputation, and mandatory denominators in receipts. Replace nonexistent governance_seal.py --verify with Makeflow Target 40 Merkle tree lock and workflow_verify_tree checks, and move to universal SCAR-META.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

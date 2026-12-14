@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-CI-0012",
+  "ss_id": "SCAR-CI-12",
+  "original_id": null,
+  "title": "The Pre-Feature CI & Static Analysis Bootstrap Invariant in Code-Hosting Transitions (Mandatory P0 Continuous Integration & Static Analysis Gate Before Feature Branching)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 10 (Linear / GitHub Planning & Backlog Slicing), Target 15 (Archaeology & Environment Bootstrap), Target 20 (Planning & Ticket Creation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an existing repository whose historical content was non-executable (such as pure Markdown research papers, theoretical formulations, documentation, or ad-hoc automation scripts) begins hosting compiled application code (for example a Jaspr web application in `website/`, custom linter packages, or CLI utilities), agents and human engineers naturally want to begin implementing the user-facing feature tickets immediately.\n  Because the repository lacks remote continuous integration workflows (`.github/workflows/ci.yml`, `.github/workflows/gemini-code-review.yml`), root static analysis configuration (`pubspec.yaml`, `analysis_options.yaml`), or deterministic bundling checks, the first feature PRs are developed in an unmonitored environment. Developers push unformatted code, commit broken compiler assumptions, duplicate diverging utility scripts, and merge PRs without automated peer review or confidentiality gates. By the time someone tries to add CI weeks later, the repository has accumulated dozens of formatting violations, broken tests, and lint errors that require a disruptive repo-wide stop-the-world refactoring.",
+  "raw_trap": "**The \"CI as Late-Stage Cleanup\" Seduction**: Decomposing a multi-ticket initiative purely by functional features (Ticket 1: Data compiler, Ticket 2: UI shell, Ticket 3: Pages, Ticket 4: Deployment) while treating continuous integration, automated PR review, and static analyzer configuration as an unwritten assumption or a low-priority chore to be addressed after the feature works.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Never cut feature branches or write application code in a repository that lacks an active, automated continuous integration gate. A codebase cannot safely accept application code without automated gates enforcing formatting, static analysis, bundler idempotence, and automated review on every push and PR.",
+  "raw_circuit_breaker": "Halt! Never cut feature branches or write application code in a repository that lacks an active, automated continuous integration gate. A codebase cannot safely accept application code without automated gates enforcing formatting, static analysis, bundler idempotence, and automated review on every push and PR.",
+  "raw_reflex": "$$\\text{Initiative}(\\text{Code-Hosting Transition}) \\implies \\text{Ticket}_{\\text{P0}}(\\text{CI, Lint, \\& Automated Review Gate}) \\prec \\text{Tickets}_{\\text{P1..Pn}}(\\text{Feature Implementation})$$\n  1. *Mandatory P0 Slicing*: During architectural planning (Step 7 / Step 10), whenever an initiative introduces or restructures executable code in a repository lacking remote CI, extract the CI, static analysis, formatting, and bot review configuration into an explicit, standalone **`P0` Prerequisite Ticket**.\n  2. *Topological Dependency Closure*: In Step 9 (The Step-Back Anti-Collision Matrix / Dijkstra Blocker Barrier), enforce the strict transitive ordering $\\text{Ticket}_{\\text{P0}}(\\text{CI}) \\prec \\text{Tickets}_{\\text{P1..Pn}}(\\text{Features})$. No feature branch may be branched from `master` or merged until the `P0` CI pipeline is active and green on trunk.\n  3. *Zero-Drift Bundle Gate*: The CI workflow must include a deterministic monolith/generator check (`dart tools/bundle_all.dart && git diff --exit-code`) to guarantee generated artifacts never drift from source markdown or models.",
+  "raw_hash": "0d7226f8f655dde4ce92635737e43e18e326418199e0f039e536ff7e894d1597",
+  "wound": "A repository that previously held only documentation or scripts begins hosting compiled application code without CI workflows, formatter checks, or static analysis configuration. Feature pull requests then land in an unmonitored environment with inconsistent formatting, analyzer warnings, and untested builds. Adding CI weeks later triggers a disruptive repository-wide cleanup across dozens of accumulated violations.",
+  "trap": "Teams decompose a new application initiative solely into product features and treat CI, formatting, and static analysis as late-stage cleanup. Without an early automated verification gate, every early pull request compounds formatting and lint debt.",
+  "circuit_breaker": "HALT! Do not cut feature branches in a new code repository without CI. Propose a P0 prerequisite ticket for CI, formatting, static analysis, and tests first.",
+  "reflex": "Bootstrap continuous integration, formatting, static analysis, and test checks as a P0 prerequisite before feature branches land.\n$$\\text{Initiative}(\\text{Code-Hosting Transition}) \\implies \\text{Ticket}_{\\text{P0}}(\\text{CI, Formatting, Static Analysis, \\& Tests}) \\prec \\text{Tickets}_{\\text{P1..Pn}}(\\text{Features})$$\n1. During Target 15 and Target 20, check for CI, formatting, static analysis, and unit tests on the new stack.\n2. When adding compiled code without those checks, isolate CI and static analysis setup into a `P0` prerequisite ticket.\n3. Land and verify the green `P0` CI pipeline on the default branch before building and merging feature tickets `P1..Pn`.\n4. If the repository generates derived artifacts or bundles, add a reproducible generation check (`<generate-cmd> && git diff --exit-code`) to CI.",
+  "socratic_probe": "Does this repository run automated formatting, static analysis, and tests in CI for the new stack? If those gates are absent, should you halt and isolate a P0 CI bootstrap ticket first?",
+  "keywords": [
+    "bootstrap repository ci",
+    "github actions workflow setup",
+    "static analysis configuration",
+    "code formatting ci gate",
+    "new application repo setup",
+    "p0 prerequisite ticket"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Generalize P0 CI, formatting, and static analysis bootstrap guidance for repositories adding compiled code. Remove the hardcoded dart tools/bundle_all.dart command, unrelated Step 7/9/10 references, and the overbroad halt requiring bundler idempotence and automated review bots on every repository.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

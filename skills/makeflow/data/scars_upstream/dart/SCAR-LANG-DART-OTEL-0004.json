@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-OTEL-0004",
+  "ss_id": "SCAR-OTEL-04",
+  "original_id": null,
+  "title": "Per-Invocation Zone Dispatch Token Correlation, `Context.current` Activation, & StackTrace Redaction in `bloc_signals_otel`",
+  "category": "OTEL",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30 (TDD Implementation) & Target 40 (Adversarial Review - Pillar 4 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Keying `OtelBlocSignalObserver` active spans solely by `(bloc, event)` identity and `List.removeAt(0)` causes `droppable()` drops (removing the active in-flight span instead of the dropped sibling), `restartable()` preemptions (closing the replacement span when the superseded handler finishes first), and `onError` to close or corrupt unrelated concurrent spans. Additionally, evicting `_activeSpans.keys.first` violates chronological oldest-first ordering, `tracedBloc` left `otel.Context.current.span` unbound and omitted `bloc.contention` on bypassed handlers, `ReplayBlocMixin._runReplayEvent` left `_notifyReplayEvent` / `_notifyReplayEventCompleted` outside `runZoned` without a fresh `dispatchToken`, and `recordException(..., stackTrace: stackTrace)` leaked unsanitized stack traces.",
+  "raw_trap": "**The Event-Identity Keying & Ambient-Zone Leakage Trap**. Models assume `(bloc, event)` identity uniquely identifies an in-flight handler execution and that `Zone.current` values from an outer `BlocSignalMixin.add()` automatically belong to any nested `CubitSignal`, `ReplayBloc`, or `ClassicBlocSignal` invoked inside the handler. When `droppable()` or `restartable()` runs on `const` or equal events, `(bloc, event)` queues collide; and without verifying `Zone.current[BlocSignalBase.ambientZoneBlocKey]` and `entry.blocId == identityHashCode(bloc)`, an outer `dispatchToken` leaks across container boundaries.",
+  "raw_circuit_breaker": "Halt any `(bloc, event)`-only span indexing or unguarded `recordException(..., stackTrace: stackTrace)` call. Never assume `Zone.current` dispatch tokens belong to the current container without checking container ownership (`identical(ambientBloc, bloc)` and `entry.blocId == identityHashCode(bloc)`).",
+  "raw_reflex": "**The Per-Invocation Dispatch Token, Chronological Eviction & Sanitized StackTrace Invariant**:\n$$\\forall \\text{dispatch } d \\in \\{\\texttt{add}, \\texttt{\\_runReplayEvent}\\}, \\quad \\tau_d = \\texttt{Object()} \\text{ scoped in } \\texttt{runZoned} \\implies \\text{Span}(d) \\leftrightarrow \\tau_d \\text{ iff } \\texttt{owner}(\\tau_d) = \\texttt{bloc}$$\n  1. *Per-Invocation Zone Dispatch Token (`bloc_signals` & `bloc_signals_replay`)*: `BlocSignalMixin.add` and `ReplayBlocMixin._runReplayEvent` mint a fresh `dispatchToken = Object()` and wrap `onEvent`/`_notifyReplayEvent`, handler execution, `onError`, and `onEventCompleted`/`_notifyReplayEventCompleted` inside `runZoned` under `BlocSignalBase.ambientZoneDispatchTokenKey` (alongside `ambientZoneBlocKey`).\n  2. *Token-Indexed & Chronological Span Tracking (`bloc_signals_otel`)*: `OtelBlocSignalObserver` indexes `_ActiveSpanEntry` across `_activeSpansByToken`, `_activeSpansByKey`, and `_chronologicalSpans` (`maxActiveSpans` oldest-first eviction). `eventDropped` targets `currentToken`, `taskPreempted` targets the oldest non-`currentToken` entry for `(bloc, event)`, `onError` targets `currentToken` (when owned by `bloc`) before falling back to `blocId`/event scanning, and `onEventCompleted` is a deterministic no-op when `dispatchToken` was already removed.\n  3. *`Context.current`, Contention Tagging & StackTrace Sanitization*: `tracedBloc` executes `transformer(...)` inside `otel.Context.current.withSpan(span).runSync(...)`, sets `bloc.contention = true` when `endSpanOk` runs with `!handlerInvoked`, and both `OtelBlocSignalObserver` and `traced`/`tracedBloc` apply `stackTraceRedactor` and `maxStackTraceLength` (falling back to `maxAttributeLength`) before writing `'exception.stacktrace'` explicitly with `recordException(..., stackTrace: null)`.",
+  "raw_hash": "91420706cf2564e3b76844c4ec3d957f32427d4371bf586a2865d18a5a717dca",
+  "wound": "Keying `OtelBlocSignalObserver` spans only by `(bloc, event)` and calling `List.removeAt(0)` closed unrelated concurrent spans during `droppable()`, `restartable()`, and `onError`. Evicting `_activeSpans.keys.first` broke oldest-first eviction order. `tracedBloc` left `otel.Context.current.span` unbound and omitted `bloc.contention` when handlers were bypassed. `ReplayBlocMixin._runReplayEvent` notified hooks outside `runZoned` without a fresh `dispatchToken`. Calling `recordException(..., stackTrace: stackTrace)` exposed unsanitized stack traces.",
+  "trap": "Developers assume `(bloc, event)` uniquely identifies one in-flight handler execution. Under `droppable()` or `restartable()` with `const` or equal events, `(bloc, event)` queues collide. Developers also assume `Zone.current` tokens from an outer `BlocSignalMixin.add()` belong to nested `CubitSignal` or `ReplayBloc` containers. Without checking `Zone.current[BlocSignalBase.ambientZoneBlocKey]` and `entry.blocId == identityHashCode(bloc)`, outer tokens cross container boundaries.",
+  "circuit_breaker": "Stop `(bloc, event)`-only span indexing and unguarded `recordException(..., stackTrace: stackTrace)` calls. Verify `identical(ambientBloc, bloc)` and `entry.blocId == identityHashCode(bloc)` before trusting any `Zone.current` dispatch token.",
+  "reflex": "Correlate spans with per-invocation zone tokens, chronological eviction, active context binding, and redacted stack traces.\n\n$$\\forall \\text{dispatch } d \\in \\{\\texttt{add}, \\texttt{\\_runReplayEvent}\\}, \\quad \\tau_d = \\texttt{Object()} \\text{ scoped in } \\texttt{runZoned} \\implies \\text{Span}(d) \\leftrightarrow \\tau_d \\text{ iff } \\texttt{owner}(\\tau_d) = \\texttt{bloc}$$\n\n1. Mint a fresh `dispatchToken = Object()` in `BlocSignalMixin.add` and `ReplayBlocMixin._runReplayEvent`. Wrap event, handler, error, and completion callbacks in `runZoned` with `ambientZoneDispatchTokenKey` and `ambientZoneBlocKey`.\n2. Index `_ActiveSpanEntry` in `_activeSpansByToken`, `_activeSpansByKey`, and `_chronologicalSpans` for oldest-first `maxActiveSpans` eviction.\n3. Match `eventDropped` and `onError` to `currentToken` owned by `bloc`. Match `taskPreempted` to the oldest non-`currentToken` entry, and make duplicate `onEventCompleted` a no-op.\n4. Run `transformer(...)` inside `otel.Context.current.withSpan(span).runSync(...)` in `tracedBloc`, and set `bloc.contention = true` when `!handlerInvoked`.\n5. Apply `stackTraceRedactor` and `maxStackTraceLength` before writing `'exception.stacktrace'`, and pass `stackTrace: null` to `recordException`.",
+  "socratic_probe": "Which container-ownership checks must pass before `OtelBlocSignalObserver` halts or trusts a `Zone.current` `dispatchToken`? How does `tracedBloc` bind `otel.Context.current` and redact `exception.stacktrace`?",
+  "keywords": [
+    "instrument BlocSignal with OpenTelemetry spans",
+    "correlate concurrent bloc events in Zone",
+    "activate otel Context.current span",
+    "tag bloc contention on droppable restartable",
+    "redact exception stacktrace in OtelBlocSignalObserver",
+    "chronological active span eviction limit",
+    "trace ReplayBlocMixin events with runZoned"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

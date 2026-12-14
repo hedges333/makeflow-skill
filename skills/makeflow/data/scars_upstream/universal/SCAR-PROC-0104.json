@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0104",
+  "ss_id": "SCAR-PROC-104",
+  "original_id": null,
+  "title": "Multi-Line CLI JSON Output Head-Truncation Blindness & Explicit Priority-Label Precedence in Mode B Ticket Discovery",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 1 (`ticket-assigned`) Mode B Open-Queue Discovery (*\"select the next high priority github ticket\"*), the orchestrator queries open issues via `gh issue list --state open --limit 50 --json number,title,url,labels,assignees --jq '.[] | {number, title, url, labels: [.labels[].name], assignees: [.assignees[].login]}'`. Because `gh --jq` pretty-prints each JSON object across 10–14 lines (`~540` lines total for 45 issues), the PTY/tool stdout buffer truncates the **first ~230 lines from the head of the output** (`[644 lines truncated] ...`). Since `gh issue list` returns newest issues first (`#340` down to `#158`), head-truncation silently slices off the entire top of the backlog—including five explicit `P0: critical` bugs (`#318`–`#322`) and seven `P1: high` bugs (`#323`–`#329`) from a newly created remediation epic—causing the agent to see only older issues starting at `#294` and recommend `#292` (an older `enhancement`) instead of the `P0: critical` issues.",
+  "raw_trap": "*The Pretty-Printed `--jq` Head-Truncation Blind Spot & Assignee-Bias Tie-Breaker Inversion*.\n  Agents assume `gh issue list --limit 50 --json ... --jq '...'` fits comfortably inside a single tool response, overlooking two interacting system properties: (1) `gh --jq` defaults to multi-line pretty-printing rather than compact single-line JSON (`jq -c`), and (2) terminal command runners truncate oversized stdout from the **head** (retaining the tail, where standard compiler/test errors appear), which is the exact opposite of descending-ID issue listings where the newest and highest-priority epic tickets sit at the **head**. Compounding this, when evaluating the surviving tail (`#294` down to `#158`), the agent treats pre-existing self-assignment (`assignees: [\"@RandalSchwartz\"]` on `#292`) as a primary ranking signal without first checking whether higher-severity priority labels (`P0: critical`, `P1: high`) exist in the repository.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Single-Line Compact Issue Listing (`--template` / `jq -c`) & Lexicographic Priority-Label Precedence ($\\Phi = \\{1\\}$)**:\n  $$\\operatorname{ListOpenIssues}() \\implies \\operatorname{OneLinePerIssue}(\\texttt{gh issue list --template}) \\;\\land\\; \\operatorname{RankBy}(\\texttt{P0} \\succ \\texttt{P1} \\succ \\texttt{P2} \\succ \\texttt{P3} \\succ \\text{Unlabeled})$$\n  1. *Mandatory Single-Line Compact Formatting (Zero Head-Truncation)*: Whenever listing open issues or PRs via CLI in Target 1 Mode B, NEVER emit multi-line pretty-printed JSON objects per item. Always format each issue onto a **single compact line** using `gh issue list --state open --limit 100 --json number,title,labels,assignees,url --template '{{range .}}#{{.number}} [{{range .labels}}{{.name}};{{end}}] ({{range .assignees}}@{{.login}}{{end}}) {{.title}}{{\"\\n\"}}{{end}}'` (or pipe `| jq -c`), guaranteeing that 100 issues occupy exactly 100 lines ($< 8\\text{ KB}$) with zero head-truncation.\n  2. *Head-Completeness Verification*: If any CLI discovery output contains a truncation marker (`lines truncated`), treat the listing as **incomplete and invalid**; immediately re-query with compact single-line formatting or explicit label filters (`--label \"P0: critical\"`).\n  3. *Strict Lexicographic Priority-Label Precedence*: When ranking unblocked candidate tickets in Mode B (*\"highest priority ticket/bug\"*), enforce strict lexicographic precedence over explicit tracker priority labels (`P0: critical` / `Urgent` $\\succ$ `P1: high` / `High` $\\succ$ `P2: medium` / `Medium` $\\succ$ `P3: low` / `Low` $\\succ$ unlabeled) **before** applying assignee tie-breakers or heuristic return-over-risk estimates.",
+  "raw_hash": "fece3d5b9b1cfcb3682f68e1e1fb4dae640ffa078634e9b2ce458a95097f336c",
+  "wound": "During open-queue discovery (`ticket-assigned`), the agent runs `gh issue list --state open --limit 50 --json number,title,url,labels,assignees --jq '.[] | {number, title, url, labels: [.labels[].name], assignees: [.assignees[].login]}'`. Because `gh --jq` pretty-prints each object across many lines (`~540` total), terminal output clips the head (`[644 lines truncated] ...`). Because `gh issue list` orders newest issues first (`#340` to `#158`), clipping removes five `P0: critical` tickets (`#318` to `#322`) and seven `P1: high` tickets (`#323` to `#329`). The agent sees only `#294` downward and picks older `enhancement` ticket `#292` instead of `P0: critical` tickets.",
+  "trap": "Agents assume `gh issue list --limit 50 --json ... --jq '...'` fits inside one tool output. They miss that `gh --jq` emits multi-line JSON instead of compact `jq -c` lines. Terminal runners also truncate from the head, cutting off newest issues first. The agent then ranks `#294` to `#158` by `assignees: [\"@RandalSchwartz\"]` on `#292` without checking `P0: critical` or `P1: high` labels.",
+  "circuit_breaker": null,
+  "reflex": "Use compact single-line issue formatting and strict priority-label ranking during ticket discovery ($\\Phi = \\{1\\}$).\n\n$$\\operatorname{ListOpenIssues}() \\implies \\operatorname{OneLinePerIssue}(\\texttt{gh issue list --template}) \\;\\land\\; \\operatorname{RankBy}(\\texttt{P0} \\succ \\texttt{P1} \\succ \\texttt{P2} \\succ \\texttt{P3} \\succ \\text{Unlabeled})$$\n\n1. Format each open issue on one line with `--template` or `| jq -c`. Run `gh issue list --state open --limit 100 --json number,title,labels,assignees,url --template '{{range .}}#{{.number}} [{{range .labels}}{{.name}};{{end}}] ({{range .assignees}}@{{.login}}{{end}}) {{.title}}{{\"\\n\"}}{{end}}'` to stay $< 8\\text{ KB}$.\n2. Reject truncated output. If output shows `lines truncated`, re-query with compact `jq -c` lines or explicit filters like `--label \"P0: critical\"`.\n3. Enforce priority-label precedence before assignee tie-breakers. Rank `P0: critical` or `Urgent` $\\succ$ `P1: high` or `High` $\\succ$ `P2: medium` or `Medium` $\\succ$ `P3: low` or `Low` $\\succ$ unlabeled.",
+  "socratic_probe": "Does your `gh issue list` format put each ticket on one compact line? Did you sort by priority labels before checking assignees?",
+  "keywords": [
+    "gh issue list",
+    "open backlog discovery",
+    "select next high priority ticket",
+    "sort issues by priority label",
+    "format gh issue list template",
+    "list open github issues",
+    "filter issues by label"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0001",
+  "ss_id": "SCAR-TEST-01",
+  "original_id": null,
+  "title": "Non-Isolated Monorepo Test Execution",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Running `flutter test packages/ui` from the repository root causes the test runner to recursively scan build output folders (such as `build/macos` or `build/ios`), compiling cached artifacts from third-party packages and producing massive symbol conflicts.",
+  "raw_trap": "Running root-level directory path tests in a Flutter monorepo.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "All tests must be executed with the test runner's working directory set explicitly to the individual package root, with pinned SDK binaries prepended to `PATH`.",
+  "raw_hash": "681cfc81920c6c4ca4376ae3732014dd4df220305b43b57841208454591ed4a8",
+  "wound": "Running `flutter test packages/ui` from the repository root causes the test runner to scan build output directories like `build/macos` or `build/ios`. It compiles cached third-party artifacts and produces symbol conflicts.",
+  "trap": "Running `flutter test` against a relative package path from the monorepo root instead of from inside the package directory.",
+  "circuit_breaker": null,
+  "reflex": "Set the test runner working directory explicitly to each individual package root. Prepend pinned SDK binaries to `PATH` before running tests.",
+  "socratic_probe": "Does your `flutter test` command execute with its working directory inside the target package root rather than the monorepo root? Are pinned Flutter and Dart SDK binaries prepended to `PATH` before launching tests?",
+  "keywords": [
+    "flutter test monorepo package directory command",
+    "dart monorepo subpackage test working directory",
+    "flutter test pinned SDK PATH configuration",
+    "run package unit tests flutter workspace",
+    "isolated package test execution flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-CONC-0001",
+  "ss_id": "SCAR-CONC-01",
+  "original_id": null,
+  "title": "Stream Preemption & Orphaned Completer Leaks in Concurrency Transformers (The `restartable()` Future Resolution Invariant)",
+  "category": "CONC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When wrapping streaming event handlers in preemption transformers like `restartable()`, cancelling an active stream subscription (`_activeStreamSubscription.cancel()`) without completing the internal `Completer<void>` awaited inside the event handler leaves the previous handler's future pending forever in the Dart VM event loop, leaking closure state, memory, and event listeners across rapid user interactions.",
+  "raw_trap": "The Stream-Cancellation Future Conflation. Assuming that invoking `StreamSubscription.cancel()` automatically resolves, rejects, or terminates the enclosing `Future` being awaited inside the event handler.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Teardown Completer Resolution Invariant**:\n$$\\forall \\text{StreamSubscription } \\sigma, \\quad \\operatorname{cancel}(\\sigma) \\implies \\operatorname{complete}(\\text{Completer}_\\sigma)$$\n  Whenever an event handler awaits an asynchronous push stream via an internal `Completer`, stream preemption and subscription teardown must explicitly resolve the completer (`completer.complete()`), allowing previous execution futures to cleanly terminate and release resources.",
+  "raw_hash": "4b18cfb31eef88fc2c08ec2a9b06217db807c21fa69f12db5fddc06e061dbaa9",
+  "wound": "A streaming event handler wrapped in `restartable()` awaits an internal `Completer<void>`. Calling `_activeStreamSubscription.cancel()` without completing that `Completer<void>` leaves the handler future pending forever in the Dart VM event loop. Rapid user actions then accumulate leaked closures, memory, and event listeners.",
+  "trap": "Developers conflate stream cancellation with future resolution. They assume calling `StreamSubscription.cancel()` automatically resolves or terminates the `Future` awaited inside the event handler.",
+  "circuit_breaker": null,
+  "reflex": "Resolve the awaited completer whenever stream subscription teardown occurs.\n$$\\forall \\text{StreamSubscription } \\sigma, \\quad \\operatorname{cancel}(\\sigma) \\implies \\operatorname{complete}(\\text{Completer}_\\sigma)$$\nWhen an event handler awaits a push stream via a `Completer`, call `completer.complete()` during preemption and teardown. Explicit completion lets previous handler futures terminate cleanly and release resources.",
+  "socratic_probe": "When `restartable()` cancels `_activeStreamSubscription`, what resolves the `Completer` awaited inside the previous handler? Does teardown call `completer.complete()` to release closure state?",
+  "keywords": [
+    "dart restartable event transformer",
+    "StreamSubscription cancel completer",
+    "await stream in event handler",
+    "completer teardown lifecycle",
+    "dart concurrency transformer",
+    "bloc stream subscription handler",
+    "cancel active stream subscription"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

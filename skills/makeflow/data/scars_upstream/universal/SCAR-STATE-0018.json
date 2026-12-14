@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-STATE-0018",
+  "ss_id": "SCAR-STATE-18",
+  "original_id": null,
+  "title": "The Stale Event-Free Token Revocation Trap (Manual Reactive Invalidation on Silent SDK Mutations)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Reactive State Boundaries) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling SDK revocation methods (such as `FirebaseMessaging.instance.deleteToken()`) removes tokens locally and remotely, but does NOT trigger state change streams (such as `onTokenRefresh`). Downstream reactive providers holding the token in memory continue to serve the deleted token string. If a new user signs in during the same application lifecycle, the application reads the cached token and registers the defunct token to the new user.",
+  "raw_trap": "Silent SDK Mutation Assumption. Developers and agents assume SDKs fire reactive change notifications for destructive operations. In reality, `deleteToken()` deletes without emitting a replacement token or null event, leaving reactive wrappers desynchronized.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Silent Mutation Reactive Invalidation Invariant**:\n  $$\\operatorname{InvokeSilentMutation}(\\text{SDK}) \\implies \\operatorname{ExplicitInvalidate}(\\text{ReactiveProvider}, \\text{PostCompletionPhase})$$\n  Whenever invoking SDK methods that mutate underlying client state without emitting stream events (for example `deleteToken()`), explicitly invalidate the corresponding reactive provider (`ref.invalidate(provider)`) in the post-completion phase (for example in `SignedOutAction` after real sign-out completes, to avoid racing active authentication listeners).",
+  "raw_hash": "ce85dd32b1a5c42486116275f3520b47b9bfd04b3fab788b86203c4ef85a79dc",
+  "wound": "Calling `FirebaseMessaging.instance.deleteToken()` deletes the token locally and remotely without emitting an event on `onTokenRefresh`. Reactive providers continue serving the deleted cached token in memory. When another user signs in during the same session, the app registers that defunct token to the new account.",
+  "trap": "Developers assume SDKs emit stream events for destructive mutations. In practice, `deleteToken()` clears the token silently without emitting a replacement or null value.",
+  "circuit_breaker": null,
+  "reflex": "Invalidate reactive providers explicitly after silent SDK mutations.\n$$\\operatorname{InvokeSilentMutation}(\\text{SDK}) \\implies \\operatorname{ExplicitInvalidate}(\\text{ReactiveProvider}, \\text{PostCompletionPhase})$$\nAfter calling silent mutation APIs such as `deleteToken()`, call `ref.invalidate(provider)` explicitly. Run invalidation in the post-completion phase like `SignedOutAction` after sign-out finishes to avoid racing active auth listeners.",
+  "socratic_probe": "What token does the reactive provider hold after deleteToken completes without emitting onTokenRefresh? When after sign-out should you call ref.invalidate on the token provider?",
+  "keywords": [
+    "FirebaseMessaging deleteToken sign out",
+    "invalidate Riverpod token provider",
+    "push notification token lifecycle",
+    "refresh reactive provider after logout",
+    "onTokenRefresh stream provider cache",
+    "user switch FCM token cleanup",
+    "post sign-out provider invalidation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

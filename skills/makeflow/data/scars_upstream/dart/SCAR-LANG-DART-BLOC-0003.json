@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-BLOC-0003",
+  "ss_id": "SCAR-BLOC-03",
+  "original_id": null,
+  "title": "Explicit State Emission Naming Invariant (`require_emit_in_helper_name`)",
+  "category": "BLOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a private helper method inside a reactive state container (`CubitSignal`, `BlocSignal`, or `Cubit`) executes `emit(...)` internally but hides this architectural side-effect behind a generic action name (such as `_renderInstantInternal()`, `_setupDefaults()`, or `_processPayload()`), callers and maintainers assume the method is a pure internal helper, calculation subroutine, or idempotent data transformation. In synchronous reactive architectures, `emit(...)` immediately mutates the public state value and notifies all active listeners, builders, and computed signal dependents. When multiple private helper methods call each other, hidden `emit(...)` calls cause unexpected intermediate emissions, premature subscriber notifications, broken post-condition assumptions, and static analysis linter failures under `require_emit_in_helper_name` (`AGENTS.md` Principle 8).",
+  "raw_trap": "Naming helper methods after the domain task they perform (for example `void _renderInstantInternal() { emit(...); }`) while viewing `emit(...)` as merely an implementation detail rather than an irreversible state transition side-effect.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Any method that invokes `emit()` is not a private utility; it is an active state transition. It must explicitly declare its emission side-effect in its identifier per Principle 8.\"",
+  "raw_circuit_breaker": "\"HALT! Any method that invokes `emit()` is not a private utility; it is an active state transition. It must explicitly declare its emission side-effect in its identifier per Principle 8.\"",
+  "raw_reflex": "**The Explicit Emission Naming Invariant (`require_emit_in_helper_name`)**:\n  $$\\forall \\text{Method } m \\in \\operatorname{ContainerMethods}, \\quad \\operatorname{Invokes}(m, \\text{emit}) \\implies (\\text{\"emit\"} \\in \\operatorname{Name}(m) \\lor \\text{\"Emit\"} \\in \\operatorname{Name}(m))$$\n  1. *Mandatory Identifier Token*: Every helper method that directly or indirectly calls `emit(...)` MUST contain `emit` or `Emit` in its name (for example `_renderInstantAndEmit()`, `_emitInstantRender()`, or `_updateScenarioAndEmit()`).\n  2. *Audit Caller Chains*: Ensure that calling methods are architecturally designed to handle the synchronous side-effect of that emission immediately upon return.\n  3. *Static Analysis Enforcement*: Verify that code adheres to the project's architectural guidelines and linter rules governing state container emission purity.",
+  "raw_hash": "c8d89806bb3902c8ce0adc428778d45a586fd3b1021529b4ec9644679515d922",
+  "wound": "Private helpers in `CubitSignal`, `BlocSignal`, or `Cubit` sometimes call `emit(...)` behind generic names like `_renderInstantInternal()`, `_setupDefaults()`, or `_processPayload()`. Callers assume these methods are pure calculations or idempotent helpers. In synchronous reactive containers, `emit(...)` immediately mutates state and notifies every listener and computed dependent. Hidden calls cause surprise intermediate emissions, broken post-conditions, and `require_emit_in_helper_name` lint errors under project `AGENTS.md` guidelines.",
+  "trap": "Developers name helpers by domain task, such as `void _renderInstantInternal() { emit(...); }`. They treat `emit(...)` as an internal detail instead of an immediate state-transition side effect.",
+  "circuit_breaker": "Stop. Any method that calls `emit()` is an active state transition, not a pure private utility. Declare the emission side effect explicitly in the method identifier.",
+  "reflex": "Apply the Explicit Emission Naming Invariant (`require_emit_in_helper_name`).\n$$\\forall \\text{Method } m \\in \\operatorname{ContainerMethods}, \\quad \\operatorname{Invokes}(m, \\text{emit}) \\implies (\\text{\"emit\"} \\in \\operatorname{Name}(m) \\lor \\text{\"Emit\"} \\in \\operatorname{Name}(m))$$\n1. Include `emit` or `Emit` in every helper that directly or indirectly calls `emit(...)`. Use clear names like `_renderInstantAndEmit()`, `_emitInstantRender()`, or `_updateScenarioAndEmit()`.\n2. Audit calling methods to confirm they expect immediate synchronous state notifications on return.\n3. Verify compliance with project linter rules governing state container emission naming.",
+  "socratic_probe": "Do any private helpers in your `Cubit`, `CubitSignal`, or `BlocSignal` call `emit(...)` without `emit` in their name? Will callers expect immediate synchronous listener notifications when that helper returns? Should you halt before merging a state-emitting helper with a pure utility name?",
+  "keywords": [
+    "flutter cubit private helper method naming",
+    "BlocSignal CubitSignal emit helper convention",
+    "require_emit_in_helper_name lint rule",
+    "dart state container helper refactoring",
+    "synchronous emit side effect naming dart",
+    "bloc cubit state transition helper methods"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

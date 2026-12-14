@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-STORAGE-0016",
+  "ss_id": "SCAR-STORAGE-16",
+  "original_id": null,
+  "title": "Polymorphic Storage Asset Rollback Extension Generalization and Rebase Reconciliation Invariant",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an asynchronous object storage pipeline managing binary asset ingestion, transformation, and pairing is updated across concurrent branches to support polymorphic file formats (for example ingesting `.tif` and `.tiff` alongside legacy `.bin` or `.raw` formats), compensating rollback and reverse-move routines often retain hardcoded file extension string literals from the original implementation (such as `${baseName}.raw` or `targetFile`). When a concurrent pairing collision or downstream storage move failure occurs on an asset ingested under a newly added extension (such as `.tiff`), the rollback routine looks exclusively for the hardcoded legacy extension (`.raw`). This results in an HTTP 404 object-not-found error on reverse movement, leaves the actual newly ingested `.tiff` asset stranded at the destination without companion sidecars, breaks downstream asset readers, and fails to restore the source file to its staging directory.",
+  "raw_trap": "*The Monomorphic Reversal Fallacy during 3-Way Rebase*. When rebasing a branch that introduces compensating rollbacks over an upstream branch that expands supported input formats, language models reflexively preserve the rollback method intact from the incoming branch without updating its internal file path resolution logic. The model treats the rollback cleanup utility as isolated infrastructure and fails to recognize that expanding the forward ingestion contract to a polymorphic union (`.raw` | `.tif` | `.tiff`) necessitates generalizing the compensating rollback transaction to handle all union variants.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Never retain hardcoded extension literals in compensating rollback routines when the ingestion pipeline supports polymorphic asset types! If the forward pipeline accepts multiple file extensions (`.raw`, `.tif`, `.tiff`), the compensating rollback routine must operate on generalized asset identifiers and inspect the actual extension of the staged or relocated object rather than assuming a single historical format!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Never retain hardcoded extension literals in compensating rollback routines when the ingestion pipeline supports polymorphic asset types! If the forward pipeline accepts multiple file extensions (`.raw`, `.tif`, `.tiff`), the compensating rollback routine must operate on generalized asset identifiers and inspect the actual extension of the staged or relocated object rather than assuming a single historical format!\"*",
+  "raw_reflex": "**The Polymorphic Storage Rollback Invariant (`SCAR-STORAGE-16`)**:\n  $$\\operatorname{CompensateRollback}(A) \\implies \\forall e \\in \\operatorname{Extensions}(A), \\; \\operatorname{RollbackPath}(A, e) \\equiv \\operatorname{ForwardPath}(A, e)$$\n  1. *Polymorphic Asset Abstraction*: Define compensating rollback transactions (such as `removeMovedDestinationFiles` or `cleanupWrittenOutputs`) in terms of generalized asset descriptors (`targetCapture`, `captureStat`) rather than monomorphic extension literals (`targetBinary`).\n  2. *Rebase Conflict Reconciliation Guard*: When rebasing a branch that introduces compensating rollbacks over an upstream branch that expands supported input formats, explicitly audit all compensating reversal actions to ensure format parity across all branches.\n  3. *Polymorphic Failure Testing*: Author unit and integration tests specifically exercising rollback and failure paths for *each* supported format variant, verifying that reverse moves and destination cleanup cleanly delete or restore `.tif` and `.tiff` files just as thoroughly as legacy binary assets.",
+  "raw_hash": "f7ee1b250bb7458363811de369d4cfbad1e589fdd4883602bb28240edf98891b",
+  "wound": "Cloud storage pipelines often add polymorphic formats like `.tif` and `.tiff` alongside `.bin` or `.raw`. Rollback routines often keep hardcoded literals like `${baseName}.raw` or `targetFile`. When a rollback triggers for a `.tiff` asset, the reverse move looks only for `.raw` and hits HTTP 404. The `.tiff` asset stays stranded at the destination without sidecars and never returns to staging.",
+  "trap": "When rebasing a rollback branch onto an upstream branch that adds new input formats, models preserve the rollback method unchanged. They treat rollback cleanup as isolated code and miss that expanding ingestion to `.raw`, `.tif`, and `.tiff` requires polymorphic rollback paths.",
+  "circuit_breaker": "Halt before keeping hardcoded file extensions in rollback routines for polymorphic pipelines. When ingestion accepts `.raw`, `.tif`, and `.tiff`, rollback must inspect the actual staged or relocated asset extension.",
+  "reflex": "Generalize storage rollback paths across every supported file extension (`SCAR-STORAGE-16`).\n\n$$\\operatorname{CompensateRollback}(A) \\implies \\forall e \\in \\operatorname{Extensions}(A), \\; \\operatorname{RollbackPath}(A, e) \\equiv \\operatorname{ForwardPath}(A, e)$$\n\n1. Pass generalized asset descriptors like `targetCapture` and `captureStat` into `removeMovedDestinationFiles` and `cleanupWrittenOutputs` instead of hardcoded `targetBinary` extensions.\n2. During rebases combining rollback branches with new format support, audit every reversal path for full extension parity.\n3. Write rollback tests covering every supported format, verifying `.tif` and `.tiff` restore or delete cleanly alongside legacy assets.",
+  "socratic_probe": "When must you halt before merging a rollback helper that hardcodes a single asset file extension? Which tests exercise reverse moves and destination cleanup for every supported ingestion format?",
+  "keywords": [
+    "polymorphic file format storage ingestion",
+    "multi extension object storage move",
+    "storage asset rollback descriptor",
+    "rebase storage pipeline new format",
+    "multi format companion file cleanup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

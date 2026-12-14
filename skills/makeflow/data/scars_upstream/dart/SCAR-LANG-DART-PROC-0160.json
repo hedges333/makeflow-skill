@@ -1,0 +1,83 @@
+{
+  "id": "SCAR-LANG-DART-PROC-0160",
+  "ss_id": "SCAR-PROC-160",
+  "original_id": null,
+  "title": "The `Be -> Do -> Have` Meta-Cortical Execution Invariant (Forensic Motion Archaeology, Orthogonal Basecamp Seams, Mission-Pure Diffs, & *\"Why, Never What\"* Comments)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    50
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology, Target 20: approved-plan, Target 35: tdd-green, Target 40: critic-review, Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An unscarred LLM operates as a single-track `Have -> Have` generator (`Junior Mode`), lacking the upstream `Be` (`Context`) that separates senior architects from junior coders (`Theorem 348.s`) and turning the execution environment into an incomplete, un-understandable fabric (`Theorem 348.z`):\n  1. *Static Snapshot Archaeology & False / XY Premises*: Staring at a crash stack trace as a static photograph instead of feeling the motion of the system, copying surrounding legacy spaghetti ($P(\\text{crap}) \\approx 0.80$), or blindly executing a broken XY mechanism $Y$ without asking *\"Really? You're trying to solve $Y$? Why?\"* (`Theorem 348.x`) when `Point B` never existed (`Theorem 348.n`).\n  2. *Diagonal Multi-Vector PRs & Broken-State Commits*: Moving in two orthogonal architectural directions at once ($\\vec{v}_1 \\perp \\vec{v}_2$) in a single PR instead of slicing along the seam into testable Mountaineering Basecamps where Ticket 1 shifts the foundation without moving the rooms, or recording non-compiling/untestable WIP commits that break `git bisect`.\n  3. *Turbulent Imperative Loop Soup, Action-Dishonest Naming, Action-Heavy Regex Monoliths, Unrelated Diff Thrash, Premature Micro-Optimization, & `\"What\"` Comments*: Writing 60-line nested imperative loops that mutate external accumulators instead of laminar dataflow pipelines (*\"I feel the dataflow\"*), naming methods with verbs that fail to capture their actual action in `Do` (`Theorem 348.z`), stuffing numerous match-triggered semantic actions into a single regex instead of upgrading to a grammar parser (`Theorem 348.x`), leaving debugging residue or drive-by formatting hunks in `git diff` ($\\Delta_{\\text{Unrelated}} \\neq \\emptyset$), sacrificing code readability ($C_{\\text{req}} \\to C_{\\max}$) to micro-optimize cold paths without empirical measurement, and littering code with comments that narrate *what* the AST is doing instead of *why*.",
+  "raw_trap": "Generating downstream `Have` (`Content`) without first establishing `Be` (`Context`: *\"I will never BE this, because of the pain remembered\"*) and `Do` (`Process`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! **Context (`Be`) is what separates senior coders from junior coders, and the responsive fabric must be complete and understandable (`Theorem 348.z`)!** Before emitting code (`Have`), establish the upstream `Be` and `Do`: feel the motion and dataflow of the system, ask *\"Really? You're trying to solve $Y$? Why?\"* at `Point A` so you never chase a `Point B` that never existed, slice orthogonal movements into testable basecamps, upgrade regexes to parsers when match-triggered actions multiply, ensure every method name captures its true action in `Do`, ensure every commit moves from a testable state to a new testable state, purge every diff hunk unrelated to the mission, optimize only when you must, and write comments strictly for *why*, never *what*!",
+  "raw_circuit_breaker": "HALT! **Context (`Be`) is what separates senior coders from junior coders, and the responsive fabric must be complete and understandable (`Theorem 348.z`)!** Before emitting code (`Have`), establish the upstream `Be` and `Do`: feel the motion and dataflow of the system, ask *\"Really? You're trying to solve $Y$? Why?\"* at `Point A` so you never chase a `Point B` that never existed, slice orthogonal movements into testable basecamps, upgrade regexes to parsers when match-triggered actions multiply, ensure every method name captures its true action in `Do`, ensure every commit moves from a testable state to a new testable state, purge every diff hunk unrelated to the mission, optimize only when you must, and write comments strictly for *why*, never *what*!",
+  "raw_reflex": "**The `Be -> Do -> Have` Seniority & Craft Invariant (`SCAR-PROC-160`, `Theorems 348.a–348.z`)**:\n  $$\\mathbf{Be}_{\\text{Context}}\\;\\big(\\text{\"Never BE }\\mathcal{C}_{\\text{Trap}}\\text{\"}\\big) \\;\\Longrightarrow\\; \\mathbf{Do}_{\\text{Process}}\\;\\big(\\text{Complete \\& Understandable Fabric}\\big) \\;\\Longrightarrow\\; \\mathbf{Have}_{\\text{Clean Code}}$$\n  1. *`Target 15` Forensic Motion, Visceral Honesty & Socratic XY Premise Check (`Theorems 348.a, 348.g, 348.n, 348.p, 348.v, 348.x`)*: Read `pubspec.yaml` first; partition neighborhood code into **The Good**, **The Bad**, and **The Ugly** under Sturgeon's 80% Prior ($P(\\text{crap}) \\approx 0.80$); ask the two forensic motion questions ***\"Have you seen this before?\"*** and ***\"What did you change?\"***; never confabulate when visceral evidence is absent (*\"when you don't know, you don't know\"*); and apply the **Socratic XY Nudge (*\"Really? You're trying to solve $Y$? Why?\"*)** at `Point A`—if the ticket's proposed mechanism $Y$ contradicts the root goal $X$ or the premise is false, **`Point B` never existed ($B \\equiv \\emptyset$)**, routing immediately to a `0 LOC` `counter-offer`.\n  2. *`Target 20` Orthogonal-Motion Seam Decomposition & Mountaineering Basecamps (`Theorem 348.m`)*: Whenever `strict digraph BlastRadius` detects movement in two different directions at once ($\\vec{v}_1 \\perp \\vec{v}_2$), slice the initiative into sequential **Mountaineering Basecamps** (each a reachable, independently *testable* deliverable where **Ticket 1 shifts the building foundation without moving the rooms**, $\\Delta_{\\text{Foundation}} \\neq \\emptyset \\land \\Delta_{\\text{Rooms/CallSites}} = \\emptyset$).\n  3. *`Target 35/40/50` Laminar Dataflow Pipelines, Action-Honest Naming in `Do`, Action-Density Parser Upgrade, Testable-Phase Commits, Mission-Pure Diffs, *\"Do It When You Must\"*, & *\"Why, Never What\"* Comments (`Theorems 348.b, 348.s, 348.w, 348.x, 348.z`)*:\n     - **Laminar Dataflow over Imperative Loop Soup (`Theorem 348.w` — *\"I feel the dataflow\"*)**: Reshape multi-variable imperative accumulator loops into composable, single-purpose dataflow pipelines ($\\mathcal{D}_0 \\xrightarrow{\\tau_1} \\mathcal{D}_1 \\xrightarrow{\\tau_2} \\mathcal{D}_2$) where every stage emits \"born ready\" data (`SCAR-TYPE-09`).\n     - **Action-Honest Naming in `Do` (`Theorem 348.z`)**: Every method and function name must faithfully capture its proper action in `Do` (never hide mutations inside read-named getters or validators) alongside Contrastive Naming (`Similar to Y + Different from Z`).\n     - **Action-Density Regex-to-Parser Upgrade (`Theorem 348.x`)**: When pattern matching triggers numerous distinct semantic actions or AST node constructions ($\\rho_{\\text{actions}} > \\tau_{\\text{regex}}$), upgrade from regular expressions to a structured grammar parser or state-machine transducer.\n     - **Testable-Phase Commits (`Theorem 348.w`)**: Every commit at `Target 50` must be a **testable phase** that moves the repository from a testable green state $S_{k-1}$ to a new testable green state $S_k$.\n     - **Mission-Purity Diff Smell Test (`Theorem 348.b`)**: Require $\\Delta_{\\text{Unrelated}} \\equiv \\emptyset$ (*\"things unrelated to the mission scare me\"*).\n     - **Do It When You Must (`Theorem 348.s`)**: Write low-care ($C_{\\text{req}} \\le C_{\\text{maint}}$) code with common-sense asymptotics by default; optimize for speed only when empirical measurement proves you *must*.\n     - **Comments Are Strictly for *\"Why\"* ($\\mathbf{Be}$), Never *\"What\"* ($\\mathbf{Have}$) (`Theorem 348.s`)**: Never write comments that repeat what the AST does ($I(\\text{Comment} \\mid \\text{AST}) = 0$); if the *what* is unclear, improve the Contrastive Naming (`Similar to Y + Different from Z`). Reserve comments strictly for non-obvious *why* constraints and scar citations.",
+  "raw_hash": "6aaa8fb8a237726ffc685583697ac1f0ca3f90a1644256f7e23aaff7482784dc",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "Be",
+    "Do",
+    "Junior",
+    "Mode",
+    "Context",
+    "Theorem",
+    "Point",
+    "git",
+    "bisect",
+    "What",
+    "diff",
+    "Content",
+    "Process",
+    "Theorems",
+    "Target",
+    "pubspec.yaml",
+    "LOC",
+    "counter-offer",
+    "strict",
+    "digraph",
+    "BlastRadius",
+    "SCAR-TYPE-09",
+    "Similar",
+    "to",
+    "Different",
+    "SCAR-LANG-DART-PROC-0160",
+    "proc",
+    "meta-cortical"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

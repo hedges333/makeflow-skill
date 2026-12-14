@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0019",
+  "ss_id": "SCAR-REVIEW-19",
+  "original_id": null,
+  "title": "The Dual-Channel PR Comment Retrieval & Actions-Review Bot Blind Spot",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 11 (Await Bot Quiescence) and Step 12 (Address Bots)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Step 11 and Step 12 of PR review triage, an agent relies exclusively on `gh pr view <PR> --comments` or queries only `.latestReviews` and `.reviewRequests` to determine whether automated review bots have finished and what they critiqued. Because GitHub isolates line-anchored code review comments (`/pulls/<PR>/comments`) from top-level issue conversation comments (`/issues/<PR>/comments`), `gh pr view --comments` returns *only* high-level summary overviews (for example: *\"The implementation has two exception-handling bugs and violates test localization rules\"*). The actual line-by-line critiques containing specific file paths, line numbers, and actionable rule violations (`RIV-01`, `RIV-15`, `TEST-09`) are completely invisible. Furthermore, because modern automated review bots (such as Gemini Code Assist / `gemini-3.8-flash` running in GitHub Actions) execute as CI workflows under the `github-actions[bot]` identity rather than registering as formal GitHub Reviewers in `.reviewRequests`, the agent's quiescence query evaluates `pendingBotRequests: []` and `staleReviewBots: []` prematurely, declaring quiescence while the bot review is actively in-flight or misinterpreting the review summary as the entirety of the feedback.",
+  "raw_trap": "Single-Channel API Assumption & Formal-Reviewer Bias. LLMs naturally assume that `gh pr view --comments` aggregates all comments on a pull request, and assume all review bots behave like human GitHub users submitting formal review approvals or change requests through `.latestReviews`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Channel PR Comment Retrieval Protocol & Actions Review Check Invariant**:\n  $$\\operatorname{FetchComments}(\\text{PR}) \\implies \\operatorname{FetchInlineReviewComments}(\\text{PR}) \\cup \\operatorname{FetchTopLevelPRComments}(\\text{PR})$$\n  1. *Dual-Channel Retrieval Mandate*:\n     The agent is strictly prohibited from triaging bot feedback using only `gh pr view --comments`. The agent MUST execute the dual-channel retrieval:\n     ```bash\n     # Channel 1: Inline code review comments (line-anchored critiques, rule citations, AST findings):\n     gh api repos/:owner/:repo/pulls/<PR>/comments --jq '.[] | \"[\\(.path):\\(.line // .original_line)] \\(.user.login):\\n\\(.body)\\n---\"'\n\n     # Channel 2: Top-level PR conversation comments (summary overviews, bot summaries):\n     gh pr view <PR> --json comments --jq '.comments[] | select(.author.login | test(\"bot|actions\"; \"i\")) | \"[\\(.author.login)]:\\n\\(.body)\\n---\"'\n     ```\n  2. *Actions-Based Review Check Invariant*:\n     In repositories where review bots execute as GitHub Actions workflows (such as `gemini-review-pr`, `review`, or `code-review`), the quiescence evaluation MUST treat any check run in `statusCheckRollup` containing `review` or `gemini` with `status != \"COMPLETED\"` as an active review blocker, identically to a pending formal `reviewRequest`.",
+  "raw_hash": "3097b3311611b724f36bcae54deae0167777b98fc8373bb6ef373d6a40981ddf",
+  "wound": "During review triage, an agent checks only `gh pr view <PR> --comments`, `.latestReviews`, and `.reviewRequests`. GitHub separates inline review comments (`/pulls/<PR>/comments`) from top-level conversation comments (`/issues/<PR>/comments`). Thus `gh pr view --comments` returns only summary overviews and hides file paths, line numbers, and rule findings (`RIV-01`, `RIV-15`, `TEST-09`). Also, Actions-based review bots (such as `gemini-3.8-flash` under `github-actions[bot]`) execute as CI workflows, leaving `pendingBotRequests: []` and `staleReviewBots: []` empty while running.",
+  "trap": "Assuming `gh pr view --comments` returns all pull request feedback misses line-anchored code comments. Assuming every review bot registers in `.reviewRequests` or `.latestReviews` overlooks GitHub Actions review workflows.",
+  "circuit_breaker": null,
+  "reflex": "Fetch both inline code review comments and top-level pull request conversation comments during triage.\n$$\\operatorname{FetchComments}(\\text{PR}) \\implies \\operatorname{FetchInlineReviewComments}(\\text{PR}) \\cup \\operatorname{FetchTopLevelPRComments}(\\text{PR})$$\nNever triage automated review feedback using only `gh pr view --comments`.\nRun both comment retrieval channels on the active pull request.\n```bash\n     # Channel 1: Inline code review comments (line-anchored critiques, rule citations, AST findings):\n     gh api repos/:owner/:repo/pulls/<PR>/comments --jq '.[] | \"[\\(.path):\\(.line // .original_line)] \\(.user.login):\\n\\(.body)\\n---\"'\n\n     # Channel 2: Top-level PR conversation comments (summary overviews, bot summaries):\n     gh pr view <PR> --json comments --jq '.comments[] | select(.author.login | test(\"bot|actions\"; \"i\")) | \"[\\(.author.login)]:\\n\\(.body)\\n---\"'\n     ```\nWhen review bots run as GitHub Actions workflows (`gemini-review-pr`, `review`, `code-review`), inspect `statusCheckRollup`.\nTreat any check run containing `review` or `gemini` with `status != \"COMPLETED\"` as an active review blocker.",
+  "socratic_probe": "Did you query both `/pulls/<PR>/comments` and `gh pr view --json comments` to retrieve line-anchored and summary feedback? Could an Actions review workflow in `statusCheckRollup` still be active while `reviewRequests` is empty?",
+  "keywords": [
+    "gh pr view comments",
+    "gh api pulls comments",
+    "fetch pull request review comments",
+    "github actions code review check",
+    "statusCheckRollup review workflow",
+    "inspect inline code review comments"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

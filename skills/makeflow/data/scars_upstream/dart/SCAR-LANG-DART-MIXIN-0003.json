@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-MIXIN-0003",
+  "ss_id": "SCAR-MIXIN-03",
+  "original_id": null,
+  "title": "Linear Mixin `super.emit` Closure Capture Bypass, Reentrancy-Guarded Dynamic `this.emit` Restoration (`ReplayMixin` × `HydratedMixin` Order Independence), and Sibling Lint-Rule Synchronization",
+  "category": "MIXIN",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4a (Target 2: Archaeology & Planning, Target 3: TDD Implementation, Target 4a: Six-Pillar Adversarial Code Review)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `RandalSchwartz/BlocSignal` [Issue #333](https://github.com/RandalSchwartz/BlocSignal/issues/333) ([PR #363](https://github.com/RandalSchwartz/BlocSignal/pull/363), [Conversation 333](conversation://eba01eb7-00e9-417d-9450-1c2867f9ea2c)), deduplicating `HydratedCubitSignal`/`HydratedBlocSignal` into `HydratedMixin` and unifying `ReplayCubitMixin`/`ReplayBlocMixin` onto `ReplayMixin` exposed three coupled composition hazards caught by Round 1 `Model: \"pro\"` Adversarial Critic `e7c54637`:\n  1. *Upward `super.emit` Closure Capture Bypassing Downstream Mixins on `undo()` / `redo()` (`BLOCKER-2`)*: In `ReplayMixin.emit` (`bloc_signals_replay/lib/src/replay_cubit.dart`) and `ReplayBlocMixin.emit` (`replay_bloc.dart`), the `_Change<State>` redo and undo callbacks captured `() => super.emit(newState)` and `(val) => super.emit(val)`. When a consumer composed `ReplayMixin` before `HydratedMixin` (`class MyCubit extends CubitSignal<int> with ReplayMixin<int>, HydratedMixin<int>`), Dart's mixin linearization placed `HydratedMixin` to the *right* (downstream) of `ReplayMixin` (`CubitSignal -> ReplayMixin -> HydratedMixin -> MyCubit`). While normal `myCubit.emit(1)` entered at `HydratedMixin.emit` and persisted state after `super.emit(1)`, invoking `myCubit.undo()` or `myCubit.redo()` executed inside `ReplayMixin` and called `super.emit(val)`—jumping directly upward to `CubitSignal.emit` and **completely bypassing `HydratedMixin.emit` (`persist(stateValue)`)** so undone/redone states were never persisted to storage.\n  2. *Custom Lint Rule AST & `TypeChecker` Blindness to Refactored Mixins (`BLOCKER-1`)*: In `bloc_signals_lint`, six container-inspecting rules (`AvoidPseudoEventsInTelemetry`, `RequireEmitInHelperName`, `AvoidMultipleSynchronousEmits`, `AvoidRawSignalEffectsInBloc`, `AvoidDirectSignalMutationOutsideBloc`, `AvoidPrimitiveEventTypes`) matched hardcoded legacy names (`ReplayCubitMixin`, `HydratedCubit`, `HydratedBloc`) and ignored `ReplayMixin`, standalone `HydratedMixin`, `HydratedCubitSignal`, and `HydratedBlocSignal`. Furthermore, because `ReplayBloc` was refactored to `extends BlocSignal<Event, State> with ReplayMixin<State>, ReplayBlocMixin<Event, State>`, checking `withClause.contains('ReplayMixin')` inside `AvoidPseudoEventsInTelemetry`'s `isCubit` predicate without excluding `BlocSignal` / `ReplayBlocMixin` would misclassify every `ReplayBloc` as a Cubit.\n  3. *Non-Idempotent `HydratedMixin.hydrate()` Comparing `initialState` Instead of Live `stateValue` (`NBO-1`)*: `HydratedMixin.hydrate()` lacked an `_isHydrated` idempotency guard and compared `!equals(initialState, restored)` rather than `!equals(stateValue, restored)`, risking overwriting post-constructor state emissions if `hydrate()` were invoked more than once.",
+  "raw_trap": "**The Linearized `super` Dispatch Illusion & Package-Local Refactoring Horizon**:\n  In Dart's linear mixin application $C = B \\text{ with } M_1, M_2, \\dots, M_k$, `super.m()` inside $M_i$ is statically bound to the synthetic superclass $B \\text{ with } M_1, \\dots, M_{i-1}$. LLMs and developers instinctively write `(val) => super.emit(val)` inside $M_i$'s deferred restoration closures (`undo()` / `redo()`) to avoid re-triggering $M_i$'s own `emit()` override, forgetting that `super.emit` severs every interceptor $M_{i+1}, \\dots, M_k$ mixed in *after* $M_i$. Concurrently, when refactoring class/mixin hierarchies in `bloc_signals_hydrate` and `bloc_signals_replay`, agents focus strictly on the target packages and overlook sibling AST/semantic analyzer rules in `bloc_signals_lint`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reentrancy-Guarded Dynamic `this.emit` Restoration, Idempotent `hydrate()`, & Sibling Lint Synchronization Invariant**:\n  $$\\forall M_i, M_j \\in \\operatorname{Mixins}(C), \\quad \\operatorname{Restore}_{M_i}(s) \\implies \\operatorname{withReentrancyGuard}\\big(\\texttt{\\_isReplaying} \\gets \\top,\\; \\texttt{this.emit}(s)\\big)$$\n  $$\\operatorname{OrderIndependent}(M_1, M_2) \\iff \\operatorname{Trace}\\big(B \\text{ with } M_1, M_2\\big) \\equiv \\operatorname{Trace}\\big(B \\text{ with } M_2, M_1\\big) \\quad \\forall \\text{ sequences of } \\texttt{emit}, \\texttt{undo}, \\texttt{redo}$$\n  1. *Reentrancy-Guarded Dynamic `this.emit` Dispatch for Self-Originated Mixin Restorations*: Whenever a state-intercepting mixin $M_i$ (`ReplayMixin`, `ReplayBlocMixin`) triggers a deferred or self-originated state restoration (`undo()`, `redo()`) that must be observed by all other composed mixins (`HydratedMixin`) regardless of `with`-clause ordering, its restoration closures MUST invoke dynamic `this.emit(val)` (`emit`) rather than `super.emit(val)` while holding a scoped reentrancy guard (`_isReplaying = true` inside `try / finally`). When `this.emit(val)` traverses $M_i.\\texttt{emit}$, the `if (!_isReplaying)` check skips duplicate history recording and delegates to `super.emit(val)`, while downstream mixins ($M_j$ for $j > i$, such as `HydratedMixin.emit`) execute their full post-`emit` persistence hooks.\n  2. *Inter-Mixin Reentrancy Handoff in Stacked Replay Mixins*: When `ReplayBlocMixin` (`on BlocSignal<Event, State>, ReplayMixin<State>`) records its own event-aware `_Change` entry in `emit()`, it MUST wrap its `super.emit(newState)` call in `final previousReplaying = _isReplaying; _isReplaying = true; try { super.emit(newState); } finally { _isReplaying = previousReplaying; }` so the upstream `ReplayMixin.emit` does not push a duplicate `_Change` onto the shared `_changeStack`.\n  3. *Idempotent `hydrate()` with Live `stateValue` Comparison (`SCAR-HYDRATE-2`)*: Reserve `super.emit(restored)` strictly for initial constructor hydration (`HydratedMixin.hydrate()`), guarded by `bool _isHydrated` (`isHydrated` getter, `if (isClosed || _isHydrated) return; _isHydrated = true;`) and comparing `!equals(stateValue, restored)` rather than `initialState`.\n  4. *Bidirectional Mixin-Order Tests & Sibling `bloc_signals_lint` Synchronization*: Every container class/mixin refactor MUST (a) test both `with M1, M2` and `with M2, M1` composition orders (`_PrePersistedReplay*` and `_PostPersistedReplay*`), and (b) synchronize both semantic `TypeChecker` predicates and syntactic AST `extendsClause`/`withClause`/`onClause` checks across `bloc_signals_lint` (explicitly guarding `AvoidPseudoEventsInTelemetry.isCubit` with `!_blocSignalChecker.isSuperOf(classElement)` and `!withClause.contains('BlocSignalMixin') && !withClause.contains('ReplayBlocMixin')` when a Bloc mixes in `ReplayMixin`).",
+  "raw_hash": "f7056f9fcfc0b8ed55d047b7b9356598555cc58ea6188a7779ff322a869feeca",
+  "wound": "Deduplicating `HydratedCubitSignal` and `HydratedBlocSignal` into `HydratedMixin` and `ReplayMixin` exposed three composition defects. First, `ReplayMixin.emit` and `ReplayBlocMixin.emit` captured `super.emit(newState)` and `super.emit(val)` in undo and redo closures. When a class placed `ReplayMixin` before `HydratedMixin`, calling `undo()` or `redo()` jumped to `CubitSignal.emit` and skipped `HydratedMixin.emit`. Storage never persisted undone or redone states. Second, six `bloc_signals_lint` rules matched legacy names like `ReplayCubitMixin` and missed `ReplayMixin` and `HydratedMixin`. Checking `withClause.contains('ReplayMixin')` without excluding `BlocSignal` misclassified `ReplayBloc` as a Cubit. Third, `HydratedMixin.hydrate()` lacked an `_isHydrated` guard and compared `initialState` instead of `stateValue`, risking overwriting later emissions.",
+  "trap": "In Dart mixin linearization $C = B \\text{ with } M_1, M_2, \\dots, M_k$, `super.m()` inside $M_i$ binds statically to $B \\text{ with } M_1, \\dots, M_{i-1}$. Developers write `super.emit(val)` in $M_i$ restoration closures to avoid re-entering $M_i$ history recording. That upward call skips every downstream mixin $M_{i+1}, \\dots, M_k$ applied after $M_i$. During mixin refactors in `bloc_signals_hydrate` and `bloc_signals_replay`, developers also overlook sibling analyzer rules in `bloc_signals_lint`.",
+  "circuit_breaker": null,
+  "reflex": "Use reentrancy-guarded dynamic `this.emit` dispatch, idempotent hydration, and synchronized sibling lint rules.\n\n$$\\forall M_i, M_j \\in \\operatorname{Mixins}(C), \\quad \\operatorname{Restore}_{M_i}(s) \\implies \\operatorname{withReentrancyGuard}\\big(\\texttt{\\_isReplaying} \\gets \\top,\\; \\texttt{this.emit}(s)\\big)$$\n\n$$\\operatorname{OrderIndependent}(M_1, M_2) \\iff \\operatorname{Trace}\\big(B \\text{ with } M_1, M_2\\big) \\equiv \\operatorname{Trace}\\big(B \\text{ with } M_2, M_1\\big) \\quad \\forall \\text{ sequences of } \\texttt{emit}, \\texttt{undo}, \\texttt{redo}$$\n\n1. Call dynamic `this.emit(val)` inside $M_i$ restoration closures while holding `_isReplaying = true` in `try` / `finally`. Inside $M_i.\\texttt{emit}$, skip duplicate history when `_isReplaying` is true so downstream mixins $M_j$ ($j > i$) run persistence hooks.\n2. In stacked `ReplayBlocMixin.emit()`, save and set `_isReplaying = true` around `super.emit(newState)` in `try` / `finally` to avoid duplicate entries.\n3. Reserve `super.emit(restored)` for `HydratedMixin.hydrate()` guarded by `_isHydrated` and compare `!equals(stateValue, restored)` instead of `initialState`.\n4. Test both `with M1, M2` and `with M2, M1` mixin orders. Update `TypeChecker` and AST checks in `bloc_signals_lint`.",
+  "socratic_probe": "When `ReplayMixin` invokes `undo()` or `redo()`, does `this.emit` notify downstream `HydratedMixin` under both mixin orders? Did sibling `bloc_signals_lint` rules update for the refactored mixins?",
+  "keywords": [
+    "compose ReplayMixin and HydratedMixin",
+    "Dart mixin emit order",
+    "implement undo redo state restoration",
+    "reentrancy guard in Dart mixin",
+    "make HydratedMixin hydrate idempotent",
+    "update bloc_signals_lint mixin rules",
+    "test Dart mixin composition order"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

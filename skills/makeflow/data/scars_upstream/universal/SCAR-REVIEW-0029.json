@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-REVIEW-0029",
+  "ss_id": "SCAR-REVIEW-29",
+  "original_id": null,
+  "title": "Self-Contained PR Isolation Invariant (`PR A` Must Test Its Own Branches via Direct Value Objects), Critic Blindness to Unmerged Child PRs (`PR B`), & NBO Semantic Equivalence Filtering",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40,
+    42,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review, Target 42: triaged-blockers, Target 45: approved-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Deferred-Test Debt in Model-First Stacked PR Splits (`PR A` Introducing Untested Presentation Branches Deferred to `PR B`)*: When decomposing a feature into **`PR A` (Model & Presentation Refactoring)** and **`PR B` (Data Table Population)**, compiler exhaustiveness on a new `sealed class` sum type (`UTScanningZone` = `UTSkipZone` $\\oplus$ `UTIndicatedZone`) forces `PR A`'s extracted presentation widget (`UTCoveragePlan({required this.plan, required this.standard})`) to implement rendering branches for `UTIndicatedZone` (`single | sum | either | range`), multi-requirement `'and'` labels, and `'—'` mixed-zone placeholders even though `PR A`'s existing domain table (`Table A.1`) only emits `UTSkipZone`. Deferring widget tests for `UTCoveragePlan` to `PR B` violates trunk-based self-containment: if `PR A` merges before `PR B` (or `PR B` is delayed/reverted), `main` carries ~80 lines of unexercised production rendering code, even though `UTCoveragePlan` accepts a plain `const UTScanPlan(...)` value object that could be tested directly in `PR A` without waiting for `PR B`'s tables.\n  2. *The Temptation to Prime the Critic with Future Child PRs (`PR B`)*: If an orchestrator primes the `Adversarial Code Reviewer` with child `PR B`'s scope to suppress `Pillar 3: Testing & Verification` blockers on `PR A`, the Critic loses its orthogonal isolation invariant and stops enforcing that every PR stands on its own.\n  3. *Semantic Inversion in Critic Style NBOs (`collection-if` vs. Post-Projection `.where((part) => part.isNotEmpty)`)*: In the same review, the Critic suggested (`NBO-3`) replacing `.map(...).where((part) => part.isNotEmpty).join(' · ')` with an outer `collection-if` (`if (requirement.options.isNotEmpty)`)—a rewrite that **breaks** whenever a non-empty `options` list contains an option whose `positions` set is empty (emitting a dangling `' · '` separator).",
+  "raw_trap": "**The Deferred-Stack Test Exemption & Unverified Style-NBO Promotion Trap**: Excusing untested production branches in `PR A` because *\"child `PR B` will test them later\"* (or priming the Critic with `PR B` so it ignores missing tests in `PR A`), or promoting a Critic's \"idiomatic syntax\" NBO (`collection-if` over `.where((part) => part.isNotEmpty)`) without verifying domain semantics when inner elements project to empty strings.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\forall b \\in \\operatorname{Branches}(\\Delta(P_A)),\\quad \\exists t \\in \\operatorname{Tests}(P_A) : \\operatorname{Covers}(t, b) \\quad \\big(\\text{via direct } \\texttt{const ValueObject(...)} \\text{ fixtures in } P_A\\big)$$\n  $$\\operatorname{CriticContext}(P_A) \\cap \\Delta(P_B) \\equiv \\emptyset \\quad \\land \\quad \\Big(\\operatorname{PromoteNBO}(n) \\implies \\forall \\omega \\in \\Omega_{\\text{edge}},\\; \\operatorname{Eval}(\\text{Patch}(n), \\omega) \\equiv \\operatorname{Eval}(\\text{Original}, \\omega)\\Big)$$\n  1. **Self-Contained PR Isolation & Direct Value-Object Testing in `PR A` (Author Mode & Critic Blindness)**: Every pull request MUST stand on its own as an isolated change. **Never** pass unmerged child PR diffs (`PR B`) to the `Adversarial Code Reviewer` when reviewing `PR A` (only ancestor base diffs `PR_base` may be provisioned per `SCAR-PROC-129` so file reads resolve). When authoring `PR A` of a stacked split where compiler exhaustiveness requires handling new `sealed class` variants in a presentation widget (`UTCoveragePlan`), test 100% of those branches *inside `PR A`* by passing direct `const` domain value objects (`UTScanPlan(...)` with `UTIndicatedZone`) rather than deferring tests to `PR B`.\n  2. **Explicit Human Waiver Gate for Inbound Collaborator Stacks (Peer Review Mode)**: When reviewing an inbound collaborator PR (`PR A`) that deferred variant tests to an already-open child `PR B`, the Critic's blocker is **valid** (not counterfeit) with respect to isolated PR self-containment; present the blocker transparently at Target 42/45 (`SCAR-PROC-102`) alongside `SCAR-INV-03` call-graph reachability (`const` constructor `assert(letters.length > 0)`) so the human operator can explicitly choose whether to require self-contained tests in `PR A` or grant a stack-split waiver with footnotes for `PR B`.\n  3. **Edge-Case Equivalence Verification Before Critic NBO Endorsement**: Before endorsing or forwarding any Critic NBO that rewrites collection filtering (such as replacing `.map(f).where((s) => s.isNotEmpty).join(sep)` with an outer `if (list.isNotEmpty)` guard), evaluate the rewrite on an element $x \\in \\text{list}$ where $f(x) = \\texttt{\"\"}$; if the rewrite changes output semantics on empty inner projections, discard the NBO as a Critic false positive.",
+  "raw_hash": "90eb43f33c1e6652a198a280ab2c0cf48eb0fd7e8c3516fadf3a506dd4eb3076",
+  "wound": "In a stacked PR split, `PR A` adds variant branches while `PR B` supplies data fixtures. Deferring branch tests for `PR A` to `PR B` leaves untested production code on `main` if `PR A` merges alone. Priming the critic with unmerged `PR B` breaks PR isolation. Accepting a critic style rewrite without testing empty inner projections can invert output semantics.",
+  "trap": "The agent excuses untested branches in `PR A` because child `PR B` will test them later. It primes the critic with `PR B` to suppress missing-test blockers. It also adopts style rewrites, such as outer emptiness guards over post-projection filters, without checking edge cases.",
+  "circuit_breaker": null,
+  "reflex": "Keep each pull request self-tested, isolate the critic from child PRs, and check style rewrites.\n\n$$\\forall b \\in \\operatorname{Branches}(\\Delta(P_A)),\\quad \\exists t \\in \\operatorname{Tests}(P_A) : \\operatorname{Covers}(t, b) \\quad \\big(\\text{via direct value-object fixtures in } P_A\\big)$$\n$$\\operatorname{CriticContext}(P_A) \\cap \\Delta(P_B) \\equiv \\emptyset \\quad \\land \\quad \\Big(\\operatorname{PromoteNBO}(n) \\implies \\forall \\omega \\in \\Omega_{\\text{edge}},\\; \\operatorname{Eval}(\\text{Patch}(n), \\omega) \\equiv \\operatorname{Eval}(\\text{Original}, \\omega)\\Big)$$\n\n1. Test every new variant branch inside `PR A` with direct value-object fixtures instead of waiting for `PR B`.\n2. Never pass unmerged child PR diffs (`PR B`) to the adversarial critic reviewing `PR A`.\n3. Provision only ancestor base diffs (`PR_base`) under `SCAR-PROC-129` when stacked file reads need base context.\n4. Present stacked-PR test blockers at Target 42 or Target 45 under `SCAR-PROC-102` for an explicit human waiver.\n5. Test every critic collection-filter rewrite on inputs whose inner projection yields an empty string before accepting the suggestion.",
+  "socratic_probe": "How do direct value-object fixtures in `PR A` cover every new variant branch before `PR B` merges? What output changes if a critic collection-filter rewrite runs on elements that project to empty strings?",
+  "keywords": [
+    "stacked pull request tests",
+    "test sealed class branches",
+    "direct value object fixtures",
+    "review stacked PR diff",
+    "evaluate critic NBO rewrite",
+    "collection filter empty string",
+    "isolate child PR review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Strip private ultrasonic-testing domain symbols and generalize the stacked-PR direct value-object testing, critic child-PR isolation, and NBO semantic equivalence rules.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

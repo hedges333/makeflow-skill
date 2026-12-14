@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0024",
+  "ss_id": "SCAR-STATE-24",
+  "original_id": null,
+  "title": "The OS Native Permission Modal Dismissal Reentrancy Race (`AppLifecycleListener.onResume` vs In-Flight Permission Request Futures)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 3)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A user taps a UI toggle or action that triggers an OS-level permission request dialog (such as push notifications, camera, or location) via a platform channel plugin (`await messaging.requestPermission()`). When the operating system presents or dismisses the system dialog, the mobile windowing system briefly transitions the app lifecycle state (`inactive` $\\to$ `resumed`). An application lifecycle observer listening for app foreground events (`AppLifecycleListener.onResume`) immediately triggers a state refresh (`refreshSettings()`). Because the platform dialog dismissal is asynchronous, the lifecycle `onResume` fires and awaits *concurrently* while the original `requestPermission()` platform channel future is still suspended on the event loop. Both asynchronous pipelines race to update the state container; if the user grants or modifies permission, the early `refreshSettings()` or delayed `requestPermission()` completes out of order, overwriting newly granted permissions with stale ungranted status, resetting toggles, or corrupting error rollback states.",
+  "raw_trap": "The \"Lifecycle Re-sync is Free & Orthogonal\" Fallacy. Developers and vanilla LLMs assume that listening to `AppLifecycleListener.onResume` is an innocent background hook that safely synchronizes system settings whenever the user returns to the app (for example from system Settings). Autoregressive language models fail to recognize that presenting a native OS modal *is itself an app lifecycle transition* that fires `onResume` upon modal dismissal, creating an uncoordinated reentrant collision with the very method that launched the modal.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The In-Flight Native Modal Concurrency Barrier & Lifecycle Debounce Invariant**:\n  $$\\forall M \\in \\text{NativeOSModals}, \\quad \\operatorname{ActiveRequest}(M) \\implies \\operatorname{Lock}(\\text{ReentrancyBarrier}) \\land \\operatorname{SuppressLifecycleSync}()$$\n  1. *Private Reentrancy Guard*: State notifiers managing native OS permissions MUST maintain a private concurrency barrier flag (`bool _isRequestingPermission = false;`).\n  2. *Lifecycle Suppression*: When `AppLifecycleListener.onResume` invokes `refreshSettings()`, the method MUST check the barrier: `if (_isRequestingPermission) return;`.\n  3. *Guarded Cleanup*: The permission request method must wrap execution in `try ... finally` to guarantee the barrier is released:\n     ```dart\n     if (_isRequestingPermission) return;\n     _isRequestingPermission = true;\n     try {\n       final result = await _service.requestPermission(...);\n       state = AsyncData(result);\n     } finally {\n       _isRequestingPermission = false;\n     }\n     ```\n  4. *TDD Concurrency Falsification*: In unit test harnesses, explicitly simulate `onResume` firing *while* the mock `requestPermission` future is unresolved, asserting that the lifecycle sync does not clobber in-flight state.",
+  "raw_hash": "1741b7402b672c5aebbc0e06599c217d66a3cfed66648ca54a31126b154beb3b",
+  "wound": "Triggering an OS permission dialog via `await messaging.requestPermission()` shifts the app lifecycle from `inactive` $\\to$ `resumed`. Dismissing the modal fires `AppLifecycleListener.onResume`, which invokes `refreshSettings()` concurrently while `requestPermission()` is still in flight. Both `refreshSettings()` and `requestPermission()` race when `onResume` runs, overwriting newly granted permissions or corrupting rollback state.",
+  "trap": "Developers treat `AppLifecycleListener.onResume` as an orthogonal hook for refreshing settings when returning to the app. They overlook that native OS modals themselves trigger `onResume` upon dismissal.",
+  "circuit_breaker": null,
+  "reflex": "Guard native permission requests with a reentrancy barrier that suppresses lifecycle sync.\n$$\\forall M \\in \\text{NativeOSModals}, \\quad \\operatorname{ActiveRequest}(M) \\implies \\operatorname{Lock}(\\text{ReentrancyBarrier}) \\land \\operatorname{SuppressLifecycleSync}()$$\nAdd a private flag `bool _isRequestingPermission = false;` in permission state notifiers. When `AppLifecycleListener.onResume` calls `refreshSettings()`, return early via `if (_isRequestingPermission) return;`. Wrap the request in `try ... finally` to always release the barrier.\n```dart\n     if (_isRequestingPermission) return;\n     _isRequestingPermission = true;\n     try {\n       final result = await _service.requestPermission(...);\n       state = AsyncData(result);\n     } finally {\n       _isRequestingPermission = false;\n     }\n     ```\nIn unit tests, fire `onResume` while mock `requestPermission` stays pending and assert state integrity.",
+  "socratic_probe": "While `requestPermission()` is awaiting, what happens if `AppLifecycleListener.onResume` fires? Does a `try ... finally` barrier suppress `refreshSettings()` until completion?",
+  "keywords": [
+    "request push notification permission Flutter",
+    "use AppLifecycleListener onResume callback",
+    "refresh permission settings on resume",
+    "handle native OS permission dialog",
+    "sync notification toggle with system settings"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

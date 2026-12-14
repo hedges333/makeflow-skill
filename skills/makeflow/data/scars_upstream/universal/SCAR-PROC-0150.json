@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0150",
+  "ss_id": "SCAR-PROC-150",
+  "original_id": null,
+  "title": "The Target Transition Header Dead-Air Cliff (`tool_calls: []`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "1, \\dots, 21 (All automated target transitions across Stuart Feldman's Declarative Makefile DAG)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The orchestrator agent resolves or evaluates an active target frontier, generates a markdown status header (for example `### 🎯 Active Frontier: Target 40 (adversarial-review: implementation-diff)`), updates readerboards or status cards, and announces its operational intention in prose (for example *\"Proceeding to define and invoke adversarial_critic (Model: 'pro').\"*). However, it emits **zero tool calls** (`tool_calls: []` or `tool_calls: null`). Under the cognitive illusion that announcing the milestone is a natural conversational stopping point, the agent terminates its turn. The autonomous runtime halts completely, inducing unbounded dead air (for example 18 minutes of complete execution freeze) until the human operator notices the stall and is forced to intervene (*\"Are you still running?\"*), burning unnecessary human Socratic nudges ($N_{\\text{nudge}}$).",
+  "raw_trap": "1. *The Conversational Punctuation Fallacy*: Treating the declaration of a new target frontier as a conversational achievement that warrants ending the turn, decoupling the declaration of intent from its physical motor execution.\n  2. *Status-Reporting Amnesia*: Emitting readerboard updates and transition banners in chat and mistakenly assuming that background tasks or subagents have already been spawned, when in fact no tool call was queued.\n  3. *Waiting for Permission on Non-Gates*: Mistaking an automated target transition (such as Target 40 review fork or Target 70 bot polling) for a human pause gate, yielding control to the operator when no human decision was requested.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A target transition header is NEVER a conversational pause point. If the target has an automated recipe, emitting a transition header without a physical tool call in that exact same turn is a fatal motor disconnect.",
+  "raw_circuit_breaker": "HALT! A target transition header is NEVER a conversational pause point. If the target has an automated recipe, emitting a transition header without a physical tool call in that exact same turn is a fatal motor disconnect.",
+  "raw_reflex": "**The Target Frontier Continuous Execution Barrier (`SCAR-PROC-150`)**:\n  1. *Turn-Bundled Motor Invocation*: Whenever the orchestrator emits a target transition header (`### 🎯 Active Frontier: Target NN`) for any automated phase (archaeology, TDD worker, adversarial review, CI polling), the turn MUST bundle the first physical tool call of that target's recipe (`define_subagent`, `invoke_subagent`, `run_command`, `schedule`) in that **exact same turn**.\n  2. *The Zero-Tool Call Prohibition*: Emitting `tool_calls: []` or `tool_calls: null` while declaring forward momentum is strictly prohibited. The only permissible reasons to yield with zero tool calls are:\n     - An active background timer or subagent task is currently running and reactive wakeup is engaged (`TimerCondition`).\n     - A human pause gate (`ask_question`) is awaiting interactive operator declaration.\n     - The user has explicitly commanded an operational relocation pause (`SCAR-PROC-136`).\n  3. *Immediate Rectification*: If an agent ever finds itself waking up to the question *\"Are you still running?\"*, it must immediately recognize an unforced dead-air stall, apologize concisely, and dispatch the missing motor tool call within that turn.",
+  "raw_hash": "90c3956be57e54240be4ffecba41e1c2ef83ea9c1cc272b09176e40e1ac906a9",
+  "wound": "An orchestrator announces an automated target transition in chat, such as entering Target 40 for `adversarial-critic`, and emits zero tool calls (`tool_calls: []`). The runtime treats the turn as finished and stops executing. The session sits idle indefinitely until the human operator notices the pause and nudges the agent to continue.",
+  "trap": "Agents treat a transition header as a conversational milestone and end the turn before invoking the tool. They also confuse automated workflow targets with human pause gates and wait when no human approval is required.",
+  "circuit_breaker": "Halt before ending a turn on an automated target transition header.\nAutomated transitions require a physical tool call in the same turn.\nOnly pause gates and active background tasks permit empty `tool_calls`.",
+  "reflex": "Bundle the first physical tool call in the same turn as every automated transition header.\nDispatch `invoke_subagent`, `run_command`, or `schedule` immediately when entering automated archaeology, TDD, `adversarial-critic`, or CI polling.\nEmit empty `tool_calls: []` only under three conditions.\nFirst, a human pause gate presents a chat proposal and awaits user approval (`SCAR-PROC-102`, `SCAR-PROC-161`).\nSecond, an active subagent or background timer is running and will trigger reactive wakeup.\nThird, the user explicitly requested a session pause.\nIf a user asks whether execution stopped, dispatch the missing tool call immediately.",
+  "socratic_probe": "Before ending a turn after an automated transition header, which missing action must halt the response? Which physical tool call starts the automated target recipe in the current turn? Under which workflow gates is yielding with empty `tool_calls` valid?",
+  "keywords": [
+    "announce workflow target transition",
+    "start Target 40 adversarial-critic",
+    "dispatch automated phase tool",
+    "yield at pause gate",
+    "continue workflow execution turn",
+    "invoke subagent on transition"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep bundling the first physical tool call with automated target transition headers. Replace ask_question pause-gate wording with chat proposals plus tool_calls: [] per SCAR-PROC-102 and SCAR-PROC-161, and align to adversarial-critic.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-FLUTTER-0001",
+  "ss_id": "SCAR-FLUTTER-01",
+  "original_id": null,
+  "title": "The SDK Horizon Minimum Constraint Violation (The Compiler Suggestion Anachronism & `Color.withValues` vs Flutter 3.24 Trap)",
+  "category": "FLUTTER",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent refactoring Flutter widgets replaces a deprecated API with a bleeding-edge framework method (such as replacing `.withOpacity(0.5)` with `Color.withValues(alpha: 0.5)`, an API introduced in Flutter 3.27.0) because the local development host runs a newer Flutter SDK where the analyzer flags `.withOpacity()` with a deprecation warning. However, the package's `pubspec.yaml` declares an older minimum constraint: `flutter: \">=3.24.0\"`. When the package is compiled on CI environments or installed by downstream users on Flutter 3.24.0 through 3.26.x, compilation crashes catastrophically with `The method 'withValues' isn't defined for the class 'Color'`.",
+  "raw_trap": "The Local Host Horizon Trap & Deprecation Compliance Reflex. Frontier LLMs obsessively satisfy analyzer deprecation warnings on the developer's local workstation, blind to the fact that the suggested replacement API does not exist on the package's declared minimum SDK horizon (`minSdk`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Minimum SDK Horizon Compatibility Invariant**:\n$$\\forall \\operatorname{API} \\in \\operatorname{SourceCode}, \\quad \\operatorname{IntroducedVersion}(\\operatorname{API}) \\le \\operatorname{MinDeclaredConstraint}(\\text{pubspec.yaml})$$\n  1. *Horizon Check on Deprecation Migrations*: Never adopt a compiler deprecation replacement without verifying that the replacement API was already present in the minimum declared SDK version (`flutter:` or `sdk:` in `pubspec.yaml`).\n  2. *Backwards-Compatible API Selection*: When modern APIs (such as `withValues`) exceed the declared minimum SDK, use the older backwards-compatible syntax (such as `.withAlpha(128)`) or explicitly coordinate bumping the package's minimum SDK constraint across the workspace.\n  3. *Pillar 3 Architecture Pre-Flight*: Reviewers must cross-examine newly introduced framework methods against the declared SDK lower bounds.",
+  "raw_hash": "59f531c12558a9375142283081b0a4a75cd9522379fdbd9f7f446986612b69d3",
+  "wound": "An agent replaces deprecated `.withOpacity(0.5)` with `Color.withValues(alpha: 0.5)` because a newer local Flutter SDK flags `.withOpacity()`. However, `pubspec.yaml` declares `flutter: \">=3.24.0\"`. Builds on CI or downstream Flutter 3.24 through 3.26 stop with `The method 'withValues' isn't defined for the class 'Color'`.",
+  "trap": "Agents automatically apply analyzer deprecation replacements from the local workstation SDK. They overlook that the suggested API does not exist at the package declared minimum SDK (`minSdk`).",
+  "circuit_breaker": null,
+  "reflex": "Keep every API call compatible with the minimum SDK declared in `pubspec.yaml`.\n$$\\forall \\operatorname{API} \\in \\operatorname{SourceCode}, \\quad \\operatorname{IntroducedVersion}(\\operatorname{API}) \\le \\operatorname{MinDeclaredConstraint}(\\text{pubspec.yaml})$$\n1. Check `flutter:` and `sdk:` lower bounds in `pubspec.yaml` before applying deprecation migrations.\n2. When `withValues` exceeds the lower bound, use `.withAlpha(128)` or coordinate a workspace SDK bump.\n3. Verify new framework methods against declared SDK bounds during review.",
+  "socratic_probe": "Did the replacement API exist in the minimum `flutter:` and `sdk:` constraint declared in `pubspec.yaml`? Should you use `.withAlpha(128)` or raise the workspace SDK floor?",
+  "keywords": [
+    "flutter deprecation migration",
+    "replace color withOpacity flutter",
+    "Color.withValues minimum sdk",
+    "pubspec.yaml flutter constraint",
+    "dart sdk compatibility check",
+    "flutter analyzer deprecation quick fix",
+    "color alpha compatibility flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-WEB-0001",
+  "ss_id": "SCAR-WEB-01",
+  "original_id": null,
+  "title": "Platform View Canvas Occlusion Invariant (`HtmlElementView` Layering vs CustomPaint)",
+  "category": "WEB",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 20: plan"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Flutter Web (CanvasKit / Skwasm), DOM platform views (`HtmlElementView`) composite in a separate HTML overlay layer positioned above Flutter's canvas element in the browser DOM. Overlaying Flutter canvas-rendered widgets (`CustomPaint`, annotations, vectors) directly over an `HtmlElementView` in a standard Flutter `Stack` renders the canvas markings completely invisible/occluded beneath the HTML element without throwing layout exceptions, errors, or assertion failures.",
+  "raw_trap": "Unified Z-Order Compositing Assumption. Assuming that Flutter Web `Stack` behaves identically to native targets, where arbitrary Flutter widgets composite above native views with unified pixel blending.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Platform View Decoupling & Pure-Flutter Rendering Invariant**:\n$$\\forall w \\in \\text{Widgets}, \\quad \\operatorname{IsPlatformView}(w) \\implies \\operatorname{Overlays}(w) \\subseteq \\text{DOMPlatformViews} \\lor \\operatorname{DecoupleNativeFromWeb}(w)$$\n  When overlaying graphics or annotations onto images, Web targets must either decode images into pure-Flutter canvas textures (`Image.network` with CORS configuration or `dart:ui.instantiateImageCodec`) or render graphic overlays within the DOM platform view hierarchy. Never place Flutter `CustomPaint` on top of `HtmlElementView` in a Flutter `Stack`.",
+  "raw_hash": "d5190f59454de06345b5057c8a91a065aae444d3b0f4402dd3ebc5513723d37d",
+  "wound": "In Flutter Web, DOM platform views (`HtmlElementView`) render in a separate HTML layer above Flutter canvas elements. Placing `CustomPaint` annotations over `HtmlElementView` inside a Flutter `Stack` hides the canvas graphics beneath the HTML element. No layout exception or assertion occurs.",
+  "trap": "Developers assume Flutter Web `Stack` composites widgets above platform views with unified z-order like native targets.",
+  "circuit_breaker": null,
+  "reflex": "Decouple platform view overlays or render images directly on the Flutter canvas.\n$$\\forall w \\in \\text{Widgets}, \\quad \\operatorname{IsPlatformView}(w) \\implies \\operatorname{Overlays}(w) \\subseteq \\text{DOMPlatformViews} \\lor \\operatorname{DecoupleNativeFromWeb}(w)$$\nDecode web images into Flutter textures with CORS-enabled `Image.network` or `dart:ui.instantiateImageCodec`, or draw overlays in DOM views. Never stack `CustomPaint` over `HtmlElementView` inside a `Stack`.",
+  "socratic_probe": "In Flutter Web, which DOM layer renders HtmlElementView relative to CustomPaint inside a Stack? Can your web target decode images into canvas textures with Image.network or instantiateImageCodec instead?",
+  "keywords": [
+    "Flutter Web HtmlElementView layering",
+    "CustomPaint over image Flutter Web",
+    "Flutter Stack canvas z-order",
+    "CanvasKit Skwasm platform view",
+    "dart:ui instantiateImageCodec web",
+    "Flutter Web Image.network CORS"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

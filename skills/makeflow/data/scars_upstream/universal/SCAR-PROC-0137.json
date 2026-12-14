@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0137",
+  "ss_id": "SCAR-PROC-137",
+  "original_id": null,
+  "title": "Readerboard Schema Erosion, Invariant Structure Preservation, & Anti-Mermaid Evaporation",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    42,
+    45,
+    70,
+    90
+  ],
+  "workflow_phases": [
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 70: ci-triage",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 00, Target 42, Target 45, Target 70, Target 90"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During late-stage workflow transitions (such as moving from Target 42 Blocker Triage to Target 45 Review Approval), the Depth-0 Orchestrator calls `write_file(Path: \"<brain>/state/99_next_action.md\", Overwrite: true)` and generates a hasty, hand-rolled narrative summary. In doing so, it drops the Multi-Row Phase-Stacked Mermaid Commitment DAG (`flowchart TD` + `direction LR` subgraphs per `SCAR-PROC-133`), truncates upcoming targets (`Target 50` through `Target 90`), and replaces the formal `- [x] / - [>] / - [ ]` commitment checklist with colloquial bullet points. The visual readerboard ceases to function, depriving the human operator of the high-level roadmap and breaking topological state tracking across context compactions.",
+  "raw_trap": "Treating `99_next_action.md` as an ad-hoc conversational notes buffer rather than an immutable, formal contract frame where only node status badges and active frontier indicators are permitted to mutate.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Immutable Readerboard Frame & Surgical Node Status Advancement**:\n  $$\\operatorname{UpdateReaderboard}(S) \\implies \\operatorname{PreserveSchema}\\big(\\text{Header}, \\text{MermaidDAG}, \\text{ChecklistMatrix}, \\text{NextAction}\\big)$$\n  1. *Invariant 4-Part Structure*: Every `write_file` or update to `<brain>/state/99_next_action.md` MUST preserve all four structural sections:\n     - Section 1: Header Metadata & Links (Ticket URL, PR URL, Branch, Commitment State).\n     - Section 2: Multi-Row Phase-Stacked Mermaid Commitment DAG (`flowchart TD` with `direction LR` subgraphs and phase links per `SCAR-PROC-133`).\n     - Section 3: Exhaustive Commitment Checklist (`Target 00` through `Target 90` with explicit `- [x]`, `- [>]`, or `- [ ]` marks).\n     - Section 4: Current Gate & Next Permitted Action.\n  2. *Surgical Mutation Over Free-Form Rewrite*: Prefer `edit_file` or template-based updating to transition individual node states (for example swapping node classes `pending` $\\to$ `done`, or toggling `- [>]` $\\to$ `- [x]`). Never replace the formal structure with ungrounded prose bullets.",
+  "raw_hash": "5052b6d0dc7519074bafb085fc9757b48d02ae539e367944c3055ccf649a1557",
+  "wound": "During late workflow transitions, an orchestrator overwrites `.workflow/state/99_next_action.md` by hand with a short prose summary. Manual rewrites drop the commitment graph, truncate upcoming targets, and replace the formal status checklist with loose bullets. The readerboard loses its canonical schema and breaks state recovery across context compactions.",
+  "trap": "Agents treat `.workflow/state/99_next_action.md` as a scratchpad for free-form status notes. They call `write_file` or `edit_file` directly on the file instead of letting Makeflow render the updated workflow state.",
+  "circuit_breaker": null,
+  "reflex": "Never hand-edit `.workflow/state/99_next_action.md` with `write_file` or `edit_file`.\nTreat `.workflow/state/99_next_action.md` as a generated Makeflow artifact.\nAdvance workflow transitions only through `make -f .workflow/state/Makefile <target>`.\nLet deterministic Makefile rendering update headers, checklist status marks, and the next permitted action.\nVerify current frontier state by reading the generated `.workflow/state/99_next_action.md` after each target runs.",
+  "socratic_probe": "Which `make -f .workflow/state/Makefile` target advances the current workflow transition? How does deterministic Makefile rendering preserve every section of `.workflow/state/99_next_action.md` across context compactions?",
+  "keywords": [
+    "advance workflow target",
+    "update 99_next_action.md",
+    "render workflow status board",
+    "run Makefile workflow transition",
+    "track workflow checklist progress",
+    "refresh next action file"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace manual write_file and edit_file instructions with the Makeflow invariant: never hand-edit .workflow/state/99_next_action.md, and always advance workflow state through make -f .workflow/state/Makefile <target> so deterministic rendering preserves schema integrity.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

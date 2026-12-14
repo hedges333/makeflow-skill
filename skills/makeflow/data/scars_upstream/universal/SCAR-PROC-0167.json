@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0167",
+  "ss_id": "SCAR-PROC-167",
+  "original_id": null,
+  "title": "Raw Subagent `transcript.jsonl` Shell-Tail Cache-Bust & Token Repetition Collapse",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology), Target 30 (implementation-diff), Target 40 (adversarial-review), Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 70 (`bot-quiescence`), when watchdog timers fired (`Steps 153, 206`), `manage_subagents(Action: \"list\")` already confirmed the Triage Worker (`d7b2586c`) was `\"state\": \"running\"` with a live `stateDetail` and advancing `lastStepTime`. Even so, the Depth-0 Orchestrator also executed `run_command(\"tail -n 10 .../transcript.jsonl | cut -c1-350\")`. Piping raw JSONL rows containing repetitive host boilerplate (`\"No output from the command.\"`, `\"The tool's output was truncated due to being too long...\"`) into an uncached ~200k-token context (`cache_read_tokens: 0`) immediately prior to `schedule(...)` continuation turns induced greedy token-repetition loops in both turns (`Step 158`: `13,983` characters / `3,575` output tokens; `Step 211`: `7,174` characters / `1,846` output tokens repeating `\"No output from the command.\"`), forcing two operator check-ins (`Step 159`: *\"Looks like you broke... where are we?\"*; `Step 213`: *\"are you ok?\"*).",
+  "raw_trap": "Assuming `tail -n 10 .../transcript.jsonl | cut -c1-350` is harmless because it slices only 10 lines, or reading raw subagent JSONL logs when `manage_subagents(Action: \"list\")` has already proven active worker progress.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! If `manage_subagents(Action: \"list\")` already reports `\"state\": \"running\"` with an active `stateDetail` and an advancing `lastStepTime`, you ALREADY have complete liveness proof—DO NOT touch `transcript.jsonl`! And when `transcript.jsonl` inspection IS genuinely required (idle zombie or stale `stateDetail > 90s`), NEVER pipe raw JSONL through `tail` or `cut`!",
+  "raw_circuit_breaker": "HALT! If `manage_subagents(Action: \"list\")` already reports `\"state\": \"running\"` with an active `stateDetail` and an advancing `lastStepTime`, you ALREADY have complete liveness proof—DO NOT touch `transcript.jsonl`! And when `transcript.jsonl` inspection IS genuinely required (idle zombie or stale `stateDetail > 90s`), NEVER pipe raw JSONL through `tail` or `cut`!",
+  "raw_reflex": "$$\\operatorname{RunningWithFreshDetail}(\\texttt{manage\\_subagents(\"list\")}) \\implies \\neg\\operatorname{Read}(\\texttt{transcript.jsonl}) \\land \\operatorname{ScheduleAndYield}()$$\n  1. *`manage_subagents(\"list\")` Sufficiency Gate*: Whenever `manage_subagents(Action: \"list\")` shows `\"state\": \"running\"` with a non-empty `stateDetail` or a `lastStepTime` inside the current poll window, re-arm `schedule` and yield (`tool_calls: []`) without reading `transcript.jsonl`.\n  2. *Structured Metadata Projection Only*: Only inspect a subagent's `transcript.jsonl` when `state == \"idle\"` without a final `send_message` receipt or when `stateDetail` is empty/stale by $> 90\\text{s}$. When doing so, extract strictly structural metadata via `jq -c '{step_index, type, status, created_at}'` (or read only the final summary step via bounded `StartLine`), stripping raw `content` boilerplate (`\"No output from the command.\"`, truncation notices) so repetitive host strings never enter the orchestrator's decoding buffer.",
+  "raw_hash": "8b92284cf3c4d19eab2cfdaaf6403d67706f88b648b3b08b29aab6b5dfc026d8",
+  "wound": "During Target 70 `bot-quiescence` at `Steps 153, 206`, `manage_subagents(Action: \"list\")` showed worker `d7b2586c` had `\"state\": \"running\"` with fresh `stateDetail` and `lastStepTime`. The supervisor still ran `run_command(\"tail -n 10 .../transcript.jsonl | cut -c1-350\")`. Raw JSONL rows contained repeated strings like `\"No output from the command.\"` and `\"The tool's output was truncated due to being too long...\"`. Loading raw rows into an uncached context (`cache_read_tokens: 0`) before `schedule(...)` caused repetition loops. `Step 158` emitted `13,983` characters (`3,575` tokens) and `Step 211` emitted `7,174` characters (`1,846` tokens) repeating `\"No output from the command.\"`. That forced operator check-ins at `Step 159` and `Step 213`.",
+  "trap": "An agent assumes `tail -n 10 .../transcript.jsonl | cut -c1-350` is safe because it reads only 10 lines. It reads raw `transcript.jsonl` files even after `manage_subagents(Action: \"list\")` confirms active worker progress.",
+  "circuit_breaker": "Halt! If `manage_subagents(Action: \"list\")` reports `\"state\": \"running\"` with active `stateDetail` and `lastStepTime`, do not read `transcript.jsonl`. When `stateDetail > 90s` requires checking `transcript.jsonl`, never pipe raw JSONL through `tail` or `cut`.",
+  "reflex": "Trust live worker status before inspecting subagent transcripts.\n\n$$\\operatorname{RunningWithFreshDetail}(\\texttt{manage\\_subagents(\"list\")}) \\implies \\neg\\operatorname{Read}(\\texttt{transcript.jsonl}) \\land \\operatorname{ScheduleAndYield}()$$\n\n1. Use `manage_subagents(\"list\")` as the liveness gate. If `manage_subagents(Action: \"list\")` shows `\"state\": \"running\"` with fresh `stateDetail` or `lastStepTime`, re-arm `schedule` and yield (`tool_calls: []`). Do not read `transcript.jsonl`.\n2. Read `transcript.jsonl` only when `state == \"idle\"` without `send_message`, or when `stateDetail` is stale by $> 90\\text{s}$.\n3. Extract metadata only with `jq -c '{step_index, type, status, created_at}'` or bounded `StartLine`. Strip raw `content` text such as `\"No output from the command.\"`.",
+  "socratic_probe": "When manage_subagents(\"list\") shows running stateDetail and fresh lastStepTime, should you halt transcript.jsonl reads? If stateDetail becomes stale, did jq project metadata without raw content lines?",
+  "keywords": [
+    "check running subagent status",
+    "call manage_subagents list",
+    "inspect subagent transcript.jsonl",
+    "filter JSONL metadata with jq",
+    "read bounded StartLine from transcript",
+    "monitor background triage worker",
+    "check subagent stateDetail and lastStepTime"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

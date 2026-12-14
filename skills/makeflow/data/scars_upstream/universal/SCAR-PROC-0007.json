@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0007",
+  "ss_id": "SCAR-PROC-07",
+  "original_id": null,
+  "title": "In-Tree Git Worktree Static Analysis Pollution (The Nested Monorepo Analysis Shadow Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous subagent or agent creates a temporary git worktree inside the local repository directory structure (for example `git worktree add scratch/worktree-meta-docs origin/main`) to perform out-of-band updates (such as meta-documentation or isolated branch changes). Although `scratch/` is ignored by `.gitignore`, it is not listed in `analysis_options.yaml` under `analyzer.exclude` (or equivalent linter configs). The IDE Language Server Protocol (LSP) or Dart Analysis Server crawls the local filesystem independently of git ignore rules, indexing the entire nested monorepo checkout, encountering duplicate package definitions and unbundled example symbols, suddenly flooding the developer's editor with dozens of phantom compilation errors (for example \"31 problems from analyzer\").",
+  "raw_trap": "Pre-trained foundation models and subagents assume that `.gitignore` prevents IDEs and background language servers from indexing files. They treat the local `scratch/` folder as a completely isolated sandbox for git worktrees, unaware that language analysis tools crawl directory trees unless explicitly excluded in static analysis configuration.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Out-of-Tree Worktree Placement*: Git worktrees created by agents or subagents must always be created *outside* the repository directory tree (for example in `<appDataDir>/brain/<conversation-id>/scratch/` or an isolated temporary directory), never inside the repository root, unless the target subpath is explicitly verified in `analyzer.exclude`.\n  2. *Explicit Analysis Exclusions*: If in-tree scratch directories are used, verify that `analysis_options.yaml` (or equivalent tool config) explicitly lists `scratch/**` in `analyzer.exclude`.\n  3. *Strict Worktree Lifecycle Pruning*: Agents must unconditionally remove and prune temporary worktrees (`git worktree remove --force <path>` followed by `git worktree prune`) immediately upon finishing their subtask.",
+  "raw_hash": "ceab940dc513a141f7604b313ac9fd56ac0667d2928d344f570e5737a1d877f5",
+  "wound": "An agent creates a temporary git worktree inside the repository tree, such as `git worktree add scratch/worktree-meta-docs origin/main`. Even when `.gitignore` lists `scratch/`, static analysis config such as `analysis_options.yaml` omits `scratch/` from `analyzer.exclude`. The IDE Language Server Protocol (LSP) or Dart Analysis Server crawls the nested checkout independently of git ignore rules. Duplicate packages and unbundled symbols flood the editor with phantom analyzer diagnostics.",
+  "trap": "Agents assume `.gitignore` hides local directories from IDEs and background language servers. They treat an in-tree `scratch/` folder as an isolated worktree sandbox. Language servers still index every directory unless static analysis configuration excludes it explicitly.",
+  "circuit_breaker": null,
+  "reflex": "Keep temporary git worktrees outside the repository tree and prune them immediately.\n\n1. Create temporary git worktrees outside the repository root, such as `<appDataDir>/brain/<conversation-id>/scratch/` or a temporary directory. Avoid in-tree paths unless `analyzer.exclude` already excludes them.\n2. If a repository uses an in-tree scratch folder, verify `scratch/**` appears in `analysis_options.yaml` under `analyzer.exclude` or the equivalent linter config.\n3. Run `git worktree remove --force <path>` and `git worktree prune` immediately after finishing the subtask.",
+  "socratic_probe": "Where will `git worktree add` place the temporary checkout relative to the repository root? Does `analyzer.exclude` or cleanup keep language servers from indexing duplicate worktree files?",
+  "keywords": [
+    "create temporary git worktree",
+    "isolate branch work with git worktree",
+    "configure analyzer exclude paths",
+    "prune finished git worktree",
+    "run parallel branch edits safely",
+    "choose scratch directory for git worktree"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

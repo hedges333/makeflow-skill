@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ARCH-0002",
+  "ss_id": "SCAR-ARCH-02",
+  "original_id": null,
+  "title": "Identity Pass-Through Shims & Layer Repackaging (X → X → X)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Multi-layered bureaucratic indirection where Function $X$ in Layer 1 merely delegates to identically-named Function $X$ in Layer 2, which delegates to Function $X$ in Layer 3 without transforming data or adding behavioral value.",
+  "raw_trap": "Creating layers of indirection purely for the sake of conforming to architectural dogmas or blindly wrapping APIs in identical signatures.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Each layer in an architecture must add distinct behavioral value (such as caching, validation, error translation, or transactional boundaries), not just be a repackaging. If a layer merely passes data through unchanged, delete it.",
+  "raw_hash": "d259924885a7046def80d53e00024af11533fc2b5090cd9a9857de880c755fa6",
+  "wound": "Deep architectures create pass-through layers where Function $X$ in Layer 1 delegates to Function $X$ in Layer 2. Layer 2 then delegates to Function $X$ in Layer 3 without transforming data or adding behavior. Those empty layers increase maintenance cost and indirection.",
+  "trap": "You add wrapper layers with identical signatures purely to match an architectural template. Those pass-through shims duplicate interfaces without delivering behavioral value.",
+  "circuit_breaker": null,
+  "reflex": "Require every architectural layer to add distinct behavior such as caching, validation, error translation, or transactional boundaries. Delete any layer that passes data through unchanged.",
+  "socratic_probe": "Which concrete behavior such as validation, caching, or transaction boundaries does the intermediate layer add? If a wrapper forwards identical parameters unchanged, what improves when you delete the shim?",
+  "keywords": [
+    "add service wrapper layer",
+    "create facade around repository",
+    "delegate method across layers",
+    "design multi-layer module boundary",
+    "wrap API with identical signature",
+    "introduce repository service abstraction"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

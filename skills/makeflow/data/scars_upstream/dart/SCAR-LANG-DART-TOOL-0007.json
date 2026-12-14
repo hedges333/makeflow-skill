@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0007",
+  "ss_id": "SCAR-TOOL-07",
+  "original_id": null,
+  "title": "Non-Interactive Shell Environment Drift & The Toolchain Pinning Invariant (`fvm flutter` vs bare `flutter`)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight / Environment Verification) / Step 6 (TDD Implementation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In automated agent environments and non-interactive shells, invoking bare `flutter` does not source user interactive shell startup files (such as `~/.zshenv` or `~/.zshrc`), causing the environment to resolve the system's unpinned Flutter SDK (for example Flutter 3.47.5) instead of the project's pinned version (for example Flutter 3.47.2 in `.fvmrc` or puro). The agent encounters spurious deprecations, version mismatch warnings, or generates code incompatible with the repository's locked SDK.",
+  "raw_trap": "Interactive Shell Resolution Illusion. Human developers running interactive terminals see `flutter` resolve properly to the local environment and write rules assuming bare `flutter` works everywhere. In non-interactive subshells executed by agent harnesses, path resolution defaults to global system binaries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Toolchain Explicit Pinning Invariant**:\n  $$\\operatorname{ResolveToolchain}() \\implies \\operatorname{ExecuteCommand}(\\text{project-pinned wrapper, e.g. } \\texttt{fvm flutter}) \\land \\operatorname{AssertVersionMatches}(\\texttt{.fvmrc})$$\n  1. *Never rely on bare `flutter`*: Always prefix commands with the repository's explicit environment manager (`fvm flutter`, `fvm dart`, `puro flutter`).\n  2. *Step 0 Grounding*: Verify the active toolchain by running `fvm flutter --version` and programmatically matching it against the version specified in `.fvmrc`, rather than relying on hardcoded strings or bare shell lookups.",
+  "raw_hash": "0b786960a88a2788db70171446e6a100d45c3ed78434ea8b6718eb8a1bd21ab6",
+  "wound": "In non-interactive subshells, bare `flutter` does not source `~/.zshenv` or `~/.zshrc`. The shell resolves the global system Flutter SDK instead of the pinned version declared in `.fvmrc` or puro. Agents then hit version mismatches or generate code incompatible with the locked SDK.",
+  "trap": "Interactive terminals resolve bare `flutter` to the local environment, so engineers assume bare `flutter` works in every shell. Automated non-interactive subshells instead resolve global system binaries.",
+  "circuit_breaker": null,
+  "reflex": "Use the repository environment manager and verify the pinned SDK version before running build or test commands.\n$$\\operatorname{ResolveToolchain}() \\implies \\operatorname{ExecuteCommand}(\\text{project-pinned wrapper, e.g. } \\texttt{fvm flutter}) \\land \\operatorname{AssertVersionMatches}(\\texttt{.fvmrc})$$\nPrefix commands with `fvm flutter`, `fvm dart`, or `puro flutter` instead of bare `flutter`. Run `fvm flutter --version` during pre-flight checks and verify that the output matches `.fvmrc`.",
+  "socratic_probe": "Which Flutter binary does a non-interactive subshell resolve when you run bare `flutter` instead of `fvm flutter`? Did you verify `fvm flutter --version` against `.fvmrc` before running builds or tests?",
+  "keywords": [
+    "fvm flutter version",
+    "fvm dart command",
+    "puro flutter pinned sdk",
+    "fvmrc version check",
+    "flutter toolchain pre-flight",
+    "non-interactive flutter cli"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

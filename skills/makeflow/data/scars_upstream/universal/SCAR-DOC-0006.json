@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-DOC-0006",
+  "ss_id": "SCAR-DOC-06",
+  "original_id": null,
+  "title": "Constitution Token Starvation via Upfront Transclusion (The 20k Token Context Overflow & Silent Truncation Trap)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Inlining secondary documentation or large reference manuals (such as 90+ KB developer guides) into root agent rule entrypoints (`CLAUDE.md`, `GEMINI.md`) inflates the system customization token count beyond host runtime thresholds (for example Google Antigravity's 20,000-token ceiling, reaching 22,416 tokens / 112.1%). The agent runtime silently truncates the primary constitution (`AGENTS.md`), decapitating downstream repository invariants (`GATE-*`, `PROC-*`, and state-management guidelines) from prompt memory without halting execution.",
+  "raw_trap": "The Upfront Context Saturation Fallacy. The naive belief that \"more context upfront is always better\", transcluding exhaustive subsystem manuals directly into root agent entrypoint directives rather than referencing them on demand.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Lean Entrypoint Invariant**:\nRoot entrypoint files (`CLAUDE.md`, `GEMINI.md`) must strictly transclude only the lean primary constitution (`AGENTS.md`). Deep architectural reference manuals, secondary skills, and subsystem guides must be accessed on demand via explicit topic routing tables and viewed through file inspection tools. System customization size must be monitored and enforced by automated pre-commit linters to guarantee total entrypoint context remains well below platform ceilings (target: $< 3{,}000$ tokens).",
+  "raw_hash": "6524c159d89448c54a3a6d54159c39789bdde6616c0bc9b1b0c7fdf75ef9be44",
+  "wound": "Inlining large secondary manuals into root agent entrypoints `CLAUDE.md` and `GEMINI.md` pushes customization size past runtime ceilings. Exceeding a 20,000-token ceiling reaches 22,416 tokens, or 112.1 percent of capacity. The host runtime then silently truncates `AGENTS.md`. Truncation removes repository invariants like `GATE-*` and `PROC-*` from prompt memory without halting.",
+  "trap": "Engineers assume more upfront context is always better. They transclude exhaustive subsystem manuals into root agent entrypoints instead of loading guides on demand.",
+  "circuit_breaker": null,
+  "reflex": "Transclude only the lean primary constitution `AGENTS.md` inside root entrypoints `CLAUDE.md` and `GEMINI.md`. Load deep reference manuals, secondary skills, and subsystem guides on demand via file inspection tools. Route agents to deep documentation with concise topic routing tables. Enforce entrypoint token budgets with pre-commit linters targeting $< 3{,}000$ tokens.",
+  "socratic_probe": "When adding instructions to `CLAUDE.md` or `GEMINI.md`, how close does total customization size get to runtime limits? Could inlining subsystem guides trigger silent truncation of core invariants in `AGENTS.md`? Can a concise topic routing table load those reference manuals on demand instead?",
+  "keywords": [
+    "agent rule entrypoint",
+    "CLAUDE.md configuration",
+    "GEMINI.md configuration",
+    "AGENTS.md token budget",
+    "on-demand reference manual",
+    "progressive disclosure routing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

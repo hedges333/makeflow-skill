@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-DATA-0006",
+  "ss_id": "SCAR-DATA-06",
+  "original_id": null,
+  "title": "Multi-Format Date Parameter Downcast Collapse (`as String?`), Foundation Timestamp Duck-Typing (`.toDate()`), & Rejection of Corrupt Timestamps Over In-Memory Invention (`DateTime.now()` / `DATA-10`, `DATA-18`)",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError",
+    "FormatException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review, Target 70: bot-quiescence"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Premature Parameter Downcast Collapse (`as String?`)*: A foundational date-parsing utility (`ParseLegacy.date`) is designed to polymorphically accept varied raw payloads (`Object?`), supporting ISO-8601 strings, Unix epoch millisecond integers (`int`), and raw database Timestamp maps (`Map` with `seconds`/`nanoseconds`). However, calling deserializers downcast the payload at the invocation call site (`ParseLegacy.date(json['created'] as String?)`). When a database document contains an epoch integer or a Timestamp map, Dart's runtime throws `TypeError: int is not a subtype of type String?` before `ParseLegacy.date` is even entered, completely defeating polymorphic parsing and crashing entity stream subscriptions across reactive listeners.\n  2. *Base Utility SDK Contamination vs. Duck-Typing Deprivation*: Foundational utility packages located at the base of a monorepo dependency graph cannot import high-level cloud SDK packages (such as `cloud_firestore`) without introducing circular dependencies or transitively polluting pure-Dart CLI and web applications (`SCAR-API-06`, `SCAR-WEB-04`). When high-level database SDK objects (such as `cloud_firestore.Timestamp`) are passed into base parsers, checking only primitive types (`String`, `int`, `Map`) causes native timestamp objects to fall through unparsed.\n  3. *In-Memory Invention of Domain State (`DateTime.now()` Fallback / `DATA-10`)*: When a timestamp field is corrupted, unparseable, or missing, deserializers or model getters fallback to `DateTime.now()` under the assumption that \"providing a current fallback avoids throwing an exception\". This violates referential transparency: every access to the getter produces a different, mutating timestamp, permanently corrupts audit trails with synthetic business facts, and introduces flaky nondeterministic test failures (`TEST-02`).",
+  "raw_trap": "1. *The Call-Site Downcast Trap*: Autoregressive language models reflexively cast raw JSON map lookups (`json['field'] as String?`) because the entity model property is declared as `DateTime?`, assuming that JSON dates are always strings.\n  2. *The SDK Dependency Import Trap*: Attempting to import cloud database SDKs into leaf utility packages, or conversely leaving base parsers unable to handle native timestamp objects.\n  3. *The \"Never Throw on Read\" Fallacy*: Believing that data deserialization should silently synthesize missing or corrupted timestamps via `DateTime.now()`, masking underlying database corruptions until corrupt records spread throughout downstream pipelines.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never cast `json[field]` to `String?` when passing to a polymorphic date parser accepting `Object?`. Never invent domain state or fall back to `DateTime.now()` on unparseable data—synthesizing timestamps corrupts audit trails and mutates on every read. And never import heavyweight cloud SDKs into base utility packages when clean dynamic duck-typing can extract `.toDate()` safely.\"",
+  "raw_circuit_breaker": "\"HALT! Never cast `json[field]` to `String?` when passing to a polymorphic date parser accepting `Object?`. Never invent domain state or fall back to `DateTime.now()` on unparseable data—synthesizing timestamps corrupts audit trails and mutates on every read. And never import heavyweight cloud SDKs into base utility packages when clean dynamic duck-typing can extract `.toDate()` safely.\"",
+  "raw_reflex": "$$\\forall p \\in \\operatorname{Payloads}, \\quad \\operatorname{Type}(p) \\in \\{\\text{String}, \\text{int}, \\text{Map}, \\text{DuckTimestamp}\\} \\implies \\operatorname{ParseLegacy.date}(p) \\neq \\bot$$\n  $$\\operatorname{CorruptTimestamp}(p) \\implies \\operatorname{ThrowMessageOnly}(\\operatorname{FormatException}) \\prec \\operatorname{Synthesize}(\\operatorname{DateTime.now}())$$\n  1. **Pass Raw `Object?` Directly to Polymorphic Parsers**: Call `ParseLegacy.date(json[field])` directly without premature `as String?` downcasts, allowing polymorphic parsers to evaluate `String`, `int`, and `Map` representations.\n  2. **Safe Dynamic Duck-Typing in Foundation Libraries**: In leaf utility packages, extract timestamps from external SDK objects via dynamic dispatch wrapped in defensive error containment:\n     ```dart\n     // Evaluate primitives first to avoid internal exception allocation on common paths\n     if (value is String) return DateTime.tryParse(value);\n     if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);\n     if (value case final Map map) { /* parse seconds/nanoseconds */ }\n     // Duck-type external SDK objects exposing .toDate() without taking SDK dependency\n     if (value case final dynamic duck when duck != null) {\n       try {\n         final result = duck.toDate();\n         if (result is DateTime) return result;\n       } catch (_) {}\n     }\n     ```\n  3. **Fail-Fast Ingestion Over In-Memory Invention (`DATA-10`, `DATA-18`)**: In entity `fromJson` constructors, validate required date fields at ingestion time. If a date is malformed, throw a sanitized message-only `const FormatException('Missing or invalid date field')` immediately rather than synthesizing `DateTime.now()`. Getters must never mutate state or call `DateTime.now()` on unparseable stored data.\n  4. **Untyped Nested Map Pattern Coercion (`DATA-07`)**: Never cast nested maps via `json[field] as Map<String, Object?>?`. Use Dart 3 pattern matching switches (`switch (json[field]) { final Map m => Map<String, Object?>.from(m), _ => null }`) to safely coerce `Map<dynamic, dynamic>` payloads without `TypeError`.",
+  "raw_hash": "e91ecdeefac415a5f5942f08e71bd98eff611c803da2863996862dcfe4fe425a",
+  "wound": "Three timestamp deserialization hazards appear in Dart data models.\n1. A polymorphic parser such as `ParseLegacy.date` accepts `Object?` for ISO-8601 strings, epoch `int` values, and `Map` values with `seconds` and `nanoseconds`. Callers downcast early with `ParseLegacy.date(json['created'] as String?)` (`as String?`). Epoch integers or maps throw `TypeError: int is not a subtype of type String?` before entering `ParseLegacy.date`.\n2. Base utility packages cannot import `cloud_firestore` without polluting pure-Dart CLI and web packages (`SCAR-API-06`, `SCAR-WEB-04`). Checking only `String`, `int`, and `Map` leaves `cloud_firestore.Timestamp` objects unparsed.\n3. Falling back to `DateTime.now()` on corrupt or missing dates (`DATA-10`) invents domain state. Every getter read returns a new timestamp, corrupts audit trails, and creates flaky tests (`TEST-02`).",
+  "trap": "Models reflexively cast `json['field'] as String?` because the target property has type `DateTime?`. Developers either import cloud SDKs into base packages or drop native timestamp support. They also treat `DateTime.now()` as a safe fallback instead of rejecting corrupt records.",
+  "circuit_breaker": "Halt! Pass `json[field]` directly without casting to `String?` when the parser accepts `Object?`. Reject unparseable timestamps instead of calling `DateTime.now()`. Use safe `.toDate()` duck-typing in base utilities instead of importing cloud SDKs.",
+  "reflex": "Enforce polymorphic parsing and fail-fast ingestion for timestamps.\n$$\\forall p \\in \\operatorname{Payloads}, \\quad \\operatorname{Type}(p) \\in \\{\\text{String}, \\text{int}, \\text{Map}, \\text{DuckTimestamp}\\} \\implies \\operatorname{ParseLegacy.date}(p) \\neq \\bot$$\n$$\\operatorname{CorruptTimestamp}(p) \\implies \\operatorname{ThrowMessageOnly}(\\operatorname{FormatException}) \\prec \\operatorname{Synthesize}(\\operatorname{DateTime.now}())$$\n1. Call `ParseLegacy.date(json[field])` with raw `Object?` instead of `as String?` so `String`, `int`, and `Map` inputs parse cleanly.\n2. Extract external SDK timestamps in leaf utility packages with guarded dynamic duck-typing.\n```dart\n     // Evaluate primitives first to avoid internal exception allocation on common paths\n     if (value is String) return DateTime.tryParse(value);\n     if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);\n     if (value case final Map map) { /* parse seconds/nanoseconds */ }\n     // Duck-type external SDK objects exposing .toDate() without taking SDK dependency\n     if (value case final dynamic duck when duck != null) {\n       try {\n         final result = duck.toDate();\n         if (result is DateTime) return result;\n       } catch (_) {}\n     }\n     ```\n3. Validate required dates inside `fromJson` (`DATA-10`, `DATA-18`). Throw `const FormatException('Missing or invalid date field')` instead of returning `DateTime.now()`. Keep getters pure without calling `DateTime.now()`.\n4. Replace `json[field] as Map<String, Object?>?` with `switch (json[field]) { final Map m => Map<String, Object?>.from(m), _ => null }` (`DATA-07`). Pattern coercion avoids `TypeError` on `Map<dynamic, dynamic>` payloads.",
+  "socratic_probe": "Does this JSON deserializer cast a raw date field to `String?` before calling a polymorphic parser? Should you halt if a model getter falls back to `DateTime.now()` on unparseable timestamps? How does your base utility parse external Timestamp objects without importing cloud SDKs?",
+  "keywords": [
+    "dart json date parsing",
+    "firestore timestamp deserialization",
+    "dart fromJson datetime",
+    "polymorphic date parser",
+    "dart duck typing toDate",
+    "dart nested map deserialization",
+    "dart pattern matching json",
+    "pure dart model parsing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

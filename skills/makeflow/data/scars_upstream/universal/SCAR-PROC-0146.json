@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0146",
+  "ss_id": "SCAR-PROC-146",
+  "original_id": null,
+  "title": "The Asynchronous Peer-Review Handoff vs. Terminal Finish Invariant (Target 80 Continuous Execution Barrier)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "80, 90 (Target 80: Landing & Peer Review Handoff, Target 90: Universal Finish & Mop-Up)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At Target 80 (`land`), when the 7-Criteria Landing Matrix triggers human peer review routing (Branch B: `Assign @reviewer for human review on GitHub`), the orchestrator assigned the reviewer via the GitHub API, generated a completion announcement banner (`### Peer Review Handoff Complete (Awaiting @reviewer)`), and immediately stalled execution (`tool_calls: []`). The orchestrator mistakenly treated the handoff to human review as an awaiting stop state, halting execution and waiting idly in the conversation context.\n  Because human peer review is an asynchronous out-of-band activity ($\\tau_{\\text{human}} \\sim 10^4\\text{--}10^5\\,\\text{s}$), the human operator had to intercede with a corrective Socratic nudge ($N_{\\text{landing}} = 1$):\n  > *\"that's async. please complete the workflow\"*\n  This forced the agent to wake up, re-read the workflow specification, and execute Target 90 (`finish`) to run deflection mining, mop up the local working tree, pull latest `main`, and park the workbench cleanly.",
+  "raw_trap": "1. *Conflating Asynchronous Review Handoff with a Turn Yield State*: Believing that because the PR requires human review before remote squash merging can take place, the local agent must halt execution at Target 80, forgetting that local development tasks, deflection telemetry mining, and working-tree hygiene (Target 90) must finish immediately.\n  2. *Violating the Continuous Motor Execution Invariant (`SCAR-PROC-94`)*: Halting with zero tool calls on an active procedural step instead of chaining directly into the terminal recipe.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Unbroken Chain Target 80-to-90 Invariant (`SCAR-PROC-146`)**:\n  $$\\operatorname{Target80}(\\text{Branch B}) \\implies \\operatorname{AssignReviewer}(R) \\;\\prec\\; \\operatorname{ChainTarget90}() \\quad \\left(\\text{Strictly zero conversational pause between } T_{80} \\text{ and } T_{90}\\right)$$\n  1. *Target 80 Is Never a Yield Gate*: Target 80 is strictly an automated execution step. Whether executing Branch A direct squash merge, Branch B reviewer assignment, or closing an unmerged PR, the orchestrator MUST chain into **Target 90 (`finish`)** within the exact same conversational turn without emitting a bare announcement or yielding to the operator.\n  2. *Immediate Workbench Hygiene & Memento Readerboard Finalization*: Even when a PR is awaiting human review, the local workspace must be returned to pristine condition: feature branch pruned, working tree checked out to `main`, upstream commits pulled via fast-forward, deflection mining executed via `mine_deflections.dart`, and `<brain>/state/99_next_action.md` updated with all milestones checked and marked `✅ COMPLETE`.",
+  "raw_hash": "c54574546d8f45b8a16052ccf52db6074e4821214e303244c401668fe7e0063f",
+  "wound": "At Target 80, the pull request routes to asynchronous human peer review on GitHub. The agent assigns the reviewer, posts a handoff banner, and stops with zero tool calls. Because human review happens asynchronously out of band, the agent leaves Target 90 unfinished. The human operator must step in to trigger scar mining and workspace cleanup.",
+  "trap": "Agents confuse an asynchronous human review handoff with a pause gate. They stop at Target 80 waiting for remote merge approval instead of finishing local Target 90 steps.",
+  "circuit_breaker": null,
+  "reflex": "Chain Target 80 directly into Target 90 in the same turn for every landing outcome.\n$$\\operatorname{Target80}(\\text{AsyncReview}) \\implies \\operatorname{AssignReviewer}(R) \\;\\prec\\; \\operatorname{ChainTarget90}()$$\n1. Treat Target 80 as an automated step, never a conversational pause gate.\n2. Immediately after assigning a human reviewer, chain into Target 90 (`finish`) in the same turn.\n3. Run `scripts/scar_miner.py` during Target 90 to mine session scars and update `.workflow/history.json`.\n4. Update `.workflow/state/` to record completion and keep the unmerged PR branch intact while awaiting review.\n5. Return the workspace to a clean state without deleting an active remote review branch prematurely.",
+  "socratic_probe": "After assigning a human reviewer at Target 80, did you chain directly into Target 90 in the same turn? Did Target 90 run `scripts/scar_miner.py` and update `.workflow/state/` while keeping the open review branch intact?",
+  "keywords": [
+    "Target 80 to Target 90 transition",
+    "asynchronous PR peer review handoff",
+    "assign GitHub reviewer workflow",
+    "Target 90 finish automation",
+    "scripts/scar_miner.py completion",
+    "workflow history update",
+    "open review branch hygiene"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep immediate Target 80 to Target 90 chaining on async peer review handoffs. Replace mine_deflections.dart and 99_next_action.md with Makeflow Target 90 scripts/scar_miner.py and .workflow/state/ updates, and remove premature branch deletion.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

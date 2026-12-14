@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-TEST-0017",
+  "ss_id": "SCAR-TEST-17",
+  "original_id": null,
+  "title": "The Negative Falsification Invariant in Peer Code Review (Empirical Mutation Verification of Reviewee Test Harnesses)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 2 (Incoming PR Peer Review) / Step 6 (Verification / Pillar 2)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During peer review of an incoming pull request, a reviewer audits passing test suites and sees green checks across all tests. Relying solely on this positive confirmation, the reviewer approves the PR. In reality, the reviewee's test harness was vacuous or tautological—asserting against mock defaults or passing due to unintended preconditions, completely failing to test the reported defect. The underlying bug remains latent in production.",
+  "raw_trap": "Verification Confirmation Bias & The Passive Green Fallacy. Reviewers (human and AI alike) assume that if a PR includes a test titled `test_reproduce_bug()` and that test is passing green on the PR branch, the test must be correctly verifying the fix. Without mutating the code, the reviewer cannot know whether the test actually exercises the defect.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Negative Falsification Invariant for Peer Code Review**:\n  $$\\operatorname{ApprovePR}(\\text{PR}) \\implies \\operatorname{VerifyNegativeFalsification}(\\text{PR.Test}, \\text{PR.Fix})$$\n  1. *In-Situ Mutation Probe in Isolated Worktree*: When auditing an incoming bugfix PR in an isolated worktree (`SCAR-PROC-64`), the reviewer MUST temporarily revert or mutate the production fix (for example removing the non-retry parameter or commenting out the early return).\n  2. *Empirical Failure Reproduction*: Re-run the reviewee's new test harness against the un-fixed code. The test MUST fail, reproducing the exact defect symptom described in the PR (for example failing with 11 lookups instead of the expected 1).\n  3. *Restore & Approve*: Restore the fix, verify that the test returns to green, and cite the empirical mutation result directly in the review approval body (*\"With the fix removed, the new test fails with 11 lookups against 1, confirming it pins the behavior\"*).",
+  "raw_hash": "0a649689df79efe64edb83471ab082c08e8cd188af8ea479a9ea125004f5c3a0",
+  "wound": "A peer reviewer trusts green CI checks on an incoming bugfix PR and approves it. The new test was vacuous against mock defaults, so the production defect remained unverified and shipped.",
+  "trap": "Reviewers assume a passing test named `test_reproduce_bug()` actually verifies the bug fix. Without mutating the production fix, a reviewer cannot tell whether the test fails on the original defect.",
+  "circuit_breaker": null,
+  "reflex": "Verify bugfix PR tests empirically by temporarily mutating the fix in an isolated worktree.\n\n$$\\operatorname{ApprovePR}(\\text{PR}) \\implies \\operatorname{VerifyNegativeFalsification}(\\text{PR.Test}, \\text{PR.Fix})$$\n\n1. In an isolated peer-review worktree (`SCAR-PROC-64`), temporarily revert or mutate the production fix.\n2. Re-run the new test harness against the unfixed code and confirm it reproduces the exact reported defect.\n3. Restore the fix, confirm the test passes, and cite the mutation result in the review approval.",
+  "socratic_probe": "When reviewing a bugfix pull request in an isolated worktree, did reverting the fix make the new test fail? Does the failure output match the exact defect symptom reported in the ticket?",
+  "keywords": [
+    "peer pull request bugfix review",
+    "pull request test mutation verification",
+    "isolated worktree pr test audit",
+    "verify pr test coverage behavior",
+    "code review test harness validation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

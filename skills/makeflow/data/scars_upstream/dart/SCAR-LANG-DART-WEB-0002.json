@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-WEB-0002",
+  "ss_id": "SCAR-WEB-02",
+  "original_id": null,
+  "title": "The Main-Thread Compute() Freezing Trap on Flutter Web (Web Worker Offloading for Heavy Byte Processing)",
+  "category": "WEB",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Planning) / Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent implements on-device 16-bit image decoding (TIFF / uncompressed rasters, $14\\,\\text{MB}$ buffers) using Dart's `compute()` helper. While `compute()` runs on a background isolate on native mobile and desktop platforms, on Flutter Web it executes synchronously on the main JavaScript thread because isolates are not supported in web browser runtimes. The heavy decoding loop freezes the browser UI, drops animation frames, blocks user input, and triggers browser \"Page Unresponsive\" crash dialogs.",
+  "raw_trap": "The Universal Isolate Illusion in Cross-Platform Frameworks. Agents assume that high-level framework concurrency primitives (`compute()`) spawn background threads uniformly across all compilation targets. They fail to realize that Flutter Web compiles to a single-threaded JavaScript/Wasm event loop where `compute()` offers zero concurrency.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Web Worker Offloading Invariant**:\n  $$\\operatorname{PlatformIsWeb}() \\land \\operatorname{IsHeavyCompute}(\\text{Task}) \\implies \\operatorname{DispatchWebWorker}(\\text{Task}) \\land \\neg \\operatorname{Invoke}(\\texttt{compute()})$$\n  1. *Dedicated Worker Service*: Heavy image decompression, windowing transforms, or binary parsing on Flutter Web MUST be offloaded to dedicated Web Workers (for example via `squadron`), accompanied by standalone worker compilation targets in web CI pipelines.\n  2. *Transferable Buffer Marshaling*: Avoid cloning multi-megabyte heap buffers across worker boundaries; ensure worker bridges utilize transferable `ByteBuffer` structures where available.",
+  "raw_hash": "44c99eb1522bb2b67553933e305b2ae82e4fda30ddfbec580cf785677bf53a0c",
+  "wound": "An agent decodes 16-bit images with $14\\,\\text{MB}$ TIFF or uncompressed raster buffers using Dart `compute()`. On native mobile and desktop targets, `compute()` runs on a background isolate. On Flutter Web, browsers lack Dart isolates, so `compute()` executes synchronously on the main JavaScript thread. Heavy decoding freezes the browser UI, drops frames, blocks input, and triggers unresponsive page dialogs.",
+  "trap": "Developers assume cross-platform helpers like `compute()` spawn background threads on every compilation target. Flutter Web compiles to a single-threaded JavaScript or Wasm event loop where `compute()` provides zero concurrency.",
+  "circuit_breaker": null,
+  "reflex": "Offload heavy binary processing on Flutter Web to dedicated Web Workers instead of calling `compute()`.\n$$\\operatorname{PlatformIsWeb}() \\land \\operatorname{IsHeavyCompute}(\\text{Task}) \\implies \\operatorname{DispatchWebWorker}(\\text{Task}) \\land \\neg \\operatorname{Invoke}(\\texttt{compute()})$$\n1. Run heavy image decompression, windowing transforms, or binary parsing on Flutter Web inside dedicated Web Workers such as `squadron`.\n2. Add standalone worker compilation targets to web CI pipelines.\n3. Marshal large buffers with transferable `ByteBuffer` objects instead of cloning multi-megabyte heap buffers across worker boundaries.",
+  "socratic_probe": "How does Dart `compute()` execute heavy byte decoding on Flutter Web compared to native isolates? Can your web target offload decoding to a Web Worker using transferable `ByteBuffer` messages?",
+  "keywords": [
+    "Flutter Web compute heavy processing",
+    "Dart Web Worker squadron offload",
+    "Flutter Web image buffer decoding",
+    "ByteBuffer transferable Web Worker Dart",
+    "Flutter Web background isolate alternative",
+    "Dart binary parsing Flutter Web"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0206",
+  "ss_id": "SCAR-PROC-206",
+  "original_id": null,
+  "title": "Peer-Review Rule Source Parity (PR-Head Worktree vs. Stale Primary Checkout)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 10: ticket-assigned, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During an inbound peer review of a collaborator's PR, reading `AGENTS.md` and `.agents/skills/` from the primary checkout—when `main` in the primary checkout is dozens of commits behind `origin/main`—causes both the coordinator and the adversarial critic to audit the PR against superseded rules, generating counterfeit non-blocking observations (false alarms about a skill rule that was already fixed on `origin/main`).",
+  "raw_trap": "Checking out or creating an isolated worktree for the PR's code diff while reading `AGENTS.md` and `.agents/skills/` from the primary workspace root without checking `git status` / `origin/main` lag.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never audit a PR against a stale primary checkout! Point both yourself and the adversarial critic at the PR-head worktree (or `origin/main`) for `AGENTS.md` and `.agents/skills/`!\"",
+  "raw_circuit_breaker": "\"HALT! Never audit a PR against a stale primary checkout! Point both yourself and the adversarial critic at the PR-head worktree (or `origin/main`) for `AGENTS.md` and `.agents/skills/`!\"",
+  "raw_reflex": "1. **Read Rules from the PR-Head Worktree**: In every inbound peer review, read `AGENTS.md` and `.agents/skills/**` from the detached PR-head worktree (or `origin/main`), never from an un-pulled primary checkout.\n  2. **Scope Critic Context to the Worktree**: Explicitly instruct the adversarial critic subagent to read all governance and skill files from the PR-head worktree path.",
+  "raw_hash": "970f6d77b738d79d7f7b259547d3231780420eadc54b883e5754e711ff4df3b1",
+  "wound": "During peer review, reading `AGENTS.md` and `.agents/skills/` from an outdated primary `main` checkout lags behind `origin/main`. Both coordinator and critic audit the PR against superseded rules. This creates false alarms about rules already fixed on `origin/main`.",
+  "trap": "Agents inspect the PR code diff in an isolated worktree while reading `AGENTS.md` and `.agents/skills/` from the primary root. They skip checking `git status` or `origin/main` lag.",
+  "circuit_breaker": "HALT! Never audit a PR against a stale primary checkout. Point yourself and the critic to the PR-head worktree or `origin/main` for `AGENTS.md` and `.agents/skills/`.",
+  "reflex": "1. Read `AGENTS.md` and `.agents/skills/**` from the detached PR-head worktree or `origin/main` during every inbound peer review.\n2. Never read governance rules from an un-pulled primary checkout.\n3. Instruct the adversarial critic subagent to load all governance and skill files from the PR-head worktree path.",
+  "socratic_probe": "When should you halt reading `AGENTS.md` from the primary checkout during peer review? Which worktree path will the adversarial critic use to load skill rules?",
+  "keywords": [
+    "peer review PR worktree",
+    "read AGENTS.md in worktree",
+    "load skills from PR head",
+    "check origin/main before review",
+    "inbound PR adversarial review",
+    "git worktree pull request review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

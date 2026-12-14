@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-UI-0004",
+  "ss_id": "SCAR-UI-04",
+  "original_id": null,
+  "title": "Upstream Collection Multiplicity vs Rendered View Cardinality (The Phantom Toggle Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Evaluating UI conditional sub-widgets (such as multi-select toggles, batch operation bars, or pagination controls) against the length of the raw upstream configuration collection (`rawList.length > 1`) rather than the length of the filtered/collapsed downstream rendered list (`visibleEntries.length > 1`). When upstream variants collapse into fewer visual items (for example polymorphic subtypes collapsing to a single representative chip, or permission-filtered items), the UI renders nonsensical multi-select toggles or batch actions beside a single visual item.",
+  "raw_trap": "Passing the raw parent configuration collection length directly into child visibility conditionals rather than deriving visibility from the computed, displayed view model entries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Any conditional UI control that depends on multiplicity (for example multi-select toggles, \"select all\" headers, batch actions) must evaluate strictly against the derived, filtered, and deduplicated visual collection (`visibleEntries.length > 1`), never the raw upstream data source. Furthermore, root configuration gating (`projectMethods.isEmpty`) must take precedence over historical/persisted aggregate collections (`methodsUsed`) to prevent legacy database records from resurrecting unconfigured domain actions.",
+  "raw_hash": "f6d613a3492665168c7142cfb8c4cc28a2e76809edf875fec7e990edad359a3f",
+  "wound": "Conditional UI controls such as multi-select toggles, batch bars, or pagination often check raw upstream collection length (`rawList.length > 1`) instead of rendered item count (`visibleEntries.length > 1`). When filtering or grouping collapses multiple upstream records into one visual item, nonsensical multi-select controls appear beside a single entry.",
+  "trap": "Developers pass the raw parent configuration list length directly into child visibility conditionals instead of computing visibility from the rendered view model.",
+  "circuit_breaker": null,
+  "reflex": "Gate multiplicity-based UI controls on the filtered, deduplicated rendered list (`visibleEntries.length > 1`), never the raw upstream source. Give root configuration gates like `projectMethods.isEmpty` precedence over historical aggregate data like `methodsUsed`.",
+  "socratic_probe": "Does your multi-select toggle check rendered visibleEntries cardinality after filtering and grouping? Could historical persisted records resurrect actions that root configuration currently disables?",
+  "keywords": [
+    "multi-select toggle visibility",
+    "rendered view model list count",
+    "batch action bar conditional UI",
+    "select all header visibility",
+    "filtered list pagination control",
+    "root configuration feature gating"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

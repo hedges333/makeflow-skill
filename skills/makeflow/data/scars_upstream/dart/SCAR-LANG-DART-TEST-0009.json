@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0009",
+  "ss_id": "SCAR-TEST-09",
+  "original_id": null,
+  "title": "The Reactive Undo Re-entrancy Trap (Zombie Effect Re-trigger during State Restoration)",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive state systems (such as `bloc_signals_replay` or signals-based stores with immediate synchronous effect notification), writing a unit test that verifies history restoration via `cubit.undo()` fails with an inverted assertion:\n```text\n  00:00 +18 -1: ReplayCubit undo preserves undo order under synchronous nested effect emissions [E]\n    Expected: <1>\n      Actual: <2>\n    package:matcher                    expect\n    test/replay_cubit_test.dart 211:9  main.<fn>.<fn>.<fn>\n  ```\n  The assertion fails even though the production history stack ordering is completely correct. When `cubit.undo()` executes, restoring the previous state synchronously re-triggers the active forward-progress reactive effect (`createEffect(() { if (stateValue == 1) increment(); })`) registered in the test harness. The effect immediately re-increments the state back to `2`, masking the successful undo and leading the developer to believe the change stack is corrupted.",
+  "raw_trap": "The Static Stack Corruption Fallacy. The model assumes that an assertion mismatch during `undo()` indicates that the production state store has an inverted history stack or a concurrency race condition in `_changeStack.add()`. It spends hours inspecting and rewriting working production code, completely blind to the fact that the failure is caused by an active reactive listener living inside its own test harness.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Test-Harness Reactive Listener Teardown Invariant**:\n$$\\forall \\mathcal{E} \\in \\operatorname{Effects}(\\mathcal{T}_{\\text{test}}), \\quad \\operatorname{ExercisesReverseTransition}(\\mathcal{T}_{\\text{test}}) \\implies \\operatorname{Dispose}(\\mathcal{E}) \\text{ precedes } \\operatorname{Invoke}(\\operatorname{undo})$$\n  Any reactive effect, stream listener, or observer registered within a test harness to trigger forward state transitions MUST be explicitly disposed (`disposeEffect()`) or gated by an execution flag prior to exercising reverse state transitions (`undo()`, `clearHistory()`, `reset()`). When an `undo()` assertion fails with the value of a subsequent state, audit the test harness for zombie reactive listeners before touching production code.",
+  "raw_hash": "793645a9a3e98479b6abbb5a62fa350c2d76133509651c0d5214ff3d552c2ef7",
+  "wound": "In reactive stores like `bloc_signals_replay` with synchronous effect notifications, a unit test verifying `cubit.undo()` reports an inverted value.\n```text\n  00:00 +18 -1: ReplayCubit undo preserves undo order under synchronous nested effect emissions [E]\n    Expected: <1>\n      Actual: <2>\n    package:matcher                    expect\n    test/replay_cubit_test.dart 211:9  main.<fn>.<fn>.<fn>\n  ```\nThe production history stack is actually correct. Restoring state `1` inside `cubit.undo()` synchronously re-triggered the test harness effect (`createEffect(() { if (stateValue == 1) increment(); })`), pushing state back to `2`.",
+  "trap": "Developers see a wrong value after `undo()` and assume `_changeStack.add()` or history ordering in production code is broken. They debug production code while overlooking an active reactive listener left running inside the test itself.",
+  "circuit_breaker": null,
+  "reflex": "Dispose or gate forward test-harness effects before exercising reverse state transitions.\n$$\\forall \\mathcal{E} \\in \\operatorname{Effects}(\\mathcal{T}_{\\text{test}}), \\quad \\operatorname{ExercisesReverseTransition}(\\mathcal{T}_{\\text{test}}) \\implies \\operatorname{Dispose}(\\mathcal{E}) \\text{ precedes } \\operatorname{Invoke}(\\operatorname{undo})$$\n1. Explicitly call `disposeEffect()` or gate any test-registered effect, stream listener, or observer before calling `undo()`, `clearHistory()`, or `reset()`.\n2. When an `undo()` test asserts a later state value, inspect test-harness listeners before editing production code.",
+  "socratic_probe": "Which test-harness `createEffect` or stream listener stays active when your test invokes `undo()`, `clearHistory()`, or `reset()`? Did you call `disposeEffect()` or gate forward transitions before restoring prior state?",
+  "keywords": [
+    "bloc_signals_replay cubit undo unit test",
+    "dart createEffect disposeEffect test lifecycle",
+    "reactive state history restoration test dart",
+    "ReplayCubit clearHistory reset test setup",
+    "synchronous signal effect listener test cleanup",
+    "dart state machine undo redo testing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

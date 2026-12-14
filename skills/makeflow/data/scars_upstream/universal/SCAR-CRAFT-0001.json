@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-CRAFT-0001",
+  "ss_id": "SCAR-CRAFT-01",
+  "original_id": null,
+  "title": "The Academic Computer Science Fallacy & The Workbench Bleeding Invariant (Theoretical Abstract Bounds vs Somatic Production Scarification)",
+  "category": "CRAFT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Developing software under the assumption that academic computer science theory (asymptotic big-$\\mathcal{O}$ bounds, Chomsky grammars, and hermetic sandbox input/output proofs) guarantees production resilience leads to catastrophic real-world failure: frozen user interfaces from shared mutable memory references, catastrophic memory leaks across asynchronous boundary gaps, silent race conditions that only reproduce on low-memory devices under degraded network conditions, and unhandled operating system lifecycle interrupts.",
+  "raw_trap": "The Ivory Tower Theoretical Fallacy. Academics and naive software engineers assume that if an algorithm is provably correct on paper, production implementation is a trivial exercise in syntax translation. They fail to understand that real-world software engineering is an empirical guild craft learned through visceral workbench apprenticeship—bleeding on the sharp edges of the workbench until somatic reflexes are permanently engraved.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Workbench Scarification Reflex**:\nNever assume theoretical correctness guarantees production survivability. Every architectural invariant must be grounded in historical production failure modes (\"the blood on the workbench\"). The repository's operational handbook is not an academic dissertation; it is a field manual of workbench scars:\n  > *\"Here is where we cut ourselves on this edge before. Here is the scar. And here is the permanent reflex so we never bleed on that corner of the table again.\"*\n  Transform every production incident, compiler trap, and runtime race condition into an explicit, non-negotiable barrier function ($B(x) \\to \\infty$) enforced across all future agent and human sessions.",
+  "raw_hash": "372454796625f1229ae3a7dc5ae2c064d93b0c44a6347966cb81f36cc4bae796",
+  "wound": "Relying only on academic theory such as asymptotic big-$\\mathcal{O}$ bounds, Chomsky grammars, and sandbox proofs misses production failure modes. Systems suffer frozen UIs from shared mutable memory, async memory leaks, degraded-network race conditions, and unhandled OS interrupts.",
+  "trap": "You assume that a theoretically correct algorithm translates trivially into resilient production code. You overlook empirical engineering habits forged through real runtime edge cases.",
+  "circuit_breaker": null,
+  "reflex": "Never assume theoretical correctness guarantees production survivability. Ground every architectural invariant in historical production failure modes. Treat the repository handbook as a field manual of past operational scars. Encode each production incident, compiler edge case, and runtime hazard as an explicit barrier function ($B(x) \\to \\infty$) enforced across sessions.",
+  "socratic_probe": "Which real runtime hazards such as degraded networks, OS interrupts, or shared mutable memory bypass paper proofs? Have you grounded the design invariants in documented production scars and explicit barrier rules?",
+  "keywords": [
+    "record production incident as scar",
+    "evaluate algorithm for production readiness",
+    "ground architectural invariant in history",
+    "check runtime lifecycle and memory",
+    "add repository barrier rule",
+    "review theoretical design for production"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

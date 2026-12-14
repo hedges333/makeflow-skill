@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0157",
+  "ss_id": "SCAR-PROC-157",
+  "original_id": null,
+  "title": "The Unresolved Bot Thread Premature Landing Barrier (The Copilot Quiescence Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 70 (review triage), Target 75 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent notices that all remote CI check-runs are green and immediately presents the Target 75 Landing Gate (or asks the user to merge / assign reviewers) while multiple bot review threads (for example, 7 Copilot review threads or Gemini code review comments) remain completely unaddressed and unresolved on the remote pull request. This blinds the operator, risks merging unvetted bot warnings, and violates the formal quiescence prerequisite `unresolvedThreads == 0`.",
+  "raw_trap": "1. *CI Status Conflation*: Assuming that because remote GitHub Actions workflows (`test-analyze`, `build`, `lint`) have completed green (`conclusion == \"success\"`), all review requirements are satisfied.\n  2. *Asynchronous Bot Thread Blindness*: Ignoring that automated review bots post review comments asynchronously after CI build completion.\n  3. *The Eager Landing Ambush*: Transitioning directly to Target 75 when remote status passes, bypassing the verification of open discussion threads.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never evaluate or present the Target 75 Landing Gate while any review threads remain unresolved! `unresolvedThreads == 0` is an immutable physical prerequisite in the Declarative Makefile DAG. The agent is **strictly forbidden** from declaring `ready-to-land` while open bot or human threads exist.",
+  "raw_circuit_breaker": "HALT! Never evaluate or present the Target 75 Landing Gate while any review threads remain unresolved! `unresolvedThreads == 0` is an immutable physical prerequisite in the Declarative Makefile DAG. The agent is **strictly forbidden** from declaring `ready-to-land` while open bot or human threads exist.",
+  "raw_reflex": "**The Bot Quiescence Assertion Invariant (`SCAR-PROC-157`)**:\n  $$\\operatorname{Target75Precondition}(\\text{ready-to-land}) \\implies (\\operatorname{UnresolvedThreads}(\\text{PR}) \\equiv 0) \\land (\\operatorname{CiStatus}(\\text{PR}) \\equiv \\text{AllGreen})$$\n  Before transitioning to Target 75:\n  1. *Physical Query*: Query remote PR review threads via GraphQL / GitHub API:\n     $$\\text{unresolvedThreads} = \\sum [t.\\text{isResolved} == \\text{false}]$$\n  2. *Hard Assertion Barrier*: If $\\text{unresolvedThreads} > 0$, the agent MUST NOT advance to Target 75. It must re-enter Target 70, ingest the open threads, formulate the triage matrix, and obtain human triage approval.\n  3. *Zero-Thread Proof in Chat*: The Target 75 presentation message MUST explicitly cite the physical query proving `0 unresolved review threads` alongside the green CI check run list.",
+  "raw_hash": "eceb775acdcf1f594d73dda5d31fa952d88997517cbbcfdf49816c2efeffd5e6",
+  "wound": "An agent sees all remote CI checks turn green and immediately opens the Target 75 landing gate. Open bot review threads from Copilot or Gemini remain unaddressed on the pull request. Skipping open threads risks merging unvetted warnings and violates `unresolvedThreads == 0`.",
+  "trap": "An agent assumes green workflows like `test-analyze`, `build`, and `lint` with `conclusion == \"success\"` satisfy all review checks. It overlooks asynchronous bot comments and jumps to Target 75 before verifying `unresolvedThreads == 0` for `ready-to-land`.",
+  "circuit_breaker": "Halt! Never open Target 75 while review threads remain open. `unresolvedThreads == 0` is a mandatory DAG precondition. Never declare `ready-to-land` while bot or human threads stay open.",
+  "reflex": "Enforce bot review quiescence before entering Target 75 (`SCAR-PROC-157`).\n\n$$\\operatorname{Target75Precondition}(\\text{ready-to-land}) \\implies (\\operatorname{UnresolvedThreads}(\\text{PR}) \\equiv 0) \\land (\\operatorname{CiStatus}(\\text{PR}) \\equiv \\text{AllGreen})$$\n\n1. Query remote pull request review threads through the GitHub GraphQL API.\n\n$$\\text{unresolvedThreads} = \\sum [t.\\text{isResolved} == \\text{false}]$$\n\n2. If $\\text{unresolvedThreads} > 0$, stay out of Target 75. Return to Target 70, triage open threads, and request human approval.\n3. State the query result showing `0 unresolved review threads` with the green CI checks at Target 75.",
+  "socratic_probe": "Did a live GitHub GraphQL query confirm zero open review threads on the pull request? When open bot or human threads remain, should Target 75 halt and return to Target 70 triage?",
+  "keywords": [
+    "present Target 75 landing gate",
+    "check pull request review threads",
+    "verify Copilot and Gemini reviews",
+    "query GitHub GraphQL reviewThreads",
+    "transition from Target 70 to Target 75",
+    "confirm CI checks and PR readiness",
+    "check ready-to-land preconditions"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

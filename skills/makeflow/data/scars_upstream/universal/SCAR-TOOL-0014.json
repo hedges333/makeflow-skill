@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-TOOL-0014",
+  "ss_id": "SCAR-TOOL-14",
+  "original_id": null,
+  "title": "Out-of-Tree Detached Worktree Puro SDK Pinning (puro use --no-vscode --no-intellij), Single-Ref FETCH_HEAD Checkout, & Workspace SourcePackages Pre-Creation",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "swift"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [
+    "FETCH_HEAD",
+    "PURO_ENV",
+    "EXPECTED_HEAD_OID"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 10: ticket-assigned, Target 15: archaeology-verified, Target 30: implementation-diff"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 15/30 isolated worktree verification of `PR #1238 [Proprietary Internal]` (`TICKET-897` in `Enterprise Industrial Monorepo [PROPRIETARY-01]`), when the `Worktree Verification & Mutation Engineer` subagent created a detached worktree outside the repository tree (`WT=\"$(mktemp -d ~/.cache/agent-scars/review-pr-1238-XXXXXX)\"`) per `SCAR-PROC-64` and `SCAR-PROC-128`, three compound environment hazards surfaced:\n  1. *Multi-Ref `git fetch` `FETCH_HEAD` First-Line Resolution*: Running `git fetch origin main pull/<PR>/head && git worktree add -q --detach \"$WT\" FETCH_HEAD` writes both refs into `.git/FETCH_HEAD` in argument order with `origin/main` on line 1. Because `git rev-parse FETCH_HEAD` resolves to the first line of `.git/FETCH_HEAD`, `git worktree add ... FETCH_HEAD` silently checked out `origin/main` instead of `pull/<PR>/head`.\n  2. *Out-of-Tree `$PWD` Toolchain Fallback (`SCAR-TOOL-10` Corollary)*: When `fvm` is shimmed via Puro (`puro flutter`) and `~/.zshenv` scopes its `PATH` override by project directory prefix (`if [[ \"$PWD\" == *\"/Projects/<Project>/\"* ]]`), a detached worktree in `~/.cache/agent-scars/` falls outside both the `$PWD` prefix guard and Puro's parent-directory environment association. Consequently, `.scripts/sdk.sh` (`fvm flutter --version`) resolves to Puro's global default SDK (`3.47.7`) instead of `.fvmrc` (`3.47.2`), failing `.scripts/dart_code_linter.sh --check` (`exit 1`) even when `PATH` or `PURO_ENV=<project-env>` is exported in the subshell.\n  3. *Workspace SwiftPM Plugin `rsync` Failure on Missing `build/ios/SourcePackages`*: In a brand-new worktree for a Dart/Flutter pub workspace containing nested `packages/*/example` applications with native plugins (`cloud_firestore`), running root `fvm flutter pub get` fails (`exit 1`, `rsync error: error in file IO (code 11)`) because Flutter's Swift Package Manager plugin copier attempts to `mkdir` a plugin subdirectory inside `$WT/build/ios/SourcePackages/` without `mkdir -p` on the parent directory.",
+  "raw_trap": "Chaining `git fetch origin main pull/<PR>/head` immediately before `git worktree add ... FETCH_HEAD`, assuming `$PWD`-scoped `.zshenv` or `PURO_ENV` environment variables bind `puro flutter` inside out-of-tree `~/.cache/agent-scars/` worktrees, and invoking `fvm flutter pub get` in a fresh multi-package Flutter workspace worktree without pre-creating `build/ios/SourcePackages`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Out-of-Tree Worktree SDK Registration, Single-Ref `FETCH_HEAD`, & SwiftPM Directory Pre-Creation Invariant**:\n  $$\\operatorname{InitWorktree}(W, P) \\implies \\operatorname{FetchSingleRef}(P.\\text{head}) \\land \\operatorname{Assert}(\\operatorname{HEAD}(W) \\equiv P.\\text{oid}) \\land \\operatorname{PuroBind}(W, \\texttt{--no-vscode --no-intellij}) \\land \\operatorname{MkdirSourcePackages}(W)$$\n  1. *Single-Ref `pull/<PR>/head` Fetch + OID Assertion*: Fetch `main` and `pull/<PR>/head` in separate commands (`git fetch origin main && git fetch origin pull/<PR>/head && git worktree add -q --detach \"$WT\" FETCH_HEAD`) and immediately assert `[ \"$(git -C \"$WT\" rev-parse HEAD)\" = \"$EXPECTED_HEAD_OID\" ]` before running any analysis or tests.\n  2. *Clean Out-of-Tree Puro Binding (`puro use --no-vscode --no-intellij <project-env>`)*: Immediately after creating an out-of-tree worktree in `~/.cache/agent-scars/`, register the worktree directory with the repository's Puro environment via `(cd \"$WT\" && puro use --no-vscode --no-intellij <project-env>)`—where `--no-vscode --no-intellij` prevents generating untracked `.vscode/` or `.idea/` config files inside the worktree—and verify `fvm flutter --version` matches `.fvmrc`.\n  3. *Pre-Create `build/{ios,macos}/SourcePackages`*: Before running `fvm flutter pub get` in a fresh detached Flutter workspace worktree, execute `mkdir -p \"$WT/build/ios/SourcePackages\" \"$WT/build/macos/SourcePackages\"` so SwiftPM plugin `rsync` hooks never fail with `code 11`.",
+  "raw_hash": "2ef98088a49d9ae6c961e8bfab492ae3901fe155dd288ad762f4d9efb4c6dd8f",
+  "wound": "Three environment hazards occur when verifying a Flutter pull request in an isolated out-of-tree Git worktree. First, fetching multiple refs in one `git fetch origin main pull/<PR>/head` command puts `origin/main` on line 1 of `.git/FETCH_HEAD`. Running `git worktree add --detach \"$WT\" FETCH_HEAD` then checks out `origin/main` instead of the pull request head. Second, out-of-tree worktrees fall outside directory-scoped shell `PATH` rules and parent-directory Puro bindings. Commands like `fvm flutter --version` then resolve to a global SDK instead of `.fvmrc`. Third, running `fvm flutter pub get` in a fresh multi-package Flutter workspace can reject with `rsync` IO errors when `build/ios/SourcePackages` does not exist yet.",
+  "trap": "1. Fetching multiple refs before checking out `FETCH_HEAD`.\n2. Assuming shell `PATH` or `PURO_ENV` binds the pinned Flutter SDK in an out-of-tree worktree.\n3. Running `fvm flutter pub get` without creating `build/ios/SourcePackages`.",
+  "circuit_breaker": null,
+  "reflex": "Initialize out-of-tree Flutter worktrees with explicit ref verification, SDK binding, and SwiftPM directory setup.\n$$\\operatorname{InitWorktree}(W, P) \\implies \\operatorname{FetchSingleRef}(P.\\text{head}) \\land \\operatorname{Assert}(\\operatorname{HEAD}(W) \\equiv P.\\text{oid}) \\land \\operatorname{PuroBind}(W, \\texttt{--no-vscode --no-intellij}) \\land \\operatorname{MkdirSourcePackages}(W)$$\n1. Fetch `main` and `pull/<PR>/head` in separate commands before creating the worktree from `FETCH_HEAD`.\n2. Immediately assert `[ \"$(git -C \"$WT\" rev-parse HEAD)\" = \"$EXPECTED_HEAD_OID\" ]` before running analysis or tests.\n3. Bind Puro in the worktree via `(cd \"$WT\" && puro use --no-vscode --no-intellij <project-env>)` to avoid untracked IDE config files.\n4. Verify that `fvm flutter --version` matches `.fvmrc` inside the worktree.\n5. Run `mkdir -p \"$WT/build/ios/SourcePackages\" \"$WT/build/macos/SourcePackages\"` before `fvm flutter pub get` in fresh workspaces.",
+  "socratic_probe": "Which ref does `git worktree add --detach` check out when `git fetch` retrieves two refs at once? Inside an out-of-tree worktree, how do you verify `fvm flutter --version` matches `.fvmrc`? Which `SourcePackages` directories must exist before `fvm flutter pub get` invokes SwiftPM?",
+  "keywords": [
+    "git worktree add FETCH_HEAD",
+    "checkout pull request detached worktree",
+    "puro use flutter sdk version",
+    "fvm flutter pub get workspace",
+    "flutter swiftpm SourcePackages directory",
+    "verify worktree git rev-parse HEAD"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Remove private ~/.cache/agent-scars/, ~/.zshenv, .scripts/sdk.sh, and proprietary ticket references. Keep portable single-ref FETCH_HEAD worktree checkout, SDK version verification, and Flutter SwiftPM SourcePackages pre-creation.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

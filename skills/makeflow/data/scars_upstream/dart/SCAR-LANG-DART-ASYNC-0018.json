@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0018",
+  "ss_id": "SCAR-ASYNC-18",
+  "original_id": null,
+  "title": "Uncancelled `StreamSubscription` Leak Under `Future.timeout()` Wrapping `await for` & Unaborted `HttpClientRequest` Timeout",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TimeoutException",
+    "NoSuchMethodError"
+  ],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "Dormant (Model-Superseded)",
+  "raw_wound": "1. *Abandoned `await for` Subscription*: Calling `.timeout(requestTimeout)` on the `Future` returned by an `async` helper that reads a stream via `await for (final chunk in response)` completes the outer `Future` with `TimeoutException` **without cancelling the internal `StreamSubscription<List<int>>`**. If the server stalls mid-body, the HTTP socket and `StreamController` listener remain pinned indefinitely (`controller.hasListener == true`), leaking sockets and memory.\n  2. *Unaborted `HttpClientRequest`*: Timing out `request.close().timeout(requestTimeout)` or closing `effectiveClient.close()` with default `force: false` leaves stalled in-flight HTTP sockets open instead of aborting them.",
+  "raw_trap": "Assuming `Future.timeout(...)` tears down everything executing inside an `async` function, or assuming `await for` automatically cancels its underlying stream subscription when an external wrapper `Future` times out. In Dart, `Future.timeout` only abandons awaiting the outer `Future`; the inner `async` frame stays suspended at `await for` until the stream emits or closes.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! `Future.timeout()` does NOT cancel an inner `await for` `StreamSubscription`! When bounding total stream-read duration, own an explicit `StreamSubscription<List<int>>` + `Timer` + `Completer`, cancel both deterministically in `try/finally`, call `request.abort()` on `request.close()` timeout, and prove `controller.hasListener == false` in tests!\"",
+  "raw_circuit_breaker": "\"HALT! `Future.timeout()` does NOT cancel an inner `await for` `StreamSubscription`! When bounding total stream-read duration, own an explicit `StreamSubscription<List<int>>` + `Timer` + `Completer`, cancel both deterministically in `try/finally`, call `request.abort()` on `request.close()` timeout, and prove `controller.hasListener == false` in tests!\"",
+  "raw_reflex": "**The Explicit `StreamSubscription` Timeout Ownership Invariant (`SCAR-ASYNC-18`)**:\n  $$\\operatorname{BoundedStreamRead}(S, \\tau) \\implies \\operatorname{Own}(sub) \\land \\operatorname{Timer}(\\tau, sub.\\texttt{cancel}()) \\land \\operatorname{Finally}(sub.\\texttt{cancel}() \\land \\texttt{timer.cancel}())$$\n  1. *Explicit Subscription & `Timer` Ownership*: Replace `await for` + outer `.timeout(...)` with a `Completer<T>`, a total-duration `Timer(timeout, ...)`, and an explicit `StreamSubscription<List<int>>` (checking `if (!completer.isCompleted)` on every completion path), cancelling both `timer` and `subscription` unconditionally in `try/finally`.\n  2. *Abort Stalled Requests*: Wrap `request.close().timeout(requestTimeout)` with `on TimeoutException { try { request.abort(); } on Object catch (_) {} rethrow; }` (documenting why `on Object` handles minimal test-double `NoSuchMethodError`s).\n  3. *Deterministic Leak Proof*: Add a unit test using a stalled `StreamController<List<int>>` (non-200 error body or stalled stream) that verifies `TimeoutException` fires AND asserts `expect(controller.hasListener, isFalse)`.",
+  "raw_hash": "91c8427dd94325085995c09793d15fcf0e185b0743bc6d31de39531464f8e402",
+  "wound": "1. Calling `.timeout(requestTimeout)` on an `async` helper using `await for` (`await for (final chunk in response)`) rejects the outer `Future` with `TimeoutException`. It does not cancel the inner `StreamSubscription<List<int>>`, leaving HTTP sockets and `StreamController` with `controller.hasListener == true` indefinitely.\n2. Timing out an `HttpClientRequest` via `request.close().timeout(requestTimeout)` or calling `effectiveClient.close()` with `force: false` leaves stalled HTTP sockets open.",
+  "trap": "Agents assume `Future.timeout(...)` cancels all work inside an `async` function and tears down `await for` subscriptions. In Dart, `Future.timeout` only stops awaiting the outer `Future` while the inner `await for` frame remains suspended on the stream.",
+  "circuit_breaker": "Stop. `Future.timeout()` does not cancel an inner `await for` `StreamSubscription`. Own an explicit `StreamSubscription<List<int>>`, `Timer`, and `Completer`, and cancel both in `try/finally`. Call `request.abort()` on `request.close()` timeout and prove `controller.hasListener == false` in tests.",
+  "reflex": "Apply the Explicit `StreamSubscription` Timeout Ownership Invariant (`SCAR-ASYNC-18`).\n$$\\operatorname{BoundedStreamRead}(S, \\tau) \\implies \\operatorname{Own}(sub) \\land \\operatorname{Timer}(\\tau, sub.\\texttt{cancel}()) \\land \\operatorname{Finally}(sub.\\texttt{cancel}() \\land \\texttt{timer.cancel}())$$\n1. Replace `await for` plus outer `.timeout(...)` with a `Completer<T>`, a `Timer` (`Timer(timeout, ...)`), and an explicit `StreamSubscription<List<int>>`. Check `if (!completer.isCompleted)` on every path and cancel `timer` and `subscription` in `try/finally`.\n2. Wrap `request.close().timeout(requestTimeout)` with `on TimeoutException { try { request.abort(); } on Object catch (_) {} rethrow; }`. Document why `on Object` handles minimal test-double `NoSuchMethodError` exceptions.\n3. Test a stalled `StreamController<List<int>>`, verify `TimeoutException`, and assert `expect(controller.hasListener, isFalse)`.",
+  "socratic_probe": "If this HTTP response stream stalls mid-body, does your timeout cancel the underlying `StreamSubscription<List<int>>`? Does your `request.close()` timeout call `request.abort()` and does a unit test assert `controller.hasListener` is false? Should you halt whenever `.timeout()` wraps an `await for` stream reader?",
+  "keywords": [
+    "dart HttpClientRequest timeout request.abort",
+    "dart stream read timeout StreamSubscription",
+    "Future.timeout with await for dart",
+    "StreamController hasListener cleanup test",
+    "dart io HttpClient response stream cancellation",
+    "Completer Timer bounded stream reading dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "dormant",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

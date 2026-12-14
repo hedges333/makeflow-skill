@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0010",
+  "ss_id": "SCAR-REVIEW-10",
+  "original_id": null,
+  "title": "The Correctly-Cited, Incorrectly-Applied Internal Rule (The Blanket Imperative Misfire & High-Order Factory Abstraction Blindspot)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An automated review bot cites an internal repository rule ID by name (for example demanding an in-flight guard or custom controller disposal), and the agent blindly complies by churning production code, introducing redundant wrappers or breaking working abstractions. Subsequent investigation reveals that the cited rule was a blanket imperative intended for raw primitives (such as bare controllers or low-level widgets) that was already absorbed or made redundant by high-level factory abstractions or framework modal barriers.",
+  "raw_trap": "The Rule Citation Authority Reflex (\"The reviewer cited our own internal rule ID by name — it must be right; the fastest path to green is to comply\"). Vanilla LLMs treat rule citations as axiomatic truths rather than hypotheses. Because the rule ID is real and in-repo, the model's confidence surges, bypassing empirical falsification. It fails to distinguish between the abstract intent of a rule and the concrete physics of the specific API surface under review.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Empirical Falsification & Literal Scope Invariant**:\n$$\\operatorname{Cited}(\\text{RuleID}) \\land \\operatorname{Critique}(C) \\implies \\operatorname{EmpiricallyVerify}(C) \\land \\operatorname{AuditScope}(\\text{RuleID}, \\text{TargetAPI}), \\quad \\text{NEVER } \\operatorname{Cited}(\\text{RuleID}) \\implies \\operatorname{Comply}$$\n  A rule citation from any reviewer (human or bot) is a hypothesis to verify, never a substitute for empirical verification. Before modifying production code in response to a rule critique:\n  1. *Empirical Probe*: Construct a lightweight, 5-line throwaway test probe (exercising framework mechanics like modal barrier absorption or rebuild lifecycles) to observe actual behavior.\n  2. *Literal Scope Audit*: Verify whether the cited rule's literal text covers the specific high-order factory or abstraction, or merely the underlying raw primitive.\n  If the critique is empirically false, refute it with the test proof rather than adding speculative, dead code.",
+  "raw_hash": "9822baa9b1be1e3200d6b69ef1bea6c14fadd992ed061fbcf5de05e7305ba1a9",
+  "wound": "A review bot cites an internal repository rule ID by name and demands a guard or disposal wrapper. The agent complies immediately and churns production code. Later inspection shows the rule targets raw primitives, while a high-level factory or framework barrier already handles the lifecycle. Blind compliance adds redundant wrappers or breaks working abstractions.",
+  "trap": "Agents treat cited internal rule IDs as unquestionable truth rather than testable hypotheses. Seeing a real repository rule ID boosts model confidence and skips empirical verification. The agent misses the difference between raw primitives and higher-level abstractions.",
+  "circuit_breaker": null,
+  "reflex": "Treat every cited rule critique as a hypothesis requiring empirical verification and scope auditing.\n$$\\operatorname{Cited}(\\text{RuleID}) \\land \\operatorname{Critique}(C) \\implies \\operatorname{EmpiricallyVerify}(C) \\land \\operatorname{AuditScope}(\\text{RuleID}, \\text{TargetAPI}), \\quad \\text{NEVER } \\operatorname{Cited}(\\text{RuleID}) \\implies \\operatorname{Comply}$$\nBuild a small throwaway test probe to observe real framework behavior before editing production code. Read the literal text of the cited rule. Check whether the rule governs the high-order abstraction or only the raw primitive. Refute false critiques with test proof instead of adding dead code.",
+  "socratic_probe": "Does the cited repository rule text literally govern this high-level abstraction or only raw primitives? What does a quick empirical test probe show for the actual runtime behavior?",
+  "keywords": [
+    "respond to review bot rule citation",
+    "verify internal rule scope",
+    "high-level factory wrapper review",
+    "lifecycle disposal review check",
+    "empirical test probe verification",
+    "audit repository rule applicability",
+    "pull request critique triage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

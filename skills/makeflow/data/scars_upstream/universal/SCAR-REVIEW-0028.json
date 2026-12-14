@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-REVIEW-0028",
+  "ss_id": "SCAR-REVIEW-28",
+  "original_id": null,
+  "title": "Target-4c NBO Deferral Shield & Poisoned Skill-Example Falsification Invariant",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [
+    "FALSE_POSITIVE",
+    "CONTRADICTS_ARCHITECTURE"
+  ],
+  "mf_targets": [
+    45,
+    70,
+    80
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 70: ci-triage",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 4c: critic-triage, Target 7a: bot-review-triaged, Target 8: post-mortem-complete"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. **Unshielded Pre-Push NBO Deferral**: During Target 4c (`critic-triage`), the pre-push Adversarial Critic surfaces a valid out-of-scope Non-Blocking Observation (`NBO`). If the human operator chooses to defer the observation rather than apply it in-PR, and the Orchestrator either fails to mint a tracked issue ID before pushing (`Target 5`/`Target 6`) or fails to cross-reference that tracked issue ID in `<brain>/state/40_critic_verdict.md` and `60_bot_triage.md`, then when an external PR review bot (`Copilot`, `Gemini`, `CodeRabbit`) independently flags that exact same line during Target 7a (`bot-review-triaged`), the agent treats it as a brand-new defect—triggering an unnecessary extra fix-and-push cycle (`PushCount++`) or re-litigating a decision the Customer already settled.\n  2. **Poisoned Skill-Example Hallucination Loop**: A project skill or lint reference file contains a stale or inaccurate parenthetical example (for example, listing a third-party SDK class as lacking `operator ==` and `hashCode` when the SDK class actually implements value equality). Because automated PR review bots ingest `.agents/skills/` as unverified ground truth, the bot repeatedly flags valid code as a rule violation (`C-1`). If the agent blindly trusts the bot's citation of the skill text without inspecting the underlying package source via `dart-pubdev-mcp`, it replaces a clean single-object family key with unnecessary record decomposition or wrapper boilerplate; conversely, if the agent refutes the comment on the PR without filing a Target 8 meta-ticket to purge the inaccurate parenthetical from the skill file, the bot will repeat the exact same false positive on every future PR touching that type.",
+  "raw_trap": "Treating pre-push Target 4c NBO triage and post-push Target 7a bot review triage as disconnected, stateless steps, and assuming that when an automated review bot quotes an internal `.agents/skills/` rule document, the parenthetical examples inside that document were verified against the actual package implementation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. **Immediate Pre-Push Issue Minting & Target-7a NBO Deferral Shield**: Whenever the Customer selects `Defer to issue` for a Non-Blocking Observation (`NBO-k`) at Target 4c (`critic-triage`), the Orchestrator MUST create the tracking ticket (`TICKET-XXX`) **before** transitioning to Target 5 (`commit`) and record the tuple `(NBO-k, File:Line, TICKET-XXX)` in `<brain>/state/40_critic_verdict.md`. During Target 7a (`bot-review-triaged`), before classifying any bot comment as requiring a code patch (`ACCEPT`), the Orchestrator MUST cross-check `(File, Line, Semantic Hazard)` against `40_critic_verdict.md`:\n     $$\\text{Match}(c_i, \\text{NBO}_k) \\implies \\text{Disposition}(c_i) := \\texttt{Class 4: DEFER TO } \\text{TICKET-XXX}, \\quad \\Delta\\text{Code} = \\emptyset$$\n     The bot thread is resolved in a single reply citing `TICKET-XXX` with zero code edits and zero additional pushes.\n  2. **Primary-Source SDK Verification & Poisoned Skill-Example Remediation**: Whenever an automated review bot cites an internal skill or rule file to claim that a third-party SDK or package type violates a structural contract (such as missing `operator ==` / `hashCode`, thread-safety, or disposal semantics), the agent MUST verify the actual package source code via `dart-pubdev-mcp` (`get_source_slice` / `grep_package_source`). If the primary package source disproves the skill file's parenthetical example:\n     - Classify the bot comment as `Tier 3 [FALSE_POSITIVE / CONTRADICTS_ARCHITECTURE]` and reply with the exact package version, file path, and line numbers proving compliance.\n     - Record a mandatory Target 8 (`post-mortem-complete`) action item in `60_bot_triage.md` to file a documentation/skill remediation ticket (or update the skill file) removing the poisoned parenthetical example so future bot runs do not repeat the hallucination.",
+  "raw_hash": "cfc6ba53d0159fb0c200fe7b4627fad612c3bc03e92feceb458713e712eb5539",
+  "wound": "At Target 45, the human operator defers a Non-Blocking Observation (`NBO`) from `.workflow/state/40_critic_review.md`. If the agent does not record the linked issue in `.workflow/state/40_critic_review.md`, a PR review bot later flags the same line in Target 70. The agent then triggers an unnecessary fix-and-push cycle. Separately, review bots sometimes cite stale examples in project skill files without checking actual third-party package source code.",
+  "trap": "Agents treat Target 45 NBO triage and Target 70 bot triage as unrelated steps. They also accept bot citations of internal skill examples without verifying the real installed package source code.",
+  "circuit_breaker": null,
+  "reflex": "Cross-reference deferred Target 45 NBO issues during Target 70 and verify third-party SDK claims against primary package source.\n$$\\text{Match}(c_i, \\text{NBO}_k) \\implies \\text{Disposition}(c_i) := \\texttt{DEFER TO } \\text{TICKET-XXX}, \\quad \\Delta\\text{Code} = \\emptyset$$\n1. When the operator chooses to defer an NBO at Target 45, search open issues for duplicates first (`SCAR-PROC-108`).\n2. Create a tracking issue only after explicit human confirmation, before advancing through Targets 50 and 60.\n3. Record the tuple `(NBO-k, File:Line, ISSUE-ID)` inside `.workflow/state/40_critic_review.md`.\n4. During Target 70, match incoming bot comments against `.workflow/state/40_critic_review.md` before accepting code edits.\n5. Resolve matched bot threads by citing the tracked issue ID with zero code changes.\n6. When a bot cites a skill example about a dependency, inspect the installed package source directly.\n7. If primary source disproves the skill example, reply with proof and log a Target 90 item in `.workflow/state/70_bot_triage.md`.\n8. Propose a documentation fix or tracking issue at Target 90 and wait for human confirmation (`SCAR-PROC-108`).",
+  "socratic_probe": "Did you check `.workflow/state/40_critic_review.md` for deferred NBO tickets before accepting a Target 70 bot edit? When a bot cites a skill example about a dependency, did you inspect the primary package source?",
+  "keywords": [
+    "Target 45 NBO deferral",
+    "40_critic_review.md issue link",
+    "Target 70 bot triage matching",
+    "70_bot_triage.md action items",
+    "verify third-party package source",
+    "SCAR-PROC-108 deduplicated issue",
+    "Target 90 skill documentation update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Adapt to Makeflow Targets 45, 50, 60, 70, and 90, .workflow/state/40_critic_review.md and 70_bot_triage.md, SCAR-PROC-108 human-confirmed deduplicated issue creation, and stack-agnostic primary-source package verification instead of dart-pubdev-mcp.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-REVIEW-0016",
+  "ss_id": "SCAR-REVIEW-16",
+  "original_id": null,
+  "title": "Stale PR Description Review-Bot Priming Trap (Atomic Metadata Resynchronization Invariant)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    50,
+    75
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 8 (Commit & Push) & Step 10 (PR Description) & Step 14 (Bot Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pushing an architectural redesign, scope reduction, or wrapper removal to a feature branch while leaving the previous pull request description in place causes automated code review bots (such as GitHub Copilot and Gemini Code Assist) to evaluate the new code diff against the obsolete description. The bots treat the stale description as the authoritative design specification, posting high-severity blocking comments that demand the re-introduction of deliberately deleted code (such as quoting obsolete test plan steps or asserting that removed wrapper classes are missing), polluting forge review threads and introducing circular review oscillation.",
+  "raw_trap": "The Stale Metadata Priming Fallacy & Post-Push Update Deferral. Autonomous agents treat updating pull request markdown descriptions as an afterthought or post-push administrative chore. However, forge review webhooks trigger asynchronously within seconds of `git push`. When review bots read the pull request body, they ingest outdated acceptance criteria as primary constraints, creating severe semantic dissonance between the code diff and the PR description.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Atomic PR Description Synchronization Invariant**:\n  $$\\operatorname{PushRedesign}(\\operatorname{Branch}) \\implies \\operatorname{UpdatePRDescription}(\\operatorname{UpdatedSpec}) \\prec \\operatorname{TriggerBotEvaluation}()$$\n  1. *Atomic Metadata Synchronization*: Whenever a push alters the architecture, removes wrappers, or redefines the test plan, the PR description MUST be replaced (`gh pr edit <pr> --body-file ...`) in the exact same workflow phase as the push, strictly prior to bot review evaluation.\n  2. *Purge Obsolete Test Steps*: The PR body must immediately reflect the true, live test steps and architectural intent, eliminating references to deprecated wrapper classes or discarded testing procedures before external review models evaluate the commit.",
+  "raw_hash": "5454e36cfb3540b67e24d9c6ac1364007f54f3de557393faeeb8bd391b4003a1",
+  "wound": "An agent pushes a redesign, scope reduction, or wrapper removal without updating the pull request description. Automated review bots evaluate the new diff against the old description as an authoritative specification. Bots then post blocking comments demanding deleted wrappers or quoting obsolete test steps. Review threads fill with noise and circular oscillation.",
+  "trap": "Agents treat pull request description updates as a low-priority chore after `git push`. Forge webhooks fire within seconds and feed the outdated acceptance criteria into review bots. Semantic drift between code and description triggers spurious critiques.",
+  "circuit_breaker": null,
+  "reflex": "Synchronize pull request descriptions with architectural redesigns before review bots evaluate the push.\n$$\\operatorname{PushRedesign}(\\operatorname{Branch}) \\implies \\operatorname{UpdatePRDescription}(\\operatorname{UpdatedSpec}) \\prec \\operatorname{TriggerBotEvaluation}()$$\nReplace the pull request body with `gh pr edit <pr> --body-file ...` in the same phase before bot evaluation. Remove references to deleted wrappers and outdated test plans from the description. Ensure the live pull request body reflects the current architecture and verification steps.",
+  "socratic_probe": "Does the pull request description still reference removed wrappers or obsolete test steps from an earlier design? Did you update the pull request body before review bots evaluate the new push?",
+  "keywords": [
+    "gh pr edit body-file",
+    "update pull request description",
+    "push branch redesign",
+    "sync pull request test plan",
+    "update PR acceptance criteria",
+    "prepare pull request for bot review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

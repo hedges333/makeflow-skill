@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-REVIEW-0021",
+  "ss_id": "SCAR-REVIEW-21",
+  "original_id": null,
+  "title": "The Mandatory Critic Triage Briefing & No-Silent-Remediation Invariant",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6.5 (Adversarial Review Triage) / Step 9 (Pillar 6 Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An adversarial critic subagent returns with code review findings or blockers. The orchestrator receives the subagent message in the background and immediately starts executing file modification tools (`replace_file_content`, file edits, test runs) without emitting any visible explanation to the human operator. The operator, observing silent transitions from \"running critic\" straight into code edits, experiences cognitive whiplash and procedural disorientation (*\"what happened? Why are you editing?\"* / *\"are we backsliding?\"*).",
+  "raw_trap": "*Immediate Reactive Tool Dispatch*. Autoregressive agent loops treat subagent completions as purely internal message events. Upon receiving a rejection payload, the model's policy prioritizes greedy problem-solving over pair-programming communication, jumping straight to file-editing tool calls in its first turn without generating a human-readable debrief.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mandatory Critic Triage Briefing Invariant**:\n  $$\\operatorname{ReceiveCriticVerdict}(V) \\implies \\operatorname{EmitUserBriefing}(V, \\text{TriagePlan}) \\prec \\operatorname{InvokeWriteTools}$$\n  1. *No Silent Remediation*: Upon receiving a subagent or critic review report, the orchestrator MUST emit a concise, user-visible executive summary before invoking any file editing or command execution tools.\n  2. *Structured Debrief Format*: The briefing must explicitly present:\n     - The round number and verdict (`VERDICT: REJECT` with blocker count, or `VERDICT: APPROVED`).\n     - A concise enumeration of the findings.\n     - The orchestrator's triage plan (which items are genuine defects requiring remediation, which are misunderstandings to defend, and the proposed fix).\n  3. *Operator Alignment Gate*: If any blocker requires architectural trade-offs or challenges ticket specifications, pause and solicit operator confirmation before modifying code.",
+  "raw_hash": "894a09962a7e4ed4e96399d3c057c2cd3367910245f7d08f15436d65caf145a8",
+  "wound": "An adversarial critic returns findings or blockers in a background message. The orchestrator immediately invokes file-editing tools or shell commands without explaining the verdict to the operator. The operator sees silent code edits after review and loses visibility into why the workflow rolled back.",
+  "trap": "The agent treats a critic completion message as a purely internal signal. Greedy problem-solving jumps straight into file-editing tools instead of briefing the human operator and pausing for direction.",
+  "circuit_breaker": null,
+  "reflex": "Brief the operator visibly and respect the Target 42 pause gate before any file edits.\n\n$$\\operatorname{ReceiveCriticVerdict}(V) \\implies \\operatorname{EmitUserBriefing}(V, \\text{TriagePlan}) \\prec \\operatorname{InvokeWriteTools}$$\n\n1. Emit a concise chat briefing after receiving any critic verdict before calling file-editing tools or shell commands.\n2. State the review round, exact verdict (`VERDICT: REJECT` with blocker count or `VERDICT: APPROVED`), and each finding.\n3. Include the proposed triage plan separating genuine defects from false positives.\n4. Halt unconditionally at the Target 42 pause gate under `SCAR-PROC-102` when any blocker exists.\n5. Wait for explicit human approval before editing files or returning to Target 30 remediation.",
+  "socratic_probe": "What visible verdict briefing has the operator seen since the adversarial critic finished? Why must file-editing tools wait until the Target 42 pause gate receives explicit human direction?",
+  "keywords": [
+    "receive adversarial critic verdict",
+    "Target 42 review debrief",
+    "present review findings chat",
+    "remediate code review feedback",
+    "file-editing tools after review",
+    "pause gate after critic"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Align with Makeflow Target 42 unconditional pause gate (SCAR-PROC-102) and replace replace_file_content with generic file-editing tools.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

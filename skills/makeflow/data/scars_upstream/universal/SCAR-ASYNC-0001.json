@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-ASYNC-0001",
+  "ss_id": "SCAR-ASYNC-01",
+  "original_id": null,
+  "title": "Unawaited Futures in Controller Teardown",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `dispose()` or `close()` on a stateful controller while background asynchronous stream events or HTTP requests are still resolving causes unhandled state emissions onto closed streams, crashing the application.",
+  "raw_trap": "Making `dispose()` synchronous and writing fire-and-forget `unawaited(listener.cancel())` or omitting `await` inside cleanup routines.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "All asynchronous stream cancellations and pending background tasks must be explicitly tracked in a cancellation queue and awaited before closing state controllers.",
+  "raw_hash": "24f64f9ae5f95e567fa1a4473160b6cd6a0fb1ba66476c49ba54ef5433b5ecdf",
+  "wound": "Calling `dispose()` or `close()` on a stateful controller while background stream events or HTTP requests run emits state onto closed streams. Those late emissions crash the application.",
+  "trap": "You keep `dispose()` synchronous, wrap cleanup in `unawaited(listener.cancel())`, or omit `await` inside teardown routines.",
+  "circuit_breaker": null,
+  "reflex": "Track all async stream cancellations and pending background tasks in a cancellation queue. Await every queued task before closing the state controller.",
+  "socratic_probe": "What happens if an in-flight request or stream emits after `dispose()` or `close()` runs? Are all subscription cancellations and background tasks tracked and awaited before controller closure?",
+  "keywords": [
+    "implement controller dispose cleanup",
+    "cancel stream subscription on close",
+    "await pending background tasks",
+    "tear down stateful controller",
+    "close async stream controller",
+    "manage controller shutdown lifecycle"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

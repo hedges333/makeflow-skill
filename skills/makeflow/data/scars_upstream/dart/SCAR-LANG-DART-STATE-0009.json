@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0009",
+  "ss_id": "SCAR-STATE-09",
+  "original_id": null,
+  "title": "Unmanaged `computed()` Allocations in Transient Build Contexts (The Orphaned Reactive Derivation Trap)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `computed(() => ...)` directly inside a Flutter widget's `build()` method allocates a new, orphaned `Computed` signal node on every build pass. Because `computed()` nodes subscribe to upstream signals and register reactive dependency edges, unmanaged allocations inside the transient `build()` scope cause unbounded memory leaks, duplicate derivation calculations, and phantom notification loops.",
+  "raw_trap": "The Inline Derivation Convenience Fallacy. Treating `computed()` as a lightweight, inline utility for combining multiple signals inside `Widget.build()`, assuming the Flutter framework or Dart garbage collector will automatically prune the reactive dependency graph when the build frame completes or the widget unmounts.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "`computed()` derivations belong strictly to long-lived state containers (`CubitSignal`, `BlocSignalBase`, or `StatefulWidget` controllers with deterministic teardown in `dispose()`). Within transient `Widget.build()` scopes, reactive derivations must be evaluated directly inside reactive widget boundaries (`Watch((context) => ...)` or `SignalBuilder`), which manage listener subscription and disposal natively without allocating orphaned nodes in the global reactive graph.",
+  "raw_hash": "b913c3e774812e6e602f8d52c59a00c3dab9091eded08ea30c205e773905b198",
+  "wound": "Calling `computed(() => ...)` inside a Flutter widget `build()` method allocates a new orphaned `Computed` node every build. Each unmanaged `computed()` node registers upstream signal edges inside transient `build()` scope and causes memory leaks and duplicate recalculations.",
+  "trap": "Developers treat `computed()` as a lightweight inline helper inside `Widget.build()`. They assume Flutter or the garbage collector prunes reactive graph edges automatically after the build frame.",
+  "circuit_breaker": null,
+  "reflex": "Place `computed()` derivations only in long-lived state containers with deterministic teardown. Host them in `CubitSignal`, `BlocSignalBase`, or `StatefulWidget` controllers cleaned up in `dispose()`. Inside transient `Widget.build()` scopes, evaluate derivations inline inside `Watch((context) => ...)` or `SignalBuilder`.",
+  "socratic_probe": "Which long-lived container owns and disposes this `computed()` signal? Can `Watch((context) => ...)` or `SignalBuilder` evaluate this derivation inside `Widget.build()`?",
+  "keywords": [
+    "derive Flutter signal in widget",
+    "create computed signal in Dart",
+    "combine multiple signals in build",
+    "use Watch or SignalBuilder widget",
+    "add derived state to CubitSignal"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

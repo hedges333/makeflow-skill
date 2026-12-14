@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-VERIF-0006",
+  "ss_id": "SCAR-VERIF-06",
+  "original_id": null,
+  "title": "Explicit Target 72 Verification-Proof Row in Target 75 Tier-1 Matrix (No Parenthetical Burial of Environment Blocks)",
+  "category": "VERIF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75
+  ],
+  "workflow_phases": [
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 72 (verification-proof-approved), Target 75 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After `Target 72` (`verification-proof`) halts on the simulator splash screen due to an emulator-seed minimum-version gate (`minimumVersions` > local app version), the agent shuts down the app and simulator, enters `Target 75` (`ready-to-land`), omits `Verification Proof` from the **Tier 1: Mechanical Verification Matrix**, and buries the aborted run in a single parenthetical footnote beneath the table. The operator has to interrupt (`\"did the verifcation proof complete?\"`) to learn why screenshots are missing and instruct the agent to include an explanatory note in the reviewer handoff.",
+  "raw_trap": "Treating an environment-blocked `Target 72` run as a minor footnote rather than a first-class Tier-1 gate in `Target 75`, assuming the operator will read fine print below the table before choosing `Branch A` or `Branch B`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Whenever `Target 72` is required (`GATE-06`) and fails, stalls, or is blocked by an environment gate (such as a seeded minimum-version mismatch), NEVER bury it in a footnote or silently omit it from the Tier-1 matrix!",
+  "raw_circuit_breaker": "HALT! Whenever `Target 72` is required (`GATE-06`) and fails, stalls, or is blocked by an environment gate (such as a seeded minimum-version mismatch), NEVER bury it in a footnote or silently omit it from the Tier-1 matrix!",
+  "raw_reflex": "$$\\operatorname{RequiresProof}(\\text{PR}) \\implies \\texttt{Verification Proof} \\in \\operatorname{Tier1Matrix}(\\text{Target 75}) \\land \\big(\\operatorname{Blocked}(\\text{T72}) \\implies \\operatorname{SurfaceRootCauseAndHandoffNote}\\big)$$\n  1. **Mandatory Tier-1 Row**: When `GATE-06` applies, include an explicit **Verification Proof (Target 72)** row in the `Target 75` Tier-1 Mechanical Verification Matrix (`✅ Pass (N screenshots)` or `⚠️ Blocked / Incomplete (<exact blocker>)`).\n  2. **Explicit Handoff Note Proposal**: If `Target 72` is blocked by an environment mismatch (for example, `minimumVersions` seed drift), surface the exact blocker prominently *before* the landing choice and include a ready-made reviewer handoff note explaining why screenshots were omitted.",
+  "raw_hash": "017607ab552d213adf3688609f5d17673b4e3bf3364d102219d7178a123740f4",
+  "wound": "An environment gate stops UI verification from completing. The agent shuts down the simulator, enters Makeflow Target 75 (`ready-to-land`), and omits verification proof from the main summary table. Burying the incomplete run in a footnote forces the operator to ask why screenshots are missing and request a reviewer handoff note.",
+  "trap": "Treating an environment-blocked verification run as a footnote instead of a top-level status row in the Target 75 verification summary.",
+  "circuit_breaker": "HALT! Never omit or footnote an incomplete verification run in Target 75. Show the exact environment reason in the main verification summary first.",
+  "reflex": "Surface verification status as a first-class row in every Makeflow Target 75 summary.\n$$\\operatorname{RequiresProof}(\\text{PR}) \\implies \\texttt{Verification Proof} \\in \\operatorname{SummaryMatrix}(\\text{Target 75}) \\land \\big(\\operatorname{Incomplete}(\\text{Proof}) \\implies \\operatorname{SurfaceRootCauseAndHandoffNote}\\big)$$\n1. Include an explicit `Verification Proof` row in the Target 75 verification summary (`Pass (N screenshots)` or `Incomplete (<exact reason>)`).\n2. State the exact environment constraint prominently before asking for Target 75 ready-to-land approval.\n3. Include a ready-made reviewer handoff note explaining why screenshots were omitted when verification could not finish.",
+  "socratic_probe": "When verification stops early, why must Target 75 halt on footnotes and show the reason in the main summary? Does your Target 75 summary include a ready-made reviewer handoff note explaining any omitted screenshots?",
+  "keywords": [
+    "target 75 verification summary matrix",
+    "ready-to-land verification status row",
+    "reviewer handoff note pull request",
+    "present verification proof status",
+    "document environment verification constraint"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep surfacing blocked or incomplete verification prominently in the Target 75 verification summary with an explicit reviewer handoff note instead of burying it in a footnote. Remove Target 72, GATE-06, Branch A and Branch B, and private minimumVersions seed details.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

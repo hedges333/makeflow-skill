@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0008",
+  "ss_id": "SCAR-RIV-08",
+  "original_id": null,
+  "title": "The Unwatched One-Shot `autoDispose` Read (The Silent Loading Suspension & Test-Container Teardown Trap)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "TimeoutException"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An asynchronous test exercising a one-shot read on an `autoDispose` provider (`ref.read(provider.future)`) hangs permanently, timing out after 30 seconds with no thrown exception, or (when the container is disposed) throws:\n```text\n  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds.\n  Bad state: The provider StreamProvider<T>#... was disposed during loading state,\n  yet no value could be emitted.\n  ```\n  The test runner reports a generic timeout, making the failure indistinguishable from a deadlock or an infinite loop.",
+  "raw_trap": "The One-Shot Future Fetch Trap (\"I only need the value once inside this event handler or test harness — `ref.read(provider.future)` is the natural, minimal-ceremony way to grab it\"). The model fails to recognize that in `autoDispose` providers, zero active listeners trigger immediate teardown. Because stream or future emissions are scheduled asynchronously on the microtask queue, an unobserved `autoDispose` provider is collected while still in loading state before the overridden or resolved value can ever emit. In production UI trees, an ancestor widget `ref.watch`es the provider, keeping it alive; in an isolated test container or detached event callback, the provider is torn down mid-load.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Active Watcher Invariant for `autoDispose` Future Reads**:\n$$\\forall p \\in \\text{AutoDisposeProviders}, \\quad \\operatorname{Read}(p.\\text{future}) \\implies \\exists\\, w \\in \\text{Watchers}(p) \\text{ throughout the suspension window}$$\n  Every one-shot future read of an `autoDispose` provider in a test container or harness must be accompanied by an active watcher (for example via a throwaway `Consumer` widget that `ref.watch`es the identical provider parameter for the duration of the test), or the read must explicitly retain the provider alive via `ref.keepAlive()` until the returned future completes.",
+  "raw_hash": "f96f4f5e19ab78fb72e757fdc56915621d44560d66e1bb5f7efae5d90c859a62",
+  "wound": "A test calling one-shot `ref.read(provider.future)` on an `autoDispose` provider hangs until the 30-second timeout or throws on container disposal.\n```text\n  TimeoutException after 0:00:30.000000: Test timed out after 30 seconds.\n  Bad state: The provider StreamProvider<T>#... was disposed during loading state,\n  yet no value could be emitted.\n  ```\nThe runner reports a generic timeout that looks like a hang or infinite loop.",
+  "trap": "Developers call `ref.read(provider.future)` inside a test harness or detached callback for a single value. With zero listeners, Riverpod disposes the `autoDispose` provider before its async microtask emits. Production UI widgets hide this because an ancestor calls `ref.watch`.",
+  "circuit_breaker": null,
+  "reflex": "Maintain an active watcher across every `autoDispose` future read.\n$$\\forall p \\in \\text{AutoDisposeProviders}, \\quad \\operatorname{Read}(p.\\text{future}) \\implies \\exists\\, w \\in \\text{Watchers}(p) \\text{ throughout the suspension window}$$\nAttach an active watcher such as a `Consumer` widget calling `ref.watch` during test reads. Alternatively, retain the provider with `ref.keepAlive()` until the returned future completes.",
+  "socratic_probe": "Does your test container or detached callback call `ref.read(provider.future)` on an `autoDispose` provider without a live watcher? Did you attach a `ref.watch` listener or `ref.keepAlive()` for the full suspension window?",
+  "keywords": [
+    "riverpod ProviderContainer read provider future",
+    "testing autoDispose StreamProvider riverpod",
+    "flutter unit test ref.read future",
+    "riverpod keepAlive async test harness",
+    "Consumer widget ref.watch test container",
+    "one-shot async read autoDispose dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

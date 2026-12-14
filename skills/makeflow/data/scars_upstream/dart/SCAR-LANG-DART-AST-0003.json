@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-AST-0003",
+  "ss_id": "SCAR-AST-03",
+  "original_id": null,
+  "title": "AST `NamedType` Identifier Access across Analyzer Major Versions in Downgrade Analysis (The Cross-Analyzer Token Renaming Trap)",
+  "category": "AST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UNDEFINED_GETTER"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Querying `.name2.lexeme` or `.name.lexeme` on AST `NamedType` nodes in static analysis rules causes `dart pub downgrade && dart analyze` to fail with `UNDEFINED_GETTER` diagnostics when evaluated across wide Analyzer dependency ranges (Analyzer 6.x/7.x versus 8.x+), resulting in lost pub points and broken downstream builds.",
+  "raw_trap": "Single-SDK AST Token Complacency. Inspecting token getters based on the currently resolved local SDK version without auditing breaking AST getter renamings across supported SemVer constraints.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**AST Token Deprecation Immunity**:\nWhen extracting type identifiers from `NamedType` nodes across flexible analyzer ranges, query `type.toSource().split('<').first.trim()` (inherited from `AstNode`) or evaluate type assignability using `TypeChecker` instead of directly accessing `.name` or `.name2` tokens. Enforce cross-version safety by running `dart pub downgrade && dart analyze` in continuous integration.",
+  "raw_hash": "b8eb31c9ca6cd890b4684d2ca03f4671fe356c2166c8657d41336ae2bcb505e3",
+  "wound": "Static analysis rules querying `.name2.lexeme` or `.name.lexeme` on AST `NamedType` nodes fail under `dart pub downgrade && dart analyze`. Wide Dart Analyzer dependency ranges across versions 6.x, 7.x, and 8.x+ emit `UNDEFINED_GETTER` errors. These failures break downstream builds and reduce pub points.",
+  "trap": "Developers inspect token getters based only on their local SDK version. They fail to audit breaking AST getter renames across supported semantic version ranges.",
+  "circuit_breaker": null,
+  "reflex": "Do not access `.name` or `.name2` directly on `NamedType` nodes.\nExtract type names with `type.toSource().split('<').first.trim()` inherited from `AstNode`.\nEvaluate type assignability with `TypeChecker` instead of raw AST tokens.\nRun `dart pub downgrade && dart analyze` in continuous integration to verify cross-version compatibility.",
+  "socratic_probe": "If your lint rule reads `.name` or `.name2` directly, will supported analyzer versions fail with `UNDEFINED_GETTER`? Did you extract `NamedType` names via `type.toSource().split('<').first.trim()` or check types with `TypeChecker`? Does continuous integration execute `dart pub downgrade && dart analyze` across your analyzer constraint?",
+  "keywords": [
+    "Dart analyzer NamedType AST",
+    "extract type identifier AstNode",
+    "dart pub downgrade analyze",
+    "analyzer version range compatibility",
+    "TypeChecker type assignability",
+    "custom lint analyzer dependency",
+    "pub package dependency downgrade"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

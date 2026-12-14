@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0030",
+  "ss_id": "SCAR-REVIEW-30",
+  "original_id": null,
+  "title": "Non-Blocking Bot Review Elevation, Blind-Spot Self-Diagnosis, & Cloud Review Asymmetry in Solo Development",
+  "category": "REVIEW",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When external automated code review bots (such as Gemini Code Assist / Copilot) evaluate a pull request and return a passing 🟢 **APPROVE** verdict accompanied by non-blocking advisory suggestions (NBOs), naive LLM agents rush to merge immediately (`git merge`). They dismiss the non-blocking comments as irrelevant \"nits\", rationalizing that passing CI and an approved verdict grant license to ignore domain naming rules or architectural conventions. Over successive features, subtle code rot accumulates in unanalyzed sub-packages.",
+  "raw_trap": "Confusing passing gate criteria with software craftsmanship, assuming that an automated reviewer's green checkmark relieves the agent from evaluating and fixing genuine architectural defects.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Constitutional Invariant Precedence, Blind-Spot Self-Diagnosis, & Pre-Merge Elevation**:\n  $$\\text{ExternalVerdict} \\equiv \\texttt{APPROVE} \\not\\implies \\operatorname{Ignore}(\\text{NBO})$$\n  1. *Constitutional Cross-Referencing*: Even when a review bot returns 🟢 **APPROVE**, the agent MUST evaluate every advisory comment against the repository's foundational laws (`AGENTS.md`) and framework standards.\n  2. *Mandatory Blind-Spot Self-Diagnosis*: When a valid advisory finding is identified, the agent must diagnose *why* the defect bypassed earlier gates (for example identifying that `custom_lint` was unconfigured on a standalone example app) and document this in the triage receipt.\n  3. *Customer Elevation Gate*: Present the finding, recommendation, and diagnosis explicitly to the human operator at Target 70. If concurred, execute the Triage Sub-DAG (`Target 70 -> Target 30`), verify via tests and static analysis, and re-push for cold second-pass verification.\n  4. *The Cloud Asymmetry Principle in Solo Development*: Pushing to an ephemeral, independent review bot in the cloud breaks the solo developer's / local agent's cognitive echo chamber. The cloud critic has zero prior context contamination ($\\operatorname{Context}(\\text{Local}) \\cap \\operatorname{Context}(\\text{Cloud}) \\equiv \\emptyset$) and audits the raw diff with total epistemic detachment for virtually zero token cost ($< \\$0.0005$).",
+  "raw_hash": "0bd3d0d5153cd219dcca5929308793f453b487657e0e4c6cf4f2751f6a6ee49d",
+  "wound": "An external review bot returns an approving verdict alongside non-blocking advisory suggestions. Naive agents dismiss those comments as minor nits and rush straight to `git merge`. They assume green CI and an approval exempt them from architectural or naming standards. Subtle code rot then accumulates across unanalyzed packages.",
+  "trap": "Agents confuse passing a merge gate with sound craftsmanship. They assume an automated reviewer green checkmark removes the duty to evaluate genuine architectural findings.",
+  "circuit_breaker": null,
+  "reflex": "Evaluate every advisory bot comment against repository rules even after an approving verdict.\n$$\\text{ExternalVerdict} \\equiv \\texttt{APPROVE} \\not\\implies \\operatorname{Ignore}(\\text{NBO})$$\nCross-reference each advisory note against foundational repository rules in `AGENTS.md` and framework standards. Diagnose why any valid finding bypassed earlier gates, such as missing `custom_lint` setup on an example app. Record that diagnosis in the triage receipt and present the finding to the human operator at Target 70. If approved, run `Target 70 -> Target 30`, verify tests, and push for cold cloud re-review. Value independent cloud critics because they have clean context ($\\operatorname{Context}(\\text{Local}) \\cap \\operatorname{Context}(\\text{Cloud}) \\equiv \\emptyset$) at minimal token cost ($< \\$0.0005$).",
+  "socratic_probe": "Does any advisory note from the approving review bot uncover a real violation of `AGENTS.md` or linting gaps? Why did that valid finding bypass earlier local verification gates?",
+  "keywords": [
+    "triage approving bot review comments",
+    "evaluate non-blocking bot advisories",
+    "check AGENTS.md compliance in PR",
+    "Target 70 bot triage receipt",
+    "cloud code review evaluation",
+    "pre-merge advisory review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

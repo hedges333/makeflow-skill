@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0015",
+  "ss_id": "SCAR-TEST-15",
+  "original_id": null,
+  "title": "The Disposable Test Double Teardown Omission Trap (ChangeNotifier & Controller Listener Memory Leaks)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Test Authoring) / Step 5 (Test Suite Hygiene) / Step 9 (Adversarial Review - Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Flutter widget tests instantiating `ChangeNotifier` controllers (such as `ImageAnnotationController`) without registering teardown (`addTearDown(controller.dispose)`) leave active listeners attached, history stacks uncollected, and broadcast channels open. While individual tests pass in isolation, running the entire test suite in a shared isolate causes non-deterministic test flakiness, order-dependent assertion failures, and memory bloat.",
+  "raw_trap": "Garbage Collection Scope Illusion. Developers assume local variable bindings in test closures are cleaned up automatically upon test exit. However, `ChangeNotifier` registers listeners and framework hooks that survive test closure execution unless explicitly disposed.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Immediate Test Double Teardown Invariant**:\n  $$\\forall C \\in \\text{DisposableControllers}, \\quad \\operatorname{Instantiate}(C) \\implies \\operatorname{NextStatement}(\\operatorname{addTearDown}(C.\\operatorname{dispose}))$$\n  Every disposable controller, `ChangeNotifier`, stream subscription, or listener created inside a test body MUST register immediate teardown via `addTearDown(controller.dispose)` on the very next line following instantiation. Never allow disposable state to outlive test scope.",
+  "raw_hash": "c9f697e4e1bbaf610f03706bd34a2285f63cedbff006766c3bb5b49f623e1ccb",
+  "wound": "Flutter tests that instantiate `ChangeNotifier` controllers like `ImageAnnotationController` without calling `addTearDown(controller.dispose)` leave listeners, history stacks, and broadcast channels open. Individual tests pass alone, but running the suite in a shared isolate causes order-dependent assertions and memory growth.",
+  "trap": "Developers assume local variables inside test closures get cleaned up automatically when the test ends. In fact, `ChangeNotifier` hooks and listeners outlive the test closure unless explicitly disposed.",
+  "circuit_breaker": null,
+  "reflex": "Register immediate teardown for every disposable object created in a test.\n$$\\forall C \\in \\text{DisposableControllers}, \\quad \\operatorname{Instantiate}(C) \\implies \\operatorname{NextStatement}(\\operatorname{addTearDown}(C.\\operatorname{dispose}))$$\nCall `addTearDown(controller.dispose)` on the line immediately after instantiating any `ChangeNotifier`, controller, stream subscription, or listener inside a test.",
+  "socratic_probe": "Which `ChangeNotifier`, controller, or stream subscription in your test lacks an immediate `addTearDown(controller.dispose)` call? What listeners remain attached in the shared test isolate if an assertion aborts the test early?",
+  "keywords": [
+    "flutter test ChangeNotifier addTearDown dispose",
+    "dart test controller lifecycle cleanup",
+    "flutter widget test stream subscription teardown",
+    "shared isolate test resource disposal dart",
+    "dart package test addTearDown pattern"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

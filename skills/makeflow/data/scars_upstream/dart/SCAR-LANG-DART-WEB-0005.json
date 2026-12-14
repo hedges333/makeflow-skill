@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-WEB-0005",
+  "ss_id": "SCAR-WEB-05",
+  "original_id": null,
+  "title": "Web Worker `postMessage` Duplicate `ArrayBuffer` `DataCloneError` Trap on Non-Downscaled Renditions & Pre-Build PWA Service-Worker Asset Registration",
+  "category": "WEB",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "DataCloneError",
+    "DOMException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4a (Target 2: Archaeology & Plan, Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During implementation of an on-device image capture processor (`TICKET-223` / `PR #1215 [Proprietary Internal]`) that decodes high-resolution 16-bit rasters and generates three PNG renditions—full-resolution `pngBytes`, downscaled `displayPngBytes` ($\\le 2048\\text{ px}$ long edge), and thumbnail `thumbPngBytes` ($\\le 320\\text{ px}$ long edge)—inside a standalone Dart Web Worker (`dart compile js -O2`), two critical browser-runtime hazards surfaced:\n  1. *Duplicate `ArrayBuffer` `DataCloneError` in Web Worker `postMessage` Transfer Lists (Round 1 Pro Critic `BLOCKER-2`)*: In `CaptureProcessor._encodeRenditions`, when a source image already had $\\max(\\text{width}, \\text{height}) \\le 2048$, the downscale helper returned the original image unmodified, and `_encodeRenditions` optimized away re-encoding by assigning `displayPngBytes = pngBytes`. Both `Uint8List` fields therefore pointed to the **exact same `ByteBuffer` (`ArrayBuffer`) instance**. Inside the Web Worker entrypoint, `_ownedBuffer(Uint8List bytes)` returned `bytes.buffer` directly whenever `bytes.offsetInBytes == 0 && bytes.lengthInBytes == bytes.buffer.lengthInBytes`, and the worker pushed `[pngBuf, displayBuf, thumbBuf]` into the second argument (`transferList`) of `self.postMessage(payload, transferList)`. In standard HTML5 Structured Clone with transfer (`DedicatedWorkerGlobalScope.postMessage`), passing the same `ArrayBuffer` reference twice in the `transfer` array immediately throws a fatal browser `DOMException: Failed to execute 'postMessage' on 'DedicatedWorkerGlobalScope': ArrayBuffer at index 1 is a duplicate of an ArrayBuffer at index 0` (`DataCloneError`), crashing the worker on every capture $\\le 2048\\text{ px}$. Crucially, this bug was **100% invisible** in native Dart VM unit tests (`Isolate.run`), because `TransferableTypedData.fromList([bytes])` copies the underlying bytes into a fresh isolate-transferable chunk rather than enforcing the HTML5 `ArrayBuffer` uniqueness and detachment contract.\n  2. *Post-Build Web Worker Compilation Omission from `flutter_service_worker.js` `RESOURCES`*: When a standalone Dart Web Worker (`.dart.js`) is compiled into `build/web/` *after* `flutter build web` completes, Flutter's PWA service worker manifest generator has already hashed `web/` assets and emitted `flutter_service_worker.js`. Because the worker script is absent from `RESOURCES`, installing the PWA and going offline causes `new Worker('processor_worker.dart.js')` to fail with a network fetch error when offline.",
+  "raw_trap": "1. *The VM `TransferableTypedData` vs. Browser `postMessage` Transfer-List Equivalence Illusion*: Assuming that because zero-copy buffer handoffs pass native `Isolate.run` + `TransferableTypedData.fromList` tests when two rendition fields alias the same `Uint8List`, the same multi-field payload will survive browser `self.postMessage(msg, transferList)` where the HTML5 specification forbids duplicate `ArrayBuffer` entries in a transfer list.\n  2. *Post-Build Static Asset Injection*: Treating `flutter build web` as a pure compiler step after which auxiliary `.dart.js` workers can be copied into `build/web/`, overlooking that `flutter build web` computes the offline PWA service-worker asset hash table (`flutter_service_worker.js`) exclusively from files present in `web/` prior to build invocation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Disjoint Transfer-List `ArrayBuffer` Ownership & Pre-Build PWA Worker Registration Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\forall i \\neq j \\in \\{1, \\dots, m\\},\\quad \\operatorname{Buffer}(R_i) \\neq \\operatorname{Buffer}(R_j) \\;\\;\\land\\;\\; |T_{\\text{transfer}}| = \\left|\\{\\operatorname{Buffer}(R_1), \\dots, \\operatorname{Buffer}(R_m)\\}\\right|$$\n  $$\\operatorname{CompileWorker}(\\texttt{web/worker.dart.js}) \\;\\prec\\; \\operatorname{FlutterBuildWeb}(\\texttt{build/web/flutter\\_service\\_worker.js})$$\n  1. *Clone Shared Renditions & Deduplicate Transfer Lists by `ByteBuffer` Identity*: Whenever a multi-rendition pipeline skips re-encoding because an image already satisfies a target dimension bound ($\\max(W, H) \\le D_{\\max}$), either clone the byte array (`Uint8List.fromList(pngBytes)`) so every rendition owns a distinct `ByteBuffer`, **and** guard the Web Worker's transfer-list builder with a `Set<ByteBuffer> seen` identity set so `_ownedBuffer(Uint8List bytes, Set<ByteBuffer> seen)` clones the slice whenever `!seen.add(bytes.buffer)`.\n  2. *VM Unit Test Assertion on Distinct `ByteBuffer` Identity*: Because native Dart VM tests do not execute browser `postMessage` transfer-list validation, every unit test covering worker-bound multi-buffer outputs on small inputs ($\\le 2048\\text{ px}$ and $\\le 320\\text{ px}$) MUST explicitly assert `!identical(output.fullPngBytes.buffer, output.displayPngBytes.buffer)` and `!identical(output.displayPngBytes.buffer, output.thumbPngBytes.buffer)`.\n  3. *Pre-Build Web Worker Compilation for Offline PWA Caching & Pinned `fvm` Toolchain Prefixing (`DEVELOPERS.md:98-105`, `TICKET-889` / `PR #1233`, `r4252526199`)*: Always compile standalone Dart Web Workers (`fvm dart compile js -O2 -o apps/<app>/web/<worker>.dart.js ...`) inside a dedicated build script (`.scripts/build_worker.sh` with `mkdir -p \"$(dirname \"$OUTPUT\")\"`) **strictly before** running `fvm flutter build web` in both local builds and CI/CD deployment workflows so the worker script is copied into `build/web/` and registered in `flutter_service_worker.js` `RESOURCES` for offline PWA execution. In repositories governed by a pinned FVM SDK (`.fvmrc`), always prefix `dart compile js` and `flutter build web` command examples in developer documentation (`DEVELOPERS.md` `### Offload Heavy Compute Across Web and Native`) with `fvm` (`fvm dart compile js -O2 -o apps/<app>/web/<worker>.dart.js` and `fvm flutter build web`).",
+  "raw_hash": "740f8a4a442e59fafd368c9bb9272b77ee912fc25c61c17614e055ae1ba88c63",
+  "wound": "A standalone Dart Web Worker (`dart compile js -O2`) generates full `pngBytes`, downscaled `displayPngBytes` ($\\le 2048\\text{ px}$), and thumbnail `thumbPngBytes` ($\\le 320\\text{ px}$). When source dimensions satisfy $\\max(\\text{width}, \\text{height}) \\le 2048$, `_encodeRenditions` skips re-encoding and sets `displayPngBytes = pngBytes`. Both `Uint8List` fields share one `ByteBuffer` (`ArrayBuffer`). Pushing `[pngBuf, displayBuf, thumbBuf]` into `self.postMessage(payload, transferList)` throws `DataCloneError` on `DedicatedWorkerGlobalScope.postMessage` for every capture $\\le 2048\\text{ px}$. Native Dart VM `Isolate.run` tests hide this because `TransferableTypedData.fromList([bytes])` copies bytes. Compiling a `.dart.js` worker into `build/web/` after `flutter build web` also omits it from `flutter_service_worker.js` `RESOURCES`, breaking offline `new Worker('processor_worker.dart.js')`.",
+  "trap": "Developers assume native `Isolate.run` and `TransferableTypedData.fromList` tests match browser `self.postMessage(msg, transferList)` transfer semantics. HTML5 forbids duplicate `ArrayBuffer` entries in a transfer list even when two `Uint8List` fields safely alias on the VM. Developers also copy `.dart.js` workers into `build/web/` after `flutter build web`, missing that Flutter hashes `web/` into `flutter_service_worker.js` before build output.",
+  "circuit_breaker": null,
+  "reflex": "Guarantee distinct transfer-list `ArrayBuffer` ownership and pre-build PWA worker registration ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$).\n$$\\forall i \\neq j \\in \\{1, \\dots, m\\},\\quad \\operatorname{Buffer}(R_i) \\neq \\operatorname{Buffer}(R_j) \\;\\;\\land\\;\\; |T_{\\text{transfer}}| = \\left|\\{\\operatorname{Buffer}(R_1), \\dots, \\operatorname{Buffer}(R_m)\\}\\right|$$\n$$\\operatorname{CompileWorker}(\\texttt{web/worker.dart.js}) \\;\\prec\\; \\operatorname{FlutterBuildWeb}(\\texttt{build/web/flutter\\_service\\_worker.js})$$\n1. When $\\max(W, H) \\le D_{\\max}$ skips re-encoding, clone the bytes with `Uint8List.fromList(pngBytes)` so each rendition owns a distinct `ByteBuffer`.\n2. Guard `_ownedBuffer(Uint8List bytes, Set<ByteBuffer> seen)` with `Set<ByteBuffer> seen`. Clone the byte slice whenever `!seen.add(bytes.buffer)`.\n3. In VM unit tests on inputs $\\le 2048\\text{ px}$ and $\\le 320\\text{ px}$, assert `!identical(output.fullPngBytes.buffer, output.displayPngBytes.buffer)` and `!identical(output.displayPngBytes.buffer, output.thumbPngBytes.buffer)`.\n4. Compile standalone Dart Web Workers into `web/` before running `flutter build web`. That order copies `.dart.js` into `build/web/` and registers it in `flutter_service_worker.js` `RESOURCES`.\n5. In repositories using `.fvmrc`, prefix `dart compile js` and `flutter build web` commands and docs with `fvm`.",
+  "socratic_probe": "Could two worker renditions share one `ByteBuffer` inside a browser `postMessage` transfer list on small images? Does your build pipeline compile `.dart.js` Web Workers into `web/` before running `flutter build web`?",
+  "keywords": [
+    "Dart Web Worker postMessage transfer list",
+    "Flutter Web ArrayBuffer ByteBuffer transfer",
+    "dart compile js web worker",
+    "flutter_service_worker.js offline PWA worker",
+    "Flutter Web multi-rendition image worker",
+    "fvm dart compile js build web"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

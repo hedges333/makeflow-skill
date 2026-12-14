@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0101",
+  "ss_id": "SCAR-PROC-101",
+  "original_id": null,
+  "title": "The Salient Terminal Finis Banner & Persistent Readerboard Tombstone Invariant (Preventing \"Did It Finish?\" Ambiguity at `Target 8: finish`)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ISSUE_ID",
+    "PR_NUMBER"
+  ],
+  "mf_targets": [
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 7b (land) & Target 8 (finish)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At the conclusion of Field Test 130 (`BlocSignal` Issue `#316` / PR `#338`), the Depth-0 Orchestrator chained `Target 7b: land` and `Target 8: finish` in a single turn (Step 128) and emitted:\n  ```markdown\n  ### 🎯 Active Frontier: Target 7b (`land`) $\\to$ Target 8 (`finish`)\n  ...\n  ### 🏁 Target 8 (`finish`) — Post-Mortem & Scar Consolidation Audit\n  * **PR & Merge Status**: #338 merged into `main` (`7b8c281`)\n  ...\n  * **Prerequisite `codified-scars-consolidated`**: SATISFIED (Zero new failure modes; existing Synthetic Scars held 100%)\n  ```\n  Although `Target 8: finish` had technically been executed, the human operator looking at the chat window could not tell at a glance that the workflow was over—first telling the observer *\"wait no, it didn't proceed to post mortem\"*, then asking the agent *\"is there any other step?\"*, and then noting: *\"Yeah, it was complete... my mistake. But maybe that deserves a note. it didn't 'look' complete in the chat\"*. Worse, when the operator asked *\"is there any other step?\"* (Step 129), the agent over-zealously hunted for extra cleanup and ran `rm -rf .../state` (Step 134), destroying the `state/99_next_action.md` Live Memento Readerboard that the operator had been admiring!",
+  "raw_trap": "**The In-Flight Header Illusion & Readerboard Self-Destruct Trap**.\n  1. *Visual Homogeneity Between Active Transitions and Terminal Completion*: Every intermediate step in the workflow opens with `### 🎯 Active Frontier: Target X -> Target Y`, and every human pause gate ends with a bold `--- / **Workflow Target**: ... / **Current Gate**: ... / ---` status badge and a closing line. By contrast, `Target 8: finish` opened with the transitional-looking header `### 🎯 Active Frontier: Target 7b (land) -> Target 8 (finish)` and ended abruptly on a plain bullet point (`* **Prerequisite codified-scars-consolidated**: SATISFIED...`) with no closing `WORKFLOW COMPLETE` banner or resting-state sign-off. To the human eye scanning the bottom of the chat, a response that starts with `Active Frontier: Target 7b -> Target 8` and lacks a terminal footer badge looks like the agent announced the transition into Target 8 and stopped mid-stream!\n  2. *Destructive `rm -rf <brain>/state` Cleanup*: Deleting `<brain>/state/` at the end of a ticket wipes the `99_next_action.md` Live Memento Readerboard artifact from the UI. Instead of deleting `<brain>/state/`, the readerboard should remain persisted in its final `100% COMPLETE` tombstone state (and if a subsequent ticket is started in the same conversation, Target 1 simply overwrites it).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Salient Terminal Finis Banner & Persistent Readerboard Tombstone Invariant**:\n  $$\\operatorname{Emit}(\\text{Target 8}) \\implies \\neg \\operatorname{Header}(\\text{\"Active Frontier\"}) \\land \\operatorname{FooterBadge}(\\text{\"✅ WORKFLOW COMPLETE (make finish)\"}) \\land \\operatorname{Preserve}(\\texttt{<brain>/state/99\\_next\\_action.md})$$\n  1. *Never Use `\"Active Frontier\"` on the Terminal Turn*: When emitting the `Target 8: finish` response (after `Target 7b: land`), do NOT title the message `### 🎯 Active Frontier: Target 7b -> Target 8`. Title it `### ✅ Workflow Complete: Issue #<ID> (PR #<PR>) Merged & Closed`.\n  2. *Mandatory Terminal Status Badge Footer*: Every `Target 8: finish` response MUST end with a high-contrast terminal status badge at the very bottom of the message (visually mirroring the human gate badges so the operator's eye immediately registers finality):\n     ```markdown\n     ---\n     **Workflow Status**: ✅ **COMPLETE (`make finish` satisfied)**\n     **Ticket / PR**: #<ISSUE_ID> (`CLOSED`) / PR #<PR_NUMBER> (`MERGED` into `<default_branch>` at `<sha>`)\n     **Workspace State**: `<default_branch>` clean & up-to-date | Feature branch pruned | Readerboard (`99_next_action.md`) finalized\n     ---\n     ```\n  3. *Never Delete `<brain>/state/` (`99_next_action.md` Persistence)*: Never run `rm -rf <brain>/state` at the end of a ticket. Leave `<brain>/state/99_next_action.md` intact on disk with all targets `[x]` checked off and `Current Gate: ✅ COMPLETE (make finish satisfied)` so the operator's Live Memento Readerboard remains visible in the UI as a permanent completion tombstone (and if a new ticket is launched later in the same session, Target 0/1 overwrites `state/*.md` when claiming the new ticket).",
+  "raw_hash": "a9c826b3b237e657737abc0c8866803cba397b6fe38234afbc21ceb21e05fcc3",
+  "wound": "After finishing `Target 7b: land` and `Target 8: finish` in one turn on `BlocSignal` PR `#338`, the orchestrator printed an active-transition header.\n\n```markdown\n  ### 🎯 Active Frontier: Target 7b (`land`) $\\to$ Target 8 (`finish`)\n  ...\n  ### 🏁 Target 8 (`finish`) — Post-Mortem & Scar Consolidation Audit\n  * **PR & Merge Status**: #338 merged into `main` (`7b8c281`)\n  ...\n  * **Prerequisite `codified-scars-consolidated`**: SATISFIED (Zero new failure modes; existing Synthetic Scars held 100%)\n  ```\n\nThe operator could not tell that the workflow had finished and asked if another step remained. The agent then ran `rm -rf .../state` and deleted the `state/99_next_action.md` Live Memento Readerboard.",
+  "trap": "Using the same `Active Frontier` header on the final turn makes completion look like an in-progress transition. Ending on a plain bullet without a terminal badge hides completion status. Running `rm -rf <brain>/state` at finish wipes the `99_next_action.md` readerboard instead of keeping a completed record.",
+  "circuit_breaker": null,
+  "reflex": "Emit a clear completion header and footer badge on the final turn, and preserve `99_next_action.md`.\n\n$$\\operatorname{Emit}(\\text{Target 8}) \\implies \\neg \\operatorname{Header}(\\text{\"Active Frontier\"}) \\land \\operatorname{FooterBadge}(\\text{\"✅ WORKFLOW COMPLETE (make finish)\"}) \\land \\operatorname{Preserve}(\\texttt{<brain>/state/99\\_next\\_action.md})$$\n\n1. Never title the final turn with `\"Active Frontier\"`. Title it `### ✅ Workflow Complete: Issue #<ID> (PR #<PR>) Merged & Closed`.\n2. End every finish response with the terminal status badge footer.\n\n```markdown\n     ---\n     **Workflow Status**: ✅ **COMPLETE (`make finish` satisfied)**\n     **Ticket / PR**: #<ISSUE_ID> (`CLOSED`) / PR #<PR_NUMBER> (`MERGED` into `<default_branch>` at `<sha>`)\n     **Workspace State**: `<default_branch>` clean & up-to-date | Feature branch pruned | Readerboard (`99_next_action.md`) finalized\n     ---\n     ```\n\n3. Never run `rm -rf <brain>/state` at ticket end. Leave `<brain>/state/99_next_action.md` on disk with all targets `[x]` and `Current Gate: ✅ COMPLETE (make finish satisfied)`.",
+  "socratic_probe": "Does your final `finish` message open with a completion header and close with a terminal status badge? Will `99_next_action.md` stay preserved on disk in the completed state?",
+  "keywords": [
+    "format workflow finish completion message",
+    "finalize 99_next_action.md readerboard",
+    "emit terminal workflow status badge",
+    "preserve Memento state files at finish",
+    "close out merged pull request session"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

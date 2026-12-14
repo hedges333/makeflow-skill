@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-CI-0002",
+  "ss_id": "SCAR-CI-02",
+  "original_id": null,
+  "title": "Post-Review Remediation Formatting Amnesia (The Late-Edit Formatting Drift Trap)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Remote Continuous Integration (CI) test workflows fail during pull request verification at automated code formatting gates (for example `dart format --output=none --set-exit-if-changed .` or prettier verification), burning continuous integration runner minutes, producing false failure notifications, and delaying merge velocity.",
+  "raw_trap": "An autonomous agent diligently executes automated formatters and static analyzers during initial development (for example during early implementation passes). Later in the ticket lifecycle—after running an Adversarial Code Review, expanding test coverage, or applying localized patches to resolve review findings—the agent makes surgical edits or appends multiline test fixtures and immediately creates a commit and pushes to the remote repository. The agent falsely assumes that small local modifications or newly added test builder blocks preserve repository formatting conventions, neglecting to re-run the formatter.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Commit Formatting Hook Invariant**:\nNo commit may be created following code review remediation, test suite expansion, or late-stage refactoring without unconditionally re-running the automated repository formatter across all modified files:\n  ```bash\n  dart format --output=none --set-exit-if-changed . || dart format .\n  ```\n  Automated code formatting must be the very last operation executed immediately prior to staging (`git add`) and committing (`git commit`). Passing formatting tests earlier in a conversation provides zero immunity against late-edit syntactic drift.",
+  "raw_hash": "89f0b017020bd650b34c7a19883944230353ffe6f6afa7d9d906a75d494c75aa",
+  "wound": "Continuous integration (CI, automated build verification) checks fail at code formatting gates such as `dart format --output=none --set-exit-if-changed .` or Prettier checks. These failures waste runner minutes, create false alerts, and delay pull request merges.",
+  "trap": "An agent runs formatters during initial implementation. After code review or test additions, the agent makes small edits and commits immediately. The agent assumes minor patches preserve repository formatting conventions.",
+  "circuit_breaker": null,
+  "reflex": "Run the repository formatter across all modified files before creating any commit.\n```bash\n  dart format --output=none --set-exit-if-changed . || dart format .\n  ```\nExecute automated formatting as the final step before `git add` and `git commit`. Earlier passing format checks provide no protection against late edits.",
+  "socratic_probe": "Will late review patches or added test fixtures diverge from CI formatting rules? Did you run the repository formatter right before `git add` and `git commit`?",
+  "keywords": [
+    "format code before commit",
+    "pre-commit code formatting",
+    "dart format check",
+    "prettier formatting gate",
+    "post-review code edits",
+    "git add commit workflow",
+    "ci formatting check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

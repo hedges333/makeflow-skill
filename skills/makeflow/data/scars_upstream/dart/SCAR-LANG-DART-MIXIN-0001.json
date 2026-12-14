@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-MIXIN-0001",
+  "ss_id": "SCAR-MIXIN-01",
+  "original_id": null,
+  "title": "Uninitialized Mixin State & Constructor Body Enforcement (The Silent Mixin Crash Trap)",
+  "category": "MIXIN",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "LateInitializationError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Classes adopting reactive state mixins (such as `CubitSignalMixin` or `BlocSignalMixin` used when extending third-party base classes like `ChangeNotifier`, `TextEditingController`, or `BaseRepository`) that omit calling `initCubitSignal(initialState: ...)` in their constructors produce `LateInitializationError` or null assertion crashes on the first state access at runtime. Furthermore, naive rule implementations falsely flagged factory constructors (which cannot access `this`) and redirecting generative constructors (which cannot have bodies in Dart), causing unsolvable false positive diagnostics.",
+  "raw_trap": "Relying on developer convention or runtime assertions to catch missing initialization in mixins, because Dart mixins cannot declare generative constructor initializer lists or enforce mandatory super-constructor invocations on host classes at compile time. In static analysis rules, querying all constructors indiscriminately demands method calls in constructors that statically or syntactically cannot support them.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Enforce mandatory constructor initialization via custom analyzer rules (`RequireCubitSignalMixinInit`) accompanied by automated IDE quick-fixes (`RequireCubitSignalMixinInitFix`). The analyzer statically inspects all host class constructors—strictly skipping all factory constructors (`ctor.factoryKeyword != null`) and redirecting generative constructors (`ctor.initializers.any((i) => i is RedirectingConstructorInvocation)`)—to ensure `initCubitSignal` is invoked in the constructor body before state access. Diagnostic tokens anchor directly to `ctor.name ?? ctor.returnType.beginToken`, allowing quick-fixes to target the specific constructor or synthesize missing default constructors.",
+  "raw_hash": "1534109dfd52359c8d86e38ebf1dbecc61432d113763a594db28838962902a73",
+  "wound": "Classes apply reactive mixins like `CubitSignalMixin` or `BlocSignalMixin` to base classes such as `ChangeNotifier`, `TextEditingController`, or `BaseRepository`. Constructors that omit `initCubitSignal(initialState: ...)` crash with `LateInitializationError` at runtime. Naive lint rules also falsely flag factory constructors (no `this`) and redirecting generative constructors (no body).",
+  "trap": "Dart mixins cannot declare generative constructors, so teams rely on convention or runtime assertions. Static analysis rules that inspect every constructor indiscriminately demand init calls in constructors that cannot syntactically contain them.",
+  "circuit_breaker": null,
+  "reflex": "Enforce mixin constructor initialization with custom analyzer rules like `RequireCubitSignalMixinInit` and quick-fixes like `RequireCubitSignalMixinInitFix`. Skip factory constructors (`ctor.factoryKeyword != null`) and redirecting constructors (`ctor.initializers.any((i) => i is RedirectingConstructorInvocation)`). Require `initCubitSignal` in eligible constructor bodies before state access. Anchor diagnostics to `ctor.name ?? ctor.returnType.beginToken` so quick-fixes target the constructor cleanly.",
+  "socratic_probe": "How does a Dart host class guarantee mixin initialization without generative mixin constructors? Does the custom analyzer rule skip factory constructors and `RedirectingConstructorInvocation`?",
+  "keywords": [
+    "dart mixin initialization constructor",
+    "custom dart analyzer lint rule",
+    "dart analyzer quick fix constructor",
+    "RedirectingConstructorInvocation ast check",
+    "ctor.factoryKeyword dart analyzer",
+    "CubitSignalMixin host class",
+    "dart mixin on ChangeNotifier"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

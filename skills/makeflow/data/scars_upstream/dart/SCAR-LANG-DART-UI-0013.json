@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-UI-0013",
+  "ss_id": "SCAR-UI-13",
+  "original_id": null,
+  "title": "`ReorderableListView` Downward Index Offset (The Pre-Removal Target Index Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Dragging an item downward in a drag-and-drop reorderable list (such as Flutter's `ReorderableListView`) places the item at the wrong slot (shifted downward by one index), corrupting user-configured ordering, introducing persistent off-by-one data regressions, and failing reordering verification suites.",
+  "raw_trap": "Framework index convention asymmetry. In `ReorderableListView.onReorder(int oldIndex, int newIndex)`, `newIndex` is reported based on the list indices *before* the item at `oldIndex` is removed. When dragging downward (`oldIndex < newIndex`), removing the item at `oldIndex` shifts all subsequent items down by one position. Consequently, inserting the item directly at `newIndex` places it one slot past the user's intended target. Pre-trained language models habitually generate symmetric removal and insertion (`final item = list.removeAt(oldIndex); list.insert(newIndex, item);`), oblivious to the framework's pre-removal indexing convention.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Downward Reorder Index Adjustment Invariant**:\nIn any `onReorder(oldIndex, newIndex)` handler:\n  ```dart\n  var targetIndex = newIndex;\n  if (oldIndex < targetIndex) {\n    targetIndex -= 1;\n  }\n  final item = list.removeAt(oldIndex);\n  list.insert(targetIndex, item);\n  ```\n  Never insert at `newIndex` without the mandatory `if (oldIndex < targetIndex) targetIndex -= 1;` adjustment.",
+  "raw_hash": "64322089c5306e823ec727e2563f72a42369fd7e3e0ac93b65907b46b15162eb",
+  "wound": "Dragging an item downward in Flutter `ReorderableListView` places the item one slot too low. This off-by-one shift corrupts saved item order and breaks list reordering tests.",
+  "trap": "In `ReorderableListView.onReorder(int oldIndex, int newIndex)`, `newIndex` reflects list positions before removing the item at `oldIndex`. When `oldIndex < newIndex`, removing `oldIndex` shifts later elements down by one slot. Writing `final item = list.removeAt(oldIndex); list.insert(newIndex, item);` inserts the item one slot past the target.",
+  "circuit_breaker": null,
+  "reflex": "Adjust the target index before removing and inserting in any `onReorder(oldIndex, newIndex)` handler.\n```dart\n  var targetIndex = newIndex;\n  if (oldIndex < targetIndex) {\n    targetIndex -= 1;\n  }\n  final item = list.removeAt(oldIndex);\n  list.insert(targetIndex, item);\n  ```\nAlways apply `if (oldIndex < targetIndex) targetIndex -= 1;` before inserting at `newIndex`.",
+  "socratic_probe": "When a user drags an item downward in ReorderableListView, how does removing oldIndex shift subsequent indices? Does your onReorder callback decrement targetIndex when oldIndex is less than targetIndex?",
+  "keywords": [
+    "Flutter ReorderableListView onReorder",
+    "drag and drop list reordering",
+    "list removeAt and insert",
+    "ReorderableListView index handling",
+    "Dart list item reorder"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

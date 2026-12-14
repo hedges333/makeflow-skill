@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-PERF-0001",
+  "ss_id": "SCAR-PERF-01",
+  "original_id": null,
+  "title": "The Stream-Whacking Performance Tax & Rx Concurrency Churn (Streamless Higher-Order Mutex Invariance)",
+  "category": "PERF",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Implementing event concurrency and scheduling policies using full reactive stream pipelines (such as RxDart's `exhaustMap`, `switchMap`, and `asyncExpand` in classic `package:bloc` and `bloc_concurrency`) imposes severe runtime performance taxes during high-velocity event bursts (such as 120 Hz scrolling flings). Every single dispatched event forces the allocation of StreamControllers, StreamSubscriptions, event buffering closures, and asynchronous microtask queue hops. During a 250-millisecond fling generating 30 events, Dart's garbage collector and microtask loop thrash the main isolate thread at the exact moment Flutter requires a rigid 8.33-millisecond frame budget to rasterize slivers.",
+  "raw_trap": "The Reactive Stream Plumbing Reflex. Software engineers and language models assume that reactive concurrency *requires* complex reactive stream plumbing (`Stream<Event> -> Stream<State>`), treating stream operators as the sole viable mechanism for rate limiting, debouncing, and mutexing.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Streamless Higher-Order Concurrency & Composable Middleware Invariance**:\n1. *Streamless Nanosecond Mutexes*: Concurrency transformers must be implemented as lightweight, streamless higher-order functions wrapping the core handler. Mutexes and drop policies must bail out synchronously in nanoseconds (`if (isProcessing) return;`) with zero stream allocations, zero microtask hops, and zero garbage collection pressure.\n  2. *Composable Middleware Architecture*: Implement transformers as pure higher-order function wrappers that compose cleanly without framework scaffolding (for example `logged(droppable())`), enabling surgical, per-handler profiling and logging without global observer firehose noise.",
+  "raw_hash": "6d8212799406fc04f569e16a67e1f11f4a2da71424b5641032c0b25f004b2791",
+  "wound": "Full reactive stream pipelines slow event concurrency during high-velocity bursts like 120 Hz scrolling flings. This affects RxDart operators such as `exhaustMap`, `switchMap`, and `asyncExpand` in `package:bloc` and `bloc_concurrency`. Every dispatched event allocates stream controllers, stream subscriptions, closures, and asynchronous microtask hops. During a 250-millisecond fling with 30 events, Dart garbage collection and microtasks thrash the main isolate. Flutter then misses its 8.33-millisecond frame budget for sliver rasterization.",
+  "trap": "Engineers assume reactive concurrency requires full stream pipelines such as `Stream<Event> -> Stream<State>`. They treat stream operators as the only mechanism for rate limiting, debouncing, and mutual exclusion.",
+  "circuit_breaker": null,
+  "reflex": "Implement concurrency transformers as lightweight, streamless higher-order functions around the core handler. Bail out synchronously in nanoseconds with `if (isProcessing) return;` when a handler is busy. Avoid stream allocations, microtask hops, and garbage collection pressure in mutex and drop policies. Compose transformers as pure wrappers like `logged(droppable())` without framework scaffolding. Profile and log individual handlers without global observer noise.",
+  "socratic_probe": "During 120 Hz Flutter scroll bursts, how do stream controller allocations affect the 8.33-millisecond frame budget? Can a streamless higher-order mutex using `if (isProcessing) return;` replace RxDart operators with zero heap allocations? How does composing pure wrappers like `logged(droppable())` simplify per-handler profiling?",
+  "keywords": [
+    "Dart BLoC event concurrency transformer",
+    "Flutter 120Hz scroll frame budget",
+    "RxDart exhaustMap switchMap asyncExpand",
+    "bloc_concurrency droppable handler",
+    "streamless higher-order mutex Dart",
+    "composable middleware event handler",
+    "per-handler profiling Dart BLoC",
+    "rate limiting debouncing Flutter events"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

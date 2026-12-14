@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-BUILD-0003",
+  "ss_id": "SCAR-BUILD-03",
+  "original_id": null,
+  "title": "Conditional Predicate Inversion & Debug-Only Workaround Leakage (The Inverted Preprocessor Guard Trap)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TARGET_PLATFORM"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Using an inverted conditional compilation guard or preprocessor directive (for example `#if !DEBUG || !os(macOS)`) around local development workarounds, test fixtures, or mock substitutions causes those debug workarounds to compile and execute in **Release and Production** builds, while disabling them in local Debug builds. Conversely, wrapping original production code in a positive debug guard (for example `#if DEBUG`) strips necessary production functionality when compiled for release.",
+  "raw_trap": "Pre-trained LLMs generalizing from defensive patch examples conflate two inverted operational mechanisms: (1) *omitting or bypassing existing production code during local debugging*, which requires wrapping the original production line in a negative release guard (`#if !DEBUG` to keep it active in production); and (2) *injecting new debug-only workarounds or mock substitutes*, which requires wrapping the new code in a positive debug guard (`#if DEBUG` to ensure it is excluded from release). Models frequently exhibit the \"Inverted Guard Fallacy\", naively copying the `#if !DEBUG` pattern to wrap new workarounds, directly exposing unvetted debug logic to production users.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When applying conditional compilation, preprocessor directives, or flavor-scoped build hooks, always explicitly discriminate between *omitting production baseline logic* and *introducing debug-only substitutions*:\n1. *To omit production code in debug*: Wrap the *original production statement* in `#if !DEBUG || !TARGET_PLATFORM` (or equivalent release-assertion predicate) so that release and production builds retain 100% of baseline functionality.\n  2. *To introduce debug workarounds or mocks*: Wrap the *new workaround or mock substitution* in `#if DEBUG && TARGET_PLATFORM` so that it is strictly compiled into debug artifacts and guaranteed to have zero blast radius on release builds.\n  Never write or approve a conditional build guard without explicitly verifying whether the enclosed block is baseline production code or a debug substitute.",
+  "raw_hash": "b0075158d467aefeec35a177e50cc9aa1c0ed10d3d09996502fbb8ca2120a29f",
+  "wound": "Wrapping debug workarounds or test fixtures in an inverted preprocessor guard like `#if !DEBUG || !os(macOS)` compiles them into release builds and disables them in debug builds. Conversely, wrapping baseline production code in `#if DEBUG` strips needed features from release artifacts.",
+  "trap": "You conflate omitting production code in debug (`#if !DEBUG`) with adding debug-only substitutes (`#if DEBUG`). Copying `#if !DEBUG` onto a new workaround leaks unvetted debug logic to production users.",
+  "circuit_breaker": null,
+  "reflex": "Separate omitting baseline production logic from injecting debug-only substitutes.\n1. To skip production code in debug, wrap the original production statement in `#if !DEBUG || !TARGET_PLATFORM`.\n2. To add debug workarounds or mocks, wrap the new code in `#if DEBUG && TARGET_PLATFORM`.\nVerify whether each guarded block is baseline production code or a debug substitute before approving the guard.",
+  "socratic_probe": "Is the code inside the preprocessor guard baseline production logic or a debug-only substitute? Which build artifacts will compile the guarded block under `#if DEBUG` versus `#if !DEBUG`?",
+  "keywords": [
+    "add conditional compilation debug guard",
+    "wrap debug workaround with preprocessor",
+    "configure platform build flag macro",
+    "exclude mock code from release",
+    "guard macOS debug build override",
+    "apply preprocessor directive for flavor"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

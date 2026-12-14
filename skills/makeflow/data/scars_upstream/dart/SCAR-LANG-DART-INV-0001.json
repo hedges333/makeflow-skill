@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-INV-0001",
+  "ss_id": "SCAR-INV-01",
+  "original_id": null,
+  "title": "Exception Swallowing & Invariant Violation in Transactional Pipelines (The Mute Failure / Dijkstra Guarded Command Trap)",
+  "category": "INV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a transactional batch write or network mutation fails, optimistic UI changes fail to roll back, leaving client application state permanently desynchronized from persistent storage. Error banners and snackbars never appear, and automated sad-path tests hang, time out, or fail because optimistic catch blocks are never executed.",
+  "raw_trap": "Pre-trained foundation models suffer from the **Mute Failure Fallacy**: intermediate repository or coordinator layers catch exceptions, log them (for example `Log.error(...)`), and exit the catch block without calling `rethrow;`. The model conflates error telemetry with error resolution. Because the intermediate method returns a normally completed future (`Future<void>`), the caller assumes success, Dijkstra's post-condition contract is violated, and the calling controller's rollback catch block is completely bypassed.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Dijkstra's Guarded Command & Loud Failure Invariant**:\nFor any transactional or optimistic state mutation with precondition $P$ and post-condition $Q$:\n  $$\\{P\\} \\text{ Operation } \\{Q \\lor (\\text{Exception} \\land P)\\}$$\n  Any failure ($\\neg Q$) must be loud, atomic, and propagating:\n  1. *Strict Rethrow Invariant*: Intermediate repository layers that catch errors for telemetry or logging must unconditionally `rethrow;` unless they explicitly synthesize an alternate valid post-condition:\n     ```dart\n     try {\n       await batch.commit();\n     } catch (error, stackTrace) {\n       Log.error('Commit failed: $error', error: error, stackTrace: stackTrace);\n       rethrow; // Invariant: caller MUST receive the exception to execute rollback\n     }\n     ```\n  2. *Symmetric Sad-Path Test Obligation*: Every optimistic mutation must be verified by an automated test simulating repository failure, explicitly asserting that an exception propagates, optimistic state rolls back to the exact precondition $P$, and user-facing error notices are displayed.",
+  "raw_hash": "fae06ef0ba4e315905badaeee1163c92487a7df7e702cf3658e89637a750d757",
+  "wound": "When a transactional batch write or network mutation fails, optimistic UI updates never roll back. Client state stays permanently out of sync with storage, user error banners never display, and sad-path tests time out.",
+  "trap": "Intermediate repository or coordinator layers catch exceptions, log them via `Log.error(...)`, and exit without calling `rethrow;`. Because the method returns a normally completed `Future<void>`, the caller assumes success and skips rollback.",
+  "circuit_breaker": null,
+  "reflex": "Enforce Dijkstra's guarded command contract for every transactional mutation with precondition $P$ and post-condition $Q$.\n$$\\{P\\} \\text{ Operation } \\{Q \\lor (\\text{Exception} \\land P)\\}$$\nKeep every failure ($\\neg Q$) loud, atomic, and propagating.\n1. When an intermediate layer catches errors for logging, call `rethrow;` unless synthesizing an alternate valid post-condition.\n```dart\n     try {\n       await batch.commit();\n     } catch (error, stackTrace) {\n       Log.error('Commit failed: $error', error: error, stackTrace: stackTrace);\n       rethrow; // Invariant: caller MUST receive the exception to execute rollback\n     }\n     ```\n2. Write sad-path tests asserting exception propagation, rollback to precondition $P$, and user error notice display.",
+  "socratic_probe": "If the repository catch block calls `Log.error` without `rethrow;`, how does the caller roll back optimistic UI? Does a test verify rollback to $P$?",
+  "keywords": [
+    "dart batch commit transaction",
+    "optimistic ui rollback pattern",
+    "repository catch block logging",
+    "dart rethrow async mutation",
+    "transactional state post-condition",
+    "rollback behavior unit test",
+    "coordinate optimistic state update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

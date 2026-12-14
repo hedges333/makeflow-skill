@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-HCI-0002",
+  "ss_id": "SCAR-HCI-02",
+  "original_id": null,
+  "title": "The Corporate Chat Blockquote WYSIWYG Corruption Trap & The Clean Chat Clipboard Invariant (The Slack/Teams Indentation Mismatch)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Human operators attempting to copy agent-generated message drafts (Slack/Teams/Discord inquiries, domain questions, stakeholder status updates) into rich-text chat composers experience formatting corruption. When pasted, markdown blockquotes (`> ...`) force the chat composer to wrap the entire message in a rigid, indented quote container (often displaying a colored left border and indented text), signaling that the user is quoting an external source rather than speaking in their own voice. Furthermore, unrendered LaTeX math tokens (`$\\mu\\text{W}/\\text{cm}^2$`) and markdown link brackets (`[Label](URL)`) fail to parse in chat WYSIWYG editors, forcing the operator to spend friction-heavy human turns manually editing, backspacing, or re-prompting the agent (*\"Ugh, say that again without the blockquote... slack is picky\"*).",
+  "raw_trap": "Generic Markdown Formatting Bias & Cross-Medium Affordance Blindness. Large language models possess an ingrained generative reflex to encapsulate suggested drafts, email templates, or conversational snippets in markdown blockquotes (`> ...`) to visually separate the suggested draft from assistant explanatory prose. In static markdown viewers or documentation engines, blockquotes render benignly. However, rich-text WYSIWYG chat interfaces (such as Slack, Microsoft Teams, Discord, and Google Chat) parse leading `>` characters as persistent DOM blockquote containers that resist casual backspacing and require multi-step formatting resets. Similarly, models default to markdown hyperlinking (`[Text](URL)`) and KaTeX/LaTeX math delimiters (`$...$`), oblivious that corporate chat platforms rely on bare URLs for native link unfurling and require raw Unicode symbols for technical units.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Clean Chat Clipboard Invariant**:\nWhen drafting messages, replies, or inquiries intended for external communication channels (Slack, Microsoft Teams, Discord, Email, SMS, Jira/Linear comments):\n  1. *Zero Blockquotes on Outgoing Drafts*: NEVER prefix draft copy with `>` or embed it inside markdown quote blocks. Demarcate draft boundaries cleanly using horizontal dividers (`---`) or clear preceding labels (e.g., `### Outgoing Slack Draft:`).\n  2. *Bare URLs for Native Link Unfurling*: Supply URLs as bare, standalone links (e.g., `https://...`) rather than markdown brackets `[Text](URL)`, allowing the target chat platform to autolink and unfurl metadata chips natively without leaving orphaned markdown brackets.\n  3. *Raw Unicode over LaTeX Math*: Never output LaTeX math syntax (`$...$`, `\\mu`, `\\text{...}`) for chat copy. Use standard Unicode symbols (e.g., `µW/cm²`, `≥`, `≤`, `°C`, `±`, `×`) that render universally across mobile and desktop chat applications without LaTeX engine dependencies.\n  4. *WYSIWYG Single-Click Paste Readiness*: The draft block must be 100% copy-paste ready, enabling the operator to highlight the block, copy it, and paste it directly into the chat composer with zero post-paste editing.",
+  "raw_hash": "bb7514f910c83e6e1b7e8ca658f064e6d72c6b0f6a1c026f07f9c64c76a435b5",
+  "wound": "Operators paste agent message drafts into rich-text chat tools like Slack, Microsoft Teams, or Discord. Markdown blockquotes (`> ...`) force chat composers into rigid indented quote boxes. Unparsed LaTeX (`$\\mu\\text{W}/\\text{cm}^2$`) and markdown links (`[Label](URL)`) also render literally. Operators must then edit messages manually or re-prompt the agent.",
+  "trap": "Language models wrap suggested messages in markdown blockquotes (`> ...`) to separate drafts from explanations. Rich-text chat editors parse leading `>` characters as persistent quote blocks that resist backspacing. Models also emit markdown links (`[Text](URL)`) and LaTeX (`$...$`) instead of bare URLs and Unicode units.",
+  "circuit_breaker": null,
+  "reflex": "Format outgoing drafts for Slack, Teams, Discord, email, and issue trackers for clean pasting.\n1. Omit `>` prefixes and markdown quote blocks from outgoing message drafts.\n2. Separate draft sections with horizontal dividers (`---`) or headings like `### Outgoing Slack Draft:`.\n3. Write bare URLs (`https://...`) instead of markdown link brackets (`[Text](URL)`) for native link previews.\n4. Replace LaTeX syntax (`$...$`, `\\mu`, `\\text{...}`) with Unicode symbols (`µW/cm²`, `≥`, `≤`, `°C`, `±`, `×`).\n5. Keep every draft copy-paste ready with zero post-paste formatting cleanup.",
+  "socratic_probe": "When drafting a Slack or Teams message, how will the chat composer render leading blockquotes or markdown links? If technical units appear in the draft, will raw Unicode symbols paste more cleanly than LaTeX syntax?",
+  "keywords": [
+    "draft Slack message",
+    "write Teams status update",
+    "stakeholder chat reply",
+    "copy-paste message format",
+    "outgoing email template",
+    "chat clipboard formatting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

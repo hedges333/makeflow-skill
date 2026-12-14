@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-REVIEW-0003",
+  "ss_id": "SCAR-REVIEW-03",
+  "original_id": null,
+  "title": "Surface-Level Bot Review Remediation & Epistemic Etiology Omission (The Shallow Fix Trap / The Unexamined Blind-Spot Fallacy)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When automated review bots detect valid edge-case defects, race conditions, or parameter mismatches on an open pull request, the agent immediately authors a localized, 1-line patch addressing the isolated symptom. However, because the agent fails to investigate *why* the defect bypassed its initial implementation, static analysis, and unit test suites in the first place, the underlying cognitive blind spot (such as test fixture confirmation bias, uncritical trust in legacy black-box helpers, or presentation layer decoupling) remains completely active across companion modules and future tickets, leading to recurring architectural regressions.",
+  "raw_trap": "Pre-trained foundation models treat automated review comments as direct task directives to be satisfied with the shortest code diff, prioritizing rapid conversation closure over epistemic introspection. The model applies the patch mechanically without inquiring into the testing gaps or analytical assumptions that allowed the bug to cross the pre-commit boundary.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Whenever an automated review bot comment is verified as valid and actionable under the 3-Question Triage Gate, the agent must execute the **Automated Blind-Spot Protocol (\"Why Didn't We See This Going In?\")** before applying any code changes:\n1. *Epistemic Root-Cause Diagnosis*: Explicitly categorize and document the failure mode that allowed the defect to escape:\n     * *Test Fixture Confirmation Bias*: Did test fixtures populate optional fields symmetrically, masking null/empty branches?\n     * *Black-Box Helper Trust*: Did the implementation rely on an existing helper without auditing its internal field constraints?\n     * *Scope Myopia / Presentation Disconnect*: Did the agent optimize the engine while ignoring the user-facing entry pathway?\n     * *Defensive Debt Preservation*: Did the agent soften a domain mismatch rather than eliminating it?\n     * *Physical Boundary Assumption*: Did the logic assume well-formed domain data rather than defensively clamping geometric bounds?\n  2. *Sparse & Adversarial Reproduction Tests*: Author a failing reproduction test explicitly modeling the sparse or adversarial condition before applying the fix.\n  3. *Companion Call-Site Audit*: Query the codebase for companion invocations of the same pattern or helper function to ensure the blind spot is eradicated globally across the monorepo.",
+  "raw_hash": "6660f9219e6fb70a90a1d7f9ceb10a4d6c6edfd515738a6b693fa9411761257b",
+  "wound": "When review bots catch valid edge-case defects or parameter mismatches on a PR, the agent writes a quick one-line patch. Skipping investigation of why tests and static checks missed the defect leaves the same blind spot in companion modules.",
+  "trap": "Agents treat bot comments as narrow patch directives to close threads quickly. They skip examining the test fixture gaps or helper assumptions that let the defect pass.",
+  "circuit_breaker": null,
+  "reflex": "Run the Automated Blind-Spot Protocol before editing code for a verified bot defect.\n1. Diagnose why the defect escaped: symmetric test fixtures, unaudited black-box helpers, presentation disconnects, softened mismatches, or unclamped bounds.\n2. Write a failing reproduction test for the sparse or adversarial condition before fixing the code.\n3. Audit companion call sites across the repository to remove the same blind spot everywhere.",
+  "socratic_probe": "Why did your unit tests and static analysis miss the bot-reported edge case? Which companion call sites share the same helper or fixture assumption?",
+  "keywords": [
+    "remediate valid bot finding",
+    "investigate review comment root cause",
+    "audit companion call sites",
+    "write edge-case reproduction test",
+    "Target 70 bot remediation",
+    "review test fixture coverage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

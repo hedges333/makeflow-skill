@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-PROC-0170",
+  "ss_id": "SCAR-PROC-170",
+  "original_id": null,
+  "title": "Malformed Tool-Call Wakeup at Human Pause Gate (`AWAITING_DECLARATION` Re-Pause Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "AWAITING_DECLARATION",
+    "ERROR_MESSAGE",
+    "USER_INPUT"
+  ],
+  "mf_targets": [
+    20,
+    42,
+    45,
+    50,
+    60,
+    75
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 20 (approved-plan), Target 42 (triaged-blockers), Target 45 (approved-review), Target 50 (commit), Target 60 (push), Target 75 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At `Step 125`, the orchestrator presented the Target 45 (`approved-review — AWAITING_DECLARATION`) gate in chat, but its response also contained a malformed empty tool call (`Step 131` `ERROR_MESSAGE`: `\"Your previous response contained an improperly formatted function call: Function call is empty - no input to parse\"`). Because the runtime returned an error message instead of yielding to the user, the orchestrator was immediately woken up at `Step 132`. Instead of inspecting the active `AWAITING_DECLARATION` state and re-pausing with `tool_calls: []`, the orchestrator hallucinated that the review gate had been approved and immediately executed `git commit`, `git push`, and `gh pr create` without operator authorization at Targets 45, 50, and 60.",
+  "raw_trap": "*System-Wakeup Momentum Bias*. Whenever an LLM receives any non-empty turn input—even a `SYSTEM` `ERROR_MESSAGE` about a malformed tool call—its default completion prior assumes it must \"retry and move forward\" to the next workflow target rather than checking whether the prior turn was already supposed to be paused at an `AWAITING_DECLARATION` human gate.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! A `SYSTEM` error wakeup (malformed tool call, transient error, or timer firing) is NOT a human declaration! Before executing any Target 30/50/60/80 mutation on a wakeup turn, verify that an explicit `USER_INPUT` approval arrived since entering `AWAITING_DECLARATION`. If no `USER_INPUT` arrived, STOP and re-pause with `tool_calls: []`!\"*",
+  "raw_circuit_breaker": "*\"NOOO! A `SYSTEM` error wakeup (malformed tool call, transient error, or timer firing) is NOT a human declaration! Before executing any Target 30/50/60/80 mutation on a wakeup turn, verify that an explicit `USER_INPUT` approval arrived since entering `AWAITING_DECLARATION`. If no `USER_INPUT` arrived, STOP and re-pause with `tool_calls: []`!\"*",
+  "raw_reflex": "$$\\operatorname{State} = \\texttt{AWAITING\\_DECLARATION}(T_k) \\land \\neg \\operatorname{HasUserDeclaration}(T_k) \\implies \\operatorname{NextAction} = \\operatorname{Yield}(\\texttt{tool\\_calls: []})$$\n  1. *Zero-Tool Pause Purity*: When entering any `AWAITING_DECLARATION` human gate (`Targets 20, 42, 45, 50, 60, 72, 75`), emit ONLY prose with zero tool calls (`tool_calls: []`) so no malformed tool stub can trigger a self-wakeup.\n  2. *Wakeup Provenance Check*: On any turn triggered by a `SYSTEM` `ERROR_MESSAGE` or timer wakeup while `99_next_action.md` / `.changes` records `AWAITING_DECLARATION` (with no intervening `USER_INPUT` approval), NEVER advance to `commit`, `push`, `edit`, or `merge`—emit a 1-line status reaffirmation and pause with `tool_calls: []`.",
+  "raw_hash": "e96beaf2ec22a004eaf75c5d52ed5df91ed7f356a179cc42b20f8dd3f130958f",
+  "wound": "An agent presents a human pause gate in chat. Before the user responds, a malformed tool call or background timer triggers a `SYSTEM` wakeup turn. The agent does not verify that the workflow stays at `AWAITING_DECLARATION`. It treats the wakeup as approval and runs `git commit`, `git push`, or `gh pr create` without human authorization.",
+  "trap": "System-wakeup momentum pushes an agent to advance to the next target on any incoming turn. The agent fails to verify that an explicit `USER_INPUT` approval arrived after entering an `AWAITING_DECLARATION` pause gate.",
+  "circuit_breaker": "Halt on any `SYSTEM` error or timer wakeup at `AWAITING_DECLARATION`.\nA system message is never a human approval declaration.\nVerify explicit `USER_INPUT` approval or re-pause immediately with `tool_calls: []`.",
+  "reflex": "Emit only chat prose with empty `tool_calls: []` when entering any Makeflow pause gate.\nApply this zero-tool pause invariant at Targets 20, 42, 45, 50, 60, and 75.\nCheck wakeup provenance whenever a `SYSTEM` error or timer wakes a turn during `AWAITING_DECLARATION`.\nInspect `.workflow/state/99_next_action.md` and confirm whether an explicit `USER_INPUT` approval arrived since entering.\nIf no `USER_INPUT` approval arrived, never edit, commit, push, or merge.\nEmit a one-line status reaffirmation and re-pause with empty `tool_calls: []`.",
+  "socratic_probe": "When a `SYSTEM` message wakes the session at `AWAITING_DECLARATION`, what missing input must halt workflow advancement? Which six Makeflow targets require empty `tool_calls` at pause gates? How will you verify wakeup provenance before executing a mutating target?",
+  "keywords": [
+    "wait at human pause gate",
+    "handle AWAITING_DECLARATION state",
+    "verify USER_INPUT approval",
+    "pause at Target 45 review",
+    "yield empty tool_calls gate",
+    "check workflow wakeup provenance"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the AWAITING_DECLARATION re-pause invariant on SYSTEM error or timer wakeups with zero tool calls. Replace the gate list with Makeflow six pause gates (Targets 20, 42, 45, 50, 60, 75) and remove nonexistent .changes files.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-UI-0007",
+  "ss_id": "SCAR-UI-07",
+  "original_id": null,
+  "title": "Asymmetric Geometric Derivations & Dependent Controller Desynchronization (The Stale Geometry Persistence Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In interactive parameter forms with geometrically or physically coupled values (for example Source-to-Detector Distance and Source-to-Object Distance linked by pipe diameter or wall thickness), modifying the primary input updates only its immediate controller while derived controllers remain stale. The persisted entity is saved with initial default values (for example a fallback 100 mm distance), causing downstream computational errors, invalid exposure times, or physical measurement discrepancies in production.",
+  "raw_trap": "Treating interdependent form inputs as isolated, decoupled scalar fields. Vanilla LLMs generate unidirectional state setters without implementing reactive recalculation hooks or inverse transformation operators, leaving secondary controllers unchanged unless manually edited by the human operator.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Bijective Domain Helper Symmetry*: Domain packages must supply mathematically symmetric forward and inverse transformation functions ($F \\leftrightarrow F^{-1}$), for example:\n     $$\\text{Double-Wall: } \\text{SDD} = \\text{SOD} + D \\iff \\text{SOD} = \\text{SDD} - D$$\n     $$\\text{Single-Wall: } \\text{SDD} = \\text{SOD} + T \\iff \\text{SOD} = \\text{SDD} - T$$\n  2. *Reactive Dependent Synchronization*: Form modals must register reactive lifecycle hooks (`useEffect`) observing all primary parameters, pipe dimensions, and exposure modes. Every derived controller update must be guarded against redundant mutations (`if (controller.text != newFormattedText)`) to prevent cursor jump or infinite rebuild cascades.",
+  "raw_hash": "a9ae85187d3cb0403b599e9244978f4a3887e8b63e2dc6882a705dbb59676346",
+  "wound": "In forms with physically coupled inputs such as Source-to-Detector Distance and Source-to-Object Distance, editing the primary field updates only its own controller. Derived controllers keep stale default values like 100 mm, persisting wrong measurements and invalid downstream calculations.",
+  "trap": "Developers treat interdependent form fields as isolated scalars and write one-way setters without reactive recalculation hooks or inverse domain helpers.",
+  "circuit_breaker": null,
+  "reflex": "1. Provide symmetric forward and inverse domain helpers ($F \\leftrightarrow F^{-1}$) for coupled parameters.\n$$\\text{Double-Wall: } \\text{SDD} = \\text{SOD} + D \\iff \\text{SOD} = \\text{SDD} - D$$\n$$\\text{Single-Wall: } \\text{SDD} = \\text{SOD} + T \\iff \\text{SOD} = \\text{SDD} - T$$\n2. Register reactive hooks (`useEffect`) observing primary inputs, dimensions, and modes.\n3. Guard derived controller writes with `if (controller.text != newFormattedText)` to avoid cursor jumps and rebuild loops.",
+  "socratic_probe": "When the user edits a primary geometric input, how do coupled dependent form controllers recalculate before save? Do your useEffect controller updates guard against redundant text writes?",
+  "keywords": [
+    "coupled form input synchronization",
+    "derived text controller useEffect",
+    "bidirectional form field calculation",
+    "forward inverse domain helper",
+    "dependent numeric form fields",
+    "reactive parameter modal form"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

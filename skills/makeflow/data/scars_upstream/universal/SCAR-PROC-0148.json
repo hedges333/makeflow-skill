@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0148",
+  "ss_id": "SCAR-PROC-148",
+  "original_id": null,
+  "title": "The Temporal Git Archeology Invariant (Chesterton's Fence in Historical Diffs)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "10, 15, 20 (Target 10: Defect Reproduction & Archeology, Target 15: Architectural Strategy, Target 20: TDD Plan)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When inspecting an existing function or class scheduled for modification, an agent evaluates only the static spatial snapshot of the code at `HEAD`. It observes defensive checks, peculiar edge-case assertions, or non-obvious variable clamps, deems them \"redundant\" or \"overcomplicated,\" and refactors or deletes them. In doing so, it silently resurrects an edge-case bug that was investigated, diagnosed, and resolved eight months prior—violating Chesterton's Fence.",
+  "raw_trap": "1. *Spatial-Only Code Comprehension*: Assuming that reading the current lines of code is sufficient to understand their purpose, ignoring the temporal lineage of *why* those lines were introduced.\n  2. *Refactoring Blindness*: Deleting defensive guards that appear unnecessary in the naive happy path because the accompanying comments are sparse or the surrounding tests do not explicitly document the original outage.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never modify or refactor existing code based purely on its static appearance at `HEAD`. Before touching an existing boundary, you must retrieve the time-dimensional history of the target lines. Understand the fence before tearing it down.",
+  "raw_circuit_breaker": "HALT! Never modify or refactor existing code based purely on its static appearance at `HEAD`. Before touching an existing boundary, you must retrieve the time-dimensional history of the target lines. Understand the fence before tearing it down.",
+  "raw_reflex": "**The Time-Dimensional Archeology Invariant (`SCAR-PROC-148`)**:\n  Before altering, refactoring, or deleting existing logic in an active module, the agent must execute temporal git archeology across the affected lines:\n  1. *Line-Level Git Archeology*: Execute line-range history (`git log -L <start>,<end>:<file>` or `git blame -w -C -L <start>,<end> <file>`) to identify the exact commit SHAs, PR references, and author intents that introduced each defensive constraint.\n  2. *Commit Rationale Extraction*: Read the commit messages and linked issue descriptions for those past modifications to extract the original failure scenario that prompted the code.\n  3. *Historical Invariant Preservation*: When formulating the new plan (Target 20), the agent must explicitly demonstrate that its proposed modifications either preserve the historical invariant or supersede it with a strictly stronger, verified mechanism.",
+  "raw_hash": "bd746ed9b7e53bafd4c1bcc34af9e582af56aa9f37920bd4c66dc828722ea637",
+  "wound": "An agent inspects only the current code snapshot at `HEAD` before editing a function or class. It sees defensive checks, edge-case assertions, or value clamps as unnecessary and removes them. Removing those guards resurrects an older edge-case defect that a past commit resolved.",
+  "trap": "An agent assumes current code at `HEAD` explains its full purpose. It deletes defensive guards because comments are brief or tests do not document the past incident.",
+  "circuit_breaker": "Halt! Never refactor existing code from its static state at `HEAD` alone. Retrieve line history before changing an existing boundary. Understand the original guard before deleting that logic.",
+  "reflex": "Apply temporal git archeology (`SCAR-PROC-148`) before modifying, refactoring, or deleting existing logic.\n1. Run `git log -L <start>,<end>:<file>` or `git blame -w -C -L <start>,<end> <file>` on affected lines.\n2. Read the commit messages and linked issues to learn why each defensive check exists.\n3. Show in the Target 20 plan how the change preserves or strengthens each historical invariant.",
+  "socratic_probe": "Before deleting a defensive check at HEAD, did git log or git blame explain its original commit? When must you halt refactoring until line history confirms the historical invariant?",
+  "keywords": [
+    "git log line history",
+    "git blame refactored function",
+    "inspect commit rationale before editing",
+    "refactor existing defensive checks",
+    "review historical code constraints",
+    "plan Target 20 code refactor",
+    "check original commit intent"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

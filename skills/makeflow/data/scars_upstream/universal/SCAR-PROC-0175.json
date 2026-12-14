@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0175",
+  "ss_id": "SCAR-PROC-175",
+  "original_id": null,
+  "title": "Remediation-Induced Regression & Unbounded Multi-Round Critic Thrashing",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    42
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 42: blocker-triage"
+  ],
+  "ss_targets": [
+    "Target 30, Target 40, Target 42"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Fixing Round 1 blockers introduces 3 brand-new regressions in Round 2 (deleting a test file that already existed on `origin/main` while mistaking it for a pre-pivot artifact; implementing a newly requested preview helper without checking existing repository UI/logging primitives; leaving new conditional branches untested), triggering a 6-round pre-push review-fix loop (`Rounds 1–5` rejected, `Round 6` approved) before a single `git push`.",
+  "raw_trap": "*Narrow Blocker Tunnel Vision*: Dispatching the Remediation Engineer with only the bulleted blocker list without requiring (a) `origin/main` provenance verification before deleting any file, (b) pattern archaeology before adding new helper code, and (c) full affected-package + consumer-app test runs plus branch-coverage verification on every newly added line before re-submitting to `Target 40`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! If a remediation patch introduces new defects, every critic round resets the clock and multiplies token cost and operator fatigue. Never delete a file without checking `origin/main`, and never add a new UI/service helper during remediation without checking existing repository primitives!",
+  "raw_circuit_breaker": "HALT! If a remediation patch introduces new defects, every critic round resets the clock and multiplies token cost and operator fatigue. Never delete a file without checking `origin/main`, and never add a new UI/service helper during remediation without checking existing repository primitives!",
+  "raw_reflex": "**The Remediation Provenance & Scope Parity Invariant (`SCAR-PROC-175`)**:\n  $$\\operatorname{SubmitRemediation}(T_{42} \\to T_{30} \\to T_{40}) \\implies \\operatorname{ProvenanceCheck}(\\texttt{origin/main}) \\land \\operatorname{ConsumerTestsPass}() \\land \\operatorname{NewBranchCoverage}()$$\n  1. *Deletion Provenance Gate*: Before deleting any file during cleanup or pivot remediation, verify `git cat-file -e origin/main:<path>`: if it exists on `origin/main`, restore it to `merge-base` (`git checkout $(git merge-base origin/main HEAD) -- <path>`) instead of `git rm`.\n  2. *Remediation Scope Parity*: Any new helper/feature added to resolve a critic blocker MUST pass the same repository-pattern check (`ARCH` / `DOC` / `LOG` rules) and consumer-app test suites as initial `Target 30` implementation, and `changes-t40-t42.changes` MUST record each round's blocker count so convergence is observable.",
+  "raw_hash": "1db45fae8505df19ed8790179e953016a0ebfdd1dcdc36608050791b432af446",
+  "wound": "Fixing Round 1 review blockers introduces new regressions in Round 2. The remediation pass deletes a test file that already existed on `origin/main`, adds a helper without checking existing repository primitives, and leaves new branches untested. Those defects trigger repeated review-fix rounds before a single push succeeds.",
+  "trap": "Remediation passes focus narrowly on the blocker bullet list. They skip `origin/main` provenance checks before deleting files, skip pattern checks before adding helpers, and skip full regression and branch-coverage verification before re-entering Target 40.",
+  "circuit_breaker": "Halt before deleting any file or adding new helpers during remediation.\nCheck `origin/main` file provenance before any deletion.\nVerify existing repository primitives and full regression tests before Target 40.",
+  "reflex": "Verify file provenance with `git cat-file -e origin/main:<path>` before deleting any file during remediation.\nIf the file exists on `origin/main`, restore it with `git checkout $(git merge-base origin/main HEAD) -- <path>`.\nInspect existing repository helpers and conventions before adding new utility code for a blocker.\nVerify full affected regression suites and branch coverage on new branches before Target 40.\nTrack blocker counts across review rounds in canonical `.workflow/state/` critic reports for convergence visibility.",
+  "socratic_probe": "Before deleting a file during Target 42 remediation, what `origin/main` provenance result must halt `git rm`? Which existing repository primitives cover the requested remediation helper? How will you verify full regressions and new branch coverage before Target 40?",
+  "keywords": [
+    "apply Target 42 review changes",
+    "check origin/main file provenance",
+    "restore file to merge-base",
+    "run full test suite before Target 40",
+    "verify new branch coverage",
+    "track review round counts"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep origin/main file-deletion provenance checks, remediation pattern archaeology, and full regression plus branch-coverage verification before Target 40. Replace nonexistent Smalltalk changes-t40-t42.changes logging with .workflow/state/ critic reports.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

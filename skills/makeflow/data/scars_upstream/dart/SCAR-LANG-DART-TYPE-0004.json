@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0004",
+  "ss_id": "SCAR-TYPE-04",
+  "original_id": null,
+  "title": "Dart Generic Method Arity and Associated Type Projection (The Partial Type Argument Inference Trap)",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Invoking a two-parameter generic method `m<T extends Base<S>, S>()` with a single explicit type argument `m<ConcreteT>()` produces compiler error `wrong_number_of_type_arguments_element`. Attempting to reduce the signature to `m<T extends Base<dynamic>>()` degrades the return type to `dynamic`, obliterating compile-time type safety at caller sites.",
+  "raw_trap": "The Partial Type Inference Fallacy. Assuming that because `ConcreteT` extends `Base<int>`, the Dart compiler can backwards-infer `S = int` from the type parameter bound when explicit type arguments are partially supplied. Dart enforces an all-or-nothing policy for type argument lists at invocation sites.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Recognize that Dart lacks partial type argument inference and associated type projection (`T::S`). All generic methods unwrapping an inner state type must explicitly declare both type parameters (`<T, S>`). Callers who specify type arguments must provide both (`context.value<CounterCubit, int>()`), utilize covariant bounds (`<MyCubit, Object?>`) for pattern matching, or rely on chained concrete member invocations (`context.watch<T>().state.watch(context)`) where receiver type parameters are resolved naturally by method dispatch.",
+  "raw_hash": "f4ca8cf63ace6121b561693f14142a0b069cc8ee89a40ae69d57da13adfa7ff5",
+  "wound": "Calling `m<T extends Base<S>, S>()` with one type argument `m<ConcreteT>()` triggers `wrong_number_of_type_arguments_element`. Simplifying the signature to `m<T extends Base<dynamic>>()` widens the return type to `dynamic` and loses static safety.",
+  "trap": "Engineers assume Dart can backwards-infer `S = int` from `ConcreteT` extending `Base<int>`. Dart enforces an all-or-nothing rule for explicit type argument lists at call sites.",
+  "circuit_breaker": null,
+  "reflex": "Declare both type parameters (`<T, S>`) on generic methods that unwrap an inner state type. Supply both type arguments at explicit call sites (`context.value<CounterCubit, int>()`), or use covariant bounds (`<MyCubit, Object?>`). Alternatively, chain receiver member calls (`context.watch<T>().state.watch(context)`) so method dispatch resolves the inner type naturally.",
+  "socratic_probe": "When a Dart generic method unwraps an inner state type `S` from `T extends Base<S>`, how do callers avoid `dynamic`? Can callers pass both type arguments (`<T, S>`) or chain a receiver method like `context.watch<T>().state.watch(context)`?",
+  "keywords": [
+    "dart generic method type parameters",
+    "explicit type arguments dart",
+    "unwrap inner generic state type",
+    "covariant generic bounds Object",
+    "chained receiver type inference",
+    "dart generic helper signature"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

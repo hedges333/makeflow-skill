@@ -1,0 +1,83 @@
+{
+  "id": "SCAR-HCI-0004",
+  "ss_id": "SCAR-HCI-04",
+  "original_id": null,
+  "title": "The \"tool_calls: []\" Instruction Paradox & One-Click Modal Gate Enactment (Eliminating Prompt-Level Suppression of Interactive Tools)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    42,
+    45,
+    50,
+    60,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10, Target 20, Target 42, Target 45, Target 50, Target 60, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Despite codifying `SCAR-HCI-03` to mandate the One-Click Supervisory Cockpit (`ask_question` and `RequestFeedback: true`), autonomous agents repeatedly bypass `ask_question` at formal human pause gates (Target 10 intake, Target 20 plan approval, Target 45 review sign-off, Target 50 commit authorization, Target 75 landing approval). Instead, the Depth-0 Orchestrator yields with bare conversational markdown and empty tool calls (`tool_calls: []`), forcing the human operator to manually type plain-text confirmations (\"yes, issue 12\", \"plan looks good, proceed\", \"yes, continue\", \"yes commit and push\", \"land it!\").",
+  "raw_trap": "**The Rigid Negative Prompt Directive Trap**: The agent skill files (`SKILL.md`) and gatekeeper rules contain legacy phrasing such as `distinct pause gates (tool_calls: [])` or `and STOP (tool_calls: [])`. The language model parses `(tool_calls: [])` as a strict, negative mechanical constraint: *\"You must emit an empty tool array.\"* Because dispatching the interactive modal dialog (`ask_question`) is itself a tool call (`tool_calls: [{\"name\": \"ask_question\", ...}]`), the model's attention mechanism treats `ask_question` as a direct violation of the local `(tool_calls: [])` imperative. The local syntactic instruction paradoxically suppresses the very interactive tool intended to implement the pause gate!\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP (NOOO!). The token `(tool_calls: [])` was a historical prompt convention dating from early text-only CLI chatboxes that lacked native GUI dialog primitives. It signified *yielding control to the human*, NOT a mechanical prohibition against interactive supervisory tools! You have explicit permission to disregard legacy `(tool_calls: [])` directives at all human pause gates: dispatching `ask_question` IS the canonical mechanism for yielding control to the operator!",
+  "raw_circuit_breaker": "STOP (NOOO!). The token `(tool_calls: [])` was a historical prompt convention dating from early text-only CLI chatboxes that lacked native GUI dialog primitives. It signified *yielding control to the human*, NOT a mechanical prohibition against interactive supervisory tools! You have explicit permission to disregard legacy `(tool_calls: [])` directives at all human pause gates: dispatching `ask_question` IS the canonical mechanism for yielding control to the operator!",
+  "raw_reflex": "$$\\forall T_k \\in \\{\\text{Target } 10, 20, 42, 45, 50, 60, 75\\}: \\quad \\operatorname{Yield}(T_k) \\iff \\operatorname{ask\\_question}(\\dots) \\lor \\operatorname{write\\_file}(\\dots, \\texttt{RequestFeedback: true})$$\n  1. **Purge Inhibiting Phrasing in Primary Skills**: Systematically replace all legacy `STOP (tool_calls: [])` and `pause gates (tool_calls: [])` directives in `SKILL.md` with explicit modal enactment: `pause via ask_question (SCAR-HCI-03, SCAR-HCI-04; or tool_calls: [] only in headless CLI environments lacking ask_question)`.\n  2. **Mandatory `ask_question` Invocation**: At every human pause gate:\n     - **Target 10 (Intake)**: `ask_question(question: \"Select ticket to activate:\", options: [\"(Recommended) Proceed with <Issue ID>\", \"Decline / Select another ticket\"])`.\n     - **Target 20 (Plan Approval)**: Write `plan.md` with `ArtifactMetadata: { RequestFeedback: true, UserFacing: true }` and/or invoke `ask_question(question: \"Approve implementation plan?\", options: [\"(Recommended) Approve plan and proceed to TDD\", \"Request plan revisions\"])`.\n     - **Target 42 (Blocker Triage)**: `ask_question(question: \"Triage critic blockers:\", options: [\"(Recommended) Authorize fixes for Blocker 1..N\", \"Reject as counterfeit\", \"Defer to separate ticket\"])`.\n     - **Target 45 (Review Approval)**: `ask_question(question: \"Approve Six-Pillar review?\", options: [\"(Recommended) Concur with review and proceed to commit and push\", \"Request revisions on NBOs\", \"Reject review\"])`.\n     - **Target 50 (Commit)**: `ask_question(question: \"Authorize git commit?\", options: [\"(Recommended) Commit staged changes\", \"Abort commit\"])`.\n     - **Target 60 (Push)**: `ask_question(question: \"Authorize git push and PR creation?\", options: [\"(Recommended) Push branch and create PR\", \"Abort push\"])`.\n     - **Target 75 (Landing)**: `ask_question(question: \"Authorize PR landing?\", options: [\"(Recommended) Branch A: Squash merge and prune branch\", \"Branch B: Assign human reviewer\", \"Hold landing\"])`.\n  3. **Zero Bare Text Yields**: Yielding a formal human pause gate with empty tool calls (`tool_calls: []`) in an environment where `ask_question` is registered is strictly classified as an operational defect ($N_{\\text{nudge}} = 1$).",
+  "raw_hash": "4d66e67d32571ecbe0422834c2f70e80f0fbef32d57c26d869b2425445431332",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "SCAR-HCI-03",
+    "ask_question",
+    "RequestFeedback",
+    "true",
+    "tool_calls",
+    "SKILL.md",
+    "distinct",
+    "pause",
+    "gates",
+    "STOP",
+    "name",
+    "plan.md",
+    "or",
+    "invoke",
+    "SCAR-HCI-0004",
+    "hci",
+    "instruction",
+    "paradox",
+    "one-click",
+    "modal",
+    "gate",
+    "enactment",
+    "eliminating",
+    "prompt-level"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

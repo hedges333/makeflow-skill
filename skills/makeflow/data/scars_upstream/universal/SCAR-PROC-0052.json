@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0052",
+  "ss_id": "SCAR-PROC-52",
+  "original_id": null,
+  "title": "Asynchronous Stakeholder Clarification Quiescence Invariant (The Speculative Implementation Sunk Cost Trap / The Busywork Fallacy)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 1 / Step 4 (Next-Action Identification & Inoculation/Implementation Planning)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Wasted agent compute, context window exhaustion, throwaway code churn, stale git branch drift, and severe cognitive anchoring (the Sunk Cost Fallacy) caused by drafting speculative implementation plans, building UI components, or writing test suites while an asynchronous blocking question is pending stakeholder or collaborator response. When the human response arrives and invalidates the speculative premise (such as selecting a different cancellation behavior, state transition, or UI widget lifecycle), the agent either resists discarding its speculative work—introducing brittle shims to salvage the obsolete code—or wastes significant token budget rolling back and rewriting the implementation.",
+  "raw_trap": "The Speculative Implementation Trap & The Busywork Sunk Cost Fallacy. Autonomous LLM agents possess high generation velocity and zero physical fatigue, creating an innate behavioral bias that equates *continuous token emission* with *productive engineering*. Fearing idle latency or rationalizing that they are \"saving round-trip time,\" naive agents propose: *\"I will post this clarifying question to the user/collaborator, and in the meantime I will start drafting the implementation plan and building the component so we are ready.\"* This violates fundamental dependency ordering: authoring code against an unconfirmed interface contract produces strictly negative expected value ($\\mathbb{E}[\\Delta \\text{Value}] < 0$).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asynchronous Stakeholder Clarification Quiescence Invariant**:\n  $$\\text{ClarificationRequired}(Q) \\land \\operatorname{IsBlocking}(Q) \\implies \\operatorname{PostQuery}(Q) \\land \\operatorname{Halt}(\\text{Implementation}) \\land \\operatorname{Halt}(\\text{Planning}) \\land \\operatorname{Yield}(\\text{Workbench})$$\n  Whenever a ticket requires human operator, peer reviewer, or domain collaborator clarification on core interaction mechanics, wire schemas, UI behaviors, or edge-case policies:\n  1. *Immediate Planning & Code Halt*: Asking the clarifying question mandates an immediate and unconditional halt on implementation and planning. The agent is **strictly prohibited** from drafting speculative code, tests, or plans in parallel.\n  2. *Crisp Question Formulation*: The agent must formulate the open questions with mathematical precision, itemizing specific interaction branches (for example cancellation semantics, catalog scope, accelerator coexistence).\n  3. *Authoritative Posting & Clean Parking*: Post the questions directly to the tracking thread (PR comment or Linear issue), verify ticket state in the tracker, and immediately park the session with a clean git working tree on `main`. The agent must enter complete cognitive quiescence until the stakeholder responds.",
+  "raw_hash": "4427a39fbc46a1318b8cc802fbad131b0f5e4f63c785de8297211bdc5a6474e2",
+  "wound": "Drafting speculative plans, UI widgets, or tests while waiting on a blocking stakeholder answer wastes compute and causes branch drift. When the stakeholder selects a different behavior or lifecycle, sunk-cost bias tempts the agent to patch obsolete code with brittle shims.",
+  "trap": "High generation speed biases agents to equate continuous output with engineering progress. Writing code against an unconfirmed interface contract yields negative expected value ($\\mathbb{E}[\\Delta \\text{Value}] < 0$).",
+  "circuit_breaker": null,
+  "reflex": "Halt planning and implementation immediately whenever a blocking stakeholder clarification is pending.\n\n$$\\text{ClarificationRequired}(Q) \\land \\operatorname{IsBlocking}(Q) \\implies \\operatorname{PostQuery}(Q) \\land \\operatorname{Halt}(\\text{Implementation}) \\land \\operatorname{Halt}(\\text{Planning}) \\land \\operatorname{Yield}(\\text{Workbench})$$\n\n1. Stop all planning, coding, and test authoring as soon as a blocking clarification question arises.\n2. Formulate precise questions that itemize concrete behavioral branches and edge-case policies.\n3. Post the questions to the pull request comment or issue tracker thread.\n4. Park the session with a clean git working tree on `main` until the stakeholder replies.",
+  "socratic_probe": "Which unconfirmed interface contract or behavioral policy blocks starting implementation on this ticket? Should the agent park cleanly on `main` until the stakeholder answers instead of drafting speculative code?",
+  "keywords": [
+    "ask stakeholder clarifying question",
+    "wait for collaborator response",
+    "park session on main",
+    "confirm interface contract requirements",
+    "blocking design question workflow",
+    "pause before implementation planning"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

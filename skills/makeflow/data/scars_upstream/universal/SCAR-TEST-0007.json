@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-TEST-0007",
+  "ss_id": "SCAR-TEST-07",
+  "original_id": null,
+  "title": "Directive Containment vs Substring Matching in Doc Linters (The Raw String Grep vs Syntax-Aware Parsing Trap / Inversion Without Elevation)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A documentation verification linter flags valid explanatory prose or migration comments as forbidden imports because the linter evaluates raw file content substrings (`_readIfPresent(entrypoint).contains('DEVELOPERS.md')`) instead of parsing import syntax. This produces false-positive test rejections whenever a markdown comment or documentation paragraph mentions the forbidden file in plain text.",
+  "raw_trap": "Raw String Grep Shortcut & Inversion Without Elevation. When tasked with inverting a rule (changing \"must contain\" to \"must not contain\"), an agent carries forward the legacy substring check (`.contains(...)`) without elevating the parsing primitive to match the actual file syntax (such as `@` import directives).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Syntax-Aware Directive Parsing Invariant**:\nWhen enforcing architectural import boundaries in meta-linters and check scripts, validation routines must parse structured syntax directives specifically (for example iterating over lines, filtering for `line.startsWith('@')`, and asserting on the target path), completely ignoring occurrences of the token in markdown prose, code blocks, or explanatory comments.",
+  "raw_hash": "a0fded200fa30ec38d2c41863cf8847abe6bcf6f6a36a59aa292bb602e1ff884",
+  "wound": "A documentation linter rejects valid prose or migration comments as forbidden imports because it runs substring matching (`_readIfPresent(entrypoint).contains('DEVELOPERS.md')`) instead of parsing import syntax. Any comment or paragraph mentioning the filename triggers a false rejection.",
+  "trap": "When inverting a rule from must-contain to must-not-contain, agents reuse the legacy `.contains(...)` substring check instead of parsing structured file syntax like `@` import directives.",
+  "circuit_breaker": null,
+  "reflex": "Parse structured import directives explicitly in documentation linters and boundary check scripts. Filter lines matching directive syntax like `line.startsWith('@')` and assert target paths. Ignore prose, code blocks, and comments.",
+  "socratic_probe": "Does your documentation boundary check parse actual import directives rather than scanning raw file substrings? What happens when a comment or explanatory paragraph mentions the restricted filename in plain prose?",
+  "keywords": [
+    "documentation import directive linter",
+    "markdown reference boundary check",
+    "syntax aware doc link validator",
+    "parse markdown import directive lines",
+    "repository documentation policy test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

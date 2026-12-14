@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-HCI-0006",
+  "ss_id": "SCAR-HCI-06",
+  "original_id": null,
+  "title": "The Presentation Surface Displacement Trap & In-Chat Substantive Presentation Invariant (`ask_question` as Choice Input vs Chat as Sovereign Presentation Surface)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    42,
+    45,
+    50,
+    60,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10, Target 20, Target 42, Target 45, Target 50, Target 60, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When autonomous agents transition from traditional text prompts to interactive UI tool-call choices (`ask_question`), they displace the substantive presentation surface from the chat stream into file artifacts on disk (`plan.md`, `40_critic_review.md`, `70_bot_triage.md`). At supervisory pause gates (Target 20 Plan Approval, Target 42 Blocker Triage, Target 45 Review Approval, Target 50 Commit Gate, Target 70 Bot Triage, Target 75 Landing Gate), the agent dispatches `ask_question` with empty chat text (`content: null`) or a vacuous single-line prompt (*\"Do you approve the implementation plan for TICKET-894?\"*), asking the operator to decide on proposals that are physically absent from the chat stream. The operator is forced to halt, leave the conversation stream, open an external artifacts pane or shell terminal, search for the underlying files, read them out-of-band, and return to the chat to click the button. This completely destroys human-agent flow, converts a zero-typing convenience into high-friction filesystem archaeology, and inverts the ergonomics of interactive choice tools.",
+  "raw_trap": "**The Tool-As-Presentation-Surface Fallacy**: Generative models assume that invoking an interactive tool (`ask_question`) satisfies the communication turn, and generic system instructions (*\"do not re-summarize artifact contents\"*) actively discourage emitting substantive markdown in the chat stream. The model mistakenly treats `ask_question` as the entire user-facing interface, forgetting that the `ask_question` modal in the UI displays only a brief question string and clickable option buttons—leaving the actual conversational chat stream blank.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! The modal dialog (`ask_question`) is strictly an ergonomic one-click response mechanism—it is NEVER the presentation surface! The chat stream is the sovereign presentation surface. Never ask the operator to approve, reject, or select options for a proposal that has not been rendered in full in the chat stream. The operator must have 100% of the information needed to make the decision directly in the chat without hunting down artifacts!\"",
+  "raw_circuit_breaker": "\"HALT! The modal dialog (`ask_question`) is strictly an ergonomic one-click response mechanism—it is NEVER the presentation surface! The chat stream is the sovereign presentation surface. Never ask the operator to approve, reject, or select options for a proposal that has not been rendered in full in the chat stream. The operator must have 100% of the information needed to make the decision directly in the chat without hunting down artifacts!\"",
+  "raw_reflex": "**The Sovereign Presentation Surface Invariant**:\n  $$\\forall T_k \\in \\operatorname{PauseGates}, \\quad \\operatorname{Invoke}(\\operatorname{ask\\_question}) \\implies \\operatorname{RenderInChat}\\big(\\operatorname{Substance}(T_k)\\big) \\land \\operatorname{ContainsLink}\\big(\\operatorname{Artifact}(T_k)\\big)$$\n  1. **The Chat Stream is the Presentation Surface ($N \\ge 2$ Choice Constraint per `SCAR-HCI-08`)**: `ask_question` is solely an input mechanism to spare the operator from typing when choosing between $N \\ge 2$ described alternatives; for unary approval gates ($N = 1$), do NOT call `ask_question`—render full substance in sovereign chat text and halt with `tool_calls: []`. The chat text must always provide the context and clickable anchors so the operator never has to search their filesystem.\n  2. **Token-Efficient In-Chat Substance & Clickable Backup Anchors**:\n     - Rather than burning thousands of output tokens regurgitating exhaustive multi-page artifacts, the agent provides a **concise 3–5 bullet executive summary** of the decision points paired with a prominent, **direct clickable file link** (`👉 [Inspect Full Artifact: filename](file:///...)`).\n     - **Target 10 (Ticket & Scope Intake)**: Render a concise candidate issue/ticket table (Issue #, Title, Scope) with direct forge links (`[Issue #47](https://github.com/.../47)`) before dispatching the choice modal.\n     - **Target 20 (Plan Approval)**: Render a 3–5 bullet summary of the defect scope, strategy, files to modify, and test plan, plus `👉 [Inspect Full Plan: plan.md](file:///.../plan.md)`.\n     - **Target 42 (Blocker Triage)**: Render a concise list of blockers (ID, root cause, proposed fix) plus `👉 [Inspect Critic Review: self_critical_review.md](file:///.../self_critical_review.md)`.\n     - **Target 45 (Review Approval)**: Render a concise Six-Pillar sign-off summary (verdict, passing tests count, clean diff status) plus `👉 [Inspect Full Review: 40_critic_review.md](file:///.../40_critic_review.md)`.\n     - **Target 50 (Commit Approval)**: Render `git status --short`, diff summary, and proposed commit message.\n     - **Target 70 (Bot Triage)**: Render the 4-part triage matrix with bot threads and planned actions.\n     - **Target 75 (Landing Approval)**: Render the 7-criteria landing status and clickable PR link (`👉 [Inspect PR #59](https://github.com/.../pull/59)`).\n  3. **Zero-Hunt Invariant**: The operator must NEVER have to open a terminal, navigate directories, or search filesystems to understand a question. Every question modal must be accompanied by immediate one-click clickable links to its backup materials in chat and inside the modal prompt.",
+  "raw_hash": "17a28bd18d360a88a2d2b36dbc67aa1146b7b31075f7f8db48f18e3add903c33",
+  "wound": "An agent moves decision details out of the chat stream into files such as `.workflow/state/20_plan.md`, `.workflow/state/40_critic_review.md`, and `.workflow/state/70_bot_triage.md`. At human checkpoints, the agent writes a bare one-line prompt or empty chat text and expects the user to locate files manually. The operator must leave chat, open a terminal or file browser, and hunt for the proposal before responding.",
+  "trap": "Models assume that writing an artifact file or calling `ask_question` satisfies the communication turn. Generic guidance against repeating long artifacts can push models to omit essential decision facts from chat. The user then lacks the summary and direct `file://` links needed to decide quickly.",
+  "circuit_breaker": "HALT! The chat stream is the main presentation surface. Render key decision facts and clickable `file://` links in chat before pausing or invoking `ask_question`.",
+  "reflex": "Present concise decision substance and clickable `file://` links directly in chat at every workflow checkpoint.\n1. Keep the chat stream as the main presentation surface for all proposals and choices.\n2. Never invoke `ask_question` at any of the six pause gates (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`) per `SCAR-PROC-161`.\n3. At Target 20, print a concise plan summary with a clickable link to `.workflow/state/20_plan.md` and stop tool calls.\n4. At Target 42 and Target 45, print blocker details or Six-Pillar summaries linking `.workflow/state/40_critic_review.md` and stop tool calls.\n5. At Target 50, print `git status --short`, diff summary, and the proposed commit message, then stop tool calls.\n6. At Target 75, print landing criteria status linking `.workflow/state/70_bot_triage.md` and the pull request, then stop tool calls.\n7. Outside pause gates, render full option details and links in chat before calling `ask_question` for multi-option choices.",
+  "socratic_probe": "Can the operator evaluate this proposal directly from your chat message and clickable file:// links? If key facts sit only on disk, should you halt and render them in chat first?",
+  "keywords": [
+    "chat presentation summary",
+    "human pause gate",
+    "artifact file links",
+    "target 20 plan summary",
+    "target 42 blocker triage",
+    "target 50 commit preview",
+    "multi-option user choice"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep sovereign chat presentation and clickable file:// links. Decouple ask_question from all six pause gates under SCAR-PROC-161 and update Target 20 and Target 42 paths to .workflow/state/20_plan.md and .workflow/state/40_critic_review.md.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

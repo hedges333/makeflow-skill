@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-STATE-0012",
+  "ss_id": "SCAR-STATE-12",
+  "original_id": null,
+  "title": "Async Stream Reentrancy in State Containers (⟨ P, I_{susp}, R, C ⟩)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Ingestion streams or asynchronous operations triggered by user actions (such as starting a new search, clicking a tab, or switching surfaces) overlap when invoked in rapid succession. Because earlier slow stream events or simulated delay ticks resume after the user has already initiated a newer turn, obsolete responses emit states *after* newer states have already landed, clobbering active state with stale data, causing UI flickering, and corrupting session integrity.",
+  "raw_trap": "Naked Await Over Ingestion Streams (`await ingestStream(...)`). Assuming user interaction is strictly sequential and that awaiting an asynchronous stream or mock delay will finish before subsequent events fire.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Monotonic Generation Barrier & Teardown Guard Invariant**:\n$$\\forall \\text{turn } \\tau_i, \\quad \\operatorname{Resumes}(\\tau_i) \\implies (\\operatorname{Gen}(\\tau_i) = \\text{ActiveOperationId}) \\land \\neg \\operatorname{isClosed}$$\n  Every state container method awaiting an asynchronous gap or stream subscription MUST capture a monotonic generation token (`final operationId = ++_activeOperationId;`) and guard post-suspension execution with `if (isClosed || _activeOperationId != operationId) return;`. Furthermore, previous stream subscriptions must be actively cancelled upon re-triggering.",
+  "raw_hash": "1a824c93ca71642129f66968f3357821dde3c3a781a83cb6015ae2ef566267d8",
+  "wound": "Rapid user actions such as new searches or tab switches launch overlapping async streams. Older slow stream events resume after newer turns complete and emit obsolete states. Those late emissions overwrite active state, flicker the UI, and corrupt session data.",
+  "trap": "Developers write bare awaits like `await ingestStream(...)`. They assume user actions run strictly one at a time and finish before the next event fires.",
+  "circuit_breaker": null,
+  "reflex": "Enforce a monotonic generation barrier and teardown guard.\n$$\\forall \\text{turn } \\tau_i, \\quad \\operatorname{Resumes}(\\tau_i) \\implies (\\operatorname{Gen}(\\tau_i) = \\text{ActiveOperationId}) \\land \\neg \\operatorname{isClosed}$$\nCapture a monotonic token before awaiting (`final operationId = ++_activeOperationId;`). Guard every post-await continuation with `if (isClosed || _activeOperationId != operationId) return;`. Cancel prior stream subscriptions immediately when a newer operation starts.",
+  "socratic_probe": "What happens when an earlier async stream resolves after a newer user action starts? How does a monotonic operation ID paired with subscription cancellation guard state updates?",
+  "keywords": [
+    "async search stream state container",
+    "cancel previous stream subscription",
+    "monotonic generation id async handler",
+    "guard state emission after await",
+    "rapid tab switch async fetch",
+    "check isClosed after async gap",
+    "sequential user action stream ingestion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

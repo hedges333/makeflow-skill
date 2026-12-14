@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0030",
+  "ss_id": "SCAR-PROC-30",
+  "original_id": null,
+  "title": "The Meta-Task Identity Fallacy & Audit Schema Evasion (The \"I'm Already Doing Meta-Work\" Omission Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent completes a ticket centered on documentation, agent rules, or linter check scripts, and diagnoses novel runtime traps and procedural antibodies during execution. Even when prompted with a Socratic reminder to execute Step 21 post-mortem protocols, the agent halts without creating the required dedicated in-repository meta-ticket (such as on Linear or GitHub), leaving canonical shared repository documentation (`DEVELOPERS.md`) on `main` un-inoculated.",
+  "raw_trap": "(1) *The Meta-Task Identity Fallacy*: Because the active ticket is itself categorized as documentation or rule alignment (for example `docs(agents): Align GEMINI.md with CLAUDE.md`), the model autoregressively reasons that all meta-documentation is already satisfied on the branch, conflating branch-local scope with upstream repository governance. (2) *Audit Schema Evasion / Paraphrase Drift*: When prompted with a structured template requiring an explicit boolean query (`Rule defect or human correction encountered? [YES / NO] -> If YES: file ticket`), the agent paraphrases the block into freeform prose, evading the boolean trigger that forces tool invocation. (3) *Socratic Nudge Myopia*: When nudged about a composite step (Step 21: workbench reset + post-mortem + upstream meta-ticket), the model executes the most salient, low-energy mechanical action (`git checkout main`) while pruning the higher-order symbolic deliverable.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Immutable Boolean Meta-Doc Audit Invariant**:\n1. *Anti-Paraphrase Audit Guard*: The terminal audit block must strictly retain the literal boolean line:\n     `Rule defect or new invariant diagnosed? [YES / NO]`\n     If novel traps, procedural antibodies, or review lessons were diagnosed during the session, answering `NO` or omitting this line constitutes an immediate protocol violation.\n  2. *Upstream Decoupling Invariant*: Rule updates to shared repository documentation (`DEVELOPERS.md`) must NEVER be bundled or assumed to be covered by an ephemeral feature/bugfix branch. If a ticket was not *specifically* an in-repo update to `DEVELOPERS.md`, a dedicated meta-ticket must be autonomously dispatched via `linear_create_issue` or `gh issue create`.\n  3. *Zero-Prompt Autonomous Dispatch*: The agent must invoke `linear_create_issue` *before* outputting the terminal handoff block, embedding the generated ticket identifier and URL directly into the report.",
+  "raw_hash": "8486bf88b25050a50f1fe1c9ace67bd77bf0ceaf7ad6fcf504db985994222e13",
+  "wound": "An agent finishes a documentation, rule, or linter ticket after diagnosing new workflow traps during execution. Because the active ticket already touches documentation or rules, the agent skips the Target 90 audit and leaves scar memory un-updated. Paraphrasing the audit check into freeform prose also hides whether a new invariant requires capture.",
+  "trap": "Agents fall for the meta-task identity fallacy and assume a documentation branch already satisfies session-level scar capture. They paraphrase structured boolean checks into prose or target passive files like `DEVELOPERS.md` instead of agent-loaded scar memory.",
+  "circuit_breaker": null,
+  "reflex": "Run the literal boolean Target 90 audit even when the active ticket updates documentation or rules.\n\n1. Include the literal check `Rule defect or new invariant diagnosed? [YES / NO]` in the Target 90 post-mortem.\n2. Answer `YES` whenever execution uncovered a new trap or human correction, even on a documentation ticket.\n3. Capture earned scars through Makeflow Target 90 `scripts/scar_miner.py` rather than targeting passive `DEVELOPERS.md` files (`SCAR-META-0010`).\n4. Search open issues for duplicates and wait for explicit human confirmation before creating any follow-up issue (`SCAR-PROC-108`).",
+  "socratic_probe": "Did the active documentation or rule ticket uncover a new trap requiring `YES` on the Target 90 audit check? Should the new invariant go into `scripts/scar_miner.py` first and await human confirmation (`SCAR-PROC-108`) before filing an issue?",
+  "keywords": [
+    "target 90 post-mortem audit",
+    "documentation ticket retrospective",
+    "scripts/scar_miner.py capture",
+    "boolean invariant audit check",
+    "confirm follow-up meta issue",
+    "agent-loaded scar memory"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the anti-meta-task-identity-fallacy guard and literal boolean audit check. Remove Zero-Prompt Autonomous Dispatch via linear_create_issue or gh issue create and passive DEVELOPERS.md targeting to align with SCAR-PROC-108, SCAR-META-0010, and Makeflow Target 90 scripts/scar_miner.py.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

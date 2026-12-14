@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-REVIEW-0037",
+  "ss_id": "SCAR-REVIEW-37",
+  "original_id": null,
+  "title": "A Package Dependency Used Only by Generated `l10n` Code Is Not Unused",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 40: adversarial-review, Target 45: approved-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During an adversarial review of a package extraction PR, the read-only critic flagged `intl` in the new package's `pubspec.yaml` as an unused dependency because no hand-written Dart file under `lib/` imported it. Had the orchestrator passed that unverified NBO into the public review, it would have suggested removing a dependency required by generated localization files (`lib/src/generated/i18n/*_localizations*.dart`), which are gitignored and therefore invisible to `git show` / `git grep`.",
+  "raw_trap": "Auditing `pubspec.yaml` dependency hygiene solely by grepping committed source files, forgetting that `flutter: generate: true` / `l10n.yaml` codegen emits gitignored files after `pub get` that import `package:intl`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Before flagging `intl` or `flutter_localizations` as unused, check whether `flutter: generate: true` or `l10n.yaml` is active and verify the generated `i18n` imports after `pub get`!\"",
+  "raw_circuit_breaker": "\"HALT! Before flagging `intl` or `flutter_localizations` as unused, check whether `flutter: generate: true` or `l10n.yaml` is active and verify the generated `i18n` imports after `pub get`!\"",
+  "raw_reflex": "1. **Verify Generated Output Before Flagging**: In any package with `flutter: generate: true` or `l10n.yaml`, inspect the generated localization files after `pub get` (or compare against a sibling localization package) before claiming `intl` or `flutter_localizations` is unused.\n  2. **Cross-Check Critic NBOs Against Worktree Evidence**: At Target 45, cross-check every critic dependency-hygiene observation against the worktree verifier's post-`pub get` evidence and drop counterfeit claims before drafting the public review.",
+  "raw_hash": "51e2558f6fc4ef3cdbd697ca109e99d6e5ec0c31e01a2a2a90305abbc96c3f22",
+  "wound": "During package extraction review, a read-only critic flagged `intl` in `pubspec.yaml` as unused because no hand-written Dart file under `lib/` imported it. Generated localization files (`lib/src/generated/i18n/*_localizations*.dart`) are gitignored and invisible to `git show` and `git grep`. Passing that unverified finding into public review would suggest removing a required dependency.",
+  "trap": "Reviewers audit `pubspec.yaml` dependencies by grepping only committed files. They forget that `flutter: generate: true` and `l10n.yaml` emit gitignored files after `pub get` that import `package:intl`.",
+  "circuit_breaker": "Halt before flagging `intl` or `flutter_localizations` as unused. Check whether `flutter: generate: true` or `l10n.yaml` is active and verify generated `i18n` imports after `pub get`.",
+  "reflex": "1. In any package with `flutter: generate: true` or `l10n.yaml`, inspect generated localization files after `pub get`. Compare against a sibling localization package before claiming `intl` or `flutter_localizations` is unused.\n2. At Target 45, check critic dependency-hygiene findings against post-`pub get` worktree evidence. Drop unfounded claims before drafting the public review.",
+  "socratic_probe": "Does this package enable `flutter: generate: true` or `l10n.yaml` to emit gitignored localization files? Did you inspect generated `i18n` imports after `pub get` before proposing removal? Would flagging `intl` or `flutter_localizations` from committed files alone trigger an immediate halt?",
+  "keywords": [
+    "flutter pubspec.yaml dependency audit",
+    "flutter generate true l10n.yaml",
+    "generated i18n localization files",
+    "package intl flutter_localizations import",
+    "dart package extraction dependency check",
+    "flutter pub get codegen output"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

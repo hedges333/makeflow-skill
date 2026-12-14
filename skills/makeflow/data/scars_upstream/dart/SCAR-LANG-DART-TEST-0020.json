@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0020",
+  "ss_id": "SCAR-TEST-20",
+  "original_id": null,
+  "title": "The Ambient Observer Scope Decoupling Trap in Test Harnesses (Cleanup Baseline vs Runtime Delegation Parent)",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Adversarial Critic Pillar 2 Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Any custom observer dynamically installed inside a test fixture's `setUp` callback (such as telemetry tracking observers or specialized test assertions) is completely bypassed and silenced by the test runner proxy, or conversely, custom observers leak across test boundaries into subsequent tests, causing non-deterministic state machine leaks and false test failures. Furthermore, naive test assertions check only state transitions without asserting mutations on the custom observer, masking the silent delegation bypass behind a vacuous test pass (`SCAR-TEST-11`).",
+  "raw_trap": "*Conflation of Baseline Cleanup with Runtime Delegation*. When addressing observer leakage across tests, language models instinctively hoist `final previousObserver = Observer.observer;` before `await setUp();` and pass `parent: previousObserver` to the test proxy observer. The model assumes a single reference suffices for both runtime event forwarding and post-test environment restoration. Any custom observer registered inside `setUp` is silently overwritten by the runner proxy and never receives delegated lifecycle events.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Pointer Ambient Decoupling Invariant**:\n  $$O_{\\text{cleanup}} \\leftarrow \\operatorname{CurrentObserver}(t_0), \\quad \\operatorname{await } \\operatorname{setUp}(), \\quad O_{\\text{parent}} \\leftarrow \\operatorname{CurrentObserver}(t_{\\text{setup}})$$\n  A test harness managing mutable ambient singletons MUST strictly decouple the cleanup baseline reference from the runtime delegation parent:\n  ```dart\n  final baselineObserver = BlocSignalObserver.observer;\n  try {\n    await setUp?.call();\n    final activeObserver = BlocSignalObserver.observer;\n    final testObserver = _TestBlocSignalObserver(\n      parent: activeObserver,\n    );\n    // ...\n  } finally {\n    BlocSignalObserver.observer = baselineObserver;\n  }\n  ```\n  Every test asserting custom observer installation in `setUp` MUST explicitly assert that `activeObserver` recorded events while `baselineObserver` remained completely untouched.",
+  "raw_hash": "79eeb2601e26bdc6cdbf6e3a5e1f929f9b561f87f02aa8cdb33f23d2b8c09f76",
+  "wound": "A custom observer installed inside a test `setUp` callback gets bypassed by the test runner proxy, or leaks across tests into later suites. Tests that check only state transitions without verifying observer mutations then pass vacuously (`SCAR-TEST-11`).",
+  "trap": "Developers capture `final previousObserver = Observer.observer;` before `await setUp();` and pass `parent: previousObserver` to the test proxy observer. Using one reference for both cleanup and delegation overwrites any observer installed inside `setUp`.",
+  "circuit_breaker": null,
+  "reflex": "Decouple the pre-`setUp` cleanup baseline from the post-`setUp` runtime delegation parent.\n$$O_{\\text{cleanup}} \\leftarrow \\operatorname{CurrentObserver}(t_0), \\quad \\operatorname{await } \\operatorname{setUp}(), \\quad O_{\\text{parent}} \\leftarrow \\operatorname{CurrentObserver}(t_{\\text{setup}})$$\n1. Save `baselineObserver` before `setUp`, read `activeObserver` after `setUp` as `parent`, and restore `baselineObserver` in `finally`.\n```dart\n  final baselineObserver = BlocSignalObserver.observer;\n  try {\n    await setUp?.call();\n    final activeObserver = BlocSignalObserver.observer;\n    final testObserver = _TestBlocSignalObserver(\n      parent: activeObserver,\n    );\n    // ...\n  } finally {\n    BlocSignalObserver.observer = baselineObserver;\n  }\n  ```\n2. Assert in custom-observer tests that `activeObserver` receives events while `baselineObserver` stays untouched.",
+  "socratic_probe": "If a test installs a custom `BlocSignalObserver` inside `setUp`, does the test proxy delegate to `activeObserver` instead of `baselineObserver`? Does your `finally` block restore `baselineObserver` while tests verify `activeObserver` recorded events?",
+  "keywords": [
+    "BlocSignalObserver setUp proxy delegation test",
+    "dart test harness ambient singleton restore",
+    "custom observer installation in setUp dart",
+    "flutter bloc test observer cleanup baseline",
+    "test runner observer forwarding parent dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

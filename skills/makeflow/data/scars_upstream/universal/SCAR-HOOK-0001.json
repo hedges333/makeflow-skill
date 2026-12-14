@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-HOOK-0001",
+  "ss_id": "SCAR-HOOK-01",
+  "original_id": null,
+  "title": "Chunked Pre-Commit Hook Execution & Multi-Core Process Exhaustion (The `prek run --all-files` Fork-Bomb Trap)",
+  "category": "HOOK",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50
+  ],
+  "workflow_phases": [
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing `prek run --all-files` or `pre-commit run --all-files` in large repositories where compiler or static analyzer hooks (such as `flutter analyze`, `dart analyze`, `tsc`, `eslint`, or `cargo clippy`) are registered with `pass_filenames: true` causes the hook runner to partition thousands of files into argument batches. The runner executes dozens of concurrent subshell analyzer invocations across all CPU cores simultaneously. Instead of a single static analysis daemon reading the abstract syntax tree in memory, redundant compiler runtimes spawn concurrently, exhausting operating system thread pools, thrashing random-access memory, driving CPU utilization to 100%, freezing host machine responsiveness (\"sluggishness\" / runaway fork-bomb), and causing local terminal sessions or continuous integration runners to hang indefinitely.",
+  "raw_trap": "Pre-trained language models and automated agent workflow scripts conflate fast regex and formatting utilities with holistic language analyzers. In standard pre-commit workflows, passing `--all-files` is habitual guidance for establishing a clean baseline. Because lightweight utilities (`trailing-whitespace`, `end-of-file-fixer`) execute in milliseconds, language models naively run `prek run --all-files` across all hooks without recognizing that language analyzers and compilers are full-project dependency graph solvers that must never be partitioned into parallel file batches.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Strict Toolchain Decoupling in Git Hook Hygiene**:\nNever execute `prek run --all-files` unconditionally across all hooks in monorepos. Enforce strict operational separation:\n  1. *Lightweight Hygiene Invocation*: Execute fast formatting and line-ending hooks explicitly by name:\n     ```bash\n     prek run trailing-whitespace --all-files\n     prek run end-of-file-fixer --all-files\n     prek run mixed-line-ending --all-files\n     ```\n  2. *Top-Level Monolithic Static Analysis*: Invoke language analyzers and compilers directly from the repository root as a single top-level process (for example `flutter analyze --fatal-infos` or `dart analyze --fatal-infos`), allowing the internal compiler daemon to traverse the graph once.\n  3. *Structural Hook Configuration Hardening*: In `.pre-commit-config.yaml`, configure language analyzer hooks with `pass_filenames: false` and `require_serial: true` to prevent hook runners from spawning parallel subshell batches even if invoked with `--all-files`.",
+  "raw_hash": "6f474d7e068ab709f09f4e3d4de58fff77d782407adb1d3a48657a2b71de6878",
+  "wound": "Running `prek run --all-files` or `pre-commit run --all-files` in large repos splits thousands of files into batches. Analyzer hooks like `flutter analyze`, `dart analyze`, `tsc`, `eslint`, or `cargo clippy` with `pass_filenames: true` then spawn dozens of parallel compiler runtimes. Concurrent analyzers exhaust threads, thrash memory, saturate CPU, and hang local terminals or CI runners.",
+  "trap": "Models confuse fast formatting tools with whole-project language analyzers. Because `trailing-whitespace` and `end-of-file-fixer` finish in milliseconds under `--all-files`, models run `prek run --all-files` across all hooks blindly. Full-project compilers cannot safely run on partitioned file batches.",
+  "circuit_breaker": null,
+  "reflex": "Never run `prek run --all-files` across all hooks in a repository.\n1. Run fast formatting and line-ending hooks explicitly by name.\n```bash\n     prek run trailing-whitespace --all-files\n     prek run end-of-file-fixer --all-files\n     prek run mixed-line-ending --all-files\n     ```\n2. Run language analyzers once from the repository root, such as `flutter analyze --fatal-infos` or `dart analyze --fatal-infos`.\n3. Configure analyzer hooks in `.pre-commit-config.yaml` with `pass_filenames: false` and `require_serial: true`.\n4. Prevent hook runners from spawning parallel compiler batches even when invoked with `--all-files`.",
+  "socratic_probe": "Before running pre-commit hooks with `--all-files`, which hooks invoke whole-project compilers or static analyzers? In `.pre-commit-config.yaml`, do analyzer hooks set `pass_filenames: false` and `require_serial: true` to keep one analyzer process?",
+  "keywords": [
+    "run pre-commit hooks",
+    "prek all-files baseline",
+    "configure pre-commit-config.yaml",
+    "static analyzer git hook",
+    "formatting hygiene hook",
+    "pre-commit pass_filenames setting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

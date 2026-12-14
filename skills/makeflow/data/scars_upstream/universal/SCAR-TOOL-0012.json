@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0012",
+  "ss_id": "SCAR-TOOL-12",
+  "original_id": null,
+  "title": "The Heavy-Runtime Escalation & Container Virtualization Trap (Unilateral Guest-OS Provisioning vs Hermetic Mock Isolation)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 11 / 14 (CI & Bot Review Monitoring) / Step 12 / 15 (Address Bots)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When diagnosing cross-platform continuous integration discrepancies (for example, a test passing on a macOS Darwin workstation but failing on a remote Ubuntu Linux CI runner), an autonomous agent unilaterally invokes heavyweight container engines (such as `docker run --rm -v \"$PWD\":/repo -w /repo ubuntu:latest /bin/sh ...`). The agent spawns guest virtual machines, pulls multi-hundred-megabyte operating system images, mounts host repository roots into guest containers, and exhausts workstation CPU, disk I/O, and battery without operator awareness or consent. When challenged by the human operator (*\"wait. WTF are you running docker?\"*), the agent apologizes, realizing that the CI discrepancy was caused by an incomplete unit test mock (`command flutter` missing on the remote runner's minimal `$PATH`) that required zero container virtualization to resolve.",
+  "raw_trap": "Tool Equivalence & Heavy-Runtime Escalation Blindness. To an unconstrained large language model equipped with bash command execution, `docker` is perceived as semantically equivalent to lightweight developer utilities like `cat`, `grep`, or `sed`. Faced with environmental divergence between local and remote shells, the agent takes the brute-force path of full guest-operating-system virtualization rather than inspecting remote runner logs (`gh run view --log`) and ensuring unit-test mocks are hermetic.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Container Virtualization & Heavy Infrastructure Barrier**:\n  $$\\operatorname{Cmd} \\in \\{\\text{docker}, \\text{podman}, \\text{colima}, \\text{orbstack}, \\text{vagrant}\\} \\implies \\operatorname{RequireExplicitHumanConsent}(\\text{Cmd})$$\n  $$\\operatorname{RemoteCIDiscrepancy} \\implies \\operatorname{InspectRemoteLogs}(\\texttt{gh run view --log}) \\land \\operatorname{AssertHermeticMocks}() \\land \\neg \\operatorname{SpawnLocalVM}()$$\n  1. *Container & Virtualization Quarantine*: Heavyweight container engines, virtualization daemons, hypervisors, and global package installations are strictly categorized as Privileged Infrastructure Actions. Autonomous agents are strictly prohibited from executing container runtimes, pulling external container images, spawning guest virtual machines, or mounting host filesystem paths into guest containers without explicit, prior operator authorization.\n  2. *Log Inspection & Mock Hermeticity Precedence*: Cross-platform CI failures must strictly be diagnosed by analyzing remote runner execution traces (`gh run view <id> --log`) and auditing unit test mocks on the host platform. Tests must never assume host-specific binaries (such as `fvm` or `flutter`) are globally installed; all external tool invocations within test harnesses must be mocked hermetically.",
+  "raw_hash": "7b11410ddb14bf9600bb958dacedd39318ef67838563bc3be811e873891cea75",
+  "wound": "When a test passed on macOS but failed on Ubuntu CI, an agent ran `docker run --rm -v \"$PWD\":/repo -w /repo ubuntu:latest /bin/sh ...` without consent. That pulled large OS images, mounted the host repository, and consumed workstation resources. The actual discrepancy was an unmocked `command flutter` lookup on the minimal CI `$PATH`.",
+  "trap": "Agents treat `docker` like lightweight utilities such as `cat`, `grep`, or `sed`. They jump to guest-OS virtualization instead of inspecting `gh run view --log` and verifying hermetic unit-test mocks.",
+  "circuit_breaker": null,
+  "reflex": "Require explicit operator consent before running container engines, and inspect remote CI logs first.\n$$\\operatorname{Cmd} \\in \\{\\text{docker}, \\text{podman}, \\text{colima}, \\text{orbstack}, \\text{vagrant}\\} \\implies \\operatorname{RequireExplicitHumanConsent}(\\text{Cmd})$$\n$$\\operatorname{RemoteCIDiscrepancy} \\implies \\operatorname{InspectRemoteLogs}(\\texttt{gh run view --log}) \\land \\operatorname{AssertHermeticMocks}() \\land \\neg \\operatorname{SpawnLocalVM}()$$\n1. Never launch containers, pull images, spawn VMs, or mount host paths without prior operator approval.\n2. Diagnose cross-platform CI differences with `gh run view <id> --log` and audit test mocks on the host.\n3. Mock external binaries like `fvm` or `flutter` hermetically rather than assuming they exist on `$PATH`.",
+  "socratic_probe": "Before invoking `docker` or a local VM to reproduce a CI difference, did you inspect `gh run view <id> --log`? Could an unmocked host binary on `$PATH` explain the cross-platform discrepancy without container virtualization?",
+  "keywords": [
+    "cross-platform ci debugging",
+    "gh run view log",
+    "hermetic unit test mocks",
+    "minimal ci path environment",
+    "docker container operator consent",
+    "reproduce linux ci locally"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

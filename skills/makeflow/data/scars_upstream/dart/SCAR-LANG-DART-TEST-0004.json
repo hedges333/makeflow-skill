@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0004",
+  "ss_id": "SCAR-TEST-04",
+  "original_id": null,
+  "title": "Synthetic Focus Omission in Multi-Input Modal Widget Testing (The Unfocused `enterText` Trap)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Flutter widget tests for modals, dialogs, or complex multi-input forms, calling `await tester.enterText(fieldFinder, text)` without first establishing explicit widget focus causes the Flutter test framework to dispatch input events to the currently focused ancestor or drop synthetic focus altogether. Tests become non-deterministic, fail intermittently in CI pipelines, or pass falsely while verifying the wrong controller.",
+  "raw_trap": "Pre-trained LLMs assume `tester.enterText()` intrinsically acquires window focus and activates the virtual text connection inside overlays and dialogs without prior pointer interaction.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "In widget testing involving multi-input forms or modal dialogs, every `tester.enterText(finder, text)` invocation must be preceded by an explicit tap and settling cycle:\n```dart\n  await tester.tap(finder);\n  await safePumpAndSettle(tester);\n  await tester.enterText(finder, text);\n  await safePumpAndSettle(tester);\n  ```\n  This guarantees deterministic synthetic focus before text injection.",
+  "raw_hash": "41afe3858c866f426f5017d614d2ce8507781b4a32132e09edb7eecab516f6e8",
+  "wound": "In Flutter widget tests for modals, dialogs, or multi-input forms, calling `await tester.enterText(fieldFinder, text)` without explicit focus produces unreliable input. The Flutter test framework sends text to a previously focused ancestor or drops synthetic focus. Tests become flaky in continuous integration or verify the wrong text controller.",
+  "trap": "Developers assume `tester.enterText()` automatically focuses the target field and activates the text input connection inside overlays and dialogs without a prior tap.",
+  "circuit_breaker": null,
+  "reflex": "Tap and settle the target widget before every `tester.enterText(finder, text)` call in multi-input forms or modal dialogs.\n\n```dart\nawait tester.tap(finder);\nawait tester.pumpAndSettle();\nawait tester.enterText(finder, text);\nawait tester.pumpAndSettle();\n```\n\n1. Call `await tester.tap(finder)` first to assign explicit focus to the input widget.\n2. Call `await tester.pumpAndSettle()` after tapping so overlay focus and animations settle.\n3. Call `await tester.enterText(finder, text)` and `await tester.pumpAndSettle()` to deliver deterministic input.",
+  "socratic_probe": "Which text input widget currently holds synthetic focus inside the Flutter modal or dialog before `tester.enterText` runs? How does calling `tester.tap` and `tester.pumpAndSettle` first affect focus delivery across multi-input forms?",
+  "keywords": [
+    "flutter tester.enterText",
+    "flutter modal widget test",
+    "flutter dialog text input test",
+    "tester.pumpAndSettle focus",
+    "flutter multi-input form test",
+    "flutter widget test text field"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the Flutter modal focus tap-and-settle invariant before tester.enterText. Replace the private helper safePumpAndSettle(tester) in the Dart code example with standard tester.pumpAndSettle().",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

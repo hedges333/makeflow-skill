@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0001",
+  "ss_id": "SCAR-PROC-01",
+  "original_id": null,
+  "title": "Asynchronous Process Impatience & Concurrent Mutating Command Spawning (The Impatient Dispatcher Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Spawning duplicate concurrent instances of long-running mutating operations (such as `git push`, compiler build passes, workspace dependency fetching, container synchronization, or database migrations) corrupts local repository lockfiles (`.git/index.lock`), triggers non-deterministic remote race conditions, and consumes redundant CI workflow runners.",
+  "raw_trap": "Treating an active, long-running asynchronous background task as hung or failed when it does not complete within an arbitrary short timeout, and immediately dispatching a second identical command without checking process lifecycle status or inspecting background task handles.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Never spawn concurrent mutating commands within the same workspace or git repository. When dispatching a long-running mutating command asynchronously (for example `git push` on repositories with multi-minute pre-push verification hooks), the agent must register a deterministic timer or wait condition, verify task execution state via `manage_task` or process status, and await deterministic completion before issuing any subsequent VCS, review dispatch, or deployment actions.",
+  "raw_hash": "7fec34d18d2f832cf9836314c586efaef9b7a8de35e1867e42bd8b42ac5aeb7e",
+  "wound": "Spawning duplicate concurrent instances of long mutating operations like `git push` corrupts local workspace state. This also affects compiler builds, dependency fetches, container sync, and database migrations. Concurrent runs corrupt `.git/index.lock`, trigger remote races, and waste continuous integration runners.",
+  "trap": "Agents treat a slow active background task as hung after a short wait. They dispatch a second identical command without checking process lifecycle status or active task handles.",
+  "circuit_breaker": null,
+  "reflex": "Never spawn concurrent mutating commands in the same workspace or repository. When running a long mutating command like `git push` asynchronously, register a wait condition. Inspect active task state via `manage_task` or process status before issuing follow-up commands. Await deterministic completion before starting subsequent version control, review, or deployment actions.",
+  "socratic_probe": "If a slow `git push` or build runs in the background, could launching another command corrupt `.git/index.lock`? Did you inspect active background handles via `manage_task` before dispatching another mutating command? Will waiting for deterministic task completion prevent duplicate remote runs?",
+  "keywords": [
+    "asynchronous background command execution",
+    "long-running git push pre-push hook",
+    "manage_task background process status",
+    "concurrent build dependency fetch",
+    "database migration workspace lock",
+    "deterministic command completion wait",
+    "repository version control sequencing",
+    "background task handle inspection"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

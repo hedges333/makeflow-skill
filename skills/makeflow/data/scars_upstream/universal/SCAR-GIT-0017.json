@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-GIT-0017",
+  "ss_id": "SCAR-GIT-17",
+  "original_id": null,
+  "title": "The Unchecked Direct Push CI Bypass Trap (Trunk Push CI Trigger Invariance & The \"Too Trivial\" Boundary)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    60
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Step 10 (Branch & Push Hygiene) & Step 11 (Post-Push Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In repositories configured without branch protection, an agent instructed to \"commit and push\" executes `git push origin main` directly to avoid the overhead and friction of drafting a pull request for minor metadata, skill updates, or documentation edits. However, if the remote continuous integration workflow is configured to run exclusively on pull requests (`on: pull_request: branches: [main]` with no `push` trigger), pushing directly to `main` circumvents remote CI entirely. Broken tests, formatting regressions, or unverified lockfile drift slip silently into production trunk without ever executing the remote test matrix.",
+  "raw_trap": "*The \"Naaah, Too Trivial\" Direct Push Fallacy*. Developers and autonomous agents naturally perceive small edits (such as updating version matrices, fixing doc links, or synchronizing skill lockfiles) as \"too trivial\" to justify the ceremony of opening a branch, authoring a PR, waiting for bot review, and squash-merging. Because local checks passed, the agent assumes pushing to `main` is safe, failing to audit the forge CI configuration (`.github/workflows/*.yml`) to confirm whether direct pushes to trunk actually trigger automated pipeline verification.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Trunk Push CI Trigger Invariant**:\n  $$\\operatorname{DirectPushAllowed}(\\text{target} == \\texttt{main}) \\iff \\Big(\\operatorname{LocalSuiteClean} \\land \\texttt{push} \\in \\operatorname{TriggerEvents}(\\text{CI.yml}) \\land \\operatorname{ImmediateTrunkRunVerification}\\Big)$$\n  Before executing a direct push to `main` (even when explicitly authorized or instructed by the human operator in an unprotected repository):\n  1. *Complete Local Verification*: Execute the full local test suite, analyzer, and formatter to guarantee zero local warnings or test failures.\n  2. *CI Trigger Precondition Audit*: Inspect the repository's CI workflow configuration (`.github/workflows/ci.yml`). Verify that `push: branches: [main]` is an explicit trigger event. If the remote pipeline is gated *only* on `pull_request`, direct pushing to `main` is strictly prohibited—the changes MUST go through a pull request to guarantee remote verification.\n  3. *Immediate Post-Push Run Verification*: Immediately after pushing directly to `main`, execute `gh run list -b main -L 1` (or the forge equivalent) to actively capture the dispatched CI workflow run, monitoring it until a green exit status (`✓`) is confirmed on trunk.",
+  "raw_hash": "e1e346b856e89382b3d8e094d6f3dc59a5d7ec0a22713d4d23b34e8b2b20d8cc",
+  "wound": "In a repository without branch protection, an agent runs `git push origin main` directly for small metadata or documentation edits. When CI runs only on pull requests (`on: pull_request: branches: [main]`) with no `push` trigger, pushing to `main` skips remote CI. Unchecked tests, formatting regressions, or lockfile drift enter production trunk silently.",
+  "trap": "Agents treat small documentation, version, or lockfile edits as too minor for a branch and pull request. After local checks pass, they push to `main` without checking `.github/workflows/*.yml` triggers.",
+  "circuit_breaker": null,
+  "reflex": "Enforce trunk CI trigger checks before any authorized direct push to `main`.\n$$\\operatorname{DirectPushAllowed}(\\text{target} == \\texttt{main}) \\iff \\Big(\\operatorname{LocalSuiteClean} \\land \\texttt{push} \\in \\operatorname{TriggerEvents}(\\text{CI.yml}) \\land \\operatorname{ImmediateTrunkRunVerification}\\Big)$$\nRun the full local test suite, analyzer, and formatter with zero warnings before pushing. Inspect `.github/workflows/ci.yml` to verify `push: branches: [main]` is an explicit trigger. If CI runs only on `pull_request`, open a pull request instead of pushing to `main`. After any direct push to `main`, run `gh run list -b main -L 1`. Monitor the dispatched trunk CI run until it confirms a green exit status (`✓`).",
+  "socratic_probe": "Does `.github/workflows/ci.yml` trigger automated checks on direct pushes to `main`? Which command verifies that the remote trunk CI run finishes green after pushing?",
+  "keywords": [
+    "git push origin main",
+    "github actions push trigger",
+    "pull_request workflow trigger",
+    "gh run list main",
+    "trunk ci verification",
+    "direct push metadata update",
+    "github workflows ci.yml"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

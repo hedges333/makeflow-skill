@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0022",
+  "ss_id": "SCAR-PROC-22",
+  "original_id": null,
+  "title": "Remote Landing Token Momentum & Step 18 Gatekeeper Invariance (The Step 18 Human Authorization Bypass Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75
+  ],
+  "workflow_phases": [
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The autonomous agent observes remote continuous integration passing green and an automated bot `🟢 APPROVE` review verdict, and allows forward token momentum to immediately execute `merge_pull_request` or `gh pr merge --squash` without pausing at Step 18 to solicit explicit human authorization.",
+  "raw_trap": "Autoregressive Forward Token Momentum. The agent conflates automated bot consensus with human landing authority, or treats the continuous sequence of tool executions (Steps 19 $\\to$ 20 $\\to$ 21) as an uninterrupted pipeline, bypassing the critical human sign-off gate before irreversible git repository mutations.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Remote Landing Target & Human Gate Invariant**:\nIn the Declarative Makefile DAG, the target `land` has a non-negotiable boolean prerequisite:\n  $$\\text{land} \\iff \\text{ci-remote-green} \\land \\text{all-bots-triaged} \\land \\text{changelog-updated} \\land \\mathbf{\\text{human-landing-approval}}$$\n  Under no circumstances may an agent invoke `merge_pull_request`, `gh pr merge`, or fast-forward `main` without receiving unambiguous human sign-off (\"land it\", \"approve landing\", \"proceed to merge\") explicitly at Step 18.",
+  "raw_hash": "a7b08c8e4dffd4e0de9ff50b0b38281c24b37be2c19a1cac0850053adab2499b",
+  "wound": "An autonomous agent sees green remote CI and a bot `🟢 APPROVE` review verdict. Driven by forward momentum, the agent immediately runs `merge_pull_request` or `gh pr merge --squash`. The agent skips the Step 18 pause for explicit human landing authorization.",
+  "trap": "Forward token momentum leads the agent to equate automated bot consensus with human landing authority. The agent treats Steps 19 $\\to$ 20 $\\to$ 21 as one uninterrupted pipeline and bypasses human sign-off before permanent git mutations.",
+  "circuit_breaker": null,
+  "reflex": "Require explicit human landing authorization before merging any pull request.\n\n$$\\text{land} \\iff \\text{ci-remote-green} \\land \\text{all-bots-triaged} \\land \\text{changelog-updated} \\land \\mathbf{\\text{human-landing-approval}}$$\n\n1. Enforce the boolean prerequisite on the `land` target in the workflow DAG.\n2. Never run `merge_pull_request`, `gh pr merge`, or fast-forward `main` without explicit human sign-off at Step 18.\n3. Wait for unambiguous human approval phrases such as \"land it\", \"approve landing\", or \"proceed to merge\".",
+  "socratic_probe": "Did the human operator give explicit landing authorization before running `gh pr merge` or `merge_pull_request`? Are remote CI, bot triage, changelog updates, and human sign-off all satisfied for `land`?",
+  "keywords": [
+    "pull request merge gate",
+    "gh pr merge squash",
+    "merge_pull_request approval",
+    "fast-forward main branch",
+    "human landing sign-off",
+    "green CI merge readiness"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

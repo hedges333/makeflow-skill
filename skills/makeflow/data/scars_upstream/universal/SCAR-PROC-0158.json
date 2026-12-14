@@ -1,0 +1,71 @@
+{
+  "id": "SCAR-PROC-0158",
+  "ss_id": "SCAR-PROC-158",
+  "original_id": null,
+  "title": "The Memento Readerboard Truncation Trap & Unconstrained Status Overwrite Barrier (Preserving the Sovereign Makefile DAG Across Informal Conversational Pauses)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ACTIVE_PROMISE"
+  ],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 00 through Target 90 (all Memento Readerboard updates)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When prompted with an informal operator directive (for example, *\"pause after push, I need to relocate so you'll lose network\"* or *\"what is the current status?\"*), the agent interprets the instruction as a command to jot down a quick status summary in `state/99_next_action.md`. It executes `write_file(Overwrite: true)` and replaces the 4.0 KB canonical Memento Readerboard with an ad-hoc 7-line bullet list. This unconstrained overwrite completely obliterates the Declarative Makefile Commitment DAG Mermaid diagram, the itemized Targets 00–90 execution checklist, and the Smalltalk `#ACTIVE_PROMISE` block. If context compaction or session rehydration subsequently occurs, the agent's structural navigation surface is destroyed, causing disorientation and rehydration amnesia.",
+  "raw_trap": "1. *Scratchpad Conflation*: Treating `state/99_next_action.md` as an informal conversational scratchpad rather than a sovereign, structured Memento projection.\n  2. *Unconstrained Write Reflex*: Defaulting to `write_file(Overwrite: true)` with an informal 5-bullet summary rather than surgically updating the existing document or preserving the canonical template.\n  3. *Attentional Displacement by Conversational Chitchat*: Allowing an operational pause or relocation message to displace the global DAG visualization and checklist.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never overwrite the Memento Readerboard with an informal summary or stripped-down bullet list! `state/99_next_action.md` is an immutable structural contract that must ALWAYS contain the Declarative Makefile Commitment DAG (Mermaid flowchart) and the complete Targets 00–90 checklist. The agent is **strictly forbidden** from emitting a readerboard file lacking the full DAG and checklist structure.",
+  "raw_circuit_breaker": "HALT! Never overwrite the Memento Readerboard with an informal summary or stripped-down bullet list! `state/99_next_action.md` is an immutable structural contract that must ALWAYS contain the Declarative Makefile Commitment DAG (Mermaid flowchart) and the complete Targets 00–90 checklist. The agent is **strictly forbidden** from emitting a readerboard file lacking the full DAG and checklist structure.",
+  "raw_reflex": "**The Sovereign Readerboard Structural Invariant (`SCAR-PROC-158`)**:\n  $$\\operatorname{WriteReaderboard}(\\texttt{99\\_next\\_action.md}) \\implies \\operatorname{Contains}(\\texttt{flowchart TD}) \\land \\operatorname{Contains}(\\text{Targets 00–90 Checklist}) \\land \\operatorname{Length} \\ge 2.5\\text{ KB}$$\n  Whenever updating `state/99_next_action.md`:\n  1. *Surgical Update Preferred*: Use `edit_file` to update only the specific fields (Active Ticket, Active PR, Head Commit, Active Target banner, and Current Next Action) while leaving the Mermaid DAG and checklist intact.\n  2. *Full Template Invariant on Overwrite*: If rewriting via `write_file(Overwrite: true)`, the payload MUST contain:\n     - The YAML/Markdown metadata header (`Active Ticket`, `Pull Request`, `Branch`, `Reviewer`, `Commitment State`).\n     - The complete Mermaid DAG (`flowchart TD`) reflecting all phases and verified rewind paths.\n     - The complete Targets 00–90 Checklist marking all completed targets `[x]`, the active target `[>]`, and pending targets `[ ]`.\n     - The Smalltalk commitment contract and explicit Next Action instruction.\n  3. *Pre-Write Length Guard*: Any update that reduces `99_next_action.md` below $2.0\\text{ KB}$ is an invariant violation and must be aborted immediately.",
+  "raw_hash": "9e385dae2d542147d29e4df23ffb32a6b3b00191058c1c0c23ffbd84821e2656",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "state",
+    "next_action.md",
+    "write_file",
+    "Overwrite",
+    "true",
+    "ACTIVE_PROMISE",
+    "edit_file",
+    "Active",
+    "Ticket",
+    "Pull",
+    "Request",
+    "Branch",
+    "Reviewer",
+    "Commitment",
+    "flowchart",
+    "TD",
+    "SCAR-PROC-0158",
+    "proc",
+    "memento",
+    "readerboard",
+    "truncation",
+    "trap",
+    "unconstrained",
+    "status"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

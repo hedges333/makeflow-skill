@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-HCI-0010",
+  "ss_id": "SCAR-HCI-10",
+  "original_id": null,
+  "title": "Interactive Modal Link Blindness & Mandatory Direct Artifact Anchoring (`ask_question` Prompt Anchor Invariant)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    42,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 42: blocker-triage",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10, Target 42, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At multi-alternative decision gates ($N \\ge 2$, such as Target 42 Blocker Triage, Target 70 Bot Review Triage, or Target 75 Landing Clearance), the orchestrator invokes `ask_question`. Because the interactive modal dialog commands focus and renders as a centered viewport overlay over the IDE workspace, the underlying chat stream is obscured. When the agent passes an unlinked question string (e.g. `\"Do you approve the bot triage remediation proposal for PR #1393?\"` or `\"Target 75 Landing Gate: How would you like to proceed for PR #1393?\"`) or emits `content: null`, the operator looking at the modal popup is completely blind to the underlying evaluation artifacts (`40_critic_review.md`, `70_bot_triage.md`). The user is forced to dismiss or move the modal, open secondary files, or search their workstation filesystem to find the review findings being decided upon.",
+  "raw_trap": "*The Modal-Isolation Blindspot*. Language models assume that because links were previously written to disk or printed in earlier turns, the user can see them while looking at the active modal popup. The model treats `question` as a bare prompt string and relies on options alone, forgetting that the modal dialog is an isolated UI container that command-steals visual attention.\n* **The Epistemic Excuse / Circuit Breaker**:\n  NO! The operator must never make a decision from an unlinked modal popup. If an interactive question asks the user to choose or approve triage, blockers, or landing, the question prompt itself MUST prominently display the clickable markdown links to the exact review documents!",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Modal Direct Artifact Anchor Invariant (`SCAR-HCI-10`)**:\n  $$\\forall Q \\in \\operatorname{ask\\_question}, \\quad \\operatorname{ArtifactsToReview}(Q) \\subseteq \\operatorname{ClickableFileLinks}(Q.\\texttt{question})$$\n  1. *Mandatory In-Modal File Links*: Whenever `ask_question` is dispatched ($N \\ge 2$), the `question` string parameter MUST explicitly embed direct, clickable GitHub-style markdown file links to all active evaluation cards:\n     - Target 42 Blocker Triage: `question` MUST include `👉 [Inspect Adversarial Review: 40_critic_review.md](file:///.../40_critic_review.md)`\n     - Target 70 Bot Triage: `question` MUST include `👉 [Inspect Bot Triage Card: 70_bot_triage.md](file:///.../70_bot_triage.md)` and `👉 [Inspect Adversarial Review: 40_critic_review.md](file:///.../40_critic_review.md)`\n     - Target 75 Landing Clearance: `question` MUST include `👉 [Inspect Adversarial Review: 40_critic_review.md](file:///.../40_critic_review.md)` and `👉 [Inspect Bot Triage: 70_bot_triage.md](file:///.../70_bot_triage.md)` alongside the remote PR URL.\n  2. *Strict Ban on `content: null`*: Emitting `ask_question` with empty chat text is strictly prohibited (`SCAR-HCI-06`). The chat stream MUST render the full substantive context before the modal opens.\n  3. *Unary Gate Prohibition ($N = 1$)*: For standard unary approval checkpoints (Target 20 Plan, Target 45 Review, Target 50 Commit, Target 60 Push), **NEVER call `ask_question`** (`SCAR-HCI-08`). Render the full proposal and links directly in sovereign chat markdown and halt with `tool_calls: []`.",
+  "raw_hash": "5397a6494cb5876669cc732130e3734601ca846354129e6cbc342f08e2fae809",
+  "wound": "When an agent invokes `ask_question` for a multi-alternative choice outside pause gates, the modal overlay obscures the chat stream. If the `question` string omits clickable `file://` links or the turn emits empty chat content, the operator cannot inspect referenced files from the modal. The user must dismiss the prompt or search the filesystem to find the documents under discussion.",
+  "trap": "Models assume that links printed in earlier turns remain visible while a modal dialog has focus. They pass a bare string to `question` and rely on short option labels alone. This forces the operator to decide without direct one-click access to the referenced files.",
+  "circuit_breaker": null,
+  "reflex": "Embed clickable `file://` links in both chat text and the `ask_question` prompt for every valid multi-option choice outside pause gates.\n$$\\forall Q \\in \\operatorname{ask\\_question}, \\quad \\operatorname{ArtifactsToReview}(Q) \\subseteq \\operatorname{ClickableFileLinks}(Q.\\texttt{question})$$\n1. Never call `ask_question` at any pause gate (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`) per `SCAR-PROC-161`.\n2. At Targets 42 and 75, print the summary with clickable `file://` links in chat. Then halt with `tool_calls: []`.\n3. Outside pause gates, include non-empty chat context whenever calling `ask_question` for two or more choices.\n4. Embed clickable markdown links (`[filename](file:///absolute/path)`) to every referenced file inside both `question` and chat text.\n5. Include relevant issue or pull request URLs directly when choices depend on remote tracker context.",
+  "socratic_probe": "Does the ask_question prompt include clickable file:// links to every referenced artifact alongside non-empty chat context? Have you confirmed this prompt sits outside all six Makeflow pause gates?",
+  "keywords": [
+    "ask_question markdown links",
+    "interactive choice prompt",
+    "file uri link formatting",
+    "target 15 discovery prompt",
+    "design alternative selection",
+    "workflow artifact links"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mandatory clickable file:// links in ask_question prompts and chat for valid N >= 2 choice prompts outside pause gates. Remove Target 42 and Target 75 ask_question directives that violate SCAR-PROC-161.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

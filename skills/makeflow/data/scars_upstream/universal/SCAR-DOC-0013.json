@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-DOC-0013",
+  "ss_id": "SCAR-DOC-13",
+  "original_id": null,
+  "title": "The Borrowed-Citation Authority Trap (Factual Verification Precedence)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 20: plan"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A ticket contains detailed, confident prose citing specific helper patterns and provider configurations (for example claiming a stream provider is `.autoDispose` and citing a helper widget as the canonical mitigation). Transcribing the ticket's claims directly into permanent documentation results in shipping false guidance, because source inspection reveals the provider had no `.autoDispose` and the helper widget existed for rebuild counts.",
+  "raw_trap": "The Ticket Author Epistemic Transference Trap. Because the issue was written by a senior engineer or trusted contributor, the agent treats factual claims in the ticket description as pre-verified axioms rather than hypotheses.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Primary Source Verification Invariant**:\n$$\\forall c \\in \\operatorname{TicketClaims}, \\quad \\operatorname{DestinedFor}(\\text{Doc}, c) \\implies \\operatorname{InspectPrimarySource}(c) \\text{ precedes } \\operatorname{Commit}(c)$$\n  Rhetorical confidence and ticket author seniority do not constitute evidence of code facts. Every code symbol, constructor signature, and configuration claimed in a ticket must be verified against source files before being codified into permanent documentation.",
+  "raw_hash": "32d6d6360062e854894a5a546b4618ecc98c52bc0ae26c923e44eeccb36f820e",
+  "wound": "An issue ticket confidently describes specific helper patterns and provider settings, claiming a stream provider uses `.autoDispose`. Transcribing those ticket claims into permanent documentation publishes false guidance. Primary source inspection shows the provider lacks `.autoDispose` and the helper widget only counts rebuilds.",
+  "trap": "Because a senior engineer or trusted contributor wrote the ticket, the agent treats ticket claims as verified facts rather than hypotheses.",
+  "circuit_breaker": null,
+  "reflex": "Verify every ticket claim against primary source files before writing permanent documentation.\n$$\\forall c \\in \\operatorname{TicketClaims}, \\quad \\operatorname{DestinedFor}(\\text{Doc}, c) \\implies \\operatorname{InspectPrimarySource}(c) \\text{ precedes } \\operatorname{Commit}(c)$$\nConfident phrasing and author seniority never prove code facts. Inspect primary source files to confirm every code symbol, constructor signature, and configuration before committing documentation.",
+  "socratic_probe": "When documenting behavior described in an issue ticket, which primary source files confirm each cited symbol and setting? Could a senior author have misremembered a constructor signature or provider modifier in the ticket prose?",
+  "keywords": [
+    "document ticket details",
+    "update API documentation",
+    "verify issue technical claims",
+    "write permanent reference guide",
+    "check symbol signatures"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-FAIL-0001",
+  "ss_id": "SCAR-FAIL-01",
+  "original_id": null,
+  "title": "Omission of Contingency Topologies (\"When It Fails\" vs \"If It Fails\")",
+  "category": "FAIL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Production services crashing without recovery paths, cascading failures across upstream consumers, or leaving corrupted state because failure was treated as an unexpected exception rather than an inevitable certainty.",
+  "raw_trap": "Writing code assuming success is guaranteed, omitting circuit breakers, fallbacks, timeout boundaries, or retry queues (creating a compounding \"second scar\" when recovery fails).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Every external dependency, I/O boundary, and state mutation must have an explicit \"when it fails\" contingency topology (timeouts, dead-letter queues, idempotent rollbacks, graceful degradation).",
+  "raw_hash": "71efe3ead37a262a5948658c1a4dde40660b8b262bd07fdf7e87c564fbc8f479",
+  "wound": "Production services crash without recovery paths, cascade disruptions across upstream callers, and leave corrupted state. This happens when teams treat failures as rare exceptions rather than certainties.",
+  "trap": "Engineers write code assuming success is guaranteed. They omit circuit breakers, fallback paths, timeout bounds, and retry queues, compounding harm when recovery fails.",
+  "circuit_breaker": null,
+  "reflex": "Design an explicit contingency topology for every external dependency, I/O boundary, and state mutation. Include timeout bounds, dead-letter queues, idempotent rollbacks, and graceful degradation paths.",
+  "socratic_probe": "When an external dependency or I/O call times out, how will graceful degradation protect upstream callers? If a multi-step state mutation aborts midway, what idempotent rollback or dead-letter queue preserves consistency?",
+  "keywords": [
+    "external API integration",
+    "I/O boundary design",
+    "state mutation handler",
+    "timeout and retry policy",
+    "circuit breaker setup",
+    "graceful degradation plan",
+    "idempotent rollback design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

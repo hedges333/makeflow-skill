@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-BUILD-0002",
+  "ss_id": "SCAR-BUILD-02",
+  "original_id": null,
+  "title": "Unscoped Native Platform Patches & Build Flavor Blindspots (The Coarse Platform Check Trap)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Native build script modifications (for example CocoaPods or Gradle regex substitutions and monkey-patches in `Podfile` or `build.gradle` to bypass desktop signing or keychain errors) applied with coarse OS checks (for example `#if !os(macOS)`) disable security-critical production mechanisms (such as Data Protection Keychain) across Release and Profile builds, exposing production credentials or triggering runtime keychain failures (`errSecMissingEntitlement` / `-34018`).",
+  "raw_trap": "Applying localized string replacements or monkey-patches to third-party native source files during debug environment troubleshooting without restricting changes to debug-only compilation modes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Any build-tooling string substitution, native monkey-patch, or platform workaround in `Podfile`, `build.gradle`, or `.xcconfig` must be strictly conditional on Debug configurations (for example `#if !DEBUG || !os(macOS)`). Release and production build configurations must remain completely pristine and verified via automated build flavor assertions.",
+  "raw_hash": "e66b84a84e272d3267d6650aa841331371b3e7fd2eded29c778110de8d2d319d",
+  "wound": "Developers patch native build files like `Podfile` or `build.gradle` with regex substitutions or monkey-patches to bypass desktop signing or keychain issues. Coarse OS checks such as `#if !os(macOS)` also execute in Release and Profile builds. Those unscoped patches disable Data Protection Keychain in production. This exposes production credentials or triggers runtime keychain failures (`errSecMissingEntitlement` or `-34018`).",
+  "trap": "Engineers apply string replacements or monkey-patches to third-party native files during local debugging without scoping those changes to debug-only builds.",
+  "circuit_breaker": null,
+  "reflex": "Restrict every build-tooling substitution, native monkey-patch, or platform workaround in `Podfile`, `build.gradle`, or `.xcconfig` strictly to Debug configurations. Guard conditional blocks with flags such as `#if !DEBUG || !os(macOS)`. Keep Release and production build configurations pristine. Verify production build flavors with automated build flavor assertions.",
+  "socratic_probe": "If a native workaround in `Podfile` or `build.gradle` checks only the OS, will Release builds disable keychain security? Does guarding conditional patches with `#if !DEBUG || !os(macOS)` keep Release and Profile builds pristine? Do automated build flavor assertions verify production configurations?",
+  "keywords": [
+    "CocoaPods Podfile post_install hook",
+    "Gradle build.gradle native config",
+    "Xcode xcconfig build flavor",
+    "macOS Data Protection Keychain entitlement",
+    "Debug Release conditional compilation",
+    "desktop code signing workaround",
+    "native build script substitution",
+    "automated build flavor verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

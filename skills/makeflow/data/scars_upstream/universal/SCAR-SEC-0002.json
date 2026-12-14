@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-SEC-0002",
+  "ss_id": "SCAR-SEC-02",
+  "original_id": null,
+  "title": "Post-Signout User-Private Document Mutation Deadlock (The Asymmetric Security Rule Boundary / Passive Teardown Trap)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Attempting to clean up user-private backend documents (such as deleting an FCM push registration token from `/users/{userId}/private/devices/{token}` or revoking active presence leases) in response to a passive client-side authentication listener (`ref.listen(authProvider)`). By the time the passive listener receives `isLoggedIn == false`, the client has already executed `FirebaseAuth.instance.signOut()`, clearing the authenticated context (`request.auth == null`). Because backend security rules strictly enforce `request.auth.uid == userId`, the deletion write fails with `permission-denied`. Device tokens remain permanently orphaned in the cloud database, causing confidential push notifications and operational alerts to continue delivering to logged-out or decommissioned hardware.",
+  "raw_trap": "Pre-trained foundation models naturally adopt passive, decoupled reactive architectures—assuming that teardown operations belong in downstream listeners responding to state change events. The model fails to recognize the temporal asymmetry of security rules: write permissions vanish the instant sign-out is initiated, making post-facto cleanup physically impossible from client context.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Any mutation of authenticated or user-private backend documents must be executed and awaited within an explicit **pre-sign-out pipeline** *before* the authentication session is severed (`FirebaseAuth.instance.signOut()`). Downstream passive auth listeners must be restricted strictly to local in-memory cache clearing and best-effort fallback notifications.",
+  "raw_hash": "5ed3b0936e8ac00ad7df01d9be197969ca2182585a2af3059a135ba8873b374d",
+  "wound": "Client code tries to clean up user-private documents, such as deleting push tokens at `/users/{userId}/private/devices/{token}`, inside a passive auth listener (`ref.listen(authProvider)`). When the listener receives `isLoggedIn == false`, `FirebaseAuth.instance.signOut()` has already cleared auth context (`request.auth == null`). Backend rules enforcing `request.auth.uid == userId` reject the delete with `permission-denied`. Orphaned tokens keep delivering confidential alerts to logged-out devices.",
+  "trap": "Agents favor decoupled reactive listeners and place teardown writes inside downstream auth state callbacks. They miss that backend write permissions disappear the instant sign-out starts, making post-sign-out client cleanup impossible.",
+  "circuit_breaker": null,
+  "reflex": "Execute and await every mutation of user-private backend documents in an explicit pre-sign-out pipeline. Finish all remote token deletions and lease revocations strictly before calling `FirebaseAuth.instance.signOut()`. Restrict downstream passive auth listeners strictly to local in-memory cache clearing and local fallback notifications.",
+  "socratic_probe": "Which user-private backend documents or device tokens need cleanup while `request.auth` is still valid? Does the sign-out pipeline await every remote revocation before calling `FirebaseAuth.instance.signOut()`?",
+  "keywords": [
+    "FirebaseAuth signOut user cleanup",
+    "delete push registration token on logout",
+    "revoke user device session",
+    "authProvider sign out listener",
+    "user-private document teardown",
+    "pre-sign-out pipeline",
+    "Firestore security rule user write"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

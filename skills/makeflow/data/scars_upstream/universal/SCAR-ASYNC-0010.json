@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-ASYNC-0010",
+  "ss_id": "SCAR-ASYNC-10",
+  "original_id": null,
+  "title": "The Thunderous Reactive-Stream RPC Flood Trap (Unthrottled Stream-Triggered Queries vs Reentrancy-Locked Debounce Coalescing)",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An application or extension listening to a live reactive event stream (such as `bloc_signal.*` or WebSocket telemetry) unconditionally fires asynchronous RPC queries (`unawaited(_fetchInstances())`) inside an event handler (such as on `onCreate`). When the target application spawns multiple objects or widgets rapidly (for example mounting a list of 50 Bloc containers in a single UI frame), the handler emits 50 concurrent network/RPC requests simultaneously. This saturates the VM Service or remote daemon pipe, drops UI frames, causes severe UI jitter and spinner flickering (`_isLoading` thrashing), and risks socket timeouts or thread starvation.",
+  "raw_trap": "Naive Event-to-RPC 1:1 Mapping. Generative models assume incoming event streams are sparse, steady-state, and low-frequency. They fail to consider bursty batch-creation topologies common in reactive UI frameworks (such as batch container initialization during app startup or page navigation). Writing `unawaited(_fetchInstances())` directly in the stream listener creates an unbounded concurrent fan-out trap.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual Reentrancy-Lock & Debounce Coalescing Invariant**:\n  $$\\forall e \\in \\text{LifecycleEvents}, \\quad \\operatorname{HandleEvent}(e) \\implies \\operatorname{ScheduleDebounce}\\left(\\tau_{\\text{debounce}}\\right) \\land \\operatorname{GuardReentrancy}(\\operatorname{RPCFetch})$$\n  1. *Asynchronous Reentrancy Guard*: Protect all asynchronous query methods with an active execution guard (`if (_isFetching) return;` or return the in-flight `Future`). Concurrent invocations coalesce without launching redundant network requests.\n  2. *Trailing Debounce Coalescing*: When receiving bursty creation or deletion lifecycle notifications, never fire RPC requests immediately. Cancel any pending timer and schedule a trailing debounce timer ($\\tau \\approx 50\\text{--}150\\,\\text{ms}$) so rapid successive events collapse into a single consolidated fetch once the event storm quiesces.\n  3. *Clean Timer Teardown*: Any scheduled debounce timer MUST be actively cancelled in `dispose()` to prevent zombie callbacks executing after controller teardown.",
+  "raw_hash": "5f12c850a1654addd025afe41613bb8cb81097da55940e969ad44c7f49e8d98b",
+  "wound": "Event listeners on live streams like `bloc_signal.*` or WebSockets often fire `unawaited(_fetchInstances())` inside handlers like `onCreate`. When an app mounts 50 containers in one frame, the listener launches 50 concurrent RPC requests. This saturates the VM Service pipe, drops UI frames, thrashes `_isLoading` spinners, and risks socket timeouts.",
+  "trap": "Agents assume event streams arrive slowly at a steady pace. They overlook startup and navigation bursts where UI frameworks create dozens of containers at once. Calling `unawaited(_fetchInstances())` directly in the stream listener creates unbounded concurrent fan-out.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Dual Reentrancy-Lock and Debounce Coalescing Invariant.\n$$\\forall e \\in \\text{LifecycleEvents}, \\quad \\operatorname{HandleEvent}(e) \\implies \\operatorname{ScheduleDebounce}\\left(\\tau_{\\text{debounce}}\\right) \\land \\operatorname{GuardReentrancy}(\\operatorname{RPCFetch})$$\n1. Guard every async query method with `if (_isFetching) return;` or return the in-flight `Future`. Coalesce concurrent calls instead of starting redundant RPC requests.\n2. Never fire RPC queries immediately inside bursty lifecycle listeners. Cancel any pending timer and schedule a trailing debounce timer ($\\tau \\approx 50\\text{--}150\\,\\text{ms}$).\n3. Cancel every scheduled debounce timer inside `dispose()` so callbacks never run after teardown.",
+  "socratic_probe": "What happens to VM Service RPC volume if 50 containers emit `onCreate` in one UI frame? Did you combine an `_isFetching` reentrancy guard, a trailing debounce timer, and timer cancellation in `dispose()`?",
+  "keywords": [
+    "dart stream listener rpc query",
+    "debounce coalescing dart timer",
+    "async reentrancy guard in-flight future",
+    "flutter devtools vm service fetch",
+    "websocket telemetry event handler throttling",
+    "cancel debounce timer dispose flutter",
+    "batch lifecycle event listener dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

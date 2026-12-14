@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-CI-0009",
+  "ss_id": "SCAR-CI-09",
+  "original_id": null,
+  "title": "Package-Scoped `dart analyze` Blindness & Cross-Package `unnecessary_ignore` Ripple on Visibility Promotion",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review), Target 5 (commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `BlocSignal` Issue [#320](https://github.com/RandalSchwartz/BlocSignal/issues/320) ([PR #347](https://github.com/RandalSchwartz/BlocSignal/pull/347)), the `@protected` annotation was removed from `BlocSignalBase.equals` (`bloc_signals/lib/src/bloc_signal_base.dart`) and `CubitSignalMixin.equals` (`bloc_signals/lib/src/cubit_signal_mixin.dart`) so that `bloc_signals_flutter` and `bloc_signals_jaspr` could invoke `!_bloc!.equals(previous, currentState)` across package boundaries.\n  Across Target 3 TDD and four rounds of Target 4a Adversarial Review (`Steps 71–479`), the Level-1 workers and pre-commit verification sweeps ran `dart analyze --fatal-infos bloc_signals bloc_signals_flutter bloc_signals_jaspr` scoped strictly to the three packages modified in the branch diff, which reported `No issues found!`.\n  However, immediately after pushing commit `917c252` to PR #347 (`Step 505`), the remote GitHub Actions `Test & Analyze (Ubuntu)` job (which executes unscoped `dart analyze --fatal-infos` across the entire 13-package pub workspace) failed with exit code 3:\n  ```text\n  info - bloc_signals_riverpod/lib/src/riverpod_adapter.dart:311:16 - The diagnostic 'invalid_use_of_protected_member' isn't produced at this location so it doesn't need to be ignored. Try removing the ignore comment. - unnecessary_ignore\n  ```\n  An untouched sibling package in the monorepo (`bloc_signals_riverpod`) had previously suppressed `// ignore: invalid_use_of_protected_member` when calling `bloc.equals(...)`; promoting `BlocSignalBase.equals` from `@protected` to public rendered that suppression comment obsolete, triggering a fatal `unnecessary_ignore` info diagnostic in workspace-wide CI and prompting the human operator's Socratic nudge (`Step 521`, $N_{\\text{landing}} = 1$): *\"why wasn't this caught earlier?\"*",
+  "raw_trap": "**The Touched-Package Static Analysis Horizon Illusion**.\n  When working in a multi-package Dart/Flutter monorepo or pub workspace, agents instinctively optimize local analyzer invocations by passing only the directory names of the packages modified in `git status` (`dart analyze --fatal-infos <pkg_A> <pkg_B>`). While package-scoped analysis catches forward type/signature breakages only within `<pkg_A>` and `<pkg_B>`, it completely blinds the agent to **reverse diagnostic ripples** in untouched downstream sibling packages—most notably `unnecessary_ignore`, `unnecessary_cast`, `dead_null_aware_expression`, or `deprecated_member_use` shifts triggered when an upstream core package widens visibility (removing `@protected`, `@visibleForTesting`, or `@internal`), promotes a nullable return type to non-nullable, or alters deprecation metadata.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Unscoped Workspace Analyzer & Annotation-Relaxation `ignore:` Ripple Audit Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}\\}$)**:\n  $$\\operatorname{RelaxAnnotation}(m, \\alpha \\in \\{\\texttt{@protected}, \\texttt{@visibleForTesting}, \\texttt{@internal}, \\texttt{@Deprecated}\\}) \\implies \\operatorname{GitGrepWorkspace}\\big(\\texttt{\"ignore:.*}\\operatorname{Diag}(\\alpha)\\texttt{\"}\\big)$$\n  $$\\operatorname{VerifyStaticAnalysis}(\\text{Monorepo}) \\equiv \\texttt{dart analyze --fatal-infos --fatal-warnings} \\quad (\\text{unscoped at workspace root})$$\n  1. *Mandatory Unscoped Root Workspace Static Analysis*: In any Dart or Flutter pub workspace / monorepo, local static analysis verification before completing Target 3 (`implementation-diff`), Target 4a (`adversarial-review`), and Target 5 (`commit`) MUST execute unscoped `dart analyze --fatal-infos --fatal-warnings` (or `flutter analyze --fatal-infos`) from the monorepo workspace root—matching the exact command executed by remote CI—rather than scoping arguments only to the packages touched in the initial diff.\n  2. *Cross-Workspace `// ignore:` Ripple Grep on Annotation Relaxation*: Whenever any visibility, testing, or deprecation annotation (`@protected`, `@visibleForTesting`, `@internal`, `@Deprecated`, `@experimental`) is removed or relaxed on a core package member (or a nullable return type is tightened to non-nullable), immediately run `git grep -n \"ignore:\"` (for example `git grep -n \"invalid_use_of_protected_member\"`) across the entire monorepo during Target 2 planning and Target 3 TDD to prune now-obsolete suppression comments in sibling packages and add corresponding `## Unreleased` `CHANGELOG.md` entries (`SCAR-DOC-18`) in the same atomic commit.",
+  "raw_hash": "d70487db77fa70c0cd88de9c4af1885243bc0f2b14427eb92c93efbb7947fe90",
+  "wound": "In `BlocSignal` PR #347, removing `@protected` from `BlocSignalBase.equals` (`bloc_signals/lib/src/bloc_signal_base.dart`) and `CubitSignalMixin.equals` (`bloc_signals/lib/src/cubit_signal_mixin.dart`) let `bloc_signals_flutter` and `bloc_signals_jaspr` call `!_bloc!.equals(previous, currentState)`. Local verification across `Steps 71–479` ran scoped `dart analyze --fatal-infos bloc_signals bloc_signals_flutter bloc_signals_jaspr` and reported `No issues found!`. After pushing `917c252` (`Step 505`), CI `Test & Analyze (Ubuntu)` ran unscoped `dart analyze --fatal-infos` across all 13 workspace packages and failed.\n```text\n  info - bloc_signals_riverpod/lib/src/riverpod_adapter.dart:311:16 - The diagnostic 'invalid_use_of_protected_member' isn't produced at this location so it doesn't need to be ignored. Try removing the ignore comment. - unnecessary_ignore\n  ```\nUntouched `bloc_signals_riverpod` had `// ignore: invalid_use_of_protected_member` around `bloc.equals(...)`. Removing `@protected` from `BlocSignalBase.equals` triggered `unnecessary_ignore` in CI (`Step 521`, $N_{\\text{landing}} = 1$).",
+  "trap": "In multi-package Dart monorepos, agents scope `dart analyze --fatal-infos <pkg_A> <pkg_B>` to directories listed in `git status`. Scoped checks catch errors inside `<pkg_A>` and `<pkg_B>` yet miss reverse diagnostics in untouched siblings. Widening `@protected`, `@visibleForTesting`, or `@internal` triggers `unnecessary_ignore`, `unnecessary_cast`, `dead_null_aware_expression`, or `deprecated_member_use` elsewhere.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Unscoped Workspace Analyzer and Annotation-Relaxation `ignore:` Ripple Audit Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}\\}$).\n$$\\operatorname{RelaxAnnotation}(m, \\alpha \\in \\{\\texttt{@protected}, \\texttt{@visibleForTesting}, \\texttt{@internal}, \\texttt{@Deprecated}\\}) \\implies \\operatorname{GitGrepWorkspace}\\big(\\texttt{\"ignore:.*}\\operatorname{Diag}(\\alpha)\\texttt{\"}\\big)$$\n$$\\operatorname{VerifyStaticAnalysis}(\\text{Monorepo}) \\equiv \\texttt{dart analyze --fatal-infos --fatal-warnings} \\quad (\\text{unscoped at workspace root})$$\n1. Before completing `implementation-diff`, `adversarial-review`, and `commit`, run unscoped `dart analyze --fatal-infos --fatal-warnings` or `flutter analyze --fatal-infos` at the workspace root. Match the exact unscoped command that remote CI runs.\n2. Whenever you relax `@protected`, `@visibleForTesting`, `@internal`, `@Deprecated`, or `@experimental`, grep the workspace for `// ignore:`. Run `git grep -n \"ignore:\"` (such as `git grep -n \"invalid_use_of_protected_member\"`), prune obsolete ignores, and update `## Unreleased` in `CHANGELOG.md` (`SCAR-DOC-18`).",
+  "socratic_probe": "Did you run unscoped `dart analyze --fatal-infos --fatal-warnings` at the monorepo workspace root instead of only modified packages? When you relaxed `@protected` or another visibility annotation, did you grep sibling packages for now-obsolete `// ignore:` comments?",
+  "keywords": [
+    "dart analyze monorepo workspace root command",
+    "remove protected annotation dart package visibility",
+    "git grep ignore comments dart monorepo",
+    "dart pub workspace static analysis ci",
+    "flutter analyze fatal-infos multi-package repo",
+    "dart visibility promotion sibling packages"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

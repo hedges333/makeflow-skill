@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-PROC-0165",
+  "ss_id": "SCAR-PROC-165",
+  "original_id": null,
+  "title": "The Post-Compaction Acronym Hallucination Trap & Sovereign Glossary Re-Anchoring Reflex",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "APPROVED_TREE"
+  ],
+  "mf_targets": [
+    40,
+    42,
+    45,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 40, Target 42, Target 45, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Following context compaction (`# Resuming from a compaction`), an agent loses the fine-grained grounded definitions of conversational and procedural abbreviations from its working memory. When prompted or required by workflow gates to emit a structured artifact (such as an \"NBO table\" at Target 45 Review Approval), the agent relies on pre-trained token probability distributions rather than authoritative project documentation. It hallucinates a corporate buzzword expansion—generating a *\"Next Best Opportunity (NBO) Table\"* containing an actionable decision matrix (Rank 1: Approve, Rank 2: Request Changes)—rather than the canonical **Non-Blocking Observations (NBO)** advisory list. Furthermore, it records this hallucination into governance state cards (`45_review_approved.md: Applied NBOs: 0 (Fast-forward to Target 50/60 under SCAR-PROC-112 Clause 1)`), corrupting the historical record and confusing downstream reviewers.",
+  "raw_trap": "1. *Un-anchored Acronym Guessing*: Resuming from compaction and attempting to interpret project or governance acronyms from general-language web pre-training priors without cross-referencing the authoritative workflow skill.\n  2. *Spurious Action Matrix Fabrication*: Transforming a passive, informational review section (critic feedback on minor polish or future observations) into an active, prescriptive workflow decision matrix with ranks, pros, and cons.\n  3. *Coupled Presentation Surface Collapse*: Compounding acronym amnesia by emitting interactive modal dialogs (`ask_question`) with empty chat text (`content: null`), concealing both the review evaluation and the hallucinated expansion from the sovereign chat stream.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! NEVER guess the semantic expansion or structural layout of a governance acronym post-compaction! If an acronym (such as `NBO`, `DAG`, `PRRT`, `GATE-XX`, `CR`) appears in state cards, readerboards, or workflow checklists, DO NOT emit speculative corporate acronyms like \"Next Best Opportunity.\" Ground the acronym in the authoritative repository workflow skill (`SKILL.md` / `references/`) before emitting review prose or state cards!",
+  "raw_circuit_breaker": "HALT! NEVER guess the semantic expansion or structural layout of a governance acronym post-compaction! If an acronym (such as `NBO`, `DAG`, `PRRT`, `GATE-XX`, `CR`) appears in state cards, readerboards, or workflow checklists, DO NOT emit speculative corporate acronyms like \"Next Best Opportunity.\" Ground the acronym in the authoritative repository workflow skill (`SKILL.md` / `references/`) before emitting review prose or state cards!",
+  "raw_reflex": "**The Sovereign Acronym Invariant & Post-Compaction Rehydration Protocol (`SCAR-PROC-165`)**:\n  $$\\operatorname{CompactionResumed}() \\implies \\operatorname{RehydrateGlossary}(\\texttt{SKILL.md}) \\prec \\operatorname{EmitReviewTables}()$$\n  1. *Immutable Acronym Semantic Contract*:\n     - **`NBO` $\\equiv$ Non-Blocking Observations**: A dedicated section of an adversarial code review or bot triage gate that records advisory maintainer observations, structural notes, or future refactoring ideas that **do not block merge approval**.\n     - An NBO table MUST contain the canonical review schema: `| ID | Observation | File & Location | Recommendation (Fix / Defer / Skip) |`. It is NEVER an action/decision prioritization matrix.\n  2. *Mandatory Post-Compaction Glossary Check*: Upon resuming from compaction (`step: CHECKPOINT`), the supervisor agent MUST verify that procedural abbreviations (`NBO`, `APPROVED_TREE`, `N_nudge`, `PRRT`) match the project skill specifications (`project-workflow` / `randals-preferred-ticket-resolution-workflow`) before writing state files or presenting gates.\n  3. *Sovereign Presentation Surface Defense*: Acronym re-anchoring must be paired with strict adherence to `SCAR-HCI-05` and `SCAR-HCI-08`: never emit `content: null` on interactive modal gates. Render the full substantive review prose, blocker breakdowns, and NBO table directly in sovereign chat markdown.",
+  "raw_hash": "d356f492c7626db0f7b84ba1907ff1cdd9df59c82e6304413c6c2a73dd8f1c69",
+  "wound": "After context compaction, an agent loses grounded definitions for workflow acronyms such as `NBO`. At Target 45, the agent guesses a generic business expansion like \"Next Best Opportunity\" and invents a ranked decision matrix instead of listing Non-Blocking Observations. Recording that wrong expansion in `.workflow/state/` files corrupts audit history and confuses reviewers.",
+  "trap": "Agents guess workflow acronym meanings from general language priors after compaction instead of checking `makeflow` documentation. They turn a passive advisory list into a ranked action matrix and omit clear review details from chat.",
+  "circuit_breaker": "Halt before expanding any workflow acronym from memory after compaction.\nVerify acronyms like `NBO`, `DAG`, and `PRRT` against `makeflow` `SKILL.md` and `references/` first.\nNever guess corporate meanings for governance abbreviations.",
+  "reflex": "Re-anchor workflow acronyms against `skills/makeflow/SKILL.md` and `skills/makeflow/references/` immediately after context compaction.\nTreat `NBO` strictly as Non-Blocking Observations covering advisory notes that do not block merge approval.\nFormat NBO tables with observation details, file location, and recommendation rather than a decision matrix.\nVerify procedural tokens such as `APPROVED_TREE`, `DAG`, and `PRRT` before writing state files.\nPresent full review summaries, NBO recommendations, and `file://` links directly in chat prose at pause gates.\nStop with empty `tool_calls: []` at pause gates instead of opening modal prompts (`SCAR-PROC-102`, `SCAR-PROC-161`).",
+  "socratic_probe": "After context compaction, what unverified acronym expansion must halt Target 45 presentation until checked? Which `makeflow` documentation files ground `NBO`, `APPROVED_TREE`, and other governance terms? How should Target 45 present Non-Blocking Observations in chat?",
+  "keywords": [
+    "resume after context compaction",
+    "present Target 45 NBO table",
+    "check makeflow SKILL.md glossary",
+    "format Non-Blocking Observations review",
+    "verify workflow acronyms",
+    "render pause gate chat summary"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep post-compaction glossary grounding for NBO (Non-Blocking Observations) and other workflow acronyms. Replace project-workflow and randals-preferred-ticket-resolution-workflow with makeflow SKILL.md and references/, and align pause-gate presentation to chat prose plus tool_calls: [].",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

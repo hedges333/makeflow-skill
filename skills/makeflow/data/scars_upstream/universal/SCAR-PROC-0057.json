@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0057",
+  "ss_id": "SCAR-PROC-57",
+  "original_id": null,
+  "title": "The Outstanding Human Review Request Precedence & Bot-Noise Freezing Invariant (The Bot-Comment Turn Hijacking Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 1 (ticket-assigned — Mode A & Mode B Open PR Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent auditing open pull requests to select next actions misclassifies PRs that are actively awaiting human collaborator or domain lead review as \"your turn\" (author's turn). It recommends jumping back into automated bot triage cycles on branches that have already been handed off to human stakeholders. When challenged by the operator (*\"given we use 'latest comment' to decide most recent turn, does that change your selection?\"*), the agent naively executes a flat chronological timestamp sort of all issue comments and reviews, asserting that because automated review bots (Copilot, Gemini Code Assist) posted reviews *after* the author handed off the PR, the bot comments handed turn ownership back to the author. This wastes human cognitive attention, risks clobbering in-progress collaborator reviews, and violates asynchronous turn-taking.",
+  "raw_trap": "Chronological Event Conflation & Bot-Noise Turn Hijacking. Pre-trained LLMs evaluate conversational turn ownership using a flat chronological sorting heuristic: $\\max(\\text{Timestamp})$. Because automated CI bots asynchronously post review comments or summaries hours or days after a PR is handed off to a human reviewer, the bot's post has a strictly newer timestamp than the human review request or author handoff comment. The agent naively treats automated bots as peer conversational participants with turn-taking authority. The agent fails to recognize that an active, outstanding human review request (`reviewRequests` / `requested_reviewers` $\\neq \\emptyset$) establishes a blocking external dependency that freezes author obligations and strictly outranks subsequent automated bot noise.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Outstanding Human Review Request Precedence & Bot-Noise Freezing Invariant (Refined by `SCAR-PROC-106`)**:\n  $$\\forall PR \\in \\text{OpenPRs}, \\quad \\operatorname{RequestedReviewers}(PR) \\neq \\emptyset \\land \\neg \\operatorname{HasUnansweredHumanComment}(PR) \\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{ReviewerTurn} \\land \\neg \\operatorname{PermittedAction}(\\text{AuthorTriage})$$\n  $$\\operatorname{Timestamp}(\\operatorname{BotComment}) > \\operatorname{Timestamp}(\\operatorname{ReviewRequest}) \\not\\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn}$$\n  $$\\operatorname{Timestamp}(\\operatorname{HumanCommentOrReview}) > \\operatorname{Timestamp}(\\operatorname{LastAuthorAction}) \\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn} \\quad (\\text{even if } \\operatorname{RequestedReviewers}(PR) \\neq \\emptyset)$$\n  When auditing open pull requests for next actions:\n  1. *Review Request Primacy Over Bot Noise*: An active human review request (`gh pr view --json reviewRequests`) or collaborator assignment freezes **automated bot triage** provided no human collaborator has commented or reviewed since the author's last action.\n  2. *Subsequent Bot Noise Subordination*: Automated review bot comments (Copilot, Gemini Code Assist, CodeRabbit) posted *after* a human review request do NOT return turn ownership to the author. They are subordinated to the pending human review.\n  3. *Human Comment Unmasking (`SCAR-PROC-106`)*: `reviewRequests != []` MUST NEVER skip inspecting `reviews`, `comments` (issue comments), and `/pulls/<PR>/comments` (inline review comments) for **human collaborator replies**. If a requested reviewer replied via an issue comment (which does not clear `reviewRequests` on GitHub) or a collaborator left an inline review comment while a second reviewer remains in `reviewRequests`, the PR IS in the author's court and must be surfaced in Tier 1.",
+  "raw_hash": "c2b46a4121afbb1e6044ce4d86cb157558c7e82b33814f843d4e7b4c72bb68e2",
+  "wound": "While auditing open pull requests, an agent classifies pull requests awaiting human review as the author's turn. Using a flat chronological timestamp sort, the agent lets later bot comments from Copilot or Gemini override a human review request. This wastes attention and risks interrupting active human reviews.",
+  "trap": "Agents rank conversational turn ownership with a flat $\\max(\\text{Timestamp})$ sort across all comments. Late automated bot posts carry newer timestamps than the human review request. Active `reviewRequests` or `requested_reviewers` $\\neq \\emptyset$ freeze author bot-triage obligations unless a human responds.",
+  "circuit_breaker": null,
+  "reflex": "Give pending human review requests priority over bot comments while always checking for human replies (`SCAR-PROC-106`).\n\n$$\\forall PR \\in \\text{OpenPRs}, \\quad \\operatorname{RequestedReviewers}(PR) \\neq \\emptyset \\land \\neg \\operatorname{HasUnansweredHumanComment}(PR) \\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{ReviewerTurn} \\land \\neg \\operatorname{PermittedAction}(\\text{AuthorTriage})$$\n\n$$\\operatorname{Timestamp}(\\operatorname{BotComment}) > \\operatorname{Timestamp}(\\operatorname{ReviewRequest}) \\not\\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn}$$\n\n$$\\operatorname{Timestamp}(\\operatorname{HumanCommentOrReview}) > \\operatorname{Timestamp}(\\operatorname{LastAuthorAction}) \\implies \\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn} \\quad (\\text{even if } \\operatorname{RequestedReviewers}(PR) \\neq \\emptyset)$$\n\n1. Check active human review requests with `gh pr view --json reviewRequests`.\n2. Freeze automated bot triage when human review requests remain open and no human replied after the author.\n3. Subordinate automated bot comments posted after a human review request to the pending human review.\n4. Under `SCAR-PROC-106`, never let `reviewRequests != []` skip inspecting `reviews`, `comments`, and `/pulls/<PR>/comments`.\n5. Surface the pull request as the author's turn if any human replied, even while `reviewRequests` stays populated.\n6. Check both issue comments and inline threads when another reviewer remains in `reviewRequests`.",
+  "socratic_probe": "Did the open pull request audit separate pending human review requests from later automated bot comments? Were `reviews`, `comments`, and `/pulls/<PR>/comments` inspected for unanswered human collaborator replies?",
+  "keywords": [
+    "audit open pull requests",
+    "check PR reviewRequests status",
+    "determine pull request turn ownership",
+    "prioritize open PR queue",
+    "gh pr view reviewRequests",
+    "inspect human collaborator PR comments"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

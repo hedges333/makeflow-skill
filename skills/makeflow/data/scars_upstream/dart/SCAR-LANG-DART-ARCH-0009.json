@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0009",
+  "ss_id": "SCAR-ARCH-09",
+  "original_id": null,
+  "title": "The Iceberg Architecture & The Streamless UI Boundary (The Anemic Lasagna Trap)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Real-time applications backed by live cloud datastores (such as Cloud Firestore, Supabase, or WebSockets) suffer from anemic layered boilerplate (pointless one-line UseCases that merely forward streams), asynchronous frame gaps ($\\Delta t_{\\text{frame}} > 0$), flashing loading spinners during optimistic mutations, and desynchronized multi-layer rollback failures.",
+  "raw_trap": "Dogmatically transplanting classical Clean Architecture (originally designed for request/response batch databases) into reactive client applications. The agent creates separate UseCase classes (for example `GetTasksUseCase`, `ToggleTaskUseCase`) returning raw asynchronous streams (`Stream<List<Task>>`) or futures directly to presentation controllers. Presentation widgets are forced to consume `StreamBuilder` or `FutureBuilder`, introducing non-zero asynchronous latency into frame rendering, scattering optimistic state and rollbacks across disparate layers, and destroying zero-millisecond user interface responsiveness.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Iceberg Architecture (Submerged Reactive Engine with Pure Synchronous Projections)**:\nThe application architecture must enforce a strict, impermeable horizontal presentation boundary (the **Waterline**):\n  1. *Below the Waterline (90% Submerged Reactive Engine)*: An application-scoped repository submerges asynchronous cloud snapshot streams into private reactive signals (`_cloudStreamSignal`, `_optimisticPatches`). It absorbs network latency, connection handshakes, and local caching. It exposes strictly synchronous `ReadonlySignal` accessors to consumers and executes zero-millisecond optimistic overrides with atomic `batch()` rollbacks upon network rejection.\n  2. *The Waterline (The Presentation Boundary)*: The explicit demarcation line across which no asynchronous streams, futures, or cloud datastore tokens may pass into user interface components.\n  3. *Above the Waterline (10% Visible Presentation)*: Screen-scoped facades (such as `CubitSignal`) project repository signals into view-specific state records ($UI = f(\\text{State})$). Presentation widgets render 100% synchronously in Frame 0. The user interface contains zero `StreamBuilder`, zero `FutureBuilder`, zero asynchronous gaps, and zero transient loading flashes during local mutations.",
+  "raw_hash": "3db573b3697de4bbe7aaa10192bc033aa599c788193c4d509c5272a1b718e3b7",
+  "wound": "Real-time apps connect to live cloud datastores like Cloud Firestore, Supabase, or WebSockets. Thin layered wrappers forward raw streams without value. These wrappers introduce asynchronous frame gaps $\\Delta t_{\\text{frame}} > 0$ during rendering. Screens flash loading spinners during optimistic updates. Network rejections then cause multi-layer rollback failures that desynchronize local state.",
+  "trap": "You transplant classical Clean Architecture into reactive client apps. You add thin use case classes like `GetTasksUseCase` and `ToggleTaskUseCase` returning `Stream<List<Task>>` or futures. Presentation widgets must then use `StreamBuilder` or `FutureBuilder`. This pattern adds frame latency, scatters optimistic rollback logic across layers, and degrades UI responsiveness.",
+  "circuit_breaker": null,
+  "reflex": "Enforce a strict waterline boundary between asynchronous streams and synchronous views.\nNever pass streams, futures, or cloud datastore tokens into presentation widgets.\nBelow the waterline, absorb cloud streams into private repository signals like `_cloudStreamSignal` and `_optimisticPatches`.\nExpose synchronous `ReadonlySignal` accessors from the repository.\nIf a network mutation rejects, run atomic `batch()` rollbacks to restore prior state.\nAbove the waterline, project repository signals into screen facades like `CubitSignal` for $UI = f(\\text{State})$.\nRender presentation widgets synchronously on the first frame.\nExclude `StreamBuilder` and `FutureBuilder` from user interface widgets.",
+  "socratic_probe": "If presentation widgets consume raw asynchronous streams, will frame gaps and scattered rollback failures occur? Did the repository submerge cloud streams below the waterline behind synchronous `ReadonlySignal` accessors? When a network mutation fails, does an atomic `batch()` rollback restore local state cleanly?",
+  "keywords": [
+    "Flutter real-time state architecture",
+    "Firestore reactive repository",
+    "ReadonlySignal UI binding",
+    "optimistic update batch rollback",
+    "CubitSignal screen facade",
+    "StreamBuilder alternative signals",
+    "synchronous widget rendering"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

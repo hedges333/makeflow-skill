@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0030",
+  "ss_id": "SCAR-TEST-30",
+  "original_id": null,
+  "title": "Headless Browser Platform Runtime Boundary Violation (`Unsupported operation: _Namespace`) & Test Suite Segregation Between Browser Unit Tests and VM Filesystem Assertions",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "15, 20, 30, 40, 50, 70 (Target 15: Codebase Archaeology, Target 20: Implementation Plan, Target 30: Red-Green TDD, Target 40: Adversarial Critic Review, Target 50: Pre-Commit Verification, Target 70: Bot & CI Quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a multi-package monorepo containing a web-targeted package (such as Jaspr, Flutter Web, or a static web app), the workspace test runner (`tool/run_workspace_tests.dart`) or CI workflow compiles and executes the web package's test suite using a headless browser runner (`dart test -p chrome` or `flutter test --platform chrome`).\n  When an engineer or autonomous agent writes tests inside the web package's test suite (`<web_pkg>/test/`, for example `website/test/security_headers_and_links_test.dart`) that inspect local filesystem files (such as reading `firebase.json` via `Directory.current` or walking repository source files to check HTML link attributes), executing tests locally under standard VM test runners (`flutter test` or `dart test`) succeeds without error because the host Dart VM natively provides `dart:io`.\n  However, when executed in CI under `dart test -p chrome`, the test suite is compiled to JavaScript (`dart2js`), where `dart:io` symbols do not exist. At runtime, the test crashes immediately with:\n  ```text\n  Unsupported operation: _Namespace\n  org-dartlang-sdk:///lib/_internal/js_runtime/lib/io_patch.dart 208:5  Object._Namespace._namespace\n  org-dartlang-sdk:///lib/io/directory_impl.dart 44:38                  Object.Directory.current\n  test/security_headers_and_links_test.dart 7:23                        Object._resolveRepoFile\n  ```\n  This breaks remote CI on Push #1 despite local tests passing cleanly, forcing an emergency remediation cycle.",
+  "raw_trap": "1. *The Monolithic In-Package Test Directory Seduction*: Assuming that because a feature belongs to a web package (for example `website`), all tests verifying that feature—including hosting deployment configuration files (`firebase.json`) and repository-wide source code regex audits—must be co-located inside `<web_pkg>/test/`.\n  2. *The Default-VM Local Testing Blindspot*: Running `flutter test` or `dart test` locally on the host machine without reproducing the exact platform runner flags (`-p chrome`) specified in the workspace test runner, mistaking a native VM green bar for browser runtime compatibility.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! `dart:io` symbols (`Directory`, `File`, `Process`, `Platform`, `Socket`) cannot execute in browser test runtimes (`dart test -p chrome`). If a web package's test suite is executed under a browser platform, placing `dart:io` calls inside `<web_pkg>/test/` is an illegal platform boundary violation! Segregate browser-safe in-memory tests from VM filesystem assertions, and verify locally using the exact CI runner invocation before pushing!\"",
+  "raw_circuit_breaker": "\"HALT! `dart:io` symbols (`Directory`, `File`, `Process`, `Platform`, `Socket`) cannot execute in browser test runtimes (`dart test -p chrome`). If a web package's test suite is executed under a browser platform, placing `dart:io` calls inside `<web_pkg>/test/` is an illegal platform boundary violation! Segregate browser-safe in-memory tests from VM filesystem assertions, and verify locally using the exact CI runner invocation before pushing!\"",
+  "raw_reflex": "**The Browser / VM Test Segregation & Exact Runner Mirroring Invariant (`SCAR-TEST-30`)**:\n  $$\\operatorname{ValidSuite}(\\mathcal{S}_{\\text{test}}, \\mathcal{P}_{\\text{runtime}}) \\iff \\forall s \\in \\mathcal{S}_{\\text{test}}:\\; \\big(\\mathcal{P}_{\\text{runtime}} \\in \\{\\texttt{chrome}, \\texttt{web}\\} \\implies \\operatorname{Imports}(s) \\cap \\{\\texttt{dart:io}\\} = \\emptyset\\big)$$\n  1. *Strict Platform Segregation*:\n     - **Browser-Safe Unit Tests (`<web_pkg>/test/`)**: Strictly restricted to in-memory component tests, pure data model validation, string manipulations, and RFC parsing without importing `dart:io`. Must compile cleanly with `dart2js` / `dart2wasm` and pass under `dart test -p chrome`.\n     - **VM-Safe Filesystem & Configuration Assertions (`test/` at Monorepo Root)**: All assertions that read project configuration files (for example `firebase.json`, `pubspec.yaml`, `build.yaml`), walk directory trees (`Directory.current`), or perform AST/regex analysis on repository source code MUST be placed in root `test/` (for example `test/website_security_headers_test.dart`) running on the native Dart VM (`flutter test` / `dart test`).\n  2. *CI Runner Parity Verification*: In Target 30 and Target 50, never rely solely on generic `flutter test` or `dart test` for web packages. Inspect the monorepo test runner (`tool/run_workspace_tests.dart` or `.github/workflows/*.yml`) and execute the exact platform command (`dart test -p chrome <test_file>` or `dart run tool/run_workspace_tests.dart <web_pkg>`) locally prior to committing.\n  3. *Zero-Allocation Synchronous Model Validation*: When adding URL scheme or security validations to web data models (such as `PublicationItem.isHttps`), prefer zero-allocation prefix checks (`url.startsWith('https://')`) for $O(1)$ client rendering while enforcing deep URI parsing (`Uri.tryParse`) during offline code generation and unit testing.",
+  "raw_hash": "6bc50e10bf306228e477121243a5058bf2657daa4a9a8b1f0fe0605b30bb265d",
+  "wound": "In Dart monorepos, `tool/run_workspace_tests.dart` or CI runs web package suites in a headless browser via `dart test -p chrome` or `flutter test --platform chrome`. Tests placed inside `<web_pkg>/test/` (like `website/test/security_headers_and_links_test.dart`) that inspect `firebase.json` with `Directory.current` pass locally under `flutter test` or `dart test` because the VM provides `dart:io`. In CI under `dart test -p chrome`, `dart2js` lacks `dart:io` and fails immediately.\n\n```text\n  Unsupported operation: _Namespace\n  org-dartlang-sdk:///lib/_internal/js_runtime/lib/io_patch.dart 208:5  Object._Namespace._namespace\n  org-dartlang-sdk:///lib/io/directory_impl.dart 44:38                  Object.Directory.current\n  test/security_headers_and_links_test.dart 7:23                        Object._resolveRepoFile\n  ```",
+  "trap": "Developers put every test for a web package like `website`, including `firebase.json` and repo regex checks, inside `<web_pkg>/test/`. They also run bare `flutter test` or `dart test` locally without CI's `-p chrome` flag, missing browser runtime incompatibilities for `dart:io` (`Directory`, `File`, `Process`, `Platform`, `Socket`) under `dart test -p chrome`.",
+  "circuit_breaker": "Halt before importing `dart:io` (`Directory`, `File`, `Process`, `Platform`, `Socket`) inside `<web_pkg>/test/`. Browser runners like `dart test -p chrome` reject `dart:io`. Separate browser unit tests from VM filesystem checks and run the exact CI command locally.",
+  "reflex": "Segregate browser unit tests from VM filesystem tests and mirror CI runner flags (`SCAR-TEST-30`).\n\n$$\\operatorname{ValidSuite}(\\mathcal{S}_{\\text{test}}, \\mathcal{P}_{\\text{runtime}}) \\iff \\forall s \\in \\mathcal{S}_{\\text{test}}:\\; \\big(\\mathcal{P}_{\\text{runtime}} \\in \\{\\texttt{chrome}, \\texttt{web}\\} \\implies \\operatorname{Imports}(s) \\cap \\{\\texttt{dart:io}\\} = \\emptyset\\big)$$\n\n1. Keep `<web_pkg>/test/` free of `dart:io` so tests compile with `dart2js` or `dart2wasm` and pass `dart test -p chrome`.\n2. Place filesystem checks reading `firebase.json`, `pubspec.yaml`, `build.yaml`, or `Directory.current` in root `test/` (such as `test/website_security_headers_test.dart`) for `flutter test` and `dart test`.\n3. Before Target 30 and Target 50 finish, inspect `tool/run_workspace_tests.dart` or `.github/workflows/*.yml` and run exact commands (`dart test -p chrome <test_file>` or `dart run tool/run_workspace_tests.dart <web_pkg>`).\n4. Prefer $O(1)$ prefix checks like `url.startsWith('https://')` in web models such as `PublicationItem.isHttps` while keeping `Uri.tryParse` in offline generators and tests.",
+  "socratic_probe": "When must you halt before adding a `dart:io` import inside a web package test directory? Where should filesystem checks on `firebase.json` or `pubspec.yaml` live so `dart test -p chrome` compiles cleanly? Did you run the exact platform flags from CI locally before committing?",
+  "keywords": [
+    "dart test chrome browser platform",
+    "flutter web package unit testing",
+    "jaspr web package test suite",
+    "dart monorepo workspace test runner",
+    "browser versus vm test segregation",
+    "dart2js dart2wasm web test compilation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

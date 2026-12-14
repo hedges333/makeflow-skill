@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0002",
+  "ss_id": "SCAR-TYPE-02",
+  "original_id": null,
+  "title": "Runtime Type Erasure in Extension Types",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Writing runtime type checks (for example `value is ExtensionType`) or expecting polymorphic dynamic dispatch on extension types, leading to runtime routing errors because extension types are erased to their underlying representation at runtime.",
+  "raw_trap": "Treating Dart 3.3 extension types as full OOP classes in pattern matching and dynamic dispatch hierarchies.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Dynamic type checks must target the underlying representation type, or domain entities must use standard nominal classes when runtime polymorphic inspection is required.",
+  "raw_hash": "239065fb3e385ff869ba9094085f0806c4ac00a6a536ebbd1deca5a19d978eeb",
+  "wound": "Runtime type checks like `value is ExtensionType` or dynamic dispatch on extension types misroute values. Dart erases extension types to their underlying representation type at runtime.",
+  "trap": "Developers treat Dart 3.3 extension types like full OOP classes inside runtime pattern matching and polymorphic dispatch.",
+  "circuit_breaker": null,
+  "reflex": "Target the underlying representation type for dynamic type checks on extension types. Use standard nominal classes whenever a domain entity requires runtime type discrimination or polymorphic dispatch.",
+  "socratic_probe": "What concrete representation type exists at runtime when `value is ExtensionType` runs on an erased Dart extension type? Does the domain entity require runtime polymorphic dispatch that calls for a nominal class?",
+  "keywords": [
+    "dart extension type runtime check",
+    "dart 3.3 extension types",
+    "pattern matching extension type",
+    "polymorphic dispatch dart model",
+    "underlying representation type",
+    "nominal class vs extension type"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

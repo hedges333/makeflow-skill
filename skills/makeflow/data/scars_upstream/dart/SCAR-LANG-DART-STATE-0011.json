@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0011",
+  "ss_id": "SCAR-STATE-11",
+  "original_id": null,
+  "title": "Nullable Field Reset Bypass in State `copyWith` (The Default Null-Coalescing Fallback)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Attempting to reset a nullable property to `null` on an immutable state object by calling `state.copyWith(activeSurfaceId: null)` silently fails. Dart's standard implementation `param ?? this.param` treats `null` as absent, evaluating to the existing non-null value (`this.activeSurfaceId`). As a result, stale session pointers, selection IDs, error payloads, or modal contexts leak across workflow boundaries without triggering runtime exceptions or compiler warnings.",
+  "raw_trap": "The Default Null-Coalescing Fallback (`field ?? this.field`). Developers habitually generate `copyWith` methods using `param ?? this.param` because it is concise and idiomatic, overlooking that Dart's optional parameter defaulting semantics make an omitted parameter indistinguishable from an explicit `null`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Nullable Reset Flag or Supplier Invariant**:\n$$\\forall f \\in \\text{NullableFields}, \\quad \\operatorname{CanReset}(f) \\implies \\exists b \\in \\operatorname{Params}(\\text{copyWith}) \\text{ s.t. } b \\text{ explicitly unseats } f$$\n  For any nullable state field that can be reset during a workflow lifecycle, `copyWith` MUST provide an explicit boolean clearing flag (for example `bool clearActiveSurfaceId = false`) or a closure supplier (`T? Function()? field`). State tests MUST explicitly assert that calling `copyWith` with the reset flag sets the field to `null`.",
+  "raw_hash": "269e9a22d93de2293e07dcd61b4cc5425137645c28ed3049edc77d1072b1e369",
+  "wound": "Calling `state.copyWith(activeSurfaceId: null)` cannot reset a nullable field back to `null`. Standard Dart `param ?? this.param` treats `null` as omitted and keeps `this.activeSurfaceId`. Old session pointers, selection IDs, or modal contexts persist silently across workflows.",
+  "trap": "Developers write `copyWith` with `field ?? this.field` or `param ?? this.param` for brevity. They overlook that Dart optional parameters cannot tell an omitted argument from explicit `null`.",
+  "circuit_breaker": null,
+  "reflex": "Provide an explicit clearing mechanism for every resettable nullable field.\n$$\\forall f \\in \\text{NullableFields}, \\quad \\operatorname{CanReset}(f) \\implies \\exists b \\in \\operatorname{Params}(\\text{copyWith}) \\text{ s.t. } b \\text{ explicitly unseats } f$$\nAdd a boolean reset flag like `bool clearActiveSurfaceId = false` or a supplier `T? Function()? field` to `copyWith`. Write state tests verifying that calling `copyWith` with the reset flag sets the field to `null`.",
+  "socratic_probe": "Which nullable fields in this state class must reset back to `null`? How does `copyWith` distinguish an omitted parameter from an explicit clear?",
+  "keywords": [
+    "implement Dart copyWith method",
+    "reset nullable state field in Dart",
+    "clear optional property in immutable state",
+    "write copyWith unit test",
+    "design immutable Bloc state class"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

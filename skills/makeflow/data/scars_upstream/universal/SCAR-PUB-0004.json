@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PUB-0004",
+  "ss_id": "SCAR-PUB-04",
+  "original_id": null,
+  "title": "Topological Multi-Package Release Ordering (The Premature Satellite Publication Trap)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Attempting to publish downstream satellite or adapter packages to a package registry (such as pub.dev) fails with unresolvable dependency errors or rejects uploads because declared upstream dependencies have not yet been published or indexed by the remote registry.",
+  "raw_trap": "The Concurrent Publication Fallacy. Treating multi-package release staging as an unordered batch job, assuming that publishing commands can be fired concurrently or in arbitrary sequence across interdependent workspace packages.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Directed Release DAG Invariant**:\nIn multi-package monorepos, release publication MUST strictly follow the topological sort of the dependency graph:\n  $$\\text{Core Primitives} \\longrightarrow \\text{Tooling \\& Lints} \\longrightarrow \\text{Framework Bindings} \\longrightarrow \\text{Satellite Adapters}$$\n  Each tier must be successfully uploaded, confirmed, and indexed on the remote package registry before publishing the dependent tier.",
+  "raw_hash": "7cdefdcf880f29801e63432e7aff407bc33ba5954c79a08d05141428837efc65",
+  "wound": "Publishing downstream satellite or adapter packages to a registry such as pub.dev fails with unresolvable dependency errors. The registry rejects uploads because upstream workspace dependencies are not yet published or indexed.",
+  "trap": "Agents treat multi-package release staging as an unordered batch job. They run publish commands concurrently or in arbitrary order across interdependent workspace packages.",
+  "circuit_breaker": null,
+  "reflex": "Publish monorepo packages strictly in topological dependency order.\n\n$$\\text{Core Primitives} \\longrightarrow \\text{Tooling \\& Lints} \\longrightarrow \\text{Framework Bindings} \\longrightarrow \\text{Satellite Adapters}$$\n\n1. Upload, confirm, and verify registry indexing for each upstream tier before publishing any dependent package tier.",
+  "socratic_probe": "In what topological order do workspace packages depend on each other? How will you confirm upstream registry indexing before publishing downstream adapters?",
+  "keywords": [
+    "publish monorepo packages",
+    "multi-package release order",
+    "pub.dev workspace publish",
+    "publish dependent adapter package",
+    "registry indexing verification",
+    "topological package release"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

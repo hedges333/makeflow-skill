@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-DATA-0009",
+  "ss_id": "SCAR-DATA-09",
+  "original_id": null,
+  "title": "Merge-On-Create Makes Document-DB Uniqueness an `allow update` Problem",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Assigning a deterministic document ID (for example `reg_<registryId>`) to prevent duplicate records fails silently when the repository's `create` method writes with `merge: true` (`SetOptions(merge: true)`): Firestore evaluates a second `create` at an existing document ID as `allow update`, not `allow create`. When `allow update` only pins the tenant/owner field, the second add silently overwrites the existing document (including clearing soft-delete/retired flags).",
+  "raw_trap": "Assuming a deterministic document ID alone guarantees server-side create-once uniqueness, and writing security rules tests only against `allow create` without testing a second `set(..., { merge: true })` against an existing document.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Deterministic document IDs do not prevent overwrites if `create` uses `merge: true`! Audit `allow update` immutability and test duplicate-create-with-merge rejection before declaring uniqueness enforced!\"",
+  "raw_circuit_breaker": "\"HALT! Deterministic document IDs do not prevent overwrites if `create` uses `merge: true`! Audit `allow update` immutability and test duplicate-create-with-merge rejection before declaring uniqueness enforced!\"",
+  "raw_reflex": "1. **Freeze Immutable Creation & Key Fields in `allow update`**: Reject any update whose `diff(resource.data).affectedKeys()` modifies `created`, `id`, or the uniqueness key field(s) (for example `registryId`), and enforce on `allow create` that the document ID matches the deterministic key when applicable.\n  2. **Test Duplicate Merge-Creates**: Add security rules tests proving both that a second create at the same deterministic ID is denied and that legitimate lifecycle updates (such as setting `retired`) still succeed.",
+  "raw_hash": "d5534e48eed5d8f0d12ea1d60721089758c99109f19e430c2491cdb241615eda",
+  "wound": "A repository can assign a deterministic document ID like `reg_<registryId>` to enforce unique records. This guard fails silently when `create` writes with `merge: true` (`SetOptions(merge: true)`). Firestore evaluates a second `create` on an existing document ID as `allow update`, not `allow create`. When `allow update` pins only the tenant or owner field, the second write overwrites the existing document and clears soft-delete or retired flags.",
+  "trap": "Developers assume a deterministic document ID guarantees server-side create-once uniqueness. They test security rules only against `allow create` and skip testing a second `set(..., { merge: true })` against an existing document.",
+  "circuit_breaker": "Halt! Deterministic document IDs do not prevent overwrites when `create` uses `merge: true`. Audit `allow update` immutability first. Test duplicate create-with-merge rejection before declaring uniqueness enforced.",
+  "reflex": "1. Freeze immutable creation and key fields in `allow update`. Reject updates whose `diff(resource.data).affectedKeys()` changes `created`, `id`, or key fields like `registryId`. On `allow create`, verify that the document ID matches the deterministic key.\n2. Test duplicate merge-creates in security rules tests. Prove that a second create at the same deterministic ID fails. Prove that valid lifecycle updates like setting `retired` still succeed.",
+  "socratic_probe": "When a repository `create` call writes with `merge: true` to a deterministic ID, which Firestore rule evaluates? Does `allow update` freeze `created`, `id`, and key fields via `diff(resource.data).affectedKeys()`? Will you halt claiming uniqueness until tests reject a second merge-create?",
+  "keywords": [
+    "Firestore deterministic document ID",
+    "SetOptions merge true create",
+    "Firestore allow update security rules",
+    "immutable fields affectedKeys rule",
+    "document database create uniqueness",
+    "Firestore security rules unit test",
+    "soft-delete retired flag update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

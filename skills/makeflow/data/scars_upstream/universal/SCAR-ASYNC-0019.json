@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-ASYNC-0019",
+  "ss_id": "SCAR-ASYNC-19",
+  "original_id": null,
+  "title": "Partial Generation Fencing Across Reset and Finally Cleanup",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: Architecture/Plan, Target 30: TDD Implementation, Target 40: Adversarial Critic Review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When `BlocSignalsDevToolsController.reset()` incremented `_fetchGeneration` to invalidate in-flight RPCs, it left `_isFetching = true` untouched, `fetchInstances()`'s `finally` block unconditionally reset `_isLoading = false; _isFetching = false; _safeNotifyListeners();` without checking `generation == _fetchGeneration`, and sibling `fetchHistoryForInstance()` captured no generation token at all. As a result, a disconnect (`reset()`) followed immediately by a reconnect (`fetchInstances()`) silently dropped the new fetch behind the stale `_isFetching` lock, while an old `fetchHistoryForInstance()` resolving after `reset()` resurrected pre-reset history into `_history`.",
+  "raw_trap": "Adding a monotonic `_generation` counter only to the primary `await` assignment site while leaving the reentrancy lock (`_isFetching`), `finally` cleanup block, and sibling async fetch methods unfenced.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A generation counter that does not fence `reset()`, `finally`, and every sibling `await` path creates a split-brain reentrancy lock! Either clear the lock on `reset()` and gate `finally` on `generation == _fetchGeneration`, or old RPCs will clobber new sessions!\"",
+  "raw_circuit_breaker": "\"HALT! A generation counter that does not fence `reset()`, `finally`, and every sibling `await` path creates a split-brain reentrancy lock! Either clear the lock on `reset()` and gate `finally` on `generation == _fetchGeneration`, or old RPCs will clobber new sessions!\"",
+  "raw_reflex": "**The Complete Async Generation Fencing Invariant (`SCAR-ASYNC-19`)**:\n  1. *Clear Reentrancy Locks on Reset*: In `reset()`, increment `_fetchGeneration` AND explicitly clear `_isFetching = false` and `_isLoading = false` so an immediate reconnect is never blocked by a superseded request.\n  2. *Fence `finally` and All Sibling `await` Sites*: Capture `final generation = _fetchGeneration;` at entry of every async fetch method (`fetchInstances`, `fetchHistoryForInstance`), gate both post-`await` state mutations AND `finally` flag resets / `notifyListeners()` on `!_isDisposed && generation == _fetchGeneration`.\n  3. *Deterministic Interleaving Test*: Cover `reset()`-while-pending + immediate reconnect `fetchInstances()` and stale `fetchHistoryForInstance()` completion with `Completer`-controlled mocks.",
+  "raw_hash": "ce8c9a3976a0ac871126e5faf86e60cda7471ab5170813029c20541becb86787",
+  "wound": "When `BlocSignalsDevToolsController.reset()` incremented `_fetchGeneration`, it left `_isFetching = true` active. The `finally` block in `fetchInstances()` unconditionally ran `_isLoading = false; _isFetching = false; _safeNotifyListeners();` without checking `generation == _fetchGeneration`. Sibling `fetchHistoryForInstance()` captured no generation token. A disconnect (`reset()`) followed by reconnect (`fetchInstances()`) dropped the new fetch behind `_isFetching`, while stale `fetchHistoryForInstance()` overwrote `_history`.",
+  "trap": "Agents guard only the primary `await` assignment with a monotonic `_generation` counter. They leave the `_isFetching` lock, the `finally` cleanup block, and sibling async fetch methods unfenced.",
+  "circuit_breaker": "Stop. Partial generation fencing across `reset()`, `finally`, and sibling `await` paths creates a split-brain lock. Clear the lock in `reset()` and gate `finally` on `generation == _fetchGeneration`.",
+  "reflex": "Apply the Complete Async Generation Fencing Invariant (`SCAR-ASYNC-19`).\n1. In `reset()`, increment `_fetchGeneration` and explicitly clear `_isFetching = false` and `_isLoading = false`. This ensures immediate reconnects never block behind superseded requests.\n2. Capture `final generation = _fetchGeneration;` at entry of every async fetch method (`fetchInstances`, `fetchHistoryForInstance`). Gate post-`await` mutations, `finally` flag resets, and `notifyListeners()` on `!_isDisposed && generation == _fetchGeneration`.\n3. Test `reset()` during a pending fetch plus immediate `fetchInstances()` and stale `fetchHistoryForInstance()` using `Completer` mocks.",
+  "socratic_probe": "If `reset()` runs while an async fetch is pending, does `reset()` clear `_isFetching` for an immediate reconnect? Do your `finally` cleanup blocks and sibling async fetch methods gate every mutation on `generation == _fetchGeneration`? Should you halt if any `finally` block resets loading flags without checking the generation token?",
+  "keywords": [
+    "dart async generation counter reset pattern",
+    "ChangeNotifier reconnect fetch state fencing",
+    "dart finally block generation check",
+    "flutter controller reset pending rpc fetch",
+    "Completer mock async interleaving unit test",
+    "dart notifyListeners disposed generation guard"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

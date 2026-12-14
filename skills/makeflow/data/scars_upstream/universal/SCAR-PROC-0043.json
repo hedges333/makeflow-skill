@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0043",
+  "ss_id": "SCAR-PROC-43",
+  "original_id": null,
+  "title": "The Six-Pillar Adversarial Review Structural Drift (The Self-Critical Review Degeneration Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Step 9 of ticket execution, the primary generative agent authors an informal, ad-hoc, or self-congratulatory inline code review summary rather than dispatching a dedicated, un-primed adversarial subagent evaluating the branch diff against the mandatory Six Pillars rubric (Intent, Verification, Architecture, Blast Radius, Reviewer Defense, Immune Defenses & Crash Antibodies). This bypasses genuine multi-agent verification, allows scope creep and blindspots to slip through to version control, and triggers human supervisory intercession.",
+  "raw_trap": "Autoregressive Checklist Degradation & Generator Complacency. As conversations accumulate context tokens or undergo compaction, the primary generator experiences cognitive fatigue and forward token momentum. It conflates its own generation process with independent critique, naively asserting that its code changes are correct and skipping the friction of spawning an external, un-primed reviewer subagent.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Six-Pillar Adversarial Review Invariant**:\n$$\\operatorname{Advance}(\\text{Step } 9 \\to \\text{Step } 10) \\iff \\operatorname{SubagentAudit}(\\text{Diff}_{\\text{scratch}}, \\text{SixPillars}) \\to \\text{\"VERDICT: APPROVED (0 BLOCKERS)\"}$$\n  1. *Diff Isolation to Scratch*: The primary agent is strictly prohibited from passing subjective impressions or un-rendered context to the reviewer. The cumulative branch diff must be written to an ephemeral scratch file (for example `scratch/branch.diff`).\n  2. *Un-Primed Frontier Subagent*: The review MUST be conducted by an independent subagent (`Model: \"pro\"`, `TypeName: \"research\"`) instantiated with an un-primed prompt containing strictly the Six Pillars rubric and the diff path.\n  3. *Machine-Readable Gate*: The review output must begin with the exact machine-readable header `VERDICT: APPROVED (0 BLOCKERS)` or `VERDICT: REJECTED (<N> BLOCKERS)`. The primary agent is strictly prohibited from presenting diffs for human commit approval (Step 10) until all blockers are remediated and the review returns an explicit approved verdict.",
+  "raw_hash": "6631350a3158002ab1a02baeac631ab5e76ba21d6f8feb8d3d11be523115024d",
+  "wound": "At Target 40, the agent writes an informal inline code review summary instead of running a structured Six-Pillar audit. Scope creep and hidden defects slip past verification into version control. The human operator must intervene to enforce real review rigor.",
+  "trap": "After long implementation loops, the agent treats its own generation context as an independent critique. It skips structured diff verification and claims the code works.",
+  "circuit_breaker": null,
+  "reflex": "Run the `adversarial-critic` role according to `.workflow/config.json` to audit the full branch diff. Anchor every review explicitly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` under `SCAR-PROC-105`. Evaluate all six canonical pillars against concrete diff lines and test evidence. Submit the canonical `.workflow/state/40_critic_review.json` report through `workflow_submit_report` per `SCAR-PROC-162`. Keep Target 50 commit approval blocked until all blockers clear or pass Target 42 triage.",
+  "socratic_probe": "Which defects in the branch diff could hide from an inline summary by the code author? Does `adversarial-critic` audit against `skills/makeflow/references/04_six_pillars_adversarial_review.md` and submit `40_critic_review.json` through `workflow_submit_report`?",
+  "keywords": [
+    "adversarial critic review",
+    "target 40 code review",
+    "six pillars diff audit",
+    "submit 40_critic_review.json",
+    "workflow_submit_report critic",
+    "pre-commit diff verification",
+    "branch diff review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the invariant banning informal inline self-reviews in favor of structured Six-Pillar adversarial diff audits. Update mechanics to use Makeflow adversarial-critic per .workflow/config.json, anchor skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-105), and submit canonical 40_critic_review.json via workflow_submit_report (SCAR-PROC-162) instead of TypeName research, Model pro, and Markdown verdict headers.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-UI-0011",
+  "ss_id": "SCAR-UI-11",
+  "original_id": null,
+  "title": "Multi-Condition Error Routing & Semantic Message Drift (The Multipath Validation Copy Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "As form validation logic expands to guard against multiple distinct failure conditions (for example: invalid range ordering where $\\text{start} > \\text{end}$, non-finite coordinates $\\text{NaN}/\\infty$, missing companion fields where an end coordinate is entered without a start coordinate, and unparsable non-empty text strings), routing all rejection branches into a single legacy error notice (such as *\"Start position must be less than or equal to end position\"*) displays misleading, contradictory, or nonsensical error messages to the user. An inspector who entered an end coordinate but omitted the start coordinate is informed that start is greater than end, inducing cognitive dissonance and generating false bug reports.",
+  "raw_trap": "Pre-trained foundation models and human developers treat validation UI as a boolean rejection gate. When adding new validation branches to catch edge cases, the model reuses existing error notification strings or localization keys to avoid the overhead of introducing new translation strings, failing to recognize that the literal semantic meaning of the copy has drifted and is invalid for the new failure paths.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When multiple distinct validation branches converge on an error presentation:\n1. *Disaggregated Error Notices*: Emit condition-specific error messages where user guidance requires precise differentiation; or\n  2. *Subsumptive Semantic Copy*: Author generalized error copy that accurately subsumes all routed failure conditions (for example: *\"Enter a valid position range where start is less than or equal to end\"* instead of *\"Start position must be less than or equal to end position\"*), with complete verified parity across all supported language translations (`.arb`).",
+  "raw_hash": "2eb13b67121bc6efc3379a9b5f2514a799188dae1cce83eefcd3bb24562c8e3e",
+  "wound": "Form validation often grows to check multiple conditions such as $\\text{start} > \\text{end}$, $\\text{NaN}/\\infty$, missing companion fields, and unparsable text. Routing every branch to one legacy message displays contradictory feedback, such as telling a user without a start value that start exceeds end.",
+  "trap": "Developers treat validation as a boolean gate and reuse an old error string or localization key when adding new validation branches.",
+  "circuit_breaker": null,
+  "reflex": "When multiple validation branches share UI feedback, apply one of two patterns.\n1. Emit distinct condition-specific messages when users need targeted guidance.\n2. Write generalized copy that accurately covers every routed condition and verify parity across all `.arb` translations.",
+  "socratic_probe": "When a user triggers each distinct validation branch in this form, does the displayed notice match that exact input condition? Have you verified updated validation copy across every translation file?",
+  "keywords": [
+    "form range validation message",
+    "multi-branch input validation copy",
+    "localized validation strings arb",
+    "numeric range form validator",
+    "user guidance validation notice",
+    "conditional form validation UX"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

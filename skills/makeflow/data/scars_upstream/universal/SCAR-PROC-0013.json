@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0013",
+  "ss_id": "SCAR-PROC-13",
+  "original_id": null,
+  "title": "Secondary Subagent PR Lifecycle Truncation & Pre-Handoff Bot Triage Gate (The Orphaned Subagent PR Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a primary engineering ticket spawns secondary work through subagents (such as a Meta-Doc Updater creating a documentation PR, or an agent extracting a split refactoring branch), the secondary pull request is left abandoned in mid-stream—unrebased against `origin/main`, unverified against remote continuous integration, or failing automated review bot checks. When a human engineer or subsequent agent resumes work, they encounter an orphaned, unmerged pull request, creating cognitive dissonance, breaking sprint continuity, and stalling review assignment.",
+  "raw_trap": "Subagent Scope Truncation (The \"Fire-and-Forget Secondary PR\" Trap). Autonomous agents and workflow orchestrators treat secondary subagent tasks as ephemeral side-effects rather than full-fledged pull request lifecycles. An agent pushes the initial secondary commit and immediately declares completion, pauses prematurely, or assigns a human reviewer before remote CI completes and before automated review bots (such as GitHub Copilot and Gemini Code Assist) have run their evaluation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Recursive PR Lifecycle Invariant (Secondary PR Parity)**:\nEvery secondary pull request spawned by an autonomous agent must adhere strictly to the complete, unbroken development lifecycle:\n  1. *Autonomous Bot-Review Triage*: The authoring agent must drive the secondary PR through local static analysis, pre-commit hooks, push, remote CI execution, and automated bot review triage.\n  2. *Pre-Reviewer Gate*: A secondary PR may NEVER be assigned to a human reviewer or paused for human inspection until all automated bots have completed their evaluation and all valid findings are triaged and resolved (`🟢 Approval recommended` or zero blocking comments).\n  3. *Clean Environment Mop-Up*: The session must conclude with the mandatory 5-point Clean Workbench reset (`SCAR-PROC-10`) to ensure no dangling branches or uncommitted files remain in the workspace.",
+  "raw_hash": "bdd051ce104ee2e3b22bcf1bd6adcb012e7fef13099b7bad91039a46c15ab445",
+  "wound": "A primary ticket can spawn a secondary pull request such as a split refactoring or documentation branch. Agents often push the secondary branch and abandon it before running local checks, remote CI, or configured bot triage. When an engineer returns later, they find an orphaned pull request that stalls review and breaks sprint continuity.",
+  "trap": "Agents treat secondary pull requests as fire-and-forget side effects instead of full pull request lifecycles. They push an initial commit and stop tracking CI checks, configured review bots, and workspace cleanup.",
+  "circuit_breaker": null,
+  "reflex": "Drive every secondary pull request through full Makeflow lifecycle parity and clean workbench teardown.\n\n1. Run local static analysis, targeted tests, and repository hooks before proposing a commit or push.\n2. Respect all Makeflow mandatory human pause gates under `SCAR-PROC-102` for plan, review, commit, push, and landing.\n3. After pushing, monitor configured CI checks and review bots at Target 70 and triage findings before Target 75.\n4. Complete the clean workbench reset under `SCAR-PROC-10` so no dangling branches or uncommitted files remain.",
+  "socratic_probe": "Which Makeflow human pause gates (`SCAR-PROC-102`) and repository CI or bot checks remain on the secondary pull request? What cleanup steps return the workspace to a clean workbench state after the secondary branch finishes?",
+  "keywords": [
+    "secondary pull request workflow",
+    "split refactoring branch pr",
+    "target 70 ci bot triage",
+    "clean workbench reset",
+    "makeflow human pause gates",
+    "pr lifecycle parity"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep full lifecycle parity and clean workbench reset for secondary pull requests. Align pause boundaries with Makeflow mandatory human pause gates (SCAR-PROC-102) and repository-configured CI or bot checks instead of banning human pauses before bot resolution or requiring the Approval recommended badge.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

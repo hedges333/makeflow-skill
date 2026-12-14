@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0003",
+  "ss_id": "SCAR-STATE-03",
+  "original_id": null,
+  "title": "Container Dependency Lookup vs Reactive Signal Observation (The Passive Watcher Trap)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `context.watch<T>()` in widget build methods under the expectation that it subscribes to reactive signal emissions or internal state transitions leaves the UI unreactive and permanently desynchronized from live state. In signal-driven reactive architectures, `context.watch<T>()` subscribes strictly to *provider instance replacement* (`updateShouldNotify` on the inherited container) to avoid diamond dependency glitches and whole-subtree rebuild cascades, meaning property reads on the retrieved instance (such as `cubit.state` or `cubit.signal.value`) establish zero reactive dependencies.",
+  "raw_trap": "Relying on pre-training heuristics from legacy inherited-widget or state-provider libraries where `context.watch` bound to state emissions, prompting models to write `final cubit = context.watch<MyCubit>();` inside `build()` to access state properties.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Decouple container dependency lookup from state and signal observation. Use `context.read<T>()` strictly for event dispatching or container acquisition outside of reactive expressions, `BlocSignalBuilder<B, S>` for whole-component state transition boundaries, and `context.select<B, R>((bloc) => ...)` for fine-grained computed signal subscriptions. Continuous AST and regex syntax barriers must be enforced in CI to detect and block passive container-watching anti-patterns in UI components.",
+  "raw_hash": "215ddec78a9826bf991a9a1bfa4bde809ff27e77be7f49282ad254451d094714",
+  "wound": "Calling `context.watch<T>()` inside widget builds expecting signal subscriptions leaves the UI stale. In signal-driven architectures, `context.watch<T>()` listens only to provider instance replacement via `updateShouldNotify`. Reading `cubit.state` or `cubit.signal.value` on that instance registers zero reactive dependencies.",
+  "trap": "Pre-training habits from older provider libraries lead models to write `final cubit = context.watch<MyCubit>();` inside `build()`. Models expect `context.watch` to subscribe to state emissions.",
+  "circuit_breaker": null,
+  "reflex": "Separate container dependency lookup from reactive signal observation. Call `context.read<T>()` for event dispatching or container lookup outside reactive expressions. Use `BlocSignalBuilder<B, S>` for whole-component state transition boundaries. Use `context.select<B, R>((bloc) => ...)` for fine-grained signal subscriptions. Enforce CI syntax checks that detect passive container watching in UI widgets.",
+  "socratic_probe": "Does `context.watch<T>()` subscribe to signal emissions or only container replacement here? Should this widget use `BlocSignalBuilder<B, S>` or `context.select<B, R>((bloc) => ...)`?",
+  "keywords": [
+    "read Cubit in widget build",
+    "subscribe BlocSignal state in Flutter",
+    "call context.watch in build method",
+    "use context.select for signal state",
+    "wrap widget with BlocSignalBuilder",
+    "dispatch event with context.read"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

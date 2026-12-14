@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0025",
+  "ss_id": "SCAR-PROC-25",
+  "original_id": null,
+  "title": "Self-Contained Termination for Meta-Ticket Inoculation Loops (The Meta-Ticket Infinite Inoculation Recursion Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent tasked with implementing a meta-ticket (a ticket created during an earlier failure post-mortem specifically to codify an antibody, developer rule, or architectural invariant) reaches the final workflow step (meta-documentation audit / scar extraction). Applying procedural guidelines without a termination base case, the agent attempts to file a recursive meta-ticket about documenting the previous antibody, threatening infinite meta-ticket loops, context bloat, and backlog churn.",
+  "raw_trap": "Infinite Inoculation Recursion & Blind Procedural Execution. Autoregressive models follow continuous improvement and post-mortem directives literally. When instructed to \"always audit if a ticket reveals lessons requiring a follow-up ticket\", the agent fails to distinguish between primary engineering tickets (which surface novel runtime defects) and secondary meta-tickets (which are the mechanical closure of previously diagnosed defects).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Self-Contained Meta-Ticket Termination Invariant**:\nWhen evaluating the final workflow step (Step 17 / Step 21) on any ticket that is itself the direct mechanical fulfillment of an existing meta-ticket or documentation task:\n  1. *Base-Case Termination Audit*: Check whether any novel runtime pathogen, unexpected architectural conflict, or unmapped developer trap was encountered during the run.\n  2. *Clean Quiescence Declaration*: If zero new pathogens were encountered, the agent is strictly forbidden from filing a recursive meta-ticket or spawning follow-up documentation tasks. The agent must explicitly declare:\n     ```text\n     Step 17/21 Audit: Zero new pathogens or developer traps encountered during this run.\n     The task was the self-contained fulfillment of an existing meta-ticket.\n     No follow-up meta-ticket required.\n     ```\n  3. *Immediate Session Conclusion*: Terminate the workflow cleanly, advancing to final environment reset and reviewer handoff.",
+  "raw_hash": "2697b5b79f1a0459d94fa65913ab37071c3dcbb1c4bc96a6e7481341c2b097c2",
+  "wound": "An agent finishes implementing a meta-ticket that codifies an earlier scar, rule, or architectural invariant. At the final post-mortem audit step, the agent lacks a termination base case and tries to file another meta-ticket about documenting the first one. This behavior risks infinite meta-ticket loops, context bloat, and backlog churn.",
+  "trap": "Models follow post-mortem improvement instructions literally. They fail to distinguish primary engineering tickets that uncover novel defects from meta-tickets that mechanically close previously diagnosed issues.",
+  "circuit_breaker": null,
+  "reflex": "Apply a base-case termination check when closing a meta-ticket or documentation task.\n1. Check whether any novel runtime pathogen, unexpected architectural conflict, or unmapped developer trap occurred during execution.\n2. Forbid filing recursive meta-tickets or follow-up doc tasks when zero new pathogens occurred.\n3. Emit the clean quiescence declaration when closing a self-contained meta-ticket.\n```text\n     Step 17/21 Audit: Zero new pathogens or developer traps encountered during this run.\n     The task was the self-contained fulfillment of an existing meta-ticket.\n     No follow-up meta-ticket required.\n     ```\n4. Conclude the workflow cleanly and proceed to environment reset and handoff.",
+  "socratic_probe": "Did this meta-ticket uncover any novel runtime pathogen or developer trap beyond its planned documentation scope? Should this self-contained meta-ticket terminate cleanly without proposing a recursive follow-up ticket?",
+  "keywords": [
+    "meta-ticket completion audit",
+    "documentation ticket wrap-up",
+    "post-mortem base case",
+    "scar codification closure",
+    "workflow termination check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

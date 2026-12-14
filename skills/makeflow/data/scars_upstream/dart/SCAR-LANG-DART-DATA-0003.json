@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-DATA-0003",
+  "ss_id": "SCAR-DATA-03",
+  "original_id": null,
+  "title": "Optional Value-Object Catch-All Map Deserialization Crash (The Missing Key Serialization Fall-Through Trap)",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FormatException",
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When parsing an optional domain entity field that wraps a strongly-typed value object (such as `FilmDensity` or `SignalToNoiseRatio`), routing a raw `Map` from database JSON into the value object's `fromJson` factory causes unhandled runtime exceptions (`FormatException` or `TypeError: null is not a subtype of type num`) whenever the map is empty, legacy, or malformed. In reactive stream subscriptions, this uncaught exception causes the entire parent entity stream to terminate abruptly, crashing user screens and dropping real-time listeners.",
+  "raw_trap": "The Catch-All Map Deserialization Assumption (`DATA-10`). When writing custom JSON deserializers for optional fields, agents frequently write pattern matches such as:\n```dart\n  switch (json[key]) {\n    case final num n => ValueObject.fromNum(n),\n    case final Map<String, dynamic> m => ValueObject.fromJson(m),\n    _ => null,\n  }\n  ```\n  This assumes that any `Map` present under the key conforms strictly to the value object's internal schema. If a legacy document contains `{}` or a malformed intermediate structure, `ValueObject.fromJson(m)` expects non-null fields (such as `m['density'] as num`), throwing an unhandled exception rather than falling back safely to `null`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Defensive Value-Object Deserialization Fall-Through Invariant (`DATA-10`)**:\nWhen deserializing an optional field wrapping a value object:\n  1. *Never Route Catch-All Maps to Strict Factories*: Never route an unvalidated `Map` directly into a strict `fromJson` factory on optional fields.\n  2. *Explicit Structural Matching*: Validate the specific shape or scalar representation required:\n     ```dart\n     case final Map<String, dynamic> m when m['value'] is num => ValueObject.fromNum(m['value'] as num),\n     case final Map<String, dynamic> m when m['density'] is num => ValueObject.fromNum(m['density'] as num),\n     case final num n => ValueObject.fromNum(n),\n     _ => null,\n     ```\n  3. *Fail-Soft Fallback for Optional Attributes*: Unknown, empty, or structurally corrupted maps on optional attributes must cleanly resolve to `null` so parent collection streams remain alive.",
+  "raw_hash": "399bb7b59c9d2e4d1776d94289c3b42fd8d433bdbf0723033ae915bf71389f64",
+  "wound": "An optional entity field wraps a typed value object such as `FilmDensity` or `SignalToNoiseRatio`. Routing a raw JSON `Map` directly to `fromJson` throws `FormatException` or `TypeError: null is not a subtype of type num` on empty or malformed maps. In reactive streams, this uncaught exception terminates the parent stream and drops listeners.",
+  "trap": "Developers write a catch-all map branch in custom JSON deserializers (`DATA-10`).\n```dart\n  switch (json[key]) {\n    case final num n => ValueObject.fromNum(n),\n    case final Map<String, dynamic> m => ValueObject.fromJson(m),\n    _ => null,\n  }\n  ```\nThis switch assumes every `Map` matches the strict value-object schema. On legacy `{}` documents, `ValueObject.fromJson(m)` throws on missing `m['density'] as num` instead of returning `null`.",
+  "circuit_breaker": null,
+  "reflex": "Use defensive pattern guards when deserializing optional value objects (`DATA-10`).\n1. Never route an unvalidated `Map` directly into a strict `fromJson` factory for optional fields.\n2. Match the required shape or scalar field with explicit pattern guards.\n```dart\n     case final Map<String, dynamic> m when m['value'] is num => ValueObject.fromNum(m['value'] as num),\n     case final Map<String, dynamic> m when m['density'] is num => ValueObject.fromNum(m['density'] as num),\n     case final num n => ValueObject.fromNum(n),\n     _ => null,\n     ```\n3. Return `null` for empty or unrecognized maps on optional attributes so parent streams stay active.",
+  "socratic_probe": "How does the optional `fromJson` deserializer behave when a legacy document stores `{}` for a value object? Can explicit `when` pattern guards fall back to `null`?",
+  "keywords": [
+    "dart json deserialization optional field",
+    "value object fromJson parser",
+    "dart switch pattern guard map",
+    "parse nested json map dart",
+    "firestore legacy document parsing",
+    "reactive stream json decoding",
+    "nullable value object hydration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

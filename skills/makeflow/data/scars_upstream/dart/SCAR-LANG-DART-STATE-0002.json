@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0002",
+  "ss_id": "SCAR-STATE-02",
+  "original_id": null,
+  "title": "Multi-Paradigm State Bricolage & Architectural Hybridization",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Hybridizing or combining multiple competing state management paradigms or reactive primitives within the same application or module (for example, mixing `Provider` and `Riverpod`, or `Bloc` and raw `ChangeNotifier`), creating dual sources of truth, state desynchronization, fractured dependency scopes, and unmaintainable debugging topologies.",
+  "raw_trap": "Naively assuming that because Library $A$ is good and Library $B$ is good, using both together provides architectural flexibility.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Strict paradigm uniformity. A repository or discrete domain module must standardize on exactly one reactive state management and dependency injection architecture across all state flows. Never introduce a secondary competing state paradigm into an existing project.",
+  "raw_hash": "90841d813801b4c4835b776a199a0b1876b83b2f5ecfa183c35d07bb14126600",
+  "wound": "Combining competing state paradigms in one application creates dual sources of truth and fractured dependency scopes. Mixing `Provider` with `Riverpod`, or `Bloc` with raw `ChangeNotifier`, desynchronizes state and complicates debugging.",
+  "trap": "Developers assume that combining good library $A$ with good library $B$ adds architectural flexibility.",
+  "circuit_breaker": null,
+  "reflex": "Enforce one reactive state paradigm per repository or domain module. Standardize dependency injection and state flows on a single chosen architecture. Keep secondary competing state frameworks out of existing modules.",
+  "socratic_probe": "Which single state management paradigm owns this module today? What dependency scope boundaries justify introducing another reactive library here?",
+  "keywords": [
+    "choose Flutter state management library",
+    "integrate Riverpod or Bloc architecture",
+    "add dependency injection container",
+    "design app state flow",
+    "configure ChangeNotifier or Provider"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

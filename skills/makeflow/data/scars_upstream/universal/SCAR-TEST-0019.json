@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TEST-0019",
+  "ss_id": "SCAR-TEST-19",
+  "original_id": null,
+  "title": "Midnight UTC Month-Boundary Test Fragility (UTC Initialization vs Local Wall-Clock Assertions)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Step 4 (Scar Consultation) / Step 6 (TDD Implementation) / Step 8 (Pre-Commit Checks)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A widget test verifying date picker interactions (for example `ModalNewProject updates start date immediately when selected`) passes during daytime hours but spontaneously fails when executed in the evening (such as between 5:00 PM and midnight PDT on the final day of a month). The test assertion fails with a month mismatch (for example expecting `2026-09-14` but finding `2026-10-14`), blocking pre-push git hooks and CI builds on non-UTC developer workstations.",
+  "raw_trap": "*Hybrid Timezone Mixing in UI Date Assertions*. The production UI date picker initializes its default date using `DateTime.now().toUtc()`, which rolls over to the 1st of the next month at 00:00 UTC. Concurrently, the test assertion derives its expected formatted string from local machine wall-clock time (`final now = DateTime.now(); '${now.year}-${now.month}-14'`). When the local timezone lags UTC, the UI picker renders the new month while the test asserts the previous month. Converting the test to `now.toUtc()` merely hides the problem and breaks around local timezone shifts (`SCAR-TEST-02`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Deterministic Calendar UI Extraction Invariant**:\n  $$\\operatorname{AssertDateSelection}(W) \\implies \\operatorname{DeriveExpectedDate}(\\operatorname{WidgetState}(W)) \\quad \\lor \\quad \\operatorname{InjectClock}(T_{\\text{fixed}})$$\n  1. *Extract Directly from UI State*: Instead of synthesizing expected calendar strings from un-synchronized `DateTime.now()` calls, extract the active displayed month/year directly from the UI widget tree (`CalendarDatePicker` state or rendered header text).\n  2. *Inject Fixed Test Clocks*: In tests interacting with date pickers or calendar sheets, inject a deterministic fixed clock or mock time provider rather than relying on host system wall-clock time.",
+  "raw_hash": "1bad4df3fc411feb8401edfcfe3518f6240c9a77ddd8f8cdf9189e085e5296ad",
+  "wound": "A date-picker widget test like `ModalNewProject updates start date immediately when selected` passes during daytime but fails on month-end evenings in non-UTC zones. Assertions expect `2026-09-14` while the picker renders `2026-10-14`, blocking pre-push hooks and CI.",
+  "trap": "The UI picker initializes with `DateTime.now().toUtc()`, rolling over at midnight UTC, while the test formats local time via `final now = DateTime.now(); '${now.year}-${now.month}-14'`. Switching the test to `now.toUtc()` only hides local timezone drift (`SCAR-TEST-02`).",
+  "circuit_breaker": null,
+  "reflex": "Anchor date-picker test expectations to widget state or a fixed injected clock.\n\n$$\\operatorname{AssertDateSelection}(W) \\implies \\operatorname{DeriveExpectedDate}(\\operatorname{WidgetState}(W)) \\quad \\lor \\quad \\operatorname{InjectClock}(T_{\\text{fixed}})$$\n\n1. Read the active displayed month and year from widget state (`CalendarDatePicker` or header text) instead of calling un-synchronized `DateTime.now()`.\n2. Inject a fixed test clock or mock time provider into date-picker and calendar widget tests.",
+  "socratic_probe": "How does your date-picker test behave at 11 PM local time on the last day of a month? Can you inject a fixed clock or read the active month directly from the calendar widget?",
+  "keywords": [
+    "calendar date picker widget test",
+    "inject fixed clock ui testing",
+    "utc local timezone date assertion",
+    "deterministic date selection testing",
+    "mock current time provider test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

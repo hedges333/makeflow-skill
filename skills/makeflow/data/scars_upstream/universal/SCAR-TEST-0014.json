@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TEST-0014",
+  "ss_id": "SCAR-TEST-14",
+  "original_id": null,
+  "title": "The Coordinate-Blind Test Assertion Trap (Coarse Existence vs Spatial Coordinate Verification)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Failing Test Authoring) / Step 5 (Implementation & Verification) / Step 9 (Adversarial Review - Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When dragging a connector handle from an arrow near the canvas boundary and picking a shape from the connector picker, the newly spawned shape was positioned backwards—on top of the parent arrow—instead of extending past the connector drop point. The application shipped this severe visual placement regression despite having 122 passing widget tests and 6 dedicated connector-picker tests.",
+  "raw_trap": "Coarse Existence & Count-Based Testing. Developers and LLMs write tests that only assert container length (`expect(controller.annotations.length, equals(initial + 2))`) and non-nullity (`expect(controller.selectedAnnotation, isNotNull)`). The test runner confirms that *a* shape was created, but because spatial coordinates (`rect.topLeft`, `rect.bottomRight`, offset vectors) are never asserted, severe geometric inversions, zero-length collapses, and placement occlusions pass green vacuously.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Spatial Coordinate Assertion Invariant**:\n  $$\\forall T \\in \\text{Tests}(\\text{SpatialTransform}), \\quad \\operatorname{Assert}(T) \\implies \\operatorname{VerifyCoordinates}(\\operatorname{ActualBox}, \\operatorname{ExpectedDisplacement})$$\n  Any test verifying geometric construction, interactive dragging, shape spawning, layout transforms, or spatial snapping MUST assert computed coordinates or relative displacement vectors against the origin annotation (for example `expect(newShape.rect.left, greaterThan(dropPoint.x))` or verifying directional continuation). Coarse existence and count assertions provide zero spatial validity.",
+  "raw_hash": "6eeaf967183a39bca25f40355929524f5af643ddb273dbbb1e03550eb29c69e5",
+  "wound": "Dragging a connector handle near the canvas edge placed the new shape backwards on top of the parent arrow instead of past the drop point. This visual placement bug shipped despite 122 passing widget tests and 6 connector-picker tests.",
+  "trap": "Tests assert only collection length (`expect(controller.annotations.length, equals(initial + 2))`) and non-null selection (`expect(controller.selectedAnnotation, isNotNull)`). Because tests skip spatial bounds like `rect.topLeft` and `rect.bottomRight`, inverted placement and overlapping shapes pass.",
+  "circuit_breaker": null,
+  "reflex": "Assert concrete spatial coordinates or relative displacement vectors in geometry and layout tests.\n\n$$\\forall T \\in \\text{Tests}(\\text{SpatialTransform}), \\quad \\operatorname{Assert}(T) \\implies \\operatorname{VerifyCoordinates}(\\operatorname{ActualBox}, \\operatorname{ExpectedDisplacement})$$\n\nAssert computed coordinates or displacement vectors against the origin element (such as `expect(newShape.rect.left, greaterThan(dropPoint.x))`). Cover every geometry, drag, layout, or snapping test.",
+  "socratic_probe": "Which computed coordinate or displacement assertions verify that your spawned or dragged shape lands in the right direction? Would a reversed vector or overlapping bounding box break your current canvas test assertions?",
+  "keywords": [
+    "canvas shape placement widget test",
+    "drag and drop geometry assertion",
+    "layout bounding box coordinate test",
+    "connector handle shape spawning test",
+    "spatial snapping transform unit test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

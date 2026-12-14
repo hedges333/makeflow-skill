@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ASYNC-0014",
+  "ss_id": "SCAR-ASYNC-14",
+  "original_id": null,
+  "title": "Microtask Pipeline Staging vs Macrotask Queue Smuggling (The Stream Pipeline Staging & Deterministic Microtask Clock Invariant)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "javascript"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Test Design / Microtask Physics) & Step 6 (TDD Implementation) & Step 9 (Adversarial Review - Pillar 3 & 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Tests verifying asynchronous stream delivery or event-to-state pipelining (such as classic Bloc `bloc.add(event)` $\\to$ transformer controller $\\to$ `on<Event>` handler $\\to$ state controller $\\to$ signal listener) use `await Future.delayed(Duration.zero)`. Because `Future.delayed(Duration.zero)` posts to the event loop / Macrotask Timer queue, it drains all pending microtasks unconditionally before running. The test passes green, but completely masks the true latency contract and pipeline physics. When an adapter or downstream listener expects synchronous (0 microtask) or single-microtask delivery, a multi-stage microtask pipeline race condition slips into production unnoticed, while documentation incorrectly promises \"instant 0ms updates without microtask queue latency\".",
+  "raw_trap": "*The Macrotask Event-Drain Illusion*. LLMs and developers instinctively assume `Future.delayed(Duration.zero)` is a lightweight shorthand for \"yield execution for a single tick\". In reality, Dart and JavaScript event loops prioritize microtask queues over macrotask timers: a timer callback scheduled via `Future.delayed(Duration.zero)` executes only *after* the entire microtask queue has been completely drained. Consequently, `Future.delayed(Duration.zero)` flattens a discrete multi-stage microtask pipeline (1 microtask vs 2 microtasks vs $N$ microtasks) into an unclocked, vacuous pass, obscuring latency contracts and allowing microtask race regressions to evade CI.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Discrete Microtask Staging & Zero Timer Smuggling Invariant**:\n  $$\\operatorname{VerifyPipeline}(k) \\implies \\bigwedge_{i=1}^{k} \\Big( \\operatorname{TickMicrotask}(i) \\land \\operatorname{AssertIntermediateState}(i) \\Big)$$\n  1. *Discrete Microtask Clocking*: Whenever verifying stream pipeline staging, event-to-state transformations, or microtask latency contracts, tests MUST use discrete, deterministic microtask ticks (`await Future<void>.microtask(() {})`).\n  2. *Intermediate Boundary Verification*: In a multi-stage pipeline (for example, the 2-microtask Classic Bloc stream transformer pipeline), tests must explicitly assert the un-updated initial state at microtask tick $k-1$ and the resolved state at microtask tick $k$:\n     ```dart\n     bloc.add(IncrementEvent());\n     expect(signal.value, 0); // synchronous\n\n     await Future<void>.microtask(() {});\n     expect(signal.value, 0); // still 0 after microtask 1 (transformer staging)\n\n     await Future<void>.microtask(() {});\n     expect(signal.value, 1); // 1 after microtask 2 (state stream delivery)\n     ```\n  3. *Prohibition of `Future.delayed` in Microtask Invariant Tests*: Never use `Future.delayed` or timer events to verify microtask-bound stream contracts. Smuggling timer delays into stream pipeline assertions is strictly flagged as a hollow test violation (`SCAR-TEST-11`).",
+  "raw_hash": "a37cb312ee4aca22ebfabac1285300b6349934011769fc0d0dd1b6d6d554ebaf",
+  "wound": "Tests for asynchronous stream delivery or event-to-state pipelining often call `await Future.delayed(Duration.zero)`. For example, a classic Bloc pipeline runs `bloc.add(event)` $\\to$ transformer controller $\\to$ `on<Event>` handler $\\to$ state controller $\\to$ signal listener. `Future.delayed(Duration.zero)` posts a timer to the macrotask queue (the main event-loop task queue). Before that timer runs, the runtime drains all pending microtasks (small tasks queued before timers). The test passes, but it hides the true latency contract and pipeline timing. If a downstream listener or adapter expects synchronous (0 microtask) or single-microtask delivery, a multi-stage race condition slips into production. Meanwhile, the documentation wrongly promises instant 0ms updates without microtask queue latency.",
+  "trap": "This trap is the macrotask event-drain illusion. Developers and LLMs assume `Future.delayed(Duration.zero)` yields execution for one tick. However, Dart and JavaScript event loops run microtask queues before macrotask timers. A timer callback from `Future.delayed(Duration.zero)` runs only after the runtime drains the whole microtask queue. As a result, `Future.delayed(Duration.zero)` flattens a multi-stage microtask pipeline (1 microtask, 2 microtasks, or $N$ microtasks) into one unclocked pass. This hides latency contracts and lets microtask race regressions escape CI (continuous integration).",
+  "circuit_breaker": null,
+  "reflex": "When you test stream pipelines, follow the discrete microtask staging invariant.\n  $$\\operatorname{VerifyPipeline}(k) \\implies \\bigwedge_{i=1}^{k} \\Big( \\operatorname{TickMicrotask}(i) \\land \\operatorname{AssertIntermediateState}(i) \\Big)$$\n  1. When you test stream staging or microtask latency, run discrete microtask ticks with `await Future<void>.microtask(() {})`. This rule applies to event-to-state pipelines and stream delivery contracts.\n  2. In a multi-stage pipeline, such as a 2-microtask Classic Bloc pipeline, assert every stage boundary. Assert the initial state at microtask tick $k-1$. Then assert the updated state at microtask tick $k$.\n     ```dart\n     bloc.add(IncrementEvent());\n     expect(signal.value, 0); // synchronous\n\n     await Future<void>.microtask(() {});\n     expect(signal.value, 0); // still 0 after microtask 1 (transformer staging)\n\n     await Future<void>.microtask(() {});\n     expect(signal.value, 1); // 1 after microtask 2 (state stream delivery)\n     ```\n  3. Never use `Future.delayed` or timer events to test microtask-bound stream contracts. Adding timer delays to stream pipeline assertions causes a hollow test violation (`SCAR-TEST-11`).",
+  "socratic_probe": "How many discrete microtask stages separate `bloc.add(event)` from the downstream signal update? If the test uses `await Future<void>.microtask(() {})` per stage, which intermediate state assertions verify exact pipeline timing?",
+  "keywords": [
+    "test async stream pipeline",
+    "Dart microtask queue testing",
+    "Bloc event-to-state timing",
+    "Future.microtask unit test",
+    "stream transformer staging test",
+    "event loop delivery order",
+    "deterministic async test clock"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

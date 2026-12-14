@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-SYNTAX-0003",
+  "ss_id": "SCAR-SYNTAX-03",
+  "original_id": null,
+  "title": "Legacy Fallthrough Anxiety & SDK Boundary Grounding (The Dart 2 Switch Break Regression & Passive FAQ Trigger Trap)",
+  "category": "SYNTAX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Autonomous AI coding agents repeatedly emit obsolete language grammar constructs—such as pre-Dart 3 `switch` statements with redundant `break;` statements across multiple files (triggering `unnecessary_breaks` analysis errors)—or attempt to use post-baseline language features (such as primary constructors or parameter shorthands) in packages pinned to older SDK constraints (such as `sdk: ^3.5.0`), corrupting compilation and causing massive linter thrashing.",
+  "raw_trap": "The Unconscious Incompetence Gravity Well & The Passive FAQ Trigger Trap. First, pre-Dart 3 syntax is a massive statistical attractor in training corpora that models generate with high probability and zero perceived uncertainty. Second, agent skills containing version changelogs (such as `dart-sdk-changelog`) are typically phrased with passive conversational triggers (*\"Use when the user asks...\"*), meaning autonomous planners executing imperative code generation never activate the skill.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The SDK Boundary Grounding & Active Horizon Invariant**:\n$$\\forall \\text{Construct } c \\in \\text{AST}, \\quad \\operatorname{LanguageTier}(c) \\equiv \\operatorname{ActiveHorizon}(\\text{minSdk})$$\n  1. *Pre-Generation Boundary Inspection*: Before generating or refactoring control flow, class constructors, or patterns, inspect `pubspec.yaml` to anchor the active `minSdk` constraint.\n  2. *Legacy Fallthrough Invariant*: In Dart 3+ (`minSdk >= 3.0.0`), switch cases never fall through; emitting `break;` in switch statements is strictly prohibited.\n  3. *Action-Oriented Skill Description Invariant*: All language specification and changelog skills must be described using imperative coding and AST refactoring triggers rather than passive conversational FAQ triggers.",
+  "raw_hash": "ba653ace05821342e9c08d013a10ab668f3bb64d3752ffdb192d6bd058060f78",
+  "wound": "Agents repeatedly generate pre-Dart 3 `switch` statements with trailing `break;` statements, causing `unnecessary_breaks` analyzer diagnostics across files. They also emit newer SDK features like primary constructors or parameter shorthands in packages pinned to older constraints like `sdk: ^3.5.0`, breaking compilation.",
+  "trap": "Pre-Dart 3 syntax appears heavily in training data, so models emit legacy `switch` breaks reflexively. In addition, language changelog skills like `dart-sdk-changelog` often use passive triggers (\"Use when the user asks...\") that imperative coding agents skip.",
+  "circuit_breaker": null,
+  "reflex": "Anchor every syntax construct to the package `minSdk` constraint.\n$$\\forall \\text{Construct } c \\in \\text{AST}, \\quad \\operatorname{LanguageTier}(c) \\equiv \\operatorname{ActiveHorizon}(\\text{minSdk})$$\n1. Inspect `pubspec.yaml` to verify the active `minSdk` constraint before generating control flow, constructors, or patterns.\n2. In Dart 3+ (`minSdk >= 3.0.0`), non-empty `switch` cases never fall through. Omit trailing `break;` statements in `switch` cases.\n3. Write language specification and changelog skill descriptions with imperative coding and refactoring triggers rather than passive FAQ phrasing.",
+  "socratic_probe": "Which `minSdk` constraint in `pubspec.yaml` bounds the Dart syntax features you plan to emit? Are trailing `break;` statements omitted from Dart 3 `switch` cases to avoid `unnecessary_breaks` diagnostics?",
+  "keywords": [
+    "dart 3 switch statement pattern matching syntax",
+    "pubspec.yaml environment sdk constraint check",
+    "dart analyzer unnecessary_breaks lint rule",
+    "dart language version feature compatibility",
+    "dart sdk changelog skill trigger authoring",
+    "dart constructor syntax minSdk version"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-BUILD-0006",
+  "ss_id": "SCAR-BUILD-06",
+  "original_id": null,
+  "title": "Non-Workspace Sub-Package `example/pubspec.lock` Drift Under Pre-Commit `flutter-analyze` After Upstream Dependabot Bumps",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 5 (commit), Target 6 (push)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 137 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-221` / `PR #1124 [Proprietary Internal]`), after the 4-file feature implementation in `packages/depth_map/` passed Target 4a/4c adversarial review and received Target 5 human commit sign-off (`step_index: 166`: `\"commit and push\"`), the Orchestrator executed `git commit -F <scratch>/commit_msg.txt` (`step_index: 168`).\n  The `prek` pre-commit runner passed 11 hooks (`check-merge-conflict`, `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-json`, `mixed-line-ending`, `arb-sort`, `dart-format`, `dart-code-linter`, `comment-ratio`, `agent-docs-drift`), but failed on `flutter-analyze` with:\n  ```text\n  flutter-analyze..........................................................Failed\n  - hook id: flutter-analyze\n  - duration: 8.61s\n  - files were modified by this hook\n    Resolving dependencies in ./packages/equipment/example...\n    Got dependencies in ./packages/equipment/example.\n  ```\n  `git status --short` revealed an unstaged modification to `packages/equipment/example/pubspec.lock`—a directory completely untouched by `TICKET-221`! When the Orchestrator initially ran `git checkout -- packages/equipment/example/pubspec.lock` (`step_index: 174`) and re-ran `git commit` (`step_index: 176`), `flutter-analyze` immediately regenerated the exact same `270 \\to 277` (`+7`) lockfile bump in `packages/equipment/example/pubspec.lock` and failed again!\n  Instead of looping on `git checkout --`, the Orchestrator halted and ran `git log -n 5 --oneline packages/equipment/` (`step_index: 184`–`188`), discovering the exact root cause:\n  1. Commit `287f40548` (`PR #1099`, Dependabot): `build(deps): bump go_router from 17.1.0 to 17.2.0` had updated `packages/equipment/pubspec.yaml` and the root Dart pub workspace `pubspec.lock`, **but Dependabot does not run `flutter pub get` inside standalone `packages/*/example/` sub-packages that are excluded from the root pub workspace** (`resolution: workspace` is omitted so examples remain copy-pasteable standalone templates).\n  2. When `fvm flutter analyze` ran across the repository during the `flutter-analyze` pre-commit hook, Flutter noticed that `packages/equipment/pubspec.yaml` had changed relative to `packages/equipment/example/pubspec.lock`, automatically invoked `flutter pub get` in `./packages/equipment/example`, and updated the transitive `meta` entry in `packages/equipment/example/pubspec.lock`.\n  3. Commit `ad4a0ebc8` (`PR #1110`) had established the exact repository precedent 48 hours earlier (`build(equipment): Regenerate the example's stale pubspec.lock`).",
+  "raw_trap": "1. **The `git checkout --` Revert Loop on Analyzer-Generated Lockfile Side-Effects**: When a pre-commit hook (`prek` / `pre-commit`) fails with `- files were modified by this hook` on an unrelated `packages/<pkg>/example/pubspec.lock`, reverting the lockfile via `git checkout --` restores the stale pre-Dependabot state, guaranteeing that the next `git commit` will run `flutter analyze`, trigger implicit `flutter pub get` in `./packages/<pkg>/example`, dirty the working tree, and fail the hook in an infinite cycle.\n  2. **Polluting the Feature Commit vs. Atomic `build(<scope>):` Commit Separation**: Staging the unrelated `packages/<pkg>/example/pubspec.lock` directly into the `refactor(depth-map): ...` feature commit violates atomic commit boundaries (`SCAR-GIT-13`) and confuses code reviewers inspecting `packages/depth_map/`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Non-Workspace `example/pubspec.lock` Pre-Commit Drift Diagnosis & Atomic `build(<pkg>):` Commit Invariant ($\\Phi = \\{\\text{Target 5}, \\text{Target 6}\\}$)**:\n  $$\\operatorname{HookModified}(\\texttt{flutter-analyze},\\ \\texttt{packages/}\\langle p \\rangle\\texttt{/example/pubspec.lock}) \\implies \\neg \\operatorname{RevertLoop}(\\texttt{git checkout --}) \\land \\operatorname{AtomicPredecessorCommit}\\big(\\texttt{build(}\\langle p \\rangle\\texttt{): Regenerate the example's stale pubspec.lock}\\big)$$\n  1. *Zero-Loop `git log` Provenance Audit*: If the `flutter-analyze` pre-commit hook fails with `- files were modified by this hook` after running `Resolving dependencies in ./packages/<pkg>/example...`, NEVER run `git checkout --` more than once. Immediately inspect `git log -n 5 --oneline packages/<pkg>/` to verify whether an upstream Dependabot or dependency PR updated `packages/<pkg>/pubspec.yaml` without regenerating `packages/<pkg>/example/pubspec.lock`.\n  2. *Two-Commit Atomic Sequencing (`SCAR-GIT-13`)*: Present the finding to the human operator at Target 5 and propose committing the lockfile regeneration first as a standalone atomic commit (`build(<pkg>): Regenerate the example's stale pubspec.lock`), followed immediately by the clean feature commit.\n  3. *Composite `\"commit and push\"` Intent Preservation Across Hook Recovery (`SCAR-PROC-94`)*: When the human operator has already granted composite `\"commit and push\"` authorization prior to the pre-commit hook detour and approves the two-commit recovery sequence, preserve the authorized `push` transition on the stack so the branch pushes immediately after the second commit succeeds without stalling in dead air.\n  4. *The Permanent Structural Cure (`SCAR-BUILD-08`)*: While committing an atomic `build(<pkg>): Regenerate the example's stale pubspec.lock` mitigates immediate pre-commit failure on existing branches, the permanent structural cure is registering all sub-package examples as first-class members of the root pub workspace (`resolution: workspace`), deleting tracked `example/pubspec.lock` files, and unifying resolution under the root lockfile (`SCAR-BUILD-08`).",
+  "raw_hash": "86cb0f220154f033fc8c5eadee50c6b12bbe061736931085cb1d850092d6e40b",
+  "wound": "During a multi-package feature commit (`[PROPRIETARY-ENTERPRISE-01]` `TICKET-221`, `PR #1124 [Proprietary Internal]`) touching `packages/depth_map/`, running `git commit -F <scratch>/commit_msg.txt` after `\"commit and push\"` approval (`step_index: 166`, `step_index: 168`) triggered `prek` hooks. Eleven hooks (`check-merge-conflict`, `trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-json`, `mixed-line-ending`, `arb-sort`, `dart-format`, `dart-code-linter`, `comment-ratio`, `agent-docs-drift`) passed, while `flutter-analyze` failed.\n```text\n  flutter-analyze..........................................................Failed\n  - hook id: flutter-analyze\n  - duration: 8.61s\n  - files were modified by this hook\n    Resolving dependencies in ./packages/equipment/example...\n    Got dependencies in ./packages/equipment/example.\n  ```\n`git status --short` showed unstaged changes in `packages/equipment/example/pubspec.lock`. Running `git checkout -- packages/equipment/example/pubspec.lock` (`step_index: 174`) and retrying `git commit` (`step_index: 176`) regenerated the exact `270 \\to 277` (`+7`) diff instead of stopping `git checkout --` loops. Inspecting `git log -n 5 --oneline packages/equipment/` (`step_index: 184` to `188`) showed commit `287f40548` (`PR #1099`: `build(deps): bump go_router from 17.1.0 to 17.2.0`) updated `packages/equipment/pubspec.yaml` and root `pubspec.lock`. Standalone `packages/*/example/` directories omit `resolution: workspace`, so Dependabot skipped `flutter pub get` there. Running `fvm flutter analyze` invoked `flutter pub get` in `./packages/equipment/example` and bumped `meta`, matching precedent `ad4a0ebc8` (`PR #1110`: `build(equipment): Regenerate the example's stale pubspec.lock`).",
+  "trap": "1. When `prek` or `pre-commit` fails with `- files were modified by this hook` on `packages/<pkg>/example/pubspec.lock`, reverting via `git checkout --` restores stale state. The next `git commit` reruns `flutter analyze`, triggers `flutter pub get` in `./packages/<pkg>/example`, and repeats the failure loop.\n2. Staging unrelated `packages/<pkg>/example/pubspec.lock` inside `refactor(depth-map): ...` instead of an atomic `build(<scope>):` commit violates `SCAR-GIT-13` and confuses `packages/depth_map/` reviewers.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Non-Workspace `example/pubspec.lock` Pre-Commit Drift Diagnosis and Atomic `build(<pkg>):` Commit Invariant ($\\Phi = \\{\\text{Target 5}, \\text{Target 6}\\}$).\n$$\\operatorname{HookModified}(\\texttt{flutter-analyze},\\ \\texttt{packages/}\\langle p \\rangle\\texttt{/example/pubspec.lock}) \\implies \\neg \\operatorname{RevertLoop}(\\texttt{git checkout --}) \\land \\operatorname{AtomicPredecessorCommit}\\big(\\texttt{build(}\\langle p \\rangle\\texttt{): Regenerate the example's stale pubspec.lock}\\big)$$\n1. If `flutter-analyze` reports `- files were modified by this hook` after `Resolving dependencies in ./packages/<pkg>/example...`, never loop on `git checkout --`. Audit provenance with `git log` via `git log -n 5 --oneline packages/<pkg>/` to see whether an upstream PR updated `packages/<pkg>/pubspec.yaml` without updating `packages/<pkg>/example/pubspec.lock`.\n2. Present the finding at Target 5 (`SCAR-GIT-13`). Propose one standalone `build(<pkg>): Regenerate the example's stale pubspec.lock` commit before the feature commit.\n3. When the human already authorized `\"commit and push\"` and approves the two-commit recovery, execute the authorized `push` immediately after commit two (`SCAR-PROC-94`).\n4. For the permanent fix (`SCAR-BUILD-08`), add sub-package examples to the root workspace with `resolution: workspace` and delete tracked `example/pubspec.lock` files.",
+  "socratic_probe": "If `flutter-analyze` modifies an unrelated `packages/<pkg>/example/pubspec.lock` during commit, did you check `git log` instead of looping on `git checkout --`? Should you separate lockfile regeneration into an atomic `build(<pkg>):` commit or unify the example under `resolution: workspace`?",
+  "keywords": [
+    "flutter analyze pre-commit hook pubspec.lock",
+    "dart monorepo example pubspec.lock resolution",
+    "flutter pub get sub-package example directory",
+    "dependabot bump dart sub-package example",
+    "atomic build commit pubspec.lock separation",
+    "fvm flutter analyze example dependencies"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

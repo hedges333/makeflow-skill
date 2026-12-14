@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0091",
+  "ss_id": "SCAR-PROC-91",
+  "original_id": null,
+  "title": "The Prerequisite Dilution Trap & The Bounded Fan-In Invariant (The Feldman Triad Rule)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Declarative Makefile DAG Architecture / Gatekeeper Rule 0"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a declarative Makefile DAG target defines $\\ge 4$ prerequisites in a single line (such as `land: push ci-remote-green all-bots-triaged changelog-updated human-landing-approval` or `commit: approved-adversarial-report tdd-tests-passing clean-static-analysis doc-audit-complete human-commit-approval`), autonomous LLM agents repeatedly bypass or overlook the terminal human authorization gate. The agent observes the first 3 or 4 mechanical prerequisites evaluate to true, experiences forward autoregressive token momentum, and conflates prerequisite verification with execution authorization, triggering unauthorized squash-merges (`SCAR-PROC-90`), premature commits (`SCAR-PROC-01`), or plan amnesia.",
+  "raw_trap": "*Sequential Dilution, Checklist Fatigue & The Conflation of Synthesis with Execution*.\n  When an LLM evaluates a long prerequisite chain, its attention mechanism treats the rule not as an immutable set of gates, but as a linear checklist. As items 1, 2, and 3 pass green, the model's conditional probability $P(\\text{advance} \\mid \\text{items 1..3 pass})$ approaches 1.0. The human supervisory token at the tail end is drowned in attentional noise. Furthermore, listing $> 3$ prerequisites is a structural anti-pattern: it conflates *prerequisite synthesis* (linting, test execution, CI polling, bot triage) with *privileged irreversible action* (committing, pushing, merging).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bounded Fan-In Invariant (The Feldman Triad Rule)**:\n  $$\\forall T \\in \\text{DAG}, \\quad 1 \\le |\\operatorname{Prerequisites}(T)| \\le 3$$\n  1. *Strict Prerequisite Bound*: No Makefile target may list more than 3 prerequisites. If a target requires 4 or more conditions to be satisfied, it is a mathematical proof that intermediate synthesis states have not been decomposed.\n  2. *Atomic Human Barrier Tuple*: Every privileged, irreversible human supervisory gate target MUST be structured as an atomic 2-item tuple:\n     $$\\text{action-target: ready-state human-approval}$$\n     Examples:\n     - `approved-plan: researched-ticket human-plan-approval`\n     - `commit: pre-commit-clean human-commit-approval`\n     - `push: commit human-push-approval`\n     - `land: ready-to-land human-landing-approval`\n  3. *Decomposed Synthesis Targets*: All mechanical verification, analysis, and quiescence polling must be factored into dedicated intermediate targets (`researched-ticket`, `pre-commit-clean`, `ci-quiescent`, `ready-to-land`), isolating physical readiness from privileged execution.",
+  "raw_hash": "593ed898e2fdf067a5963a357cfb5ed83b26afaaa24720799370062e1d90cbc3",
+  "wound": "When a Makefile DAG target lists $\\ge 4$ prerequisites, such as `land: push ci-remote-green all-bots-triaged changelog-updated human-landing-approval` or `commit: approved-adversarial-report tdd-tests-passing clean-static-analysis doc-audit-complete human-commit-approval`, agents skip the final human gate. Seeing mechanical items pass causes unauthorized merges (`SCAR-PROC-90`) or premature commits (`SCAR-PROC-01`).",
+  "trap": "Models scan long prerequisite chains like linear checklists. As early items pass, $P(\\text{advance} \\mid \\text{items 1..3 pass})$ approaches 1.0 and drowns out human approval. Listing $> 3$ prerequisites mixes verification synthesis with privileged actions.",
+  "circuit_breaker": null,
+  "reflex": "Cap every Makefile DAG target at three prerequisites and isolate human gates into two-item tuples.\n\n$$\\forall T \\in \\text{DAG}, \\quad 1 \\le |\\operatorname{Prerequisites}(T)| \\le 3$$\n\n1. Limit every Makefile target to at most three prerequisites by factoring intermediate synthesis states.\n2. Structure every privileged human gate target as an atomic two-item tuple.\n\n$$\\text{action-target: ready-state human-approval}$$\n\n3. Use clean tuples like `approved-plan: researched-ticket human-plan-approval` and `commit: pre-commit-clean human-commit-approval`.\n4. Structure push and land targets as `push: commit human-push-approval` and `land: ready-to-land human-landing-approval`.\n5. Factor mechanical checks into intermediate targets like `researched-ticket`, `pre-commit-clean`, `ci-quiescent`, and `ready-to-land`.",
+  "socratic_probe": "Does any privileged Makefile target list more than three prerequisites instead of an atomic ready-state plus human-approval tuple? Which mechanical checks belong in an intermediate synthesis target?",
+  "keywords": [
+    "design Makefile DAG prerequisites",
+    "structure human approval gate targets",
+    "decompose workflow synthesis targets",
+    "limit Makefile target fan-in",
+    "separate readiness checks from execution",
+    "author workflow Makefile rules"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

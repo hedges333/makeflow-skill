@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0106",
+  "ss_id": "SCAR-PROC-106",
+  "original_id": null,
+  "title": "Non-Empty `reviewRequests` Masking Human Collaborator Issue Comments & Multi-Reviewer Inline Comments in Tier 1 Open PR Audits",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "REQUEST_CHANGES",
+    "CHANGES_REQUESTED"
+  ],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 1 (ticket-assigned — Mode A & Mode B Open PR Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Mode A Next-Action Intake (`Target 1` — `ticket-assigned`) in Field Test 135 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-104` / `PR #947 [Proprietary Internal]` and `TICKET-753` / `PR #1027 [Proprietary Internal]`), the Depth-0 Orchestrator queried open pull requests via:\n  ```bash\n  gh pr list --state open --json number,title,author,reviewRequests,reviewDecision,statusCheckRollup,url\n  ```\n  Observing that all 4 of the operator's open PRs (`#1053`, `#1027`, `#947`, `#743`) had a non-empty `reviewRequests` array (`reviewRequests != []`), the Orchestrator prematurely classified all 4 PRs as *\"in the reviewer's court (`SCAR-PROC-57` — excluded from active queue)\"* (`Step 65`) and recommended starting a new feature ticket (`TICKET-604`). At `Step 66`, the human operator interceded ($N_{\\text{nudge}} = 1$):\n  > *\"Does this include PRs that have been commented on and waiting for me to reply or address?\"*\n  When the Orchestrator subsequently queried `reviews`, `comments` (issue comments), and `/pulls/<PR>/comments` (inline review comments) across the 4 open PRs (`Steps 67–81`), it discovered that **2 of the 4 open PRs actually had unaddressed human collaborator feedback waiting on the author**:\n  1. *Issue Comment Reply Leaving `reviewRequests` Populated (`PR #947` / `TICKET-104`)*: The requested human reviewer (`[COLLABORATOR-01]`) had replied via a top-level **issue comment** (`2026-10-05T21:37:01Z`: *\"I think, based on [DOMAIN-EXPERT-01]s input, that we should update the ticket to make it configurable. This is not a priority tho so leave it at low priority for now.\"*) rather than submitting a formal GitHub Review object. Because posting an issue comment does not clear GitHub's `reviewRequests` field, `reviewRequests` still listed `[\"[COLLABORATOR-01]\"]`, masking the reviewer's actionable decision!\n  2. *Multi-Reviewer Partial Completion Leaving `reviewRequests` Populated (`PR #1027` / `TICKET-753`)*: Collaborator `[COLLABORATOR-01]` had submitted an `APPROVED` review accompanied by an actionable **inline review comment** (`2026-10-02T20:32:05Z`: *\"I would verify if this is still the case because I think we resolved it in another rule.\"*) while a second reviewer (`[REVIEWER-01]`) remained pending in `reviewRequests: [\"[REVIEWER-01]\"]`. Because `reviewRequests` was still non-empty, the shallow `reviewRequests != []` filter hid `[COLLABORATOR-01]`'s inline comment from Tier 1!",
+  "raw_trap": "**The Shallow `reviewRequests != []` Sufficiency Fallacy & Bot-Freeze Over-Generalization Trap**.\n  `SCAR-PROC-57` (*The Outstanding Human Review Request Precedence & Bot-Noise Freezing Invariant*) was originally formulated to prevent automated review bots (Copilot, Gemini Code Assist, CodeRabbit) from hijacking turn ownership *after* a PR has been handed off to a human reviewer. However, when executing `Target 1` Mode A discovery, the agent reduced `SCAR-PROC-57` to a shallow boolean filter on `gh pr list --json reviewRequests`:\n  $$\\operatorname{RequestedReviewers}(PR) \\neq \\emptyset \\implies \\operatorname{Skip}(PR)$$\n  This conflates two orthogonal state variables in GitHub's data model:\n  1. **Formal Review Request Queue (`reviewRequests`)**: Only mutates when a requested reviewer submits a formal GitHub Pull Request Review (`APPROVE`, `COMMENT`, `REQUEST_CHANGES`), and remains non-empty as long as *any* requested reviewer has not yet submitted a formal review object.\n  2. **Human Conversational Turn State (`reviews`, `comments`, `/pulls/<PR>/comments`)**: Human collaborators routinely reply to architectural questions via top-level PR issue comments (`comments`) without submitting a formal review, or leave inline review comments (`pulls/<PR>/comments`) on a multi-reviewer PR while another reviewer remains in `reviewRequests`. Filtering out PRs solely because `reviewRequests != []` blinds the agent to human collaborator replies and strands actionable Tier 1 PRs in review limbo.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Human Comment Unmasking & Timestamp-Ordered Author-Turn Invariant ($\\Phi = \\{\\text{Target 1}\\}$)**:\n  $$\\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn} \\iff \\operatorname{reviewDecision}(PR) == \\texttt{CHANGES\\_REQUESTED} \\;\\lor\\; \\Big(\\exists c \\in \\mathcal{C}_{\\text{human}}(PR) \\text{ s.t. } t(c) > t(\\operatorname{LastAuthorAction}(PR))\\Big)$$\n  where $\\mathcal{C}_{\\text{human}}(PR) = \\operatorname{HumanReviews}(PR) \\cup \\operatorname{HumanIssueComments}(PR) \\cup \\operatorname{HumanInlineComments}(PR)$ and $\\operatorname{LastAuthorAction}(PR) = \\max\\big(t(\\operatorname{LatestCommit}(PR)),\\, t(\\operatorname{LatestAuthorComment}(PR))\\big)$.\n  1. *Mandatory Multi-Surface Human Comment Inspection on All User-Authored Open PRs*: When auditing Tier 1 (`Your Open PRs`) in Target 1 (both Mode A and Mode B), NEVER exclude a user-authored PR solely because `reviewRequests` is non-empty or `reviewDecision != \"CHANGES_REQUESTED\"`. For every open PR authored by the operator, inspect:\n     - Top-level reviews and issue comments: `gh pr view <PR> --json reviewRequests,reviewDecision,commits,reviews,comments`\n     - Inline pull request review comments: `gh api repos/<owner>/<repo>/pulls/<PR>/comments`\n  2. *Unanswered Human Feedback Supersedes `reviewRequests != []`*: If any human collaborator (`author != author(PR)` and `author` is not an automated bot) has posted a review, top-level issue comment, or inline review comment with a timestamp strictly newer than the author's last commit or reply—or if an inline human review thread remains unaddressed—the PR **IS in the author's court** and MUST be surfaced in Tier 1, even when `reviewRequests` remains non-empty.\n  3. *Bot-Noise Freezing Scope Preservation (`SCAR-PROC-57`)*: `reviewRequests != []` freezes **automated bot comments** only when **zero** human collaborators have commented or reviewed since the author's last push or comment.",
+  "raw_hash": "09797a5fb636d30adc9ae887c24158bec942ed5aebe48a812102258188331891",
+  "wound": "During open pull request intake (`Target 1`, `ticket-assigned`), an agent queries open pull requests with `gh pr list`.\n```bash\n  gh pr list --state open --json number,title,author,reviewRequests,reviewDecision,statusCheckRollup,url\n  ```\nSeeing non-empty `reviewRequests` (`reviewRequests != []`), the agent skips all open pull requests under `SCAR-PROC-57`. The operator intervenes ($N_{\\text{nudge}} = 1$) because two pull requests actually wait on author replies. A reviewer can reply via an issue comment (`comments`), which leaves `reviewRequests` populated. On a multi-reviewer pull request, one reviewer can submit an `APPROVED` review with inline `/pulls/<PR>/comments` while another reviewer stays in `reviewRequests`.",
+  "trap": "Reducing `SCAR-PROC-57` to a shallow boolean filter on `gh pr list --json reviewRequests` hides human feedback.\n$$\\operatorname{RequestedReviewers}(PR) \\neq \\emptyset \\implies \\operatorname{Skip}(PR)$$\nGitHub `reviewRequests` tracks only pending formal pull request reviews (`APPROVE`, `COMMENT`, `REQUEST_CHANGES`). Human collaborators routinely reply in top-level issue `comments` or inline `pulls/<PR>/comments` while `reviewRequests` stays non-empty.",
+  "circuit_breaker": null,
+  "reflex": "Determine author turn state across all human comment surfaces in $\\Phi = \\{\\text{Target 1}\\}$.\n$$\\operatorname{Turn}(PR) \\equiv \\operatorname{AuthorTurn} \\iff \\operatorname{reviewDecision}(PR) == \\texttt{CHANGES\\_REQUESTED} \\;\\lor\\; \\Big(\\exists c \\in \\mathcal{C}_{\\text{human}}(PR) \\text{ s.t. } t(c) > t(\\operatorname{LastAuthorAction}(PR))\\Big)$$\nHere $\\mathcal{C}_{\\text{human}}(PR) = \\operatorname{HumanReviews}(PR) \\cup \\operatorname{HumanIssueComments}(PR) \\cup \\operatorname{HumanInlineComments}(PR)$.\nAlso $\\operatorname{LastAuthorAction}(PR) = \\max\\big(t(\\operatorname{LatestCommit}(PR)),\\, t(\\operatorname{LatestAuthorComment}(PR))\\big)$.\nWhen auditing Tier 1 (`Your Open PRs`, Mode A and Mode B), inspect every user-authored open pull request.\nNever exclude a pull request solely because `reviewRequests` is non-empty or `reviewDecision != \"CHANGES_REQUESTED\"`.\nQuery top-level reviews and comments with `gh pr view <PR> --json reviewRequests,reviewDecision,commits,reviews,comments`.\nQuery inline review comments with `gh api repos/<owner>/<repo>/pulls/<PR>/comments`.\nSurface the pull request if any non-bot collaborator (`author != author(PR)`) commented after the author's last commit or reply.\nSurface the pull request if any inline human review thread remains unaddressed, even when `reviewRequests` is non-empty.\nFreeze bot comments under `SCAR-PROC-57` only when zero human collaborators commented since the author's last action.",
+  "socratic_probe": "If a collaborator posts a top-level issue comment or inline comment while `reviewRequests` is non-empty, will `gh pr list` hide that comment? Did you compare timestamps across `reviews`, `comments`, and `/pulls/<PR>/comments` against the author's latest commit or reply?",
+  "keywords": [
+    "gh pr list open pull requests",
+    "gh pr view reviewRequests",
+    "check pull request comments",
+    "gh api pulls comments",
+    "audit open pull request queue",
+    "check reviewer feedback status",
+    "pull request reviewDecision"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

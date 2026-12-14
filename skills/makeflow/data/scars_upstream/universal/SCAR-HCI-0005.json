@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-HCI-0005",
+  "ss_id": "SCAR-HCI-05",
+  "original_id": null,
+  "title": "The Silent Modal Blindspot & Mandatory Artifact Linking Invariant (The Blind Approval Trap in Interactive Pause Gates)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    42,
+    45,
+    50,
+    60,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10, Target 20, Target 42, Target 45, Target 50, Target 60, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At formal human pause gates (Target 20 Plan Approval, Target 42 Blocker Triage, Target 45 Review Approval, Target 75 Landing Gate), the agent dispatches the interactive `ask_question` tool with `Content: null` (emitting zero chat message text) and asks a bare question (such as *\"Do you approve this implementation plan so we can proceed to Target 30?\"* or *\"Adversarial Critic Round 1 returned 3 BLOCKERS. How would you like to proceed?\"*) without including a summary or even a clickable markdown link to the underlying artifact (`[plan.md](file:///.../plan.md)` or `[self_critical_review.md](file:///.../self_critical_review.md)`). The operator sees only an isolated modal dialog in the chat interface with selectable radio buttons, completely blind to the contents of the plan, the critic's blocker breakdown, or the pull request changes, forcing them to either blind-approve or manually search their workstation filesystem in a terminal.",
+  "raw_trap": "**The Silent Modal Blindspot**: When `ask_question` was mandated to prevent typing fatigue (`SCAR-HCI-03`, `SCAR-HCI-04`), language models over-indexed on dispatching the tool call, treating `ask_question` as an all-inclusive UI replacement that renders conversational chat text redundant. The model emits `content: null` alongside the tool call, forgetting that the `ask_question` modal in the Antigravity UI only displays the short string in `question` and its options, while the main chat stream is where the user expects to see the executive summary, diff statistics, and clickable file links (`file:///...`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! The operator cannot approve what they cannot see! A modal dialog with zero chat context and no clickable file link forces blind approval. Calling `ask_question` with `content: null` or without explicit clickable links to the underlying artifact in BOTH the chat content and the question prompt is strictly forbidden.\"",
+  "raw_circuit_breaker": "\"HALT! The operator cannot approve what they cannot see! A modal dialog with zero chat context and no clickable file link forces blind approval. Calling `ask_question` with `content: null` or without explicit clickable links to the underlying artifact in BOTH the chat content and the question prompt is strictly forbidden.\"",
+  "raw_reflex": "**The Transparent Gatekeeper Link Invariant**:\n  $$\\forall T_k \\in \\text{PauseGates}, \\quad \\operatorname{Yield}(T_k) \\implies \\operatorname{NonEmpty}(\\operatorname{Content}) \\land \\operatorname{ContainsLink}\\big(\\operatorname{Content}, \\operatorname{ArtifactURI}(T_k)\\big) \\land \\operatorname{ContainsLink}\\big(\\operatorname{QuestionPrompt}, \\operatorname{ArtifactURI}(T_k)\\big)$$\n  1. *Mandatory Chat Message Content & The $N \\ge 2$ Choice Restriction (`SCAR-HCI-08`)*: For unary approval gates ($N = 1$), do NOT call `ask_question`—render the full substance and links in chat and pause with `tool_calls: []`. Only invoke `ask_question` when choosing between $N \\ge 2$ described alternatives (`SCAR-HCI-08`). Whenever invoking `ask_question`, the agent MUST emit substantive conversational markdown in `content` (never `content: null` or empty whitespace).\n  2. *Dual Clickable Links*: Every pause gate MUST embed an explicit, absolute clickable GitHub markdown link (`[filename](file:///absolute/path/to/filename)`) in **both** the chat response body and the `question` field of `ask_question`.\n     - **Target 20 (Plan Approval)**: Chat body must present a 3–5 bullet executive summary of the plan, blast radius, and test strategy, with a prominent link: `👉 [Inspect Full Plan: plan.md](file:///.../plan.md)`. The `question` field must be: `Do you approve [plan.md](file:///.../plan.md) so we can proceed to Target 30?`\n     - **Target 42 (Blocker Triage)**: Chat body must enumerate each blocker with its ID, location, and recommended remediation, with a link: `👉 [Inspect Critic Review: self_critical_review_roundN.md](file:///.../self_critical_review_roundN.md)`.\n     - **Target 45 (Review Approval)**: Chat body must present the Six Pillars verdict, test passing count, and hash receipt, with a link: `👉 [Inspect Approved Review: self_critical_review.md](file:///.../self_critical_review.md)`.\n     - **Target 75 (Landing Approval)**: Chat body must present the remote CI status and bot review verdicts with a direct link to the pull request: `👉 [Inspect Pull Request #XX](https://github.com/.../pull/XX)`.\n  3. *Zero Blind Gates*: Emitting `ask_question` with `content: null` or without an artifact link is classified as a severe UI ergonomic regression.",
+  "raw_hash": "75451a6365fd913db2012312d2a52a1dcef89f3a7dfcfd4261a4ca169be9d83d",
+  "wound": "An agent calls `ask_question` with empty chat text or omits clickable markdown links to the relevant workflow files. The operator sees an isolated modal dialog without a summary or clickable link to `.workflow/state/20_plan.md` or `.workflow/state/40_critic_review.md`. Similarly, a pause gate without clickable artifact links forces the operator to search the filesystem manually before deciding.",
+  "trap": "Models treat `ask_question` as a replacement for the chat stream and omit chat text (`content: null`). The `ask_question` modal displays only a short question and option labels. The operator expects executive context and clickable `file://` links in the main chat stream.",
+  "circuit_breaker": "HALT! Never call `ask_question` with empty chat content or missing artifact links. Never call `ask_question` at pause gates where plain chat and `tool_calls: []` are required.",
+  "reflex": "Keep chat content substantive and include clickable `file://` links at every decision point and pause gate.\n$$\\forall T_k \\in \\text{PauseGates}, \\quad \\operatorname{Yield}(T_k) \\implies \\operatorname{NonEmpty}(\\operatorname{Content}) \\land \\operatorname{ContainsLink}\\big(\\operatorname{Content}, \\operatorname{ArtifactURI}(T_k)\\big)$$\n1. Never call `ask_question` at the six human pause gates (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`) per `SCAR-PROC-161`.\n2. At pause gates, print a concise summary and clickable `file://` links in chat, then stop tool calls (`tool_calls: []`).\n3. Link `.workflow/state/20_plan.md` at Target 20 and `.workflow/state/40_critic_review.md` at Targets 42 and 45.\n4. Link `.workflow/state/70_bot_triage.md` and the pull request URL at Target 75.\n5. When calling `ask_question` for multi-option choices outside pause gates, include markdown context and `file://` links in chat and the question.",
+  "socratic_probe": "Does your chat message include a concise summary and clickable file:// links to active .workflow/state/ files? Should you halt and emit plain chat with tool_calls: [] instead of calling ask_question?",
+  "keywords": [
+    "ask_question tool prompt",
+    "clickable file link",
+    "target 20 plan approval",
+    "target 45 review gate",
+    "target 75 landing gate",
+    "workflow state artifacts",
+    "chat summary presentation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep non-empty chat content and clickable file:// links for ask_question outside pause gates and for pause-gate chat messages. Remove Target 20/42/45/75 ask_question directives under SCAR-PROC-161 and update artifact paths to .workflow/state/.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

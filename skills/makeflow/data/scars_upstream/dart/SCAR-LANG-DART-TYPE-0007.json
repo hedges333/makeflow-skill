@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0007",
+  "ss_id": "SCAR-TYPE-07",
+  "original_id": null,
+  "title": "Default Generic Type-Bound Registry Poisoning (`T != (BaseType<dynamic>) && T != (BaseType<Object?>)`) & Co-Located Dual-Key (`Type` ∪ `String`) Deserializer Precedence",
+  "category": "TYPE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4 (Target 2: Archaeology & Blast-Radius Planning, Target 3: Red-Green TDD Loop, Target 4: Adversarial Critic Review)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `BlocSignal` Issue [#332](https://github.com/RandalSchwartz/BlocSignal/issues/332) ([PR #360](https://github.com/RandalSchwartz/BlocSignal/pull/360), Finding `R18` in Epic [#314](https://github.com/RandalSchwartz/BlocSignal/issues/314)), `DevToolsService` (`bloc_signals/lib/src/devtools_service.dart`) required symmetric registration and teardown (`registerEventDeserializer`, `unregisterEventDeserializer`, and `clearEventDeserializers`) supporting both strongly-typed container registrations (`registerEventDeserializer<CounterBloc>(...)`) and string-keyed event-name registrations (`registerEventDeserializer(..., eventName: 'customInc')`).\n  In Dart, when a generic method is declared with an upper bound (`void registerEventDeserializer<T extends BlocSignalBase<dynamic>>(...)`) and a caller invokes it **without** an explicit type argument to register or unregister a named event (`registerEventDeserializer(fn, eventName: 'customInc')` or `unregisterEventDeserializer('customInc')`), Dart's type inference resolves `T` to its instantiate-to-bounds default (`BlocSignalBase<dynamic>` or `BlocSignalBase<Object?>`).\n  If `registerEventDeserializer` or `unregisterEventDeserializer` unconditionally inserts or removes `_eventDeserializers[T]` alongside `_eventDeserializers[eventName]`, every untyped `eventName` registration silently writes a handler into `_eventDeserializers[BlocSignalBase<dynamic>]`—poisoning the base type key in the global singleton registry, overwriting prior untyped registrations, or accidentally deleting a base-type handler when `unregisterEventDeserializer('otherEvent')` is called!",
+  "raw_trap": "**The Instantiate-to-Bounds Default `Type` Key Collision Trap in Hybrid Generic/Named Registries**.\n  Pre-trained models and developers treat a generic type parameter `T` as optional metadata when an explicit string key (`eventName`) is supplied, forgetting that in Dart's reified generics, `T` is *always* bound to a concrete `Type` object at runtime (never `null`). Storing `_eventDeserializers[T] = deserializer` unconditionally without testing whether `T` was explicitly narrowed below its upper bound causes untyped calls to collide at the upper-bound `Type` key (`BlocSignalBase<dynamic>` / `BlocSignalBase<Object?>`). Conversely, if a caller * only* passes `registerEventDeserializer(fn)` with `eventName == null`, the registration must still fall back to keying by `T`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Generic Type-Bound Guard (`_hasExplicitTypeBound<T>()`) & 3-Tier Deserializer Resolution Precedence Invariant ($\\Phi = \\{2, 3, 4\\}$)**:\n  $$\\operatorname{ExplicitBound}(T) \\iff T \\neq \\texttt{BlocSignalBase<dynamic>} \\;\\land\\; T \\neq \\texttt{BlocSignalBase<Object?>}$$\n  $$\\operatorname{BindKeys}(T, k_{\\text{name}}) = \\big(\\{k_{\\text{name}} \\mid k_{\\text{name}} \\neq \\texttt{null}\\}\\big) \\cup \\big(\\{T \\mid \\operatorname{ExplicitBound}(T) \\lor k_{\\text{name}} == \\texttt{null}\\}\\big)$$\n  $$\\operatorname{Resolve}(C, P, E) = \\mathcal{D}[C.\\texttt{runtimeType}] \\;\\ ?? \\;\\ \\mathcal{D}[P[\\texttt{'eventName'}]] \\;\\ ?? \\;\\ \\mathcal{D}\\big[E[\\texttt{'event'}] \\ ?? \\ E[\\texttt{'type'}] \\ ?? \\ E[\\texttt{'name'}] \\ ?? \\ E[\\texttt{'action'}]\\big]$$\n  1. *Explicit Generic Upper-Bound Guard (`_hasExplicitTypeBound<T>()`) in Registration & Unregistration*: Whenever a generic registry method accepts both a bounded type parameter `T extends Base<dynamic>` and an optional string key `eventName`, guard the `T` map key mutation with `_hasExplicitTypeBound<T>() || eventName == null`:\n     ```dart\n     static bool _hasExplicitTypeBound<T extends BlocSignalBase<dynamic>>() =>\n         T != (BlocSignalBase<dynamic>) && T != (BlocSignalBase<Object?>);\n     ```\n     This guarantees that `registerEventDeserializer(fn, eventName: 'inc')` and `unregisterEventDeserializer('inc')` touch *only* the `'inc'` key without polluting `BlocSignalBase<dynamic>`, while `registerEventDeserializer<CounterBloc>(fn)` and `registerEventDeserializer<CounterBloc>(fn, eventName: 'inc')` bind the explicit `CounterBloc` type key cleanly.\n  2. *3-Tier Deserializer Resolution Precedence (`_resolveDeserializer`) & Exhaustive Fallback-Key Verification (`SCAR-TEST-24`)*: In `DevToolsService.handleDispatch`, resolve deserializers via a deterministic 3-tier hierarchy: (a) exact container `bloc.runtimeType` lookup first, (b) RPC query parameter `parameters['eventName']` second, and (c) JSON map discriminator keys (`eventPayload['event'] ?? eventPayload['type'] ?? eventPayload['name'] ?? eventPayload['action']` when `rawName is String`) third. Unit tests must explicitly exercise all four map discriminator keys (`'event'`, `'type'`, `'name'`, `'action'`), non-`String` map values (`{'event': 123}`), unmatched `eventName` parameters, and `clearEventDeserializers()` in `tearDown()`.",
+  "raw_hash": "2e6e4a54df64ab8e6fb0775c09c521ff87bcee87480cce02a65b0ef899314d7c",
+  "wound": "`DevToolsService` (`bloc_signals/lib/src/devtools_service.dart`) needed `registerEventDeserializer`, `unregisterEventDeserializer`, and `clearEventDeserializers` for both typed (`registerEventDeserializer<CounterBloc>(...)`) and named (`registerEventDeserializer(..., eventName: 'customInc')`) entries. Calling `void registerEventDeserializer<T extends BlocSignalBase<dynamic>>(...)` without an explicit type argument binds `T` to `BlocSignalBase<dynamic>` or `BlocSignalBase<Object?>`. Unconditionally mutating `_eventDeserializers[T]` alongside `_eventDeserializers[eventName]` lets untyped calls overwrite `_eventDeserializers[BlocSignalBase<dynamic>]` or delete a base-type handler during `unregisterEventDeserializer('otherEvent')`.",
+  "trap": "Developers treat generic `T` as optional when `eventName` is passed, forgetting Dart always reifies `T` to a concrete `Type` (never `null`). Writing `_eventDeserializers[T] = deserializer` unconditionally collides on `BlocSignalBase<dynamic>` or `BlocSignalBase<Object?>`, yet `registerEventDeserializer(fn)` with `eventName == null` must still key by `T`.",
+  "circuit_breaker": null,
+  "reflex": "Guard bounded generic `Type` keys and resolve deserializers with deterministic 3-tier precedence ($\\Phi = \\{2, 3, 4\\}$).\n$$\\operatorname{ExplicitBound}(T) \\iff T \\neq \\texttt{BlocSignalBase<dynamic>} \\;\\land\\; T \\neq \\texttt{BlocSignalBase<Object?>}$$\n$$\\operatorname{BindKeys}(T, k_{\\text{name}}) = \\big(\\{k_{\\text{name}} \\mid k_{\\text{name}} \\neq \\texttt{null}\\}\\big) \\cup \\big(\\{T \\mid \\operatorname{ExplicitBound}(T) \\lor k_{\\text{name}} == \\texttt{null}\\}\\big)$$\n$$\\operatorname{Resolve}(C, P, E) = \\mathcal{D}[C.\\texttt{runtimeType}] \\;\\ ?? \\;\\ \\mathcal{D}[P[\\texttt{'eventName'}]] \\;\\ ?? \\;\\ \\mathcal{D}\\big[E[\\texttt{'event'}] \\ ?? \\ E[\\texttt{'type'}] \\ ?? \\ E[\\texttt{'name'}] \\ ?? \\ E[\\texttt{'action'}]\\big]$$\n1. Guard `T` map mutations with `_hasExplicitTypeBound<T>() || eventName == null` whenever a generic method takes `T extends Base<dynamic>` and optional `eventName`.\n```dart\n     static bool _hasExplicitTypeBound<T extends BlocSignalBase<dynamic>>() =>\n         T != (BlocSignalBase<dynamic>) && T != (BlocSignalBase<Object?>);\n     ```\n2. Keep `registerEventDeserializer(fn, eventName: 'inc')` and `unregisterEventDeserializer('inc')` scoped to `'inc'` while explicit `<CounterBloc>` calls bind `CounterBloc`.\n3. In `DevToolsService.handleDispatch`, resolve via `_resolveDeserializer`: `bloc.runtimeType`, then `parameters['eventName']`, then `String` keys `'event'`, `'type'`, `'name'`, `'action'`.\n4. Test all four map keys, non-`String` values (`{'event': 123}`), unmatched `eventName`, and `clearEventDeserializers()` in `tearDown()` (`SCAR-TEST-24`).",
+  "socratic_probe": "When a caller omits the type argument on a bounded generic method, which default `Type` does Dart bind to `T`? How does `_hasExplicitTypeBound<T>() || eventName == null` protect base-type registry keys during named updates?",
+  "keywords": [
+    "dart reified generic registry",
+    "instantiate to bounds Type key",
+    "hybrid Type and String map",
+    "event deserializer registration",
+    "dart generic upper bound check",
+    "devtools dispatch event lookup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

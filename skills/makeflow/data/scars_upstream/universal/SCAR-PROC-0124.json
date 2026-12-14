@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0124",
+  "ss_id": "SCAR-PROC-124",
+  "original_id": null,
+  "title": "Subagent File-List Harvest Recovery & Bounded Read-Only Archaeology Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 2: archaeology-and-plan"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A Level-1 `research` subagent invoked for Target 2 codebase archaeology runs broad directory-wide shell searches, recursive grep sweeps, or unbounded full-file reads across a monorepo. Its internal trajectory exceeds 70 tool steps or hits a long-running command stall, causing the subagent to go silent or exhaust its step ceiling without calling `send_message` to return the structured Belnap four-valued archaeology receipt (`15_archaeology_receipt.md`). If the Depth-0 Orchestrator either waits indefinitely, restarts an identical broad search from scratch, or falls back to running `view_file` and `grep_search` in its own Depth-0 context window (`SCAR-PROC-119` violation), the workflow either deadlocks, repeats the same subagent step-exhaustion failure, or pollutes the Depth-0 supervisor context window.",
+  "raw_trap": "Assuming that when a `research` subagent stalls or fails to call `send_message`, its intermediate work is lost and the Orchestrator must either perform the file reads directly in Depth-0 or launch another unconstrained `research` subagent with the exact same open-ended prompt.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. **Bounded Two-Stage Archaeology Protocol & Pre-Dispatch `git ls-files` Path Resolution**: When spawning a Level-1 `research` subagent for Target 2 (`archaeology-and-plan`), constrain its tool budget explicitly in the prompt:\n     $$\\text{Calls}(\\texttt{run\\_command}) = 0, \\quad \\text{Calls}(\\texttt{view\\_file}) \\le 10 \\text{ (using bounded } \\texttt{StartLine}/\\texttt{EndLine}\\text{ slices)}$$\n     Provide any file paths already named in the ticket description or state ledger so the subagent reads targeted line ranges directly rather than running open-ended repository sweeps. If a ticket names a file by basename or partial relative path (for example `subtype_a/subtype_a_entity.fixtures.dart` without specifying which `packages/<pkg>/` hosts it), the Depth-0 Orchestrator MUST resolve the exact repository-relative path during its Target 1 branch-setup shell command via `git ls-files \"*<basename>*\"` (or instruct the subagent to call `find_by_name` first) and **never pass guessed `packages/<pkg>/...` directory prefixes in the subagent prompt** (preventing `stat: no such file or directory` `view_file` misses as observed in Field Test 172 / `PR #1231 [Proprietary Internal]` / `TICKET-739`).\n  2. **Subagent Stall Termination & Transcript File-List Harvest**: If a `research` subagent exceeds its expected turn window or stalls without calling `send_message`, the Depth-0 Orchestrator MUST immediately:\n     - Terminate the stalled subagent via `manage_subagents(Action: 'kill', ConversationIds: [<stalled_id>])`.\n     - Harvest the discovered candidate file paths and line numbers from the stalled subagent's status or transcript log without reading the target source files into Depth-0.\n     - Spawn a focused replacement `research` subagent provisioned with the harvested file list and a hard ceiling of $\\le 8$ `view_file` calls (`StartLine`/`EndLine` slices only, zero `run_command` or MCP calls) to extract the exact Belnap propositions $\\mathcal{P}_{\\text{plan}}$ and return via `send_message`.\n  3. **Post-Archaeology Follow-Up Routing via `send_message`**: Once the focused `research` subagent returns its Belnap receipt and enters the `idle` state, any subsequent symbol, fixture, or signature verification question that arises before plan approval MUST be routed to that same warm `research` subagent via `send_message(Recipient: <archaeologist_id>)`, keeping the Depth-0 Orchestrator's direct codebase lookup count strictly at zero ($\\text{Calls}_{\\text{Orchestrator}}(\\{\\texttt{view\\_file}, \\texttt{grep\\_search}, \\texttt{find\\_by\\_name}\\}) = 0$).",
+  "raw_hash": "b969c0c11c4903a1c098589f3be2d4082953c1aae370d60867ced78ba81af54e",
+  "wound": "A Level-1 `research` subagent runs broad directory-wide shell searches, recursive greps, or full-file reads across a monorepo. Its trajectory exceeds 70 tool steps or hits a command stall, so the subagent stops without calling `send_message` to return `15_archaeology_receipt.md`. Waiting forever deadlocks the workflow. Restarting the same broad search repeats step exhaustion. Falling back to `view_file` and `grep_search` in Depth-0 violates `SCAR-PROC-119` and pollutes the supervisor context window.",
+  "trap": "Agents assume that a stalled `research` subagent loses all intermediate work when it fails to call `send_message`. They then read files directly in Depth-0 or launch another unconstrained `research` subagent with the same broad prompt.",
+  "circuit_breaker": null,
+  "reflex": "1. Enforce bounded archaeology and resolve paths via `git ls-files` before dispatch. When spawning a `research` subagent for `archaeology-and-plan`, constrain its tool budget explicitly.\n$$\\text{Calls}(\\texttt{run\\_command}) = 0, \\quad \\text{Calls}(\\texttt{view\\_file}) \\le 10 \\text{ (using bounded } \\texttt{StartLine}/\\texttt{EndLine}\\text{ slices)}$$\nSupply known file paths so the subagent reads targeted line ranges directly. If a ticket names a partial path like `subtype_a/subtype_a_entity.fixtures.dart` without specifying `packages/<pkg>/`, run `git ls-files \"*<basename>*\"` first or instruct `find_by_name`. Never pass guessed `packages/<pkg>/...` prefixes that cause `stat: no such file or directory` on `view_file` (as in `PR #1231 [Proprietary Internal]` and `TICKET-739`).\n2. Terminate stalled `research` subagents and harvest discovered paths. If the subagent stalls without calling `send_message`, kill it with `manage_subagents(Action: 'kill', ConversationIds: [<stalled_id>])`. Extract discovered file paths and line numbers from its transcript without reading source files into Depth-0. Spawn a focused replacement `research` subagent with those paths and at most $\\le 8$ `view_file` calls. Require `StartLine` and `EndLine` slices, zero `run_command` calls, and a $\\mathcal{P}_{\\text{plan}}$ reply via `send_message`.\n3. Route follow-up checks via `send_message`. Once the `research` subagent enters `idle`, route later symbol or signature questions to that same `research` subagent via `send_message(Recipient: <archaeologist_id>)`. Keep direct orchestrator lookups at $\\text{Calls}_{\\text{Orchestrator}}(\\{\\texttt{view\\_file}, \\texttt{grep\\_search}, \\texttt{find\\_by\\_name}\\}) = 0$.",
+  "socratic_probe": "Did you resolve exact repository paths with git ls-files before dispatching the research subagent? If a research subagent stalls, will you harvest discovered file paths from the transcript for a bounded replacement? Will follow-up symbol checks go to the warm research subagent via send_message?",
+  "keywords": [
+    "dispatch research subagent",
+    "codebase archaeology bounded reads",
+    "resolve paths with git ls-files",
+    "harvest subagent transcript file list",
+    "follow up warm research subagent",
+    "StartLine EndLine bounded slices",
+    "manage_subagents kill and replace"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

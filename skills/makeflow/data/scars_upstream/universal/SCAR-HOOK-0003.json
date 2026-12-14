@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-HOOK-0003",
+  "ss_id": "SCAR-HOOK-03",
+  "original_id": null,
+  "title": "The Multi-Minute Pre-Push SSH Keepalive Invariant (`ServerAliveInterval` & `ServerAliveCountMax` vs Forge TCP Reset)",
+  "category": "HOOK",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50
+  ],
+  "workflow_phases": [
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Step 8 (Pre-Push Hook Execution & Remote Push)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing `git push` in large enterprise monorepos or multi-package workspaces with heavy pre-push validation hooks (such as executing hundreds of unit/widget tests via `flutter test -j 5` across multiple applications). Because local pre-push tests execute for 4 to 6 minutes prior to packet transmission, the underlying TCP connection to the remote git forge (such as GitHub or GitLab) sits completely idle. Intermediate NAT gateways, stateful state-tracking firewalls, or the remote SSH daemon terminate the dead connection:\n  $$\\text{fatal: Write to remote host failed: Connection reset by peer}$$\n  $$\\text{fatal: The remote end hung up unexpectedly}$$\n  After consuming 5 minutes of local CPU to pass all tests, the push crashes at the network boundary, forcing the agent to restart `git push` and re-run the entire 5-minute pre-push test suite from scratch.",
+  "raw_trap": "The Transparent Transport Assumption. Engineers and autonomous agents assume Git opens the remote network connection only after local pre-push hooks complete. In reality, Git initializes the SSH transport handshake and establishes the connection to the remote helper before or concurrently with evaluating pre-push hook scripts. Prolonged local test execution leaves the open socket idle without packet traffic.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The SSH Transport Keepalive Invariant for Heavy Git Workspaces**:\n  $$\\forall H \\in \\text{GitForages}, \\quad \\tau(\\text{PrePush}) \\ge 60\\,\\text{s} \\implies \\operatorname{Config}(H) \\supseteq \\{\\text{ServerAliveInterval } 30, \\text{ServerAliveCountMax } 5\\}$$\n  1. *Host-Level Keepalive Specification*: In the developer's or agent's `~/.ssh/config`, every git forge host block must include active transport keepalives to send dummy packets through NAT routers during local test runs:\n     ```sshconfig\n     Host github.com\n       User git\n       ServerAliveInterval 30\n       ServerAliveCountMax 5\n     ```\n  2. *Pre-Flight Environment Audit*: When initializing agent environments or troubleshooting flaky push terminations on heavy repositories, verify SSH keepalive parameters before attributing failures to remote git outages or credential errors.",
+  "raw_hash": "4020786d96fa5acfc1aff320f8d6ee01314f12a5c51fcaaffcd0544d167e2d22",
+  "wound": "Running `git push` in large monorepos triggers long pre-push hooks such as `flutter test -j 5`. Those local tests run for 4 to 6 minutes while the remote SSH TCP socket sits idle. NAT gateways, stateful firewalls, or the remote SSH daemon terminate the idle connection.\n$$\\text{fatal: Write to remote host failed: Connection reset by peer}$$\n$$\\text{fatal: The remote end hung up unexpectedly}$$\nAfter tests finish, `git push` drops at the network boundary and forces a full re-run.",
+  "trap": "Developers assume Git opens the remote SSH connection only after pre-push hooks finish. Git actually starts the SSH transport before or during hook execution, leaving the socket idle without traffic.",
+  "circuit_breaker": null,
+  "reflex": "Configure SSH keepalives for every Git forge host when pre-push hooks take over 60 seconds.\n$$\\forall H \\in \\text{GitForages}, \\quad \\tau(\\text{PrePush}) \\ge 60\\,\\text{s} \\implies \\operatorname{Config}(H) \\supseteq \\{\\text{ServerAliveInterval } 30, \\text{ServerAliveCountMax } 5\\}$$\n1. Add keepalive settings to every Git forge host block in `~/.ssh/config`.\n```sshconfig\n     Host github.com\n       User git\n       ServerAliveInterval 30\n       ServerAliveCountMax 5\n     ```\n2. Check SSH keepalive settings during environment setup before diagnosing remote Git connectivity.",
+  "socratic_probe": "Do your pre-push test hooks keep the Git SSH socket idle for more than 60 seconds? Does `~/.ssh/config` define `ServerAliveInterval` and `ServerAliveCountMax` for your Git forge host?",
+  "keywords": [
+    "git pre-push hook",
+    "ssh config github keepalive",
+    "ServerAliveInterval ssh config",
+    "long running pre-push tests",
+    "flutter test pre-push",
+    "git ssh transport setup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

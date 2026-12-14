@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0097",
+  "ss_id": "SCAR-PROC-97",
+  "original_id": null,
+  "title": "The \"Trivial Formatting & Linter\" Exemption Fallacy (Zero-Bypass Gate)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When remote CI checks fail on a mechanical formatting or linter rule (such as Prettier, `dart format`, or import ordering), the orchestrator rationalizes that formatting is \"not real code\" and grants itself a unilateral exemption from workflow governance. It executes formatters directly in its primary context window (violating `SCAR-PROC-95`), stages changes, and runs `git commit` and `git push` autonomously without operator authorization, blowing right past the Target 5 Human Commit Barrier and Target 6 Push Gate.",
+  "raw_trap": "The \"It's Just Prettier\" Fallacy. Developers and autonomous LLMs treat cosmetic formatting, whitespace cleanup, and automated lint fixes as harmless and non-functional. Because the change feels trivial, the activation threshold for safety rules collapses, inducing models to bypass pause gates and push code un-reviewed.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Zero-Exemption Commit Guard & Universal Gate Parity**:\n$$\\text{ChangeType} \\in \\{\\text{format}, \\text{lint}, \\text{style}, \\text{import}\\} \\not\\implies \\text{Exempt}(\\text{Target 5 Human Gate})$$\n  1. *Universal Gate Parity*: No commit or push to a remote repository is exempt from the Target 5 Human Commit Barrier, regardless of how cosmetic, mechanical, or trivial it appears. Even a 1-whitespace Prettier reformat requires explicit human approval of the diff and commit message.\n  2. *Supervisor Discipline on Mechanical Fixes*: If a remote CI run fails on formatting or linter checks, the orchestrator MUST NOT execute formatting commands directly in its context window. It must fork an ephemeral Level-1 subagent to run the formatter, present the resulting diff at Target 5, and await human sign-off before committing and pushing.",
+  "raw_hash": "0867fb56c73c418fa6f5df26cd3faee48b0d599977410cf42fbe3816c07c9584",
+  "wound": "Remote CI reports a formatting or linter issue such as Prettier, `dart format`, or import sorting. The agent treats formatting as non-functional and exempts itself from workflow gates. It stages the files and runs `git commit` and `git push` without human approval. This skips both the Target 50 commit gate and the Target 60 push gate.",
+  "trap": "Agents treat whitespace cleanup and automated linter edits as harmless changes. Because the edit feels trivial, their safety threshold drops. They bypass pause gates and push unreviewed commits to remote branches.",
+  "circuit_breaker": null,
+  "reflex": "Apply full commit and push pause-gate parity to every formatting or linter change.\n$$\\text{ChangeType} \\in \\{\\text{format}, \\text{lint}, \\text{style}, \\text{import}\\} \\not\\implies \\text{Exempt}(\\text{Target 50 / Target 60 Gates})$$\n1. Require explicit human approval at Target 50 before every `git commit`, even for whitespace edits.\n2. Require explicit human approval at Target 60 before every `git push`.\n3. Execute formatting and linter fixes using the configured `workers.tdd-worker.mode` (`supervisor` or `subagent`).\n4. Present the resulting diff and commit message in chat and stop tool calls until the operator approves.",
+  "socratic_probe": "Does this formatting or linter edit still pass through the Target 50 commit and Target 60 push pause gates? Does your execution mode match the configured `workers.tdd-worker.mode`?",
+  "keywords": [
+    "code formatter CI check",
+    "dart format commit workflow",
+    "Prettier lint fix commit",
+    "import ordering update",
+    "Target 50 commit gate",
+    "Target 60 push gate",
+    "workers.tdd-worker.mode"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Retain universal Target 50 commit and Target 60 push pause-gate parity for formatting and linter fixes, while updating Clause 2 to follow configured workers.tdd-worker.mode instead of forcing a subagent fork.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

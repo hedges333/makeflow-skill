@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SH-0024",
+  "ss_id": "SCAR-TOOL-24",
+  "original_id": null,
+  "title": "`zsh` History/Path Modifiers on `$SHA:path` in `git show`",
+  "category": "SH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Writing `git show $H:ARCHITECTURE.md` or `git show $H:pubspec.yaml` in `zsh` triggers `zsh` parameter expansion modifiers (`:A` for absolute path resolution, `:p`, etc.), silently corrupting the git object spec into a malformed path and failing the command.",
+  "raw_trap": "Interpolating `$SHA:filename` without braces in `zsh` subshells, as works in `bash`/`sh`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! In `zsh`, `$H:A...` is parsed as a `:A` path modifier! Always brace the variable as `\"${H}:path\"`!\"",
+  "raw_circuit_breaker": "\"HALT! In `zsh`, `$H:A...` is parsed as a `:A` path modifier! Always brace the variable as `\"${H}:path\"`!\"",
+  "raw_reflex": "1. **Brace Commit Specs in `zsh`**: Always write `\"${SHA}:path/to/file\"` (for example `git show \"${H}:ARCHITECTURE.md\"`) whenever referencing a git tree object via a shell variable.",
+  "raw_hash": "64ef41b3c18f56b5282ccb45d12ae243e801ed6b1d22e07ec5bd7b9b50717770",
+  "wound": "Running `git show $H:ARCHITECTURE.md` or `git show $H:pubspec.yaml` in `zsh` triggers parameter expansion modifiers like `:A` and `:p`. The shell rewrites the git object spec into a malformed path and aborts the command.",
+  "trap": "Engineers interpolate `$SHA:filename` without braces in `zsh` subshells because that syntax works in `bash` and `sh`.",
+  "circuit_breaker": "Halt when writing `$H:A...` or `$SHA:path` unbraced in `zsh`. Brace the variable as `\"${H}:path\"` so `zsh` never parses `:A` as a path modifier.",
+  "reflex": "Always brace shell variables before a colon in git object specs under `zsh`. Write `\"${SHA}:path/to/file\"`, such as `git show \"${H}:ARCHITECTURE.md\"`, whenever reading a file from a git commit.",
+  "socratic_probe": "Before interpolating a commit variable before a colon in `zsh`, what halt rule protects `$H:path` from `:A` or `:p` modifiers? Did you brace the git spec as `\"${SHA}:path/to/file\"`?",
+  "keywords": [
+    "git show commit file path",
+    "zsh parameter expansion variable",
+    "shell variable before colon",
+    "git object spec quoting",
+    "read file at git commit",
+    "portable bash zsh git script"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

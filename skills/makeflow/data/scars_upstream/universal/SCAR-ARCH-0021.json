@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-ARCH-0021",
+  "ss_id": "SCAR-ARCH-21",
+  "original_id": null,
+  "title": "The Horizon-of-Death Law for State Ownership & Cache Invalidation (*\"Who Knows When It Can Be Disposed?\"* & *\"When Will This Cache Become Invalid?\"*)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology, Target 20: approved-plan, Target 30: tdd-red, Target 35: tdd-green, Target 40: critic-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Birth-Biased State Ownership Leaks & Premature Disposals*: An agent or developer assigns ownership of a reactive state container (`BlocSignal`, `CubitSignal`, `StreamController`, or disposable service) to the widget, route, or helper that *first creates or reads it* ($t_{\\text{birth}}$), rather than the entity that governs when it can be safely released ($t_{\\text{dispose}}$). As a result, either a child view disposes shared state while sibling consumers are still mounted, or no entity disposes the resource and memory/subscriptions leak indefinitely.\n  2. *Write-Only Imperative Caches That Lie*: An agent introduces an imperative cache field (`_cachedValue ??= compute()`) to avoid recomputation, focusing exclusively on how the cache is populated while failing to define or wire the exact invalidation path when upstream state changes. The cache serves stale, corrupted data across state transitions.",
+  "raw_trap": "1. *The Creation-Site Ownership Fallacy*: Assuming that \"whoever calls the constructor owns the state,\" or duplicating state across multiple peer consumers instead of lifting ownership to the lifecycle boundary that knows when the value is finished.\n  2. *The `cache ??= compute()` Happy-Path Shortcut*: Writing memoization or caching fields without enumerating every upstream mutation event $\\Delta x$ that renders the cached value stale.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never assign state ownership by looking at who creates or reads a value first, and never approve or write a cache by looking only at how it is populated! Both state ownership and caching are governed strictly by their **Horizon of Death (`dispose` and `invalidate`)**!",
+  "raw_circuit_breaker": "HALT! Never assign state ownership by looking at who creates or reads a value first, and never approve or write a cache by looking only at how it is populated! Both state ownership and caching are governed strictly by their **Horizon of Death (`dispose` and `invalidate`)**!",
+  "raw_reflex": "**The Dual Horizon-of-Death Invariant (`SCAR-ARCH-21`, `Theorems 348.r, 348.u`)**:\n  $$\\operatorname{Owner}(v) = \\operatorname*{arg\\,min}_{E \\in \\text{Entities}} \\Big\\{\\, E \\;\\Big|\\; E \\text{ knows deterministically when } v \\text{ can be released/disposed } (\\tau_{\\text{dispose}}(v)) \\,\\Big\\}$$\n  $$\\operatorname{ValidCache}\\big(\\hat{y} = \\operatorname{Cache}(f(x))\\big) \\iff \\exists \\mathcal{P}_{\\text{invalidate}}:\\; \\forall \\Delta x \\text{ s.t. } f(x + \\Delta x) \\neq \\hat{y},\\quad \\Delta x \\xrightarrow{\\mathcal{P}_{\\text{invalidate}}} \\operatorname{Invalidate}(\\hat{y})$$\n  1. *The Disposal-Horizon Ownership Test (`Theorem 348.r`)*: At `Target 20` and `Target 40`, for every stateful or disposable value $v$, ask: ***\"Who can know when this value can be released/disposed?\"*** That unique entity $E^*$ MUST own $v$ (and its `dispose()` / `close()` lifecycle) and merely expose read or reactive views to all other consumers.\n  2. *The Cache-Invalidation Horizon Test (`Theorem 348.u`)*: At `Target 20`, `Target 30`, and `Target 40`, whenever any cache or memoized field is proposed, ask: ***\"When will it become invalid?\"*** Explicitly capture and test (`tdd-red`) the complete invalidation path $\\mathcal{P}_{\\text{invalidate}}$ across all upstream mutations—or replace the manual cache with a reactive computed primitive (`Computed(() => f(x.value))`) whose dependency graph invalidates it automatically by construction.",
+  "raw_hash": "5692dae6ebd48a8095bbfc24a66ba8cf22e09bf45e88320e9661887ff1d07cc3",
+  "wound": "1. Assigning a `BlocSignal`, `CubitSignal`, `StreamController`, or disposable service to its creator ($t_{\\text{birth}}$) ignores disposal ownership ($t_{\\text{dispose}}$). A child view then disposes shared state while siblings stay mounted, or subscriptions remain open forever.\n2. Imperative cache fields like `_cachedValue ??= compute()` populate values without wiring invalidation paths. The cache then serves stale data after upstream state changes.",
+  "trap": "1. Agents assign state ownership to the constructor caller instead of the lifecycle boundary that governs `dispose`. Peer consumers then duplicate state or close shared resources early.\n2. Agents write `cache ??= compute()` without listing every upstream mutation $\\Delta x$ that must trigger `invalidate`.",
+  "circuit_breaker": "Stop. Never assign state ownership by creation site or write a cache by population alone. Govern state ownership and caching strictly by `dispose` and `invalidate` horizons.",
+  "reflex": "Apply the Dual Horizon-of-Death Invariant (`SCAR-ARCH-21`, `Theorems 348.r, 348.u`).\n$$\\operatorname{Owner}(v) = \\operatorname*{arg\\,min}_{E \\in \\text{Entities}} \\Big\\{\\, E \\;\\Big|\\; E \\text{ knows deterministically when } v \\text{ can be released/disposed } (\\tau_{\\text{dispose}}(v)) \\,\\Big\\}$$\n$$\\operatorname{ValidCache}\\big(\\hat{y} = \\operatorname{Cache}(f(x))\\big) \\iff \\exists \\mathcal{P}_{\\text{invalidate}}:\\; \\forall \\Delta x \\text{ s.t. } f(x + \\Delta x) \\neq \\hat{y},\\quad \\Delta x \\xrightarrow{\\mathcal{P}_{\\text{invalidate}}} \\operatorname{Invalidate}(\\hat{y})$$\n1. At `Target 20` and `Target 40`, ask who knows when each disposable value $v$ can end (`Theorem 348.r`). That entity $E^*$ must own $v$, call `dispose()` or `close()`, and expose read views to consumers.\n2. At `Target 20`, `Target 30`, and `Target 40`, ask when each cache becomes invalid (`Theorem 348.u`). Test the full invalidation path $\\mathcal{P}_{\\text{invalidate}}$ in `tdd-red`, or use `Computed(() => f(x.value))` instead.",
+  "socratic_probe": "Which single lifecycle owner knows when your `StreamController`, `BlocSignal`, or `CubitSignal` can call `dispose()`? Which upstream mutations invalidate your memoized cache, or can `Computed` replace the manual cache? Would approving creation-site ownership or an uninvalidated cache trigger an immediate halt?",
+  "keywords": [
+    "dart state container lifecycle ownership",
+    "flutter controller dispose lifecycle boundary",
+    "StreamController close ownership pattern",
+    "dart memoization cache invalidation",
+    "reactive Computed derived signal value",
+    "shared BlocSignal CubitSignal scoping",
+    "disposable service ownership flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

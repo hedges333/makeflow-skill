@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0049",
+  "ss_id": "SCAR-PROC-49",
+  "original_id": null,
+  "title": "The Decomposed Scope Persistence Precondition (The In-Memory Child Ticket Mirage)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an overloaded or multi-concern ticket is decomposed into atomic sub-tasks following human Socratic guidance or planning review, the agent drafts the plan and immediately begins implementing Phase 1 while treating the remaining child tasks as hypothetical future work. If the session is interrupted, aborted, or context rolls over, the peeled-off scope evaporates from memory and is permanently lost.",
+  "raw_trap": "The In-Memory Ticket Mirage. The agent assumes that mentioning sub-tasks in an implementation plan or conversation response provides sufficient persistence, failing to recognize that ephemeral agent memory terminates at session boundary.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Immediate External Ticket Persistence Invariant**:\n$$\\operatorname{Decompose}(\\tau) \\implies \\forall c \\in \\operatorname{Children}(\\tau), \\quad \\operatorname{CreateExternalTrackerIssue}(c) \\prec \\operatorname{CheckoutBranch}(\\tau_1)$$\n  Before creating a git feature branch or writing code for the first decomposed sub-task ($\\tau_1$), the agent MUST formally instantiate and link all child issues in the external issue tracker (GitHub/Linear/Jira). No implementation work on decomposed scope may proceed while child tasks exist solely in session working memory.",
+  "raw_hash": "9164ff80bcc0e500049c6c1a5f17e8b914fe5c393fc345313faebd2a72ac5a7c",
+  "wound": "The agent splits a multi-concern ticket into smaller tasks and starts coding the first slice immediately. Remaining child tasks stay only in conversation memory. When context compacts or the session ends, the deferred scope disappears permanently.",
+  "trap": "The agent assumes mentioning follow-up tasks in chat preserves them across sessions. Ephemeral conversation state ends at session boundaries and loses untracked work.",
+  "circuit_breaker": null,
+  "reflex": "Record every decomposed follow-up task in `.workflow/state/20_plan.md` or another durable local artifact before coding. List clear scope boundaries, owners, and acceptance criteria for each deferred slice. Search open issues first to avoid duplicate tracker tickets per `SCAR-PROC-108`. Propose external tracker issue creation to the human operator and wait for explicit confirmation.",
+  "socratic_probe": "Where do decomposed child tasks persist if the current session stops or compacts? Did `20_plan.md` record deferred scope on disk before proposing tracker issues for operator approval?",
+  "keywords": [
+    "decompose multi-concern ticket",
+    "split ticket into subtasks",
+    "record deferred scope",
+    "follow-up child tasks",
+    "target 20 implementation plan",
+    "scope slicing workflow",
+    "propose follow-up issues"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the invariant that decomposed follow-up child tasks must not remain only in ephemeral session memory. Align persistence with SCAR-PROC-108 by recording decomposed child scope in durable local artifacts or plans first, and creating external tracker issues only after explicit human confirmation.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

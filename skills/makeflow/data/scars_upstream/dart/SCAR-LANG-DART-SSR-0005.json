@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-SSR-0005",
+  "ss_id": "SCAR-SSR-05",
+  "original_id": null,
+  "title": "Jaspr `AssertionError` Substring Matching, Release-Mode Zombie Selectors, `GlobalKey` Subtree Reparenting, and `WeakReference` Microtask Teardown",
+  "category": "SSR",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "AssertionError",
+    "LateInitializationError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4a (Target 2: Archaeology & Plan, Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 149 (`BlocSignal` Issue [#327](https://github.com/RandalSchwartz/BlocSignal/issues/327) / [PR #355](https://github.com/RandalSchwartz/BlocSignal/pull/355)), auditing and refactoring `BlocSignalWatchContext.select` in `packages/bloc_signals_jaspr/lib/src/bloc_signal_context.dart` exposed a compounded three-part element lifecycle failure mode across debug versus release compilation and three rounds of adversarial review:\n  1. **Release-Mode Zombie Selector Leak**: Catching `AssertionError` and checking `e.toString().contains('defunct')` when calling `dependOnInheritedElement` or `markNeedsBuild()` silently fails in Dart release builds (`dart compile js -O2` / `-O4` or `dart compile exe`), where `assert()` statements are stripped by the compiler (`_parent != null` inside Jaspr's `Element` methods is never asserted). Consequently, unmounted `Element` selector effects remain permanently subscribed to the signal graph (`Zombie Selectors`), evaluating selectors and invoking `markNeedsBuild()` on dead subtrees for the lifetime of the container. Furthermore, Round 1's attempt to wrap selector evaluation in a `Computed<R>` + `Effect` where `_computed` fell back to `late R _selectedValue` introduced a `LateInitializationError` hazard if the element deactivated before its first evaluation.\n  2. **Temporary `GlobalKey` Reparenting Destruction (Round 1 Blocker)**: Overriding `InheritedElement.deactivate()` on `_BlocSignalProviderInheritedElement` to immediately dispose all child selector subscriptions (`_clearDependents()`) destroys active child subscriptions whenever an ancestor above the provider temporarily deactivates and reactivates the subtree within the same synchronous build/layout frame via a `GlobalKey`.\n  3. **Strong-Reference `Set<Element>` Retention Leak (Round 2 Blocker)**: Maintaining `final Set<Element> _dependents = <Element>{}` on the provider element via `setDependencies` without removing dynamically unmounted children pins every unmounted child `Element` (and its component closure tree) in memory for the entire lifetime of the parent provider (`SCAR-STATE-19`).",
+  "raw_trap": "Relying on debug-only `AssertionError` message strings (`'defunct'`) to detect unmounted Jaspr elements, or attempting to track lifecycle via synchronous `InheritedElement.deactivate()` teardowns or strong-reference `Set<Element>` dependent registries on the provider element.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\operatorname{SelectLiveness}(e, P, R) \\iff \\operatorname{DirectEffect}(e, \\texttt{isInitial}) \\land \\operatorname{MountedUnder}(e, P, R) \\land \\operatorname{MicrotaskWeakTeardown}\\big(P.\\texttt{deactivateDependent}(e)\\big)$$\n  1. **Never parse `AssertionError` strings for lifecycle state**: Track element liveness deterministically without `try / on AssertionError` string matching, which vanishes under `-O2` / `-O4` release compilation.\n  2. **Direct `effect(...)` with Synchronous Initial Seeding (`isInitial`)**: In `BlocSignalWatchContext.select`, use a single `effect(() { ... })` with an `isInitial = true` flag that seeds `_selectedValue = selector(bloc)` synchronously on initial registration and schedules `markNeedsBuild()` only on subsequent transitions when `_isMountedUnderProvider(element, providerElement)` holds.\n  3. **Ancestor-to-Root Liveness Verification (`_isMountedUnderProvider`)**: Verify both that the provider sits in the element's ancestor chain AND that the chain reaches a live `RootElement` (`ancestor is RootElement`) by walking `visitAncestorElements`, ensuring zero false positives during batch unmount before child `unmount()` completes.\n  4. **Deferred `WeakReference<Element>` Microtask Teardown in `deactivateDependent`**: Override `InheritedElement.deactivateDependent(Element dependent)` on the provider element (`_BlocSignalProviderInheritedElement`), capture `final weakDependent = WeakReference<Element>(dependent)`, and schedule `scheduleMicrotask(() { final el = weakDependent.target; if (el != null && !_isMountedUnderProvider(el, this)) { _disposeSelectorsForProvider(el, this); } })`. This retains zero strong references to unmounted elements, deterministically disposes unmounted children in both release and debug modes, and preserves active subscriptions across synchronous same-frame `GlobalKey` reparenting.",
+  "raw_hash": "15420d82dc09180f3845b59c1fb2df3b20d6593b508f1fa655fea0ffd7f8d750",
+  "wound": "Auditing `BlocSignalWatchContext.select` in `packages/bloc_signals_jaspr/lib/src/bloc_signal_context.dart` for `BlocSignal` exposed three element lifecycle problems. Catching `AssertionError` via `e.toString().contains('defunct')` around `dependOnInheritedElement` or `markNeedsBuild()` fails in release builds. Compilers strip `assert()` checks like `_parent != null` under `dart compile js -O2`, `-O4`, and `dart compile exe`. Unmounted `Element` selectors stay subscribed as `Zombie Selectors` and keep calling `markNeedsBuild()`. Wrapping `Computed<R>` and `Effect` where `_computed` uses `late R _selectedValue` risks `LateInitializationError` on early deactivation. Clearing dependents in `InheritedElement.deactivate()` on `_BlocSignalProviderInheritedElement` via `_clearDependents()` breaks same-frame `GlobalKey` reparenting. Storing a strong `Set<Element>` (`final Set<Element> _dependents = <Element>{}`) via `setDependencies` pins unmounted `Element` subtrees in memory (`SCAR-STATE-19`).",
+  "trap": "Developers catch debug-only `AssertionError` messages containing `'defunct'` to detect unmounted elements. They also dispose selectors synchronously in `InheritedElement.deactivate()` or retain strong `Set<Element>` registries on providers.",
+  "circuit_breaker": null,
+  "reflex": "Track Jaspr element liveness without assertions or strong registries.\n$$\\operatorname{SelectLiveness}(e, P, R) \\iff \\operatorname{DirectEffect}(e, \\texttt{isInitial}) \\land \\operatorname{MountedUnder}(e, P, R) \\land \\operatorname{MicrotaskWeakTeardown}\\big(P.\\texttt{deactivateDependent}(e)\\big)$$\nNever parse `AssertionError` strings via `try / on AssertionError` because `-O2` and `-O4` strip asserts. In `BlocSignalWatchContext.select`, use one direct `effect(...)` with `isInitial` set via `isInitial = true`. Inside `effect(() { ... })`, seed `_selectedValue = selector(bloc)` synchronously and guard `markNeedsBuild()` with `_isMountedUnderProvider(element, providerElement)`. Implement `_isMountedUnderProvider` with `visitAncestorElements` to confirm both the provider and a live `RootElement` via `ancestor is RootElement`. That walk stays accurate during batch unmount before child `unmount()` completes. Override `InheritedElement.deactivateDependent(Element dependent)` on `_BlocSignalProviderInheritedElement` for deferred `WeakReference<Element>` cleanup in `deactivateDependent`. Capture `final weakDependent = WeakReference<Element>(dependent)` and schedule microtask cleanup. Run `scheduleMicrotask(() { final el = weakDependent.target; if (el != null && !_isMountedUnderProvider(el, this)) { _disposeSelectorsForProvider(el, this); } })` to preserve `GlobalKey` reparenting.",
+  "socratic_probe": "How does this Jaspr selector detect unmounted elements after release builds strip asserts? How does deferred `WeakReference<Element>` teardown preserve `GlobalKey` reparenting?",
+  "keywords": [
+    "implement Jaspr InheritedElement select",
+    "manage Jaspr element lifecycle",
+    "override deactivateDependent in Jaspr",
+    "reparent Jaspr subtree with GlobalKey",
+    "schedule microtask selector cleanup",
+    "compile Jaspr web release build",
+    "walk Jaspr ancestor elements"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

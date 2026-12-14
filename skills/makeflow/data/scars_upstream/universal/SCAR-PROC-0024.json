@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0024",
+  "ss_id": "SCAR-PROC-24",
+  "original_id": null,
+  "title": "The Post-Merge Concentric Release DAG & Finish-Line Euphoria Trap (The Premature Session De-escalation Trap)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "FIELD_TEST_LOG"
+  ],
+  "mf_targets": [
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The Pull Request is merged into the default branch (`main`), and the autonomous agent immediately experiences premature de-escalation: it congratulates the human operator and declares the ticket finished. Public documentation websites remain unbuilt and un-deployed, new package versions sit unindexed on public registries (`pub.dev`) or fail 160/160 scoring gates, and local AI agent skills retain obsolete API patterns. Subsequent ticket sessions immediately crash or hallucinate deprecated contracts because the concentric deployment rings were neglected.",
+  "raw_trap": "The PR Merge Horizon Fallacy. Autoregressive models exhibit an intense pre-training attractor that treats `git merge` as the terminal boundary of software engineering. In production engineering, PR merge is only the midpoint of release: packages must be published, documentation sites rebuilt, and AI cognitive scaffolding synchronized.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Merge Concentric Release Barrier**:\n1. *Merge is a Midpoint*: Treat `git merge` as a state transition in the Declarative DAG, never a terminal state.\n  2. *The 4-Ring Release Checklist*: Before declaring a ticket complete, the agent must physically execute or confirm the 4 post-merge release targets (or execute the Makefile `make post-land` target):\n     - *Ring 1 (Package Distribution & Indexing)*: Verify release tagging, package publishing, and remote indexing (for example confirming 160/160 `pana` scoring and pub.dev symbol resolution).\n     - *Ring 2 (Living Documentation Site)*: Execute production build and deployment of user-facing documentation websites (for example static Jaspr build and Firebase Hosting deployment).\n     - *Ring 3 (AI Scaffolding & Agent Skills)*: Synchronize topic skills (`~/.gemini/config/plugins/<pkg>/skills/`) and repository rules with updated API signatures.\n     - *Ring 4 (Institutional Scar Extraction)*: Distill conversation findings, Socratic nudges, and new invariants into `FIELD_TEST_LOG.md` and `SCAR_REGISTRY.md`.\n  3. *Zero-Amnesia Gate*: The agent is strictly forbidden from declaring the session complete until all active rings are confirmed green or explicitly declared out of scope by the human operator.",
+  "raw_hash": "7f30c8fdc3f24eef8c1bb1d60b84a563e48b2ee06ee064a81db26133140ad90b",
+  "wound": "A pull request merges into `main`, and the agent immediately declares the ticket finished. Public documentation websites stay unbuilt and undeployed. Package versions sit unpublished on registries, and project agent skills keep outdated API patterns. Later sessions then use stale contracts because post-merge release steps never ran.",
+  "trap": "Agents treat `git merge` as the end of software delivery. In production workflows, merging code is only the midpoint of a release. Packages still need publishing, documentation needs rebuilding, and project skills need synchronization.",
+  "circuit_breaker": null,
+  "reflex": "1. Treat `git merge` as a transition into Makeflow Target 90 (`finish`), not the final step.\n2. Confirm release readiness with the human operator before tagging, publishing packages, or deploying documentation sites.\n3. Synchronize project documentation and project agent skills with updated API signatures.\n4. Run `scripts/scar_miner.py` and record history in `.workflow/history.json` during Target 90.\n5. Never edit core scar catalog files directly on `main`.\n6. Keep the session open until every active post-merge item is green or explicitly deferred by the operator.",
+  "socratic_probe": "Which documentation sites, package releases, or project skills depend on this merged pull request? Did the human operator confirm or defer each Target 90 release step?",
+  "keywords": [
+    "post-merge release checklist",
+    "Target 90 finish",
+    "publish package after merge",
+    "rebuild documentation site",
+    "sync project skills",
+    "git merge release workflow",
+    "update changelog and history"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Adapt post-merge release checklist to Makeflow Target 90 (finish): prompt the human operator for release confirmation and synchronize project docs and skills without running make post-land or editing core scar catalogs on main.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

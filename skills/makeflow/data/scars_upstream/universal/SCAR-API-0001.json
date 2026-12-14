@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-API-0001",
+  "ss_id": "SCAR-API-01",
+  "original_id": null,
+  "title": "Boolean Flag Proliferation & Branching Explosion (`isSpecialCase`)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Functions accumulating boolean flags (for example `doFoo(isSpecialCase: true)`), producing combinatorial branching explosion ($2^N$), untestable state spaces, and brittle conditional spaghetti.",
+  "raw_trap": "Appending a boolean flag to an existing function to accommodate an ad-hoc edge case.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Modifying function behavior with boolean mode flags is prohibited. Create distinct, explicitly named entrypoints or strategy objects that cleanly express separate domain intents.",
+  "raw_hash": "6210263b2221931d9899dfbd551fbca774a30b2258638f7d3a28a51e84f61160",
+  "wound": "Functions accumulate boolean flags like `doFoo(isSpecialCase: true)`. Each added flag doubles the execution paths to $2^N$ branches. That branching growth creates untestable state spaces and brittle conditional logic.",
+  "trap": "You append a boolean flag to an existing function to handle an ad-hoc edge case.",
+  "circuit_breaker": null,
+  "reflex": "Do not modify function behavior with boolean mode flags. Create distinct entrypoints with explicit names for separate domain intents. Use strategy objects to encapsulate interchangeable behaviors.",
+  "socratic_probe": "How many execution branches will boolean mode flags multiply into across callers? Which distinct named entrypoints or strategy objects express the separate domain intents cleanly?",
+  "keywords": [
+    "add optional boolean parameter",
+    "extend function for new mode",
+    "design public function signature",
+    "configure method behavior switch",
+    "refactor conditional function logic",
+    "introduce strategy object entrypoint"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

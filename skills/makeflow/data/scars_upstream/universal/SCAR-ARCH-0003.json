@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ARCH-0003",
+  "ss_id": "SCAR-ARCH-03",
+  "original_id": null,
+  "title": "The Test-Level Band-Aid Over a Production Gap (Symptom-Level Silence Trap)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An automated review bot flags that patching a hanging or failing test by adding an artificial watcher or keep-alive inside the test file is architecturally backwards:\nThe provider read in production code was genuinely at risk of premature teardown, and the codebase already possessed a canonical production-level helper (`readKeepAlive(provider.future)`) across 10 production call sites specifically designed to solve this lifecycle hang. A test-only fix would have taught future engineers to silence test symptoms while leaving production cold-read calls broken.",
+  "raw_trap": "The Test-Scoped Locality Trap. Because the failure manifests as a test timeout, the agent assumes the test harness is missing a setup parameter and applies a minimal test-local workaround, failing to trace whether the underlying production code has a cold-read lifecycle vulnerability.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Production Lifespan Parity Invariant**:\n$$\\text{TestFixesLifecycleHang} \\implies \\operatorname{Verify}(\\text{ProductionCallSiteUsesCanonicalKeepAlive}) \\lor \\operatorname{Verify}(\\text{ProductionTreeWatchesProvider})$$\n  A test-level lifecycle keep-alive is valid only as an exact mirror of established production widget hierarchy, never as a substitute for a missing production-level safeguard.",
+  "raw_hash": "92e5f00a6153a14be9c20bd0dc92c7e4bbfbf9cded4b8d8f514f86b5cfbe1a7d",
+  "wound": "Patching a hanging test with a test-only watcher or keep-alive hides a real production lifecycle gap. Production code read a provider without an active listener and risked early teardown. The codebase already used a canonical helper `readKeepAlive(provider.future)` across ten production call sites. A test-only workaround silenced test symptoms while leaving production cold reads broken.",
+  "trap": "Because the problem appears as a test timeout, you assume the test harness lacks setup. You add a local test workaround without checking production code for a cold-read lifecycle gap.",
+  "circuit_breaker": null,
+  "reflex": "Enforce lifespan parity between tests and production call sites.\n$$\\text{TestFixesLifecycleHang} \\implies \\operatorname{Verify}(\\text{ProductionCallSiteUsesCanonicalKeepAlive}) \\lor \\operatorname{Verify}(\\text{ProductionTreeWatchesProvider})$$\nInspect the production call site whenever a test hangs on a provider lifecycle. Verify that production code uses its canonical keep-alive helper or watches the provider. Use a test keep-alive only when the test mirrors an existing production widget hierarchy.",
+  "socratic_probe": "When a provider test stalls on teardown, does the production call site hold an active listener or keep-alive? Does a test-only keep-alive mirror the real production widget tree or mask a missing production safeguard?",
+  "keywords": [
+    "add keep-alive in unit test",
+    "read async provider in test",
+    "configure provider lifecycle watcher",
+    "readKeepAlive provider future helper",
+    "align test harness with production",
+    "mount provider in widget test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

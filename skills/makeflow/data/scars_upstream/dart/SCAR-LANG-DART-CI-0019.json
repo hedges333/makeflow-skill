@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-CI-0019",
+  "ss_id": "SCAR-CI-19",
+  "original_id": null,
+  "title": "Unpinned CI `channel: \"stable\"` SDK Rollout Drift, `flutter_test`/`custom_lint` Transitive Pin Collision, & Mid-Session PR Parking Pivot",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git",
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A feature pull request (`PR #437`) that modifies zero `pubspec.yaml` or workflow files passes all local verification cleanly (`46/46` workspace test targets, `100.0%` coverage) and passes `Gemini Code Review` (`🟢 APPROVE`, `0` threads), yet fails remote `CI` (`Test & Analyze (Ubuntu)`, Run `43145159142`, `67s`) in `Resolve Workspace Dependencies` (`dart pub get`, exit `1`). Diagnostic inspection reveals that `.github/workflows/ci.yml` configures `subosito/flutter-action@v2` with `channel: \"stable\"` and no `flutter-version:` pin: when `stable` rolls over upstream from Flutter `3.47.9` to `3.50.0`, `flutter_test`'s SDK pins (`matcher 0.12.20`, `test_api 0.7.14`) force `test >= 1.31.2` (`analyzer >= 13.0.0 < 15.0.0`), colliding with `bloc_signals_lint`'s `custom_lint ^0.8.0` (`0.8.1` caps `analyzer` at `^8.0.0`) and poisoning every open PR and `main`.",
+  "raw_trap": "1. *PR Piggybacking*: Editing `.github/workflows/ci.yml` directly inside the unrelated feature PR (`PR #437`) to unblock its own CI run, coupling core runtime fixes with CI infrastructure changes.\n  2. *Publish-Breaking `dependency_overrides`*: Adding root `dependency_overrides` for `analyzer` or `test`—which `pub publish` strips and which breaks at compile/runtime across incompatible `analyzer` `8.x` vs. `13.x` AST APIs (`SCAR-AST-01`).\n  3. *Emergency Rewrite Under Outage*: Attempting to migrate 20 custom lint rules and 8 quick-fixes off `custom_lint` inline while `main` CI and all sibling PRs remain blocked.\n  4. *Dirty Mid-Session Pivot*: Switching branches in the same session without archiving open `changes-*.changes` deltas or resetting `10_ticket.md`, `baseline.sources`, and `99_next_action.md` with explicit `parkedPr` / `parkedTicket` provenance.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! When a feature PR with zero `pubspec.yaml` or workflow edits fails `dart pub get` in remote CI on an unpinned `channel: \"stable\"` runner, compare the failing run's resolved SDK version against the last green `main` run and verify pub.dev upper bounds via `dart-pubdev-mcp`. Never piggyback a CI pin onto the innocent feature PR and never mask SDK solver collisions with `dependency_overrides`.",
+  "raw_circuit_breaker": "HALT! When a feature PR with zero `pubspec.yaml` or workflow edits fails `dart pub get` in remote CI on an unpinned `channel: \"stable\"` runner, compare the failing run's resolved SDK version against the last green `main` run and verify pub.dev upper bounds via `dart-pubdev-mcp`. Never piggyback a CI pin onto the innocent feature PR and never mask SDK solver collisions with `dependency_overrides`.",
+  "raw_reflex": "$$\\operatorname{UnpinnedChannelDrift}(\\text{CI}) \\land \\operatorname{ZeroPubspecEdits}(\\text{PR}) \\implies \\operatorname{ParkPR}() \\prec \\operatorname{CutFromMain}\\big(\\texttt{pin} + \\operatorname{FollowUpIssue}\\big) \\prec \\operatorname{RebaseParkedPR}()$$\n  1. *SDK Rollout & Pub.dev Bounds Verification*: Inspect the failing CI log versus the most recent green `main` CI run to isolate an upstream SDK channel rollover, and check `dart-pubdev-mcp` (`list_package_versions` / `get_package`) to confirm whether any published version of the conflicting tooling (`custom_lint` / `custom_lint_builder`) supports the new SDK's transitive floor.\n  2. *Socratic Park-and-Split Escalation*: Surface the 3-option fork recommending **parking the feature PR** and resolving the CI toolchain conflict on a dedicated branch cut from `origin/main` first (alongside filing a dedicated follow-up issue for long-term migration).\n  3. *Clean Mid-Session Context Pivot*: Upon operator approval, archive the parked PR's active `changes-*.changes` chunk into `state/history/`, switch to synced `main`, file the dedicated CI fix issue (`#438`) plus the follow-up migration tracking issue (`#439`), re-initialize `10_ticket.md`, `baseline.sources`, and `99_next_action.md` with `parkedPr` / `parkedTicket` fields, pin the last-known-good `flutter-version:` alongside `channel: \"stable\"` and an inline issue-linked comment, execute full Target 15–90 governance to merge, and leave the parked PR ready for rebase in a fresh session.",
+  "raw_hash": "824a5693d77177dfabce988323fafe2734f6d26abfb02242b361f1105dfa2af2",
+  "wound": "A feature pull request with zero `pubspec.yaml` or workflow edits passes local tests and review, yet fails remote CI during `dart pub get` or `flutter pub get`. Inspection shows `.github/workflows/ci.yml` configures `subosito/flutter-action@v2` with `channel: \"stable\"` and no explicit `flutter-version:` pin. When `stable` rolls forward to a new Flutter release, `flutter_test`, `test_api`, and `matcher` pull a newer `analyzer`. That version conflicts with lint plugins like `custom_lint` and breaks CI across all open pull requests.",
+  "trap": "Agents piggyback a workflow pin onto the unrelated feature pull request. Others add root `dependency_overrides` that break `pub publish` and fail across incompatible `analyzer` AST versions. They may also attempt an inline linter migration during a CI outage or autonomously rebase open pull requests without operator approval.",
+  "circuit_breaker": "HALT! Compare the failing CI SDK version against the last green default-branch run first. Never piggyback CI pins onto the feature PR. Never mask solver conflicts with `dependency_overrides`.",
+  "reflex": "Isolate Flutter CI SDK version pinning in a dedicated fix branch and keep feature pull requests decoupled.\n$$\\operatorname{UnpinnedChannelDrift}(\\text{CI}) \\land \\operatorname{ZeroPubspecEdits}(\\text{PR}) \\implies \\operatorname{IsolateCIFixBranch}(\\texttt{flutter-version}) \\prec \\operatorname{ResumeFeaturePR}()$$\n1. Compare the Flutter and Dart SDK version in the failing CI log against the last green default-branch CI run.\n2. Check compatibility bounds for conflicting packages (such as `custom_lint` or `analyzer`) using standard `dart pub` commands or pub.dev metadata.\n3. Recommend parking the feature pull request (`make -f .workflow/state/Makefile park-session`) and fixing the CI pin on a separate branch from `main`.\n4. Never add root `dependency_overrides` to mask SDK solver conflicts in publishable packages.\n5. In the dedicated CI branch, pin the last known good `flutter-version:` alongside `channel: \"stable\"` with a comment linking a migration issue.\n6. After the CI fix merges to `main`, get operator approval before updating or rebasing the parked branch. Re-run Target 40 if code changes.",
+  "socratic_probe": "Does the workflow pin flutter-version explicitly instead of floating on channel: \"stable\"? If a PR with zero pubspec edits hits a CI SDK conflict, should you halt and isolate the CI pin?",
+  "keywords": [
+    "subosito flutter-action version pin",
+    "flutter ci channel stable",
+    "dart pub get ci workflow",
+    "flutter_test custom_lint analyzer",
+    "park-session target 70",
+    "pubspec dependency constraints"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Flutter CI SDK version pinning and PR isolation while removing non-Makeflow state files, dart-pubdev-mcp dependency, private issue numbers, and autonomous rebase instructions.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

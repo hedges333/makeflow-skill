@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0113",
+  "ss_id": "SCAR-PROC-113",
+  "original_id": null,
+  "title": "Subagent Full-Transcript `view_file` Context Inflation vs. Bounded Tail-Slice Liveness Polling (`StartLine` Discipline & Live `init.d` Compaction Recovery Proof)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d), Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review), Target 7a (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 148 (`BlocSignal` Issue [#328](https://github.com/RandalSchwartz/BlocSignal/issues/328) / [PR #354](https://github.com/RandalSchwartz/BlocSignal/pull/354), conversation `0be74c30-0d86-4e7e-b93e-3c87638fcd7c`), the Depth-0 Orchestrator delegated all archaeology (`09b0fac9`), TDD (`5b8cff12`), Round 1 & Round 2 Adversarial Critique (`0f41f010`, `5edd53fd`), `BLOCKER-1` remediation (`0a01e36d`), and CI/bot triage (`a92e8ba4`) to ephemeral Level-1 subagents under `SCAR-PROC-95`. However, whenever a `90s` watchdog timer fired (`Steps 31, 34, 59, 66, 73, 92, 119, 147`), the Orchestrator inspected the child subagent's progress by calling `view_file` on `<subagent_brain>/.system_generated/logs/transcript.jsonl` **without `StartLine` bounds** (or paging through full `46,080`-byte chunks via `ContentOffset: 46080` and `ContentOffset: 84744`).\n  Because each un-bounded `view_file` call ingested up to `46 KB` (`~12,000–15,800` tokens) of raw child JSONL logs into the parent Orchestrator's context window (`+15,794` tokens at `Step 34`, `+15,031` tokens at `Step 62`, `+14,184` tokens at `Step 69`, `+12,233` tokens at `Step 76`, `+11,602` tokens at `Step 84`), the Orchestrator's context window inflated from `64,554` tokens (`Step 23`) to **`235,086` tokens (`Step 147`)**, triggering a host context compaction (`Step 151: CHECKPOINT`) at `21:02:31Z` right as the human operator sent `\"ok to land pre-approved if all CI is green\"` (`Step 150`).\n  While the **Memento Bootloader (`Target 0: read-init-d`)** and **Decoupled Subagent Process Architecture** recovered from the compaction with zero state loss (`Step 152` dropped context by `-84.4%` from `235,086` tokens to `36,566` tokens by reading the 5 lexical `state/*.md` files [`7,077` bytes total] and re-attaching to running worker `a92e8ba4` via `StartLine: 15` / `StartLine: 20` on subsequent polls at `Steps 164` and `171`—prompting the operator to remark at `Step 190`: *\"fascinating how you were able to restart after a compaction there\"*), the compaction itself was 100% avoidable had the Orchestrator polled only the tail of child `transcript.jsonl` files.",
+  "raw_trap": "**The Unbounded Child-Transcript `view_file` Context-Leak Trap**:\n  Under `SCAR-PROC-95` (Make-Fork Subagent Isolation), the entire purpose of forking Level-1 subagents is to keep heavy file reads and test runner logs out of the Depth-0 Orchestrator's context window. When the Orchestrator checks a subagent's `transcript.jsonl` during a `90s` watchdog wakeup by calling `view_file(AbsolutePath: \".../transcript.jsonl\")` without `StartLine` (or by paging `ContentOffset: 46080`), it re-imports the child's entire raw tool output history directly into the parent context—defeating process-boundary garbage collection and driving the parent toward the ~235k–250k token compaction ceiling on multi-round tickets.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bounded Tail-Slice Transcript Polling & `init.d` O(1) Compaction Recovery Invariant ($\\Phi = \\{\\text{Target 0}, \\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 7a}\\}$)**:\n  $$\\operatorname{WatchdogPoll}(A_i) \\implies \\operatorname{InspectTailOnly}\\big(\\texttt{transcript.jsonl}(A_i),\\ \\Delta L \\le 15\\text{ lines}\\big) \\land \\neg\\operatorname{UnboundedViewFile}\\big(\\texttt{transcript.jsonl}(A_i)\\big)$$\n  1. *Never Call Unbounded `view_file` or `ContentOffset` Paging on Child `transcript.jsonl` During Watchdog Liveness Checks*: When a `90s` watchdog timer fires and `manage_subagents(Action: \"list\")` shows `\"state\": \"running\"` or `\"waiting_for_dependents\"`, **never** call `view_file` from line 1 or page through `ContentOffset` chunks of a running child's `transcript.jsonl`. If `manage_subagents(\"list\")` already shows an active `stateDetail` tool call (or `\"waiting_for_dependents\"` on an internal timer), `manage_subagents(\"list\")` alone is sufficient to re-arm the `90s` timer (`+250` tokens instead of `+15,000` tokens).\n  2. *Use `StartLine` Tail Offsets When Inspecting Child `transcript.jsonl`*: Whenever reading `<subagent_brain>/.system_generated/logs/transcript.jsonl` via `view_file` is necessary (either to verify liveness when `stateDetail` is empty or to harvest a final verdict), pass a high `StartLine` offset (for example `StartLine: 25` or the line count from the previous poll, as executed post-compaction at `Steps 164` and `171` with `StartLine: 15` and `StartLine: 20`, costing only `+220` to `+259` tokens per poll).\n  3. *Post-Compaction `Target 0 (read-init-d)` + `manage_subagents(\"list\")` Re-Attachment Protocol*: If a host `CHECKPOINT` compaction ever occurs while a Level-1 subagent is in flight, execute `Target 0 (read-init-d)` by reading `<brain>/state/*.md` in lexical order (`00_governance.md` $\\to$ `99_next_action.md`) AND calling `manage_subagents(Action: \"list\")` in the exact same recovery turn to re-attach to the running child subagent without interrupting its isolated execution loop or timers.",
+  "raw_hash": "33f8a152c9b1af601adbe3a535cb988f915196e113466f691acd42d758fbe513",
+  "wound": "During a multi-round ticket using `SCAR-PROC-95` subagents, the orchestrator polled running children on each `90s` watchdog wakeup. It called `view_file` on `<subagent_brain>/.system_generated/logs/transcript.jsonl` without `StartLine` bounds or paged `ContentOffset`. Each unbounded read loaded up to `46 KB` (12,000 to 15,800 tokens) of raw child logs into the parent context. Parent context grew from `64,554` tokens to `235,086` tokens and triggered an avoidable `CHECKPOINT` compaction. `Target 0: read-init-d` recovered cleanly by reading `state/*.md` and using `StartLine` tail offsets afterward.",
+  "trap": "Forking subagents (`SCAR-PROC-95`) exists to keep bulky reads and test output out of the supervisor context window. Calling unbounded `view_file` or `ContentOffset` paging on a child `transcript.jsonl` re-imports the child history into the parent and triggers avoidable compaction.",
+  "circuit_breaker": null,
+  "reflex": "Check running subagents with `manage_subagents(\"list\")` or bounded `StartLine` tail reads, and re-attach after compaction ($\\Phi = \\{\\text{Target 0}, \\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 7a}\\}$).\n\n$$\\operatorname{WatchdogPoll}(A_i) \\implies \\operatorname{InspectTailOnly}\\big(\\texttt{transcript.jsonl}(A_i),\\ \\Delta L \\le 15\\text{ lines}\\big) \\land \\neg\\operatorname{UnboundedViewFile}\\big(\\texttt{transcript.jsonl}(A_i)\\big)$$\n\n1. Never read child `transcript.jsonl` from line 1 or page `ContentOffset` during watchdog checks. When `manage_subagents(\"list\")` shows active `stateDetail` or `\"waiting_for_dependents\"`, re-arm the timer without reading the file.\n2. When reading `<subagent_brain>/.system_generated/logs/transcript.jsonl`, pass a high `StartLine` tail offset to read only new lines.\n3. After `CHECKPOINT` compaction, read `<brain>/state/*.md` in lexical order (`00_governance.md` $\\to$ `99_next_action.md`). Call `manage_subagents(Action: \"list\")` in the same turn.",
+  "socratic_probe": "Does `manage_subagents(\"list\")` already confirm subagent progress without reading `transcript.jsonl`? If you inspect `transcript.jsonl`, did you pass a bounded `StartLine` tail offset?",
+  "keywords": [
+    "check running subagent progress",
+    "read tail of subagent transcript.jsonl",
+    "pass StartLine offset to read_file",
+    "re-attach to subagent after compaction",
+    "keep supervisor context window small",
+    "run read-init-d after checkpoint compaction"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

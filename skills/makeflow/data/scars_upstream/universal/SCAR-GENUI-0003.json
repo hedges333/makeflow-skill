@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-GENUI-0003",
+  "ss_id": "SCAR-GENUI-03",
+  "original_id": null,
+  "title": "Multi-Surface Reset Scope Leaks, Iteration Invalidation, and Phantom Active Surface Wedging (The Global Clear on Targeted Reset Trap) [Local Package Alias: `SCAR-GENUI-4`]",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "ConcurrentModificationError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Planning) / Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-surface Generative UI architectures (`bloc_signals_genui`), dispatching a targeted reset (`ResetSurface(surfaceId: 'B')`) wipes action response history globally, clears unrelated active surfaces, and blanks the entire viewport with `SurfaceInitial` instead of preserving surviving surface `'A'` and re-emitting `SurfaceReady`. In full-session resets (`ResetSurface()` with `surfaceId: null`), deleting surfaces while iterating over mutable collections triggers runtime `ConcurrentModificationError`. Additionally, if a surface was deleted externally while recorded as `_activeSurfaceId`, targeted resets fail to prune action response history or heal `_activeSurfaceId` to promote surviving surfaces, wedging the surface state machine with no recovery path.",
+  "raw_trap": "*Global Reset Bias & Existence-Gated Pruning*. Agents implement reset handlers by unconditionally invoking global cleanup (`_responseHistory.clear()`) or placing container-scoped history pruning (`_responseHistory.removeWhere`) behind model existence guards (`if (surface == null) return;`). When an active surface is deleted externally, it becomes a \"phantom\": model lookups return `null`, causing the handler to early-return before purging orphaned action history or healing `_activeSurfaceId`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Unconditional Pre-Check Pruning, Iteration Snapshots, and Phantom Active Healing**:\n  1. *Unconditional Pre-Check Pruning*: Prune container-scoped state (`_responseHistory.removeWhere((r) => r.surfaceId == targetId)`) *before* model existence checks. For truly unknown IDs, zero items match, preserving non-existent surface no-op semantics. For phantom IDs, orphaned history is cleanly purged.\n  2. *Phantom Active State Healing*: If the surface is absent from the model but matches `_activeSurfaceId`, clear `_activeSurfaceId = null`, increment monotonic `_surfaceVersion++`, and invoke `_emitFinalReadyOrInitial` to heal the state machine and promote any surviving surfaces.\n  3. *Immutable Iteration Snapshots*: When executing a full session wipe (`surfaceId == null`), always iterate over an unmodifiable collection snapshot (`allSurfaces.toList()`) before invoking deletions, structurally preventing `ConcurrentModificationError` crashes (`SCAR-STATE-19`, `SCAR-STATE-20`).\n  4. *Monotonic Version Invalidation*: Always increment `_surfaceVersion++` on all reset paths to ensure UI reactive observers re-evaluate and discard memoized projections.",
+  "raw_hash": "7675cf442d94093f393ba92e5f8410bcb6d0c945dc71cd69a78e73950f0d327e",
+  "wound": "In multi-surface Generative UI (`bloc_signals_genui`), a targeted reset like `ResetSurface(surfaceId: 'B')` clears action response history globally. It wipes unrelated active surfaces and blanks the viewport with `SurfaceInitial` instead of preserving surviving surface `'A'` and emitting `SurfaceReady`. In full-session resets (`ResetSurface()` with `surfaceId: null`), deleting surfaces while iterating over mutable collections throws `ConcurrentModificationError`. When an external caller deletes a surface recorded as `_activeSurfaceId`, targeted resets skip pruning history and skip healing `_activeSurfaceId`. That leaves the surface state machine wedged with no recovery path.",
+  "trap": "Agents implement reset handlers with global cleanup like `_responseHistory.clear()`. They also place scoped pruning (`_responseHistory.removeWhere`) behind model existence guards like `if (surface == null) return;`. When an external action deletes an active surface, model lookups return `null`. The handler returns early before purging orphaned history or healing `_activeSurfaceId`.",
+  "circuit_breaker": null,
+  "reflex": "1. Prune container history before model existence checks with `_responseHistory.removeWhere((r) => r.surfaceId == targetId)`. Unknown IDs match zero items, while phantom IDs purge orphaned history cleanly.\n2. Heal phantom active state when a missing surface matches `_activeSurfaceId`. Clear `_activeSurfaceId = null`, increment `_surfaceVersion++`, and call `_emitFinalReadyOrInitial` to promote surviving surfaces.\n3. During full wipes (`surfaceId == null`), iterate over an immutable snapshot (`allSurfaces.toList()`) before deleting surfaces. This prevents `ConcurrentModificationError` (`SCAR-STATE-19`, `SCAR-STATE-20`).\n4. Increment `_surfaceVersion++` on every reset path so reactive UI observers re-evaluate and discard memoized projections.",
+  "socratic_probe": "During a targeted `ResetSurface` call, does `_responseHistory.removeWhere` run before model existence checks so orphaned history clears? On a full wipe (`surfaceId == null`), do you iterate over `allSurfaces.toList()` and increment `_surfaceVersion++`?",
+  "keywords": [
+    "multi-surface GenUI ResetSurface",
+    "bloc_signals_genui surface reset",
+    "scoped responseHistory cleanup",
+    "activeSurfaceId surface promotion",
+    "full session surface wipe snapshot",
+    "surfaceVersion reactive state refresh",
+    "Generative UI surface state machine"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

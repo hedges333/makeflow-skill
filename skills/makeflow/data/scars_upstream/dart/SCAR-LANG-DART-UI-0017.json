@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-UI-0017",
+  "ss_id": "SCAR-UI-17",
+  "original_id": null,
+  "title": "Unbounded Axis Aspect-Ratio Scaling vs Letterbox Skew in Annotation Viewers",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An image or annotation viewer widget placed inside an unconstrained layout container (such as a vertical `ListView` or `SingleChildScrollView` where `constraints.hasBoundedHeight == false`) naively falls back to setting its layout height directly to the image extent (`size.height = extent.height.toDouble()`). This creates an artificial bounding box with a distorted aspect ratio compared to the constrained width. Internal fit calculations (`_fitRect`) then apply massive letterbox/pillarbox offsets (for example `top: 1350`) to center the image. When the outer container clamps its height to the viewport (for example 300px), the huge letterbox offset pushes the image and all annotations completely off-screen, rendering them invisible.",
+  "raw_trap": "Unbounded Extent Fallback. Assuming that when an axis is unbounded, using the raw coordinate extent preserves layout geometry, failing to realize that aspect-ratio letterboxing inside a distorted bounding box pushes content coordinates entirely outside the visible viewport.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Aspect-Ratio Preserving Dimension Derivation**:\n$$\\forall c \\in \\text{Constraints}, \\quad \\neg c.\\text{hasBoundedHeight} \\implies \\text{height} = \\frac{c.\\text{maxWidth}}{\\operatorname{AspectRatio}} \\quad (\\text{s.t. LetterboxOffset} \\equiv 0)$$\n  When laying out canvas, image, or annotation viewers in unconstrained axis contexts, the unbounded dimension MUST be mathematically derived from the constrained axis using the intrinsic aspect ratio. This eliminates letterbox/pillarbox displacement and guarantees that canvas coordinates map 1:1 onto the visible widget viewport.",
+  "raw_hash": "20ec5f274e6e03831a18ad1693fc55b6e67f4165c96d2a42143b9905b380bba2",
+  "wound": "An image or annotation viewer inside a vertical `ListView` or `SingleChildScrollView` receives `constraints.hasBoundedHeight == false`. Setting `size.height = extent.height.toDouble()` creates a distorted aspect-ratio box. Internal `_fitRect` math adds a large letterbox offset like `top: 1350`, pushing the image and annotations off-screen when clipped.",
+  "trap": "Developers fall back to raw image coordinate extents on an unbounded axis without realizing letterboxing inside a mismatched box shifts content outside the visible viewport.",
+  "circuit_breaker": null,
+  "reflex": "Derive any unbounded viewer dimension from the bounded axis using the intrinsic aspect ratio.\n$$\\forall c \\in \\text{Constraints}, \\quad \\neg c.\\text{hasBoundedHeight} \\implies \\text{height} = \\frac{c.\\text{maxWidth}}{\\operatorname{AspectRatio}} \\quad (\\text{s.t. LetterboxOffset} \\equiv 0)$$\nCompute height from bounded width and intrinsic aspect ratio so canvas coordinates map 1:1 onto the viewport.",
+  "socratic_probe": "How does your annotation viewer compute its height when placed inside an unbounded ListView or SingleChildScrollView? Does deriving height from maxWidth and intrinsic aspect ratio keep the letterbox offset at zero?",
+  "keywords": [
+    "Flutter annotation viewer layout",
+    "Flutter ListView image aspect ratio",
+    "SingleChildScrollView unbounded height",
+    "Flutter LayoutBuilder hasBoundedHeight",
+    "canvas coordinate fitRect scaling",
+    "Flutter image viewer viewport sizing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

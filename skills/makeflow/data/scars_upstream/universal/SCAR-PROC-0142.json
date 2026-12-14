@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0142",
+  "ss_id": "SCAR-PROC-142",
+  "original_id": null,
+  "title": "Review-Driven Scope Creep Reversion & The Pristine Base Reversion Pattern (Merge-Base Checkout vs Manual File Surgery & Byte Headroom Restoration)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 20 (Implementation Plan), Target 30 (TDD Implementation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a human peer reviewer or team lead requests dropping out-of-scope rules, premature guidelines, or speculative features introduced in earlier iterations of a pull request (such as reverting multi-file documentation additions across `AGENTS.md`, `.agents/skills/`, and migration tables), agents frequently attempt manual surgical editing: running multi-round text search-and-replace, re-deleting lines, or adjusting table indentation by hand. This manual surgery leaves orphaned rule references in secondary docs, introduces subtle whitespace alterations, unaligns markdown tables, and breaches tight file byte limits (such as pushing `AGENTS.md` over its hard 32,000-byte ceiling, causing CI failure under `check_agent_docs.dart`).",
+  "raw_trap": "The reviewer requested dropping an out-of-scope section (`1, 2, 3, 4`), so your training screams to open an editor, delete the offending paragraphs, manually re-pad table columns, and edit cross-reference docs line-by-line (`5, 6, 7, 8`)—treating the reversion as an ad-hoc text editing exercise rather than a deterministic version-control operation.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP (NOOO!). You have explicit constitutional permission to refuse manual text surgery when reverting entire files or features to their pre-review baseline. Git already preserves the exact, byte-perfect pristine state of those files at the branch point. Halt text manipulation, revoke the urge to manually edit whitespace, and check out the pristine merge-base files directly.",
+  "raw_circuit_breaker": "STOP (NOOO!). You have explicit constitutional permission to refuse manual text surgery when reverting entire files or features to their pre-review baseline. Git already preserves the exact, byte-perfect pristine state of those files at the branch point. Halt text manipulation, revoke the urge to manually edit whitespace, and check out the pristine merge-base files directly.",
+  "raw_reflex": "Climb $[E, F, G, H]$ instead:\n  * **E (Extract Merge-Base SHA)**: Identify the authoritative branch point against upstream `main`:\n    $$\\texttt{BASE\\_SHA=\\$(git merge-base HEAD origin/main)}$$\n  * **F (Fast-Forward Pristine File Reversion)**: Restore the target files to their exact pre-branch state in a single deterministic Git command:\n    $$\\texttt{git checkout \\$BASE\\_SHA -- <file1> <file2> ...}$$\n  * **G (Gauge Byte Headroom & Alignment)**: Verify file sizes and structural integrity immediately:\n    $$\\texttt{git cat-file -s HEAD:<file>} \\quad \\text{or} \\quad \\texttt{wc -c <file>}$$\n    Confirm that size-capped configuration and rule files (such as `AGENTS.md <= 32000` bytes) have restored their required headroom without artificial whitespace compression.\n  * **H (Hermetic Static & Cross-Reference Audit)**: Execute the repository's documentation integrity gate:\n    $$\\texttt{.scripts/check_agent_docs.dart --warnings-as-errors} \\quad \\text{and} \\quad \\texttt{fvm flutter analyze --fatal-infos}$$\n    Confirm that 0 dangling cross-references, 0 broken rule IDs, and 0 lint warnings remain across all files touched by the branch.",
+  "raw_hash": "e8b31995955f1a3be81c6c52abf2ab316807bdff14c916400795247b7a84c822",
+  "wound": "A reviewer asks to drop out-of-scope additions spanning multiple files in an open pull request. The agent manually edits each file with repeated search-and-replace calls. Manual text surgery leaves orphaned cross-references, alters whitespace, breaks markdown alignment, and pushes size-capped files over their byte limit.",
+  "trap": "Agents treat whole-file scope reversion as a manual editing task instead of a version-control operation. They delete paragraphs by hand instead of restoring exact baseline files from Git.",
+  "circuit_breaker": "HALT. Refuse manual text surgery when reverting whole files to their pre-branch baseline. Git already stores the exact byte-perfect baseline state at the merge-base. Stop editing text and check out the baseline files directly.",
+  "reflex": "Restore reverted whole files deterministically from the branch merge-base and verify working-tree byte sizes.\n1. Extract the merge-base commit SHA.\n$$\\texttt{BASE\\_SHA=\\$(git merge-base HEAD origin/main)}$$\n2. Restore target files to their exact pre-branch state in one Git command.\n$$\\texttt{git checkout \\$BASE\\_SHA -- <file1> <file2> ...}$$\n3. Check working-tree byte sizes immediately with `wc -c <file>` to confirm size-capped files restored their headroom.\n4. Run the project-configured documentation integrity checks and static analyzers to confirm zero broken references or warnings.",
+  "socratic_probe": "When a reviewer drops whole-file changes, should you halt manual text edits and check out files from `git merge-base`? Did `wc -c` and project static checks confirm restored byte headroom and clean cross-references?",
+  "keywords": [
+    "git merge-base checkout file",
+    "revert out-of-scope PR files",
+    "restore baseline file from main",
+    "wc -c file byte headroom",
+    "documentation cross-reference check",
+    "clean PR scope reversion",
+    "git checkout base sha"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep merge-base checkout for whole-file scope reversion. Replace git cat-file -s HEAD:<file> with working-tree size checks and generalize Step H to project-configured documentation and static checks.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

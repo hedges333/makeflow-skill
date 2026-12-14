@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-REFACTOR-0001",
+  "ss_id": "SCAR-REFACTOR-01",
+  "original_id": null,
+  "title": "Refactoring Unpinned Code (The Unspoken Variables Trap)",
+  "category": "REFACTOR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "\"Cleaning up\" or refactoring legacy code that lacks regression tests, inadvertently deleting unstated defensive protections and resurrecting ancient production bugs.",
+  "raw_trap": "Assuming that code which looks repetitive, defensive, or awkward is safe to simplify without understanding why it was written that way.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Never refactor existing code without first writing characterization and anti-regression tests that capture existing behavior. If there are no tests, there are too many unspoken variables.",
+  "raw_hash": "a896973f5c08dbada13e18a80e9b1add4da3ae63fc7a9144bfa527df20f2b307",
+  "wound": "Refactoring legacy code without regression tests removes unstated defensive guards. This reintroduces old production bugs.",
+  "trap": "Agents assume repetitive, defensive, or awkward code is safe to simplify without knowing why it exists.",
+  "circuit_breaker": null,
+  "reflex": "Write characterization and anti-regression tests before refactoring existing code. Pin current behavior first because untested code hides unspoken variables.",
+  "socratic_probe": "Which characterization tests pin the current behavior of the target legacy module before refactoring? What hidden defensive invariants might a cleanup alter?",
+  "keywords": [
+    "refactor legacy module",
+    "clean up existing code",
+    "simplify defensive code",
+    "write characterization tests",
+    "pin behavior before refactor",
+    "restructure legacy code"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

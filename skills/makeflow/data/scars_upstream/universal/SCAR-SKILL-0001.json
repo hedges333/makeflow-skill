@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-SKILL-0001",
+  "ss_id": "SCAR-SKILL-01",
+  "original_id": null,
+  "title": "Skill Domain Contamination via Speculative Rule Dispersion (The Proximity Dumping & Single-Definition Violation Trap)",
+  "category": "SKILL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When discovering a new operational learning (such as CLI linter regex handling or nested entrypoint path resolution), an agent attempts to make the learning \"enforceable\" by dispersing rules across existing specialized skills (for example inserting CLI AST regex rules into a Flutter widget testing skill `ui-widget-tests`, or inserting session import rules into `code-comments`). Subagents invoking those specialized skills receive bloated, contaminated prompt contexts with irrelevant CLI rules that dilute attention and degrade execution fidelity. Furthermore, redundantly defining rules across multiple skills and manuals triggers immediate maintenance drift and violates repository single-definition linters.",
+  "raw_trap": "\"Proximity Dumping\" and Speculative Rule Dispersion. Attempting to force general meta-learnings into whatever specialized skill happens to be nearby, or defining the same rule in multiple documents under the illusion that redundancy improves agent compliance.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Strict Frontmatter Domain Scope & The Single-Definition Invariant**:\n$$\\forall r \\in \\operatorname{Rules}(\\text{Skill}_k), \\quad \\operatorname{Domain}(r) \\equiv \\operatorname{FrontmatterScope}(\\text{Skill}_k)$$\n  1. *Hermetic Domain Isolation*: A rule must belong strictly within the frontmatter scope of the skill. If a rule does not match the skill's declared scope, it belongs in general developer documentation (`DEVELOPERS.md`) or a dedicated newly minted skill, never in an unrelated domain skill.\n  2. *Single-Definition Invariant*: Every rule is defined in exactly one canonical file. Auxiliary documents and skills must reference the canonical source via unidirectional routing tables rather than restating the rule text.",
+  "raw_hash": "78383c4ab03a69c0e17345ee5e790d2dead68b73a0a55aaac0b7a56a4455741c",
+  "wound": "Agents disperse new operational rules into unrelated specialized skills, such as putting CLI AST regex rules in `ui-widget-tests` or session import rules in `code-comments`. Subagents loading those skills receive bloated contexts with irrelevant rules that dilute attention. Duplicating rules across skills and manuals also causes drift and breaks single-definition linters.",
+  "trap": "Agents dump general meta-learnings into nearby specialized skills. They repeat one rule across multiple files under the mistaken belief that redundancy improves compliance.",
+  "circuit_breaker": null,
+  "reflex": "Enforce Strict Frontmatter Domain Scope and the Single-Definition Invariant.\n$$\\forall r \\in \\operatorname{Rules}(\\text{Skill}_k), \\quad \\operatorname{Domain}(r) \\equiv \\operatorname{FrontmatterScope}(\\text{Skill}_k)$$\n1. Place every rule strictly inside a skill whose frontmatter scope matches it. Put out-of-scope rules in `DEVELOPERS.md` or a dedicated new skill.\n2. Define each rule in exactly one canonical file. Link to it from other skills and manuals through unidirectional routing tables instead of copying rule text.",
+  "socratic_probe": "Does this new rule match the exact frontmatter domain scope of the target skill file? Can other manuals reference one canonical rule definition via a routing link instead of duplicating text?",
+  "keywords": [
+    "authoring agent skill markdown rules",
+    "skill frontmatter domain scope organization",
+    "single source of truth documentation routing",
+    "updating DEVELOPERS.md vs specialized skill",
+    "modular agent skill reference structure",
+    "progressive disclosure skill manual design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

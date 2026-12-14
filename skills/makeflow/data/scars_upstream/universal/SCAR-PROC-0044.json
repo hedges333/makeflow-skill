@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0044",
+  "ss_id": "SCAR-PROC-44",
+  "original_id": null,
+  "title": "The Ticket-Framing Anchoring Trap in Adversarial Diff Auditing (The Symmetrical Blindspot & Orthogonal Path Falsification Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    40,
+    90
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 40: review",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 40: review",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Step 9 adversarial review, an un-primed frontier model subagent (`Model: \"pro\"`) reviews a code change, evaluates the diff against the stated ticket description, confirms that the requested feature or edge-case handling works, and issues `VERDICT: APPROVED (0 BLOCKERS)`. However, the code contains a critical concurrency regression: a newly added conditional guard (such as `if (handlerInvoked) endSpanOk();`) introduced to support deferred execution breaks an orthogonal execution branch (such as dropped events under `droppable()`). Both the generative author and the adversarial reviewer share the identical cognitive blindspot, allowing critical resource leaks to escape local review into pull requests.",
+  "raw_trap": "Symmetrical Cognitive Anchoring & Positive Ticket Confirmation Bias. Both the code synthesizer and the diff auditor anchor on the ticket description's stated intent (\"support deferred execution without returning a Future\"). The auditor confirms that the new code fulfills this positive requirement and that positive test cases pass, failing to perform negative falsification on the \"false\" branch of the new conditional or cross-examine orthogonal concurrency states.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Orthogonal Path Falsification & Negative Execution Invariant**:\n$$\\operatorname{Audit}(\\text{Diff}) \\implies \\forall C \\in \\operatorname{NewConditionals}, \\operatorname{Falsify}(\\neg C) \\land \\forall L \\in \\operatorname{LifecycleLanes}, \\operatorname{VerifyLane}(L)$$\n  1. *Negative Branch Falsification*: When reviewing any diff that modifies flow control, state machines, or resource lifecycles with new conditional guards (`if (predicate)`), the reviewer MUST explicitly audit the negative/false branch: *What happens to in-flight resources, locks, streams, and spans when `predicate` evaluates to false?*\n  2. *Four-Lane Concurrency Cross-Examination*: Reviewers auditing concurrency or reactive code must verify behavior across all four canonical lanes: (a) synchronous execution, (b) deferred asynchronous execution, (c) exception/error interruption, and (d) deliberate event dropping or cancellation.\n  3. *Unanchored Falsification Mandate*: The adversarial reviewer subagent instructions must mandate active falsification beyond the ticket's stated scope: *\"Actively attempt to break the implementation along paths and edge cases NOT mentioned in the ticket description.\"*",
+  "raw_hash": "e6ef2661007a5950dd3cd8b491d3e905c76fb9874a9f80968f0ea471a7f02f9c",
+  "wound": "During adversarial review, an un-primed subagent (`Model: \"pro\"`) confirms the diff satisfies the ticket and issues `VERDICT: APPROVED (0 BLOCKERS)`. The diff still contains a concurrency defect because a new guard (`if (handlerInvoked) endSpanOk();`) breaks dropped events under `droppable()`. Both author and reviewer share the same blindspot, letting resource leaks reach pull requests.",
+  "trap": "Both code author and diff reviewer anchor on the positive requirement stated in the ticket description. The reviewer checks positive test cases and skips falsifying the false branch or orthogonal concurrency states.",
+  "circuit_breaker": null,
+  "reflex": "Audit negative conditional branches and orthogonal concurrency lanes beyond the stated ticket scope.\n\n$$\\operatorname{Audit}(\\text{Diff}) \\implies \\forall C \\in \\operatorname{NewConditionals}, \\operatorname{Falsify}(\\neg C) \\land \\forall L \\in \\operatorname{LifecycleLanes}, \\operatorname{VerifyLane}(L)$$\n\n1. For every new conditional guard (`if (predicate)`), explicitly trace what happens when `predicate` is false.\n2. Verify cleanup of in-flight resources, locks, streams, and spans on every negative branch.\n3. Audit concurrency code across synchronous, deferred asynchronous, exception interruption, and dropped or cancelled lanes.\n4. Actively try to break paths and edge cases outside the ticket description.",
+  "socratic_probe": "When each new conditional guard evaluates to false, how are in-flight spans, locks, and streams cleaned up? How does this change behave across synchronous, deferred async, exception, and cancelled event lanes?",
+  "keywords": [
+    "adversarial diff review",
+    "audit conditional guard branches",
+    "verify concurrency lifecycle lanes",
+    "review reactive event handling",
+    "check resource cleanup paths",
+    "pre-merge code inspection"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

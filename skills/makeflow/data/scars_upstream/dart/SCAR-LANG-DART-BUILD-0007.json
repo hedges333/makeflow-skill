@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-LANG-DART-BUILD-0007",
+  "ss_id": "SCAR-BUILD-07",
+  "original_id": null,
+  "title": "Hardcoded Android SDK Levels vs. Flutter Gradle Plugin Delegation in Mobile Applications (The Counterfeit Pinning Invariant)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    30,
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Flutter Android application build configurations (`android/app/build.gradle` or `android/app/build.gradle.kts`), hardcoding literal numeric versions for `minSdk`, `targetSdk`, `compileSdk`, and `ndkVersion` (for example `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `ndkVersion = \"28.2.13676358\"`) causes severe lifecycle drift and maintenance friction:\n1. *Framework Desynchronization*: When the Flutter SDK is upgraded (for example via `.fvmrc`), hardcoded values do not adopt updated Android OS runtime contracts, required Android Gradle Plugin (AGP) alignments, or mandatory Google Play annual API level minimums.\n  2. *Compile-Time & Packaging Failures*: Divergence between hardcoded constants and the pinned Flutter toolchain triggers build warnings, compilation failures, NDK toolchain mismatch errors, or Play Store submission rejections.\n  3. *DSL Inconsistencies*: In multi-application monorepos, different apps diverge between Groovy DSL and Kotlin DSL property assignment syntaxes, obscuring which SDK levels are actually supported.",
+  "raw_trap": "The Explicit Pinning Illusion. Pre-trained models are strongly biased to believe that explicit numeric literals (such as `targetSdk = 36`) provide superior reproducibility and stability over plugin properties. When refactoring or authoring Gradle build files, agents naively hardcode integer constants or reject pull requests that delegate to plugin properties, mistaking a brittle historical artifact for an immutable engineering constraint.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**: HALT! Reject the counterfeit stability of hardcoded build integers! Flutter's Gradle plugin (`dev.flutter.flutter-gradle-plugin`) natively manages tested, engine-certified SDK and NDK configurations. Hardcoding literals is an anti-pattern that breaks automatic toolchain alignment upon framework upgrades.",
+  "raw_circuit_breaker": "HALT! Reject the counterfeit stability of hardcoded build integers! Flutter's Gradle plugin (`dev.flutter.flutter-gradle-plugin`) natively manages tested, engine-certified SDK and NDK configurations. Hardcoding literals is an anti-pattern that breaks automatic toolchain alignment upon framework upgrades.",
+  "raw_reflex": "**The Flutter Gradle Plugin Delegation Invariant**:\n$$\\operatorname{ConfigureAndroidBuild}() \\implies \\operatorname{DelegateToExtension}\\big(\\texttt{flutter.compileSdkVersion}, \\texttt{flutter.ndkVersion}, \\texttt{flutter.minSdkVersion}, \\texttt{flutter.targetSdkVersion}\\big)$$\n  1. *Unified DSL Delegation*:\n     - **Kotlin DSL (`build.gradle.kts`)**: Use idiomatic property assignment syntax on `android` and `defaultConfig`:\n       ```kotlin\n       android {\n           compileSdk = flutter.compileSdkVersion\n           ndkVersion = flutter.ndkVersion\n\n           defaultConfig {\n               applicationId = \"com.example.app\"\n               minSdk = flutter.minSdkVersion\n               targetSdk = flutter.targetSdkVersion\n               versionCode = flutter.versionCode\n               versionName = flutter.versionName\n           }\n       }\n       ```\n     - **Groovy DSL (`build.gradle`)**: Use modern Android Gradle Plugin property assignment syntax:\n       ```groovy\n       android {\n           compileSdk = flutter.compileSdkVersion\n           ndkVersion = flutter.ndkVersion\n\n           defaultConfig {\n               applicationId \"com.example.app\"\n               minSdk = flutter.minSdkVersion\n               targetSdk = flutter.targetSdkVersion\n               versionCode = flutter.versionCode\n               versionName = flutter.versionName\n           }\n       }\n       ```\n  2. *Essential vs. Counterfeit Invariant Discrimination (`SCAR-INV-03`)*:\n     Recognize that literal numbers in build scripts are counterfeit invariants. The essential invariant is that applications must compile against the SDK and NDK levels tested and certified by the pinned Flutter SDK and its Android Gradle Plugin extension.\n  3. *Out-of-Process Manifest & ABI Verification (`SCAR-PROC-100`)*:\n     Because Gradle build scripts execute strictly in the host JVM during Gradle evaluation and cannot be tested via Dart unit or widget tests, verify SDK delegation by:\n     - Checking clean static analysis in an isolated worktree (`fvm flutter analyze --fatal-infos`).\n     - Inspecting generated APK manifest badging via `aapt2 dump badging <apk>` to prove byte-identical ABI and manifest attributes (`minSdkVersion`, `targetSdkVersion`, `compileSdkVersionCodename`).",
+  "raw_hash": "d8f0088d808d9bafbe0ee5129e237b694c037270da7eb76b2c312ef1bbb675b4",
+  "wound": "Hardcoding `minSdk`, `targetSdk`, `compileSdk`, and `ndkVersion` literals (such as `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `ndkVersion = \"28.2.13676358\"`) in `android/app/build.gradle` or `android/app/build.gradle.kts` causes toolchain drift. When `.fvmrc` upgrades Flutter, literal integers ignore updated Android runtime contracts and trigger build errors, NDK mismatches, or store rejections. Mixed Groovy and Kotlin DSL syntax across monorepo apps also hides actual SDK support.",
+  "trap": "You assume numeric literals like `targetSdk = 36` provide stronger reproducibility than plugin properties. You hardcode build integers or reject PRs that delegate to `dev.flutter.flutter-gradle-plugin` properties.",
+  "circuit_breaker": "HALT! Reject hardcoded build integers! Flutter's `dev.flutter.flutter-gradle-plugin` manages certified SDK and NDK versions. Hardcoding literals breaks toolchain alignment during framework upgrades.",
+  "reflex": "Delegate Android SDK and NDK versions to the Flutter Gradle extension.\n$$\\operatorname{ConfigureAndroidBuild}() \\implies \\operatorname{DelegateToExtension}\\big(\\texttt{flutter.compileSdkVersion}, \\texttt{flutter.ndkVersion}, \\texttt{flutter.minSdkVersion}, \\texttt{flutter.targetSdkVersion}\\big)$$\n1. Assign extension properties in Kotlin DSL (`build.gradle.kts`) on `android` and `defaultConfig`.\n```kotlin\n       android {\n           compileSdk = flutter.compileSdkVersion\n           ndkVersion = flutter.ndkVersion\n\n           defaultConfig {\n               applicationId = \"com.example.app\"\n               minSdk = flutter.minSdkVersion\n               targetSdk = flutter.targetSdkVersion\n               versionCode = flutter.versionCode\n               versionName = flutter.versionName\n           }\n       }\n       ```\nAssign the same properties in Groovy DSL (`build.gradle`).\n```groovy\n       android {\n           compileSdk = flutter.compileSdkVersion\n           ndkVersion = flutter.ndkVersion\n\n           defaultConfig {\n               applicationId \"com.example.app\"\n               minSdk = flutter.minSdkVersion\n               targetSdk = flutter.targetSdkVersion\n               versionCode = flutter.versionCode\n               versionName = flutter.versionName\n           }\n       }\n       ```\n2. Treat literal build numbers as counterfeit invariants per `SCAR-INV-03`. Compile against SDK levels certified by the pinned Flutter toolchain.\n3. Verify Gradle changes out-of-process per `SCAR-PROC-100`. Run `fvm flutter analyze --fatal-infos` and `aapt2 dump badging <apk>` to check `minSdkVersion`, `targetSdkVersion`, and `compileSdkVersionCodename`.",
+  "socratic_probe": "Will you halt if a Flutter Gradle file hardcodes integer SDK or NDK versions instead of delegating to `flutter` properties? How will `.fvmrc` upgrades stay aligned when `android/app/build.gradle.kts` delegates to `dev.flutter.flutter-gradle-plugin`? Have you verified generated APK manifest levels with `aapt2 dump badging <apk>`?",
+  "keywords": [
+    "configure Flutter Android Gradle SDK versions",
+    "set compileSdk and targetSdk in Gradle",
+    "edit android/app/build.gradle.kts file",
+    "upgrade Flutter SDK in .fvmrc",
+    "delegate ndkVersion to Flutter plugin",
+    "inspect APK manifest with aapt2",
+    "configure minSdkVersion in build.gradle"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

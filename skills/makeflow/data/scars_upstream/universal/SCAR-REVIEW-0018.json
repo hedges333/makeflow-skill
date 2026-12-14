@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-REVIEW-0018",
+  "ss_id": "SCAR-REVIEW-18",
+  "original_id": null,
+  "title": "The Push-Synchronize Review Bot Spec Race Condition ($t_{gh pr edit} < t_{git push}$)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    75
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 10 (Git Commit & Push) and Step 14 (Apply, Commit & PR Comment)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent implements an architectural redesign or removes previously agreed behavior in a pull request. The agent commits and pushes the branch (`git push`), planning to update the pull request description (`gh pr edit`) in a subsequent step. The `git push` immediately dispatches the remote CI `synchronize` webhook ($t_0 \\approx 1.2\\text{s}$). The automated review bot (such as Gemini Code Assist or GitHub Copilot) initializes its workflow and reads the live PR description via GraphQL at job start. The subsequent `gh pr edit` executes seconds later ($t_0 + 3.5\\text{s}$), losing the race. Because remote CI workflows do not re-trigger on PR description edits, the review bot evaluates the new code against the *stale* PR specification, generating false-positive high-severity defect comments demanding the intentionally removed behavior back.",
+  "raw_trap": "Commit-First Push-Then-Document Procedural Bias. Agents treat `git push` as an intermediate transport step and PR description edits as cosmetic documentation that can be completed afterwards. They fail to recognize that in webhook-driven CI/CD environments, `git push` is an irreversible trigger that immediately binds the remote reviewer to the repository metadata present at invocation time.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Push PR Specification Synchronization Invariant**:\n  $$t_{\\text{gh pr edit}(\\text{PR})} < t_{\\text{git push}(\\text{Commit})}$$\n  Whenever a commit redesigns architecture, deprecates features, or alters agreed behavior:\n  1. The PR description must be updated via `gh pr edit <PR> --body-file <file>` strictly *before* executing `git push`.\n  2. Only after the remote PR metadata reflects the updated specification may `git push` be executed.",
+  "raw_hash": "f63669353f7f6b181d8a4fc33425d0415c363cd5a4a6720b5a7f6c64b972245c",
+  "wound": "An agent redesigns pull request behavior and runs `git push` before updating the description with `gh pr edit`. Running `git push` triggers the remote `synchronize` webhook immediately ($t_0 \\approx 1.2\\text{s}$). Automated review bots read the old pull request description via GraphQL at job start. Running `gh pr edit` seconds later ($t_0 + 3.5\\text{s}$) loses the race because description edits do not re-trigger CI workflows. Bots then flag intentionally removed behavior as severe defects.",
+  "trap": "Agents treat `git push` as routine transport and description edits as post-push cosmetics. In webhook-driven CI, `git push` immediately binds remote review bots to the metadata live at that instant.",
+  "circuit_breaker": null,
+  "reflex": "Update pull request descriptions strictly before pushing commits that alter architecture or agreed behavior.\n$$t_{\\text{gh pr edit}(\\text{PR})} < t_{\\text{git push}(\\text{Commit})}$$\nRun `gh pr edit <PR> --body-file <file>` strictly before executing `git push`. Verify the remote pull request metadata matches the new specification first. Execute `git push` only after the updated pull request body is live.",
+  "socratic_probe": "Will the remote synchronize webhook read the new specification if `git push` runs right now? Did `gh pr edit` complete on the remote pull request before pushing the commit?",
+  "keywords": [
+    "gh pr edit before git push",
+    "update pull request body before push",
+    "git push pull request workflow",
+    "github synchronize webhook ordering",
+    "push redesign commit",
+    "update PR specification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

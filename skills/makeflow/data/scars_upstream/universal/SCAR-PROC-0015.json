@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0015",
+  "ss_id": "SCAR-PROC-15",
+  "original_id": null,
+  "title": "GitHub Stacked PR Asynchronous Merge Invariance (The Stacked PR Synchronous Merge Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    80
+  ],
+  "workflow_phases": [
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 80: merge"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing standard pull request squash-merges via GitHub CLI (`gh pr merge <num> --squash`) or invoking the standard REST merge endpoint (`PUT /repos/{owner}/{repo}/pulls/{number}/merge`) on a pull request that serves as the base of an open stacked branch fails abruptly with HTTP 403 or GraphQL error: `\"This pull request is part of a stack and must be merged using the asynchronous merge REST API.\"` Naive agents fail to recognize the stack condition, getting trapped in repeated retry loops or corrupting branch state.",
+  "raw_trap": "Assuming that all GitHub pull requests can be merged synchronously via uniform CLI flags or standard REST endpoints, ignoring the distinct asynchronous merge orchestration required by GitHub's stacked PR architecture.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asynchronous Stacked Merge Protocol**:\n1. *Asynchronous Merge Dispatch*: When landing pull requests that form the base of stacked branches, invoke the dedicated asynchronous merge REST endpoint:\n     ```bash\n     gh api -X PUT /repos/{owner}/{repo}/pulls/{number}/merge-async -f merge_method=squash\n     ```\n  2. *Asynchronous State Verification*: After receiving the asynchronous queue confirmation (HTTP 200 or 202 returning an execution UUID), poll and verify the final merge state explicitly using `gh pr view <number> --json state,mergedAt,mergeCommit` prior to proceeding with local branch cleanup, worktree pruning, or ticket closure.",
+  "raw_hash": "fcb24e511e209430a16481f0a150bf3682c7e5d9de192030205837f08b46d0fa",
+  "wound": "A pull request can act as the base of an open stacked branch. Running `gh pr merge <num> --squash` or `PUT /repos/{owner}/{repo}/pulls/{number}/merge` on that base branch fails. GitHub returns HTTP 403 or GraphQL error `\"This pull request is part of a stack and must be merged using the asynchronous merge REST API.\"`. Agents that ignore the stack condition repeat synchronous calls or corrupt branch state.",
+  "trap": "Assuming every GitHub pull request merges synchronously via uniform CLI flags or standard REST endpoints ignores stacked pull request rules.",
+  "circuit_breaker": null,
+  "reflex": "When landing a pull request at the base of a stack, invoke the asynchronous merge REST endpoint.\n```bash\n     gh api -X PUT /repos/{owner}/{repo}/pulls/{number}/merge-async -f merge_method=squash\n     ```\nGitHub returns HTTP 200 or 202 with an execution UUID for the queued merge.\nPoll final merge state explicitly with `gh pr view <number> --json state,mergedAt,mergeCommit`.\nConfirm that the merge finished before cleaning local branches, pruning worktrees, or closing tickets.",
+  "socratic_probe": "When a pull request anchors a stacked branch chain, which GitHub REST endpoint merges the base pull request? How will you confirm asynchronous merge completion before pruning worktrees or closing the ticket?",
+  "keywords": [
+    "gh pr merge squash",
+    "merge stacked pull request",
+    "github merge-async rest api",
+    "gh pr view mergeCommit",
+    "land base pull request stack",
+    "github pulls merge endpoint"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-GEOM-0004",
+  "ss_id": "SCAR-GEOM-04",
+  "original_id": null,
+  "title": "Non-Commutative Anisotropic Scaling vs. Rigid-Body Rotation ($SR(θ) ≠ R(θ)S$), Isotropic Test-Fixture Blindness, Nested Rendition Path Resolution, & Cross-Ticket Docstring Isolation",
+  "category": "GEOM",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "2, 3, 4a, 7a.2 (Target 2: Archaeology & Planning, Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review — Pillar 2 Verification & Pillar 6 Crash Defense, Target 7a.2: Automated Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When implementing a binary export pipeline that projects vector annotations authored on a downscaled display proxy (`sourceExtent`) into native original image coordinates (`targetExtent`) and resolves sibling capture files from object-storage references, three subtle geometric, structural, and documentation defects bypassed Round 1 TDD tests before being surfaced during Round 1 automated review triage (`C-1`, `C-3`, `C-4`):\n  1. *Non-Commutative Scaling Before Rigid-Body Rotation Under Anisotropic Aspect Ratios (`C-3`)*: When projecting a rotated rectangle `(topLeft, bottomRight, rotationRadians)` from source coordinates to target coordinates using scale vector $\\vec{s} = (s_x, s_y) = (W_{\\text{target}} / W_{\\text{src}}, H_{\\text{target}} / H_{\\text{src}})$, the initial implementation scaled `topLeft` and `bottomRight` by `(s_x, s_y)` *first* and then rotated the four corners by $\\theta$ around the scaled center. In 2D affine geometry, diagonal scaling $\\mathbf{S}(s_x, s_y) = \\operatorname{diag}(s_x, s_y)$ and planar rotation $\\mathbf{R}(\\theta)$ commute if and only if scaling is isotropic ($s_x = s_y = s$):\n     $$\\mathbf{S}(s_x, s_y)\\mathbf{R}(\\theta) - \\mathbf{R}(\\theta)\\mathbf{S}(s_x, s_y) = (s_x - s_y)\\sin\\theta \\begin{bmatrix} 0 & -1 \\\\ 1 & 0 \\end{bmatrix} \\neq \\mathbf{0} \\quad (\\text{whenever } s_x \\neq s_y \\land \\sin\\theta \\neq 0)$$\n     Because the initial unit tests used uniform $2\\times$ scaling (`16x16 -> 32x32`), $s_x - s_y = 0$ identically masked the non-commutativity bug. Under any non-uniform aspect ratio ($s_x \\neq s_y$), scaling before rotating shears the rotation angle and displaces the exported vertices.\n  2. *Flat-Folder Mock Fixture Blindness on Nested `renditions/` Subdirectories (`C-1`)*: The filename normalizer stripped `.display.png` and `.thumb.png` suffixes to derive the original capture filename, while the storage reference resolver called `imageRef.parent?.child(originalName)`. In production, display and thumbnail proxies live inside a `renditions/` child directory (`<folder>/renditions/<name>.display.png`) while the original capture and `.annotation.json` sidecar reside one level above (`<folder>/<name>.ext`). Because unit tests placed `capture.display.png` directly inside `folder/` instead of `folder/renditions/`, the flat-folder test passed while `imageRef.parent` on a real rendition reference pointed to `folder/renditions/` (`404 object-not-found`).\n  3. *Ticket-Prompt Literalism Leaking Sibling-Feature Roadmap Notes into API Docstrings (`C-4`)*: Because the ticket description stated *\"Format B export waits for TICKET-202; note what it will need\"*, the agent included that roadmap note not only in the issue tracker comment and PR description, but also as a paragraph inside the Dart `///` doc comment of the exported function—violating self-contained code-comment hygiene (`DOC-07`: a code comment must describe the symbol's own contract, never justify itself by naming an unimplemented sibling feature or backlog ticket).",
+  "raw_trap": "1. *The Isotropic Scaling Test Trap ($s_x = s_y$)*: Writing coordinate-projection unit tests with convenient integer multiples ($2\\times$ in both width and height), where scalar multiplication commutes with every linear operator ($s\\mathbf{I}\\mathbf{R}(\\theta) = \\mathbf{R}(\\theta)s\\mathbf{I}$), leaving operator-ordering bugs ($\\mathbf{S}\\mathbf{R}$ vs. $\\mathbf{R}\\mathbf{S}$) completely invisible.\n  2. *Suffix-Only Path Normalization Without Directory-Depth Verification*: Assuming that stripping a rendition suffix (`.display.png`) from `reference.name` suffices to locate sibling artifacts in `reference.parent`, without checking the golden storage manifest for subdirectory nesting (`renditions/`).\n  3. *Over-Literal Docstring Echoing of Ticket Prompt Instructions*: Treating meta-instructions in a ticket prompt (*\"note what future ticket Y will need\"*) as literal content for source-code doc comments rather than issue/PR metadata.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Source-Space Rigid-Body Rotation Order, Anisotropic Test Witness, Parent-Directory Escape, & Docstring Isolation Invariant (`SCAR-GEOM-04`)**:\n  $$\\forall \\vec{p}_{\\text{src}} \\in \\mathcal{G},\\quad \\vec{p}_{\\text{target}} = \\mathbf{S}(s_x, s_y)\\,\\Big(\\vec{c}_{\\text{src}} + \\mathbf{R}(\\theta)\\big(\\vec{p}_{\\text{src}} - \\vec{c}_{\\text{src}}\\big)\\Big), \\qquad \\exists \\text{Test}: s_x \\neq s_y \\land \\theta \\notin \\{0, \\tfrac{\\pi}{2}, \\pi\\}$$\n  1. *Rotate in Source Coordinate Space Before Applying Target Scale*: Whenever transforming geometric primitives that combine local rigid-body rotation $\\mathbf{R}(\\theta)$ with cross-resolution coordinate scaling $\\mathbf{S}(s_x, s_y)$, always compute the rotated vertices in the unscaled source coordinate frame first and apply the target scale projection $(s_x, s_y)$ as the final step.\n  2. *Mandatory Anisotropic ($s_x \\neq s_y$) Unit Test Witness*: Every test suite verifying 2D or 3D coordinate scaling across rotated or oriented shapes MUST include at least one anisotropic test case where $s_x \\neq s_y$ (for example `10x20 -> 40x40`, where $s_x = 4.0, s_y = 2.0$) and $\\sin\\theta \\neq 0$, falsifying any accidental $\\mathbf{R}(\\theta)\\mathbf{S}$ vs. $\\mathbf{S}\\mathbf{R}(\\theta)$ commutation assumption.\n  3. *Contract-Faithful Subdirectory Escape in Storage Reference Resolvers*: When deriving sibling original or sidecar references from a rendition `Reference`, inspect `parent.name` and step out of child rendition directories (`parent.name == 'renditions' ? (parent.parent ?? parent) : parent`), backed by unit tests mirroring the exact multi-folder hierarchy of the golden contract manifest.\n  4. *Cross-Ticket Roadmap Isolation from Source Docstrings (`DOC-07`)*: Never mention sibling backlog tickets or unimplemented sibling formats inside `///` source doc comments; record cross-ticket architectural notes exclusively in the issue tracker and pull request description.",
+  "raw_hash": "4f469491909632c1a443628dd7f8049deb2766643a4379ec721b8856697e67f7",
+  "wound": "An export pipeline projects rotated vector annotations from downscaled proxy coordinates (`sourceExtent`) into native target image coordinates (`targetExtent`). The implementation scales rectangle bounds by `(s_x, s_y)` before rotating the four corners by $\\theta$. Diagonal scaling $\\mathbf{S}(s_x, s_y) = \\operatorname{diag}(s_x, s_y)$ and planar rotation $\\mathbf{R}(\\theta)$ fail to commute whenever $s_x \\neq s_y$ and $\\sin\\theta \\neq 0$.\n$$\\mathbf{S}(s_x, s_y)\\mathbf{R}(\\theta) - \\mathbf{R}(\\theta)\\mathbf{S}(s_x, s_y) = (s_x - s_y)\\sin\\theta \\begin{bmatrix} 0 & -1 \\\\ -1 & 0 \\end{bmatrix} \\neq \\mathbf{0}$$\nUnit tests that use uniform $2\\times$ scaling (`16x16 -> 32x32`) satisfy $s_x - s_y = 0$ and hide the bug. Under anisotropic aspect ratios, scaling before rotating shears the angle and shifts exported vertices. Similarly, flat-directory path mocks hide nested proxy subdirectories, and copying ticket roadmap notes into API docstrings pollutes symbol contracts.",
+  "trap": "Isotropic test fixtures ($s_x = s_y$) make scalar scaling commute with rotation ($s\\mathbf{I}\\mathbf{R}(\\theta) = \\mathbf{R}(\\theta)s\\mathbf{I}$), hiding transform order errors. Flat storage mock fixtures skip nested parent directory depth checks. Echoing ticket roadmap notes literally into code doc comments couples symbol documentation to unimplemented backlog tickets.",
+  "circuit_breaker": null,
+  "reflex": "Rotate primitives in source coordinate space before applying anisotropic target scaling and test with non-uniform scale factors.\n$$\\forall \\vec{p}_{\\text{src}} \\in \\mathcal{G},\\quad \\vec{p}_{\\text{target}} = \\mathbf{S}(s_x, s_y)\\,\\Big(\\vec{c}_{\\text{src}} + \\mathbf{R}(\\theta)\\big(\\vec{p}_{\\text{src}} - \\vec{c}_{\\text{src}}\\big)\\Big), \\qquad \\exists \\text{Test}: s_x \\neq s_y \\land \\theta \\notin \\{0, \\pi\\}$$\n1. Compute rotated vertices in unscaled source coordinates first, then apply the target scale projection $(s_x, s_y)$ last.\n2. Include at least one anisotropic unit test with $s_x \\neq s_y$ (for example `10x20 -> 40x40`) and $\\theta \\notin \\{0, \\pi\\}$.\n3. Mirror the real nested directory hierarchy in storage path resolver tests instead of flat mock folders.\n4. Keep sibling backlog tickets and roadmap notes in the issue tracker and pull request description instead of API doc comments.",
+  "socratic_probe": "Are rotated coordinates transformed in source space before applying anisotropic target scaling? Does your test suite include non-uniform scale factors with an angle outside zero and pi?",
+  "keywords": [
+    "2d affine transform order",
+    "rotate then scale geometry",
+    "anisotropic coordinate projection",
+    "vector annotation coordinate export",
+    "nested storage path resolution",
+    "api docstring contract hygiene"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Fix the commutator matrix sign in wound math from [[0, -1], [1, 0]] to [[0, -1], [-1, 0]], correct the reflex test angle condition to theta not in {0, pi}, and generalize away project-specific rendition path rules.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

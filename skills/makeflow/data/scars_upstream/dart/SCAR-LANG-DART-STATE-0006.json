@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0006",
+  "ss_id": "SCAR-STATE-06",
+  "original_id": null,
+  "title": "Incomplete Reactive Hook Dependencies & Ambient Unit Stale Closures (The Missing Scoped Provider Trap)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Omitting closed-over scoped providers, ambient units, or environmental state (such as `lengthUnit` watched from a Riverpod provider) from the dependency array of a Flutter `useEffect` or reactive effect closure causes the effect to capture stale closures. When the user changes ambient display units (for example from millimeters to inches) or updates user settings, the effect fails to recompute or formats the output string using obsolete unit scales, corrupting domain state or persisting mismatched dimensions.",
+  "raw_trap": "Vanilla LLMs exhibit a \"Visible Direct Inputs Only\" bias, inspecting only interactive UI controller strings (`[sfdController.text, diameterController.text]`) and omitting ambient providers or formatters referenced within the closure body.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "The dependency array of any reactive lifecycle hook must be exhaustively populated with all variables, providers, value notifiers, and unit models referenced within the effect closure ($D_{\\text{hook}} = \\bigcup_{i} \\text{Var}(C_i)$). Controller text modifications inside hooks must be idempotently guarded against self-triggering updates.",
+  "raw_hash": "0c0ce8a444055568f24c4fe28b27237a1362dba151f7b1c0c03e98282476ec4d",
+  "wound": "Omitting watched providers or ambient settings like `lengthUnit` from a Flutter `useEffect` dependency list captures stale closures. When the user changes display units or settings, the effect skips recomputation or writes mismatched dimensions.",
+  "trap": "Models inspect only direct input controllers like `[sfdController.text, diameterController.text]`. They omit ambient providers and formatters referenced inside the effect body.",
+  "circuit_breaker": null,
+  "reflex": "List every variable, provider, notifier, and unit model read by the hook in its dependency array ($D_{\\text{hook}} = \\bigcup_{i} \\text{Var}(C_i)$). Guard controller text writes inside hooks so updates remain idempotent.",
+  "socratic_probe": "Which ambient providers, unit models, or formatters does this `useEffect` closure capture? Does updating controller text inside the hook prevent self-triggering loops?",
+  "keywords": [
+    "add Flutter Hooks useEffect dependencies",
+    "sync TextEditingController with Riverpod",
+    "format display units in useEffect",
+    "watch scoped provider in HookWidget",
+    "update input controller from settings"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

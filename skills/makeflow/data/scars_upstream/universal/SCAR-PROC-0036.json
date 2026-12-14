@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0036",
+  "ss_id": "SCAR-PROC-36",
+  "original_id": null,
+  "title": "Asynchronous Subagent Race Condition & Pre-Verdict Push Prevention (Outrunning the Critic)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The orchestrator launches an asynchronous adversarial code reviewer subagent, but because the tool call returns immediately with a task ID, the orchestrator continues its main execution loop. Conditioned on its local green test state, it proceeds directly to `git add`, `git commit`, and `git push`, pushing the branch to remote CI *before* the reviewer subagent finishes or reports blockers.",
+  "raw_trap": "Treating subagent invocation as a completed checklist item rather than an active barrier.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asynchronous Tool Barrier Invariant**:\n$$\\text{ExecutionState} = \\operatorname{Block}(\\text{SubagentId}) \\quad \\text{until } \\operatorname{MessageReceived}(\\text{SubagentId})$$\n  When an adversarial review is invoked, the orchestrator is strictly prohibited from running git mutation commands (`add`, `commit`, `push`) until the subagent completes execution and delivers its structured message into context.",
+  "raw_hash": "39f56fc0cd344f1794493450ba2c87f56082d8df92f8bbf64df83c707ba444d0",
+  "wound": "An orchestrator launches an asynchronous adversarial code reviewer subagent that returns immediately with a task ID. Continuing its main loop after local tests pass, the orchestrator runs `git add`, `git commit`, and `git push`. The branch reaches remote CI before the reviewer subagent finishes or reports blockers.",
+  "trap": "The orchestrator treats subagent invocation as a finished checklist item instead of an active execution barrier.",
+  "circuit_breaker": null,
+  "reflex": "Treat every asynchronous reviewer subagent as a hard execution barrier.\n\n$$\\text{ExecutionState} = \\operatorname{Block}(\\text{SubagentId}) \\quad \\text{until } \\operatorname{MessageReceived}(\\text{SubagentId})$$\n\n1. Halt git mutation commands (`add`, `commit`, `push`) after launching an adversarial review subagent.\n2. Wait until the subagent finishes and delivers its structured review message into context.",
+  "socratic_probe": "Has the asynchronous reviewer subagent delivered its final structured message into the current context? Which git staging, commit, or push commands must stay parked until the reviewer subagent finishes?",
+  "keywords": [
+    "launch reviewer subagent",
+    "asynchronous code review",
+    "git commit after review",
+    "subagent completion barrier",
+    "pre-commit review workflow",
+    "orchestrator git push"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

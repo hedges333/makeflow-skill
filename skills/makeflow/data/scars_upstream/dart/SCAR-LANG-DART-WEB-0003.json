@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-WEB-0003",
+  "ss_id": "SCAR-WEB-03",
+  "original_id": null,
+  "title": "Registry-Driven Static Route Projection, Pure-Dart Code-Generator String Escaping, and Published Barrel Verification",
+  "category": "WEB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4a (Target 2: Archaeology & Planning, Target 3: Red-Green-Refactor TDD, & Target 4a: Six-Pillar Adversarial Review)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In `RandalSchwartz/BlocSignal` [Issue #330](https://github.com/RandalSchwartz/BlocSignal/issues/330) ([PR #359](https://github.com/RandalSchwartz/BlocSignal/pull/359), Finding `R16`), three related documentation-site and code-generation hazards surfaced in `website/`:\n1. *Hardcoded Static Pre-Rendering Route Drift*: `website/tool/build_static.dart` maintained a manual 33-entry hardcoded `routes` list alongside `DocsRegistry.categories` (`website/lib/src/models/docs_registry.dart`). When `'pkg-bloc'` and `'recipe-domain-mixins'` were added to `DocsRegistry.categories`, `build_static.dart` was not updated, causing static site pre-rendering to silently omit `'docs/pkg-bloc'` and `'docs/recipe-domain-mixins'` (`33` routes generated instead of `35`, yielding HTTP 404 on direct browser navigation or refresh).\n  2. *Unescaped `$` Interpolation and Backslash Corruption in Generated Dart String Literals (`dart:io` Testability Trap)*: `website/tool/update_publications.dart` generated single-quoted Dart string literals inside `website/lib/src/models/publications_registry.dart` using only `.replaceAll(\"'\", \"\\\\'\")` on `article['title']` and `article['description']`. Any article title or description containing a dollar sign (such as `\\$100` or `\\$signal`) or a trailing backslash produced invalid Dart string interpolation syntax or corrupted escape sequences in the generated registry. Furthermore, because the escaping logic was inlined inside a `dart:io` CLI script (`website/tool/update_publications.dart`), it could not be imported or unit-tested by `website/test/` running under `flutter test --platform chrome`.\n  3. *Unpublished Package Target in `PubApiRegistry` (`publish_to: none` HTTP 404 Trap)*: `website/lib/src/models/pub_api_registry.dart` mapped `DocSymbol.devToolsBlocSignalObserver` (`DevToolsBlocSignalObserver`) to package `'bloc_signals_devtools'`, generating `https://pub.dev/documentation/bloc_signals_devtools/latest/bloc_signals_devtools/DevToolsBlocSignalObserver-class.html` (HTTP 404). In reality, `bloc_signals_devtools` is a standalone DevTools extension web application (`publish_to: none`) with no public `lib/bloc_signals_devtools.dart` barrel, whereas `DevToolsBlocSignalObserver` is defined in `packages/bloc_signals/lib/src/devtools_observer.dart` and exported by `package:bloc_signals/bloc_signals.dart`.",
+  "raw_trap": "1. *Dual-Maintenance Route Lists*: Maintaining a manual list of route slugs in a static build tool instead of projecting the route set directly from the canonical UI route registry (`DocsRegistry`).\n  2. *Partial Single-Character Escaping Inside `dart:io` Tool Scripts*: Escaping only quotes (`'`) when emitting single-quoted Dart source literals without escaping `\\` and `$` in deterministic sequence, and coupling pure string transformation helpers to `dart:io` entrypoints that browser test runners (`--platform chrome`) cannot load.\n  3. *Lexical Prefix Package Guessing*: Assuming a class prefixed with `DevTools*` resides on `pub.dev` under a `*_devtools` package without checking whether that package sets `publish_to: none` or which public library barrel actually exports the symbol.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Single-Source Static Route Projection, Pure-Dart Deterministic String Escaping, & Published Barrel Verification Invariant**:\n$$\\operatorname{Routes}_{\\text{build\\_static}} \\equiv \\operatorname{DocsRegistry.allStaticRoutes} = R_{\\text{top}} \\cup \\bigcup_{c \\in \\text{Categories}} \\bigcup_{s \\in c.\\text{sections}} \\{\\texttt{'docs/'}\\mathbin{\\Vert} s.\\text{id}\\}$$\n  $$\\operatorname{escapeDartString}(x) = \\big(\\operatorname{esc}_{\\backslash n} \\circ \\operatorname{esc}_{\\backslash r} \\circ \\operatorname{esc}_{'} \\circ \\operatorname{esc}_{\\$} \\circ \\operatorname{esc}_{\\backslash}\\big)(x)$$\n  1. *Single-Source Static Route Projection*: Expose `DocsRegistry.allStaticRoutes` directly on the canonical documentation model (`website/lib/src/models/docs_registry.dart`), consume it in `website/tool/build_static.dart`, and assert bijective section coverage and duplicate-freedom (`allRoutes.toSet().length == allRoutes.length`) in unit tests.\n  2. *Pure-Dart Deterministic Code-Gen String Escaping*: Extract Dart string-literal escaping into a pure, platform-independent library helper (`website/lib/src/models/string_escape.dart` `escapeDartString`) that escapes `\\` first (`replaceAll(r'\\', r'\\\\')`), followed by `$` (`r'\\$'`), `'` (`r\"\\'\"`), `\\r` (`r'\\r'`), and `\\n` (`r'\\n'`), so it can be unit-tested directly under `--platform chrome`.\n  3. *Published Barrel Verification for `pub.dev` Links*: Before mapping any `DocSymbol` in `PubApiRegistry` to a package name, verify that the target package is published (`publish_to:` is not `none` in `pubspec.yaml`) and exports the symbol from its primary `lib/<package>.dart` barrel.",
+  "raw_hash": "3fddc7f67fed549621969b89499d46cee22d2e78ed7cccbe1c5f1b6c4bb74eab",
+  "wound": "Three documentation-site and code-generation hazards occur in Dart web packages. First, a hardcoded route list in a static build tool drifts from canonical route definitions. Pre-rendering then misses new documentation pages and serves HTTP 404. Second, escaping only single quotes (`'`) when generating Dart string literals leaves `$` interpolation and trailing backslashes unescaped, corrupting generated source code. Inlining escaping helpers inside `dart:io` CLI scripts also prevents unit testing under `flutter test --platform chrome`. Third, mapping API links by class prefix without checking `pubspec.yaml` can target `publish_to: none` packages or wrong barrels. Those links then return HTTP 404 on `pub.dev`.",
+  "trap": "1. Maintaining manual static route lists separate from the canonical route registry or importing browser-coupled UI modules from a `dart:io` build CLI.\n2. Escaping only `'` when generating Dart string literals or placing pure escaping functions inside `dart:io` entrypoints.\n3. Guessing `pub.dev` package names from class prefixes without verifying `publish_to` and the exported `lib/<package>.dart` barrel.",
+  "circuit_breaker": null,
+  "reflex": "Project static routes from a pure-Dart leaf module, escape generated strings deterministically, and verify published barrels.\n$$\\operatorname{Routes}_{\\text{static}} \\equiv \\operatorname{PureRouteCatalog.allStaticRoutes} = R_{\\text{top}} \\cup \\bigcup_{c \\in \\text{Categories}} \\bigcup_{s \\in c.\\text{sections}} \\{\\texttt{'docs/'}\\mathbin{\\Vert} s.\\text{id}\\}$$\n$$\\operatorname{escapeDartString}(x) = \\big(\\operatorname{esc}_{\\backslash n} \\circ \\operatorname{esc}_{\\backslash r} \\circ \\operatorname{esc}_{'} \\circ \\operatorname{esc}_{\\$} \\circ \\operatorname{esc}_{\\backslash}\\big)(x)$$\n1. Define canonical static routes in a pure-Dart leaf module with zero browser or Flutter web imports.\n2. Import that leaf route module from both the UI registry and the `dart:io` static build tool. Assert duplicate-free route coverage in tests.\n3. Extract `escapeDartString` into a pure-Dart library helper so `flutter test --platform chrome` can unit-test it directly.\n4. Escape `\\` first (`replaceAll(r'\\', r'\\\\')`), then `$` (`r'\\$'`), `'` (`r\"\\'\"`), `\\r` (`r'\\r'`), and `\\n` (`r'\\n'`).\n5. Before generating `pub.dev` links, confirm `publish_to:` is not `none` in `pubspec.yaml`. Verify `lib/<package>.dart` exports the symbol.",
+  "socratic_probe": "Does your `dart:io` static build tool import routes from a pure-Dart leaf module with zero browser imports? In generated Dart literals, does `escapeDartString` escape backslashes before `$` and quotes? Have you verified `publish_to` and the public `lib/<package>.dart` barrel for every `pub.dev` link?",
+  "keywords": [
+    "dart static site route generation",
+    "pure dart leaf module shared cli web",
+    "generate escaped dart string literal",
+    "flutter test platform chrome helper",
+    "pub.dev api documentation link barrel",
+    "check pubspec.yaml publish_to package"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Reconcile Step 1 with SCAR-WEB-0004 by projecting static routes from a pure-Dart leaf module with zero browser imports instead of importing a UI registry from a dart:io CLI tool. Keep deterministic Dart string escaping and publish_to: none barrel checks, generalize away BlocSignal paths, and curate languages to dart.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

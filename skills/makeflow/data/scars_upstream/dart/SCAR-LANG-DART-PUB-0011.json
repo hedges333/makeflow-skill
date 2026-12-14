@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0011",
+  "ss_id": "SCAR-PUB-11",
+  "original_id": null,
+  "title": "Re-Exported Transitive Dependency SemVer Blindness (Public `export` Breaking-Change Propagation)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    80
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 15--20 (Archaeology & Release Planning), Target 80 (land-and-publish)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A package $P$ upgrades a direct dependency $D$ across a breaking boundary (for example `a2ui_core: ^0.3.0` $\\to$ `^0.7.0`, where `0.x` minors are breaking in Dart SemVer) while $P$'s own `lib/` files only add new features without removing or breaking any symbols authored directly inside $P$. Because $P$ publicly re-exports $D$ (`export 'package:a2ui_core/a2ui_core.dart';`) or exposes $D$'s types in $P$'s public method signatures, bumping $P$ as a minor release (`1.0.0+1` $\\to$ `1.1.0`) silently delivers breaking upstream API removals, behavior changes, and disjoint `0.x` solver constraints to downstream `^1.0.0` consumers on `dart pub upgrade`.",
+  "raw_trap": "*The Local-Diff SemVer Illusion*. Inspecting only `git diff <last-tag>..HEAD -- <pkg>/lib/` for deleted classes or changed signatures authored inside $P$ itself, concluding *\"zero breaking changes in our own API\"*, and scheduling a minor SemVer bump (`1.1.0`) while overlooking `export` directives and transitive types exposed in $P$'s public surface.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A package's public API is the union of its own declarations **and** every symbol re-exported via `export` or exposed in public signatures! Upgrading a re-exported or signature-exposed dependency across a breaking boundary (`0.x` minor or `>=1.0.0` major) **is** a breaking change on $P$!",
+  "raw_circuit_breaker": "HALT! A package's public API is the union of its own declarations **and** every symbol re-exported via `export` or exposed in public signatures! Upgrading a re-exported or signature-exposed dependency across a breaking boundary (`0.x` minor or `>=1.0.0` major) **is** a breaking change on $P$!",
+  "raw_reflex": "**The Re-Exported Dependency SemVer Audit (`SCAR-PUB-11`)**:\n  $$\\big(\\operatorname{PubliclyExposed}(P, D) \\land \\operatorname{BreakingUpgrade}(D)\\big) \\implies \\operatorname{MajorBump}(P) \\land \\operatorname{TightenDownstreamWorkspaceConsumers}(P)$$\n  1. *Audit Public Re-Exports & Exposed Types*: Before choosing a SemVer bump for $P$, inspect `lib/*.dart` for `export 'package:...'` directives and public signatures referencing any bumped dependency $D$.\n  2. *Check Upstream Changelogs / API Diffs*: For every bumped exposed dependency $D$ (especially `0.x` $\\to$ `0.y`), query `get_changelog` / `get_api_diff` via `dart-pubdev-mcp` to verify whether any re-exported symbols were removed, narrowed, or behaviorally broken.\n  3. *Propagate Major Bump Across Exposed Tiers*: If $D$ has breaking changes or forces disjoint `0.x` `pubspec.yaml` constraints on consumers, bump $P$ (and any downstream workspace packages exposing $P$ / $D$) to the next **major** version (`2.0.0`), document `- **BREAKING**:` in `CHANGELOG.md`, and tighten downstream workspace `pubspec.yaml` constraints to `^2.0.0`.",
+  "raw_hash": "add85c07a561ab36d2e41347fb0e002b1cf29f73e982a89b8f15c366608492f2",
+  "wound": "Package $P$ upgrades a direct dependency $D$ across a breaking boundary (`a2ui_core: ^0.3.0` $\\to$ `^0.7.0`, where `0.x` minors break in Dart SemVer). Meanwhile, $P$ only adds features inside `lib/` without removing symbols authored in $P$. Because $P$ re-exports $D$ via `export 'package:a2ui_core/a2ui_core.dart';` or exposes $D$ types in public signatures of $P$, that upgrade is breaking. Shipping $P$ as a minor release (`1.0.0+1` $\\to$ `1.1.0`) delivers breaking API changes and disjoint `0.x` bounds to `^1.0.0` consumers on `dart pub upgrade`.",
+  "trap": "Agents inspect only `git diff <last-tag>..HEAD -- <pkg>/lib/` for changed symbols authored inside $P$. They choose a minor bump like `1.1.0` and overlook `export` directives or transitive types exposed by $P$. They forget that upgrading an `export` dependency across `0.x` or `>=1.0.0` breaks $P$.",
+  "circuit_breaker": "HALT! A package's public API includes every symbol re-exported via `export` or exposed in public signatures. Upgrading an exposed dependency across a `0.x` minor or `>=1.0.0` major boundary is a breaking change on $P$.",
+  "reflex": "Audit re-exported and exposed dependencies before picking a SemVer bump (`SCAR-PUB-11`).\n$$\\big(\\operatorname{PubliclyExposed}(P, D) \\land \\operatorname{BreakingUpgrade}(D)\\big) \\implies \\operatorname{MajorBump}(P) \\land \\operatorname{TightenDownstreamWorkspaceConsumers}(P)$$\n1. Inspect `lib/*.dart` in $P$ for `export 'package:...'` directives and public signatures referencing bumped dependency $D$.\n2. For every bumped exposed dependency $D$ (especially `0.x` $\\to$ `0.y`), inspect `get_changelog` and `get_api_diff` via `dart-pubdev-mcp` for breaking changes.\n3. If $D$ introduces breaking changes or disjoint `0.x` `pubspec.yaml` bounds, bump $P$ to a major version (`2.0.0`). Also major-bump downstream packages exposing $P$ or $D$. Record `- **BREAKING**:` in `CHANGELOG.md` and tighten downstream `pubspec.yaml` constraints to `^2.0.0`.",
+  "socratic_probe": "Before choosing a SemVer bump, will you halt and inspect lib/*.dart export directives and public signatures for upgraded dependencies? When an exposed dependency crosses a breaking boundary, did you plan a major bump and tighten downstream pubspec.yaml constraints?",
+  "keywords": [
+    "upgrade re-exported Dart dependency",
+    "check export directives SemVer bump",
+    "audit exposed transitive dependency types",
+    "dart-pubdev-mcp changelog API diff",
+    "propagate major version bump monorepo",
+    "update downstream pubspec.yaml constraints"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

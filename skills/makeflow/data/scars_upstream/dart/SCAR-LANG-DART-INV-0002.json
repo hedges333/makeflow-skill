@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-INV-0002",
+  "ss_id": "SCAR-INV-02",
+  "original_id": null,
+  "title": "The Unguarded Suspension Point & Asynchronous Deadlock Pathology (The Async Gap & Missing Suspension Invariant Trap)",
+  "category": "INV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Applications freeze or hang indefinitely, buttons and forms remain permanently disabled in loading states (`isBusy = true`), concurrent user operations deadlock or livelock over shared resources, or runtimes throw unhandled crashes due to referencing dismantled scopes across asynchronous gaps (for example `use_build_context_synchronously` violations, calling `setState` on unmounted widgets, or accessing disposed controllers).",
+  "raw_trap": "Pre-trained foundation models suffer from the **Illusion of Sequentiality**: because async code is authored linearly top-to-bottom, the model assumes that conditions evaluated prior to an asynchronous yield point (`await`, `yield`, or callback) remain true upon resumption. The model fails to recognize that every `await` is a non-zero time gap ($\\Delta t > 0$) where the event loop yields control. During this suspension gap:\n1. The environment can dismantle or navigate away, leaving captured scopes (such as `BuildContext` or listeners) dangling.\n  2. Concurrent routines can interleave, competing for the same resources without monotonic ordering, violating Coffman's conditions and causing circular wait deadlocks.\n  3. Intermediate exceptions or unhandled cancellations bypass optimistic resets, causing locks, mutexes, and flags to be held permanently.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mandatory Asynchronous Invariant 4-Tuple Contract**:\nEvery routine touching `async`, `await`, streams, or background futures must explicitly specify and enforce the 4-tuple $\\langle P, \\mathcal{I}_{\\text{susp}}, \\mathcal{R}, \\mathcal{C} \\rangle$:\n  1. *Precondition ($P$)*: Assert valid initial state and acquire necessary barriers before yielding (for example checking `!isBusy.value` or validating required parameters).\n  2. *Suspension Invariant ($\\mathcal{I}_{\\text{susp}}$)*: Actively enforce invariants that hold while the event loop is yielded:\n     - Concurrency gating: Interactive listeners and buttons must be disabled (`enabled: !isBusy.value`) to prevent reentrant collisions.\n     - Deadlock prevention: Operations must serialize through a FIFO queue (`reorderQueue = reorderQueue.then(...)`) with finite timeout bounds to prevent un-preemptable circular wait.\n  3. *Resumption Re-check ($\\mathcal{R}$)*: Immediately upon waking from any suspension gap, unconditionally verify that the receiver and context are still valid before touching state or UI:\n     - Flutter/Widget tree: `if (!context.mounted) return;` or `if (!mounted) return;`\n     - State controllers: `if (isDisposed) return;`\n     - Optimistic data: Re-verify that target entities were not deleted or modified by concurrent operations during the sleep.\n  4. *Compensation & Finality ($\\mathcal{C}$)*: Wrap all asynchronous operations in `try/finally`:\n     - Unconditional lock release: Guarantees that flags (`isBusy.value = false;`) and locks are cleared even if an exception or cancellation occurs.\n     - Rollback on failure: In the `catch` block, restore state to initial precondition $P$.\n     - Loud propagation: Intermediate layers must unconditionally `rethrow;` (`SCAR-INV-01`).",
+  "raw_hash": "fd65dca0c1ecaa0aa580adc49e2716f96e11a000ffb448f00269c8a81a35f942",
+  "wound": "Applications freeze, buttons stay stuck in `isBusy = true`, concurrent operations deadlock over shared resources, or runtimes crash across async gaps. Crashes include `use_build_context_synchronously`, calling `setState` on unmounted widgets, and accessing disposed controllers.",
+  "trap": "Because async code reads linearly, models assume conditions checked before `await`, `yield`, or a callback still hold afterward. Every `await` introduces a gap ($\\Delta t > 0$) where scopes like `BuildContext` dismantle, concurrent tasks interleave without order, and exceptions skip flag resets.",
+  "circuit_breaker": null,
+  "reflex": "Enforce the 4-tuple $\\langle P, \\mathcal{I}_{\\text{susp}}, \\mathcal{R}, \\mathcal{C} \\rangle$ across every `async`, `await`, stream, or future routine.\n1. Precondition ($P$): Verify initial state such as `!isBusy.value` and acquire barriers before yielding.\n2. Suspension ($\\mathcal{I}_{\\text{susp}}$): Disable controls (`enabled: !isBusy.value`) and serialize operations via a timed FIFO queue (`reorderQueue = reorderQueue.then(...)`).\n3. Resumption ($\\mathcal{R}$): Check `if (!context.mounted) return;`, `if (!mounted) return;`, or `if (isDisposed) return;` after waking.\nRe-verify target entities were not deleted or altered during suspension.\n4. Compensation ($\\mathcal{C}$): Wrap async work in `try/finally` to clear `isBusy.value = false;`.\nIn `catch`, restore state to $P$ and call `rethrow;` per `SCAR-INV-01`.",
+  "socratic_probe": "What changes in the widget tree, controller lifecycle, or shared state during the `await` gap? Do mounted checks and `try/finally` blocks guard resumption and `isBusy` resets?",
+  "keywords": [
+    "flutter async await mounted check",
+    "BuildContext across async gap",
+    "serialize async operations queue",
+    "isBusy loading state try finally",
+    "dart async controller disposal",
+    "reentrant button tap gating",
+    "use_build_context_synchronously flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

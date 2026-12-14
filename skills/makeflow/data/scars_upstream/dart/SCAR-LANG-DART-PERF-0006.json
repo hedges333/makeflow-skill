@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-PERF-0006",
+  "ss_id": "SCAR-PERF-06",
+  "original_id": null,
+  "title": "The Standard Iterable Allocation Trap & Zero-Allocation In-Place Cursor Invariant for Binary Buffer Traversal",
+  "category": "PERF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Implementing binary dataset decoders, wire protocol demuxers, or telemetry stream parsers using standard collection or sequence abstractions (such as Dart's `Iterable<T>` / `Iterator<T>`, generator functions `sync*` / `yield`, or record/tuple wrappers `({int tag, int offset, int length})`) creates massive generational garbage collection (GC) allocation churn in tight scanning loops. When traversing multi-megabyte binary payloads (such as uncompressed raster image buffers, medical imaging scans, binary telemetry logs, or high-bandwidth network frames) containing thousands of tags or dataset elements, allocating an object wrapper or tuple on every element boundary triggers frequent nursery GC collections, blows CPU data-cache locality, and degrades decoding throughput by orders of magnitude.",
+  "raw_trap": "The Standard Sequence Interface Fallacy. Entrained by standard library idiomatic conventions across modern languages, developers and language models default to implementing standard `Iterable<T>` or returning lazy `Iterator<T>` that yields a freshly allocated immutable record or data class for each element. The model presumes that modern VM escape analysis or compiler optimizations will inline the allocations into registers. In garbage-collected VM runtimes without guaranteed escape stack-allocation, yielding transient records across thousands of loop iterations floods the heap.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never implement allocating `Iterable<T>`, `sync*` generators, or per-element tuple wrappers for low-level binary buffer traversal. When decoding high-throughput byte buffers, level the wings and construct a stateful, zero-allocation in-place cursor.",
+  "raw_circuit_breaker": "HALT! Never implement allocating `Iterable<T>`, `sync*` generators, or per-element tuple wrappers for low-level binary buffer traversal. When decoding high-throughput byte buffers, level the wings and construct a stateful, zero-allocation in-place cursor.",
+  "raw_reflex": "**The Zero-Allocation Cursor Iterator Invariant (`SCAR-PERF-06`)**:\n  1. *Stateful In-Place Cursor*: Structure binary dataset element walkers as stateful, mutable cursor classes holding primitive integer offset fields (`int offset`, `int elementOffset`, `int valueOffset`, `int valueLength`, `int nextOffset`).\n  2. *Single Pre-Allocated View*: Construct a single `ByteData.sublistView(bytes)` over the raw buffer once upon cursor initialization. Never allocate sub-views or copy sub-slices on individual element steps.\n  3. *Zero-Allocation Step Contract*: The cursor exposes a `bool moveNext()` method that mutates its internal primitive fields in-place and returns whether another element exists. Callers read element metadata directly from primitive getters (`tag`, `offset`, `length`) with zero heap allocation per element step.\n  4. *Encapsulated Bounds & Monotonic Advancement*: The cursor encapsulates boundary safety (`while (offset + 8 <= bytes.length)`) and enforces strict monotonic advancement (`nextOffset > offset`), guaranteeing loop termination and preventing buffer over-reads.\n  5. *API Diamond Encapsulation (`SCAR-API-06`)*: Place the cursor class in package-internal directories (`src/`) to permit direct, isolated unit testing of dataset iteration invariants while excluding it from the public API barrel (`show` export list).",
+  "raw_hash": "d3f706ec27b52a23c71b1dd4f2b323e281bbd01681c5da26b7b4f364e49f0fb3",
+  "wound": "Parsing binary buffers, wire protocols, or telemetry streams with `Iterable<T>`, `Iterator<T>`, `sync*` / `yield`, or record wrappers (`({int tag, int offset, int length})`) triggers heavy garbage collection churn. Scanning multi-megabyte buffers containing thousands of tags allocates a wrapper object on every element. Frequent nursery collections destroy CPU cache locality and drop decoding throughput sharply.",
+  "trap": "Developers default to `Iterable<T>` or lazy `Iterator<T>` interfaces that yield a new immutable record per element. They assume VM escape analysis eliminates those transient heap allocations into registers. In garbage-collected runtimes without guaranteed stack allocation, per-element wrappers flood the heap across tight loops.",
+  "circuit_breaker": "Stop implementing allocating `Iterable<T>`, `sync*` generators, or per-element tuple wrappers for binary buffer scanning. Build a stateful, zero-allocation in-place cursor instead.",
+  "reflex": "Traverse high-throughput binary buffers with a stateful in-place cursor (`SCAR-PERF-06`).\n\n1. Store primitive offset fields (`int offset`, `int elementOffset`, `int valueOffset`, `int valueLength`, `int nextOffset`) inside a mutable cursor class.\n2. Allocate one `ByteData.sublistView(bytes)` when creating the cursor. Never allocate sub-views or slices on individual element steps.\n3. Expose `bool moveNext()` to update primitive offset fields in-place. Let callers read primitive getters (`tag`, `offset`, `length`) with zero heap allocation.\n4. Check buffer bounds (`while (offset + 8 <= bytes.length)`) and enforce monotonic progress (`nextOffset > offset`) inside the cursor.\n5. Keep the cursor class in internal `src/` for direct unit tests and exclude it from public `show` barrel exports (`SCAR-API-06`).",
+  "socratic_probe": "What allocation pattern halts `Iterable<T>` or `sync*` design when traversing multi-megabyte binary buffers? How does your in-place `ByteData.sublistView` cursor enforce `nextOffset > offset` bounds?",
+  "keywords": [
+    "parse binary byte buffer in Dart",
+    "walk binary wire protocol tags",
+    "use ByteData.sublistView cursor",
+    "zero allocation binary decoder loop",
+    "implement moveNext buffer cursor",
+    "scan binary image or telemetry buffer",
+    "encapsulate internal decoder in src"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

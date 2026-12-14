@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TEST-0027",
+  "ss_id": "SCAR-TEST-27",
+  "original_id": null,
+  "title": "CI Test Timeout Protection for Compute-Heavy Binary Parsing and Image Processing Suites",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "30, 70 (Target 30: TDD Implementation, Target 70: Remote CI Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In test runner suites (such as Jest, Mocha, or `package:test`), decoding multi-megabyte binary payloads (for example, 14MB raw binary datasets) and executing multi-step image transformations (such as downscaling, color space transformations, or multi-rendition resizing via native bindings like Sharp or libvips) takes 6–8 seconds on 2-vCPU virtual machine runners (GitHub Actions, Azure DevOps, or cloud CI containers). On developer workstations with high single-thread clock speed and 8+ physical cores, these exact integration tests run in 1–2 seconds, falling well within default test runner timeouts (for example, Jest's default 5000 ms timeout). However, under contended virtualized hypervisor scheduling on multi-tenant 2-vCPU CI runners, execution intermittently exceeds 5000 ms, failing the CI build with `Exceeded timeout of 5000 ms for a test` on logically flawless implementations.",
+  "raw_trap": "1. *Workstation Hardware Confirmation Bias*: Assuming that because an integration test suite executes in 1.8 seconds on an Apple Silicon or high-end x86 developer workstation, the framework's default 5-second per-test timeout provides ample headroom.\n  2. *Remote Virtualization Blindness*: Forgetting that shared virtualized cloud runners operate under aggressive CPU quota throttling, hypervisor steal time, and memory bandwidth contention, inducing a $3\\times$ to $6\\times$ latency multiplier for compute-heavy native image or binary processing tasks.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never deploy compute-heavy binary parsing, large fixture decoding, or native image processing integration tests under default test runner timeouts. Virtualized CI environments are not developer workstations. Level the wings and calibrate explicit suite timeouts before pushing.",
+  "raw_circuit_breaker": "HALT! Never deploy compute-heavy binary parsing, large fixture decoding, or native image processing integration tests under default test runner timeouts. Virtualized CI environments are not developer workstations. Level the wings and calibrate explicit suite timeouts before pushing.",
+  "raw_reflex": "**The Compute-Heavy Binary Test Timeout Invariant (`SCAR-TEST-27`)**:\n  1. *Suite-Level Baseline Calibration*: In any test suite that exercises binary file parsing (> 1MB) or native multi-rendition image transformations, configure explicit suite-level timeout extensions at the root of the test file (for example, `jest.setTimeout(30000)` in Jest, or `timeout: Timeout(Duration(seconds: 30))` in Dart `package:test`).\n  2. *Per-Test Parameter Calibration*: On specific heavy integration cases that process multi-megabyte fixtures or generate multiple downscaled renditions sequentially, supply explicit per-test timeout parameters (for example, `it(\"...\", async () => { ... }, 30000)`).",
+  "raw_hash": "6a80e09dc8c8e7140b437bee62e64e58ef5bfafa5aaf1078d1bf2665f67cc387",
+  "wound": "Integration tests decode multi-megabyte binary payloads and run image pipelines with native bindings like Sharp or libvips. Those tests finish in 1 to 2 seconds on fast workstations.\nOn 2-vCPU CI runners (GitHub Actions or Azure DevOps), those tests take 6 to 8 seconds. They exceed default 5000 ms limits (`Exceeded timeout of 5000 ms for a test`) in Jest, Mocha, or `package:test`.",
+  "trap": "1. Developers assume a 1.8-second workstation run leaves enough margin under a 5-second default runner limit.\n2. They overlook CPU throttling, hypervisor steal time, and memory contention on virtualized CI runners, which add a $3\\times$ to $6\\times$ latency multiplier.",
+  "circuit_breaker": "Stop. Never run compute-heavy binary parsing, large fixture decoding, or native image tests under default test runner limits. Virtualized CI runners are slower than developer workstations. Configure explicit suite and per-test limits before pushing.",
+  "reflex": "Configure explicit suite and per-test time limits for compute-heavy binary and image suites (`SCAR-TEST-27`).\n1. For suites parsing binaries over 1 MB or running native image transforms, set a suite-level limit at the file root. Examples include `jest.setTimeout(30000)` in Jest or `timeout: Timeout(Duration(seconds: 30))` in Dart `package:test`.\n2. On heavy integration cases generating multiple image renditions, set explicit per-test limits like `it(\"...\", async () => { ... }, 30000)`.",
+  "socratic_probe": "When 2-vCPU CI runners run three to six times slower, will your binary or image test exceed default limits? Did you configure explicit suite or per-test limits like `jest.setTimeout(30000)` or `Timeout(Duration(seconds: 30))`? Should deploying compute-heavy parsing tests under default 5-second limits trigger an immediate halt?",
+  "keywords": [
+    "jest setTimeout binary parsing integration test",
+    "dart package test Duration limit configuration",
+    "Sharp libvips image processing CI test duration",
+    "Mocha per-test duration parameter configuration",
+    "large binary fixture integration test CI setup",
+    "2-vCPU GitHub Actions compute-heavy test configuration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

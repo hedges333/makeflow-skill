@@ -4,12 +4,13 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic per-scar JSON compiler and parity checker for Makeflow scars (GH-477).
+Deterministic per-scar JSON compiler and parity checker for bundled scars (GH-477, GH-507).
 
 Loads, validates, and compiles Makeflow-owned bundled synthetic scar JSON files
-under ``skills/makeflow/data/scars/<lang>/<SCAR-ID>.json`` into
-``skills/makeflow/data/scars_registry.db`` while preserving ``source = 'upstream'``
-rows untouched.
+under ``skills/makeflow/data/scars/<lang>/<SCAR-ID>.json`` and upstream
+``syntheticscars.org`` per-scar JSON files under
+``skills/makeflow/data/scars_upstream/<lang>/<SCAR-ID>.json`` into
+``skills/makeflow/data/scars_registry.db`` completely and deterministically.
 
 ## Classes
 
@@ -24,6 +25,9 @@ Attributes:
   pruned_ids: Sorted tuple of stale ``source = 'makeflow'`` IDs deleted.
   total_scars: Total row count in ``scars`` after compilation.
   db_size_bytes: Final SQLite file size recorded in ``meta.db_size_bytes``.
+  upstream_dir: Optional absolute path to the upstream JSON scars directory.
+  upstream_upserted_count: Number of ``source = 'upstream'`` scars compiled.
+  upstream_pruned_ids: Sorted tuple of stale ``source = 'upstream'`` IDs deleted.
 
 #### `ScarBuildResult.to_dict(self) -> Dict[str, Any]`
 
@@ -31,7 +35,7 @@ Serialize this build summary to a JSON-ready dictionary.
 
 Returns:
   Dictionary with ``db_path``, ``scars_dir``, ``upserted``, ``pruned``,
-  ``total_scars``, and ``db_size_bytes``.
+  ``total_scars``, ``db_size_bytes``, and optional upstream build stats.
 
 ### `class ScarParityReport`
 
@@ -40,15 +44,23 @@ Immutable result returned by read-only ``check_scars_db_parity``.
 Attributes:
   db_path: Absolute path to the inspected SQLite scars database.
   scars_dir: Absolute path to the Makeflow JSON scars source directory.
-  in_sync: True strictly when JSON and SQLite ``makeflow`` rows and FTS5 match.
+  in_sync: True strictly when JSON and SQLite rows and FTS5 match 1-to-1.
   json_count: Number of valid Makeflow JSON scar files loaded.
   db_makeflow_count: Number of ``source = 'makeflow'`` rows stored in SQLite.
   validation_errors: Tuple of JSON schema or missing-DB error diagnostics.
-  collisions: Tuple of IDs colliding with non-``makeflow`` SQLite rows.
-  missing_in_db: Sorted tuple of JSON scar IDs missing from SQLite.
+  collisions: Tuple of IDs colliding across scar trees or sources.
+  missing_in_db: Sorted tuple of Makeflow JSON scar IDs missing from SQLite.
   stale_in_db: Sorted tuple of ``source = 'makeflow'`` DB IDs lacking JSON.
-  mismatched: Sorted tuple of ``(scar_id, drifted_column_names)`` pairs.
-  fts_drift: Sorted tuple of ``source = 'makeflow'`` IDs drifted in ``scars_fts``.
+  mismatched: Sorted tuple of Makeflow ``(scar_id, drifted_column_names)`` pairs.
+  fts_drift: Sorted tuple of scar IDs drifted in ``scars_fts``.
+  upstream_dir: Optional absolute path to the upstream JSON scars directory.
+  upstream_json_count: Number of valid upstream JSON scar files loaded.
+  db_upstream_count: Number of ``source = 'upstream'`` rows stored in SQLite.
+  upstream_missing_in_db: Sorted tuple of upstream JSON IDs missing from SQLite.
+  upstream_stale_in_db: Sorted tuple of ``source = 'upstream'`` DB IDs lacking JSON.
+  upstream_mismatched: Sorted tuple of upstream ``(scar_id, drifted_column_names)`` pairs.
+  unexpected_in_db: Sorted tuple of unexpected non-makeflow/non-upstream IDs in DB.
+  meta_drift: Sorted tuple of drifted ``_sync_meta.json`` keys (``etag``, ``last_synced_at``).
 
 #### `ScarParityReport.to_dict(self) -> Dict[str, Any]`
 
@@ -59,7 +71,7 @@ Returns:
 
 ### `class BuildScarsDbScript(BaseScript)`
 
-Template Method CLI compiling Makeflow JSON scar source files into SQLite.
+Template Method CLI compiling Makeflow and upstream JSON scars into SQLite.
 
 #### `BuildScarsDbScript.__init__(self) -> None`
 
@@ -74,7 +86,7 @@ Args:
 
 #### `BuildScarsDbScript.run(self) -> int`
 
-Execute Makeflow scar compilation or read-only parity verification.
+Execute scar compilation or read-only parity verification.
 
 Returns:
   Process exit code (0 on success, 1 on validation, drift, or DB error).
@@ -124,40 +136,69 @@ Args:
 Returns:
   Dictionary containing canonical SQLite column values for ``scars``.
 
-### `check_scars_db_parity(db_path: str, scars_dir: str) -> ScarParityReport`
+### `check_scars_db_parity(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None) -> ScarParityReport`
 
-Verify 1-to-1 parity between Makeflow JSON source files and SQLite read-only.
+Verify 1-to-1 parity between JSON source files and SQLite read-only.
 
 Opens ``db_path`` strictly with SQLite ``?mode=ro`` URI semantics so checking
-drift never creates or mutates the database file.
+drift never creates or mutates the database file. When ``upstream_dir`` is
+provided, verifies 1-to-1 parity across both Makeflow and upstream scar trees
+and all corresponding ``scars_fts`` entries.
 
 Args:
   db_path: Filesystem path to the SQLite scars registry database.
-  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` scar source files.
+  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+  upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
+    upstream scars.
 
 Returns:
   Frozen ``ScarParityReport`` detailing validation, row, and FTS5 parity.
 
-### `build_scars_db(db_path: str, scars_dir: str) -> ScarBuildResult`
+### `build_scars_db(db_path: str, scars_dir: str, *, upstream_dir: Optional[str] = None, vacuum: bool = True, allow_empty_upstream: bool = False) -> ScarBuildResult`
 
-Validate Makeflow JSON scars and deterministically compile them into SQLite.
+Validate JSON scars and deterministically compile them into SQLite.
 
-Upserts every JSON scar via ``lib.scars.indexing.upsert_scar`` inside one
-atomic SQLite transaction, prunes stale ``source = 'makeflow'`` rows lacking
-a JSON source file, preserves all ``source = 'upstream'`` rows untouched,
-rebuilds FTS5 ``porter unicode61``, runs ``VACUUM``, and updates
-``meta.db_size_bytes``.
+When ``upstream_dir`` is provided, compiles a complete database from scratch
+out of both Makeflow and upstream JSON trees into an atomic temporary SQLite
+file and promotes it via ``os.replace``, even if ``db_path`` does not exist
+yet. When ``upstream_dir`` is None, compiles Makeflow scars in place while
+preserving existing ``source = 'upstream'`` rows untouched.
 
 Args:
   db_path: Filesystem path to the target SQLite scars registry database.
-  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` scar source files.
+  scars_dir: Directory containing ``<lang>/<SCAR-ID>.json`` Makeflow scars.
+  upstream_dir: Optional directory containing ``<lang>/<SCAR-ID>.json``
+    upstream scars and optional ``_sync_meta.json``.
+  vacuum: When True (default), executes SQLite ``VACUUM`` before updating
+    ``meta.db_size_bytes``.
+  allow_empty_upstream: When True, permits zero JSON files in ``upstream_dir``.
 
 Returns:
   Frozen ``ScarBuildResult`` summarizing upserted, pruned, and final DB stats.
 
 Raises:
-  ValueError: If any JSON scar fails validation or collides with an existing
-    non-``makeflow`` row in ``db_path``.
+  ValueError: If any JSON scar fails validation or IDs collide across trees.
+
+### `format_canonical_scar_json(row: Dict[str, Any]) -> Dict[str, Any]`
+
+Convert one ``source = 'makeflow'`` scar row or dict into canonical JSON order.
+
+Args:
+  row: Mapping representing a Makeflow-owned scar row or dictionary.
+
+Returns:
+  Dictionary ordered strictly by ``CANONICAL_SCAR_JSON_FIELDS``.
+
+### `write_makeflow_scar_json(scars_dir: str, row: Dict[str, Any]) -> str`
+
+Format and atomically write one Makeflow scar JSON file under ``scars_dir``.
+
+Args:
+  scars_dir: Root directory for Makeflow per-scar JSON files.
+  row: Makeflow scar dictionary or SQLite row mapping.
+
+Returns:
+  Relative POSIX path written under ``scars_dir``.
 
 ### `export_makeflow_scars_to_json(db_path: str, scars_dir: str) -> List[str]`
 

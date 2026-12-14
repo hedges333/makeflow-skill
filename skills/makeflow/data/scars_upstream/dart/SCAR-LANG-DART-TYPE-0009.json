@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0009",
+  "ss_id": "SCAR-TYPE-09",
+  "original_id": null,
+  "title": "The *\"Born Ready\"* Data-Construction Invariant (Eliminating Half-Constructed Nullable Slop at Birth) & The $N_{pos} ≤ 2$ Positional Parameter Horizon in Dart",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: tdd-red, Target 35: tdd-green, Target 40: critic-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Half-Constructed Nullable Zombie Objects*: An agent defines domain models or state classes with nullable fields (`String? token; User? user; bool isLoading;`) so the object can be instantiated early before its data is available, forcing every downstream consumer to write defensive `if (x.user != null)` guards or risk `Null check operator used on a null value` runtime crashes.\n  2. *Positional Parameter Soup ($N_{\\text{pos}} > 2$)*: In Dart functions, constructors, and methods, the agent declares 3, 4, or 5 positional parameters (`transfer(src, dst, true, false, 30)`). Call sites become unreadable positional ciphers where same-typed arguments (`String`, `int`, `bool`) are easily transposed without compiler detection.",
+  "raw_trap": "1. *The Two-Phase Init / Nullable Bag Trap*: Instantiating an object in $\\mathbf{Have}$ before its $\\mathbf{Be}$ preconditions exist, using `null` as a proxy for lifecycle phase.\n  2. *The C-Style Positional Append Trap*: Appending new parameters positionally to Dart signatures instead of converting parameters beyond the first 2 natural items into named parameters.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Every data object should be **\"born ready\"**—do not create half-baked objects with nullable fields waiting to be populated later! And in Dart, **positional parameters fade after 2 items**—switch to named parameters once a signature exceeds 2 items!",
+  "raw_circuit_breaker": "HALT! Every data object should be **\"born ready\"**—do not create half-baked objects with nullable fields waiting to be populated later! And in Dart, **positional parameters fade after 2 items**—switch to named parameters once a signature exceeds 2 items!",
+  "raw_reflex": "**The *\"Born Ready\"* Data & $N_{\\text{pos}} \\le 2$ Signature Invariant (`SCAR-TYPE-09`, `Theorems 348.t, 348.u`)**:\n  $$\\forall x \\in \\text{DomainTypes}:\\quad \\operatorname{Construct}(x) \\implies \\operatorname{ValidInvariant}(x) = \\top \\;\\land\\; \\operatorname{NullableFields}(x) = \\emptyset$$\n  $$N_{\\text{params}}(f) > 2 \\implies \\text{Use Named Parameters }\\big(\\texttt{\\{required T1 a, required T2 b, ...\\}}\\big)$$\n  1. *Make Every Data Object \"Born Ready\" (`Theorem 348.t`)*: Defer constructing a domain object until all required inputs have arrived (gathering async prerequisites in local variables or records first), and split multi-stage lifecycles (such as `Initial`, `Loading`, `Loaded(Data data)`) into distinct `sealed` subclasses where every field on every variant is non-nullable at birth.\n  2. *Enforce the $N_{\\text{pos}} \\le 2$ Positional Parameter Horizon (`Theorem 348.u`)*: Restrict positional parameters in Dart to at most 2 natural binary slots (such as `(key, value)` or `(source, destination)`). For any function, method, or constructor taking more than 2 parameters—or taking boolean flags—use Dart named parameters (`{required ...}`).",
+  "raw_hash": "427cc7aff2b3b72041bdaa52359fb5b65a66e37f9d7d2f4129a421719a334b70",
+  "wound": "Two signature and construction defects erode Dart type safety. First, models with nullable fields (`String? token; User? user; bool isLoading;`) instantiated early force `if (x.user != null)` checks or `Null check operator used on a null value` crashes. Second, functions with $N_{\\text{pos}} > 2$ positional arguments (`transfer(src, dst, true, false, 30)`) let callers transpose same-typed `String`, `int`, or `bool` arguments undetected.",
+  "trap": "Engineers instantiate objects in $\\mathbf{Have}$ before their $\\mathbf{Be}$ preconditions exist, using `null` to represent lifecycle state. They also append extra parameters positionally instead of switching to Dart named parameters after two items.",
+  "circuit_breaker": "Halt before creating half-constructed objects with nullable placeholder fields. Switch to named parameters whenever a Dart signature exceeds two positional items.",
+  "reflex": "Construct every domain object with valid non-nullable invariants and enforce $N_{\\text{pos}} \\le 2$ in Dart (`SCAR-TYPE-09`, `Theorems 348.t, 348.u`).\n$$\\forall x \\in \\text{DomainTypes}:\\quad \\operatorname{Construct}(x) \\implies \\operatorname{ValidInvariant}(x) = \\top \\;\\land\\; \\operatorname{NullableFields}(x) = \\emptyset$$\n$$N_{\\text{params}}(f) > 2 \\implies \\text{Use Named Parameters }\\big(\\texttt{\\{required T1 a, required T2 b, ...\\}}\\big)$$\n1. Gather prerequisites in local variables or records before constructing a domain object (`Theorem 348.t`).\n2. Split multi-stage lifecycles (`Initial`, `Loading`, `Loaded(Data data)`) into `sealed` subclasses with non-nullable fields.\n3. Keep Dart positional parameters to $N_{\\text{pos}} \\le 2$ natural pairs like `(key, value)` or `(source, destination)` (`Theorem 348.u`).\n4. Use `{required ...}` named parameters whenever a function or constructor takes boolean flags or more than two parameters.",
+  "socratic_probe": "Before adding nullable placeholder fields or a third positional argument, what halt rule guides your Dart model and signature design? Can `sealed` lifecycle subclasses and `{required ...}` named parameters eliminate null checks and transposed arguments?",
+  "keywords": [
+    "dart sealed class state lifecycle",
+    "non-nullable domain model constructor",
+    "dart named required parameters",
+    "positional parameter count limit",
+    "boolean flag named parameter",
+    "dart data class invariants"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

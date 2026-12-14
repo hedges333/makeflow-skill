@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-GENUI-0004",
+  "ss_id": "SCAR-GENUI-04",
+  "original_id": null,
+  "title": "GenUI Stream Lifecycle Races, Cancellation Atomicity & Asynchronous Close Ordering (The Dangling Subscription & Double-Emit Isolate Crash) [Local Package Alias: `SCAR-GENUI-5`]",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (Planning) / Target 3 (TDD Implementation) / Target 4 (Adversarial Critic Pillar 3 & 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-surface and streaming Generative UI architectures (`bloc_signals_genui`), asynchronous suspension gaps during stream ingestion, targeted surface resets, and container teardown trigger severe lifecycle corruption and process crashes:\n  1. *(F18 — Slow Cancellation & Dangling Subscription Race)*: Awaiting the cancellation of a superseded stream before listening to its replacement allows slow cancellations to delay the replacement stream or orphan subscriptions. Simultaneously, failing to eagerly nullify `_activeStreamSubscription` during resource hand-off leaves a dangling pointer. If the replacement stream throws synchronously during `listen()`, `oldCompleter.complete()` has already terminated the prior event handler; when a late chunk arrives on the old stream during `await oldSub.cancel()`, it passes the `identical(_activeStreamSubscription, subscription)` identity check, calls `emit()` on the completed handler, and triggers an unhandled `StateError` crash that escapes the isolate boundary.\n  2. *(F21 — Unsevered Streams on Targeted Reset)*: Dispatching `ResetSurface` fails to cancel the active stream subscription or complete its event completer, allowing trailing stream chunks from background LLMs to undo surface wipes, resurrect deleted UI trees, or throw errors against closed state machines.\n  3. *(F22 — Close-Ordering Reentrancy Race)*: The container's `close()` method suspends at `await oldSub.cancel()` before `super.close()` flips `isClosed`, allowing concurrent incoming `IngestStream` dispatches to slip through the gap and install a fresh subscription that `close()` permanently orphans.\n  4. *(Cancellation Error Interruption)*: Custom stream subscriptions that throw exceptions during `cancel()` crash asynchronous event handlers or abort `close()`, permanently deadlocking event loops or bypassing `super.close()` teardown.",
+  "raw_trap": "*Sequential Dependency on Instant Cancellation & Post-Disposal Flag Checks*.\n  Agents assume stream cancellations execute synchronously without yielding the isolate thread. They place stream subscription replacement sequentially *after* `await oldSub.cancel()`, omit eager nullification of subscription pointers before entering asynchronous gaps, and rely on `super.close()`'s `isClosed` flag as a guard against concurrent ingestion while awaiting cancellation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Eager Pointer Nullification, Pre-Cancellation Subscription, Identity-Gated Callbacks, and Synchronous Close Flags**:\n  1. *Eager Pointer Nullification*: Immediately clear `_activeStreamSubscription = null;` and `_activeStreamCompleter = null;` at the entry of `_onIngestStream` before completing `oldCompleter` or awaiting any asynchronous operation, ensuring any late-arriving event on a superseded stream fails identity assertions instantly.\n  2. *Pre-Cancellation Subscription & Isolated Teardown*: Subscribe to the replacement stream *before* awaiting the cancellation of the superseded stream, while isolating cancellation inside a `finally { await _safeCancel(oldSub); }` block so synchronous `listen()` errors never orphan previous streams.\n  3. *Closure-Bound Instance Identity Guards*: Capture the instance `subscription` locally in callbacks and gate all data chunk processing and pointer cleanup on `identical(_activeStreamSubscription, subscription)`.\n  4. *Targeted Reset Stream Severing*: In `_onResetSurface`, actively cancel `_activeStreamSubscription` and complete `_activeStreamCompleter` whenever resetting the active surface or performing a full session wipe.\n  5. *Synchronous In-Closing Barrier*: In `close()`, establish a synchronous `_isClosing = true` flag at entry, and reject any `IngestStream` event immediately if `isClosed || _isClosing`.\n  6. *Resilient Cancellation Isolation*: Wrap all stream cancellations in a resilient `_safeCancel` helper routing cancellation errors to `onError` without interrupting handler flow or shutdown.",
+  "raw_hash": "5542f200577e1ad947ed30a4fef676153fd77a746b0f8849196d3307921c1edd",
+  "wound": "Async suspension gaps during stream ingestion, surface resets, and teardown cause four lifecycle defects in streaming UI blocs such as `bloc_signals_genui`.\n1. Awaiting `await oldSub.cancel()` before subscribing to the replacement delays replacement or orphans subscriptions. Not clearing `_activeStreamSubscription` eagerly leaves a dangling pointer. If replacement `listen()` throws synchronously after `oldCompleter.complete()`, a late chunk passes `identical(_activeStreamSubscription, subscription)`, calls `emit()`, and throws an unhandled `StateError`.\n2. Dispatching `ResetSurface` without cancelling the active stream lets trailing chunks resurrect cleared UI trees or write to closed state machines.\n3. Suspending `close()` at `await oldSub.cancel()` before `super.close()` sets `isClosed` lets concurrent `IngestStream` events install an orphaned subscription after `close()` begins.\n4. Exceptions thrown inside `cancel()` abort async handlers or `close()` and skip `super.close()` teardown.",
+  "trap": "Agents assume stream cancellation finishes synchronously without yielding. They replace subscriptions after `await oldSub.cancel()`, keep stale pointers across async gaps, and rely only on `super.close()` setting `isClosed`.",
+  "circuit_breaker": null,
+  "reflex": "1. Clear `_activeStreamSubscription = null;` and `_activeStreamCompleter = null;` at the start of `_onIngestStream` before completing `oldCompleter` or awaiting.\n2. Subscribe to the replacement stream before awaiting old cancellation inside `finally { await _safeCancel(oldSub); }` so synchronous `listen()` throws never orphan old streams.\n3. Capture `subscription` locally in callbacks and guard all processing and cleanup with `identical(_activeStreamSubscription, subscription)`.\n4. Cancel `_activeStreamSubscription` and complete `_activeStreamCompleter` inside `_onResetSurface` on targeted resets and full wipes.\n5. Set `_isClosing = true` synchronously at the start of `close()` and reject `IngestStream` whenever `isClosed || _isClosing`.\n6. Wrap stream cancellation in `_safeCancel` so cancellation failures route to `onError` without halting shutdown.",
+  "socratic_probe": "Are `_activeStreamSubscription` and `_activeStreamCompleter` cleared synchronously before any `await` in `_onIngestStream`? Does `close()` set a synchronous `_isClosing` flag before awaiting stream cancellation to block concurrent `IngestStream` events? Do stream callbacks verify `identical(_activeStreamSubscription, subscription)` before emitting state?",
+  "keywords": [
+    "dart StreamSubscription replacement",
+    "bloc stream lifecycle close",
+    "dart async cancel ordering",
+    "dart Completer stream handler",
+    "flutter bloc stream ingestion",
+    "guard concurrent stream close",
+    "safe stream subscription cancel"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

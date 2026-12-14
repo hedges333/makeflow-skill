@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-BUILD-0005",
+  "ss_id": "SCAR-BUILD-05",
+  "original_id": null,
+  "title": "Baseline Linter Allowlist Stale-Entry Rejection After Complexity Reduction (`dart_code_linter.sh --check` / `metrics` Ratchet)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 3 (implementation-diff), Target 5 (commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 137 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-221` / `PR #1124 [Proprietary Internal]`), the Level-1 `TDD Implementation Engineer` subagent (`dbd06935-0c86-417b-b896-f74cf8bbeae9`) refactored a binary file reader (`file_reader.dart`) by extracting helper methods (`_resolveDimensions`, `_extractSamplesPerPixel`, `_decodePixelBuffer`) to align with a shared processing contract. While standard `flutter analyze --fatal-infos` and all 14 unit tests passed on the first run, running the repository's custom complexity and metrics baseline check (`.scripts/dart_code_linter.sh --check`) failed with exit code 1—not because any function *exceeded* the cyclomatic complexity threshold, but because `extractImageData` and `_extractRawBytes` had dropped *below* the legacy cyclomatic complexity ceiling while their stale allowlist entries remained in the baseline file!",
+  "raw_trap": "**The Upper-Bound-Only Linter Baseline Fallacy**: Developers and autonomous agents assume that code quality linters fail only when a metric *worsens* ($\\operatorname{Metric}(f) > \\theta_{\\max}$). In ratcheting baseline architectures (such as `dart_code_linter.sh --check`, `golangci-lint` baseline ratchets, or TypeScript strictness ratchets), the baseline allowlist is a **bidirectional exact-set invariant**: if a refactor improves a function so that it no longer violates the threshold ($\\operatorname{Metric}(f) \\le \\theta_{\\max}$), leaving its entry in the baseline allowlist fails the build so the ratchet can be tightened permanently. Relying solely on `flutter analyze --fatal-infos` during Target 3 misses ratcheting baseline scripts that run during `prek` pre-commit hooks or CI.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bidirectional Linter Ratchet & Complexity Allowlist Pruning Invariant ($\\Phi = \\{\\text{Target 3}, \\text{Target 5}\\}$)**:\n  $$\\forall f \\in \\text{ModifiedFunctions}, \\quad \\operatorname{Metric}(f') \\le \\theta_{\\max} \\land f \\in \\mathcal{B}_{\\text{allowlist}} \\implies \\mathcal{B}_{\\text{allowlist}}' = \\mathcal{B}_{\\text{allowlist}} \\setminus \\{f\\}$$\n  1. *Mandatory Local Ratchet Script Execution in Target 3*: Whenever refactoring existing methods or extracting helpers in packages governed by a custom linter or complexity ratchet script (such as `.scripts/dart_code_linter.sh --check` or `prek run comment-ratio`), the Level-1 TDD worker must run those scripts alongside `flutter analyze --fatal-infos` before exiting Target 3.\n  2. *Immediate Stale Baseline Entry Pruning*: When a refactor reduces a function's cyclomatic complexity or line length below the linter threshold, immediately prune the now-obsolete allowlist entry from the baseline configuration file so the complexity ratchet tightens monotonically.",
+  "raw_hash": "dae97bce0a6114485f96ef80b69bab780934b829ffbcd6941f0c3a96209bd0a3",
+  "wound": "During Field Test 137 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-221` / `PR #1124 [Proprietary Internal]`), the Level-1 `TDD Implementation Engineer` subagent (`dbd06935-0c86-417b-b896-f74cf8bbeae9`) refactored `file_reader.dart`. It extracted `_resolveDimensions`, `_extractSamplesPerPixel`, and `_decodePixelBuffer` from the binary file reader to match a shared processing contract. Standard `flutter analyze --fatal-infos` and all 14 unit tests passed on the first run. Then `.scripts/dart_code_linter.sh --check`, the custom metrics baseline script for the repository, failed with exit code 1. No function exceeded the threshold for cyclomatic complexity, which measures code branch paths. Instead, `extractImageData` and `_extractRawBytes` dropped below the legacy complexity ceiling, and their stale entries stayed in the baseline allowlist file.",
+  "trap": "The upper-bound-only linter baseline fallacy happens when developers and autonomous agents assume linters fail only when a metric worsens ($\\operatorname{Metric}(f) > \\theta_{\\max}$). Ratcheting baseline tools, such as `dart_code_linter.sh --check`, `golangci-lint` baseline ratchets, or TypeScript strictness ratchets, tighten rules permanently. In these tools, the baseline allowlist enforces a bidirectional exact-set invariant, which rejects both new violations and stale entries. If a refactor improves a function so that $\\operatorname{Metric}(f) \\le \\theta_{\\max}$, leaving its entry in the baseline allowlist fails the build. This failure forces you to remove the entry and tighten the ratchet. If you rely only on `flutter analyze --fatal-infos` during Target 3, you miss ratcheting baseline scripts during `prek` pre-commit hooks or CI.",
+  "circuit_breaker": null,
+  "reflex": "Apply the bidirectional linter ratchet and complexity allowlist pruning invariant ($\\Phi = \\{\\text{Target 3}, \\text{Target 5}\\}$).\n\n$$\\forall f \\in \\text{ModifiedFunctions}, \\quad \\operatorname{Metric}(f') \\le \\theta_{\\max} \\land f \\in \\mathcal{B}_{\\text{allowlist}} \\implies \\mathcal{B}_{\\text{allowlist}}' = \\mathcal{B}_{\\text{allowlist}} \\setminus \\{f\\}$$\n\n1. Run local ratchet scripts in Target 3. Some packages use custom linter or complexity ratchet scripts, such as `.scripts/dart_code_linter.sh --check` or `prek run comment-ratio`. If the Level-1 TDD worker refactors methods or extracts helpers there, run those scripts with `flutter analyze --fatal-infos`. Complete those runs before you exit Target 3.\n2. Prune stale baseline entries immediately. A refactor can reduce cyclomatic complexity or line length for a function below the linter threshold. If that happens, remove the obsolete allowlist entry from the baseline configuration file immediately. This removal tightens the complexity ratchet monotonically (only in the stricter direction).",
+  "socratic_probe": "When refactoring lowers cyclomatic complexity below the repository threshold, which baseline allowlist entries become obsolete? Have you run local ratchet scripts such as `.scripts/dart_code_linter.sh --check` alongside `flutter analyze --fatal-infos`?",
+  "keywords": [
+    "complexity metrics baseline linter",
+    "refactor cyclomatic complexity helper",
+    "dart_code_linter.sh check script",
+    "golangci-lint baseline allowlist",
+    "TypeScript strictness ratchet config",
+    "prek pre-commit hook metrics",
+    "flutter analyze fatal-infos refactor"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

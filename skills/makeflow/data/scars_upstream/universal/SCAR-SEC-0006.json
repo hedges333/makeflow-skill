@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-SEC-0006",
+  "ss_id": "SCAR-SEC-06",
+  "original_id": null,
+  "title": "Stored XSS via Unescaped Markdown-Rendered HTML in Declarative SPAs",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "javascript"
+  ],
+  "frameworks": [
+    "flutter",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "4, 5, 8, 9 (Target 20: Plan, Target 30: TDD, Target 40: Review, Target 45: Review Approval)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In declarative Single-Page Application (SPA) frameworks (Jaspr, React, Flutter Web, Angular), user-facing Markdown content is parsed into HTML and injected into unescaped raw markup nodes (`RawText(htmlContent)`, `dangerouslySetInnerHTML`). Because standard CommonMark/GFM parsers (such as `package:markdown`) preserve embedded raw HTML verbatim by default, attackers can inject arbitrary Stored/Supply-Chain Cross-Site Scripting (XSS) payloads via `<script>` tags, inline event handlers (`<img src=x onerror=alert(1)>`, `<svg onload=...>`), intrusive frames/styles (`<iframe>`, `<style>`, `<object>`), and pseudo-protocol URI schemes (`javascript:`, `data:`). This allows execution of malicious JavaScript within the host application's origin, enabling session hijacking, DOM manipulation, credential exfiltration, and supply-chain compromises.",
+  "raw_trap": "1. *The Static Text Assumption*: Assuming that because Markdown originates from repository files, documentation, or curated registries, it is inherently \"trusted static text\" that does not require HTML sanitization.\n  2. *The Naive Regex Fallacy*: Attempting to sanitize markdown or HTML outputs with regular expressions (for example `.replaceAll(RegExp(r'<script.*?>.*?</script>'), '')`), which is fundamentally defeated by recursive nesting, malformed HTML5 tags, obfuscated entities, inline event handlers, and parser differentials.\n  3. *Over-Escaping / Math Corruption*: Blindly escaping all HTML entities (`htmlEscape(markdown)`), which destroys legitimate formatting, breaks GitHub Flavored Markdown (GFM) tables, lists, and code blocks, and corrupts client-side KaTeX mathematical equations (`$...$`, `$$...$$`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never render compiled Markdown directly to raw DOM or component text nodes without HTML5-compliant DOM sanitization. Regular expressions are incapable of parsing HTML5 safely.",
+  "raw_circuit_breaker": "HALT! Never render compiled Markdown directly to raw DOM or component text nodes without HTML5-compliant DOM sanitization. Regular expressions are incapable of parsing HTML5 safely.",
+  "raw_reflex": "**WHATWG HTML5 DOM Sanitization & Attribute Airlock (`SCAR-SEC-06`)**:\n  1. *Mandatory WHATWG HTML5 DOM Sanitization*: Wrap all Markdown-to-HTML rendering pipelines with Google's official WHATWG-compliant sanitizer (`package:sanitize_html`). Factor out a pure, stateless transformation function:\n     ```dart\n     String renderMarkdownToSanitizedHtml(String markdown) {\n       final rawHtml = md.markdownToHtml(\n         markdown,\n         extensionSet: md.ExtensionSet.gitHubFlavored,\n         inlineSyntaxes: [MathInlineSyntax()],\n         blockSyntaxes: [const MathBlockSyntax()],\n       );\n       return sanitizeHtml(\n         rawHtml,\n         allowClassName: (className) =>\n             className == 'math-inline' ||\n             className == 'math-display' ||\n             className.startsWith('language-'),\n         addLinkRel: (href) {\n           if (href.startsWith('http://') || href.startsWith('https://')) {\n             return const ['noopener', 'noreferrer'];\n           }\n           return null;\n         },\n       );\n     }\n     ```\n  2. *Strict CSS Class Whitelisting*: Never permit arbitrary CSS classes from user markdown. Use the `allowClassName` predicate to whitelist only strictly necessary delimiters (such as KaTeX math delimiters `math-inline`, `math-display`, and code syntax highlighting prefixes `language-*`).\n  3. *Universal Tabnabbing & URI Protection*: Enforce `rel=\"noopener noreferrer\"` on all external HTTP/HTTPS links via `addLinkRel` returning an immutable list literal (`const ['noopener', 'noreferrer']`, `SCAR-STATE-20`). The sanitizer automatically purges `javascript:` and `data:` pseudo-protocol URI schemes.\n  4. *Multi-Vector Gherkin IR Test Harness*: Author dedicated security unit tests verifying 1-to-1 bijection (`SCAR-PROC-132`) with every attack vector: stripping `<script>`, `<img onerror>`, `<iframe>`, `<style>`, `<object>`, `javascript:` links, `data:` URIs, external link `rel` enrichment, and preservation of legitimate math and GFM table structures.",
+  "raw_hash": "daf2917ee6420b8d81c7e5db96e823627cc7276ec5ff23087d298838f434c901",
+  "wound": "Declarative SPAs parse Markdown into HTML and inject it into unescaped nodes like `RawText(htmlContent)` or `dangerouslySetInnerHTML`. CommonMark parsers such as `package:markdown` preserve embedded raw HTML verbatim by default. Attackers inject `<script>`, `<img src=x onerror=alert(1)>`, `<svg onload=...>`, `<iframe>`, `<style>`, `<object>`, `javascript:`, and `data:` payloads. Malicious JavaScript then executes in the application origin, enabling session hijacking, DOM tampering, and credential theft.",
+  "trap": "Developers treat repository or registry Markdown as trusted static text that needs no HTML sanitization. Others filter tags with regex like `.replaceAll(RegExp(r'<script.*?>.*?</script>'), '')`, which nested or malformed HTML bypasses. Blindly calling `htmlEscape(markdown)` breaks valid GFM tables, lists, code blocks, and KaTeX math (`$...$`, `$$...$$`).",
+  "circuit_breaker": "Halt! Sanitize compiled Markdown with an HTML5 DOM sanitizer before inserting raw HTML. Regular expressions cannot safely parse HTML5.",
+  "reflex": "Apply WHATWG HTML5 DOM sanitization (`SCAR-SEC-06`). Wrap Markdown rendering in a pure helper using `package:sanitize_html`.\n```dart\n     String renderMarkdownToSanitizedHtml(String markdown) {\n       final rawHtml = md.markdownToHtml(\n         markdown,\n         extensionSet: md.ExtensionSet.gitHubFlavored,\n         inlineSyntaxes: [MathInlineSyntax()],\n         blockSyntaxes: [const MathBlockSyntax()],\n       );\n       return sanitizeHtml(\n         rawHtml,\n         allowClassName: (className) =>\n             className == 'math-inline' ||\n             className == 'math-display' ||\n             className.startsWith('language-'),\n         addLinkRel: (href) {\n           if (href.startsWith('http://') || href.startsWith('https://')) {\n             return const ['noopener', 'noreferrer'];\n           }\n           return null;\n         },\n       );\n     }\n     ```\nWhitelist only needed CSS classes in `allowClassName`, including `math-inline`, `math-display`, and `language-*`. Enforce `rel=\"noopener noreferrer\"` on external links via `addLinkRel` returning `const ['noopener', 'noreferrer']` (`SCAR-STATE-20`). Let the sanitizer strip `javascript:` and `data:` URI schemes automatically. Add unit tests (`SCAR-PROC-132`) covering `<script>`, `<img onerror>`, `<iframe>`, `<style>`, `<object>`, `rel`, math, and GFM tables.",
+  "socratic_probe": "When must rendering halt before inserting compiled Markdown into raw DOM nodes? How does DOM HTML5 sanitization preserve KaTeX classes while stripping active markup? Which link attributes protect external anchors in rendered Markdown?",
+  "keywords": [
+    "render markdown to HTML SPA",
+    "dangerouslySetInnerHTML markdown sanitization",
+    "sanitize_html markdown pipeline",
+    "allowClassName KaTeX code classes",
+    "external markdown link rel attributes",
+    "CommonMark HTML output rendering",
+    "RawText markdown component rendering"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

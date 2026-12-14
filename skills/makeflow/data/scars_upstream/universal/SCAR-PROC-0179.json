@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0179",
+  "ss_id": "SCAR-PROC-179",
+  "original_id": null,
+  "title": "Async Witness Gate-Emission Lock & Revert Transparency Invariant",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    45,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 45: review-approval",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 20, Target 45, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 70/75 bot triage in Issue #439 (`PR #490`), the Depth-0 orchestrator dispatched a Pass 2 CI & Bot Triage worker at `17:59:46Z`, then prematurely emitted the Target 75 (`ready-to-land`) human gate in chat at `18:00:10Z` (step `425`) *before* the Pass 2 worker returned at `18:00:25Z` (step `426`, reporting `mergeStateStatus: UNSTABLE` with CI still running). The orchestrator then silently reverted `99_next_action.md` back to Target 70 at `18:00:38Z` without notifying the operator, causing the operator's `land it!` (`18:00:39Z`) to be rejected and prompting Socratic Nudge #2 (*\"And yet, you asked me whether to land it or not.\"*).",
+  "raw_trap": "Speculatively advancing the state card and presenting a human approval gate (`Target 20`, `Target 45`, or `Target 75`) while an asynchronous verification or triage subagent for that gate is still in flight, and silently mutating state cards backward when the worker subsequently reports an unready status.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! An asynchronous verification worker is still in flight! Never emit a human decision gate based on stale or pre-worker state, and never silently rewind a gate you already showed the operator!\"",
+  "raw_circuit_breaker": "\"HALT! An asynchronous verification worker is still in flight! Never emit a human decision gate based on stale or pre-worker state, and never silently rewind a gate you already showed the operator!\"",
+  "raw_reflex": "**The Async Witness Gate-Emission Lock & Revert Transparency Invariant (`SCAR-PROC-179`)**:\n  $$\\operatorname{EmitGate}(T_g) \\implies \\big(\\operatorname{InFlightWitnesses}(T_g) = \\emptyset\\big) \\;\\land\\; \\big(\\operatorname{Revert}(T_g \\to T_{\\text{prev}}) \\implies \\operatorname{NotifyOperator}(\\text{Retraction})\\big)$$\n  1. *Zero In-Flight Witnesses Before Gate Emission*: Before emitting any human pause gate (`Target 20`, `Target 45`, or `Target 75`), verify that every dispatched archaeology, critic, or CI/bot triage subagent required for that gate has returned its terminal receipt.\n  2. *Explicit Retraction on State Rewind*: If an already-emitted gate is ever invalidated or reverted (for example, `Target 75 -> Target 70` due to late CI/bot activity), immediately post an explicit retraction notice in chat explaining why the prior gate is void before pausing or waiting for the operator.",
+  "raw_hash": "09bef2f02e89d107a65232b96af0788405fedb4c1d5d986f02d47037036cb363",
+  "wound": "During `PR #490` bot triage, the orchestrator dispatched a Pass 2 worker at `17:59:46Z`. It emitted the `ready-to-land` gate at `18:00:10Z` (step `425`) before the worker returned at `18:00:25Z` (step `426`). The worker reported `mergeStateStatus: UNSTABLE`. The orchestrator silently reverted `99_next_action.md` at `18:00:38Z`, causing the operator command `land it!` at `18:00:39Z` to be rejected.",
+  "trap": "Agents speculatively advance state cards and present `Target 20`, `Target 45`, or `Target 75` while an async worker runs. Agents then silently rewind state cards when the worker returns an unready status.",
+  "circuit_breaker": "HALT! An asynchronous verification worker is still in flight. Never emit a human decision gate from stale pre-worker state. Never silently rewind an already emitted gate.",
+  "reflex": "Apply the async witness gate-emission lock (`SCAR-PROC-179`).\n\n$$\\operatorname{EmitGate}(T_g) \\implies \\big(\\operatorname{InFlightWitnesses}(T_g) = \\emptyset\\big) \\;\\land\\; \\big(\\operatorname{Revert}(T_g \\to T_{\\text{prev}}) \\implies \\operatorname{NotifyOperator}(\\text{Retraction})\\big)$$\n\n1. Verify every dispatched archaeology, critic, or triage worker has returned before emitting `Target 20`, `Target 45`, or `Target 75`.\n2. Post an immediate chat retraction if an emitted gate rewinds, such as `Target 75 -> Target 70`, before pausing.",
+  "socratic_probe": "Which in-flight verification workers require you to halt before emitting a human pause gate? How will you notify the operator if an emitted gate rewinds?",
+  "keywords": [
+    "emit human approval gate",
+    "ready to land verification",
+    "wait for async worker receipt",
+    "present Target 75 gate",
+    "update 99_next_action.md status",
+    "notify operator gate change"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

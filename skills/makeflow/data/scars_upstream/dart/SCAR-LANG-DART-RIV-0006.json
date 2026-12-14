@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0006",
+  "ss_id": "SCAR-RIV-06",
+  "original_id": null,
+  "title": "Notifier Test Double State Capture Callback Pattern (The `avoid_public_notifier_properties` Test Double Trap)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Adding public mutable tracking fields (for example `SettableMetadata? captured;` or `List<T> recordedInvocations = [];`) directly onto test fake classes that extend framework `Notifier` or `AsyncNotifier` triggers static analysis failures under `riverpod_lint` (`avoid_public_notifier_properties`). The rule analyzes AST class inheritance across all files—including test doubles located in `test/`—and unconditionally flags any public mutable member as unmanaged state.",
+  "raw_trap": "Assuming that test doubles in `test/` are exempt from framework architectural lints, or that when an overridden method receives arguments for external platform tasks that cannot be reflected into the notifier's own `state` (or where instantiating state objects is impossible in the test harness), public mutable tracking fields can simply be added to the test fake.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Inject a private callback `final void Function(T) _onCapture;` via the test fake's constructor to scope captured values directly to the invoking test execution frame:\n$$\\forall F \\in \\text{TestDoubles}, \\quad F <: \\text{NotifierBase} \\implies \\operatorname{PublicMembers}(F) \\setminus \\{\\text{state}, \\text{build}\\} \\subseteq \\text{Getters} \\land \\text{MutableCapture}(F) \\subseteq \\text{Closures}$$\n  This keeps all notifier properties strictly immutable, preserves test-double encapsulation, and satisfies `avoid_public_notifier_properties` without polluting the test double with unmanaged state.",
+  "raw_hash": "34f1cd8a684ece152f92ceb35bc3f398269f89099c8a24580b0fc4fd4998ed2f",
+  "wound": "Adding public mutable tracking fields like `SettableMetadata? captured;` or `List<T> recordedInvocations = [];` onto test fakes extending `Notifier` or `AsyncNotifier` triggers `riverpod_lint`. The `avoid_public_notifier_properties` rule scans AST inheritance across all files including `test/` and flags every public mutable member.",
+  "trap": "Developers assume test doubles under `test/` are exempt from framework architectural lints. When an overridden method receives arguments outside notifier `state`, they add public mutable fields to the fake.",
+  "circuit_breaker": null,
+  "reflex": "Inject a private callback `final void Function(T) _onCapture;` through the test fake constructor to capture arguments in the test frame.\n$$\\forall F \\in \\text{TestDoubles}, \\quad F <: \\text{NotifierBase} \\implies \\operatorname{PublicMembers}(F) \\setminus \\{\\text{state}, \\text{build}\\} \\subseteq \\text{Getters} \\land \\text{MutableCapture}(F) \\subseteq \\text{Closures}$$\nThis keeps notifier properties immutable, preserves encapsulation, and satisfies `avoid_public_notifier_properties`.",
+  "socratic_probe": "Does your `Notifier` or `AsyncNotifier` test double declare public mutable capture fields in `test/`? Can you inject a private `_onCapture` constructor callback to record invocations and satisfy `avoid_public_notifier_properties`?",
+  "keywords": [
+    "riverpod Notifier test fake capture arguments",
+    "avoid_public_notifier_properties riverpod_lint test",
+    "AsyncNotifier test double constructor callback",
+    "flutter unit test fake notifier invocations",
+    "riverpod_lint compliant test double dart",
+    "private callback state capture dart test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

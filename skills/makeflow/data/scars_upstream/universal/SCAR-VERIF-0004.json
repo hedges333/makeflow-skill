@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-VERIF-0004",
+  "ss_id": "SCAR-VERIF-04",
+  "original_id": null,
+  "title": "Visual Verification Proof Inspection & Per-Frame Semantic Assertion Invariant",
+  "category": "VERIF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 72 (verification-proof-approved)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At Target 72, the agent executed the human verification test plan on the iOS Simulator, captured 6 before/modal/after screenshots, uploaded them to the PR and issue tracker, and immediately asked the operator for Target 72 approval with only bare filenames and links—without stating in chat that it had visually inspected the images or describing what each frame actually demonstrated. The operator had to intercede (`\"are you verifying these images demonstrate the ticket?\"`), forcing the agent to inspect and enumerate the per-screenshot visual evidence before approval could be granted.",
+  "raw_trap": "Treating screenshot capture and upload as proof completion: posting `\"6 screenshots uploaded to PR and Linear; do you approve Target 72?\"` without printing per-image semantic verification in chat.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Uploaded image links are NOT self-explaining proof! Never ask the operator to approve Target 72 without first inspecting every PNG via `read_file` and explicitly stating in chat what each frame demonstrates against the ticket's acceptance criteria!",
+  "raw_circuit_breaker": "HALT! Uploaded image links are NOT self-explaining proof! Never ask the operator to approve Target 72 without first inspecting every PNG via `read_file` and explicitly stating in chat what each frame demonstrates against the ticket's acceptance criteria!",
+  "raw_reflex": "$$\\operatorname{AskApproval}(\\text{Target 72}) \\implies \\forall i \\in \\text{Screenshots}:\\, \\operatorname{ReadImage}(i) \\land \\operatorname{AssertInChat}\\big(i,\\, \\text{ObservedUIState}(i),\\, \\text{Cleanliness}(i)\\big)$$\n  1. **Mandatory Visual Inspection (`read_file`)**: Open every captured screenshot with `read_file` before uploading or presenting Target 72.\n  2. **Per-Frame Semantic Assertion in Chat**: In the Target 72 approval prompt, list each screenshot by filename/step and explicitly state the observed UI state (before state, pre-filled modal/control state, after-mutation state, absence of clipping/overlap/contrast defects) proving that the images satisfy the ticket's acceptance criteria.",
+  "raw_hash": "000dfb58dd9ac7283f844a38ccb4156ffcfc0e4e8a7b29d5f6ddbff0b1bf51d9",
+  "wound": "An agent runs a UI verification plan, captures screenshots, and uploads them to the pull request. The agent then asks for approval using only bare filenames and links. The agent never confirms visual inspection or states what each frame shows. The operator must interrupt and ask whether the images actually demonstrate the ticket acceptance criteria before approving.",
+  "trap": "Treating screenshot capture and upload as proof completion by posting bare filenames or links without inspecting each image and stating per-frame observations in chat.",
+  "circuit_breaker": "HALT! Bare screenshot links are not self-explaining proof. Inspect every PNG with `read_file` first. State what each frame proves in chat before asking for approval.",
+  "reflex": "Inspect every captured screenshot and assert its observed UI state in chat before requesting approval.\n$$\\operatorname{AskApproval}(\\text{VisualProof}) \\implies \\forall i \\in \\text{Screenshots}:\\, \\operatorname{ReadImage}(i) \\land \\operatorname{AssertInChat}\\big(i,\\, \\text{ObservedUIState}(i),\\, \\text{Cleanliness}(i)\\big)$$\n1. Open every captured screenshot with `read_file` before uploading images or asking for approval.\n2. List each screenshot by filename and test step directly in chat.\n3. State the exact UI state observed in each frame, including initial state, modal controls, post-action state, and layout cleanliness.\n4. Tie each per-frame observation explicitly to the ticket acceptance criteria.",
+  "socratic_probe": "Before asking for visual proof approval, when must you halt to open each screenshot with `read_file`? What concrete before, interactive, and after UI states does each frame demonstrate against ticket acceptance criteria?",
+  "keywords": [
+    "inspect verification screenshot read_file",
+    "present visual proof pull request",
+    "ui screenshot acceptance criteria summary",
+    "per-frame visual verification report",
+    "request human approval screenshots"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mandatory read_file inspection of every captured screenshot and explicit per-frame semantic assertions in chat before requesting approval. Remove nonexistent Target 72 from prose and math, and remove Linear tracker references.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

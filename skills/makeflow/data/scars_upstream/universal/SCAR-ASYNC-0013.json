@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-ASYNC-0013",
+  "ss_id": "SCAR-ASYNC-13",
+  "original_id": null,
+  "title": "The Unbounded Unawaited Teardown Hang (The Offline Network Teardown Timeout Invariant)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) & Step 6 (TDD Implementation) & Step 9 (Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Detaching a remote network call via `unawaited(deleteToken())` or an unawaited background future prevents blocking UI navigation during sign-out. However, on an offline or degraded mobile connection, the unawaited network future hangs indefinitely in the operating system gateway without resolving or throwing. As a result, all chained local cache invalidations, local storage purges, and state resets are permanently starved, leaving residual user credentials and cached push tokens active across user sessions.",
+  "raw_trap": "The \"Unawaited Means Harmless\" Illusion. Autoregressive planners assume that fire-and-forget background execution relieves a network operation from lifecycle bounds. While detaching a future decouples the UI thread, an unbounded future in an offline scenario hangs indefinitely, preventing downstream state machines from reaching clean terminal states.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bounded Asynchronous Teardown & Late-Completion Invariant**:\n  $$\\forall F \\in \\text{UnawaitedTeardownFutures}, \\quad F \\implies F.\\operatorname{timeout}\\left(\\tau_{\\max}\\right) \\land \\operatorname{ChainedSecondaryInvalidation}(F)$$\n  1. *Mandatory Teardown Timeout*: Every unawaited background network teardown MUST be bounded by an explicit finite timeout (for example $\\tau \\le 5\\text{--}10\\,\\text{s}$) with a graceful fallback that guarantees local state invalidation even under complete network loss.\n  2. *Secondary Invalidation on Late Completion*: In Dart and asynchronous runtimes, timing out a future does not cancel the underlying platform network call. If the remote request resolves later after connectivity resumes, a completion callback must execute secondary invalidation, ensuring that late-arriving tokens do not resurrect or corrupt local cache state.\n  3. *TDD Timeout Verification*: Test suites must explicitly simulate network timeouts and assert that local invalidation executes deterministically when the timeout barrier trips.",
+  "raw_hash": "a6cdb0f0e39269f9ad6be91e141f4e44bbdcfde9e409ed97371b4fc9490ff322",
+  "wound": "Detaching sign-out calls with `unawaited(deleteToken())` keeps UI navigation responsive. On an offline or degraded mobile network, that future hangs indefinitely in the OS network stack. Chained local cache invalidations, storage purges, and state resets never run. Residual user credentials and cached push tokens then remain active across sessions.",
+  "trap": "Agents assume fire-and-forget background futures need no lifecycle bounds. Detaching a future unblocks the UI thread, yet an unbounded offline call stops downstream cleanup from reaching a clean terminal state.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Bounded Asynchronous Teardown and Late-Completion Invariant.\n$$\\forall F \\in \\text{UnawaitedTeardownFutures}, \\quad F \\implies F.\\operatorname{timeout}\\left(\\tau_{\\max}\\right) \\land \\operatorname{ChainedSecondaryInvalidation}(F)$$\n1. Bound every unawaited network teardown with an explicit timeout ($\\tau \\le 5\\text{--}10\\,\\text{s}$). Run local state invalidation in the timeout fallback even when offline.\n2. Timing out a Dart future does not cancel the underlying OS request. Attach a completion callback that runs secondary invalidation if the remote call finishes late.\n3. Write TDD tests that simulate network timeouts and verify deterministic local invalidation.",
+  "socratic_probe": "What happens to local sign-out cleanup if `unawaited(deleteToken())` stalls on an offline mobile connection? Does your timeout fallback run local invalidation and guard against late remote completion?",
+  "keywords": [
+    "dart sign out unawaited network teardown",
+    "flutter logout deleteToken local cache purge",
+    "Future.timeout background cleanup dart",
+    "offline sign out state reset flutter",
+    "late future completion secondary invalidation",
+    "unawaited background api call timeout"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

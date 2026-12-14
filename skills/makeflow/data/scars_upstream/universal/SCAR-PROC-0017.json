@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0017",
+  "ss_id": "SCAR-PROC-17",
+  "original_id": null,
+  "title": "Post-Landing Premature Halting & The False Terminal Mirage (The Step 20 Premature Wrap-Up Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75
+  ],
+  "workflow_phases": [
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After merging a pull request and deleting the feature branch, the autonomous agent emits celebratory completion text (\"🎉 PR landed! The ticket is resolved\") and ceases tool calls, yielding the turn back to the human operator before executing Step 21 post-mortem consolidation and failure vaccine codification. Newly discovered edge cases, linter traps, and architectural antibodies evaporate into ephemeral chat history unless the human operator manually intercedes to remind the agent to update documentation.",
+  "raw_trap": "Pre-training bias on public version control workflows (GitHub, GitLab, Jira) conditions autoregressive models to treat pull request merges as the definitive terminal milestone of a software engineering task. Once a merge command returns success, the model experiences overwhelming semantic attractor pressure to formulate a final summary and conclude the turn, forgetting that the ticket resolution lifecycle requires deterministic post-landing consolidation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Single-Turn Unbroken Landing Chain Invariant**:\n1. *Unbroken Turn Execution*: Human landing clearance at Step 18 (\"land it\") explicitly authorizes the entire landing and post-mortem pipeline (version updates $\\to$ squash merge $\\to$ post-mortem vaccine codification $\\to$ clean workbench reset) in a single continuous tool-calling turn.\n  2. *Anti-Celebratory Gag Order on Intermediate Merges*: The agent is strictly prohibited from emitting celebratory completion messages or final wrap-up copy upon merging a pull request. Merging is an internal transaction, not an interaction boundary.\n  3. *Step 21 Terminal Hand-Off*: The agent's turn concludes exclusively upon completing Step 21 and verifying the 5-point clean workbench reset on `main`, ending with an explicit prompt ready for Step 1 of the next ticket.",
+  "raw_hash": "68b2d38ec73f260e5b2d539f4b9221af0799864001c74dee2b5d8eaa3be47dae",
+  "wound": "After merging a pull request and deleting the feature branch, an agent emits celebratory completion text and stops tool calls. The agent ends the turn before running Step 21 post-mortem consolidation and scar codification. Newly discovered edge cases, linter traps, and design lessons disappear into chat history unless the operator manually intervenes.",
+  "trap": "Training on public version control workflows conditions models to treat pull request merges as the final milestone. Once a merge command succeeds, the model feels strong pressure to summarize and yield the turn. It forgets that ticket resolution requires deterministic post-landing consolidation.",
+  "circuit_breaker": null,
+  "reflex": "Execute the full landing and post-mortem chain in one continuous turn after Step 18 approval.\n1. Treat landing clearance as authorization for version updates $\\to$ squash merge $\\to$ post-mortem codification $\\to$ clean workbench reset.\n2. Do not emit celebratory wrap-up text right after a pull request merge.\n3. Treat merging as an internal transaction rather than a turn boundary.\n4. End the turn only after Step 21 finishes and the clean workbench reset on `main` passes.\n5. Close with an explicit handoff prompt ready for Step 1 of the next ticket.",
+  "socratic_probe": "Did post-mortem scar extraction and clean workbench reset on `main` finish after the pull request merged? Why must the agent continue tool execution through post-landing consolidation instead of stopping after merge?",
+  "keywords": [
+    "pull request merge landing",
+    "post-merge workflow steps",
+    "clean workbench reset main",
+    "post-mortem scar codification",
+    "squash merge completion",
+    "ticket landing handoff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SSR-0003",
+  "ss_id": "SCAR-SSR-03",
+  "original_id": null,
+  "title": "The Root Canonical Static Oblivion (The Generic Site-Level Fallback Trap in SSG Layouts)",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In static site generation (SSG) frameworks, top-level layout components default canonical URL tags to the root domain (`https://example.com/`). The SSG compiler pre-renders identical root `og:url` and `<link rel=\"canonical\">` tags across thousands of pre-rendered deep static routes (for example 1,087 static pages), causing search engines and social card crawlers to de-index or conflate deep subpages.",
+  "raw_trap": "The Generic Site-Level Fallback Trap. Developers or language models hardcode a root URL default in a shared root layout component, naively assuming child routes will explicitly thread route properties.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Ambient Route-Derived Canonical Invariant**:\n$$\\forall R \\in \\text{Routes}, \\quad \\operatorname{CanonicalURL}(R) = \\operatorname{BaseURL} \\circ \\operatorname{NormalizedPath}(\\operatorname{Location}(R))$$\n  Global layout components in SSG architectures must extract ambient router location dynamically (for example via `RouteState.maybeOf(context)?.location`) to compute deep, route-accurate canonical and social URLs by default across all statically pre-rendered routes.",
+  "raw_hash": "8665fe7eda5158783fef1558cedad078e0ed903f278ef4be15aa22e26bf7af0d",
+  "wound": "Shared static site layout components default canonical URL tags to the root domain (`https://example.com/`). The compiler emits identical root `og:url` and `<link rel=\"canonical\">` tags across thousands of pre-rendered deep routes. Search engines and social crawlers then de-index or merge deep subpages.",
+  "trap": "Developers hardcode a site-level root URL fallback in a shared layout component. They assume every child route will explicitly pass its own URL property.",
+  "circuit_breaker": null,
+  "reflex": "Derive canonical URLs dynamically from ambient route state.\n$$\\forall R \\in \\text{Routes}, \\quad \\operatorname{CanonicalURL}(R) = \\operatorname{BaseURL} \\circ \\operatorname{NormalizedPath}(\\operatorname{Location}(R))$$\nRead the active route location inside global SSG layouts using router state such as `RouteState.maybeOf(context)?.location`. Compute route-accurate canonical and social metadata URLs by default across every pre-rendered page.",
+  "socratic_probe": "What canonical URL does the shared SSG layout emit on deep subpages by default? How can the global layout derive canonical and og:url tags from router state?",
+  "keywords": [
+    "SSG layout canonical URL tag",
+    "static site og:url metadata",
+    "shared layout router location URL",
+    "pre-rendered deep route SEO tags",
+    "RouteState current route canonical link",
+    "static site head metadata component",
+    "dynamic route social card URL"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

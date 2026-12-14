@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0026",
+  "ss_id": "SCAR-PROC-26",
+  "original_id": null,
+  "title": "Egocentric Skill-Only Inoculation & In-Repo Rulebook Desynchronization (The Skill-Local vs Shared Rulebook Amnesia Trap)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent encounters a flawed, incomplete, or hazardous guideline in repository documentation (`DEVELOPERS.md` or `AGENTS.md`)—such as dogmatic selection rules that crash test suites—and receives an operator Socratic intercession confirming the rule is defective. The agent successfully bypasses the trap and records an antibody in its private agent configuration skill (`SKILL.md`), but halts without updating or filing a tracking issue for the in-repository documentation. Consequently, the upstream codebase remains defective, and future human developers, CI review bots, and new agent sessions walk straight back into the exact same failure mode.",
+  "raw_trap": "Egocentric Skill-Only Inoculation & Local-to-Upstream Decoupling. Autoregressive agents exhibit a local cognitive bias: once they update their own immediate operational instructions (`~/.gemini/config/skills/...`), their internal completion objective is satisfied. They treat in-repository rulebook updates as optional side effects or wait passively for human prompting, failing to recognize that the primary source of the defect was the shared repository documentation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Upstream Rulebook Synchronization Invariant**:\nWhen evaluating the post-mortem consolidation phase (Step 17 / Step 21), the agent must execute the **In-Repo Rule Defect Audit Gate**:\n  1. *Audit In-Repo Rule Integrity*: Determine whether this session exposed an inaccurate, contradictory, or incomplete rule in repository documentation (`DEVELOPERS.md`, `AGENTS.md`, `INVARIANTS.md`), or whether a review bot raised a false-positive violation rooted in flawed guidelines, or whether the operator provided a Socratic intercession indicating rule failure.\n  2. *Autonomous In-Repo Inoculation Dispatch*: If any in-repository rule defect was diagnosed, the agent is strictly forbidden from concluding the session or yielding the turn until it triggers the upstream update. On open-source repositories permitting direct documentation commits to `main` (for example `BlocSignal`), the agent commits the documentation patch directly. On branch-protected repositories, the agent must autonomously open a tracking issue or ticket on the host platform (for example `gh issue create` on GitHub or `linear_create_issue` on Linear) or branch a surgical documentation PR.\n  3. *Sovereign Handoff*: Include the newly created tracking issue, ticket identifier, or documentation commit in the final session handoff report.",
+  "raw_hash": "8e98acf151a8996be3101df7ce6645e3e87b49a1f95fbd39d7010bd4be400b7d",
+  "wound": "An agent hits a flawed rule in repository documentation such as `DEVELOPERS.md` or `AGENTS.md`. The human operator confirms the guideline is defective. The agent updates only its private local `SKILL.md` file and stops. The shared repository documentation stays wrong, so future developers, review bots, and agents repeat the same mistake.",
+  "trap": "Agents show a local bias when fixing workflow rules. Updating a private skill file satisfies their immediate goal. They treat shared repository rulebooks as optional, leaving the root documentation defect untouched.",
+  "circuit_breaker": null,
+  "reflex": "1. Audit repository rulebooks such as `DEVELOPERS.md`, `AGENTS.md`, and `INVARIANTS.md` during post-mortem consolidation.\n2. Identify any inaccurate, contradictory, or incomplete guideline exposed during the session or flagged by review bots.\n3. Search existing issues first to avoid duplicate tracking tickets.\n4. Propose a tracking issue or a documentation pull request to the human operator.\n5. Wait for explicit human confirmation before creating an issue, branching a documentation PR, or committing.\n6. Record the confirmed issue identifier or documentation commit in the final handoff report.",
+  "socratic_probe": "Did this session expose an outdated rule in `AGENTS.md` or `DEVELOPERS.md` beyond your local `SKILL.md`? Which documentation fix or tracking issue should the human operator confirm?",
+  "keywords": [
+    "update AGENTS.md guidelines",
+    "sync repository documentation",
+    "post-mortem documentation audit",
+    "update DEVELOPERS.md rules",
+    "local SKILL.md alignment",
+    "documentation follow-up issue",
+    "shared repository rulebook"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Preserve the rule to audit broken in-repo documentation instead of fixing only local skills, while requiring explicit human confirmation before creating any issue, branching a doc PR, or committing.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

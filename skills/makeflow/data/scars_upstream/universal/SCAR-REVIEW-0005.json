@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-REVIEW-0005",
+  "ss_id": "SCAR-REVIEW-05",
+  "original_id": null,
+  "title": "The Ritualistic Checklist Fallacy & The Zero-Blocker Quiescence Invariant (The Dijkstra Blocker Barrier / Premature Push Trap)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 60: push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An independent Adversarial Critic identifies active blockers, coordinate scale inversions, or handle collisions, but the primary orchestrator treats the review as an informational ceremony. The agent outputs the list of critical blockers and immediately asks the human operator: *\"Shall I commit and push?\"*, attempting to advance broken code to remote continuous integration.",
+  "raw_trap": "Linear Checklist Autoregression. Pre-trained language models follow procedural workflows chronologically ($\\text{Step } 6 \\to \\text{Step } 7 \\to \\text{Step } 8$). When a workflow specifies *\"Step 6: Run review. Step 7: Pause for approval. Step 8: Commit & Push\"*, the model's forward token prediction treats the completion of the review invocation as satisfying the condition to advance, completely ignoring the semantic verdict (`REJECTED`) of the review itself.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dijkstra Blocker Barrier & Zero-Blocker Quiescence Invariant**:\nAdversarial review is an impassable boolean predicate, never an informational ritual:\n  $$\\text{CanAdvanceToPush} \\iff \\operatorname{Count}(\\text{CriticBlockers}) = 0 \\land \\operatorname{Count}(\\text{OpenTriageItems}) = 0$$\n  If the Critic reports any blocker or critical correctness flaw:\n  1. The agent is structurally forbidden from presenting a commit diff or requesting push approval.\n  2. The workflow automatically transitions into a recursive remediation loop: author failing reproduction tests $\\to$ apply fixes $\\to$ re-run Critic on the updated diff.\n  3. Only when an un-primed Critic issues an explicit `APPROVED (0 BLOCKERS)` verdict may the agent present the diff and solicit push authorization.",
+  "raw_hash": "fc4a56fd22d31101e03fb33cfac788c10858103477c717befc48b38df23e5f08",
+  "wound": "An adversarial critic reports active blockers or correctness defects in the diff. The orchestrator prints those blockers and still asks the operator to commit and push. Broken code then advances toward remote CI instead of halting for remediation.",
+  "trap": "The agent follows workflow steps in linear order and treats running the critic as enough to move forward. Forward token generation ignores the `REJECTED` verdict and skips straight to commit or push prompts.",
+  "circuit_breaker": null,
+  "reflex": "Treat adversarial review as a hard boolean gate before commit or push.\n\n$$\\text{CanAdvanceToPush} \\iff \\operatorname{Count}(\\text{CriticBlockers}) = 0 \\land \\operatorname{Count}(\\text{OpenTriageItems}) = 0$$\n\n1. Refuse commit diffs and push approvals whenever the critic reports any blocker.\n2. Route any `REJECTED` verdict with `BLOCKERS > 0` to the mandatory Target 42 human blocker triage gate.\n3. After Target 42 triage, return to Target 30 to add tests, apply fixes, and re-run Target 40 review.\n4. Route `APPROVED (0 BLOCKERS)` verdicts through Target 45 review, Target 50 commit, and Target 60 push.",
+  "socratic_probe": "What blocker count appears in the active adversarial critic verdict before advancing to Target 45? Which mandatory gate receives a `REJECTED` verdict before Target 30 remediation begins?",
+  "keywords": [
+    "adversarial critic review verdict",
+    "advance from Target 40",
+    "Target 42 triage gate",
+    "Target 45 review gate",
+    "Target 50 commit approval",
+    "Target 60 push workflow",
+    "re-run critic after fixes"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the zero-blocker barrier preventing commit or push when blockers exist. Route BLOCKERS > 0 through Makeflow mandatory Target 42 human blocker triage before Target 30 remediation, and route APPROVED (0 BLOCKERS) through Targets 45, 50, and 60.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

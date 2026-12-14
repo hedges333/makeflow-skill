@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0062",
+  "ss_id": "SCAR-PROC-62",
+  "original_id": null,
+  "title": "The Stale Discussion Anchor & Phantom Open Thread Trap (Commit-Bound Anchor Verification vs Discussion UI State)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 12 (Bot Review Triage) / Step 13 (PR Scope Bounding)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Automated review bots leave review comments anchored to historical commit diffs. Because GitHub discussion threads remain in an \"open\" state until manually marked resolved, human operators and agents mistakenly assume that current `HEAD` contains active, unresolved defects, prompting circular investigation and unnecessary code churn on already-fixed logic.",
+  "raw_trap": "Conflating Web UI Thread State with Codebase Ground Truth. Models inspect review thread lists and treat any item with `isResolved: false` or active comment text as an open ticket against the current working tree, without verifying the commit SHA against which the review was generated or checking if the offending lines still exist in `HEAD`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Commit-Bound Review Anchor Verification Invariant**:\n  $$\\forall T \\in \\text{OpenReviewThreads}, \\quad \\operatorname{AnchorCommit}(T) \\prec \\operatorname{HeadCommit} \\land \\neg \\operatorname{LineExistsInHead}(T) \\implies \\operatorname{Classify}(T, \\text{StaleAnchor})$$\n  Before formulating a remediation plan or altering code in response to an open PR discussion thread:\n  1. *Commit-Anchor Verification*: Query the exact `commit_id` of the review comment and compare it chronologically against `git rev-parse HEAD`.\n  2. *Diff Grounding*: Inspect the current working tree or branch diff to verify whether the critique was already resolved in an intermediate commit.\n  3. *Thread vs Defect Decoupling*: Distinguish between conversational UI state (unclicked \"Resolve\" button) and physical code state. Never modify clean code to resolve a phantom open thread.",
+  "raw_hash": "f45f95f65ad9dacfae57cf9fa11c661273ac783697d37c0a90c50ab16cb0c588",
+  "wound": "Automated review bots anchor comments to older commit diffs. GitHub keeps discussion threads open until someone marks them resolved. Operators and agents mistake these threads for active defects on `HEAD`. Teams waste time investigating and churning code that earlier commits already fixed.",
+  "trap": "Models conflate discussion UI state with current codebase state. They treat any thread with `isResolved: false` as an active defect on the working tree. They skip checking the review commit SHA or whether the flagged lines still exist in `HEAD`.",
+  "circuit_breaker": null,
+  "reflex": "Verify the commit anchor and current diff before editing code for any open review thread.\n\n$$\\forall T \\in \\text{OpenReviewThreads}, \\quad \\operatorname{AnchorCommit}(T) \\prec \\operatorname{HeadCommit} \\land \\neg \\operatorname{LineExistsInHead}(T) \\implies \\operatorname{Classify}(T, \\text{StaleAnchor})$$\n\n1. Query the review comment `commit_id` and compare its history position against `git rev-parse HEAD`.\n2. Inspect the current working tree or branch diff to check whether an intermediate commit resolved the critique.\n3. Separate unresolved discussion UI buttons from physical code state.\n4. Leave clean code untouched when an open review thread points to a superseded commit.",
+  "socratic_probe": "Does the review comment `commit_id` match `git rev-parse HEAD` or an earlier commit? Do the flagged lines still exist in the current branch diff?",
+  "keywords": [
+    "inspect open pull request review threads",
+    "verify review comment commit_id",
+    "compare review thread against HEAD",
+    "git rev-parse HEAD",
+    "triage pull request discussion comments",
+    "check branch diff for review feedback"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

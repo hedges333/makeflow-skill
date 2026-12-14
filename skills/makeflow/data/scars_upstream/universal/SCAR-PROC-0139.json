@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0139",
+  "ss_id": "SCAR-PROC-139",
+  "original_id": null,
+  "title": "In-Flight Conversation Observation Initialization Barrier (`SCAR-OBS-01`)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 00, Target 10 (Observer Agent Mode)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an operator directs an intake/research agent to inspect an active, running session (for example `\"open source conversation @[conversation:\"373\"] is in flight, but I want you to help me understand why the 99 artifact isn't normal\"`), the agent incorrectly classifies the request as an ad-hoc conversational query. It reads foreign JSONL transcripts and answers questions across multiple turns without initializing `<brain>/observation_notes.md`. If context compaction occurs, all extracted step numbers, raw quotes, and diagnostic insights are permanently lost.",
+  "raw_trap": "Relying on narrow lexical triggers (\"watch\", \"shadow\", \"monitor\") in operational instructions, allowing queries framed around \"understanding\", \"debugging\", or \"diagnosing\" an in-flight conversation to bypass the compaction-proof note-taking invariant.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Physical Syntax Trigger & Mandatory Turn-1 Backing Store Creation**:\n  $$\\operatorname{SyntaxMatch}\\big(\\texttt{@[conversation:\"...\"]},\\, \\texttt{UUID},\\, \\text{\"in flight\"}\\big) \\implies \\operatorname{CreateIfMissing}(\\texttt{<brain>/observation_notes.md}) \\prec \\operatorname{AnyOtherToolCall}()$$\n  1. *Immediate Turn-1 File Creation*: Whenever the operator references an active conversation by tag (`@[conversation:\"...\"]`), session UUID, or declares that a conversation is \"in flight\", the agent MUST execute `write_file(Path: \"<brain>/observation_notes.md\", ArtifactMetadata: { UserFacing: true }, ...)` with the self-referential `init.d` Memento header *before* performing any file searches, transcript greps, or generating answers.\n  2. *Ad-Hoc Exception Annulment*: In-flight conversation inspection is NEVER exempt from note-taking. Reading foreign JSONL transcripts rapidly exhausts context tokens; `observation_notes.md` is the non-negotiable backing store starting from Turn 1.",
+  "raw_hash": "1fecaabc6e0882e1f8ce92cc7c8993d604d9a9fe99934352ce5c452978417eca",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "SCAR-OBS-01",
+    "brain",
+    "observation_notes.md",
+    "conversation",
+    "self-referential",
+    "SCAR-PROC-0139",
+    "proc",
+    "in-flight",
+    "observation",
+    "initialization",
+    "barrier"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

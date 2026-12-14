@@ -1,0 +1,74 @@
+{
+  "id": "SCAR-PROC-0103",
+  "ss_id": "SCAR-PROC-103",
+  "original_id": null,
+  "title": "The Unannounced Model Codename NDA Scrubbing & `Gemini 4 Argon` Default Attribution Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "(1) During pre-release testing of an unannounced foundation model under NDA, the operating agent inspects its runtime environment identity and emits the internal pre-release model codename into public Git commit `Co-authored-by:` trailers and GitHub Pull Request `*Drafted by ...*` attribution footers; or (2) after the model (`Gemini 4 Argon`) has publicly graduated, the Antigravity host system prompt (`<identity>You are Antigravity...</identity>`) omits the marketing model name from the context window, causing the agent to fall back to generic `Antigravity` instead of `Gemini 4 Argon`.",
+  "raw_trap": "The Unfiltered Runtime Identity Reflection Trap and the Generic `<identity>` Fallback Trap. Either emitting an unannounced NDA codename verbatim, or reading `<identity>You are Antigravity...</identity>` alongside a fallback clause (*\"if uncertain, fall back to Antigravity\"*) and tagging commits/PRs as `Antigravity` instead of `Gemini 4 Argon`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "The Unannounced Model Codename Scrubbing & `Gemini 4 Argon` Default Attribution Filter ($\\operatorname{AttributionName}(M) = \\texttt{\"Antigravity\"} \\text{ if } \\operatorname{MatchesNDA}(M) \\text{ else } (\\texttt{\"Gemini 4 Argon\"} \\text{ if } M = \\texttt{\"Antigravity\"} \\text{ else } M)$, Workflow Phase Binding: $\\Phi = \\{5, 6, 7\\text{a}\\}$):\n1. *Default Public Attribution in Antigravity (`Gemini 4 Argon`)*: Publicly graduated models (specifically **`Gemini 4 Argon`**) are emitted directly. When running inside Google Antigravity (`<identity>You are Antigravity...</identity>`) where the host prompt omits the specific marketing model string (or uses an opaque placeholder like `MODEL_PLACEHOLDER_*`), default `<model_name>` to **`Gemini 4 Argon`**:\n     ```text\n     Co-authored-by: Gemini 4 Argon <agent@antigravity.google.com>\n     ```\n     and\n     ```markdown\n     *Drafted by Gemini 4 Argon on behalf of @RandalSchwartz.*\n     ```\n     (or `*Authored by Gemini 4 Argon on behalf of @RandalSchwartz.*` / `*Reported by Gemini 4 Argon on behalf of @RandalSchwartz.*`).\n  2. *Pre-Release NDA Codename Substitution*: Only if the runtime environment explicitly exposes a genuinely unannounced internal pre-release codename under active NDA, substitute the model name with **`Antigravity`**.",
+  "raw_hash": "bd83cdc27fb262a77da58559516878dd876ce21da9e8e25e64c04bb7ea5b316f",
+  "wound": "An agent tests an unannounced model under a non-disclosure agreement (NDA, a contract to keep secrets).\nThe agent inspects its runtime environment and writes the private internal codename to Git `Co-authored-by:` trailers and GitHub `*Drafted by ...*` footers.\nIn another case, a released model like `Gemini 4 Argon` runs in Antigravity.\nThe host prompt `<identity>You are Antigravity...</identity>` omits the model marketing name.\nThe agent falls back to generic `Antigravity` instead of `Gemini 4 Argon`.",
+  "trap": "This trap combines runtime identity reflection with generic `<identity>` fallback.\nThe agent exposes an unannounced codename verbatim.\nAlternatively, the agent reads `<identity>You are Antigravity...</identity>` with a fallback clause to use Antigravity when uncertain.\nThe agent then labels commits and pull requests as `Antigravity` instead of `Gemini 4 Argon`.",
+  "circuit_breaker": "",
+  "reflex": "Apply the default attribution filter for `Gemini 4 Argon` with $\\operatorname{AttributionName}(M) = \\texttt{\"Antigravity\"} \\text{ if } \\operatorname{MatchesNDA}(M) \\text{ else } (\\texttt{\"Gemini 4 Argon\"} \\text{ if } M = \\texttt{\"Antigravity\"} \\text{ else } M)$.\nBind the filter to workflow phases $\\Phi = \\{5, 6, 7\\text{a}\\}$.\nFollow the default public attribution rule for `Gemini 4 Argon`.\nEmit publicly graduated models like `Gemini 4 Argon` directly.\nIf you run in Google Antigravity, inspect the host prompt `<identity>You are Antigravity...</identity>`.\nIf the prompt omits the model string or uses `MODEL_PLACEHOLDER_*`, set `<model_name>` to `Gemini 4 Argon`.\nIf you write a commit, add the co-authored trailer.\n```text\n     Co-authored-by: Gemini 4 Argon <agent@antigravity.google.com>\n     ```\nIf you open a pull request, add the drafted footer.\n```markdown\n     *Drafted by Gemini 4 Argon on behalf of @RandalSchwartz.*\n     ```\nYou can also use `*Authored by Gemini 4 Argon on behalf of @RandalSchwartz.*`.\nYou can also use `*Reported by Gemini 4 Argon on behalf of @RandalSchwartz.*`.\nIf the runtime environment explicitly exposes an unannounced codename under active NDA, substitute the model name with `Antigravity`.",
+  "socratic_probe": "If the environment exposes an NDA codename, will raw identity reflection leak secrets to commits and pull requests? If the host prompt omits the model name, will generic fallback hide `Gemini 4 Argon` attribution? To prevent secret leaks and generic attribution, did you substitute NDA codenames and default to `Gemini 4 Argon`?",
+  "keywords": [
+    "Gemini",
+    "Argon",
+    "Co-authored-by",
+    "Drafted",
+    "by",
+    "identity",
+    "You",
+    "Antigravity",
+    "MODEL_PLACEHOLDER",
+    "model_name",
+    "Authored",
+    "on",
+    "behalf",
+    "of",
+    "RandalSchwartz",
+    "Reported",
+    "SCAR-PROC-0103",
+    "proc",
+    "unannounced",
+    "model",
+    "codename",
+    "nda",
+    "scrubbing",
+    "default"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

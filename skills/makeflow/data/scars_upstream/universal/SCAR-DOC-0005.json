@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-DOC-0005",
+  "ss_id": "SCAR-DOC-05",
+  "original_id": null,
+  "title": "Documentation-Driven Design (DDD) & The Ergonomic Prose Crucible (The \"Documentation Is the Product\" Invariant / Prose Friction as Leaky Abstraction Detector)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Features are developed code-first or purely unit-test-first (TDD) without drafting user-facing documentation, didactic guides, or real-world usage narratives. When the internal code is complete, the resulting API is discovered to be ergonomically awkward, verbose, or caveat-heavy in practical application. Because internal classes, tests, and abstractions are already entrenched, engineering teams resist fundamental refactoring, shipping leaky abstractions with poor developer adoption. Furthermore, as technical writing doctrine establishes, \"the documentation *is* the product\"—if an open-source framework capability is undocumented or poorly explained, developers will never discover or adopt it, rendering the implementation functionally non-existent in user space.",
+  "raw_trap": "The Code-First Scaffolding Fallacy and Post-Hoc Documentation Chore. Engineers and agents treat documentation as a post-implementation chore left for the end of a sprint. When designing a new feature, they jump straight to writing internal classes and unit tests, missing the high-level cognitive friction that only becomes visible when attempting to teach the abstraction to another human in prose.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Documentation-Driven Design (DDD) & The Prose Friction Reflex**:\n1. *Author the Didactic Narrative Upfront*: Draft the public documentation, tutorial, or deep-dive article *before* building internal plumbing. If an API is clumsy, verbose, or caveat-ridden to explain in prose, it is architecturally defective in code. Prose friction functions as a high-sensitivity detector for leaky abstractions.\n  2. *Upfront Systems Invariant Discovery*: Use concrete, real-world scenarios (for example an LRU cache tracking hits, misses, and evictions) in the narrative to discover non-negotiable systems-level invariants upfront (such as 120 Hz zero-allocation short-circuit guards, garbage collection churn hazards, and declarative testing assertions like `expectTelemetry: [...]`) before writing scaffolding.\n  3. *The Documentation Is the Product Invariant*: Recognize that code is merely the engine under the hood; documentation is the steering wheel, dashboard, and roadmap. Build from the user's mental model outward, ensuring the documentation contract precedes and governs implementation scaffolding.",
+  "raw_hash": "809cd6239d7f101ea739c378d7fa8b651250844e942df488b2dfcc9a678b7e2f",
+  "wound": "Teams often build features code-first without drafting user documentation or usage narratives. After internal code finishes, the public API feels awkward, verbose, and caveat-heavy. Entrenched classes and tests discourage refactoring, so teams ship leaky abstractions. Undocumented capabilities remain invisible to users.",
+  "trap": "Engineers treat documentation as a late sprint chore. They write internal classes and unit tests before explaining the public API in prose. Code-first scaffolding hides ergonomic friction that appears when teaching the abstraction.",
+  "circuit_breaker": null,
+  "reflex": "1. Draft public documentation, tutorials, or usage guides before building internal scaffolding.\n2. Treat an API that is hard to explain in prose as architecturally defective in code.\n3. Use prose friction as an early signal of leaky abstractions.\n4. Walk through concrete scenarios in the narrative to uncover system invariants upfront.\n5. Surface declarative testing contracts such as `expectTelemetry: [...]` during narrative design.\n6. Design from the user mental model outward so documentation governs implementation.",
+  "socratic_probe": "Before writing internal scaffolding for a new API, how clear is the public usage narrative in prose? If explaining the interface requires heavy caveats, what architectural simplification would remove prose friction? Which system invariants and declarative test contracts emerge from a concrete end-to-end documentation scenario?",
+  "keywords": [
+    "design public API",
+    "documentation-driven design",
+    "write tutorial upfront",
+    "framework feature design",
+    "API ergonomics review",
+    "user mental model"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

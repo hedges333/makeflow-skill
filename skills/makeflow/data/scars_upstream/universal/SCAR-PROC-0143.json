@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0143",
+  "ss_id": "SCAR-PROC-143",
+  "original_id": null,
+  "title": "Agent Guideline Polling Attractor Inversion (Replacing Imperative \"Wait For\" with Explicit Single-Check-and-Yield Invariants)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 60: post-push, Target 70: bot-quiescence"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When authoring agent skill instructions or workflow manuals, human system designers often write natural-language imperatives such as:\n  > *\"Wait for every review bot to finish evaluating HEAD, then aggregate review comments programmatically...\"*\n  Because LLM agents are autoregressive generative actors that operate in discrete execution turns, they interpret *\"Wait for\"* as an active command to achieve the completion state *within their current turn*. Agents frequently emit continuous shell polling loops (`while true; do ... sleep 10; done`), chain multiple sleep commands (`sleep 20 && gh pr checks ...`), or flood the host with repeated status probes. This burns tool tokens, exceeds synchronous command timeouts (`WaitMsBeforeAsync: 10000`), triggers API rate limits, and frustrates human operators who observe dead-air busy-waiting.",
+  "raw_trap": "**The \"Wait For\" Procedural Seduction**: Writing imperative procedural instructions containing temporal transition verbs (*\"Wait for CI to finish\"*, *\"Wait until all bots complete\"*, *\"Wait for review approval\"*), naively expecting an LLM to magically sleep without generating tool actions.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Writing \"Wait for X\" in agent skills is an anti-pattern that entrains continuous polling attractors. An agent has no native hardware sleep clock inside its text generator. You must replace all \"Wait for\" instructions with single-check-and-yield declarative rules.",
+  "raw_circuit_breaker": "Halt! Writing \"Wait for X\" in agent skills is an anti-pattern that entrains continuous polling attractors. An agent has no native hardware sleep clock inside its text generator. You must replace all \"Wait for\" instructions with single-check-and-yield declarative rules.",
+  "raw_reflex": "$$\\text{Instruction}(\\text{\"Wait for } X\\text{\"}) \\xrightarrow{\\text{invert}} \\text{Instruction}(\\text{\"Check } X \\text{ once. If incomplete, stop and yield. Do not poll.\"})$$\n  1. *Authoring Invariant for Agent Skills*: Never use the word \"Wait for\" as an operational instruction in agent documentation, skills, or system prompts.\n  2. *Single-Check-and-Yield Grammar*: Always formulate status verification as an atomic, non-looping check:\n     > *\"Aggregate review comments programmatically via GitHub MCP or native CLI APIs before making changes, and only once every review bot has finished evaluating HEAD. Check that once, as below. If a bot is still running, stop and come back to it later; do not poll.\"*\n  3. *Host Scheduling Delegation*: If automated re-checking is desired, rely exclusively on host-provided scheduling facilities (`schedule(DurationSeconds: 120)`), yielding the turn immediately (`tool_calls: []`) rather than running shell sleep loops.",
+  "raw_hash": "600258d6dc0c5c152ca773b90315a020e556e813c1deff6801fdfdb0a6891fd0",
+  "wound": "Skill authors often write imperatives such as \"Wait for every review bot to finish evaluating HEAD\". Agents operate in discrete turns and treat \"Wait for\" as an active command inside the current turn. Agents emit shell polling loops like `while true; do ... sleep 10; done` or `sleep 20 && gh pr checks ...`. Polling burns tokens, hits `WaitMsBeforeAsync: 10000` timeouts, triggers rate limits, and creates busy-waiting.",
+  "trap": "Authors write imperative instructions with verbs such as \"Wait for CI to finish\" or \"Wait for review approval\". They expect the model to pause silently without running tool calls.",
+  "circuit_breaker": "Halt! Writing \"Wait for X\" in agent skills trains polling loops. Agents lack an internal sleep clock. Replace every \"Wait for\" rule with a single-check-and-yield rule.",
+  "reflex": "Replace \"Wait for\" instructions with single-check-and-yield rules.\n\n$$\\text{Instruction}(\\text{\"Wait for } X\\text{\"}) \\xrightarrow{\\text{invert}} \\text{Instruction}(\\text{\"Check } X \\text{ once. If incomplete, stop and yield. Do not poll.\"})$$\n\n1. Omit \"Wait for\" as an operational command in agent skills, manuals, and system prompts.\n2. Write status checks as one atomic check. If a bot still runs, stop and return later.\n3. Delegate timed re-checks to host scheduling with `schedule(DurationSeconds: 120)`. End the turn with `tool_calls: []` instead of shell sleep loops.",
+  "socratic_probe": "Do your skill instructions contain \"Wait for\" commands that trigger shell polling? When a single status check shows pending work, when should the agent halt and yield with schedule?",
+  "keywords": [
+    "author agent skill instructions",
+    "write CI status check rules",
+    "check review bot completion",
+    "configure host schedule timer",
+    "yield turn with tool_calls",
+    "document asynchronous workflow checks",
+    "author system prompt guidelines"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

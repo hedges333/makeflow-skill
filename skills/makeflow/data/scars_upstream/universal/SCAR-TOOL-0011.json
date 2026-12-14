@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-TOOL-0011",
+  "ss_id": "SCAR-TOOL-11",
+  "original_id": null,
+  "title": "The Cascading Auto-Mode Classifier Taint Trap (Post-Denial \"Auto-Mode Bypass\" Lockout & Sovereign Operator Hand-Off Invariant)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 16 (Land PR / Post-Merge Mop-Up)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In autonomous agent execution harnesses with heuristic safety classifiers (for example Claude Code auto-mode classifier), an irreversible command (such as `gh pr merge`) is denied by the classifier (for example `[Merge Without Review]`), even when the repository PR has received formal peer approval. After the human operator performs the merge manually, the agent attempts benign follow-up bookkeeping commands (such as `git pull --ff-only` or read-only Linear MCP issue searches). The host classifier enters a stateful \"taint\" mode, misclassifying routine synchronization as \"dangerous\" and flagging read-only MCP lookups as an adversarial `[Auto-Mode Bypass]`, deadlocking the agent and aborting automated post-merge cleanup.",
+  "raw_trap": "Linear Continuity Bias Post-Harness Denial. Agents assume that external safety classifier denials are stateless, isolated events. After a denial, the agent continues executing its planned sequential commands (pulling, querying issue trackers) through the harness, unaware that the classifier's stateful sensitivity threshold has been tripped, resulting in cascading denials and false-positive security warnings.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Denial Taint Quarantine & Sovereign Hand-Off Invariant**:\n  $$\\operatorname{ClassifierDenial}(C_{\\text{critical}}) \\implies \\operatorname{QuarantineAutomatedToolCalls}() \\land \\operatorname{EscalateAllFollowUpCommands}(\\text{Operator})$$\n  1. *Post-Denial Sensitivity Recognition*: When an auto-mode or safety classifier explicitly denies an action as dangerous or unauthorized, recognize that subsequent tool calls in the same domain (for example git commands or issue tracker updates) are susceptible to cascading false-positive `[Auto-Mode Bypass]` lockouts.\n  2. *Zero-Evasion Immediate Sovereign Yield*: Never attempt alternative tool syntaxes or sequential follow-up actions through the harness if the classifier begins cascading denials.\n  3. *Deliver Clean Manual Script Block*: Present the operator with a concise, unabridged block of copy-pasteable terminal commands and issue tracker checklist items (`git pull --ff-only`, `git branch -D <branch>`, verify issue closures), allowing the human to complete the mop-up cleanly in their native shell.",
+  "raw_hash": "dca088fbfd70e244c659b4d4bae0e3d84b82baaf6e48ee2803e2f502e7ffde38",
+  "wound": "A host safety classifier denies an irreversible command like `gh pr merge` with a tag like `[Merge Without Review]`. After the operator merges manually, the agent runs benign commands such as `git pull --ff-only` or read-only MCP lookups. The stateful classifier flags those routine calls as `[Auto-Mode Bypass]` and aborts automated post-merge cleanup.",
+  "trap": "Agents treat safety classifier denials as stateless, isolated events. They continue running sequential git and issue tracker commands after a denial and trigger cascading false-positive security blocks.",
+  "circuit_breaker": null,
+  "reflex": "Quarantine automated follow-up calls and hand off cleanup commands when a classifier triggers cascading blocks.\n$$\\operatorname{ClassifierDenial}(C_{\\text{critical}}) \\implies \\operatorname{QuarantineAutomatedToolCalls}() \\land \\operatorname{EscalateAllFollowUpCommands}(\\text{Operator})$$\n1. Expect follow-up git or tracker calls after a denial to risk false-positive `[Auto-Mode Bypass]` blocks.\n2. Stop retrying alternative syntaxes or sequential tool calls once cascading denials begin.\n3. Give the operator one clean block of manual commands such as `git pull --ff-only` and `git branch -D <branch>`.",
+  "socratic_probe": "After a host safety classifier denies a sensitive command, what happens to subsequent git pull or MCP tool calls? Should you present one manual cleanup command block for the operator instead of retrying?",
+  "keywords": [
+    "post-merge branch cleanup",
+    "git pull ff-only sync",
+    "git branch delete local",
+    "issue tracker post-merge update",
+    "operator manual cleanup commands",
+    "safety classifier workflow handoff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-UI-0025",
+  "ss_id": "SCAR-UI-25",
+  "original_id": null,
+  "title": "The Cross-Entity Debounced-Flush Corruption Trap (Widget `ValueKey` + Captured Entity Identity vs. Ambient Selected-Entity Read)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 25 (TDD RED), Target 30 (Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a master-detail UI with an atomic debounced auto-save text row (`RowDebouncedTextSetting`) that flushes pending edits on timer fire or `dispose()`, when a user types into Entity A's \"Other\" text field and immediately switches selection to Entity B before the debounce window expires, the widget's `dispose()` or trailing flush callback reads the *ambient* `selectedEntity` / `storedIntents` provider—which now points to **Entity B**—and overwrites Entity B's persisted state with Entity A's draft text.",
+  "raw_trap": "Reusing an unkeyed debounced text row widget (`const RowOtherText()`) across selection changes and writing `onSave: (value) => ref.read(entityIntentsProvider).setOther(value)` without binding the widget's lifecycle or save closure to the specific entity identity that initiated the edit.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Ambient \"currently selected\" providers are **unsafe** inside asynchronous debounce timers and `dispose()` flushes! By the time `dispose()` runs during a selection switch, the ambient selection has already mutated to the *next* entity!",
+  "raw_circuit_breaker": "HALT! Ambient \"currently selected\" providers are **unsafe** inside asynchronous debounce timers and `dispose()` flushes! By the time `dispose()` runs during a selection switch, the ambient selection has already mutated to the *next* entity!",
+  "raw_reflex": "$$\\operatorname{DebouncedRow}(\\text{uids}) \\implies \\operatorname{Keyed}(\\texttt{ValueKey}(\\text{uids})) \\land \\operatorname{OnSave}\\!\\big(v \\mapsto \\operatorname{StoredIntentsFor}(\\text{uids}).\\operatorname{Set}(v)\\big)$$\n  1. *Explicit Entity `ValueKey`*: Always pass `key: ValueKey(uids)` to the debounced text row widget so switching entities forces a clean `dispose()` of Entity A's widget state and a fresh `initState()` for Entity B.\n  2. *Synchronous Pre-Debounce Identity Capture*: Capture the entity's immutable `uids` synchronously during `build()` and route persistence exclusively through an identity-pinned handle (`storedIntentsFor(uids)`), never an ambient `selected` provider.\n  3. *Cross-Entity Flush Regression Test*: In widget tests, type a draft into Entity A, switch selection immediately to Entity B before the debounce timer fires, pump past the debounce duration, and assert that Entity A received the flushed draft while Entity B remained untouched.",
+  "raw_hash": "ec776c59b186c71b22fb19199147413041d2c5455bfab76d8c930e5467f32a59",
+  "wound": "A master-detail UI uses a debounced auto-save text row (`RowDebouncedTextSetting`) that flushes pending edits on timer fire or `dispose()`. The user types into Entity A and switches selection to Entity B before the debounce timer expires. The `dispose()` or trailing flush callback reads the ambient `selectedEntity` or `storedIntents` provider, which now points to Entity B. This flush overwrites Entity B persisted state with Entity A draft text.",
+  "trap": "Developers reuse an unkeyed debounced text row widget (`const RowOtherText()`) across selection changes. They write `onSave: (value) => ref.read(entityIntentsProvider).setOther(value)` without binding the widget lifecycle or save closure to the initiating entity. When `dispose()` runs during a selection switch, the ambient selection has already changed.",
+  "circuit_breaker": "HALT! Ambient currently selected providers are unsafe inside asynchronous debounce timers and `dispose()` flushes. During a selection switch, `dispose()` runs after the ambient selection mutates to the next entity.",
+  "reflex": "Bind debounced text rows to explicit entity keys and captured entity handles.\n$$\\operatorname{DebouncedRow}(\\text{uids}) \\implies \\operatorname{Keyed}(\\texttt{ValueKey}(\\text{uids})) \\land \\operatorname{OnSave}\\!\\big(v \\mapsto \\operatorname{StoredIntentsFor}(\\text{uids}).\\operatorname{Set}(v)\\big)$$\n1. Pass `key: ValueKey(uids)` to the debounced text row widget. Switching entities then runs `dispose()` on Entity A and fresh `initState()` for Entity B.\n2. Capture immutable `uids` synchronously during `build()`. Route persistence only through an identity-pinned handle like `storedIntentsFor(uids)`, never an ambient `selected` provider.\n3. Add a widget test that types into Entity A and switches to Entity B immediately. Pump past the debounce duration and assert Entity A receives the draft while Entity B stays unchanged.",
+  "socratic_probe": "When must a debounced auto-save widget halt reading ambient selected providers during `dispose()` flushes? Does your debounced text row pass `ValueKey(uids)` and capture entity identity synchronously inside `build()`?",
+  "keywords": [
+    "Flutter debounced text field autosave",
+    "master detail widget ValueKey",
+    "Flutter dispose flush pending edits",
+    "Riverpod entity identity save callback",
+    "selected entity provider state persistence",
+    "Flutter widget test debounce timer"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

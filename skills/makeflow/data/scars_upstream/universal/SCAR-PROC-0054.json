@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0054",
+  "ss_id": "SCAR-PROC-54",
+  "original_id": null,
+  "title": "Multi-Stage Feature Tracking Desync & The Stale Parent Checklist Trap (Linear Sub-Issue Resolution Audit)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Step 1 (Identify & Suggest Next Action) / Step 2 (Ticket Selection)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent selecting candidate work inspects a high-priority parent tracking ticket or epic (for example `TICKET-336`), discovers that all child sub-issues enumerated in the ticket description are marked `Done` in the issue tracker (despite stale markdown checkboxes remaining unchecked in the parent description body), and prematurely declares the entire epic finished. In doing so, the agent misses newly spawned, unlinked, or follow-up child issues (such as `TICKET-673`) created during downstream PR code reviews that contain genuine, high-priority incomplete work.",
+  "raw_trap": "Epistemic Closure on Stale Description Summaries & Shallow Epic Auditing. Autonomous agents rely heavily on the static markdown text of a parent issue description. When early sub-issues are completed, human teams frequently file subsequent refinement tickets (for example follow-up tasks discovered during pull request reviews) without immediately updating the parent epic's markdown text. A naive agent reading only the static description concludes that because sub-tasks 1, 2, and 3 are `Done`, no work remains, dismissing the epic and overlooking critical backlog follow-up tasks.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Comprehensive Epic & Review Follow-Up Audit Invariant**:\n  $$\\operatorname{EpicComplete}(\\text{Parent}) \\iff \\Big(\\forall s \\in \\operatorname{QueryAllSubIssues}(\\text{Parent}), \\ s.\\text{state} == \\text{Done}\\Big) \\land \\neg \\exists r \\in \\operatorname{QueryRecentReviewFollowUps}(\\text{Parent})$$\n  1. *Dynamic Sub-Issue Querying*: When auditing parent tracking tickets or epics, the agent must query the issue tracker dynamically (`linear_get_issue`, `linear_search_issues`) rather than trusting static description markdown checkboxes.\n  2. *Follow-Up & Backlog Cross-Referencing*: Before declaring an epic finished or recommending its closure, the agent must search the backlog for follow-up tickets referencing the epic or its constituent PRs.\n  3. *Human Verification on Epic Closure*: If all known sub-issues evaluate to `Done`, the agent must verify with the human operator before closing the parent issue, explicitly asking whether any review follow-up tickets (such as `TICKET-673`) remain outstanding.",
+  "raw_hash": "d06cf82fcd6ba41ee0ab6e9e37ecf17b60cd149fdde729ed57f76d88d16ea0ac",
+  "wound": "An agent checks a parent tracking epic such as `TICKET-336` and sees all listed sub-issues marked `Done`. The agent declares the epic complete despite stale markdown checkboxes in the description. It misses newer review follow-up child issues such as `TICKET-673` that still hold active work.",
+  "trap": "Agents trust static markdown descriptions on parent epics. Teams often file follow-up tickets during pull request reviews without updating the parent checklist. Seeing early sub-tasks marked `Done` makes the agent overlook open backlog follow-ups.",
+  "circuit_breaker": null,
+  "reflex": "Query live sub-issues and review follow-ups before declaring a parent epic complete.\n\n$$\\operatorname{EpicComplete}(\\text{Parent}) \\iff \\Big(\\forall s \\in \\operatorname{QueryAllSubIssues}(\\text{Parent}), \\ s.\\text{state} == \\text{Done}\\Big) \\land \\neg \\exists r \\in \\operatorname{QueryRecentReviewFollowUps}(\\text{Parent})$$\n\n1. Query the issue tracker dynamically (such as `linear_get_issue` and `linear_search_issues`) instead of trusting description checkboxes.\n2. Search the backlog for follow-up tickets linked to the epic or its pull requests.\n3. When all known sub-issues are `Done`, ask the human operator before closing the parent epic.\n4. Explicitly confirm whether review follow-up tickets such as `TICKET-673` remain open.",
+  "socratic_probe": "Did live issue tracker queries verify every linked sub-issue and recent pull request follow-up ticket? Has the human operator confirmed that no remaining review follow-up work exists before closing the parent epic?",
+  "keywords": [
+    "check parent epic completion",
+    "query sub-issues in tracker",
+    "audit epic checklist status",
+    "search follow-up backlog tickets",
+    "close parent tracking issue",
+    "verify multi-stage feature progress"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

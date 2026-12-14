@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-WIRE-0002",
+  "ss_id": "SCAR-WIRE-02",
+  "original_id": null,
+  "title": "`dart:io` `HttpClientRequest` Implicit `latin1` Charset Fallback on `ContentType.json.mimeType` & Ephemeral Loopback Wire-Encoding Verification",
+  "category": "WIRE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Setting an HTTP request's `Content-Type` header via `req.headers.set(HttpHeaders.contentTypeHeader, ContentType.json.mimeType)` sets the header string to bare `'application/json'` without the `; charset=utf-8` parameter (`ContentType.json.toString()`). In Dart's `dart:io`, `HttpClientRequest.encoding` inspects `headers.contentType?.charset` and **defaults to `latin1` (`ISO-8859-1`) whenever `charset` is absent**. Calling `req.write(jsonBody)` with any payload containing Unicode code points above `0xFF` (such as `—`, `→`, `’`, `≤`, `∈`, `Δ`, or `🩹`) immediately crashes at runtime with `ArgumentError: Invalid argument (string): Contains invalid characters`, while code points in `0x80..0xFF` silently transmit corrupt single-byte Latin-1 sequences instead of valid UTF-8 JSON. When unit tests exclusively mock the transport closure (`GeminiHttpPost`), this live wire-encoding defect escapes unit testing completely.",
+  "raw_trap": "Passing `ContentType.json.mimeType` (`'application/json'`) instead of `ContentType.json.toString()` (`'application/json; charset=utf-8'`), calling `req.write(body)` assuming `dart:io` defaults to UTF-8 for JSON, and mocking the `HttpClient` transport callback in 100% of unit tests while only running ASCII prompts in smoke tests.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! In `dart:io`, `HttpClientRequest.encoding` defaults to `latin1` whenever `Content-Type` omits `; charset=utf-8` (`ContentType.json.mimeType`), causing `req.write(body)` to throw `ArgumentError` on any non-Latin-1 Unicode character! Always encode HTTP request bodies explicitly as UTF-8 bytes (`req.add(utf8.encode(body))`) with `ContentType.json.toString()`, and verify the real `HttpClient` transport against an ephemeral loopback `HttpServer` with multi-byte Unicode!\"",
+  "raw_circuit_breaker": "\"HALT! In `dart:io`, `HttpClientRequest.encoding` defaults to `latin1` whenever `Content-Type` omits `; charset=utf-8` (`ContentType.json.mimeType`), causing `req.write(body)` to throw `ArgumentError` on any non-Latin-1 Unicode character! Always encode HTTP request bodies explicitly as UTF-8 bytes (`req.add(utf8.encode(body))`) with `ContentType.json.toString()`, and verify the real `HttpClient` transport against an ephemeral loopback `HttpServer` with multi-byte Unicode!\"",
+  "raw_reflex": "**The Explicit UTF-8 Byte-Write & Loopback Transport Verification Invariant (`SCAR-WIRE-02`)**:\n  $$\\operatorname{HttpJsonPost}(req, body) \\implies \\operatorname{Header}\\big(\\texttt{ContentType.json.toString()}\\big) \\land req.\\texttt{add}\\big(\\operatorname{utf8.encode}(body)\\big) \\land \\operatorname{Decode}\\big(res, \\texttt{allowMalformed: true}\\big)$$\n  1. *Write Explicit UTF-8 Bytes*: Never rely on `req.write(String)` and implicit header-derived `HttpClientRequest.encoding`. Encode outbound JSON bodies explicitly to bytes via `req.add(utf8.encode(body))` (or set `req.headers.contentType = ContentType.json` and `req.encoding = utf8`), and decode inbound HTTP response bodies via `res.transform(const Utf8Decoder(allowMalformed: true)).join()`.\n  2. *Ephemeral Loopback `HttpServer` Test*: Even when an HTTP client supports injectable transport closures for fast unit testing, always include at least one zero-network ephemeral loopback test (`await HttpServer.bind(InternetAddress.loopbackIPv4, 0)`) that exercises the default `HttpClient` transport end-to-end with multi-byte Unicode characters (`'— → ≤ ∈ Δ 🩹'`) and malformed non-UTF-8 gateway error payloads.",
+  "raw_hash": "358caa3c87277c205662d084d828c4ea9ad914520809b38efc874c4614bdea7b",
+  "wound": "Setting `Content-Type` via `req.headers.set(HttpHeaders.contentTypeHeader, ContentType.json.mimeType)` writes `'application/json'` without `; charset=utf-8` (`ContentType.json.toString()`). In `dart:io`, `HttpClientRequest.encoding` reads `headers.contentType?.charset` and defaults to `latin1` (`ISO-8859-1`) when `charset` is absent. Calling `req.write(jsonBody)` with Unicode above `0xFF` (`—`, `→`, `’`, `≤`, `∈`, `Δ`, `🩹`) throws `ArgumentError: Invalid argument (string): Contains invalid characters`. Code points in `0x80..0xFF` transmit corrupt Latin-1 bytes instead of UTF-8. Unit tests that mock `GeminiHttpPost` completely miss this wire defect.",
+  "trap": "Developers pass `ContentType.json.mimeType` (`'application/json'`) instead of `ContentType.json.toString()` (`'application/json; charset=utf-8'`). They call `req.write(body)` assuming `dart:io` defaults to UTF-8 for JSON. They mock `HttpClient` in every unit test and test only ASCII prompts.",
+  "circuit_breaker": "HALT! In `dart:io`, `HttpClientRequest.encoding` defaults to `latin1` when `Content-Type` omits `; charset=utf-8` via `ContentType.json.mimeType`. Calling `req.write(body)` throws `ArgumentError` on non-Latin-1 Unicode. Encode bytes explicitly with `req.add(utf8.encode(body))` and `ContentType.json.toString()`. Test the real `HttpClient` against an ephemeral loopback `HttpServer` with Unicode.",
+  "reflex": "Write explicit UTF-8 bytes and verify wire encoding on an ephemeral loopback server (`SCAR-WIRE-02`).\n$$\\operatorname{HttpJsonPost}(req, body) \\implies \\operatorname{Header}\\big(\\texttt{ContentType.json.toString()}\\big) \\land req.\\texttt{add}\\big(\\operatorname{utf8.encode}(body)\\big) \\land \\operatorname{Decode}\\big(res, \\texttt{allowMalformed: true}\\big)$$\n1. Do not rely on `req.write(String)` or implicit `HttpClientRequest.encoding`. Write bytes via `req.add(utf8.encode(body))`, or set `req.headers.contentType = ContentType.json` and `req.encoding = utf8`. Decode responses with `res.transform(const Utf8Decoder(allowMalformed: true)).join()`.\n2. Add a loopback `HttpServer` test with `await HttpServer.bind(InternetAddress.loopbackIPv4, 0)`. Exercise the real `HttpClient` with multi-byte Unicode (`'— → ≤ ∈ Δ 🩹'`) and non-UTF-8 responses.",
+  "socratic_probe": "When must dart:io JSON requests halt calling req.write and encode UTF-8 bytes with req.add? Does an ephemeral loopback HttpServer test exercise HttpClient with multi-byte Unicode payloads?",
+  "keywords": [
+    "dart:io HttpClientRequest JSON POST",
+    "ContentType.json Content-Type header",
+    "Dart utf8.encode request body",
+    "HttpClientRequest encoding charset",
+    "Utf8Decoder response body Dart",
+    "HttpServer.bind loopbackIPv4 test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

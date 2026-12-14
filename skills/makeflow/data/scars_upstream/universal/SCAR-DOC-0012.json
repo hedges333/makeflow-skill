@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-DOC-0012",
+  "ss_id": "SCAR-DOC-12",
+  "original_id": null,
+  "title": "Stale Automated-Reviewer Capability Documentation (The Workflow Capability Grounding vs Model-Brand Archetype Trap)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent evaluates feedback from an automated review bot using a static documentation table that categorizes review bots by model vendor brand (for example classifying a bot as a generic third-party assistant with \"zero repository context\"), leading the agent to dismiss valid architectural critiques as ungrounded external noise. In reality, the repository had authored a custom review action using that same model brand that actively transcludes the repository's entire rule corpus, rendering the documentation stale and incorrect.",
+  "raw_trap": "The Model-Brand Stereotype Fallacy (\"The documentation says bots of model family X have no internal repo context, so I can discount this comment as generic noise\"). The agent relies on a stale documentation archetype rather than inspecting the actual CI workflow or GitHub Action definition that invokes the bot.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reviewer Capability Grounding Invariant**:\n$$\\forall R \\in \\text{AutomatedReviewers}, \\quad \\operatorname{Capability}(R) = f(\\operatorname{InspectWorkflow}(\\text{RepoActionDef}(R))), \\quad \\text{NOT } f(\\operatorname{DocTable}(\\text{VendorBrand}))$$\n  The trust model and capability profile of any automated reviewer must be grounded in its concrete workflow definition (inspecting `.github/workflows/` or the prompt assembly script), never inferred from static documentation tables or generic vendor reputations. If a reviewer cites internal rule IDs or exhibits domain knowledge, verify the CI workflow script to calibrate whether its findings reflect in-repo standards before triage.",
+  "raw_hash": "550bd6ac61a25d4ed2e3eb7afb7039b1e057287e5b2845c6b5f41c56fb0b90c9",
+  "wound": "An agent evaluates automated review bot feedback using a static documentation table grouped by vendor brand. The table labels that bot as having zero repository context. The agent dismisses valid architectural critiques as external noise. In reality, a custom workflow invokes the bot with the full repository rule corpus.",
+  "trap": "The agent trusts a stale vendor-brand archetype in documentation instead of inspecting the workflow definition. The agent assumes every bot from one vendor lacks internal repository context.",
+  "circuit_breaker": null,
+  "reflex": "Ground automated reviewer capability in concrete workflow definitions.\n$$\\forall R \\in \\text{AutomatedReviewers}, \\quad \\operatorname{Capability}(R) = f(\\operatorname{InspectWorkflow}(\\text{RepoActionDef}(R))), \\quad \\text{NOT } f(\\operatorname{DocTable}(\\text{VendorBrand}))$$\nInspect `.github/workflows/` or the prompt assembly script to determine what context a review bot receives. Never infer reviewer capabilities from static documentation tables or vendor brand reputations. If a reviewer cites internal rule IDs, inspect the CI workflow script before triaging the review findings.",
+  "socratic_probe": "When triaging automated review bot comments, what context does `.github/workflows/` actually pass into the prompt? If a review bot cites internal rule IDs, could static vendor documentation underestimate the review bot repository context?",
+  "keywords": [
+    "triage review bot comments",
+    "inspect GitHub Actions reviewer",
+    "evaluate automated PR review",
+    "check reviewer prompt workflow",
+    "CI code review triage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

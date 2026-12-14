@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-BUILD-0008",
+  "ss_id": "SCAR-BUILD-08",
+  "original_id": null,
+  "title": "Standalone Sub-Package Example Workspace Isolation vs. Unified Root Pub Workspace Resolution (`resolution: workspace`)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Excluding sub-package example applications (`packages/<pkg>/example`) from the root monorepo Dart pub workspace (`workspace:`) under the assumption that examples must remain standalone, copy-pasteable sandboxes with independent lockfiles creates recurring CI and pre-commit failures. Whenever upstream dependencies are bumped at the root or within core packages (for example via automated Dependabot PRs), `flutter analyze` or pre-commit hooks (`prek` / `pre-commit`) detect that the sub-package's dependencies no longer match the example's stale lockfile, implicitly invoke `flutter pub get` inside `packages/<pkg>/example/`, and dirty the working tree with an unstaged or untracked `pubspec.lock` (failing the commit with `- files were modified by this hook`). Compensatory reactions like adding `.gitignore` ignore entries only mask the untracked file while out-of-band resolution continues to dirty the environment, and procedural documentation requiring manual lockfile regeneration commits (`SCAR-BUILD-06`) imposes continuous cognitive friction on maintainers.",
+  "raw_trap": "Treating sub-package examples as isolated foreign islands outside the root workspace, masking the lockfile churn with `.gitignore` entries (or committing 1,400-line stale lockfiles), or writing manual maintenance procedures to regenerate individual lockfiles instead of configuring workspace-level resolution.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Do NOT paper over the symptom with `.gitignore` rules, manual lockfile maintenance checklists, or commit-time lockfile regenerations. Reject the assumption that monorepo sub-package examples must maintain independent lockfiles.",
+  "raw_circuit_breaker": "Halt! Do NOT paper over the symptom with `.gitignore` rules, manual lockfile maintenance checklists, or commit-time lockfile regenerations. Reject the assumption that monorepo sub-package examples must maintain independent lockfiles.",
+  "raw_reflex": "**The Root Workspace Example Unification Invariant ($\\Phi = \\{\\text{Target 15: archaeology-verified}, \\text{Target 20: approved-plan}, \\text{Target 30: implementation-diff}, \\text{Target 40: adversarial-review}\\}$)**:\n  $$\\forall e \\in \\operatorname{Examples}(\\text{Monorepo}):\\quad e \\in \\operatorname{WorkspaceMembers}(\\texttt{pubspec.yaml}) \\land \\operatorname{Resolution}(e) \\equiv \\texttt{workspace} \\land \\neg \\operatorname{Exists}(e\\texttt{/pubspec.lock})$$\n  1. *Register All Examples in the Monorepo Root Workspace*: In root `pubspec.yaml`, add all sub-package example directories (`packages/<pkg>/example`) to the `workspace:` members list.\n  2. *Declare Workspace Resolution in Example Descriptors*: In each `packages/<pkg>/example/pubspec.yaml`, specify `resolution: workspace`.\n  3. *Purge Tracked and Ignored Sub-Package Lockfiles*: Delete any tracked `packages/<pkg>/example/pubspec.lock` files from Git and remove obsolete `.gitignore` ignore rules (`/pubspec.lock`) within example directories. Under workspace resolution, all dependencies resolve deterministically through the single root `pubspec.lock`.\n  4. *Negative Mutation Verification (`SCAR-TEST-17`)*: During verification or peer review, falsify the configuration by reverting `resolution: workspace` and removing the example from root `workspace:`; observe that `flutter analyze packages/<pkg>/example` immediately triggers independent resolution and generates an untracked `pubspec.lock`. Restoring workspace resolution leaves zero untracked lockfiles behind.",
+  "raw_hash": "483b2db5145b4d57403982ff56ae82fae519cec1498d4fce5141345b153575cc",
+  "wound": "Excluding `packages/<pkg>/example` apps from the root Dart pub `workspace:` list forces independent lockfiles. After root or package dependency updates, `flutter analyze` or `prek` and `pre-commit` hooks detect mismatched dependencies. Flutter implicitly runs `flutter pub get` inside `packages/<pkg>/example/` and writes `pubspec.lock`, triggering `- files were modified by this hook`. Adding `.gitignore` rules hides the file without stopping out-of-band resolution, and manual lockfile commits (`SCAR-BUILD-06`) add recurring work.",
+  "trap": "Teams treat monorepo examples as standalone islands outside the root workspace. They hide lockfile churn with `.gitignore` rules, commit huge lockfiles, or write manual checklists instead of enabling workspace resolution.",
+  "circuit_breaker": "Stop. Never mask example lockfile churn with `.gitignore` rules, manual checklists, or commit-time regenerations. Reject independent lockfiles for monorepo sub-package examples.",
+  "reflex": "Apply the Root Workspace Example Unification Invariant ($\\Phi = \\{\\text{Target 15: archaeology-verified}, \\text{Target 20: approved-plan}, \\text{Target 30: implementation-diff}, \\text{Target 40: adversarial-review}\\}$).\n$$\\forall e \\in \\operatorname{Examples}(\\text{Monorepo}):\\quad e \\in \\operatorname{WorkspaceMembers}(\\texttt{pubspec.yaml}) \\land \\operatorname{Resolution}(e) \\equiv \\texttt{workspace} \\land \\neg \\operatorname{Exists}(e\\texttt{/pubspec.lock})$$\n1. Register every `packages/<pkg>/example` directory under `workspace:` in root `pubspec.yaml`.\n2. Add `resolution: workspace` inside each `packages/<pkg>/example/pubspec.yaml`.\n3. Delete tracked `packages/<pkg>/example/pubspec.lock` files from Git and remove `/pubspec.lock` entries from example `.gitignore` files. All dependencies then resolve through the single root `pubspec.lock`.\n4. Verify via negative mutation (`SCAR-TEST-17`). Temporarily remove `resolution: workspace` and confirm `flutter analyze packages/<pkg>/example` creates `pubspec.lock`, then restore workspace resolution.",
+  "socratic_probe": "Are all `packages/<pkg>/example` directories listed in root `pubspec.yaml` `workspace:` with `resolution: workspace`? Did you remove tracked example `pubspec.lock` files and obsolete `/pubspec.lock` `.gitignore` entries? Should you halt if a plan adds `.gitignore` rules instead of unifying example resolution under the root workspace?",
+  "keywords": [
+    "dart pub workspace resolution monorepo",
+    "flutter monorepo example pubspec.yaml workspace",
+    "unified root pubspec.lock dart packages",
+    "packages example pubspec.lock git cleanup",
+    "resolution workspace dart 3 monorepo setup",
+    "flutter analyze sub-package example workspace"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

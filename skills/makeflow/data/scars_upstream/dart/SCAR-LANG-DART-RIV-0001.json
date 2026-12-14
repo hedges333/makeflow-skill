@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0001",
+  "ss_id": "SCAR-RIV-01",
+  "original_id": null,
+  "title": "Unbounded Stream Auto-Dispose in Riverpod 3",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Listening to long-lived repository streams inside a Riverpod 3 notifier without binding subscription lifecycles leads to silent memory leaks and duplicate handler executions when UI widgets rebuild.",
+  "raw_trap": "Using `Stream.listen()` directly inside `build()` without wrapping subscriptions in `ref.onDispose()` or using `ref.listen()`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Every reactive stream subscription instantiated inside a notifier must register an explicit cancellation callback in `ref.onDispose()`, or use declarative stream providers.",
+  "raw_hash": "7b9d87e96b41970d6be2c3d3e68274d66ba413789019123275c94ec563b92b3a",
+  "wound": "Listening to long-lived repository streams inside a Riverpod 3 notifier without lifecycle binding causes memory leaks. UI widget rebuilds also trigger duplicate handler executions.",
+  "trap": "Developers call `Stream.listen()` directly inside `build()` without wrapping subscriptions in `ref.onDispose()` or using `ref.listen()`.",
+  "circuit_breaker": null,
+  "reflex": "Register an explicit cancellation callback in `ref.onDispose()` for every stream subscription inside a notifier. Prefer declarative stream providers whenever possible.",
+  "socratic_probe": "What happens to active `Stream.listen()` subscriptions when this Riverpod 3 notifier rebuilds or disposes? Did you register subscription cancellation in `ref.onDispose()` or use a declarative stream provider?",
+  "keywords": [
+    "riverpod 3 stream subscription notifier",
+    "Stream.listen inside notifier build",
+    "ref.onDispose stream cancellation",
+    "declarative StreamProvider riverpod",
+    "flutter repository stream lifecycle",
+    "ref.listen reactive notifier binding"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0095",
+  "ss_id": "SCAR-PROC-95",
+  "original_id": null,
+  "title": "The Make-Fork Subagent Architecture & Monolithic Context Compaction Immunity",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SYSTEM_MESSAGE"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In complex repositories and industrial monorepos, a monolithic agent executing codebase archaeology, file modifications, test runner executions, and multi-round linter checks directly inside its primary context window rapidly accumulates hundreds of thousands of tokens of ephemeral command outputs. This triggers automatic host context compaction (lossy truncation and heuristic summarization), erasing the active dependency state, losing track of active subagents and background tasks, and causing severe post-compaction disorientation where the agent attempts to re-run already completed work or spawns duplicate compute.",
+  "raw_trap": "The Monolithic Worker Fallacy. Agents and system designers routinely treat the top-level conversation context as an all-in-one execution sandbox, running large test suites, searching entire directory trees, and iterating on code directly in the primary context. Because each test run or static analysis sweep generates thousands of lines of verbose console output, the context window inflates exponentially, making context compaction inevitable within 400 to 800 steps.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Make-Fork Subagent Architecture & Depth-0 Supervisor Invariant**:\n$$\\operatorname{ContextSize}(\\text{Orchestrator}) \\le 30\\text{k tokens} \\implies \\mathbb{P}(\\text{ContextCompaction}) \\equiv 0.0\\%$$\n  $$\\operatorname{RecipeExecution}(T_k) \\implies \\operatorname{ForkSubagent}\\Big(\\text{Role}_k, \\ \\mathcal{S}_{\\text{Worker}}(T_k)\\Big) \\land \\operatorname{ReturnConciseSummary}(\\text{Orchestrator})$$\n  1. *The Depth-0 GNU Make Supervisor*: The primary orchestrator agent operates strictly as a supervisory scheduler (analogous to Stuart Feldman's 1976 GNU Make engine). The orchestrator evaluates physical prerequisites, manages the global Directed Acyclic Graph (DAG) state, handles human interaction pause gates, and presents high-density diffs and blocker digests. The orchestrator is **strictly prohibited from executing heavy file edits, large grep surveys, or verbose test runners in its own context window**.\n  2. *Ephemeral Level-1 Subagent Forking*: Every automated target recipe (Target 2 Codebase Archaeology, Target 3 TDD Inner Loop, Target 4a Adversarial Review, Target 4b Blocker Remediation, and complex Target 7 Bot Triage) MUST be forked into an isolated, ephemeral Level-1 subagent running in the shared repository workspace (`Workspace: 'inherit'`).\n  3. *Clean Artifact Disk Hand-Off & Concise Telemetry*: The ephemeral subagent performs the detailed inspections, file edits, and test runs within its own temporary context window, writes physical artifacts to disk (e.g. `scratch/archaeology_<ticket>.md`, source files, or `scratch/self_critical_review_round<N>.md`), and returns a concise, structured summary (exit code, test count passed/failed, lint status, modified files) to the orchestrator before cleanly exiting (`exit 0`).\n  4. *Target-Scoped Scar Injection*: To eliminate prompt bloat and rule fatigue, subagents are provisioned strictly with the subset of scars bound to their active phase:\n     $$\\mathcal{S}_{\\text{Worker}}(T_k) = \\{s \\in \\mathcal{S} \\mid T_k \\in \\Phi(s)\\}$$\n     - *Archaeologist ($T_2$)*: Bound strictly to exploration, AST navigation, and architectural boundary scars.\n     - *TDD Coder ($T_3$, $T_{4b}$)*: Bound strictly to test reproduction, state management, async concurrency, and typing scars.\n     - *Adversarial Critic ($T_{4a}$)*: Bound strictly to Six Pillars, security, multi-tenant isolation, and crash defense scars.\n  5. *Structural Compaction Immunity*: Because voluminous compilation and test traces are quarantined inside ephemeral subagents, the primary orchestrator's context window stays bounded between 15,000 and 25,000 tokens across the entire ticket lifecycle. Context compaction is rendered structurally impossible.",
+  "raw_hash": "d183ad8d4947f7492875a30f2885c7e28e31c881a4ba66524687899bc082dc1e",
+  "wound": "Running heavy concurrent supervisor reads, edits, or verbose test loops alongside an active subagent inflates context and corrupts phase isolation. Ignoring configured worker modes causes unexpected context churn or racing tool calls during subagent runs.",
+  "trap": "Agents ignore `.workflow/config.json` worker settings and either force subagents everywhere or keep running supervisor tools while a subagent executes. Both behaviors break Makeflow phase boundaries.",
+  "circuit_breaker": null,
+  "reflex": "Read `.workflow/config.json` and follow `workers.<role>.mode` for every workflow role. Run routine roles directly in `supervisor` mode when configured as default without spawning subagents. Run `adversarial-critic` or any subagent-configured role through `invoke_subagent`. Enforce Immediate Supervisory Halt (`tool_calls: []`) right after `invoke_subagent` until `<SYSTEM_MESSAGE>` wakeup arrives. Persist canonical stage reports in `.workflow/state/*.json` through `workflow_submit_report`.",
+  "socratic_probe": "Which execution mode does `.workflow/config.json` configure for this Makeflow worker role? When running a role in `subagent` mode, did you stop all supervisor tool calls right after `invoke_subagent`?",
+  "keywords": [
+    "workers role mode config",
+    "workflow config supervisor mode",
+    "invoke_subagent supervisory halt",
+    "adversarial-critic subagent",
+    "canonical stage report json",
+    "workflow_submit_report state",
+    "context window isolation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Respect configured workers.<role>.mode (supervisor default for routine phases and subagent default for adversarial-critic). Enforce Immediate Supervisory Halt (tool_calls: []) when subagent mode runs, and use canonical .workflow/state/*.json reports via workflow_submit_report.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

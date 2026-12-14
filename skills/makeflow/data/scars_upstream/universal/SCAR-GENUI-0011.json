@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-GENUI-0011",
+  "ss_id": "SCAR-GENUI-11",
+  "original_id": null,
+  "title": "Reactive `NodeResolver` AST Integration with Unrooted Surface Fallback Scanning & Ephemeral Scoped Binder Ownership (`ownsBinder: true`)",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "genui"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When evolving a dynamic UI renderer from a flat binder map to a hierarchical reactive AST tree resolver (such as `NodeResolver<T>` in `a2ui_core 0.3.0`), two critical architectural failure modes occur:\n  1. *Unrooted Surface Bifurcation & Blank Viewports*: Forcing all surfaces to render strictly through the resolved AST root (`NodeResolver.rootNode.value!`) breaks all legacy payloads, unit-test fixtures, and partial component trees that do not define an explicit component with `id == surface.rootId` (defaulting to `'root'`). On such surfaces, `NodeResolver.rootNode.value` evaluates to `null`, causing the view to render an empty screen or throw unhandled null errors.\n  2. *Ephemeral Binder Memory Leaks in Template List Expansion*: When supporting dynamic template lists (`ChildList: {componentId, path}`) on unrooted surfaces by instantiating per-item `GenericBinder` instances on the fly with scoped `basePath` (`/items/0`, `/items/1`), failing to bind binder lifecycle to widget lifetime leaks binders in memory because they are not registered in the persistent surface-level binder cache.",
+  "raw_trap": "Replacing flat heuristic component scanning with a rigid tree-only renderer without an unrooted fallback, or creating dynamic scoped binders without explicit widget disposal ownership.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Dual-Path Surface Architecture, Localized NodeState Error Boundaries, & Ephemeral `ownsBinder: true` Disposal Lifecycle**:\n  $$\\operatorname{Render}(S) = \\begin{cases} \\operatorname{RenderNodeTree}\\big(\\operatorname{RootNode}(\\mathcal{R}(S))\\big) & \\text{if } \\operatorname{RootNode}(\\mathcal{R}(S)) \\neq \\bot \\\\ \\operatorname{RenderHeuristicScan}(\\mathcal{C}) & \\text{if } \\operatorname{RootNode}(\\mathcal{R}(S)) = \\bot \\end{cases}$$\n  1. *Dual-Path Surface Rendering in `_SurfaceTreeRendererState`*: Dynamically check `if (_resolver?.rootNode.value != null)`:\n     - When rooted: Render the reactive `ComponentNode` hierarchy, handling `NodeState` branches explicitly (`NodeState.pending` $\\to$ `SizedBox.shrink(key: ValueKey('missing_<id>'))` with in-place reactive replacement; `NodeState.cyclic` $\\to$ `SizedBox.shrink(key: ValueKey('circular_ref_<id>'))`; `NodeState.unknownType` $\\to$ localized error fallback widget under `on Object catch` guard per `SCAR-ERR-02`).\n     - When unrooted: Fall back cleanly to the heuristic root scan across `_binders`, ensuring complete backward compatibility with headless or custom-rooted payloads.\n  2. *Explicit Ephemeral Binder Ownership (`ownsBinder: true`)*: For dynamic binders spawned during template expansion in unrooted flows, wrap each child widget in `_BoundComponentWidget(..., ownsBinder: true)`. In `_BoundComponentWidgetState.dispose()` (and `didUpdateWidget`), explicitly call `binder.dispose()` when `widget.ownsBinder == true`, guaranteeing that dynamic ephemeral binders are garbage collected when items are removed or the surface rebuilds.\n  3. *Polymorphic Child ID Extraction*: In `extractChildId`, inspect `if (unwrapped is ComponentNode) return unwrapped.instanceId;` before checking `ChildNode` or raw `String` IDs, allowing existing catalog container widgets (`Column`, `Row`, `List`, `Card`, `Modal`) to accept both resolved AST nodes and flat binder descriptors interchangeably.",
+  "raw_hash": "6693d8eb09098209889a7071310f2c94ed965dcb931005736d335b234cabd689",
+  "wound": "Evolving a UI renderer from a flat binder map to a reactive AST resolver like `NodeResolver<T>` in `a2ui_core 0.3.0` causes two failures. Requiring `NodeResolver.rootNode.value!` breaks legacy payloads, test fixtures, and partial trees without `id == surface.rootId` (defaulting to `'root'`). On those unrooted surfaces, `NodeResolver.rootNode.value` returns `null`, producing blank screens or unhandled null errors. Template lists (`ChildList: {componentId, path}`) on unrooted surfaces create per-item `GenericBinder` instances with scoped `basePath` (`/items/0`, `/items/1`). Without widget-bound disposal, those ephemeral binders stay outside the persistent binder cache and leak memory.",
+  "trap": "Developers replace flat component scanning with a rigid tree renderer without an unrooted fallback. They also create dynamic scoped binders without explicit widget disposal ownership.",
+  "circuit_breaker": null,
+  "reflex": "Use dual-path surface rendering, localized `NodeState` error boundaries, and ephemeral `ownsBinder: true` disposal.\n$$\\operatorname{Render}(S) = \\begin{cases} \\operatorname{RenderNodeTree}\\big(\\operatorname{RootNode}(\\mathcal{R}(S))\\big) & \\text{if } \\operatorname{RootNode}(\\mathcal{R}(S)) \\neq \\bot \\\\ \\operatorname{RenderHeuristicScan}(\\mathcal{C}) & \\text{if } \\operatorname{RootNode}(\\mathcal{R}(S)) = \\bot \\end{cases}$$\nCheck `if (_resolver?.rootNode.value != null)` inside `_SurfaceTreeRendererState`. For rooted surfaces, render the reactive `ComponentNode` hierarchy and handle each `NodeState` branch. Map `NodeState.pending` $\\to$ `SizedBox.shrink(key: ValueKey('missing_<id>'))` with reactive in-place replacement. Map `NodeState.cyclic` $\\to$ `SizedBox.shrink(key: ValueKey('circular_ref_<id>'))`. Map `NodeState.unknownType` $\\to$ a localized fallback widget inside an `on Object catch` guard (`SCAR-ERR-02`). For unrooted surfaces, fall back to heuristic root scanning across `_binders` for backward compatibility. Wrap dynamic template child widgets in `_BoundComponentWidget(..., ownsBinder: true)`. Call `binder.dispose()` in `_BoundComponentWidgetState.dispose()` and `didUpdateWidget` when `widget.ownsBinder == true`. In `extractChildId`, check `if (unwrapped is ComponentNode) return unwrapped.instanceId;` before checking `ChildNode` or `String` IDs. That check lets container widgets (`Column`, `Row`, `List`, `Card`, `Modal`) accept resolved AST nodes and flat binders.",
+  "socratic_probe": "How does `_SurfaceTreeRendererState` render legacy payloads when `NodeResolver.rootNode.value` is absent? Does `_BoundComponentWidgetState.dispose()` dispose ephemeral `GenericBinder` instances via `ownsBinder: true`?",
+  "keywords": [
+    "NodeResolver AST renderer",
+    "a2ui_core surface rendering",
+    "ComponentNode hierarchy",
+    "ChildList template expansion",
+    "GenericBinder widget lifecycle",
+    "BoundComponentWidget disposal",
+    "extractChildId container widgets",
+    "NodeState branch handling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

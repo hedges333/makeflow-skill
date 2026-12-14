@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-UI-0021",
+  "ss_id": "SCAR-UI-21",
+  "original_id": null,
+  "title": "Domain-Value Equivalence Guarding on Echoed Text-Controller Sync, Ordered usePrevious Unit-Transition Hook Sequencing, & Optional Range Blank-Before-Parse Disambiguation",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the multi-round implementation and verification of `TICKET-897` (`PR #1238 [Proprietary Internal]` in `Enterprise Industrial Monorepo [PROPRIETARY-01]`), converting temperature inputs across four form surfaces to support imperial (`°F`) alongside canonical SI (`°C`) storage exposed four interacting reactive UI hazards:\n  1. *String-Inequality Controller Clobbering on Echoed Autosaves (`UI-05`)*: In `useFilmProcessingFormState`, `useEffect` synced `developTemperature.text = seed(initial)` whenever `[initial, temperatureUnit]` changed. Because `seed(initial)` formats a canonical `25.0 °C` value as `\"77.0\"` in `°F` while a user typing `\"77\"` or `\"77.\"` triggers an autosave that echoes back `initial.developTemperature == 25.0 °C`, guarding controller updates with string inequality (`developTemperature.text != seed(initial)`) overwrites the controller text with `\"77.0\"` mid-keystroke—clobbering trailing decimal points and resetting the cursor to index `0`.\n  2. *Dual-Effect Unit-Transition Race (`usePrevious` vs. Model Persistence)*: When a user toggles the active unit (`°C` $\\leftrightarrow$ `°F`) while a text controller holds unpersisted input (`TilePTApplication`), two effects are involved: Effect 1 (`useEffect` watching `[temperatureUnit]` with `usePrevious(temperatureUnit)`) converts the displayed string in place (`\"20.0\"` $\\to$ `\"68.0\"`), and Effect 2 (`useEffect` watching `[applicationNotifier, temperatureController.value]`) parses `temperatureController.text` under `temperatureUnit` and writes to the domain model. Including `temperatureUnit` in Effect 2's dependency list risks evaluating Effect 2 against the unconverted string under the new unit before Effect 1's controller mutation settles.\n  3. *Optional Range Parse-Null vs. Blank Conflation (`FORM-06`)*: In optional two-field range parsers (`readTemperatureRange`), evaluating `if (from == null && to == null) return (range: null, isValid: true);` *after* `double.tryParse(minText)` and `double.tryParse(maxText)` treats non-empty unparsable strings (`\".\"`, `\"-\"`, `\"abc\"`) in both fields as an omitted optional range (`isValid: true`), silently dropping invalid user input instead of blocking submission.\n  4. *Conditional Hook Invocation Behind Async Visibility Gates (`HOOK-01`)*: Converting a `ConsumerWidget` with an early visibility return (`if (isDigital == null || isDigital) return const SizedBox.shrink();`) directly into a `HookConsumerWidget` (`TabRowFilmProcessing`, `RowFilmProcessingInspectionObject`) and calling custom form hooks (`useFilmProcessingFormState`) below the early return violates `flutter_hooks` index stability whenever the provider transitions from `null` (loading) to `false`.",
+  "raw_trap": "Comparing formatted strings (`controller.text != seed(initial)`) on unit-converted numeric fields, placing `unit` in the model-writer `useEffect` dependency list alongside a separate unit-conversion `useEffect`, checking `tryParse == null` instead of `text.isEmpty` for optional range omission, and calling hooks below early returns in `HookConsumerWidget.build`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Domain-Quotient Controller Sync, Causal Unit-Transition Hook Ordering, & Pre-Parse Blank Disambiguation Invariant**:\n  $$\\operatorname{ShouldReseed}(\\sigma_t, d_{\\text{init}}, u) \\iff \\psi_u(\\sigma_t) \\neq d_{\\text{init}} \\quad \\Big(\\neg \\big[\\sigma_t \\neq \\pi_u(d_{\\text{init}})\\big]\\Big)$$\n  $$\\operatorname{IsOmittedRange}(\\sigma_{\\min}, \\sigma_{\\max}) \\iff (\\sigma_{\\min} = \\epsilon \\land \\sigma_{\\max} = \\epsilon) \\prec \\operatorname{tryParse}(\\sigma_{\\min}, \\sigma_{\\max})$$\n  1. *Domain-Value Equivalence Guard (`UI-05`)*: In `useEffect(..., [initial, unit])`, parse the current controller text under the current `unit` (`final typed = Temperature.parse(controller.text, unit: unit);`) and overwrite `controller.text = seed(initial)` **if and only if** `typed != initial.value`. Formatting-equivalent strings (`\"77\"` vs. `\"77.0\"` in `°F`, both mapping to `25.0 °C`) evaluate equal in the domain quotient and preserve active user typing and cursor position, while genuine external updates or unit switches (`typed` parsed under the new `unit` $\\neq$ `initial.value`) trigger clean re-seeding.\n  2. *Two-Effect Unit-Transition Ordering*: When converting live unpersisted controller text in place on unit change, declare Effect 1 (`useEffect` watching `[unit]` with `usePrevious(unit)`) *before* Effect 2 (`useEffect` watching `[notifier, useListenable(controller).value]`), and omit `unit` from Effect 2's dependency list so persistence triggers exclusively via `controller.value` after Effect 1 mutates `controller.text`.\n  3. *Pre-Parse Blank Check on Optional Ranges (`FORM-06`)*: Always check `if (minText.isEmpty && maxText.isEmpty) return (range: null, isValid: true);` *before* calling `double.tryParse`, so any non-empty text that returns `null` from `tryParse` strictly fails validation (`isValid: false`).\n  4. *Outer Visibility Gate / Inner Hook Form Split (`HOOK-01`)*: Keep async or conditional visibility guards (`if (isHidden) return const SizedBox.shrink();`) inside an outer `ConsumerWidget` and delegate form rendering to an inner `HookConsumerWidget` (`_TabRowFilmProcessingForm`, `_FilmProcessingInspectionObjectForm`) whose hooks execute unconditionally at the top of `build`.",
+  "raw_hash": "308c2942e66151bb1597f4fb849ccdb7a64e08d6bb009996ff4223f041be6235",
+  "wound": "Supporting imperial `°F` and SI `°C` inputs during `TICKET-897` (`PR #1238 [Proprietary Internal]`, `Enterprise Industrial Monorepo [PROPRIETARY-01]`) exposed four reactive UI hazards. First (`UI-05`), `useFilmProcessingFormState` used `useEffect` on `[initial, temperatureUnit]` to sync `developTemperature.text = seed(initial)` when `developTemperature.text != seed(initial)`. Autosaving `\"77\"` or `\"77.\"` echoed `initial.developTemperature == 25.0 °C`, while `seed(initial)` formats `25.0 °C` as `\"77.0\"` in `°F`. That string mismatch overwrote text and reset cursor index to `0`. Second, switching `°C` $\\leftrightarrow$ `°F` in `TilePTApplication` coordinated two `useEffect` hooks. The converter used `usePrevious` (`usePrevious(temperatureUnit)`) on `[temperatureUnit]` to rewrite `\"20.0\"` $\\to$ `\"68.0\"`. The writer observed `[applicationNotifier, temperatureController.value]` and parsed `temperatureController.text` under `temperatureUnit`. Including `temperatureUnit` in the writer dependency list risks parsing unconverted text under the new unit. Third (`FORM-06`), `readTemperatureRange` evaluated `if (from == null && to == null) return (range: null, isValid: true);` after `double.tryParse(minText)` and `double.tryParse(maxText)`. Non-empty unparsable strings like `\".\"`, `\"-\"`, and `\"abc\"` therefore passed as `isValid: true`. Fourth (`HOOK-01`), `TabRowFilmProcessing` and `RowFilmProcessingInspectionObject` changed from `ConsumerWidget` to `HookConsumerWidget`. Calling `useFilmProcessingFormState` below `if (isDigital == null || isDigital) return const SizedBox.shrink();` breaks `flutter_hooks` index stability when state shifts from `null` to `false`.",
+  "trap": "Developers compare formatted strings with `controller.text != seed(initial)` on unit-converted numeric fields. They place `unit` in the writer `useEffect` dependency list beside a separate conversion `useEffect`. They check `tryParse == null` instead of `text.isEmpty` for optional ranges, and call hooks below early returns in `HookConsumerWidget.build`.",
+  "circuit_breaker": null,
+  "reflex": "Enforce domain equivalence on controller sync, ordered unit hooks, pre-parse blank checks, and unconditional hook calls.\n$$\\operatorname{ShouldReseed}(\\sigma_t, d_{\\text{init}}, u) \\iff \\psi_u(\\sigma_t) \\neq d_{\\text{init}} \\quad \\Big(\\neg \\big[\\sigma_t \\neq \\pi_u(d_{\\text{init}})\\big]\\Big)$$\n$$\\operatorname{IsOmittedRange}(\\sigma_{\\min}, \\sigma_{\\max}) \\iff (\\sigma_{\\min} = \\epsilon \\land \\sigma_{\\max} = \\epsilon) \\prec \\operatorname{tryParse}(\\sigma_{\\min}, \\sigma_{\\max})$$\n1. (`UI-05`) Inside `useEffect(..., [initial, unit])`, parse text via `final typed = Temperature.parse(controller.text, unit: unit);`. Overwrite `controller.text = seed(initial)` only when `typed != initial.value`. Equivalent inputs like `\"77\"` and `\"77.0\"` in `°F` match `25.0 °C` and preserve typing. Genuine updates where `typed` under `unit` $\\neq$ `initial.value` still re-seed cleanly.\n2. Declare the conversion `useEffect` on `[unit]` with `usePrevious(unit)` before the writer `useEffect` on `[notifier, useListenable(controller).value]`. Omit `unit` from the writer dependencies so writes run via `controller.value` after `controller.text` updates.\n3. (`FORM-06`) Check `if (minText.isEmpty && maxText.isEmpty) return (range: null, isValid: true);` before `double.tryParse`. Any non-empty text returning `null` from `tryParse` must return `isValid: false`.\n4. (`HOOK-01`) Keep `if (isHidden) return const SizedBox.shrink();` in an outer `ConsumerWidget`. Delegate to an inner `HookConsumerWidget` (`_TabRowFilmProcessingForm`, `_FilmProcessingInspectionObjectForm`) running hooks at the top of `build`.",
+  "socratic_probe": "Does your unit-converted TextEditingController compare parsed domain values rather than formatted strings before re-seeding? Do optional range parsers check isEmpty before double.tryParse and keep HookConsumerWidget hooks above early returns?",
+  "keywords": [
+    "flutter_hooks useEffect text controller",
+    "unit conversion usePrevious hook",
+    "HookConsumerWidget early return split",
+    "optional numeric range double.tryParse",
+    "Flutter form autosave cursor sync",
+    "Riverpod ConsumerWidget visibility gate"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

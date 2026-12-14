@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0031",
+  "ss_id": "SCAR-TEST-31",
+  "original_id": null,
+  "title": "Package-Scoped Test Tunnel Vision in Monorepos (Downstream Example & Consumer Suite Blindspot)",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "APPROVED_TREE"
+  ],
+  "mf_targets": [
+    30,
+    40,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 30 (implementation-diff), Target 40 (adversarial-review), Target 50 (commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When modifying a shared library package in a multi-package monorepo (such as changing `SharedPreferencesHydratedStorage` from synchronous-before-first-await to serialized async `Mutex` execution), running only the edited package's own test suite (`bloc_signals_hydrate/test`, `61/61` passing) creates a false sense of 100% verification. Downstream consumer packages and example applications (such as `examples/mine_sweeper/test/hydration_test.dart`) that implicitly relied on an unawaited async write completing within a single synchronous `expect` turn fail in remote CI (`Test & Analyze (Ubuntu)`), forcing a full `Target 70 -> 30 -> 40 -> 45 -> 50 -> 60 -> 70` remediation cycle.",
+  "raw_trap": "*The \"Local Package Green = Monorepo Green\" Illusion*. To save a few seconds during Target 30 / Target 50, agents scope `dart test` or `flutter test` strictly to the directory they edited, ignoring the monorepo's workspace-wide test runner (`tool/run_workspace_tests.dart`) even when changing concurrency, timing, or persistence semantics of a shared package.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Passing tests in the edited package alone does NOT prove monorepo-wide compatibility when you alter async scheduling, mutexes, or shared persistence semantics! Before Target 40 / Target 50, run the full workspace test runner (`dart run tool/run_workspace_tests.dart`)!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Passing tests in the edited package alone does NOT prove monorepo-wide compatibility when you alter async scheduling, mutexes, or shared persistence semantics! Before Target 40 / Target 50, run the full workspace test runner (`dart run tool/run_workspace_tests.dart`)!\"*",
+  "raw_reflex": "$$\\operatorname{SharedPackageEdit}(\\mathcal{P}) \\land \\operatorname{HasWorkspaceRunner}(\\mathcal{R}) \\implies \\operatorname{Verify}(\\mathcal{R}_{\\text{full}}) \\prec \\operatorname{Target40}(\\text{adversarial-review})$$\n  1. *Full Workspace Verification on Shared Semantics*: Whenever a change modifies concurrency, async scheduling, storage semantics, or public APIs in a shared monorepo package, execute the full workspace test runner (for example `dart run tool/run_workspace_tests.dart` across all `46` targets) in Target 30 prior to locking `APPROVED_TREE` for Target 40.\n  2. *Async Drain Explicitness in Consumer Tests*: When migrating a previously un-serialized storage backend to serialized async `Mutex` execution, audit downstream consumer/example tests for implicit synchronous persistence assumptions and insert explicit microtask/event-queue drains (`await pumpEventQueue()`).",
+  "raw_hash": "a9cb71e239fcfd3d937f27d618f595c0fcba561da35779e23aaee19f093e69d0",
+  "wound": "When changing a shared monorepo package like `SharedPreferencesHydratedStorage` to serialized async `Mutex` execution, running only the edited package suite (`bloc_signals_hydrate/test`, `61/61` passing) gives false confidence. Downstream consumers like `examples/mine_sweeper/test/hydration_test.dart` relied on an unawaited write completing in one synchronous `expect` turn. Those consumer tests then fail in remote CI (`Test & Analyze (Ubuntu)`), forcing a full `Target 70 -> 30 -> 40 -> 45 -> 50 -> 60 -> 70` remediation loop.",
+  "trap": "To save seconds during Target 30 or Target 50, agents run `dart test` or `flutter test` only inside the edited package directory. They skip the workspace test runner (`tool/run_workspace_tests.dart`) even after changing concurrency, timing, or persistence behavior of a shared package.",
+  "circuit_breaker": "Stop. Passing tests in one edited package does not prove monorepo compatibility after changing async scheduling, mutexes, or shared persistence. Before Target 40 or Target 50, run the full workspace test runner (`dart run tool/run_workspace_tests.dart`).",
+  "reflex": "Verify the entire monorepo workspace whenever shared package timing, concurrency, or persistence semantics change.\n$$\\operatorname{SharedPackageEdit}(\\mathcal{P}) \\land \\operatorname{HasWorkspaceRunner}(\\mathcal{R}) \\implies \\operatorname{Verify}(\\mathcal{R}_{\\text{full}}) \\prec \\operatorname{Target40}(\\text{adversarial-review})$$\n1. Run the full workspace test runner (for example `dart run tool/run_workspace_tests.dart` across `46` targets) before Target 40. Finish that full verification in Target 30 before locking `APPROVED_TREE`.\n2. When migrating storage backends to serialized async `Mutex` execution, audit downstream and example tests for synchronous assumptions. Insert explicit event-queue drains like `await pumpEventQueue()` where needed.",
+  "socratic_probe": "After modifying async scheduling, `Mutex` serialization, or shared persistence, which downstream example tests depend on prior timing? Did you execute the full workspace test runner and insert `await pumpEventQueue()` where consumers await persistence? Should skipping the full workspace runner after shared concurrency changes trigger an immediate halt?",
+  "keywords": [
+    "dart run tool run_workspace_tests.dart monorepo",
+    "dart shared package concurrency change verification",
+    "flutter monorepo downstream example test suite",
+    "dart pumpEventQueue async persistence test drain",
+    "SharedPreferencesHydratedStorage Mutex consumer testing",
+    "Target 30 full workspace regression test dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

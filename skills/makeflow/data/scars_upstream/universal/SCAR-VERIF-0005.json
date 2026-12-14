@@ -1,0 +1,71 @@
+{
+  "id": "SCAR-VERIF-0005",
+  "ss_id": "SCAR-VERIF-05",
+  "original_id": null,
+  "title": "Parallel Local Verification Proof Execution Independent of Cloud Preview Deploys",
+  "category": "VERIF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70 (bot-quiescence), Target 72 (verification-proof-approved)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After pushing a remediation commit and observing `review / publish` completion (`0` unresolved threads, `0` failed checks) with only slow `build-and-preview / deploy` CI jobs still running, the agent repeatedly armed 120-second `bot-quiescence` polling timers instead of starting local emulator and simulator verification (`Target 72`). The operator had to intercede (`\"does there need to be a verification proof for this ticket?\"` and `\"the proof doesn't require the preview deploys. start it now.\"`).",
+  "raw_trap": "Treating `Target 72` (`verification-proof`) as strictly serialized behind 100% completion of `Target 70` CI checks—including multi-minute cloud preview deployments—leaving the local workstation idle while polling remote deploy status.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Local verification (`make emulator`, `iOS Simulator`, `Chrome`) does NOT depend on remote `build-and-preview / deploy` jobs! Never stall Target 72 waiting for preview deployments to finish!",
+  "raw_circuit_breaker": "HALT! Local verification (`make emulator`, `iOS Simulator`, `Chrome`) does NOT depend on remote `build-and-preview / deploy` jobs! Never stall Target 72 waiting for preview deployments to finish!",
+  "raw_reflex": "$$\\operatorname{PushComplete} \\land \\operatorname{NeedsProof}(\\text{PR}) \\land \\operatorname{OnlyPreviewDeploysPending} \\implies \\operatorname{StartTarget72}(\\text{LocalEmulator} + \\text{Simulator}) \\parallel \\operatorname{PollPreviewDeploys}$$\n  1. **Immediate `GATE-06` Evaluation**: As soon as `git push` succeeds (or as soon as `review / publish` and core `analyze`/`test` checks are green and only `build-and-preview / deploy` jobs remain pending), evaluate whether the PR requires a Human Verification Proof (`GATE-06`: UI/UX changes, active ticket, or human review handoff).\n  2. **Parallel Local Launch**: If proof is required, launch the local emulator and target simulator/browser immediately (`Target 72`) without waiting for cloud preview deployments to settle, then verify `Target 70` quiescence before entering `Target 75` (`ready-to-land`).",
+  "raw_hash": "60c4c57b81ef3c15040baec3ffb53891d23758297f227700f5a42987642aa372",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "review",
+    "publish",
+    "build-and-preview",
+    "deploy",
+    "bot-quiescence",
+    "Target",
+    "verification-proof",
+    "make",
+    "emulator",
+    "iOS",
+    "Simulator",
+    "Chrome",
+    "GATE-06",
+    "git",
+    "push",
+    "analyze",
+    "test",
+    "ready-to-land",
+    "SCAR-VERIF-0005",
+    "verif",
+    "parallel",
+    "local",
+    "verification",
+    "proof"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

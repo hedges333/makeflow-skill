@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-SYNTAX-0004",
+  "ss_id": "SCAR-SYNTAX-04",
+  "original_id": null,
+  "title": "Sealed Hierarchy Subclass Fixture Placement & Enclosing-Library Sibling `part` Invariant",
+  "category": "SYNTAX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2: approved-plan, Target 3: implementation-diff, Target 4a: adversarial-review (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Compile-Time `part_of_non_part` / Nested-`part` Failure*: Under repository entity-fixture conventions (`TEST-17`), every domain entity exposes a canonical `static const fixture = _<entity>Fixture;` factory defined in a companion `<entity>.fixtures.dart` `part` file sitting beside `<entity>.dart`. However, in Dart 3 `sealed` class hierarchies, concrete subclasses (for example `SubTypeAEntity extends SourceEntity`) reside in subdirectory files that are themselves `part of \"../source_entity.dart\";` because `sealed` classes restrict direct subtype declarations to the same library. When an agent or developer follows the standard rule literally and writes `part of \"sub_type_a_entity.dart\";` inside `sub_type_a_entity.fixtures.dart` (or adds `part \"sub_type_a_entity.fixtures.dart\";` inside `sub_type_a_entity.dart`), the Dart compiler fails immediately: a `part` file is not a library unit and cannot declare child `part` directives of its own (`The library can't have parts of its own` / `part_of_non_part`).\n  2. *Production Bundle Inlining Regression*: Confronted with the compiler rejection of nested `part` directives, naive agents abandon the `.fixtures.dart` separation invariant and inline the `_<entity>Fixture` factory directly into the production `<subclass>_entity.dart` file, polluting production entity source files with test/preview fixture builders.",
+  "raw_trap": "**The Uniform Standalone-Library Entity Assumption**: Assuming every `<entity>.dart` file in a monorepo is an independent Dart library root capable of hosting `part \"<entity>.fixtures.dart\";`, forgetting that Dart `sealed` class hierarchies require all direct subclasses to share a single enclosing library root (`<sealed_root>.dart`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Enclosing-Library Sibling `part` Fixture Placement Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\forall E \\in \\text{Entities}, \\quad \\operatorname{IsPart}(E, L_{\\text{sealed}}) \\implies \\Big(\\operatorname{Path}(F_E) = \\operatorname{SiblingFile}(E, \\texttt{\".fixtures.dart\"})\\Big) \\land \\Big(\\operatorname{Header}(F_E) \\equiv \\texttt{part of \"}L_{\\text{sealed}}\\texttt{\";}\\Big) \\land \\Big(L_{\\text{sealed}} \\ni \\texttt{part \"}\\operatorname{RelPath}(L_{\\text{sealed}}, F_E)\\texttt{\";}\\Big)$$\n  1. *Co-Located Physical File Beside the Subclass*: Place `<subclass>_entity.fixtures.dart` in the exact same directory beside `<subclass>_entity.dart` (preserving filesystem discoverability).\n  2. *Enclosing Sealed Library Membership (`part of`)*: Begin `<subclass>_entity.fixtures.dart` with `part of \"../<sealed_root>_entity.dart\";` (pointing to the enclosing library root, never to `<subclass>_entity.dart`).\n  3. *Adjacent `part` Declaration in the Enclosing Library*: Declare `part \"<subdir>/<subclass>_entity.fixtures.dart\";` in `<sealed_root>_entity.dart` immediately adjacent to the subclass's own `part \"<subdir>/<subclass>_entity.dart\";` directive, and expose `static const fixture = _<subclass>Fixture;` on the subclass without `@visibleForTesting` (so both widget previews and unit/widget tests can invoke it).",
+  "raw_hash": "47921c4b835093fe8181a90426b9ce6c03007f4407dcaf63873276bb898bf3c3",
+  "wound": "Dart 3 `sealed` class hierarchies restrict direct subclass declarations to one enclosing library file. Subclass files in subdirectories therefore declare `part of \"../<sealed_root>.dart\";`. If a developer places a companion file such as `<subclass>.fixtures.dart` beside the subclass and writes `part of \"<subclass>.dart\";`, compilation stops with `part_of_non_part`. A `part` file is not a library unit and cannot own child `part` directives. When compilation stops, developers often inline fixture builders directly into the production subclass file and pollute production code.",
+  "trap": "Developers assume every `<entity>.dart` file acts as an independent library root that can declare child `part` directives. They forget that Dart `sealed` subclasses already belong to an enclosing parent library file.",
+  "circuit_breaker": null,
+  "reflex": "Place companion `part` files for Dart `sealed` subclasses under the enclosing library root.\n\n$$\\forall E \\in \\text{Subclasses}, \\quad \\operatorname{IsPart}(E, L_{\\text{sealed}}) \\implies \\operatorname{Header}(F_E) \\equiv \\texttt{part of \"}L_{\\text{sealed}}\\texttt{\";}$$\n\n1. Save the companion file beside `<subclass>.dart` in the same subdirectory to keep related files discoverable.\n2. Start the companion file with `part of \"../<sealed_root>.dart\";` pointing to the enclosing library root.\n3. Add `part \"<subdir>/<companion>.dart\";` in `<sealed_root>.dart` beside the subclass `part` directive.\n4. Keep test fixture helpers separate from production logic and apply `@visibleForTesting` when tests own the helper.",
+  "socratic_probe": "Which enclosing library file owns the Dart `sealed` class hierarchy for a subclass file? Where should the `part` and `part of` directives point for a companion file beside a `sealed` subclass?",
+  "keywords": [
+    "dart sealed class part file",
+    "dart part of directive",
+    "sealed subclass companion file",
+    "dart library part directive",
+    "dart entity fixture part file",
+    "dart 3 sealed hierarchy layout"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Generalize the Dart sealed-hierarchy nested part rule (part_of_non_part) for companion part files. Remove the private TEST-17 convention and the mandate to omit @visibleForTesting on production entity fixtures.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

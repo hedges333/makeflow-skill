@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0108",
+  "ss_id": "SCAR-PROC-108",
+  "original_id": null,
+  "title": "Issue Tracker `In Progress` State Transition on Claim, Top-of-Plan Blast-Radius Table, and Stacked-PR vs. Sub-Ticket Multi-Domain Slicing",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "CHANGES_REQUESTED"
+  ],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 10 (ticket-assigned), Target 20 (approved-plan)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 137 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-221` / `PR #1124 [Proprietary Internal]`), three planning and intake friction points triggered human Socratic intercessions at Target 1.4 (`ticket-assigned`) and Target 2 (`approved-plan`):\n  1. *Pre-Assigned Ticket `Todo` State Retention on Claim (`step_index: 45`)*: When the operator selected `TICKET-221` from Tier 3 (*Your TODOs*), the Orchestrator verified that the ticket assignee was already set to the operator and cut the feature branch `refactor/ticket-221-telemetry-contract-parity` without updating the issue tracker workflow state from `Todo` to `In Progress`. At `step_index: 45`, the operator interceded ($N_{\\text{nudge}} = 1$):\n     > *\"Please also move the ticket status from Todo to In Progress when claiming a ticket.\"*\n  2. *Cross-Domain (Client Dart + Backend TypeScript Cloud Functions) Scope Bundling (`step_index: 73`)*: `TICKET-221` as originally scoped combined three distinct concerns across two languages and two runtime tiers: (a) creating a shared JSON fixture manifest (`test_fixtures/telemetry/`), (b) refactoring the client Dart binary telemetry reader (`packages/telemetry_map/`) to match the shared contract, and (c) refactoring the backend TypeScript Cloud Functions processor (`backend/functions/src/`) and deleting an unused TypeScript payload codec. At `step_index: 73`, the operator interceded ($N_{\\text{nudge}} = 2$):\n     > *\"let's split the ticket, preferably keeping the dart part here so I can continue the ticket and maybe get someone else to do the TS ticket. Does that make sense? And after the ticket is split, show me the updated plan.\"*\n  3. *The Prose-Length-to-Blast-Radius Optical Illusion & Side-Quest Bundling (`step_index: 96`)*: After splitting out the TypeScript work into `TICKET-236`, the Orchestrator presented the updated Dart-only `<brain>/plan.md` (~95 lines of detailed JSON schema fields, historical PR citations, and Six-Pillar audit prose) without a top-level file-count and effort summary table, while still bundling an orthogonal 3-loop parser cleanup side-quest from an earlier PR comment (`PR #812`) into `payload_codec.dart`. Scanning the dense prose plan, the operator interceded ($N_{\\text{nudge}} = 3$):\n     > *\"Look, that worked out great, except the plan still looks fairly large. Just scanning it visually, it seems like it would touch 20 files or more. Can you estimate the development effort for the whole ticket, and perhaps propose some obvious parts?\"*\n     When the Orchestrator rendered an explicit 3-row **Effort & File Breakdown Table**, it revealed the plan actually touched only **5–6 files** (and **4 files** once the 3 JSON fixture files were consolidated into `manifest.json` and the orthogonal `payload_codec.dart` 3-loop cleanup was split into `TICKET-237`), prompting the operator to note to the observer: *\"And a further split, noting my horrible mis-estimate of work based on the plan. :)\"* and *\"I'm just thinking of needle in haystack problems if the touch is too large.\"*\n  4. *Planning-Induced Standalone Ticket Proliferation vs. Pragmatic Slicing & Sub-Tickets (`FT-197` & `FT-208` / `TICKET-832` / `PR #1212 [Proprietary Internal]`)*: When codifying multi-domain splitting in `.agents/skills/linear-tickets/SKILL.md`, phrasing the rule as *\"file linked follow-up tickets (`Related to TICKET-XXX`)\"* created ambiguity between slicing delivery into multiple PRs against the same ticket versus minting new standalone tickets during planning (`[REVIEWER-01]` comments `#discussion_r4263777794` & `#discussion_r4263789884`). When the agent over-corrected in Phase 2 by mandating stacked PRs as the default for client + backend tickets, reviewer `[REVIEWER-01]` submitted `CHANGES_REQUESTED` in Phase 3 (`FT-208`), explicitly requiring dropping the stacked-PR default while retaining the core invariant: deferred cleanups must be filed as **sub-tickets** (`parentId` set to the parent ticket) with their own independent `PROC-13` approved plan upon pickup.",
+  "raw_trap": "1. **The `Assignee != ActiveState` Fallacy**: Treating `assignee == Operator` as synonymous with \"claimed\" in the issue tracker (for example Linear, Jira, or GitHub Issues/Projects). When a ticket sits in `Todo` or `Backlog` under the operator's name, leaving its workflow status unchanged hides active work from teammates and leaves the team's kanban board stale.\n  2. **The Cross-Domain Monolith & Human-Review Coupling Trap**: Executing client Dart package changes and backend TypeScript Cloud Functions changes in a single PR couples their review gates: in repositories where `backend/functions/**` requires mandatory human architect sign-off (Branch B) while self-contained client packages with 100% test coverage qualify for autonomous direct landing (Branch A), bundling both domains in one PR blocks the client slice behind a multi-day human review bottleneck and doubles the TDD worker's context footprint.\n  3. **The Prose-to-Blast-Radius Optical Illusion ($\\|\\text{PlanProse}\\| \\not\\propto |\\text{TouchedFiles}|$)**: Because Target 2 requires thorough JSON contract schemas, historical precedent citations, and Six-Pillar Scar Barrier checklists, even a 4-file change produces a 90–120 line markdown plan. Without a compact **Blast-Radius & Effort Summary Table** at the very top of `<brain>/plan.md`, human operators visually equate 100 lines of plan text with a 20-file blast radius (\"needle in a haystack\" risk).\n  4. **The Dogmatic Stacked-PR Default vs Planning Ticket Inflation Trap**: Either minting new top-level standalone tickets during Target 20 planning whenever a feature requires multiple slices (causing issue tracker inflation), or dogmatically mandating stacked PRs for every multi-runtime ticket (inducing reviewer git friction).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP (NOOO!). You have explicit constitutional permission to halt before presenting a multi-domain monolithic plan or claiming a ticket passively. You are NOT required to stack PRs dogmatically across runtimes, nor are you permitted to mint top-level orphan tickets for deferred cleanups. Claiming an issue requires an atomic state transition (`In Progress`), planning requires a 3-second visual blast-radius table, and deferred scope belongs in a structured sub-ticket.",
+  "raw_circuit_breaker": "STOP (NOOO!). You have explicit constitutional permission to halt before presenting a multi-domain monolithic plan or claiming a ticket passively. You are NOT required to stack PRs dogmatically across runtimes, nor are you permitted to mint top-level orphan tickets for deferred cleanups. Claiming an issue requires an atomic state transition (`In Progress`), planning requires a 3-second visual blast-radius table, and deferred scope belongs in a structured sub-ticket.",
+  "raw_reflex": "Climb $[E, F, G, H]$ instead:\n  * **E (Execute Atomic State Transition on Claim)**: Whenever claiming a ticket in the project's ticketing system (for example Linear, Jira, or GitHub Projects/Issues) at Target 10—even if the assignee is already set to the operator—always transition the ticket's workflow status from `Todo`, `Backlog`, or `Triage` to `In Progress` in the same update.\n  * **F (Front-Load Top-of-Plan Blast-Radius Table)**: Every `<brain>/plan.md` and Target 20 chat presentation MUST open with a compact **Blast-Radius & Effort Summary Table** (`Part / Component | Exact Files Touched (Count) | Est. Diff LOC | Est. Effort | Orthogonal / Splittable?`) before any architectural prose or Scar checklists, allowing the operator to verify the exact file touch count in 3 seconds.\n  * **G (Ground Delivery Slicing vs Scope Deferral)**: Distinguish *delivery slicing* from *scope deferral*:\n    - *Delivery Slicing*: When delivering a multi-runtime feature, PR packaging is pragmatic (single PR with clean commits vs. stacked PRs based on team review velocity). Do not dogmatically enforce stacked PRs as a mandatory default.\n    - *Scope Deferral (Sub-Tickets)*: When an orthogonal cleanup or follow-up is genuinely deferred out of current delivery, file it strictly as a **sub-ticket** (`parentId` set to the parent ticket). A sub-ticket requires its own approved plan (`PROC-13`) when picked up, stopping ticket sprawl while preserving provenance.\n  * **H (Hold Co-Located Rules Changes)**: Keep security rules changes (`backend/rules/`, `GATE-05`) strictly co-located in the same PR as the newly persisted entity.",
+  "raw_hash": "dc846383fde1a0d4253f7ccb212cecf51645bd824203854646df877acb2204a5",
+  "wound": "At Target 10, the agent starts coding a ticket assigned to the operator without moving its status to `In Progress`. At Target 20, a long plan lacks a top-level file-count summary, making a small change look massive. Bundling unrelated cleanups or enforcing dogmatic stacked PRs slows review.",
+  "trap": "Agents assume an assigned ticket is already active in the tracker. They also conflate plan prose length with file blast radius or force rigid PR stacking across every multi-runtime task.",
+  "circuit_breaker": "STOP before claiming a ticket passively or presenting a dense multi-domain plan. Update the tracker state to `In Progress` on claim. Open `.workflow/state/20_plan.md` with a compact blast-radius table and ask human approval before filing deferred sub-tickets.",
+  "reflex": "Move claimed tickets from `Todo`, `Backlog`, or `Triage` to `In Progress` at Target 10. Place a compact blast-radius and file-count summary table at the top of `.workflow/state/20_plan.md`. Choose single PRs or stacked PRs pragmatically based on team review velocity rather than rigid defaults. Keep co-located security or schema rules in the same PR as their owning data change. Deduplicate open issues and obtain explicit human approval per `AGENTS.md` section 1.8 before filing deferred sub-tickets.",
+  "socratic_probe": "Which condition halts passive ticket claiming or dense multi-domain plan presentation? Did you transition the ticket to `In Progress` and front-load a file-count blast-radius table in `20_plan.md`?",
+  "keywords": [
+    "claim ticket in progress",
+    "target 10 ticket status",
+    "top-of-plan blast radius table",
+    "target 20 file count summary",
+    "multi-runtime pr slicing",
+    "deferred sub-ticket approval",
+    "stacked pr tradeoffs"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep transitioning claimed tickets to In Progress, top-of-plan file-count and blast-radius summaries, and pragmatic multi-runtime PR slicing without dogmatic stacked PRs. Require explicit human approval before filing deferred sub-tickets per AGENTS.md section 1.8, drop proprietary PROC-13 and GATE-05 references, and set languages to universal.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

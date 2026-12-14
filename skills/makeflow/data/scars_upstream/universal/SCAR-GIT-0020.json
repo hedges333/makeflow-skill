@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-GIT-0020",
+  "ss_id": "SCAR-GIT-20",
+  "original_id": null,
+  "title": "The Pre-Push Landability Barrier & Target Branch Mergeability Invariant",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pushing a commit plain forward to a remote PR feature branch without verifying forge mergeability against the moving target trunk (`origin/main`). The remote PR branch was already conflicted and flagged `mergeable: false` / `dirty` by the forge because multiple upstream commits landed on the target trunk. Pushing unmergeable commits triggered remote CI runner queues and code-review bot jobs against an unlandable commit SHA, wasting compute minutes and forcing an immediate local rebase and force-push anyway.",
+  "raw_trap": "The Blind Forward-Push Fallacy. When operating under instructions to avoid unnecessary rebasing on open PRs, the agent naively assumes that avoiding rebase means pushing blindly without ever verifying whether the branch can merge cleanly. The model equates \"don't rewrite history without reason\" with \"never check if history has already diverged\".",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Push Landability Barrier**:\n$$\\operatorname{Precondition}(\\texttt{git push}) \\implies \\operatorname{VerifyLandability}(\\text{HEAD}, \\text{target\\_branch})$$\n  $$\\operatorname{Mergeable}(\\text{PR}) \\equiv \\text{false} \\implies \\operatorname{TriggerRebase}(\\text{HEAD}, \\text{target\\_branch}) \\land \\operatorname{RequireHumanGate}$$\n  1. *Verify Forge Mergeability Before Push*: Before proposing or executing `git push`, the agent MUST verify target mergeability via the forge API (`gh pr view --json mergeable,mergeStateStatus`) and dry-run merge check (`git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main`).\n  2. *Conditional Rebase Trigger*: If the PR is `dirty` or has merge conflicts against target trunk, the agent MUST NOT push plain forward. It must alert the operator, perform a clean local rebase onto target trunk, run static analysis and tests to verify resolution, and seek explicit operator approval before force-pushing.",
+  "raw_hash": "91344e9453bed65c3d16b75629d5758152ef835d71a19bc346a0a8cb9208fc48",
+  "wound": "The worker pushes a commit to a remote branch without checking mergeability against `origin/main`. Upstream commits already landed on the target branch and created conflicts. The forge marks the pull request as `mergeable: false` and `dirty`. Pushing conflicted commits wastes continuous integration runs and review bot cycles. Rebase conflict resolution later without re-auditing also invalidates the Target 40 Merkle tree lock.",
+  "trap": "The agent follows instructions to avoid unneeded rebasing on open pull requests. The agent assumes that avoiding history rewrites means skipping mergeability checks before a push. Alternatively, the agent detects conflicts and starts an autonomous rebase without operator approval. Resolving conflicts without returning to Target 40 leaves the approved Merkle tree stale.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Target 60 pre-push merge check before every push.\nCheck forge merge status with `gh pr view --json mergeable,mergeStateStatus`.\nRun the dry-run merge check `git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main`.\nIf the pull request is `dirty` or `git merge-tree` reports conflicts, stop immediately.\nKeep the local Git state untouched and notify the human operator.\nWait for explicit operator approval before you run any rebase or merge.\nIf the operator approves conflict resolution, stage all files with `git add -A`.\nRe-lock the Merkle tree into `.workflow/state/approved_tree.txt` with `git write-tree`.\nRun `make test-static` and advance from Target 60 to Target 40.\nComplete a fresh `adversarial-critic` review before you push again.",
+  "socratic_probe": "Before you run `git push`, did `gh pr view` and `git merge-tree` confirm clean mergeability against `origin/main`? If `git merge-tree` reports conflicts, will you halt and request operator approval before any rebase? After operator-approved conflict resolution, will you re-lock `.workflow/state/approved_tree.txt` and return to Target 40?",
+  "keywords": [
+    "git push",
+    "Target 60 push gate",
+    "gh pr view mergeable",
+    "git merge-tree",
+    "pre-push branch check",
+    "rebase onto origin/main",
+    "re-lock approved_tree.txt",
+    "Target 60 to Target 40"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Align SCAR-GIT-0020 with Makeflow Target 60 Pre-Push Merge Check (AGENTS.md 1.10, SCAR-GIT-23, SCAR-GIT-25, SCAR-GIT-0018). Require explicit operator approval before any rebase or merge. Halt without altering Git state on merge-tree conflicts. Require Merkle tree re-locking and fresh adversarial-critic re-audit (T60 to T40) after conflict resolution.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

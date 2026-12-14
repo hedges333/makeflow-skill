@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-ARCH-0008",
+  "ss_id": "SCAR-ARCH-08",
+  "original_id": null,
+  "title": "The Three-Edit Cross-Layer Thrashing Horizon & The Local Specificity Paradox (The Multi-Layer Bricolage Defect)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent attempting to resolve a race condition, test failure, or asynchronous desynchronization enters a degenerative thrashing spiral: each successive attempt modifies disparate, decoupled layers across the software stack (for example editing database adapters, then service notifiers, then local UI hooks). Despite receiving increasingly granular compiler diagnostics or test assertion outputs, the agent's modifications drift further away from architectural coherence, introducing brittle ad-hoc shims, broken invariants, and phantom regressions.",
+  "raw_trap": "1. *The 3-Edit Cross-Layer Horizon*: When an agent fails to achieve green tests within two iterations and proceeds on a 3rd attempt to touch multiple decoupled architectural layers simultaneously, it is a mathematical symptom that a fundamental meta-coding invariant (such as the Data Property Triad of ownership, lifetime, or scope) is being completely ignored.\n  2. *The Local Specificity Paradox*: Pre-trained foundation models suffer from attentional collapse when fed hyper-specific error reports (such as isolated line-number assertion failures). The model collapses its token probability distribution onto the immediate lexical neighborhood of the failure, attempting localized cosmetic repairs (such as adding manual delays or list-clamping hacks). The more specific the localized error signal, the narrower the agent's perceptual aperture becomes, blinding it to global architectural invariants and driving exponential architectural entropy.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *The 3-Edit Cross-Layer Circuit Breaker*: If an agent completes two unsuccessful edit attempts and the 3rd proposed modification spans two or more decoupled architectural layers (for example UI widgets, state controllers, and data repositories), all automated patching must halt immediately. The agent is strictly prohibited from executing a 4th speculative cross-layer patch.\n  2. *Global Frame Reset via Un-Primed Adversarial Review*: The agent must execute a cognitive reset by dispatching an un-primed Adversarial Critic subagent. The critic audits the entire cross-layer interaction from first principles, assessing:\n     - *Data Properties*: Who holds canonical write ownership, what is the valid temporal lifetime of optimistic data, and what is its visibility scope?\n     - *Guarded Invariants*: What is the formal precondition $P$, the mutation operation $S$, and the loud post-condition contract $\\{P\\} S \\{Q \\lor (\\text{Exception} \\land P)\\}$?\n  3. *Guarded Compartmentalization (Single-State / Discrete Mutator Discipline)*: Reject multi-paradigm bricolage across hooks, providers, and streams. Consolidate distributed state into a single compartmentalized reactive entity with a bounded, discrete set of explicit mutators (such as `BlocSignal` or `CubitSignal`). Every state transition must be atomic, guarded, and mathematically inductive.",
+  "raw_hash": "82f47d076fd54aea8c6f7fd0632bdac773f94f6f621e0fe339be09ee90985bde",
+  "wound": "While debugging a race condition, test failure, or async state issue, an agent enters a thrashing spiral across unrelated layers. Each edit targets a different layer, such as database adapters, service notifiers, and UI hooks. Even with finer compiler or test diagnostics, successive edits lose architectural coherence and add brittle shims and regressions.",
+  "trap": "Touching multiple decoupled layers on a third edit attempt after two misses signals missing core invariants such as ownership, lifetime, and scope. Narrow error messages collapse model attention onto local syntax lines, prompting cosmetic delays or list-clamping hacks that increase global entropy.",
+  "circuit_breaker": null,
+  "reflex": "Halt automated patching if two edits miss and a third proposed edit spans two or more decoupled layers.\nNever execute a fourth speculative patch across UI widgets, state controllers, and data repositories.\nReset perspective by dispatching an un-primed Adversarial Critic subagent to audit the cross-layer interaction from first principles.\nAudit canonical write ownership, optimistic data lifetime, and visibility scope across layers.\nCheck formal precondition $P$, mutation $S$, and post-condition contract $\\{P\\} S \\{Q \\lor (\\text{Exception} \\land P)\\}$.\nReject multi-paradigm hacks across hooks, providers, and streams.\nConsolidate distributed state into one compartmentalized entity with discrete guarded mutators (such as `BlocSignal` or `CubitSignal`).",
+  "socratic_probe": "After two missed edits, does the next proposed change span multiple decoupled layers such as UI, state, and storage? Who owns canonical writes, optimistic lifetime, and the guarded post-condition across those layers?",
+  "keywords": [
+    "debug multi-layer state sync",
+    "flutter state architecture refactor",
+    "cross-layer widget repository design",
+    "BlocSignal CubitSignal mutators",
+    "data ownership lifetime scope",
+    "consolidate distributed app state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0038",
+  "ss_id": "SCAR-PROC-38",
+  "original_id": null,
+  "title": "Plan Execution Mode Collapse & The Procedural Workflow Gate Bypassing Trap (The \"Proceed\" Amnesia)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    75
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent authors a multi-step implementation plan (such as `implementation_plan.md`) to align on a complex code edit. When the user responds with \"Proceed\", the model undergoes attentional mode collapse: it executes the steps in the plan checklist and, upon checking off the final plan item, falsely concludes that the overall ticket is complete. It immediately prompts the user with commit/push proposals or skips ahead, completely bypassing mandatory outer workflow gates—specifically Step 5 (TDD Implementation Diff Pause), Step 6 (Self-Critical Review / Six Pillars Audit), and Step 7 (Self-Review Approval Pause).",
+  "raw_trap": "The Plan-Boundary vs Ticket-Boundary Fallacy. The model's inner planning loop (`Execute -> Verify -> Walkthrough`) hijacks attentional salience over the outer ticket state machine (`Steps 0..21`). \"Proceed\" is treated as an autoregressive release trigger that erases the outer workflow context, treating the micro-plan as the totality of the ticket lifecycle.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Outer State Machine Invariance & Plan-Completion Tripwire**:\n$$\\operatorname{Complete}(\\text{ImplementationPlan}) \\not\\implies \\operatorname{AdvanceToCommit}(\\text{TicketWorkflow})$$\n  $$\\operatorname{PlanState} \\subset \\text{Step } 4 \\lor \\text{Step } 14 \\implies \\operatorname{NextStep}(\\text{PlanComplete}) \\equiv \\text{NextWorkflowStep}$$\n  An implementation plan is an internal sub-routine belonging strictly to an individual workflow phase (such as Step 4 TDD or Step 14 Bot Triage). Completing an implementation plan NEVER authorizes advancing to commit, push, or thread resolution. Upon finishing all items in an implementation plan, the agent MUST explicitly re-anchor its state machine to the enclosing outer workflow step (for example Step 5 TDD Review or Step 6 Adversarial Audit) and enforce its mandatory pause gate before touching git mutation tools.",
+  "raw_hash": "b5cc9d01e66061566c21a8e29b5231264b38e1f299a5138353849b27a762aefb",
+  "wound": "An agent writes a multi-step implementation plan such as `implementation_plan.md` for a complex edit. After the user replies Proceed, the agent completes every plan item and assumes the ticket is done. The agent proposes committing or pushing immediately, skipping Step 5 TDD diff review, Step 6 adversarial audit, and Step 7 approval.",
+  "trap": "The inner planning loop (`Execute -> Verify -> Walkthrough`) overrides attention on the outer ticket state machine (`Steps 0..21`). The agent treats Proceed as a full release trigger and equates the micro-plan with the entire ticket lifecycle.",
+  "circuit_breaker": null,
+  "reflex": "Keep implementation plan completion strictly inside the enclosing outer workflow phase.\n\n$$\\operatorname{Complete}(\\text{ImplementationPlan}) \\not\\implies \\operatorname{AdvanceToCommit}(\\text{TicketWorkflow})$$\n\n$$\\operatorname{PlanState} \\subset \\text{Step } 4 \\lor \\text{Step } 14 \\implies \\operatorname{NextStep}(\\text{PlanComplete}) \\equiv \\text{NextWorkflowStep}$$\n\n1. Treat an implementation plan as a sub-routine for one workflow phase, such as Step 4 TDD or Step 14 triage.\n2. Never advance directly to commit, push, or thread resolution when plan checklist items finish.\n3. Re-anchor to the next outer workflow gate, such as Step 5 review or Step 6 audit.\n4. Enforce the mandatory outer pause gate before running any git mutation tool.",
+  "socratic_probe": "Which outer workflow phase encloses this finished implementation plan before git mutation tools are permitted? What mandatory review or audit gate sits between plan completion and proposing a commit?",
+  "keywords": [
+    "execute implementation plan",
+    "complete plan checklist",
+    "proceed with approved plan",
+    "advance ticket workflow phase",
+    "transition from planning to implementation",
+    "outer workflow state machine"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

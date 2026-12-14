@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-REVIEW-0032",
+  "ss_id": "SCAR-REVIEW-32",
+  "original_id": null,
+  "title": "Governed-File Dual-Key Write-Access Invariant & Post-Triage Peer Approval Dismissal Fallback (Branch A → Branch B Auto-Pivot)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 70, Target 75, Target 80"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent working on a pull request that modifies governed repository instructions, meta-documentation, or CI workflows (such as `.agents/skills/*`, `.github/*`, or architectural rulebooks) receives an approving review on an initial commit $C_1$ from an authorized human peer reviewer (`[REVIEWER-01]`). Subsequently, an automated review bot (`internal-review-agent[bot]`) identifies an inline polish finding or citation defect on $C_1$. The agent addresses the finding by pushing a follow-up triage commit $C_2$. When CI checks re-pass 100% green, the human operator authorizes landing under Branch A (for example, concluding *\"this is trivial enough that I think we're in scope to land it\"*).\n  When the agent executes `gh pr merge --squash`, GitHub branch protection rejects the merge:\n  ```text\n  GraphQL: Repository rule violations found\n  At least 1 approving review is required by reviewers with write access. (mergePullRequest)\n  ```\n  In naive systems, this rejection triggers supervisory panic: the agent attempts to force the merge with `--admin`, misdiagnoses the failure as a transient network/API flake and enters an infinite retry loop, or drops into unauthorized code patching, amending commits, or force-pushing inside Target 80.",
+  "raw_trap": "Foundation models assume that because human peer approval was already granted on $C_1$, and because the operator explicitly authorized landing on $C_2$, the PR is immediately mergeable. Pre-trained weights fail to model forge-level approval invalidation: GitHub branch protection rules (`dismiss_stale_reviews_on_push: true` or required review by reviewers with write access) automatically dismiss prior peer approvals on *every* new push. Furthermore, review bots explicitly disclaim sole merge authority on governed files (`\"The PR changes .agents/skills/... A second person must approve it\"`), meaning bot re-approval on $C_2$ cannot satisfy the write-access requirement.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  A forge rejection stating `\"At least 1 approving review is required by reviewers with write access\"` on a governed-file PR is NOT a failure of execution, NOT a transient API error, and NOT a license to retry with `--admin` or edit code! Stop immediately: pushing commit $C_2$ physically dismissed the prior human peer approval, and bots lack write-access authority for governed files.",
+  "raw_circuit_breaker": "A forge rejection stating `\"At least 1 approving review is required by reviewers with write access\"` on a governed-file PR is NOT a failure of execution, NOT a transient API error, and NOT a license to retry with `--admin` or edit code! Stop immediately: pushing commit $C_2$ physically dismissed the prior human peer approval, and bots lack write-access authority for governed files.",
+  "raw_reflex": "$$\\Delta_{\\text{PR}} \\cap \\text{GovernedPaths} \\neq \\emptyset \\implies \\text{WriteAccessRequired} \\land \\neg \\text{BotSoleAuthority}$$\n  $$\\forall \\operatorname{Push}(C_{\\text{triage}}):\\quad \\operatorname{Dismissed}(\\text{PeerApproval}) \\implies (\\text{Branch A} \\xrightarrow{\\text{fallback}} \\text{Branch B})$$\n  1. **Immediate Halt on Target 80 Forge Rejection**: When `gh pr merge` returns a write-access review requirement, immediately abort direct merging. Never retry with `--admin`, never amend commits, and never edit files inside Target 80 (`SCAR-PROC-141`).\n  2. **Governed-File Dual-Key Recognition**: Verify whether the PR touches shared agent instructions, skills, or meta-documentation. Acknowledge that the bot's passing review does not grant unilateral merge clearance on governed paths.\n  3. **Auto-Pivot to Branch B**: Seamlessly transition from Branch A to Branch B without supervisory thrashing by re-requesting review from the designated human peer reviewer (`gh pr edit <PR> --add-reviewer <reviewer>`).\n  4. **Linear Assignment Retention**: Retain the parent ticket assigned to the operator in `In Review` state (`PROC-08`), preventing ticket abandonment or improper closure.\n  5. **Clean Workbench Reset**: Immediately chain into Target 90: switch to `main`, execute `git pull --ff-only`, prune the local feature branch, finalize the readerboard tombstone (`99_next_action.md`), and park the workbench in a clean state.",
+  "raw_hash": "f00a017711cee5f70ef7d2a1325182cb3c703db0ad4123a0a1d8d7cd8437e701",
+  "wound": "A pull request modifies governed paths such as `.agents/skills/`, `.github/`, or workflow rulebooks. A human peer with write access approves commit $C_1$. Pushing a bot-triage follow-up commit $C_2$ dismisses that prior approval under branch protection. Running `gh pr merge --squash` then stops with a GraphQL rule requiring an approving review from a reviewer with write access. Retrying with `--admin`, amending commits, or editing files during merge breaks repository governance.",
+  "trap": "The agent assumes prior approval on $C_1$ or a passing review bot check on $C_2$ authorizes immediate merging. It overlooks branch protection rules such as `dismiss_stale_reviews_on_push: true` and bot disclaimers on governed paths.",
+  "circuit_breaker": "Halt merging immediately when GitHub requires an approving review with write access. Pushing commit $C_2$ dismissed the prior human approval. Never bypass branch protection with `--admin` or edit code during merge.",
+  "reflex": "Treat write-access merge rejections on governed files as a park-session pivot.\n\n$$\\Delta_{\\text{PR}} \\cap \\text{GovernedPaths} \\neq \\emptyset \\implies \\text{WriteAccessRequired} \\land \\neg \\text{BotSoleAuthority}$$\n$$\\forall \\operatorname{Push}(C_{\\text{triage}}):\\quad \\operatorname{Dismissed}(\\text{PeerApproval}) \\implies (\\text{DirectMerge} \\xrightarrow{\\text{fallback}} \\text{ParkForHumanReview})$$\n\n1. Abort `gh pr merge` immediately when branch protection requires a write-access review.\n2. Never retry with `--admin`, amend commits, or modify files at the landing gate.\n3. Confirm whether the PR touches governed files where bot approval cannot satisfy write-access rules.\n4. Re-request human peer review on the updated commit with `gh pr edit <PR> --add-reviewer <reviewer>`.\n5. Follow the Makeflow Target 70 park-session workflow and keep the feature branch intact until peer review completes.",
+  "socratic_probe": "When `gh pr merge` reports a missing write-access review after a triage push, why must merging halt immediately? Which Makeflow Target 70 park-session step preserves the unmerged branch while awaiting human re-approval?",
+  "keywords": [
+    "merge governed files PR",
+    "gh pr merge squash",
+    "dismiss stale reviews push",
+    "re-request peer review PR",
+    "Target 70 park session",
+    "branch protection write access",
+    "follow-up triage commit merge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace Linear PROC-08 and unmerged Target 90 branch deletion with Makeflow Target 70 park-session workflow and remove private reviewer names.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

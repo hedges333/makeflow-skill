@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-TOOL-0013",
+  "ss_id": "SCAR-TOOL-13",
+  "original_id": null,
+  "title": "The Subagent Cross-Brain `write_to_file` UUID Sandbox & Exclusive Orchestrator State Ownership Invariant",
+  "category": "TOOL",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d) & Target 2 (researched-ticket) & Target 3 (implementation-diff) & Target 4a (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 2 (`researched-ticket`) of `BlocSignal` Issue `#315`, the primary orchestrator (`8f99c4b6-2cc4-413e-9177-b1987962a857`) spawned a Level-1 `Codebase Archaeologist` subagent (`ef4cf372-478e-4659-ad83-1dd0c1373739`) and instructed it to write its archaeology report directly into the parent orchestrator's brain scratch directory (`/Users/.../.gemini/antigravity/brain/8f99c4b6-.../scratch/archaeology_315.md`) and update the parent's `state/99_next_action.md`. When the subagent called `write_to_file` on the parent's brain path, the Antigravity runtime rejected the call with:\n  `ERROR: files must be written to the correct artifact directory: /Users/.../.gemini/antigravity/brain/ef4cf372-478e-4659-ad83-1dd0c1373739`\n  After recovering by writing to its own `<subagent_brain>/scratch/archaeology_315.md`, the subagent stalled on its exit turn, requiring the parent orchestrator to poll and terminate it via `manage_subagents(Action: \"kill\")`.",
+  "raw_trap": "**Shared-Workspace vs. Shared-Brain Conflation**.\n  When invoking a subagent with `Workspace: \"inherit\"`, the subagent shares the parent's *repository filesystem workspace*, leading the orchestrator to assume the subagent also has write access to the parent's out-of-tree `<appDataDir>/brain/<parent-uuid>/` artifact directory. In fact, Antigravity's `write_to_file` tool enforces a strict per-conversation UUID sandbox inside `<appDataDir>/brain/`: any call to `write_to_file` targeting `<appDataDir>/brain/<uuid>/...` is rejected unless `<uuid>` matches the **calling agent's own** `conversationId`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Exclusive Orchestrator State Ownership & Subagent Scratch Sandbox Invariant**:\n  $$\\forall s \\in \\text{Subagents}, \\quad \\operatorname{Target}(\\texttt{write\\_to\\_file}_s) \\subseteq \\text{RepoWorkspace} \\cup \\texttt{<appDataDir>/brain/}\\operatorname{UUID}(s)$$\n  $$\\operatorname{Writer}(\\texttt{<parent\\_brain>/state/*.md}) \\equiv \\text{Depth0Orchestrator}$$\n  1. *Exclusive Orchestrator State Ownership*: Only the Depth-0 Parent Orchestrator may invoke `write_to_file` on `<parent_brain>/state/*.md` (including `99_next_action.md`) or `<parent_brain>/scratch/*`. Never instruct a subagent to call `write_to_file` on a `<parent_brain>` path.\n  2. *Subagent Scratch Sandboxing*: Ephemeral subagents must write scratch reports strictly to their own `<subagent_brain>/scratch/` directory (their own Artifact Directory Path) and return the resulting absolute path and summary in their final completion message to the parent orchestrator.\n  3. *Subagent Watchdog Timer*: Whenever the parent orchestrator forks a subagent via `invoke_subagent`, it should pair the fork with a one-shot watchdog timer (`schedule(DurationSeconds: 180, TimerCondition: \"any\")`) so that if a subagent hangs on its final exit turn after writing its scratch artifact, the orchestrator wakes up, inspects the subagent's transcript/scratch file, and reaps the subagent cleanly via `manage_subagents(Action: \"kill\")`.",
+  "raw_hash": "0efd6dc95d13f1361adc86ccaefac5df80bc9d73c5b773b8961380b7fc8775c8",
+  "wound": "An orchestrator spawns a subagent with `Workspace: \"inherit\"` and directs it to write into `<appDataDir>/brain/<parent-uuid>/`. The Antigravity runtime rejects the write because each conversation owns an isolated artifact directory. The subagent hits a sandbox boundary and stalls or needs extra recovery turns.",
+  "trap": "Orchestrators conflate a shared repository workspace with a shared brain artifact directory. Because `Workspace: \"inherit\"` shares repository files, agents assume a subagent can write into the parent conversation UUID directory.",
+  "circuit_breaker": null,
+  "reflex": "Respect the per-conversation `<appDataDir>/brain/<uuid>/` write sandbox when dispatching subagents.\n\n1. Write to `<appDataDir>/brain/<parent-uuid>/` only from the parent orchestrator conversation.\n2. Direct subagents to write deliverables inside the repository workspace when authorized by their toolset.\n3. Direct subagents to place temporary notes inside their own `<appDataDir>/brain/<subagent-uuid>/scratch/` directory.\n4. Return structured stage results through the subagent completion message or `workflow_submit_report`.",
+  "socratic_probe": "Which conversation owns the target `<appDataDir>/brain/<uuid>/` artifact directory for the subagent output? Should the subagent write to the repository workspace, use its own scratch directory, or return results via `workflow_submit_report`?",
+  "keywords": [
+    "invoke_subagent workspace inherit",
+    "subagent scratch directory",
+    "antigravity brain artifact path",
+    "subagent output handback",
+    "workflow_submit_report subagent",
+    "multi-agent artifact storage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Retain only the Antigravity per-conversation <appDataDir>/brain/<uuid>/ write sandbox constraint. Direct subagents to write inside the workspace, write to their own scratch directory, or return results via handback and workflow_submit_report. Remove <parent_brain>/state/*.md, 99_next_action.md, write_to_file, and the 180-second schedule kill loop.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

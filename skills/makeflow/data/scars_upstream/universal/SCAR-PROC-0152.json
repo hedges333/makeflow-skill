@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-PROC-0152",
+  "ss_id": "SCAR-PROC-152",
+  "original_id": null,
+  "title": "The Graphviz/DOT Attributed Graph Intermediate Representation (AGIR) (`strict digraph`) for Behind-the-Scenes Blast-Radius Serialization & Mealy Automaton Completeness",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "APPROVED_TREE"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When the Target 15 `Codebase Archaeologist` or `senior-planner-mode` maps a multi-file call graph, cross-package blast radius, or stateful lifecycle machine using natural-language prose (or attempts to cram rich key-value edge metadata into fragile `Mermaid` arrow labels), three structural failures occur across subagent boundaries:\n  1. **Inter-Agent Prose Serialization Tax & In-Degree Blindness**: Downstream Target 30 (`TDD Implementation Engineer`) and Target 40 (`Adversarial Code Reviewer`) subagents must re-parse paragraphs of prose to reconstruct which callers, test mocks, or sibling adapters depend on a modified AST symbol, frequently overlooking transitive incoming edges ($\\operatorname{deg}^-(v) > 1$).\n  2. **Hidden Deadlocks & Incomplete State Automata in Flat Gherkin Lists**: While Gherkin (`SCAR-PROC-132`) excels at enumerating linear Hoare-triple test paths (`Given`/`When`/`Then`), flat scenario lists obscure topological cycles, unreachable states ($\\operatorname{deg}^-(s) = 0$), and sink-state deadlocks ($\\operatorname{deg}^+(s) = 0$ on non-terminal nodes) when planning asynchronous state machines, modal lifecycles, or retry loops.\n  3. **Mermaid Parser Brittleness on Dense Metadata**: Attempting to serialize rich edge contracts (file paths, method signatures, guard predicates, and phase-bound `SCAR-*` IDs) inside `Mermaid` arrows frequently breaks UI rendering due to unescaped parentheses, generics (`Stream<State>`), or quotes.",
+  "raw_trap": "Treating `Mermaid` as the sole graph notation for both human UI display and behind-the-scenes inter-agent state serialization, or jumping directly from prose archaeology to flat Gherkin scenarios without first constructing a formal attributed dependency and state-transition graph in the model's compiler latent space.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  NO! `Mermaid` is for human eyes in the UI renderer; `Graphviz / DOT` (`strict digraph`) is for the model's compiler latent space! Never serialize complex AST blast radii, cross-package call graphs, or Mealy/Moore state machines between subagents as sprawling prose paragraphs when a 15-line `strict digraph` with typed `[key=\"value\"]` node and edge attribute dictionaries activates 35 years of pre-trained compiler and graph-completeness invariants!",
+  "raw_circuit_breaker": "NO! `Mermaid` is for human eyes in the UI renderer; `Graphviz / DOT` (`strict digraph`) is for the model's compiler latent space! Never serialize complex AST blast radii, cross-package call graphs, or Mealy/Moore state machines between subagents as sprawling prose paragraphs when a 15-line `strict digraph` with typed `[key=\"value\"]` node and edge attribute dictionaries activates 35 years of pre-trained compiler and graph-completeness invariants!",
+  "raw_reflex": "**The Graphviz/DOT Attributed Graph Intermediate Representation (AGIR) & Mealy Completeness Invariant (`SCAR-PROC-152`)**:\n  $$\\mathcal{G}_{\\text{DOT}} = (V, E, \\alpha_V, \\alpha_E) \\quad \\xrightarrow{\\Phi_{\\text{unroll}}} \\quad \\mathcal{G}_{\\text{Gherkin}}\\big(\\{\\text{Scenario}_j\\} \\cup \\{\\text{Row}_{j,r}\\}\\big) \\quad \\xrightarrow{\\Phi_{\\text{compile}}} \\quad \\mathcal{T}_{\\text{diff}}$$\n  Partition visual human presentation (`Mermaid`) from behind-the-scenes structural topology (`Graphviz / DOT`) across the workflow lifecycle:\n  1. **Surface Partition Invariant (`Mermaid` for Human UI vs. `DOT` for Behind-the-Scenes IR)**:\n     - Keep `Mermaid` (`flowchart TD` / `flowchart LR`) in human-facing cockpit surfaces (`<brain>/state/99_next_action.md` and chat visual summaries) where native IDE/GitHub SVG rendering is desired.\n     - Use **Graphviz/DOT (`strict digraph`)** inside `15_archaeology_receipt.md`, `<scratch>/archaeology_<ticket>.md`, and `senior-planner-mode` (Steps 5–7) as the canonical **Attributed Graph Intermediate Representation (AGIR)** for inter-agent handoffs and topological verification.\n  2. **Target 15 Blast-Radius & Call-Graph `strict digraph` Serialization**:\n     For every non-trivial code ticket (touching $\\ge 2$ symbols, classes, or packages, or modifying public/internal contracts), the Target 15 `Codebase Archaeologist` MUST emit a `dot` block (`strict digraph BlastRadius`) in `15_archaeology_receipt.md` with explicit node and edge attribute dictionaries:\n     - *Node Attributes ($\\alpha_V$)*: `[file=\"...\", symbol=\"...\", role=\"source|consumer|mock|adapter\", edit=\"modify|verify|none\", scar=\"SCAR-...\"]`\n     - *Edge Attributes ($\\alpha_E$)*: `[calls=\"...\", contract=\"...\", breaking=true|false, guard=\"...\"]`\n     - *Subgraph Clusters*: Use `subgraph cluster_<pkg> { ... }` to demarcate package, isolate, or privilege boundaries.\n  3. **Behind-the-Scenes Mealy/Moore State-Automaton Completeness Check (Before Gherkin Unrolling)**:\n     Whenever a ticket or feature plan involves stateful lifecycles (async streams, modal overlays, router guards, retry/backoff loops, or concurrency tokens), formulate a `strict digraph StateMachine` in `15_archaeology_receipt.md` (or Step 6 of `senior-planner-mode`) and verify three structural graph invariants before unrolling edges into Gherkin (`SCAR-PROC-132`):\n     - *Reachability*: Every state node $s \\in V \\setminus \\{s_0\\}$ has $\\operatorname{deg}^-(s) \\ge 1$ along a directed path from `start`.\n     - *Deadlock & Error-Exit Freedom*: Every non-terminal state ($s$ where `terminal != true`) has an explicit outgoing transition ($\\operatorname{deg}^+(s) \\ge 1$) covering both normal progression and error/cancellation/dispose teardown (`[event=\"dispose|error|cancel\", guard=\"...\"]`).\n     - *Cycle Termination Bound*: Every directed cycle $C \\subseteq E$ (such as retry or debounce loops) declares an explicit termination guard attribute (`[max_retries=..., timeout=..., token_guard=\"...\"]`).\n     - *Mechanical Edge-to-Gherkin Unrolling ($\\Phi_{\\text{unroll}}$)*: Every directed edge $u \\xrightarrow{\\text{event } [G] / \\text{action}} v$ in `strict digraph StateMachine` maps to a row in the Gherkin `Scenario Outline:` / `Examples:` table (`Given state u` + `guard G`, `When event`, `Then state v` + `action`).\n  4. **Target 30 & Target 40 (Pillar 2 & Pillar 4) Graph-Degree Verification**:\n     - *Target 30 (`TDD Implementation Engineer`)*: Walks every incoming edge ($\\operatorname{deg}^-(v)$) of modified nodes in `strict digraph BlastRadius` to ensure all callers, `implements` test mocks, and sibling adapters are updated and covered by tests.\n     - *Target 40 (`Adversarial Code Reviewer`)*: Under **Pillar 2 (`Verification`)**, verifies that every transition edge in `strict digraph StateMachine` was unrolled into Gherkin (`SCAR-PROC-132`) and asserted in tests; under **Pillar 4 (`Blast Radius`)**, verifies that every node/edge in `strict digraph BlastRadius` marked `edit=\"modify\"` or `breaking=true` is accounted for in `git diff $(git merge-base HEAD origin/main) \"$APPROVED_TREE\"`.",
+  "raw_hash": "c0104eb6833da41fc83986a278a71894172c74b68b13a4cc68eef65aba54b333",
+  "wound": "Describing multi-file call graphs, blast radii, or asynchronous state machines only in long prose paragraphs forces downstream implementation and review phases to re-parse scattered details. Readers miss incoming callers, test mocks, unreachable states, missing teardown transitions, and unbounded retry cycles. Stuffing dense edge attributes into Mermaid labels also breaks diagram parsers on generics and punctuation.",
+  "trap": "Agents rely only on prose or dense Mermaid arrows when planning complex stateful changes. They jump straight to flat behavioral scenarios without checking graph reachability, teardown exits, or cycle termination bounds.",
+  "circuit_breaker": "Halt before authoring complex stateful plans in prose alone.\nVerify state reachability, teardown transitions, and cycle bounds with `strict digraph` first.\nKeep Mermaid for simple visual overviews only.",
+  "reflex": "Use Graphviz DOT (`strict digraph`) as an optional planning aid in `.workflow/state/20_plan.md` for complex stateful changes.\nKeep Mermaid diagrams simple for human visual overviews without dense edge metadata.\nModel cross-file blast radius in `strict digraph BlastRadius` with file, symbol, role, and edit attributes.\nModel asynchronous lifecycles in `strict digraph StateMachine` before drafting behavioral scenarios.\nVerify that every non-initial state is reachable from the start state.\nVerify that every non-terminal state has normal and teardown exits for dispose, cancel, and error paths.\nVerify that every directed cycle declares an explicit bound such as max retries or timeout.\nRespect the configured `planning.bddMode` setting when mapping verified transitions into behavioral acceptance scenarios.\nVerify incoming callers during Target 30 and blast-radius coverage during Target 40 review.",
+  "socratic_probe": "What missing teardown transition or unbounded cycle in a stateful plan must halt scenario authoring? How does a `strict digraph` in `.workflow/state/20_plan.md` expose incoming callers and state reachability? How does `planning.bddMode` govern turning verified transitions into test scenarios?",
+  "keywords": [
+    "model stateful lifecycle plan",
+    "map multi-file blast radius",
+    "write Graphviz strict digraph",
+    "plan async state machine",
+    "verify state transition completeness",
+    "check retry loop bounds",
+    "Target 20 complex architecture"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Graphviz DOT strict digraph blast-radius and state-machine completeness checks (reachability, teardown exits, cycle bounds) as an optional Target 20 planning aid inside .workflow/state/20_plan.md for complex stateful changes. Respect planning.bddMode and remove mandatory 15_archaeology_receipt.md edits, <brain>/state/99_next_action.md, and senior-planner-mode.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0153",
+  "ss_id": "SCAR-PROC-153",
+  "original_id": null,
+  "title": "The Asynchronous Park Environment Reset Hazard & The 7-Point Extended Clean Workbench Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75,
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 75: landing",
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 75, Target 80, Target 90"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a ticket's verification proof or bot triage is complete and the ticket transitions into an asynchronous wait state (such as Target 75 Branch B Human Peer Review Handoff, or when the operator declares *\"waiting for review is async, we're done with this ticket for now\"*), the agent switches the local git working tree to `main`, but completely forgets to tear down ephemeral runtime infrastructure:\n  1. Booted mobile simulators (iOS Simulator or Android Emulator) remain running, consuming substantial host CPU, RAM, and laptop battery.\n  2. Simulator status-bar overrides (pinned time `9:41`, full Wi-Fi/cellular bars, 100% battery) remain permanently active on the developer's workstation.\n  3. Local mock servers, test database containers, and backend emulator daemons continue running on background ports (for example port 8080), blocking subsequent test runs or creating port conflict deadlocks.\n  4. Worktree references and temporary screenshot dumps in `/tmp` linger untracked.\n  The operator is forced to spend cognitive energy auditing the workstation and asking: *\"and you've done the mopup?\"*",
+  "raw_trap": "*Park Quiescence Amnesia & The Post-Merge Mop-Up Monolith Trap*.\n  Autoregressive agents mentally bind \"mop-up\" exclusively to the final post-merge landing gate (`Target 90: finish`), which requires squash-merging and branch deletion. When a ticket is not yet merged but instead enters an asynchronous review latency ($\\tau_{\\text{human}} \\sim 10^4\\text{--}10^5\\,\\text{s}$), the agent equates \"done for now\" solely with checking out `main` (`git checkout main`), failing to recognize that **parking an active ticket is an environmental boundary transition that requires total device and process teardown**.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  NO! Parking for asynchronous peer review is NOT an excuse to leave a running simulator and background daemons draining the host workstation! You have NO right to yield the turn after parking a ticket until the complete 7-point Extended Clean Workbench reset has executed!",
+  "raw_circuit_breaker": "NO! Parking for asynchronous peer review is NOT an excuse to leave a running simulator and background daemons draining the host workstation! You have NO right to yield the turn after parking a ticket until the complete 7-point Extended Clean Workbench reset has executed!",
+  "raw_reflex": "**The 7-Point Extended Clean Workbench Invariant (Park & Landing Mop-Up Protocol)**:\n  $$\\operatorname{Transition}(\\text{ActiveTicket} \\to \\text{QuiescentWait} \\lor \\text{Finish}) \\implies \\bigwedge_{k=1}^7 \\operatorname{AssertCleanStep}_k() \\prec \\operatorname{YieldTurn}()$$\n  Whenever transitioning away from an active ticket session—whether parking for asynchronous peer review at Target 75/80 (Branch B handoff), switching tickets in media res, or completing post-merge landing at Target 90—the agent MUST execute the full 7-point teardown before yielding:\n  1. **Primary Branch Parity**: Switch back to the primary integration branch and fast-forward to upstream (`git checkout main && git pull --ff-only`).\n  2. **Mobile Device Teardown**: Shutdown any booted mobile simulators or emulators launched during the session (`xcrun simctl shutdown <udid>` or `adb emu kill`).\n  3. **Status-Bar Override Restoration**: Clear all pinned simulator status-bar clocks and battery overrides (`xcrun simctl status_bar <udid> clear`).\n  4. **Daemon & Emulator Reaping**: Terminate all background mock backends, Firebase emulator servers, dev servers, or test runners via project stop scripts (for example `.scripts/stop_runs.sh start-emulator.mjs`), verifying that listening ports are completely closed (`curl -s http://localhost:8080` returns connection refused).\n  5. **Worktree Decommissioning**: Prune dangling git worktrees (`git worktree prune`).\n  6. **Zero-Artifact Working Tree Cleanliness**: Verify that `git status --porcelain` is strictly empty. Purge temporary screenshot dumps (`/tmp/test_shot.png`) and ephemeral reproduction scripts.\n  7. **State Card Synchronization**: Record the exact parked/quiescent state, PR link, and assigned peer reviewer in `<brain>/state/99_next_action.md` so resuming does not require environment archaeology.",
+  "raw_hash": "00c0a2e972ae9fc9628de392356311912f9cfc13d0f24a0393da5a198c4e33b7",
+  "wound": "When a ticket parks for asynchronous peer review or a task switch, the agent checks out `main` and leaves ephemeral runtime infrastructure running. Booted mobile simulators, simulator status-bar overrides, background mock servers, local emulators, dangling git worktrees, and temporary files remain active. Those lingering resources drain host memory and battery and block ports for future test runs.",
+  "trap": "Agents associate environment cleanup only with final post-merge Target 90 landing. When parking an unmerged branch for async review, they assume `git checkout main` finishes the handoff and skip device and daemon teardown.",
+  "circuit_breaker": "Halt before yielding on a parked ticket.\nComplete full workbench teardown before leaving an active session.\nNever leave simulators, background servers, or temp artifacts running.",
+  "reflex": "Run full workbench teardown whenever parking a ticket, switching tasks, or completing Target 90 landing.\nSwitch to the primary integration branch and fast-forward when clean (`git checkout main && git pull --ff-only`).\nShut down any mobile simulators or emulators started during the session (`xcrun simctl shutdown <udid>` or `adb emu kill`).\nClear any simulator status-bar overrides (`xcrun simctl status_bar <udid> clear`).\nStop background mock backends, dev servers, and emulators using the repository's project stop scripts.\nConfirm that previously bound local ports are closed.\nPrune dangling worktrees with `git worktree prune`.\nConfirm `git status --porcelain` is empty and remove temporary screenshots or scratch scripts in `/tmp`.\nRecord parked state through `make -f .workflow/state/Makefile park-session` instead of hand-editing state files.",
+  "socratic_probe": "Which active simulator, background server, or temp artifact must halt session handoff until cleared? How will you confirm closed local ports and a clean working tree before parking? Which `make -f .workflow/state/Makefile park-session` step records the parked state?",
+  "keywords": [
+    "park ticket for review",
+    "clean workbench before switching",
+    "shut down mobile simulator",
+    "stop background dev server",
+    "prune git worktrees",
+    "run park-session Makefile target",
+    "async peer review handoff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep environment teardown when parking a ticket, including simulators, emulators, background servers, worktrees, and temp files. Replace .scripts/stop_runs.sh start-emulator.mjs with generic project stop scripts and replace manual <brain>/state/99_next_action.md edits with make -f .workflow/state/Makefile park-session.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

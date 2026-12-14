@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thin CLI entrypoint for compiling Makeflow per-scar JSON files into SQLite (GH-477)."""
+"""Thin CLI entrypoint for compiling Makeflow and upstream per-scar JSON files into SQLite (GH-477, GH-507)."""
 
 import os
 import sys

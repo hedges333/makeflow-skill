@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0105",
+  "ss_id": "SCAR-PROC-105",
+  "original_id": null,
+  "title": "Topological Inversion of `triage-commit` and `triage-verified` in Target 7a Triage Sub-DAG & Live Readerboard DAG Checklist Completeness",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d), Target 5 (commit), and Target 7a (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 134 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-777` / PR `#1029`), two structural defects surfaced in the Target 7a Triage Remediation Sub-DAG and Live Memento Readerboard (`<brain>/state/99_next_action.md`):\n  1. *Topological Inversion of `triage-commit` Before `triage-verified` (`triage-critic-approved`)*: After the ephemeral Level-1 `Review Triage & Remediation Engineer` subagent (`triage-patch`) finished applying TDD Red/Green fixes to `.scripts/sdk.sh`, `.scripts/sdk_test.sh`, and `.pre-commit-config.yaml`, the Depth-0 Orchestrator immediately transitioned to `triage-commit` (`Step 60`), staging the files and asking the human operator: *\"Do you approve committing this staged diff?\"*—**before** dispatching the un-primed Pro `Adversarial Code Reviewer`! The human operator had to intercede ($N_{\\text{nudge}} = 1$, `Step 61`: *\"did we have an adversarial review yet?\"*) and noted to the live observer: *\"I haven't seen an adversarial review of changed code, so the makefile must be off\"*.\n  2. *Missing DAG Progress Checklist on Intermediate Transitions in `99_next_action.md`*: While `13_landing_and_post_mortem_protocol.md` (`SCAR-PROC-101`) mandated checking off all DAG targets (`[x]`) in `99_next_action.md` at `Target 8: finish`, the literal example template in `01_intake_and_mode_b_quiescence.md` showed only a bare 3-bullet block (`Active Frontier Target`, `In-Flight Action`, `Next Permitted Action`) with no `[x]` / `[>]` / `[ ]` DAG progress checklist. Following that literal snippet, the Orchestrator omitted the visual DAG checklist from `99_next_action.md` during intermediate turns (`Steps 41, 51, 57, 68, 77, 81, 92, 96, 122`), prompting the operator to observe: *\"interesting... there's no DAG display in the 99 file\"*.",
+  "raw_trap": "**The Bespoke Sub-DAG Prerequisite Inversion & Minimalist Template Literalism Trap**.\n  1. In standard forward development (`Targets 3 -> 4a -> 4c -> 5`), `commit` depends on `approved-adversarial-report`, ensuring the human operator never signs off on a commit until the un-primed Pro `Adversarial Code Reviewer` has verified `0 BLOCKERS` and presented the Six Pillars review at Target 4c. However, when authoring the bespoke 4-step Target 7a Triage Remediation Sub-DAG in `SKILL.md` and `08_automated_review_triage.md`, the sub-targets were ordered as `triage-patch -> triage-commit -> triage-verified -> triage-push`, placing `triage-commit` **before** `triage-verified` (`triage-critic-approved`). Asking the operator to approve and execute `git commit` *prior* to running the Adversarial Critic violates Feldman's Make Fixed-Point Law: if the Critic subsequently identifies a blocker or a non-blocking improvement that the operator wishes to apply, the premature commit must be unwound (`git reset HEAD~1`) or amended, and the operator was asked to approve a commit blind without seeing the Six Pillars audit.\n  2. When a reference manual (`01_intake_and_mode_b_quiescence.md`) describes a rich telemetry invariant in prose (*\"showing completed targets, current gate, remote CI pass count, and active subagent status\"*) but provides a truncated 3-line markdown code block right above it (`Surgical 3-line update`), the executing model copies the literal code block verbatim, dropping the `[x]` / `[>]` / `[ ]` DAG progress checklist until `Target 8: finish`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Commit Triage Critic Ordering & Full-Lifecycle Readerboard DAG Invariant ($\\Phi = \\{\\text{Target 0}, \\text{Target 5}, \\text{Target 7a}\\}$)**:\n  $$\\operatorname{Dirty}(\\Delta_{\\text{triage}}) \\implies \\texttt{triage-patch} \\prec \\texttt{triage-verified}(\\text{Target 4a} \\to \\text{Target 4c}) \\prec \\texttt{triage-commit}(\\text{Target 5}) \\prec \\texttt{triage-push}(\\text{Target 6})$$\n  1. *Strict Pre-Commit Critic Ordering in Target 7a Triage*: Whenever `triage-patch` modifies production, script, or hook files during review triage, `triage-verified` (running the un-primed Pro `Adversarial Code Reviewer` at Target 4a and pausing for human Six Pillars review approval at Target 4c, plus verifying `landable-on-target` via `git merge-tree` per `SCAR-GIT-20`) **strictly precedes** `triage-commit` (`Target 5`). Never stage and ask for human `git commit` approval before the Adversarial Critic has evaluated the patched diff and the operator has approved the Six Pillars report.\n  2. *Pre-Gate Commitlint Validation*: Before presenting `<scratch>/commit_msg.txt` at the `commit` / `triage-commit` gate, verify that the header is $\\le 72$ characters, body/footer lines are $\\le 100$ characters, a blank line precedes footers, and the scope matches the repository's `commitlint` enum so `git commit` succeeds on the first pass after human approval.\n  3. *Mandatory Annotated `[x]` / `[>]` / `[ ]` Live Makefile Dependency Dashboard on Every `99_next_action.md` Update*: From initial creation at Target 1 through final `[x]` tombstone preservation at Target 8 (`SCAR-PROC-101`), every write to `<brain>/state/99_next_action.md` MUST render a rich **Live Makefile Dependency Dashboard** containing: (a) clickable Ticket and PR links and current branch at the top, (b) active target rule (`target: prereq1 prereq2`), exact prerequisite dependencies currently waiting on (`Waiting On Dependencies`), last completed step, and next permitted action, and (c) the complete `[x]` (completed), `[>]` (active frontier), and `[ ]` (pending) Makefile DAG checklist where **every row displays its literal Makefile rule (`target: prereq1 prereq2`) alongside its concrete satisfied evidence (`[x]`) or the exact prerequisite dependency it is waiting on (`[>]` / `[ ]`)**—never bare, un-annotated target names.",
+  "raw_hash": "aa0bdfe20571a918e81f119bb7150ebb4184d3aea1506f83e3f571075371752f",
+  "wound": "After patching code during PR review triage, the agent stages files and asks for commit approval before running Target 40 adversarial review. The operator is asked to approve a commit blind without seeing Six Pillars findings. Malformed commit headers also bounce after sign-off.",
+  "trap": "Triage fixes feel minor, so agents invert commit and review order to save steps. Skipping commit message validation before Target 50 causes avoidable commit rejections after human approval.",
+  "circuit_breaker": null,
+  "reflex": "Order every triage code change strictly through Target 30, Target 40, Target 45, Target 50, and Target 60. Run `adversarial-critic` using the configured `.workflow/config.json` mode and model before staging a triage commit. Obtain explicit Target 45 review approval before asking for Target 50 commit approval. Validate commit message header length, body wrapping, blank footer spacing, and repository `commitlint` rules before Target 50.",
+  "socratic_probe": "Has Target 40 adversarial review and Target 45 human approval completed for the patched triage diff? Does the proposed Target 50 commit message satisfy repository `commitlint` length and footer rules?",
+  "keywords": [
+    "triage remediation order",
+    "pre-commit adversarial review",
+    "target 40 before target 50",
+    "commitlint message validation",
+    "pr review patch workflow",
+    "target 45 review sign-off",
+    "commit header formatting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mandatory pre-commit adversarial review ordering during triage remediation (Target 30 to 40 to 45 to 50 to 60) and pre-gate commitlint validation. Remove manual 99_next_action.md editing and hardcoded Pro critic requirements.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

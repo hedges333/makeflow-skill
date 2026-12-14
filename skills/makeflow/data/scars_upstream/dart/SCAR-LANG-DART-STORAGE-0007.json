@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-STORAGE-0007",
+  "ss_id": "SCAR-STORAGE-07",
+  "original_id": null,
+  "title": "Pre-Write Non-Evictable Quota Refusal under FIFO Async Mutex Serialization, Polling State Latch Persistence across Background `refresh()`, & Sequential Companion Blob Streaming",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [
+    "QuotaExceededError",
+    "CacheFullException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "3, 4a, 7a.2 (Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review, Target 7a.2: Automated Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When extending an offline-first browser/mobile capture cache (`OfflineCaptureCache`, capped at `500 MiB` on web and `2 GiB` on native) and its Riverpod state/upload notifiers to store and upload multi-rendition capture bundles where locally ingested (`pendingUpload`) records are **non-evictable** (`isEvictable == false`), three concurrency, state-polling, and heap-memory defects surfaced during Round 1 automated review triage (`C-3`, `C-4`, `C-5`, `C-6`):\n  1. *Post-Write Eviction & Concurrent `store()` TOCTOU Quota Breach on Non-Evictable Entries (`C-3`)*: Originally, `OfflineCaptureCache.store()` wrote all incoming blobs and index metadata first and called `evictToFit()` afterward, which allowed non-evictable `pendingUpload` captures to grow unboundedly past the `500 MiB` browser quota until IndexedDB threw an unrecoverable `QuotaExceededError`. Moving `evictToFit(maxBytes - incomingBytes)` *before* the write prevented single-fiber overflows, but because `store()` performs multiple `await` calls (`evictToFit`, `heldBytes`, blob writes, index box puts) without an async mutex, two concurrent `store()` invocations (for example rapid multi-file drag-and-drop or burst camera captures) could both pass the `heldBytes() + incomingBytes <= maxBytes` check simultaneously and then both write their blobs, breaching `maxBytes`.\n  2. *Background Polling Timer Erasing the Quota-Refusal UI Banner Latch (`C-4`)*: When `store()` threw `CacheFullException`, the UI state notifier caught the exception and set `state = state.copyWith(isCacheFull: true)` to display a persistent warning banner explaining that pending uploads must sync before new captures can be saved. However, the same notifier ran a periodic 15-second background polling timer (`Timer.periodic(Duration(seconds: 15), (_) => refresh())`) whose `refresh()` method rebuilt state with `isCacheFull: false`, silently wiping out the warning banner at most 15 seconds after a failed capture even though zero pending uploads had been cleared.\n  3. *Simultaneous Multi-Blob `Future.wait` Heap Spikes & Full-Resolution Thumbnail Reads (`C-5`, `C-6`)*: In the upload notifier (`_uploadCaptureArtifacts`), loading all four binary blobs (`rawBytes`, `pngBytes`, `displayPngBytes`, `thumbPngBytes`) into memory concurrently via `await Future.wait([...])` before starting sequential network uploads held ~40–60 MB of buffers simultaneously in the Dart/JS heap for every capture. Similarly, in the local preview provider (`preview: true`), reading `entry.pngBytes` (full-resolution 10–20 MB PNG) instead of `entry.thumbPngBytes ?? entry.pngBytes` (`320 px` thumbnail, ~30 KB) decoded multi-megabyte rasters just to render small grid thumbnails.",
+  "raw_trap": "1. *Check-Then-Act Quota Enforcement Across `await` Boundaries Without a FIFO Gate*: Assuming that moving `await evictToFit(...)` and `if (await heldBytes() + incomingBytes > maxBytes) throw CacheFullException(...)` to the top of an `async` `store()` method is sufficient to enforce a hard byte ceiling, forgetting that Dart's single-threaded event loop interleaves concurrent `Future` chains at every `await` point.\n  2. *Unconditional Flag Reset in Periodic `refresh()` Rebuilds*: Treating transient error flags and capacity-exhaustion latches identically inside a periodic `refresh()` method that resets UI state fields to their happy-path defaults (`isCacheFull: false`) without checking whether the underlying un-evictable byte watermark has actually decreased.\n  3. *Reflexive `Future.wait` Pre-Loading for Sequential Network Sinks*: Using `Future.wait` to read multiple multi-megabyte disk/IndexedDB blobs into RAM upfront when the downstream upload calls are awaited sequentially anyway.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The FIFO-Serialized Pre-Write Quota Gate, Un-Evictable Watermark Latch, & Sequential Blob Streaming Invariant (`SCAR-STORAGE-07`)**:\n  $$\\operatorname{Store}(B) \\equiv \\operatorname{WithMutex}\\!\\left(\\mathcal{M}_{\\text{store}},\\; \\operatorname{EvictEvictable}\\big(\\max(0, Q_{\\max} - |B|)\\big) \\;\\gg\\; \\text{assert}\\big(H + |B| \\le Q_{\\max}\\big) \\;\\gg\\; \\operatorname{Write}(B)\\right)$$\n  $$\\operatorname{isCacheFull}(t) \\iff \\Lambda_{\\text{full}} \\neq \\texttt{null} \\;\\land\\; U_{\\text{unevictable}}(t) \\ge \\Lambda_{\\text{full}}$$\n  1. *FIFO Completer-Chain Mutex Around Pre-Write Quota Checks*: Serialize all `store()` operations through a FIFO async gate (`Future<void> _storeGate = Future<void>.value()` chaining `final gate = Completer<void>(); final prior = _storeGate; _storeGate = gate.future; await prior; try { ... } finally { gate.complete(); }`). Inside the critical section, if `incomingBytes > maxBytes` throw `CacheFullException` after evicting disposable (`downloaded`) entries; otherwise run `await evictToFit(maxBytes - incomingBytes)`, verify `await heldBytes() + incomingBytes <= maxBytes` **before** writing any blob, and clean up partially written blobs in a `try / catch` rollback block if a mid-write IO failure occurs.\n  2. *Watermark-Latched Quota Banner Persistence Across `refresh()`*: When `CacheFullException` is caught, record the current un-evictable byte count `_fullAtUnevictableBytes = await cache.unevictableBytes()` and set `isCacheFull: true`. Inside periodic `refresh()` cycles, preserve `isCacheFull: true` for as long as `_fullAtUnevictableBytes != null && currentUnevictableBytes >= _fullAtUnevictableBytes`, clearing the latch only when uploads complete or pending captures are deleted (`currentUnevictableBytes < _fullAtUnevictableBytes`).\n  3. *Sequential Companion Blob Streaming & Thumbnail-First Previews*: When uploading multiple companion blobs sequentially to cloud storage, read each blob from cache immediately before its network upload (`await _uploadOptionalBlob(...)`) so earlier buffers become eligible for garbage collection before the next blob is read; and in preview resolvers (`preview: true`), always prefer `await cache.getThumbBytes(id) ?? await cache.getFullPngBytes(id)`.",
+  "raw_hash": "bca8581c3350af64a3c01248011c4ffbc6d2f8eaafd809804cda08e42e02e46c",
+  "wound": "Extending `OfflineCaptureCache` (`500 MiB` web cap, `2 GiB` native cap) with non-evictable `pendingUpload` entries (`isEvictable == false`) exposed three defects.\n1. Calling `evictToFit()` after writing let `pendingUpload` blobs exceed `500 MiB` and trigger `QuotaExceededError`. Moving `evictToFit(maxBytes - incomingBytes)` before writes still broke under concurrent `store()` calls across `await` boundaries without a mutex.\n2. When `store()` threw `CacheFullException`, the UI set `state = state.copyWith(isCacheFull: true)`. A 15-second `Timer.periodic(Duration(seconds: 15), (_) => refresh())` then rebuilt state with `isCacheFull: false`, erasing the warning banner.\n3. `_uploadCaptureArtifacts` loaded `rawBytes`, `pngBytes`, `displayPngBytes`, and `thumbPngBytes` together via `await Future.wait([...])`, spiking heap memory. Meanwhile, `preview: true` read full-size `entry.pngBytes` instead of `entry.thumbPngBytes ?? entry.pngBytes`.",
+  "trap": "1. Developers place `await evictToFit(...)` and `heldBytes() + incomingBytes > maxBytes` at the top of `async` `store()` without a mutex. They forget that Dart's event loop interleaves concurrent `Future` calls at every `await`.\n2. Periodic `refresh()` handlers reset `isCacheFull: false` unconditionally without checking whether un-evictable bytes actually decreased.\n3. Developers pre-load multiple large cache blobs with `Future.wait` even when downstream network uploads run sequentially.",
+  "circuit_breaker": null,
+  "reflex": "Enforce FIFO-serialized pre-write quota checks, watermark-latched banner state, and sequential blob streaming (`SCAR-STORAGE-07`).\n$$\\operatorname{Store}(B) \\equiv \\operatorname{WithMutex}\\!\\left(\\mathcal{M}_{\\text{store}},\\; \\operatorname{EvictEvictable}\\big(\\max(0, Q_{\\max} - |B|)\\big) \\;\\gg\\; \\text{assert}\\big(H + |B| \\le Q_{\\max}\\big) \\;\\gg\\; \\operatorname{Write}(B)\\right)$$\n$$\\operatorname{isCacheFull}(t) \\iff \\Lambda_{\\text{full}} \\neq \\texttt{null} \\;\\land\\; U_{\\text{unevictable}}(t) \\ge \\Lambda_{\\text{full}}$$\n1. Serialize `store()` through a FIFO `Completer<void>` chain (`_storeGate`). Evict disposable `downloaded` entries first when `incomingBytes > maxBytes` and throw `CacheFullException`. Otherwise run `await evictToFit(maxBytes - incomingBytes)` and verify `await heldBytes() + incomingBytes <= maxBytes` before writing. Roll back partial blobs in `try / catch` on mid-write I/O failure.\n2. On `CacheFullException`, store `_fullAtUnevictableBytes = await cache.unevictableBytes()` and set `isCacheFull: true`. In periodic `refresh()`, keep `isCacheFull: true` while `_fullAtUnevictableBytes != null && currentUnevictableBytes >= _fullAtUnevictableBytes`. Clear the latch only after `currentUnevictableBytes < _fullAtUnevictableBytes`.\n3. Read each companion blob right before uploading (`await _uploadOptionalBlob(...)`) so earlier buffers free promptly. In `preview: true` resolvers, prefer `await cache.getThumbBytes(id) ?? await cache.getFullPngBytes(id)`.",
+  "socratic_probe": "If two `OfflineCaptureCache.store()` calls interleave across `await` points, what prevents both from breaching `maxBytes`? How does periodic `refresh()` preserve `isCacheFull` until un-evictable bytes drop, and are upload blobs read sequentially?",
+  "keywords": [
+    "dart FIFO Completer async mutex serialization",
+    "offline cache pre-write quota eviction dart",
+    "Riverpod periodic refresh state latch persistence",
+    "sequential blob upload streaming dart memory",
+    "flutter local cache thumbnail preview resolution",
+    "IndexedDB native cache maxBytes enforcement"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

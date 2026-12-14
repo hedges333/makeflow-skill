@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PERF-0007",
+  "ss_id": "SCAR-PERF-07",
+  "original_id": null,
+  "title": "Perimeter Structural Ingestion Pre-Validation vs Eager Raster Decompression and Payload Allocation",
+  "category": "PERF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "FormatException"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an application perimeter (such as an offline synchronization queue, UI drag-and-drop handler, local loopback HTTP intake server, or IPC channel) receives large, complex binary files (such as multi-megabyte 16-bit sensor image rasters, audio/video streams, or compressed archives), performing eager full-raster decompression and decoding directly on the intake thread creates massive memory spikes, event-loop lag, and UI freezes. In offline or bandwidth-constrained field environments, attempting full raster decompression on ingestion blocks the main event loop, starves UI animations, and causes out-of-memory crashes before the capture can even be safely stored or queued for worker processing (`TICKET-291` / `PR #1590 [Proprietary Internal]`, session `66bffd6e-bc87-4ff8-85ba-9db29528987d`).",
+  "raw_trap": "The Monolithic Reader Trap. The developer or language model implements a single `read(bytes)` or `decode(bytes)` method and calls it indiscriminately at every entry point—reasoning that \"we must verify the file is valid before accepting it, so we might as well decode the whole thing.\" The model presumes that synchronous decoding is harmless if the file is \"only a few megabytes,\" failing to account for client-side thread contention or the cumulative cost of unpacking 16-bit pixel buffers into memory arrays.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never decompress or allocate full pixel rasters, audio sample buffers, or decompressed archives on the intake or UI thread simply to validate format compliance. Decompose format verification into a lightweight $O(1)$ / $O(\\text{entries})$ structural validation pass and defer heavy raster allocation to background isolates or worker threads.",
+  "raw_circuit_breaker": "HALT! Never decompress or allocate full pixel rasters, audio sample buffers, or decompressed archives on the intake or UI thread simply to validate format compliance. Decompose format verification into a lightweight $O(1)$ / $O(\\text{entries})$ structural validation pass and defer heavy raster allocation to background isolates or worker threads.",
+  "raw_reflex": "**The Structural Perimeter Pre-Validation Invariant (`SCAR-PERF-07`)**:\n  1. *Bifurcated Reader Architecture*: High-throughput binary decoders must explicitly separate lightweight structural inspection from heavy sample allocation:\n     - `validate(Uint8List bytes)`: Inspects magic numbers, container headers, IFD entry table bounds, and essential metadata markers in $O(\\text{entries})$ or $O(1)$ time without allocating sample rasters or intermediate pixel buffers. Throws `FormatException` immediately if corrupt or unsupported.\n     - `read(Uint8List bytes)`: Performs full raster decompression, byte unpacking, photometric mapping, windowing, and rendition generation.\n  2. *Perimeter Ingestion Policy*: Perimeter entry points (offline queues, loopback server endpoints, UI drop targets) call strictly `validate(bytes)`. Once validated, the raw buffer is persisted or queued as pending upload, and full `read(bytes)` is delegated to background isolates or web workers off the UI thread.\n  3. *Monotonic Bounds Guarding*: In `validate(bytes)`, verify all declared entry table lengths ($N \\times \\text{entrySize}$) and metadata offsets against buffer boundaries monotonically, throwing `FormatException` on truncation before memory allocation.",
+  "raw_hash": "0324076ce0c0df8d9fcdf4eb6b087a17a82192b020045415792021243c6e61e6",
+  "wound": "Application perimeters like offline queues, drag-and-drop handlers, local HTTP intake servers, and IPC channels receive large binary payloads. Performing eager full-raster decompression on the intake thread causes memory spikes, event-loop lag, and UI freezes. In constrained field environments, full decoding blocks animations and triggers out-of-memory termination before storage or queueing finishes (`TICKET-291`, `PR #1590 [Proprietary Internal]`, session `66bffd6e-bc87-4ff8-85ba-9db29528987d`).",
+  "trap": "Developers write one monolithic `read(bytes)` or `decode(bytes)` method and call it at every entry point to check format validity. They assume synchronous decoding is cheap for multi-megabyte files, ignoring thread contention and 16-bit pixel buffer allocation costs. They skip lightweight $O(1)$ or $O(\\text{entries})$ structural checks before unpacking full payloads.",
+  "circuit_breaker": "Halt before decompressing full rasters, audio buffers, or archives on intake or UI threads. Split format checking into a lightweight $O(1)$ or $O(\\text{entries})$ structural pass. Defer full payload allocation to background isolates or worker threads.",
+  "reflex": "Separate lightweight perimeter structural validation from full binary payload decoding (`SCAR-PERF-07`).\n1. Split high-throughput decoders into `validate(Uint8List bytes)` for header checks and `read(Uint8List bytes)` for full decoding.\n2. Inspect magic numbers, headers, and entry bounds in $O(\\text{entries})$ or $O(1)$ time without allocating pixel buffers.\n3. Throw `FormatException` immediately from `validate(bytes)` when headers are corrupt or unsupported.\n4. Call only `validate(bytes)` at UI, queue, and HTTP perimeters, then run `read(bytes)` in isolates or web workers.\n5. Check entry table sizes ($N \\times \\text{entrySize}$) and metadata offsets against buffer bounds before allocation, throwing `FormatException` on truncation.",
+  "socratic_probe": "When must an intake perimeter halt before calling a full binary decoder? Does `validate(Uint8List bytes)` check headers and entry bounds without allocating pixel buffers? Where does full `read(Uint8List bytes)` decoding execute off the UI thread?",
+  "keywords": [
+    "binary file intake validation",
+    "image raster decoding",
+    "header magic number validation",
+    "offline upload queue ingestion",
+    "background isolate decoding",
+    "Uint8List file parser",
+    "drag and drop file handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

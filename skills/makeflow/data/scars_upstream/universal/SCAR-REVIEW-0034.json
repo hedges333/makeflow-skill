@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-REVIEW-0034",
+  "ss_id": "SCAR-REVIEW-34",
+  "original_id": null,
+  "title": "Blocker Cardinality Fidelity, Non-Bundling, & Pre-Emission Artifact Verification",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "APPROVED_TREE"
+  ],
+  "mf_targets": [
+    40,
+    42,
+    45
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 40 (adversarial-review), Target 42 (triaged-blockers), Target 45 (approved-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The operator is presented `\"X blockers\"` (or `\"0 blockers\"` / `APPROVED`) in chat or `ask_question` when the true count of independent defects differs—caused by three compounding faults: (1) the orchestrator emits a premature `Target 45` (`VERDICT: APPROVED (0 BLOCKERS)`) banner before reading the active round's critic artifact or while a sweep/diagnostic worker is still in flight; (2) the `adversarial_critic` bundles multiple independent failure modes `(a)`, `(b)`, `(c)` under a single `BLOCKER-k` identifier, making `VERDICT: REJECTED (2 BLOCKERS)` undercount 5–7 distinct defects; or (3) the orchestrator emits duplicate `ask_question` modals for the same review round.",
+  "raw_trap": "Lumping related-looking edge cases into one `BLOCKER-2` heading to keep the verdict header tidy, or announcing `Target 45` / `Target 42` counts from conversational momentum without cross-checking the persisted review file.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Every independent defect requires its own numbered `BLOCKER-k` entry, and every Target 42/45 presentation MUST match the exact persisted `VERDICT` and `BLOCKER-k` count in `self_critical_review_round<N>.md`!",
+  "raw_circuit_breaker": "HALT! Every independent defect requires its own numbered `BLOCKER-k` entry, and every Target 42/45 presentation MUST match the exact persisted `VERDICT` and `BLOCKER-k` count in `self_critical_review_round<N>.md`!",
+  "raw_reflex": "$$\\forall r \\in \\text{ReviewRounds}:\\quad N_{\\text{verdict}}(r) = \\left|\\{\\texttt{BLOCKER-}k \\in \\text{Review}_r\\}\\right| \\;\\land\\; \\text{ChatCount}(r) = N_{\\text{verdict}}(r) \\;\\land\\; \\text{ModalCount}(r) \\le 1$$\n  1. *Atomic 1-to-1 Blocker Non-Bundling (Critic)*: Assign one distinct `BLOCKER-k` ID per independent failure mode or counter-example cluster; never bundle `(a)`, `(b)`, `(c)` sub-bugs into a single `BLOCKER-k`, and verify `N == count(BLOCKER-k)` in `VERDICT: REJECTED (N BLOCKERS)`.\n  2. *Artifact-First Verdict Verification (Orchestrator)*: Before emitting Target 42 or Target 45, read `self_critical_review_round<N>.md` (or `40_critic_review.md`) and verify the exact `VERDICT` string and `BLOCKER-k` list against the active `APPROVED_TREE`.\n  3. *Single-Shot Modal Emission*: Emit at most one `ask_question` per review round (with non-empty chat text per `SCAR-HCI-08`), never re-emitting for an already-triaged round.",
+  "raw_hash": "d687802f137adf60bbf8ea81043936db5dad6c274dd7660ebabba1f1cb1cdd8d",
+  "wound": "An operator sees an inaccurate blocker count or a premature `APPROVED` status in chat. This mismatch happens when the orchestrator announces Target 45 before reading `.workflow/state/40_critic_review.json`. It also happens when the critic bundles independent defects under one `BLOCKER-k` entry. Emitting `ask_question` prompts at review pause gates also violates human approval boundaries.",
+  "trap": "The critic groups several edge cases into a single `BLOCKER-k` entry to make the verdict look compact. The orchestrator also announces Target 42 or Target 45 counts from memory instead of reading `.workflow/state/40_critic_review.json`.",
+  "circuit_breaker": "Halt before announcing Target 42 or Target 45 without reading `.workflow/state/40_critic_review.json`. Assign one numbered `BLOCKER-k` entry to each independent defect.",
+  "reflex": "Match every announced verdict and blocker count to `.workflow/state/40_critic_review.json`.\n\n$$\\forall r \\in \\text{ReviewRounds}:\\quad N_{\\text{verdict}}(r) = \\left|\\{\\texttt{BLOCKER-}k \\in \\text{Review}_r\\}\\right| \\;\\land\\; \\text{ChatCount}(r) = N_{\\text{verdict}}(r)$$\n\n1. Assign one distinct `BLOCKER-k` identifier per independent defect in the critic report.\n2. Never bundle multiple sub-defects under a single `BLOCKER-k` entry, and verify `N == count(BLOCKER-k)`.\n3. Read canonical `.workflow/state/40_critic_review.json` under `SCAR-PROC-162` before emitting Target 42 or Target 45 status.\n4. Verify the persisted `VERDICT` string and blocker list against `.workflow/state/approved_tree.txt`.\n5. Present Target 42 and Target 45 pause gates in plain chat without `ask_question` under `SCAR-PROC-102` and `SCAR-PROC-161`.",
+  "socratic_probe": "When `.workflow/state/40_critic_review.json` remains unread or in flight, why must Target 42 and Target 45 announcements halt? Does every independent defect in `.workflow/state/40_critic_review.json` carry its own `BLOCKER-k` identifier?",
+  "keywords": [
+    "read 40_critic_review.json verdict",
+    "parse critic review findings",
+    "present Target 42 pause gate",
+    "present Target 45 review summary",
+    "format adversarial critic report",
+    "verify review artifact tree"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Remove ask_question modal emission at pause gates per SCAR-PROC-102 and SCAR-PROC-161, and reference canonical 40_critic_review.json per SCAR-PROC-162.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

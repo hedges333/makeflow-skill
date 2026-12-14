@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REGEX-0003",
+  "ss_id": "SCAR-REGEX-03",
+  "original_id": null,
+  "title": "Sequential Comment/String Regex Stripping & Raw-Period Sentence Splitting Corrupt Embedded Tokens (The Two-Pass Lexer & Shattered-Identifier Trap)",
+  "category": "REGEX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Two closely related regex-parsing shortcuts silently corrupt structured tokens and render downstream matchers unreachable dead code:\n  1. Running a comment-stripping regex (`//...`, `/*...*/`) sequentially *before* string-literal stripping truncates string literals containing comment-like sequences such as URLs (`'https://example.com'`, `'file:///path'`), destroying closing quotes and swallowing subsequent source lines until the next quote.\n  2. Splitting mixed prose-and-code text into clauses on raw period characters (`RegExp(r'[.!?\\n;]+')`) consumes literal `.` inside dotted code identifiers (such as `Duration.zero`, `Platform.isWindows`, or `v1.2`), shattering `\"value == Duration.zero\"` into `\"value == duration\"` and `\"zero\"` and silently rendering downstream `==\\s*duration\\.zero` regexes unreachable dead code.",
+  "raw_trap": "**The Sequential Regex Stripper & Naive Punctuation Splitter Fallacy**: When building lightweight static analyzers, linters, or behavioral text oracles, language models default to chaining two independent regexes (`_stripComments(_stripStrings(...))` or vice versa) and splitting sentences with `text.split(RegExp(r'[.!?\\n;]+'))`. Happy-path unit tests using plain identifiers without URLs or dotted member accesses pass cleanly while every realistic URL literal or dotted code identifier breaks silently.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never strip comments and string literals with two independent sequential regex passes, and never split mixed prose/code on bare `.`! Comments inside strings are string data, strings inside comments are comment data, and periods inside `Foo.bar` are member-access operators, not sentence boundaries!\"",
+  "raw_circuit_breaker": "\"HALT! Never strip comments and string literals with two independent sequential regex passes, and never split mixed prose/code on bare `.`! Comments inside strings are string data, strings inside comments are comment data, and periods inside `Foo.bar` are member-access operators, not sentence boundaries!\"",
+  "raw_reflex": "$$\\operatorname{StripLexical}(\\text{src}) \\implies \\operatorname{SinglePassScanner}(\\text{quotes}, \\text{raw/triple}, \\texttt{\\$\\{...\\}}, \\text{comments}) \\;\\land\\; \\operatorname{SplitSentences}(s) \\implies \\texttt{(?<!\\w)\\.(?!\\w)|\\.(?=\\s|\\$)}$$\n  1. *Single-Pass Left-to-Right Lexical Scanner*: Whenever stripping comments or string literals from source code, write a single left-to-right character scanner that tracks single/double/triple/raw string states, escape sequences, `${...}` interpolation brace depth, and `//`/`/*...*/` comments in one pass, preserving 1:1 character offsets when needed.\n  2. *Identifier-Preserving Sentence Splitting*: Whenever splitting prose that may contain dotted code identifiers, file extensions, or version numbers, only split on periods followed by whitespace or end-of-string (for example `(?<=\\S)\\.(?=\\s|$)` or negative lookahead `(?!\\w)`), never on bare `.` inside `[.!?\\n;]+`.\n  3. *Adversarial Token Fixtures*: Include unit tests with URL string literals (`'https://example.com'`), `${...}` string interpolations containing nested quotes, and dotted code identifiers (`Duration.zero`, `Platform.isWindows`) inside prose clauses to prove no downstream regex branch becomes unreachable dead code.",
+  "raw_hash": "051a7dfee5454ee2c4f34cc480fd623bd497fe1f15071aaa5a5ebc026c7859b9",
+  "wound": "Two regex shortcuts corrupt structured tokens. First, stripping comments (`//...`, `/*...*/`) before string literals truncates URL strings (`'https://example.com'`, `'file:///path'`) and breaks closing quotes. Second, splitting prose on `RegExp(r'[.!?\\n;]+')` consumes `.` inside dotted identifiers (`Duration.zero`, `Platform.isWindows`, `v1.2`). Splitting `\"value == Duration.zero\"` into `\"value == duration\"` and `\"zero\"` makes `==\\s*duration\\.zero` unreachable.",
+  "trap": "Agents chain two regexes (`_stripComments(_stripStrings(...))`) and split text with `text.split(RegExp(r'[.!?\\n;]+'))`. Plain unit tests pass while URL strings and dotted identifiers fail silently.",
+  "circuit_breaker": "HALT! Never strip comments and strings with two sequential regex passes. Never split mixed prose and code on bare `.`. Periods in `Foo.bar` are member-access operators, not sentence ends.",
+  "reflex": "Use a single-pass lexical scanner and identifier-safe sentence splitting.\n\n$$\\operatorname{StripLexical}(\\text{src}) \\implies \\operatorname{SinglePassScanner}(\\text{quotes}, \\text{raw/triple}, \\texttt{\\$\\{...\\}}, \\text{comments}) \\;\\land\\; \\operatorname{SplitSentences}(s) \\implies \\texttt{(?<!\\w)\\.(?!\\w)|\\.(?=\\s|\\$)}$$\n\n1. Track single, double, triple, and raw strings, escapes, `${...}` depth, and `//` or `/*...*/` comments in one left-to-right pass.\n2. Split sentences only on periods before whitespace or end-of-string (`(?<=\\S)\\.(?=\\s|$)` or `(?!\\w)`), never bare `.` in `[.!?\\n;]+`.\n3. Add unit tests with `'https://example.com'`, nested `${...}` quotes, `Duration.zero`, and `Platform.isWindows`.",
+  "socratic_probe": "When should you halt chaining sequential comment and string regex strippers? How does your sentence splitter preserve URL strings and dotted code identifiers?",
+  "keywords": [
+    "strip comments and strings",
+    "lex source code comments",
+    "split sentences mixed code",
+    "parse source code literals",
+    "sentence tokenization dotted identifiers",
+    "static analyzer lexical scanner"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

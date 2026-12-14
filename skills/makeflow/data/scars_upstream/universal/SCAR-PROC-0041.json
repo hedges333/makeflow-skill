@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0041",
+  "ss_id": "SCAR-PROC-41",
+  "original_id": null,
+  "title": "Ticket Ownership Inferred From Activity, Not Verified From the Tracker (Tracker Record Verification Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent selects or claims a ticket to work based on recent git branch names, commit messages, or open pull requests referencing the ticket, assuming the operator is the rightful owner. After investing hours into rebasing, implementing, or documenting the change, checking the issue tracker reveals that the ticket was formally assigned to a different team member whose comments outlined a completely different technical scope (for example a UI-level behavior lock rather than a low-level entity serialization guard), resulting in misaligned deliverables and redundant work.",
+  "raw_trap": "Inferential Ticket Ownership via Activity Tracking. The agent equates \"active PR referencing ticket $T$\" with \"ticket $T$ is assigned to the current operator and in-scope as written\". In busy teams where multiple developers reference tracking tickets or where PRs become stale across weeks, commit activity is completely decoupled from formal tracker assignment and current product priorities.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Tracker Record Verification Invariant**:\n$$\\operatorname{ValidTicketStart}(T) \\iff \\operatorname{ReadTracker}(T).\\text{Assignee} == \\text{Operator} \\land \\operatorname{ReadTracker}(T).\\text{Scope} \\equiv \\text{PRScope}$$\n  Before creating a branch, rebasing a stale PR, or committing code against any ticket identifier, the agent must read the ticket's actual issue tracker record (assignee, status, and latest requirements comments) directly via issue management tools. Inferring ticket ownership or scope from ambient git activity or branch names is strictly prohibited.",
+  "raw_hash": "d81dfe7c2bf8b9d3761cf786966601ba777632290b9732da6ec3b2968ce02524",
+  "wound": "An agent claims a ticket based on recent git branch names, commit messages, or open pull requests. After hours of rebasing, coding, or writing docs, the issue tracker shows another developer owns the ticket. Tracker comments also define a different technical scope, wasting work on misaligned deliverables.",
+  "trap": "The agent equates an active pull request mentioning ticket $T$ with confirmed operator ownership of ticket $T$. Across busy teams and stale pull requests, ambient git activity diverges from tracker assignments and current priorities.",
+  "circuit_breaker": null,
+  "reflex": "Verify ticket ownership and latest scope directly from the issue tracker before starting work.\n\n$$\\operatorname{ValidTicketStart}(T) \\iff \\operatorname{ReadTracker}(T).\\text{Assignee} == \\text{Operator} \\land \\operatorname{ReadTracker}(T).\\text{Scope} \\equiv \\text{PRScope}$$\n\n1. Read the issue tracker record directly via issue management tools before branching, rebasing, or committing.\n2. Confirm the current assignee, ticket status, and latest requirements comments from the tracker.\n3. Never infer ticket ownership or scope from git branch names, commits, or open pull requests.",
+  "socratic_probe": "Did the agent read the live issue tracker record for assignee, status, and latest comments? How does the tracker scope compare with the scope implied by existing git branches or pull requests?",
+  "keywords": [
+    "select next ticket to work",
+    "verify issue tracker assignee",
+    "check ticket requirements comments",
+    "rebase existing pull request",
+    "claim issue before branching",
+    "confirm ticket scope from tracker"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

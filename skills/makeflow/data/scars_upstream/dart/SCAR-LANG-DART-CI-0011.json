@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-CI-0011",
+  "ss_id": "SCAR-CI-11",
+  "original_id": null,
+  "title": "Standalone `example/example.dart` `analysis_options.yaml` Exclusion Blindspot (`exclude: [example/**]`), Explicit File-Path `dart analyze` & `dart run` Receipt Requirement, & Topological Multi-Tier `pub.dev` Publication (`## Unreleased` Folding)",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40,
+    50,
+    80
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40, Target 50, Target 80"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Forensic audit (`SCAR-META-02`) of `BlocSignal` Issue #294 / PR #372 uncovered a critical interaction between Dart analyzer directory exclusions (`exclude: [example/**]`), pub workspace boundaries, and read-only critic sandboxing (`SCAR-PROC-135`):\n  1. *The Triple Analyzer Blindspot on `exclude: [example/**]` (`BLOCKER-1` Escape from Unscoped `dart analyze`)*:\n     - In packages whose `<pkg>/analysis_options.yaml` contains `analyzer: exclude: [example/**]` and whose `<pkg>/example/example.dart` is a standalone score-compliance file without its own `pubspec.yaml` (not registered in the root `pubspec.yaml` `workspace:` list), **all three directory-scoped analyzer invocations silently skip `<pkg>/example/example.dart` and exit `0`**:\n       1. Unscoped workspace-root `dart analyze --fatal-infos --fatal-warnings` (`Step 137` of TDD Worker `3265f15b` $\\to$ `No issues found!`, `exit 0`);\n       2. Package-directory `dart analyze bloc_signals_genui` (`Step 65` of Round 1 Critic `d6560d73` $\\to$ `No issues found!`, `exit 0`);\n       3. Subdirectory `dart analyze bloc_signals_genui/example` (`Step 67` of `d6560d73` $\\to$ `No issues found!`, `exit 0`).\n     - In Round 1 of Target 30 (`Step 133`), TDD Worker `3265f15b` rewrote `bloc_signals_genui/example/example.dart` with two fatal compile errors (`bloc.stream` and `SubmitAction(contextPayload:)`), then ran unscoped `dart analyze --fatal-infos --fatal-warnings` (`Step 136`), which returned `exit 0` because `bloc_signals_genui/analysis_options.yaml` excluded `example/**`!\n     - Only when Round 1 Critic `d6560d73` passed the **explicit `.dart` file path** `dart analyze bloc_signals_genui/example/example.dart` (`Step 63` $\\to$ `exit 3`) and executed `dart run bloc_signals_genui/example/example.dart` (`Step 69` $\\to$ `exit 254`) were the compilation defects exposed. Crucially, because `SCAR-PROC-135` now locks `adversarial_critic` to `enable_write_tools: false, enable_mcp_tools: false`, the Critic can no longer execute `dart analyze` or `dart run` itself—meaning Target 30 (`TDD Worker`) and Target 50 (`commit`) **must** run explicit file-path analysis and execution on every modified `example/*.dart` file!\n  2. *Inaugural `pub.dev` Publication `## Unreleased` Changelog Folding & Multi-Tier Topological Publish Sequencing*:\n     - When a workspace package that previously had only internal git-preview tags (`0.1.0`, `0.1.1`) is published to `pub.dev` for the very first time (`0.1.2` / `0.1.1`), leaving changes under `## Unreleased` in `CHANGELOG.md` fails `flutter pub publish --dry-run` / `pana` validation because the top `CHANGELOG.md` heading must match the `version:` in `pubspec.yaml`.\n     - Furthermore, when publishing a multi-package stack where Tier 2 (`bloc_signals_genui_flutter`) depends on Tier 1 (`bloc_signals_genui: ^0.1.2`), Tier 1 must be published (`flutter pub publish --force`) and live on `pub.dev` *before* Tier 2 is published, and only *after* the release PR is merged to `main` at Target 80.",
+  "raw_trap": "1. *The Directory-Target `dart analyze` Exclusion Illusion*: Assuming that `dart analyze --fatal-infos --fatal-warnings` at the workspace root (`SCAR-CI-09`) or `dart analyze <pkg>/example` analyzes `<pkg>/example/example.dart` when `<pkg>/analysis_options.yaml` specifies `exclude: [example/**]`. While local directory-based `dart analyze` skips the excluded file, `pub.dev`'s `pana` scoring engine analyzes `example/example.dart` directly and deducts up to 30 pub points if it fails to compile or resolve imports.\n  2. *The Blind Post-Edit `example.dart` Assumption*: Editing `<pkg>/example/example.dart` without running both `dart analyze --fatal-infos --fatal-warnings <pkg>/example/example.dart` (explicit `.dart` file path) and `dart run <pkg>/example/example.dart` (for pure-Dart CLI examples).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Explicit File-Path `dart analyze <pkg>/example/example.dart` + `dart run` Receipt in Target 30/50, `exclude: [example/**]` Audit, & Topological Post-Merge `pub.dev` Release Protocol**:\n  $$\\forall f \\in \\Delta(\\texttt{**/example/**.dart}), \\quad \\operatorname{VerifyExample}(f) \\equiv \\big(\\texttt{dart analyze --fatal-infos --fatal-warnings } f \\equiv 0\\big) \\;\\land\\; \\big(\\operatorname{IsPureDartCLI}(f) \\implies \\texttt{dart run } f \\equiv 0\\big)$$\n  1. *Explicit `.dart` File-Path Analysis & Execution for Excluded `example/` Files*: Whenever any file under `<pkg>/example/` is created or modified (or when preparing a package for `pub.dev` scoring), Target 30 (`TDD Worker`) and Target 50 (`commit`) MUST explicitly pass the `.dart` file path(s) to the analyzer—`dart analyze --fatal-infos --fatal-warnings <pkg>/example/example.dart`—to bypass `<pkg>/analysis_options.yaml` `exclude: [example/**]` filters, and for pure-Dart CLI examples, MUST execute `dart run <pkg>/example/example.dart` and record the witnessed stdout and `exit 0` in `30_tdd_receipt.md` (so the read-only `SCAR-PROC-135` Critic can verify the receipt).\n  2. *Inaugural Release `CHANGELOG.md` Version-Heading Folding & `flutter pub publish --dry-run`*: On a release/publication ticket (unlike standard feature PRs governed by `SCAR-DOC-18` `## Unreleased`), fold `## Unreleased` into the exact `pubspec.yaml` release version heading (`## X.Y.Z`) and verify `flutter pub publish --dry-run` exits `0` (`Package has 0 warnings.`) in every target package during Target 30.\n  3. *Post-Merge Topological Publication Order (`Tier 0 -> Tier 1 -> Tier 2`)*: Never run live `flutter pub publish --force` before the release PR is merged into `main` at Target 80 (`human-landing-approval`). Once on clean `main`, publish packages in strict topological dependency order (`Tier 1: bloc_signals_genui` $\\to$ `Tier 2: bloc_signals_genui_flutter`), tag each release (`<pkg>-v<version>`), and deploy documentation (`firebase deploy --only hosting`).",
+  "raw_hash": "ae8b078e93e0c66cc46175bee54390651082d1866b4549cb5356121e0f3fcecb",
+  "wound": "A Dart package sets `analyzer: exclude: [example/**]` in `<pkg>/analysis_options.yaml` and includes a standalone `<pkg>/example/example.dart` file. Directory-scoped analyzer commands (`dart analyze`, `dart analyze <pkg>`, and `dart analyze <pkg>/example`) silently skip the excluded file and exit `0` despite compile errors. Later, `pub.dev` scoring via `pana` analyzes `example/example.dart` directly and deducts pub points. During release, leaving notes under `## Unreleased` in `CHANGELOG.md` fails `pub publish --dry-run`, and publishing dependent packages early fails resolution.",
+  "trap": "Developers assume workspace-root or directory-scoped `dart analyze` checks `example/example.dart` despite `exclude: [example/**]`. They edit example files without passing the explicit `.dart` file path to `dart analyze` or running pure-Dart CLI examples with `dart run`. During multi-package releases, they also forget to fold `## Unreleased` into the exact `pubspec.yaml` version heading or publish packages out of dependency order.",
+  "circuit_breaker": null,
+  "reflex": "Analyze and execute modified `example/*.dart` files by explicit path in Target 30 and publish Dart stacks topologically after landing.\n$$\\forall f \\in \\Delta(\\texttt{**/example/**.dart}), \\quad \\operatorname{VerifyExample}(f) \\equiv \\big(\\texttt{dart analyze --fatal-infos --fatal-warnings } f \\equiv 0\\big) \\;\\land\\; \\big(\\operatorname{IsPureDartCLI}(f) \\implies \\texttt{dart run } f \\equiv 0\\big)$$\n1. Whenever Target 30 modifies `<pkg>/example/*.dart`, run `dart analyze --fatal-infos --fatal-warnings <pkg>/example/example.dart` with the explicit file path.\n2. For pure-Dart CLI examples, execute `dart run <pkg>/example/example.dart` and verify exit code `0`.\n3. Record the explicit analyzer and run commands with results in `.workflow/state/30_tdd_report.json` via `workflow_submit_report`.\n4. On release tickets, fold `## Unreleased` in `CHANGELOG.md` into `## X.Y.Z` matching `pubspec.yaml` and verify `pub publish --dry-run` exits `0`.\n5. Complete Target 75 human landing approval and merge to `main` before running live package publication.\n6. Publish workspace packages from clean `main` in topological dependency order, publishing upstream base packages before dependent packages.",
+  "socratic_probe": "Does analysis_options.yaml exclude example/** from directory-scoped dart analyze? Did you run explicit-path dart analyze and dart run on example files and record results in 30_tdd_report.json?",
+  "keywords": [
+    "dart analyze example.dart",
+    "analysis_options exclude example",
+    "dart run cli example",
+    "pub publish dry-run",
+    "pub.dev changelog version",
+    "dart workspace publish order"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Dart exclude: [example/**] explicit file-path dart analyze and dart run checks plus generic pub.dev CHANGELOG.md and topological publish order. Replace inaccurate adversarial_critic tool locks, 30_tdd_receipt.md, Target 80, and BlocSignal or Firebase specifics with Makeflow Target 30 30_tdd_report.json and Target 75 landing rules.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

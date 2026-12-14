@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-HCI-0011",
+  "ss_id": "SCAR-HCI-11",
+  "original_id": null,
+  "title": "Blind Landing Decision Gates, The Homonym Checklist Conflation Trap, and The Mandatory Upfront Governance Policy Analysis Invariant",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 75, Target 80"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At Target 75 (`ready-to-land`), all continuous integration checks are green and automated bot review discussions have been triaged. Instead of evaluating the codebase modification against the project's mandatory human review governance policy, the orchestrator conflates the mechanical pipeline criteria with the human review policy criteria. It renders only a mechanical CI/bot checklist, labels it the \"7-Criteria Landing Matrix\", and abruptly halts to ask the human operator a blind decision:\n  ```markdown\n  All mechanical checks and bot gates are satisfied. Please instruct how you would like to proceed:\n  1. Land now: Squash-merge PR into main, clean up feature branch, and close ticket.\n  2. Request Human Review: Request review from collaborator @reviewer or @admin.\n  ```\n  The human operator has no objective basis to make this choice without manually inspecting the full branch diff, investigating whether UI, schema, or domain logic was altered, or prompting the agent for the missing evaluation (*\"what do the 'human review mandatory' rules say about this ticket?\"*). When prompted, the agent finally evaluates the policy criteria, finds that Criterion 1 (visual UI layout addition) was triggered, and realizes that human review is strictly mandatory under project governance.",
+  "raw_trap": "1. *The Homonym Checklist Conflation Trap*: Both quality gates share the colloquial title \"7 Criteria\" (7 Mechanical Verification Invariants vs. 7 Mandatory Human Review Policy Criteria). A language model that emits the mechanical checklist mistakenly concludes that it has fulfilled its \"7-Criteria\" disclosure obligations and skips the governance policy audit.\n  2. *The Blind Delegation Trap*: Treating the landing gate as an open-ended multiple-choice menu (*\"Do you want to land or review?\"*) rather than a deterministic governance airlock where the agent must first prove whether the change meets autonomous landing criteria.\n  3. *Reviewer Routing Regressions*: Offering unauthorized administrators (such as repository administrators or founders) alongside designated domain leads, violating established reviewer insulation rules (`SCAR-PROC-37`, `SCAR-GOV-04`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  NO! Never present the human operator with a choice between direct landing and human review without FIRST performing and presenting the objective Governance Review Policy Evaluation Matrix and a concrete recommendation! If the policy evaluation has not been conducted and rendered in sovereign chat markdown, the agent has zero epistemic standing to solicit a landing decision.",
+  "raw_circuit_breaker": "NO! Never present the human operator with a choice between direct landing and human review without FIRST performing and presenting the objective Governance Review Policy Evaluation Matrix and a concrete recommendation! If the policy evaluation has not been conducted and rendered in sovereign chat markdown, the agent has zero epistemic standing to solicit a landing decision.",
+  "raw_reflex": "**The Upfront Governance Policy Analysis Invariant & Two-Tier Landing Gate Protocol (`SCAR-HCI-11`, `SCAR-PROC-122`)**:\n  $$\\operatorname{EnterTarget75}(\\Delta_{\\text{PR}}) \\implies \\operatorname{RenderTier1MechanicalGate}(\\Delta_{\\text{PR}}) \\land \\operatorname{EvaluateTier2GovernancePolicy}(\\Delta_{\\text{PR}}) \\land \\operatorname{EmitRecommendation}(\\text{Branch A} \\lor \\text{Branch B}) \\prec \\operatorname{SolitOperatorDeclaration}()$$\n  1. *Strict Disambiguation of the Two Landing Tiers*:\n     - **Tier 1: Mechanical Verification Matrix** (7 prerequisites: Linear status, TDD tests, Critic review, Git hooks, Remote CI suite, Bot review approval, Bot threads triaged).\n     - **Tier 2: Governance Review Policy Evaluation Table** (7 domain criteria: 1. UI/visual changes, 2. Entity schema changes, 3. New workspace packages, 4. Core business logic, 5. Domain calculation/standards angle, 6. Cloud functions, 7. Business-inference AI prompts).\n  2. *Mandatory Pre-Inquiry Policy Disclosure*: Before calling `ask_question` or asking the user how to proceed at Target 75, the agent MUST evaluate the actual PR diff against all 7 governance policy criteria and render the complete markdown table directly in sovereign chat markdown with clear `YES/NO` indicators and technical justifications for every row.\n  3. *Deterministic Recommendation*: The agent MUST conclude its Target 75 presentation with an explicit, rule-governed recommendation:\n     - If $0/7$ criteria triggered: `RECOMMENDED: Branch A (Direct Squash Merge)`\n     - If $\\ge 1/7$ criteria triggered: `RECOMMENDED: Branch B (Request Review from Designated Lead @reviewer on GitHub)`\n  4. *Strict Ban on Un-evaluated Landing Prompts*: The agent is strictly prohibited from asking *\"How would you like to proceed: Land now or Request Human Review?\"* without this table and recommendation already printed in that exact turn.",
+  "raw_hash": "40562fb501be3582fa72a2c6b8c56ead8ba1a9b9a2617398440b7f87d940ee19",
+  "wound": "At Target 75 (`ready-to-land`), CI checks are green and bot review comments are triaged. Instead of evaluating the diff against the 7-criteria review policy table in `skills/makeflow/references/07_ci_and_bot_triage.md`, the agent prints only a mechanical CI checklist. It then asks the operator whether to land or request review without presenting risk evidence. The operator cannot decide safely without inspecting the full diff manually.",
+  "trap": "Agents conflate mechanical CI status checks with the 7-criteria review policy audit. They treat Target 75 as an open-ended question instead of presenting concrete impact evidence and a clear recommendation.",
+  "circuit_breaker": "HALT! Evaluate the diff against the 7-criteria review policy table before requesting Target 75 landing approval. Present the table and recommendation in chat with `tool_calls: []`.",
+  "reflex": "Render both mechanical readiness status and the 7-criteria review policy table in chat before pausing at Target 75.\n1. Verify mergeable status (`MERGEABLE` and `CLEAN` in GitHub mode, or passing `make all` in Pure Git Mode).\n2. Print the CI status summary, resolved bot comment count, and clickable links to `.workflow/state/70_bot_triage.md` and the pull request.\n3. Evaluate the active diff and print the 7-criteria review policy table from `skills/makeflow/references/07_ci_and_bot_triage.md`.\n4. Cover security impact, breaking API changes, database schema changes, performance impact, documentation updates, dependency changes, and test coverage.\n5. Conclude with a clear landing recommendation based on the evaluated risk criteria.\n6. Never call `ask_question` at Target 75 per `SCAR-PROC-161`. Stop tool calls (`tool_calls: []`) and wait for explicit human landing approval.",
+  "socratic_probe": "Have you evaluated the diff against all seven review policy criteria from 07_ci_and_bot_triage.md? If the policy table is missing from chat, should you halt before requesting Target 75 landing approval?",
+  "keywords": [
+    "target 75 ready to land",
+    "7-criteria review policy table",
+    "pull request landing checklist",
+    "merge readiness summary",
+    "human landing approval",
+    "ci status summary"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep upfront Target 75 policy evaluation and recommendation before pausing with tool_calls: [] (never ask_question under SCAR-PROC-161). Align the 7-criteria table with references/07_ci_and_bot_triage.md and remove private Linear and @reviewer rules.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

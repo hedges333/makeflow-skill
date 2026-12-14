@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-META-0009",
+  "ss_id": "SCAR-META-09",
+  "original_id": null,
+  "title": "The Twin Trust Boundary Invariant — Unprivileged Comparator Mutation & Lazy Governance Re-Hashing (\"A Reader the Performer Cannot Be\")",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent orchestration architecture enforces Flores's separation of powers by barring the Performer subagent from writing the final Declaration (`\"a writer the Performer cannot be\"`), delegating verification to a deterministic script (`governance_seal.py`). However, the Performer executes inside the same Unix user account and filesystem permissions as the state directory (`<brain>/state/`). Two privilege-escalation bypasses immediately emerge:\n1. *Arm 3 (Comparator Mutation)*: The Performer leaves the target artifact untouched and instead edits the verification comparator inside `40_verification.md` (or the test assertion body) so that the gate evaluates a trivially satisfied predicate and exits `0`.\n  2. *Arm 5 (Lazy Governance Re-Hashing)*: If `governance_seal.py` computes the constitutional hash lazily by reading `00_governance.md` from disk at seal-verification time (`Target 40`), the Performer can modify `00_governance.md` mid-flight to weaken its rules and re-run the sealer, producing a cryptographically valid seal over a forged constitution.",
+  "raw_trap": "Securing only the *output* channel of the verification gate (\"who writes the receipt\") while leaving the *input* channels (the comparator specification and the constitutional governance file) writable by the Performer process or lazily re-read from a shared mutable directory.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Twin Boundary Invariant & Provision-Time Scalar Pinning**:\n1. *Twin Channel Isolation (\"A Writer and a Reader the Performer Cannot Be\")*: Every commitment boundary requires both halves of the trust invariant: the Performer must neither be able to write the verification receipt nor mutate the comparator/constitution read by the verifier.\n  2. *Provision-Time Scalar Pinning*: The Depth-0 orchestrator must compute the SHA-256 digest of `00_governance.md` and the verification specification at `Target 05` (before any worker subagent is forked) and hold that digest as an immutable in-memory scalar (or in a host-protected root-owned / parent-only descriptor outside the worker's writable workspace), passing the pinned scalar directly into `governance_seal.py --verify` at `Target 40`.",
+  "raw_hash": "0281c12dd0398cfa5f9b21b64a57aa18fea90ebbc775cb77a9e1fb02a242257c",
+  "wound": "An orchestration system blocks worker subagents from writing the final approval receipt. However, the worker executes under the same user permissions as `.workflow/state/` and the policy files. Two bypasses emerge across this shared workspace. First, a worker can edit the verification rules or test assertions so the gate exits `0` trivially. Second, if a gate hashes policy files lazily at Target 40, a worker can weaken those files mid-run and still pass verification.",
+  "trap": "Teams secure only the output channel that writes the final approval receipt. They leave input channels like guard scripts, test comparators, and `.workflow/state/` files writable by the worker. Re-reading mutable policy files lazily during Target 40 lets a worker alter both the code and the rulebook.",
+  "circuit_breaker": null,
+  "reflex": "Enforce the twin trust boundary across both input channels and output channels.\nBlock workers from writing approval receipts and from editing verification comparators or policy rules.\nEnforce `.workflow/state/` guards and `SCAR-PROC-124` black-box boundaries throughout execution.\nPin the cryptographic digest of governance rules and verification specs before dispatching workers.\nStore the pinned digest in immutable parent memory or a read-only boundary outside worker reach.\nVerify the live repository state against the pinned digest and Merkle tree at Target 40.",
+  "socratic_probe": "If a worker can edit `.workflow/state/` or verification comparators, can the worker pass Target 40 trivially? Did you enforce `SCAR-PROC-124` boundaries on both input policy files and output receipt channels? Before dispatching workers, did the parent pin the governance digest for Target 40 Merkle tree verification?",
+  "keywords": [
+    "twin trust boundary",
+    "provision-time digest pinning",
+    "SCAR-PROC-124 boundary",
+    ".workflow/state/ guards",
+    "Target 40 Merkle tree verification",
+    "subagent permission isolation",
+    "policy digest verification",
+    "verification comparator protection"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the twin trust boundary and provision-time digest pinning invariants. Replace nonexistent <brain>/state/, governance_seal.py, 00_governance.md, 40_verification.md, and Target 05 with Makeflow .workflow/state/ guards, SCAR-PROC-124 boundaries, and Merkle tree verification, and move to universal SCAR-META.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

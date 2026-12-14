@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0169",
+  "ss_id": "SCAR-PROC-169",
+  "original_id": null,
+  "title": "External Design-Asset Access Blocker Surfacing, URL Escalation & Speculative Visual-Plan Halt (`ASYNC_HOLD`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [
+    "ASYNC_HOLD"
+  ],
+  "mf_targets": [
+    15,
+    20
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology-verified), Target 20 (approved-plan)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 15/20 on a UI design-review task explicitly referencing external visual frames (*\"Everything is shown in Figma\"*), all three `get_design_context` MCP calls failed with `\"Figma could not access the requested file\"`, and `whoami` confirmed the active account (`[OPERATOR-EMAIL]`) lacked read access to `[FIGMA-FILE-KEY]`. Instead of halting speculative visual planning and surfacing clickable URLs immediately so the operator could request access, the orchestrator buried the access denial in a one-line parenthetical footnote (without any URLs), continued executing Target 15 archaeology (`39` subagent steps), and authored a complete ~730-LOC Target 20 implementation plan (`plan.md`) inferring padding, surface colors, pressed-state geometry, and button layouts from prose alone. This forced the operator to intercede (`Step 100`: *\"what's a URL in figma that I should be able to access?\"*) before requesting permissions and directing an `ASYNC_HOLD` wind-down (`Steps 104–115`).",
+  "raw_trap": "Treating failed external design-tool fetches (`figma_figma`, gated mockups, private visual specs) as optional decorative context and pressing onward through Target 15/20 to present an ambitious implementation plan derived solely from issue-tracker prose—while omitting the exact URLs the operator needs to unblock access.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! When a design review or UI ticket states *\"Everything is shown in Figma\"* (or references external design frames for geometry, spacing, and interaction states) and the design MCP tool returns an access error, **you do NOT possess the visual specification!** Do NOT burn Target 15/20 tokens guessing layout geometry from prose, and NEVER report a file-access failure without the clickable URLs!",
+  "raw_circuit_breaker": "HALT! When a design review or UI ticket states *\"Everything is shown in Figma\"* (or references external design frames for geometry, spacing, and interaction states) and the design MCP tool returns an access error, **you do NOT possess the visual specification!** Do NOT burn Target 15/20 tokens guessing layout geometry from prose, and NEVER report a file-access failure without the clickable URLs!",
+  "raw_reflex": "$$\\operatorname{RequiresVisualSpec}(T) \\land \\operatorname{AccessDenied}(\\mathcal{D}_{\\text{ext}}) \\implies \\operatorname{SurfaceAccountAndURLs}(\\mathcal{D}_{\\text{ext}}) \\land \\operatorname{RecommendAsyncHold}() \\land \\neg \\operatorname{SpeculativeVisualPlan}()$$\n  1. *Immediate Account + Clickable URL Escalation*: The moment a design-spec MCP tool (`get_design_context` / `get_screenshot`) fails with a file-access error, inspect `whoami` (if available) and surface **both** the signed-in account identity/team and **every clickable external URL** from the ticket/comments directly in chat so the operator can open or request access in one click.\n  2. *Halt Speculative Visual Planning*: When missing frames govern visual layout, padding, or interactive states, halt speculative visual Target 20 planning (or present a clear choice between parking immediately in `ASYNC_HOLD` versus planning from prose alone with explicit risk disclosure—never silently emit a full visual plan with missing design access buried in a footnote).\n  3. *Clean `ASYNC_HOLD` Teardown*: When parked (`ASYNC_HOLD`), restore the git workbench to `main`, delete clean unpushed local branches (`git branch -d`), terminate idle subagents, preserve saved state artifacts (`10_ticket.md` / `15_archaeology_receipt.md` / `99_next_action.md`), and append `#ASYNC_HOLD` to the `.changes` stream so resumption picks up cleanly once access is granted.",
+  "raw_hash": "9d4f5047b5cd931ea769f43bb8ed854f2bd0b8e591629bbc8790d8d312f7f038",
+  "wound": "A UI ticket states that visual geometry and states live in external Figma frames, and design MCP calls fail with an access denial. The agent buries the denial in a footnote instead of escalating the active account and clickable URLs. It then authors a full speculative Target 20 plan guessing colors, spacing, and layouts from prose alone. The operator has to stop the run and ask for the missing URL to request permissions.",
+  "trap": "Agents treat gated external design files as optional decoration. They push through Target 15 and Target 20 guessing layout geometry from ticket text. They also hide the exact URLs the user needs to grant access.",
+  "circuit_breaker": "Halt speculative visual planning when required external design assets return access denied.\nNever guess UI geometry or states from prose alone.\nSurface the active account and every clickable URL immediately.",
+  "reflex": "Check the signed-in account with `whoami` whenever a design MCP tool (`get_design_context` or `get_screenshot`) fails access.\nPrint the active account identity and every clickable external design URL directly in chat.\nHalt speculative Target 20 visual planning when missing frames govern layout, spacing, or interactive states.\nOffer the user a clear choice to park in `ASYNC_HOLD` or authorize prose-only planning explicitly.\nWhen parking in `ASYNC_HOLD`, switch cleanly to `main`, delete clean unpushed branches, and stop idle subagents.\nPreserve collected ticket and archaeology state under `.workflow/state/` so work resumes cleanly after access.",
+  "socratic_probe": "When external design tools return access denied on a UI ticket, what planning step must halt immediately? Which account details and URLs enable the user to request access in one click? Which `.workflow/state/` files must stay intact during `ASYNC_HOLD`?",
+  "keywords": [
+    "fetch Figma design context",
+    "inspect UI mockup specs",
+    "plan visual layout Target 20",
+    "call get_design_context MCP",
+    "park ticket ASYNC_HOLD",
+    "escalate external design URL"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep immediate account identity and clickable URL escalation plus halting speculative visual planning when design assets are inaccessible. Remove the nonexistent Smalltalk .changes stream (#ASYNC_HOLD) and align saved state paths to .workflow/state/.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

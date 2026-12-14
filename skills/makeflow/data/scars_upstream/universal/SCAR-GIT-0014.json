@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-GIT-0014",
+  "ss_id": "SCAR-GIT-14",
+  "original_id": null,
+  "title": "The Default Upstream Branch-Tracking Clobber Trap (`--no-track` vs `origin/main`)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    60
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Step 3 (Claim & Branch) / Step 11 (Commit & Push Boundaries)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A feature branch is created from trunk using `git checkout -b <branch> origin/main`. Because git defaults `branch.autoSetupMerge` to true for remote tracking branches, git implicitly configures `origin/main` as the new branch's upstream target (`branch.<branch>.merge = refs/heads/main`). When the developer opens their IDE, the status bar displays \"Sync Changes: N ↑\". Clicking the IDE's Sync button executes an uninspected push directly against `main`. In repositories where the trunk branch permits fast-forwards or lacks push restrictions for trusted contributors, the feature commits push directly to trunk, bypassing continuous integration, automated review gates, and human sign-off.",
+  "raw_trap": "Implicit Remote Ref Tracking in Branch Creation. Agents and developers assume `git checkout -b <branch> origin/main` merely specifies the base commit for a new local branch. In standard Git semantics, passing a remote-tracking ref (`origin/main`) causes Git to bind that remote ref as the upstream tracking branch. Because the local branch contains commits that do not exist on `origin/main`, Git and GUI tools treat the commits as pending pushes to `main`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Non-Tracking Branch Invariant**:\n  $$\\operatorname{CutBranch}(\\text{name}, \\text{startRef}) \\implies \\texttt{git switch -c } \\text{name} \\ \\texttt{--no-track } \\text{startRef} \\quad \\lor \\quad \\texttt{git checkout --no-track -b } \\text{name} \\ \\text{startRef}$$\n  1. *Mandatory `--no-track` on Branch Creation*: Always pass `--no-track` whenever cutting a branch from any remote-tracking ref (`git checkout --no-track -b <branch-name> origin/main` or `git switch -c <branch-name> --no-track origin/main`).\n  2. *Upstream Verification*: When resuming or inspecting an existing branch, run `git status -sb`. If the tracking status indicates `...origin/main`, immediately reset the tracking reference:\n     ```bash\n     git branch --set-upstream-to=origin/<branch-name>\n     ```\n  3. *Deferred Upstream Binding*: The upstream tracking branch must only be established upon initial push of the feature branch via `git push -u origin <branch-name>`.",
+  "raw_hash": "f06bff1fe2c19dbca462fbe2486d4b00296edfbaa8e2fe813d67b2c0aed3ff35",
+  "wound": "Creating a branch with `git checkout -b <branch> origin/main` leaves `branch.autoSetupMerge` enabled by default. Git binds `origin/main` as the upstream (`branch.<branch>.merge = refs/heads/main`). Clicking an IDE Sync button then pushes feature commits straight to `main`, skipping CI and review gates.",
+  "trap": "Developers assume `git checkout -b <branch> origin/main` only picks a starting commit. Git sets the remote-tracking ref (`origin/main`) as upstream, so tools treat local commits as pending pushes to `main`.",
+  "circuit_breaker": null,
+  "reflex": "Always pass `--no-track` when cutting a local branch from a remote-tracking ref.\n$$\\operatorname{CutBranch}(\\text{name}, \\text{startRef}) \\implies \\texttt{git switch -c } \\text{name} \\ \\texttt{--no-track } \\text{startRef} \\quad \\lor \\quad \\texttt{git checkout --no-track -b } \\text{name} \\ \\text{startRef}$$\nCreate feature branches with `git checkout --no-track -b <branch-name> origin/main` or `git switch -c <branch-name> --no-track origin/main`. When resuming a branch, check `git status -sb` for unexpected `...origin/main` tracking. Reset any wrong tracking reference immediately.\n```bash\n     git branch --set-upstream-to=origin/<branch-name>\n     ```\nBind the remote feature upstream only on first push via `git push -u origin <branch-name>`.",
+  "socratic_probe": "Does your branch creation command include `--no-track` when starting from `origin/main`? Does `git status -sb` confirm the feature branch tracks a remote feature branch instead of `origin/main`?",
+  "keywords": [
+    "git checkout origin main",
+    "git switch new branch",
+    "git branch no-track",
+    "git status sb upstream",
+    "git push set upstream",
+    "create feature branch",
+    "branch autoSetupMerge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

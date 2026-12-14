@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0051",
+  "ss_id": "SCAR-PROC-51",
+  "original_id": null,
+  "title": "Subagent Transport Failure & Dynamic Tier Degradation Invariant (The Dead Subagent Stoppage Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 9 (Adversarial Review - The Six Pillars Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "```text\n  The subagent Adversarial Code Reviewer (self) with id \"8bbc51a9-8436-4bfe-a08f-970cf24e7d52\"\n  encountered an error and has either stopped or failed to start execution: agent executor error:\n  generating and executing: stream reading error: read tcp 192.168.30.48:51523->172.217.116.4:443:\n  read: operation timed out\n  ```\n  When dispatching an external or background reviewer subagent (such as an adversarial critic at Step 9), transient infrastructure errors, socket read timeouts, network disconnects, or platform executor crashes cause the subagent to abort or fail to return a response. The primary orchestrator panics, dumps raw transport stack traces to the human operator, halts the workflow, or aborts an otherwise fully implemented, tested, and verified ticket, destroying developer trust and triggering unnecessary human cognitive intercession.",
+  "raw_trap": "The Fragile Multi-Agent Coupling Trap & The Dead Subagent Stoppage. Autonomous orchestrator models treat subagent dispatch as an existential single point of failure (SPOF) rather than an optimization of cognitive isolation. Pre-trained models conflate *subagent transport health* with *codebase integrity*; when a subagent process dies or times out, the model assumes the task itself has experienced a fatal failure and halts, unable to reason that the invariant (the Dijkstra Blocker Barrier and Six Pillars audit) can be satisfied through graceful runtime degradation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Resilient Subagent Dynamic Degradation Invariant (The Progressive Multi-Runtime Fallback Reflex)**:\n  $$\\operatorname{Failed}(\\operatorname{Subagent}) \\implies \\operatorname{DegradeTier}(\\mathcal{T}_{\\text{active}} \\to \\mathcal{T}_{\\text{lower}}) \\land \\operatorname{PreserveBarrier}(\\text{Dijkstra Barrier})$$\n  Whenever a dispatched subagent fails to start, crashes, or times out due to platform or network transport errors:\n  1. *Strict Prohibition of Halting or Prompting*: The orchestrator is strictly forbidden from halting the ticket, dumping socket error traces, or prompting the human operator for debugging assistance.\n  2. *Immediate Dynamic Fallback to Tier 1*: The orchestrator must immediately and seamlessly execute Tier 1 of the Progressive Multi-Runtime Hierarchy (The In-Session Role Switch). The primary agent temporarily suspends author mode, assumes the Adversarial Code Reviewer persona directly within the main session context, inspects the raw branch diff (`git diff origin/main...HEAD`), and evaluates the diff against the Six Pillars rubric.\n  3. *Unyielding Invariant Preservation*: Dynamic tier degradation relaxes only the *concurrency topology* of review execution; it NEVER relaxes the *rigor of the invariant*. The orchestrator must author the complete, structured `self_critical_review.md` artifact with zero blockers before presenting the work at Step 10 for human sign-off.",
+  "raw_hash": "1915ceb649d68d4df3a405d933500c07d8ebc57ab2347afa1d5dbe762af99ae6",
+  "wound": "A dispatched `adversarial-critic` subagent stops due to a socket timeout, network disconnect, or runtime interruption. Silently switching review modes hides the reduced cognitive isolation from the operator. Abandoning the ticket leaves verified code stuck without a clear recovery path.",
+  "trap": "Agents either treat a subagent transport interruption as fatal or silently self-authorize a supervisor fallback. Both reactions bypass transparent operator control over review isolation.",
+  "circuit_breaker": null,
+  "reflex": "Notify the operator immediately with the exact subagent interruption summary per `SCAR-PROC-124`. Stop tool calls and ask the operator whether to retry `adversarial-critic` or switch to supervisor mode. Require explicit human confirmation before falling back to supervisor review. If the operator approves supervisor mode, audit against `skills/makeflow/references/04_six_pillars_adversarial_review.md`. Submit canonical `.workflow/state/40_critic_review.json` through `workflow_submit_report` before advancing.",
+  "socratic_probe": "How does silent supervisor fallback affect review independence when `adversarial-critic` stops mid-run? Did you ask the operator to choose between retrying `adversarial-critic` or switching to supervisor mode?",
+  "keywords": [
+    "adversarial-critic subagent dispatch",
+    "subagent review handoff",
+    "switch to supervisor mode",
+    "retry critic subagent",
+    "target 40 review execution",
+    "workflow_submit_report critic",
+    "operator confirmation review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace silent fallback and the ban on prompting the operator with explicit operator notification when an adversarial-critic subagent fails or times out (SCAR-PROC-124). Require operator confirmation to retry the subagent or fall back to supervisor mode while still submitting canonical 40_critic_review.json via workflow_submit_report.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

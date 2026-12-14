@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-DOC-0017",
+  "ss_id": "SCAR-DOC-17",
+  "original_id": null,
+  "title": "Platform Property List (`Info.plist`) vs. Entitlement Documentation Asymmetry",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 4 (Pre-Execution Invariant Audit) and Step 7 (Document Changes)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Guidance documents, agent skills, or automated review suggestions cite \"Apple's Entitlements Reference\" as the authoritative target for application manifest keys like `NSCameraUsageDescription`, `UIBackgroundModes`, or platform permissions. When developers or agents consult the entitlements documentation to resolve permissions, background execution, or hardware access, the keys are completely missing. The agent wastes tokens hallucinating nonexistent entitlement keys or misconfigures runtime permissions, leading to silent background execution termination, push notification registration failure, or app store distribution rejections.",
+  "raw_trap": "Apple Manifest Homogenization Fallacy. Generative models conflate Apple `.entitlements` (code-signing security capabilities and sandbox privileges, such as `aps-environment`, `com.apple.developer.aps-environment`, or `com.apple.security.app-sandbox`) with `Info.plist` (runtime application metadata, permission strings, and execution modes, such as `NSCameraUsageDescription`, `UIBackgroundModes`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Platform Manifest Reference Separation Invariant**:\n  $$\\text{KeyRef}(k) = \\begin{cases} \\text{Apple Entitlements Reference}, & \\text{if } k \\in \\text{Entitlements (Capabilities \\& Sandbox)} \\\\ \\text{Information Property List Key Reference}, & \\text{if } k \\in \\text{Info.plist (Runtime Permissions \\& Modes)} \\end{cases}$$\n  Documentation and agent skills must explicitly distinguish between capability entitlements and runtime property lists, directing contributors to the specific official documentation domain for the key type being modified.",
+  "raw_hash": "930f72ca5d318bd71f7ca864e700567fd7b463b1757c89a1de5039258f5fcb76",
+  "wound": "Guidance documents, agent skills, or review suggestions cite the Apple Entitlements Reference for keys like `NSCameraUsageDescription`, `UIBackgroundModes`, or platform permissions. When developers or agents check the entitlements documentation for permissions, background execution, or hardware access, those keys are missing. The agent wastes tokens inventing nonexistent entitlement keys or misconfigures runtime permissions. These errors cause silent background execution termination, push notification registration failure, or app store distribution rejections.",
+  "trap": "In the Apple Manifest Homogenization Fallacy, generative models confuse Apple `.entitlements` with `Info.plist`. The `.entitlements` file defines code-signing security capabilities and sandbox privileges, such as `aps-environment`, `com.apple.developer.aps-environment`, or `com.apple.security.app-sandbox`. The `Info.plist` file defines runtime application metadata, permission strings, and execution modes, such as `NSCameraUsageDescription` and `UIBackgroundModes`.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Platform Manifest Reference Separation Invariant.\n$$\\text{KeyRef}(k) = \\begin{cases} \\text{Apple Entitlements Reference}, & \\text{if } k \\in \\text{Entitlements (Capabilities \\& Sandbox)} \\\\ \\text{Information Property List Key Reference}, & \\text{if } k \\in \\text{Info.plist (Runtime Permissions \\& Modes)} \\end{cases}$$\nDistinguish capability entitlements from runtime property lists in documentation and agent skills. If contributors modify a key, direct them to the official documentation domain for that key type.",
+  "socratic_probe": "Does the target Apple manifest key belong to code-signing `.entitlements` capabilities or runtime `Info.plist` metadata? Does your documentation point contributors to Apple Entitlements Reference or Information Property List Key Reference for the target manifest key?",
+  "keywords": [
+    "Apple Info.plist permission keys",
+    "iOS macOS entitlements capabilities",
+    "NSCameraUsageDescription Info.plist setup",
+    "UIBackgroundModes configuration reference",
+    "aps-environment entitlements file",
+    "com.apple.security.app-sandbox config",
+    "Apple manifest documentation guide"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,65 @@
+{
+  "id": "SCAR-LANG-DART-GENUI-0008",
+  "ss_id": "SCAR-GENUI-08",
+  "original_id": null,
+  "title": "Transport Envelope vs. Action Payload Type Hierarchy (`RendererToAgentMessage` vs. `A2uiRendererAction` in `a2ui_core 0.3.0`), Selective `hide ValidationResult` Namespace Disambiguation, & Canonical Re-Export Bijection",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "mcp",
+    "a2ui",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "A2uiRendererError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the `a2ui_core 0.3.0` migration in `BlocSignal` Issue #368 / PR #371, three coupled API-surface and type-hierarchy hazards emerged across `bloc_signals_genui` and `bloc_signals_genui_flutter`:\n  1. *Symmetric Co-Omission of Re-Exports in `lib/` and `test/` (`BLOCKER-1`)*: In `plan.md` (Section 2 & Gherkin Scenario 2), `bloc_signals_genui/lib/bloc_signals_genui.dart` was required to re-export all 13 canonical `a2ui_core 0.3.0` symbols (`SurfaceManager`, `SurfaceState`, `ComponentNode`, `DataModel`, `AgentToRendererMessage`, `RendererToAgentMessage`, `A2uiRendererAction`, `A2uiRendererError`, `BasicCatalog`, `ResolvedBinding`, `WritableBinding`, `ValidationResult`, `RpcHandler`, and `NodeResolver`). During Round 1 of Target 30, the TDD Worker omitted `RpcHandler` and `ValidationResult` from the `export 'package:a2ui_core/a2ui_core.dart' show ...` clause in `bloc_signals_genui.dart` **and simultaneously omitted them from the re-export unit test** in `a2ui_surface_bloc_test.dart`. Because both the implementation and the test dropped the same two symbols, `dart analyze` and `dart test` passed with `100.00%` line coverage (`847/847`), requiring the Round 1 `Model: \"pro\"` Adversarial Critic (`045a0c2f`, enforcing `SCAR-PROC-132` Gherkin Scenario-to-Test Bijection via a Python set-difference check) to catch `BLOCKER-1` pre-push.\n  2. *Cross-Package `ValidationResult` Namespace Collision (`a2ui_core` vs. `json_schema_builder`)*: Once `ValidationResult` was added to `bloc_signals_genui.dart`'s public `export ... show` clause in Round 2, `bloc_signals_genui_flutter/lib/src/a2ui_surface_view.dart` (which imports both `package:bloc_signals_genui/bloc_signals_genui.dart` and `package:json_schema_builder/json_schema_builder.dart`) suffered an ambiguous-import collision on `ValidationResult`, because Round 1 had stripped `hide ValidationResult` from `import 'package:json_schema_builder/json_schema_builder.dart'` under the false impression that `ValidationResult` was no longer exported by `bloc_signals_genui`.\n  3. *Transport Envelope Wrapper vs. Subtype Polymorphism (`RendererToAgentMessage` vs. `A2uiRendererAction`)*: When writing the Round 2 runtime type assertion for `RendererToAgentMessage` in `a2ui_surface_bloc_test.dart` (`Step 479`), the TDD Worker wrote:\n     ```dart\n     const action = A2uiRendererAction(surfaceId: 's1', actionName: 'click', sourceComponentId: 'btn');\n     expect(action, isA<RendererToAgentMessage>());\n     ```\n     Running `puro dart test` (`Step 483`) failed immediately with:\n     ```text\n     Expected: <Instance of 'TypeMatcher<RendererToAgentMessage>'>\n       Actual: A2uiRendererAction:<Instance of 'A2uiRendererAction'>\n     ```\n     In `a2ui_core 0.3.0`, `RendererToAgentMessage` is **not** a sealed superclass of `A2uiRendererAction` and `A2uiRendererError`; it is a composition-based **transport envelope wrapper** constructed via `const RendererToAgentMessage.action(action)` or `const RendererToAgentMessage.error(error)` (`msg.action`, `msg.error`, `msg.toJson()`).",
+  "raw_trap": "1. *The Self-Consistent Partial Test Trap*: Writing a barrel re-export test by copying the symbols currently present in `lib/<pkg>.dart` rather than deriving the test assertions directly from the Gherkin `Scenario` / `Examples:` specification in `plan.md` (`SCAR-PROC-132`).\n  2. *The Premature `hide` Removal Trap*: Removing `hide ValidationResult` from third-party schema library imports (`package:json_schema_builder`) when a symbol is transiently omitted from an upstream barrel file.\n  3. *The Assumed Inheritance Hierarchy Trap*: Assuming from naming similarity (`AgentToRendererMessage` / `RendererToAgentMessage` vs. `A2uiRendererAction` / `A2uiRendererError`) that `A2uiRendererAction extends RendererToAgentMessage`, without verifying the class declaration via `dart-pubdev-mcp` (`get_source_slice`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Set-Bijective Barrel Export Verification (`SCAR-PROC-132`), Explicit `hide ValidationResult` Namespace Hygiene, & Envelope-vs-Payload Type Verification**:\n  $$\\operatorname{ExportedSymbols}(\\texttt{bloc\\_signals\\_genui.dart}) \\equiv \\operatorname{AssertedSymbols}(\\texttt{a2ui\\_surface\\_bloc\\_test.dart}) \\equiv \\mathcal{S}_{\\text{Gherkin}}(\\texttt{plan.md})$$\n  1. *Bijective Barrel Re-Export Tests*: Whenever a ticket specifies a set of public barrel re-exports (`export '...' show ...`), the unit test must instantiate or type-assert **every single symbol** in $\\mathcal{S}_{\\text{Gherkin}}(\\texttt{plan.md})$ before editing `lib/` (witnessing `Error: Undefined name '...'` for each newly added symbol), and the Target 40 Critic must verify $\\mathcal{S}_{\\text{plan}} \\setminus \\mathcal{S}_{\\text{export}} = \\emptyset$ and $\\mathcal{S}_{\\text{plan}} \\setminus \\mathcal{S}_{\\text{test}} = \\emptyset$.\n  2. *Explicit `hide ValidationResult` on `json_schema_builder`*: In `bloc_signals_genui_flutter`, always import `package:json_schema_builder/json_schema_builder.dart hide ValidationResult;` whenever `package:bloc_signals_genui/bloc_signals_genui.dart` is in scope, preventing namespace collisions between `a2ui_core.ValidationResult` and `json_schema_builder.ValidationResult`.\n  3. *Verify Wrapper vs. Subtype Relations via `dart-pubdev-mcp`*: Never assume `isA<Envelope>()` holds on an inner payload type; verify whether upstream protocol types use inheritance (`extends`/`implements`) or composition (`RendererToAgentMessage.action(A2uiRendererAction)` / `RendererToAgentMessage.error(A2uiRendererError)`) via `dart-pubdev-mcp` `get_source_slice` before authoring type-matcher assertions.",
+  "raw_hash": "f8be8e3a73468d4909fed15936bb430ccfce9251012f78b725eccf66d54b81bf",
+  "wound": "Migrating `BlocSignal` packages `bloc_signals_genui` and `bloc_signals_genui_flutter` to `a2ui_core 0.3.0` exposed three API and type hazards.\n1. Symmetric omission in `lib/` and `test/` caused `BLOCKER-1`. `plan.md` required `bloc_signals_genui/lib/bloc_signals_genui.dart` to re-export canonical `a2ui_core 0.3.0` symbols. These symbols include `SurfaceManager`, `SurfaceState`, `ComponentNode`, `DataModel`, `AgentToRendererMessage`, `RendererToAgentMessage`, `A2uiRendererAction`, `A2uiRendererError`, `BasicCatalog`, `ResolvedBinding`, `WritableBinding`, `ValidationResult`, `RpcHandler`, and `NodeResolver`. Round 1 omitted `RpcHandler` and `ValidationResult` from both `export 'package:a2ui_core/a2ui_core.dart' show ...` in `bloc_signals_genui.dart` and `a2ui_surface_bloc_test.dart`. Both `dart analyze` and `dart test` passed with `100.00%` coverage (`847/847`) until the `Model: \"pro\"` critic (`045a0c2f`) caught `BLOCKER-1` via `SCAR-PROC-132`.\n2. Adding `ValidationResult` back to `bloc_signals_genui.dart` (`export ... show`) caused an `a2ui_core` versus `json_schema_builder` namespace collision. `bloc_signals_genui_flutter/lib/src/a2ui_surface_view.dart` imported both `package:bloc_signals_genui/bloc_signals_genui.dart` and `package:json_schema_builder/json_schema_builder.dart`. Round 1 had removed `hide ValidationResult` from `import 'package:json_schema_builder/json_schema_builder.dart'` because `bloc_signals_genui` temporarily omitted `ValidationResult`.\n3. In `a2ui_surface_bloc_test.dart` (`Step 479`), the worker assumed `A2uiRendererAction` was a subtype of `RendererToAgentMessage`.\n     ```dart\n     const action = A2uiRendererAction(surfaceId: 's1', actionName: 'click', sourceComponentId: 'btn');\n     expect(action, isA<RendererToAgentMessage>());\n     ```\nRunning `puro dart test` (`Step 483`) failed immediately.\n     ```text\n     Expected: <Instance of 'TypeMatcher<RendererToAgentMessage>'>\n       Actual: A2uiRendererAction:<Instance of 'A2uiRendererAction'>\n     ```\nIn `a2ui_core 0.3.0`, `RendererToAgentMessage` wraps `A2uiRendererAction` and `A2uiRendererError` via `const RendererToAgentMessage.action(action)` or `const RendererToAgentMessage.error(error)` (`msg.action`, `msg.error`, `msg.toJson()`).",
+  "trap": "1. Developers copy symbols from `lib/<pkg>.dart` into barrel re-export tests instead of deriving tests from Gherkin `Scenario` and `Examples:` in `plan.md` (`SCAR-PROC-132`).\n2. They remove `hide ValidationResult` from `package:json_schema_builder` when an upstream barrel file temporarily omits `hide` target symbols.\n3. Naming similarity between `AgentToRendererMessage`, `RendererToAgentMessage`, `A2uiRendererAction`, and `A2uiRendererError` misleads developers into assuming `A2uiRendererAction extends RendererToAgentMessage` without checking `dart-pubdev-mcp` `get_source_slice`.",
+  "circuit_breaker": null,
+  "reflex": "Verify barrel re-exports (`SCAR-PROC-132`), keep `hide ValidationResult`, and check wrapper types.\n$$\\operatorname{ExportedSymbols}(\\texttt{bloc\\_signals\\_genui.dart}) \\equiv \\operatorname{AssertedSymbols}(\\texttt{a2ui\\_surface\\_bloc\\_test.dart}) \\equiv \\mathcal{S}_{\\text{Gherkin}}(\\texttt{plan.md})$$\n1. Test every symbol in $\\mathcal{S}_{\\text{Gherkin}}(\\texttt{plan.md})$ before editing `lib/` for `export '...' show ...` tickets. Witness `Error: Undefined name '...'` first. In Target 40, verify $\\mathcal{S}_{\\text{plan}} \\setminus \\mathcal{S}_{\\text{export}} = \\emptyset$ and $\\mathcal{S}_{\\text{plan}} \\setminus \\mathcal{S}_{\\text{test}} = \\emptyset$.\n2. In `bloc_signals_genui_flutter`, import `package:json_schema_builder/json_schema_builder.dart hide ValidationResult;` whenever `package:bloc_signals_genui/bloc_signals_genui.dart` is in scope. Keep `hide ValidationResult` on `json_schema_builder` to prevent collisions between `a2ui_core.ValidationResult` and `json_schema_builder.ValidationResult`.\n3. Check upstream types with `dart-pubdev-mcp` `get_source_slice` before writing `isA<Envelope>()` matchers. Confirm whether protocol types use `extends`, `implements`, or composition (`RendererToAgentMessage.action(A2uiRendererAction)` and `RendererToAgentMessage.error(A2uiRendererError)`).",
+  "socratic_probe": "Did you derive barrel re-export test assertions directly from `plan.md` instead of copying `lib/` exports? Does `json_schema_builder` keep `hide ValidationResult` when `bloc_signals_genui` is imported? Did you check whether `RendererToAgentMessage` composes or subclasses `A2uiRendererAction`?",
+  "keywords": [
+    "Dart barrel file re-export test",
+    "a2ui_core RendererToAgentMessage wrapper",
+    "hide ValidationResult Dart import",
+    "json_schema_builder namespace disambiguation",
+    "Gherkin plan symbol export bijection",
+    "A2uiRendererAction type matcher test",
+    "dart-pubdev-mcp get_source_slice check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

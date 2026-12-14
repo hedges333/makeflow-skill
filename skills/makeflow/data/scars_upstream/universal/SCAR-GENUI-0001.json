@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-GENUI-0001",
+  "ss_id": "SCAR-GENUI-01",
+  "original_id": null,
+  "title": "Zero-Chunk LLM Stream Abort & Dangling User Turn API Rejection (The Consecutive Turn Rejection Trap) [Local Package Alias: `SCAR-GENUI-3`]",
+  "category": "GENUI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "GoogleGenerativeAIException",
+    "INVALID_ARGUMENT"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Planning) / Step 6 (TDD Implementation) / Step 9 (Pillar 1 Requirements & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In conversational or generative UI architectures integrating streaming LLM backends (such as Google Gemini, Firebase AI/Genkit, or Anthropic Claude), conversational turns strictly alternate between user and assistant/model roles. The application layer optimistically appends the user prompt to chat history before initiating the streaming API request. If the remote network connection drops, API quotas are exhausted, safety filters trigger, or the stream aborts *before any chunks arrive* (zero chunks), and the application simply logs an error or presents an inline alert without pruning the optimistic turn, a dangling user turn remains stranded at the tail of the conversation list. Upon subsequent user prompts or automated retries, the client transmits two consecutive user turns (`[Content(role: 'user'), Content(role: 'user')]`), triggering an unrecoverable API schema rejection:\n  ```text\n  GoogleGenerativeAIException: INVALID_ARGUMENT: Consecutive user turns are not allowed.\n  ```\n  The user is permanently locked out of the chat session, and all subsequent prompts fail until the entire application state is reset.",
+  "raw_trap": "Blind Stream Consumption & Irreversible Prompt Dispatch. Agents treat prompt dispatch and history addition as an irreversible pre-step, assuming that stream consumers (`Stream.listen(onError: ...)` or state bloc subscriptions) can passively display error messages while leaving historical conversation state untouched.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Transactional Stream Ingestion & Alternation Invariant**:\n  $$\\operatorname{StreamAborted} \\land \\operatorname{ChunkCount} = 0 \\implies \\operatorname{PruneOptimisticTurn}(\\text{History}) \\land \\operatorname{MaintainTurnAlternation}$$\n  1. *Two-Phase Transactional Model*: LLM stream consumption must be treated as a two-phase transaction. Phase 1 ($\\operatorname{ChunkCount} = 0$) is uncommitted; any error or cancellation occurring in Phase 1 MUST abort the transaction and prune the optimistic user turn from conversation history before surfacing error banners. Phase 2 ($\\operatorname{ChunkCount} \\ge 1$) commits the user turn because the model has begun responding.\n  2. *Defensive Chunk Counting*: Implement an explicit chunk counter on the stream ingestion pipeline (for example `int chunkCount = 0` incremented inside `stream.transform(...)` or stream listeners). If an exception or abort occurs with `chunkCount == 0`, immediately invoke transactional rollback.\n  3. *Clean Retry Surface*: Once pruned, the conversation state is restored to its pre-prompt invariant, enabling subsequent retry prompts to transmit a valid `[..., model, user]` sequence without violating vendor API turn-alternation schemas.",
+  "raw_hash": "c5c8d4091d782d9bb91d15301b578cf3bbca637da26e5d9eeb71a78ac6a5cbf5",
+  "wound": "Streaming LLM backends such as Gemini, Genkit, and Claude require alternating user and assistant turns. An app appends the user prompt optimistically to chat history before starting the stream. If the stream aborts before any chunks arrive, leaving that optimistic user turn in history leaves a dangling tail entry. The next prompt sends `[Content(role: 'user'), Content(role: 'user')]` and triggers an API schema rejection.\n```text\n  GoogleGenerativeAIException: INVALID_ARGUMENT: Consecutive user turns are not allowed.\n  ```\nAll subsequent prompts in that chat session fail until state resets.",
+  "trap": "Agents treat appending the user prompt to history as irreversible. They let `Stream.listen(onError: ...)` display an alert while leaving the dangling user turn in conversation history.",
+  "circuit_breaker": null,
+  "reflex": "Rollback optimistic user turns when an LLM stream ends with zero chunks.\n$$\\operatorname{StreamAborted} \\land \\operatorname{ChunkCount} = 0 \\implies \\operatorname{PruneOptimisticTurn}(\\text{History}) \\land \\operatorname{MaintainTurnAlternation}$$\n1. Model stream ingestion as a two-phase transaction. Keep Phase 1 ($\\operatorname{ChunkCount} = 0$) uncommitted and prune the optimistic user turn on abort before showing alerts. Commit the turn in Phase 2 ($\\operatorname{ChunkCount} \\ge 1$) once the model emits output.\n2. Track `int chunkCount = 0` inside `stream.transform(...)` or the stream listener. Roll back the optimistic turn immediately when an abort happens with `chunkCount == 0`.\n3. Restore pre-prompt history so retries send a valid `[..., model, user]` turn sequence.",
+  "socratic_probe": "How does chat history restore turn alternation when an LLM stream terminates before emitting its first chunk? Does your stream ingestion pipeline track chunk count before committing an optimistic user message? Can the user retry immediately with a valid alternating history?",
+  "keywords": [
+    "llm streaming chat history",
+    "gemini chat turn alternation",
+    "optimistic user message chat",
+    "dart llm stream transform",
+    "generative ui chat retry",
+    "conversational turn history",
+    "flutter ai chat stream"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

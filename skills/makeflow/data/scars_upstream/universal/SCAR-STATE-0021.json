@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-STATE-0021",
+  "ss_id": "SCAR-STATE-21",
+  "original_id": null,
+  "title": "Unrecoverable Modal Submission Deadlock & Form Destruction (The Asymmetric Lifecycle Completion Trap)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Planning) / Step 6 (TDD Implementation) / Step 9 (Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Dispatching an action submission event (`SubmitAction`) transitions the state container into an in-flight submitting state (`SurfaceSubmitting`), triggering an interactive modal barrier overlay (`ModalBarrier`) in the UI. If an external asynchronous agent or tool encounters a network timeout, transient error, or finishes execution without streaming a replacement UI component tree, the application becomes permanently frozen behind the modal barrier (a fatal UX deadlock). The only existing recourse—a hard reset event (`ResetSurface`)—wipes the entire surface and destroys all user-entered form data, forcing users to retype their inputs from scratch.",
+  "raw_trap": "The Binary Stream Completion Fallacy. Agents design action lifecycles assuming that every submission either succeeds by streaming an entirely new UI hierarchy or crashes fatally requiring a hard reset. They fail to design symmetric, non-destructive recovery and completion lifecycle events that gracefully return to `SurfaceReady`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Symmetric Submission Recovery Invariant**:\n  $$\\operatorname{State}(\\text{Submitting}) \\implies \\exists \\operatorname{Lifecycle}(\\text{Cancel}, \\text{Complete}) \\land \\operatorname{Preserves}(\\text{DataModel}) \\land \\operatorname{Dismisses}(\\text{ModalBarrier})$$\n  1. *Symmetric Recovery Events*: Every modal or blocking submission state MUST provide explicit `CancelSubmission({String? error, String? surfaceId})` and `CompleteAction({String? error, String? surfaceId})` events.\n  2. *In-Memory Form Data Preservation*: Transitioning from `Submitting` back to `Ready` MUST preserve active in-memory form values, component trees, and data models in their entirety. Never wipe user input on submission failure.\n  3. *Immediate Barrier Dismissal & Localized Error Injection*: Recovery must immediately dismiss the modal submitting overlay in frame 0. If an error payload is supplied, it must be appended to `validationErrors` with `isValid = false`, presenting a clear error banner and leaving inputs interactive for immediate correction and resubmission.\n  4. *Monotonic Version Bumping*: The state machine must increment its monotonic version clock (`_surfaceVersion++`) on recovery to guarantee presentation widgets re-render even when the underlying data model instance is reused.",
+  "raw_hash": "910db96fa66b3f67cbd4c74d0688f5c38d04999675433eb5c090eee58308b781",
+  "wound": "Dispatching `SubmitAction` moves a state container into `SurfaceSubmitting` and displays a blocking `ModalBarrier`. If an async handler times out, fails transiently, or finishes without streaming a replacement UI tree, the app freezes permanently. Calling `ResetSurface` is the only escape, which wipes the entire surface and destroys all user-entered form data.",
+  "trap": "Developers design submission flows assuming every action either streams a brand-new UI or triggers a full reset. They omit symmetric non-destructive recovery events that return cleanly to `SurfaceReady`.",
+  "circuit_breaker": null,
+  "reflex": "Enforce symmetric submission recovery while preserving user form data.\n$$\\operatorname{State}(\\text{Submitting}) \\implies \\exists \\operatorname{Lifecycle}(\\text{Cancel}, \\text{Complete}) \\land \\operatorname{Preserves}(\\text{DataModel}) \\land \\operatorname{Dismisses}(\\text{ModalBarrier})$$\nProvide explicit `CancelSubmission({String? error, String? surfaceId})` and `CompleteAction({String? error, String? surfaceId})` events for every blocking submit state. Preserve active form values, component trees, and data models when moving from `Submitting` back to `Ready`. Dismiss the modal overlay immediately on recovery. Append any error payload to `validationErrors` with `isValid = false` so users can edit and resubmit. Increment `_surfaceVersion++` on recovery so presentation widgets always re-render.",
+  "socratic_probe": "What happens to active form inputs if an async action stops without streaming a new view? How do symmetric cancel and complete transitions dismiss the modal barrier while preserving user data?",
+  "keywords": [
+    "modal barrier form submission state",
+    "async form submit lifecycle events",
+    "preserve form inputs on retry",
+    "dismiss submitting overlay state transition",
+    "form validation banner state update",
+    "monotonic surface version UI refresh",
+    "cancel in-flight form submission"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

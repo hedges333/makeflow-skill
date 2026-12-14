@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0016",
+  "ss_id": "SCAR-STATE-16",
+  "original_id": null,
+  "title": "The Observer Exception Abortion Trap (Lifecycle State Mutation Decoupling & Error Reentrancy)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Throwing an unhandled exception inside an observer hook (`onTransition`, `onEvent`, `onCreate`, `onChange`, `onClose`) before or during state mutation aborts core execution:\n```dart\n  BlocSignalObserver.observer?.onTransition(this, null, newState);\n  _state.value = newState; // Unreachable if onTransition throws!\n  ```\n  The state mutation (`_state.value = newState`) fails to execute, subsequent notification hooks (`onChange`, reactive signal listeners) never fire, and container disposal is interrupted, leaving the application in a permanently desynchronized, corrupted state. Furthermore, if a faulty observer throws an exception while processing `onError`, recursive dispatch causes uncatchable stack overflow crashes.",
+  "raw_trap": "The Infallible Observer Fallacy. Developers and generative models invoke external diagnostic and telemetry hooks inline prior to critical state mutation or container teardown without defensive `try/catch` wrappers, falsely assuming third-party logging or debugging sinks are infallible.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Observer Exception Isolation & State Mutation Atomicity Invariant**:\n$$\\forall H \\in \\operatorname{LifecycleHooks}, \\quad \\operatorname{Execute}(H) \\implies \\operatorname{try} \\{ H() \\} \\operatorname{catch} (e, st) \\{ \\operatorname{onError}(e, st) \\}$$\n  1. *Complete Hook Isolation*: Invocations of observer callbacks across all lifecycle hooks (`onCreate`, `onEvent`, `onTransition`, `onChange`, `onClose`) MUST be wrapped in defensive `try/catch` blocks forwarding any thrown error to the container's `onError` handler.\n  2. *State Mutation Atomicity*: Core state transitions (`_state.value = newState`) and container cleanup MUST execute unconditionally, guaranteed regardless of any observer or subclass hook rejections.\n  3. *Recursive Error Shield*: Error dispatching inside `onError` MUST be shielded against recursive observer failure; exceptions thrown while notifying observers of errors must be suppressed or handled safely to prevent infinite error dispatch loops.",
+  "raw_hash": "8db62959308e63f01d9bb8b67d63cb4ea33149895b4eaf4c286a7e4096a18498",
+  "wound": "An unhandled exception in an observer hook (`onTransition`, `onEvent`, `onCreate`, `onChange`, or `onClose`) aborts core state mutation.\n```dart\n  BlocSignalObserver.observer?.onTransition(this, null, newState);\n  _state.value = newState; // Unreachable if onTransition throws!\n  ```\nSkipping `_state.value = newState` blocks `onChange` and signal listeners and interrupts container disposal. A throwing observer inside `onError` triggers recursive dispatch and stack overflow.",
+  "trap": "Developers invoke telemetry and diagnostic hooks inline before state mutation or teardown without `try/catch` wrappers. They assume external logging observers never throw.",
+  "circuit_breaker": null,
+  "reflex": "Isolate every observer hook so core state mutation stays atomic.\n$$\\forall H \\in \\operatorname{LifecycleHooks}, \\quad \\operatorname{Execute}(H) \\implies \\operatorname{try} \\{ H() \\} \\operatorname{catch} (e, st) \\{ \\operatorname{onError}(e, st) \\}$$\nWrap `onCreate`, `onEvent`, `onTransition`, `onChange`, and `onClose` observer calls in `try/catch` forwarding exceptions to `onError`. Execute `_state.value = newState` and container cleanup unconditionally regardless of observer outcomes. Shield `onError` observer dispatch against recursive throws to prevent infinite dispatch loops.",
+  "socratic_probe": "If an observer hook throws, does `_state.value = newState` still run? How does `onError` guard against recursive exceptions from a faulty observer?",
+  "keywords": [
+    "implement BlocObserver lifecycle hooks",
+    "invoke onTransition and onChange callbacks",
+    "add telemetry observer to state container",
+    "route observer notifications to onError",
+    "write state container close lifecycle"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-ENV-0022",
+  "ss_id": "SCAR-TOOL-22",
+  "original_id": null,
+  "title": "Backend `devEngines` Gate Refused Under Default Node 22 / npm 10",
+  "category": "ENV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "javascript",
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Running `npm run format:check`, `npm run lint`, or `npm run type-check` in `backend/` fails immediately under the shell's default Node 22 / npm 10 because `backend/package.json` `devEngines` strictly requires Node 24 / npm 11.",
+  "raw_trap": "Invoking `npm run ...` in a fresh subshell or background subagent assuming the host's default `PATH` resolves the project's pinned Node version, burning turns on `EBADENGINE` / `devEngines` failures.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Before running any `npm` or `node` gate in `backend/` (or delegating one to a subagent), check `package.json` `devEngines` and prepend the pinned Node 24 toolchain to `PATH`!\"",
+  "raw_circuit_breaker": "\"HALT! Before running any `npm` or `node` gate in `backend/` (or delegating one to a subagent), check `package.json` `devEngines` and prepend the pinned Node 24 toolchain to `PATH`!\"",
+  "raw_reflex": "1. Run backend quality gates with `PATH=$HOME/.nvm/versions/node/v24.*/bin:$PATH` (or `nvm use 24`).\n  2. Pass that exact `PATH` prefix explicitly in the prompt of every Level-1 subagent (`TDD Engineer`, `Remediation Engineer`, `Adversarial Critic`) that executes backend commands.\n  3. **Recurrence (`TICKET-1783` / Field Test 406)**: Omitting the Node 24 prefix in the Round-2 critic brief caused `npm test -w rules` to fail and drove a fallback to the global `firebase` CLI, which downgraded the cached Firestore emulator jar (`v1.22.0` $\\to$ `v1.21.0`). Include the Node 24 `PATH` prefix in **every** subagent brief touching `backend/`, including critics.",
+  "raw_hash": "1bc52df8b11073fcfc8742379aef6be8dcb6f0b22805f31a4e1442a2c8843774",
+  "wound": "Running `npm` scripts such as format checks, linters, type checks, or tests can abort immediately when `package.json` defines strict `devEngines` constraints. Fresh subshells and delegated Makeflow workers inherit the host default `PATH` rather than the project pinned Node and npm versions. Omitting the resolved Node binary path causes `EBADENGINE` rejections and can trigger unintended fallbacks to globally installed CLIs.",
+  "trap": "Invoking `npm` or `node` commands in a fresh subshell or worker assuming the host default `PATH` matches `package.json` `devEngines`.",
+  "circuit_breaker": "HALT! Check `package.json` `devEngines` before running `node` or `npm` commands in subshells or workers. Prepend the matching Node binary directory to `PATH` first.",
+  "reflex": "Pin the Node toolchain explicitly for every subshell and Makeflow worker.\n1. Read `package.json` `devEngines` or `engines` to identify the required Node and npm versions.\n2. Resolve the matching Node binary directory and prepend it to `PATH` or activate it with `nvm use`.\n3. Pass that exact `PATH` prefix explicitly to every Makeflow worker (`tdd-worker`, `adversarial-critic`, `triage-worker`) that runs Node or npm commands.",
+  "socratic_probe": "Before invoking `npm` in a subshell or Makeflow worker, when must you halt to inspect `package.json` `devEngines`? Does every Makeflow worker brief include the resolved Node `PATH` prefix needed to avoid global CLI fallbacks?",
+  "keywords": [
+    "package.json devEngines node version",
+    "npm run lint type-check subshell",
+    "prepend nvm node bin PATH",
+    "pass node PATH Makeflow worker",
+    "javascript typescript toolchain version",
+    "configure node runtime environment"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Generalize away hardcoded backend/, Node 24, npm 11, TICKET-1783, Firestore emulator jars, and non-Makeflow subagent names. Keep checking package.json devEngines and passing the resolved Node PATH to subshells and Makeflow workers.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

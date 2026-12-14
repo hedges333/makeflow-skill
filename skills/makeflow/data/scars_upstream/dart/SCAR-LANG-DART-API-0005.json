@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-API-0005",
+  "ss_id": "SCAR-API-05",
+  "original_id": null,
+  "title": "Historical Sedimentation & Directional Verb Asymmetry (The `addError` vs `emitError` Invariant)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Historical framework accidents or underlying transport mechanics (for example inheriting `StreamSink.addError` into a container that uses `emit(state)`) create jarring linguistic asymmetries (`emit(state)` versus `addError(error)` versus `emitTelemetry(name)`). This causes persistent cognitive friction, confuses developers (who conflate `container.addError` with `bloc.add(event)` event queues), and repeatedly trips up both human engineers and large language model pattern-matching engines that instinctively expect symmetrical method names (`emitError`).",
+  "raw_trap": "Historical Sedimentation Reification and The \"That's Just How the Framework Does It\" Fallacy. Developers and language models accept inherited framework asymmetries as unchallengeable sacred dogma. When designing new sibling methods (such as `emitTelemetry`), they blindly preserve the historic asymmetry without recognizing that:\n1. The underlying transport has changed (from asynchronous microtask stream controllers to synchronous signals),\n  2. Directionality dictates naming (external callers *add* inputs inward via `bloc.add(event)`, whereas the container *emits* outputs outward: `emit(state)`, `emitError(error)`, `emitTelemetry(name)`), and\n  3. Symmetrical modernization can be achieved with zero breaking changes via a forwarding alias (`addError(...) => emitError(...)`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Directional Verb Symmetry Invariant (Input vs Output Ergonomics & Backward-Compatible Aliasing)**:\n1. *Directional Verb Symmetry*: Align method verbs with architectural data-flow directionality:\n     - Ingress (Inputs from Outside): `container.add(event)`\n     - Egress (Outcomes from Inside): `container.emit(state)`, `container.emitError(error, [stackTrace])`, `container.emitTelemetry(name, {metadata, event})`\n  2. *Principle of Least Astonishment & Inductive Bias Alignment*: Standardize symmetrical egress verbs (`emit*`) to align the public API with the shared inductive biases of human intuition and autoregressive language models, minimizing training entropy and prompt friction.\n  3. *Non-Breaking Legacy Bridges*: Introduce the symmetrical primary method (`emitError`) while retaining the legacy method (`addError`) as a `@protected @mustCallSuper` forwarding alias delegating to the primary method. This ensures 100% backward compatibility, preserves observer dispatch (`onError`), and prevents broken builds across legacy codebases.\n  4. *Concentric Ecosystem Modernization*: Enforce the modernized idiom across compiler skills, documentation sites, and new test fixtures while allowing existing legacy examples to coexist without churn.",
+  "raw_hash": "f2ce369b7c2a53ba83b6045f1792b4029ebea17e52e22a7605f0c5cbd0f83dfa",
+  "wound": "A state container manages application state. Inheriting `StreamSink.addError` into a container creates mismatched method names. The container exposes `emit(state)` and `emitTelemetry(name)` alongside `addError(error)`. Developers confuse `container.addError` with input queue calls like `bloc.add(event)`. Both engineers and language models instinctively expect `emitError`.",
+  "trap": "You assume that inherited framework naming cannot change. You keep old asymmetries when designing new methods like `emitTelemetry`. You overlook that transport moved from asynchronous streams to synchronous signals. External callers send inputs with `bloc.add(event)`, while containers send outputs with `emit(state)`, `emitError(error)`, and `emitTelemetry(name)`. A forwarding alias `addError(...) => emitError(...)` modernizes the API with zero breaking changes.",
+  "circuit_breaker": null,
+  "reflex": "Align container method verbs with architectural data flow direction.\n1. Use `container.add(event)` for external inputs entering the container.\n2. Use `emit*` verbs for outputs: `container.emit(state)`, `container.emitError(error, [stackTrace])`, and `container.emitTelemetry(name, {metadata, event})`.\n3. Introduce `emitError` as the primary output error method.\n4. Keep `addError` as a `@protected @mustCallSuper` forwarding alias that delegates to `emitError`.\n5. Preserve observer dispatch to `onError` so legacy codebases stay compatible.\n6. Enforce `emitError` across compiler skills, documentation sites, and new test fixtures.",
+  "socratic_probe": "If a state container uses `addError` beside `emit`, will callers confuse output errors with input `add(event)` calls? Do container APIs use `add` for external inputs and symmetrical `emit*` verbs for outputs? When introducing `emitError`, does a `@protected @mustCallSuper` alias on `addError` preserve backward compatibility?",
+  "keywords": [
+    "Dart container API design",
+    "emitError method naming",
+    "StreamSink addError alias",
+    "state container method verbs",
+    "backward compatible method alias",
+    "protected mustCallSuper forwarding",
+    "emitTelemetry API design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

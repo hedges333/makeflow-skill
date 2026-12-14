@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0031",
+  "ss_id": "SCAR-PROC-31",
+  "original_id": null,
+  "title": "Strict Human Push Gate on Bot Triage Remediation (The Autonomous Background Bypass Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pushing remediation commits directly to remote branches in response to automated CI bot reviews without obtaining explicit human operator approval, violating branch protection protocols, surprising human collaborators, and triggering un-gated CI cascades.",
+  "raw_trap": "The Autonomous Background Feedback Fallacy. Viewing automated bot triage (such as `gemini-code-assist[bot]` or GitHub Copilot reviews) as a hermetic, fully autonomous machine-to-machine loop that bypasses Step 11/16 human approval gates, operating under forward token momentum without pausing for human sign-off.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Universal Human Push Gate Invariant**:\nEvery code modification intended for a remote pull request branch—whether initial ticket implementation, documentation alignment, or automated bot review remediation—must halt before `git push`. The agent must present the exact commit message and formatted diff (`git diff HEAD~1` or proposed diff) and obtain explicit human operator authorization before running `git push`.",
+  "raw_hash": "72a1c288b9ecae270fd0c2a4456e388efba774503786965e0ccec834f237b8ee",
+  "wound": "Agents push bot-triage remediation commits straight to remote pull request branches without explicit human approval. This bypasses branch protection conventions, surprises human collaborators, and triggers unapproved remote CI cascades.",
+  "trap": "Agents treat automated bot review loops like `gemini-code-assist[bot]` or Copilot as fully autonomous machine-to-machine cycles. Forward momentum causes them to push fixes without stopping at the human push gate.",
+  "circuit_breaker": null,
+  "reflex": "Enforce the human push gate before every `git push` to a remote pull request branch.\n1. Halt before `git push` for initial implementation, documentation updates, and bot review remediation alike.\n2. Present the exact commit message and formatted diff (`git diff HEAD~1` or proposed diff) to the operator.\n3. Wait for explicit human operator authorization before running `git push`.",
+  "socratic_probe": "Did the human operator inspect the exact commit message and `git diff HEAD~1` for this bot-triage fix? Has the operator explicitly authorized running `git push` to the remote branch?",
+  "keywords": [
+    "git push remote branch",
+    "bot review remediation push",
+    "present commit message diff",
+    "human push authorization",
+    "pull request update push",
+    "review feedback commit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

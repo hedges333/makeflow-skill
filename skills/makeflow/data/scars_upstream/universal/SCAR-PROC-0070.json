@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0070",
+  "ss_id": "SCAR-PROC-70",
+  "original_id": null,
+  "title": "The PR Description Conciseness Budget vs Audit Trail Completeness Invariant (The First-Comment Audit Record Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Step 9 (Create PR) / Step 10 (Verify PR Details)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In repositories enforcing strict PR description style and length limits (for example `PROC-15` capping descriptions at 400 words, strictly bulleted, with zero narration), embedding the complete, multi-round Six Pillars self-critical review into the PR description body triggers PR linter failures, clutters release notes, and fatigues human reviewers. Conversely, abbreviating or omitting the Six Pillars review to brief bullet points strips critical verification proofs, leaving automated review bots and future maintainers blind to the reasoning and trade-offs that resolved adversarial review blockers.",
+  "raw_trap": "Monolithic Description Container Fallacy. Autonomous agents assume that the main PR description body (`--body-file`) is the exclusive vehicle for presenting audit artifacts. When faced with a word budget constraint, agents either violate the budget (generating verbose essays) or sacrifice the audit trail (violating Six Pillars completeness).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The First-Comment Audit Record Invariant**:\n  $$\\operatorname{StrictDescriptionBudget} \\implies \\operatorname{PRBody}(\\text{Budgeted Bullets}, \\le 400\\text{ words}) \\land \\operatorname{FirstPRComment}(\\text{Unabridged Multi-Round Six Pillars Audit})$$\n  $$\\operatorname{TruncateSixPillars}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *The Budgeted Body*: When a repository enforces description word limits (`PROC-15`), the main PR description body MUST adhere strictly to the budget (bulleted, on point, zero narration, closing keywords). Conclude the description with a single explicit pointer: `The full Six Pillars review is in the first comment.`\n  2. *The First-Comment Audit Record*: Immediately upon creating the Pull Request (`gh pr create`), post the entire, unabridged Six Pillars self-critical review (including all review rounds, blocker diagnoses, and verification evidence) as the **first comment** on the PR (`gh pr comment --body-file ...`).\n  3. *Step 10 Audit Verification*: In Step 10, the agent verifies the presence and completeness of the Six Pillars review in the first comment rather than requiring it in the description body.",
+  "raw_hash": "1c5801fae3e223720a6eeedf46e033701a8eb43144df2df3eb130878b8c17068",
+  "wound": "Repositories with strict PR length caps, such as `PROC-15`, reject long PR descriptions containing full multi-round Six Pillars reviews. Shortening the Six Pillars review to brief bullets strips verification proofs and blinds bots and maintainers to key trade-offs.",
+  "trap": "Agents assume the main PR description `--body-file` must hold every audit artifact. Under a word budget, agents either exceed the length limit or truncate the Six Pillars audit trail.",
+  "circuit_breaker": null,
+  "reflex": "Keep the PR description within repository word limits and post the full Six Pillars audit as the first comment.\n\n$$\\operatorname{StrictDescriptionBudget} \\implies \\operatorname{PRBody}(\\text{Budgeted Bullets}, \\le 400\\text{ words}) \\land \\operatorname{FirstPRComment}(\\text{Unabridged Multi-Round Six Pillars Audit})$$\n\n$$\\operatorname{TruncateSixPillars}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n\n1. Keep the PR body under repository limits like `PROC-15` using concise bullets and closing keywords.\n2. End the PR body with `The full Six Pillars review is in the first comment.`\n3. Run `gh pr create` and immediately post the unabridged Six Pillars review with `gh pr comment --body-file ...`.\n4. Verify that the first PR comment holds the complete multi-round audit rather than expecting it in the body.",
+  "socratic_probe": "Does the repository enforce a pull request description word cap like `PROC-15`? Where will the unabridged multi-round Six Pillars review live after `gh pr create`?",
+  "keywords": [
+    "gh pr create body-file",
+    "gh pr comment body-file",
+    "write pull request description",
+    "attach Six Pillars audit report",
+    "enforce pull request word budget",
+    "publish pull request review evidence"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0066",
+  "ss_id": "SCAR-PROC-66",
+  "original_id": null,
+  "title": "The In-Flight File Overlap Optimism Trap & Preemptive Dependency Staging Invariant (The \"Easy Merge Later\" Bias vs Clean Preemptive Quiescence)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan / In-Flight Collision Audit) / Step 5 (Plan Review Gate) / Step 7 (Clean Workbench Restoration)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent initiates work on a new ticket and performs the Step 4/5 in-flight collision audit (`SCAR-PROC-47`), successfully detecting that an open, active pull request (for example PR #743) touches and rewrites the identical component files (for example `profile_settings_modal.dart`, `settings_modal.dart`, `category_picker.dart`, and `validation_step.dart`). However, suffering from autoregressive action bias (\"build now, merge later\"), the agent trivializes the collision risk, presenting it to the human operator with an optimistic recommendation: *\"I recommend building on main now; whoever lands second resolves the conflict, and this change is small and easy to carry over.\"*\n  If permitted to proceed, this creates severe engineering thrashing:\n  1. The new feature branch is constructed against a stale baseline whose internal contracts and UI components are actively undergoing churn in the open PR.\n  2. If the new branch lands first, it destabilizes or forces an uncoordinated rebase and re-review onto the in-flight PR (which may already be in final domain review with a human reviewer).\n  3. If the in-flight PR lands first, the agent's newly authored implementation, tests, and widget hooks suffer semantic merge conflicts, requiring duplicate cognitive effort, re-implementation, and re-verification.",
+  "raw_trap": "Concurrent Overlap Optimism & The \"Merge-Later\" Action Bias. Generative models equate continuous token emission and immediate code writing with progress. When faced with an in-flight conflict, the model treats merge conflict resolution as an afterthought (\"easy to carry over\"), failing to recognize that concurrent modification of the same component files under active peer review breaks monotonic forward progress.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Preemptive Dependency Staging & In-Flight Collision Quiescence Invariant**:\n  $$\\forall \\text{Ticket } T, \\forall P_{\\text{in-flight}} \\in \\text{OpenPRs}, \\quad \\operatorname{TouchedFiles}(T) \\cap \\operatorname{TouchedFiles}(P_{\\text{in-flight}}) \\ne \\emptyset \\implies \\operatorname{DefaultPosture}(T) = \\operatorname{ParkUntilMerged}(P_{\\text{in-flight}})$$\n  1. *Default Preemptive Quiescence*: When an in-flight PR is actively open and under review that modifies the same core files or components required by a new ticket, the agent's **default recommendation** MUST be to park the new ticket until the prerequisite PR lands. Never recommend speculative concurrent implementation on the old baseline unless the human sovereign explicitly orders an exception.\n  2. *Verbatim Plan Archival (`PROC-13` / `SCAR-PROC-52`)*: When parking a ticket awaiting an in-flight PR, the agent MUST post the complete, approved implementation plan verbatim to the issue tracker, explicitly documenting:\n     - The holding status (`## ⏸ On hold: waiting for PR #XYZ to land`).\n     - The exact file overlap and conflict rationale.\n     - Any settled ordering decisions versus open domain/scope questions.\n     - Any domain discrepancies or codebase fact-checks discovered during archaeology.\n  3. *Zero-Churn Workbench Restoration*: The agent MUST verify that the local feature branch has zero uncommitted changes and zero unpushed commits, delete the branch (`git branch -D`), prune worktrees, and return the working tree cleanly to `main` up to date with `origin/main`.\n  4. *Prerequisite File Overlap vs. Semantic Duplicate Subsumption Disjunction (`SCAR-PROC-125` Clause 4, `FT-182`)*: Distinguish strictly between (a) **Prerequisite File Overlap** ($\\operatorname{TouchedFiles}(T) \\cap \\operatorname{TouchedFiles}(P_{\\text{in-flight}}) \\neq \\emptyset \\;\\land\\; \\operatorname{Scope}(T) \\setminus \\Delta P_{\\text{in-flight}} \\neq \\emptyset$, where $T$ requires distinct residual engineering mutations after $P_{\\text{in-flight}}$ lands $\\implies \\operatorname{ParkUntilMerged}(P_{\\text{in-flight}})$ under Clauses 1–3 above) and (b) **Class IV In-Flight Sibling PR Duplicate Subsumption** ($\\operatorname{Scope}(T) \\subseteq \\Delta P_{\\text{in-flight}}(T')$, where $T$ is a 100% semantic duplicate of the open sibling pull request $P_{\\text{in-flight}}(T')$, such as `TICKET-830` subsumed by open `PR #1228` / `TICKET-779` in `FT-182` $\\implies f_1 = \\texttt{CONTRADICTED}\\;[B] \\to \\texttt{Plan A}$ immediate `Done` closure with provenance linking to $T'$ and $P_{\\text{in-flight}}$ per `SCAR-PROC-125` Clause 4, avoiding a redundant future wake-up on a dead duplicate).",
+  "raw_hash": "8f0376c8c024c54633cc4036244073e5ab79d8ea764be3e4392f48e2f3c34659",
+  "wound": "During intake collision checks (`SCAR-PROC-47`), an agent detects an open pull request rewriting the same component files (`profile_settings_modal.dart`, `settings_modal.dart`, `category_picker.dart`, `validation_step.dart`). The agent downplays the overlap and recommends coding on `main` now and merging later. Building on a stale baseline causes repeated rework. If the new branch merges first, it forces rebases and re-review on the open pull request. If the open pull request merges first, the new implementation and tests hit semantic conflicts.",
+  "trap": "Agents equate immediate coding with progress and treat concurrent file edits as easy to merge later. Modifying the same files under active peer review breaks linear progress and creates duplicate verification work.",
+  "circuit_breaker": null,
+  "reflex": "Recommend parking overlapping tickets until prerequisite pull requests merge, and distinguish duplicates cleanly.\n\n$$\\forall \\text{Ticket } T, \\forall P_{\\text{in-flight}} \\in \\text{OpenPRs}, \\quad \\operatorname{TouchedFiles}(T) \\cap \\operatorname{TouchedFiles}(P_{\\text{in-flight}}) \\ne \\emptyset \\implies \\operatorname{DefaultPosture}(T) = \\operatorname{ParkUntilMerged}(P_{\\text{in-flight}})$$\n\n1. Recommend parking the new ticket whenever an active pull request edits the same core files. Wait for explicit human approval before building concurrently.\n2. When parking, post the approved plan verbatim to the tracker (`PROC-13` / `SCAR-PROC-52`). Include `## ⏸ On hold: waiting for PR #XYZ to land`, file overlaps, settled decisions, and archaeology findings.\n3. Confirm zero uncommitted changes, delete the local branch (`git branch -D`), prune worktrees, and reset to `origin/main`.\n4. Separate partial overlap ($\\operatorname{TouchedFiles}(T) \\cap \\operatorname{TouchedFiles}(P_{\\text{in-flight}}) \\neq \\emptyset \\;\\land\\; \\operatorname{Scope}(T) \\setminus \\Delta P_{\\text{in-flight}} \\neq \\emptyset$) where $T$ waits for $P_{\\text{in-flight}}$ $\\implies \\operatorname{ParkUntilMerged}(P_{\\text{in-flight}})$ from a full duplicate ($\\operatorname{Scope}(T) \\subseteq \\Delta P_{\\text{in-flight}}(T')$). When $T$ duplicates $P_{\\text{in-flight}}(T')$ (`SCAR-PROC-125`), apply $\\implies f_1 = \\texttt{CONTRADICTED}\\;[B] \\to \\texttt{Plan A}$ `Done` closure linking $T'$ and $P_{\\text{in-flight}}$.",
+  "socratic_probe": "Do any open pull requests already modify the core files required by this ticket? Should this ticket park until the prerequisite pull request merges or close as a full duplicate?",
+  "keywords": [
+    "check open PR file overlap at intake",
+    "park ticket waiting on prerequisite PR",
+    "archive implementation plan on issue tracker",
+    "reset local branch to origin main",
+    "triage duplicate ticket against open PR",
+    "stage dependent pull request work"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

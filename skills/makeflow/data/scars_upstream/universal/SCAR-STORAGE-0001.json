@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-STORAGE-0001",
+  "ss_id": "SCAR-STORAGE-01",
+  "original_id": null,
+  "title": "The Patch-Release Key Namespacing & Silent Data Loss Trap (The Schema Key-Orphaning Fallacy)",
+  "category": "STORAGE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An application upgrades a persistence or state storage library in a patch or minor release (for example `1.0.1` $\\to$ `1.0.2`). Upon reboot, all hydrated state containers reset to their default `initialState`, losing all user preferences, authentication tokens, and cached datasets. The old persistent data remains permanently orphaned on disk because the library introduced a non-empty default key prefix (such as `prefix = 'bloc_signals_'`), abruptly altering storage lookup paths from `'MyCubit'` to `'bloc_signals_MyCubit'`.",
+  "raw_trap": "The \"Clean Isolation\" Fallacy. When implementing scoped key isolation (to ensure container `clear()` operations do not wipe out unrelated keys in shared platforms such as `SharedPreferences` or Keychain), the developer or generative model adds an optional `prefix` parameter and naively assigns a non-empty default string. The author tests fresh container instances and verifies prefix scoping, completely overlooking that changing default key signatures breaks backward compatibility, orphaning on-disk records across all upgraded production installations.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Storage Key Immutability & Backward-Compatible Prefix Invariant**:\n$$\\forall \\mathcal{K} \\in \\operatorname{StorageKeys}, \\quad \\operatorname{VersionUpgrade}(\\text{Patch} \\lor \\text{Minor}) \\implies \\operatorname{DefaultPrefix} = \\text{\"\"} \\lor \\operatorname{MigrateLegacyKeys}(\\mathcal{K}_{\\text{unprefixed}} \\to \\mathcal{K}_{\\text{prefixed}})$$\n  Any key-scoping parameter introduced to an established storage layer in a minor or patch version MUST default to the empty string `''` (or provide automated, non-destructive, atomic read-through migration from legacy unprefixed keys). Never alter the default storage key schema in a non-major release.",
+  "raw_hash": "3af820a37b851107a4b29ddc26742189a41fcbcd7a0fb3f8cc86fdb33b96dee0",
+  "wound": "Upgrading a storage library across a patch or minor release (`1.0.1` $\\to$ `1.0.2`) resets hydrated containers to `initialState` on restart. User preferences, tokens, and cached data disappear while old records stay orphaned on disk. A new non-empty default key prefix (`prefix = 'bloc_signals_'`) silently changed lookup keys from `'MyCubit'` to `'bloc_signals_MyCubit'`.",
+  "trap": "To stop `clear()` from deleting unrelated keys in `SharedPreferences` or Keychain, developers add an optional `prefix` with a non-empty default. Testing fresh instances misses that changed defaults orphan existing production keys.",
+  "circuit_breaker": null,
+  "reflex": "Keep default storage keys backward compatible across patch and minor upgrades.\n$$\\forall \\mathcal{K} \\in \\operatorname{StorageKeys}, \\quad \\operatorname{VersionUpgrade}(\\text{Patch} \\lor \\text{Minor}) \\implies \\operatorname{DefaultPrefix} = \\text{\"\"} \\lor \\operatorname{MigrateLegacyKeys}(\\mathcal{K}_{\\text{unprefixed}} \\to \\mathcal{K}_{\\text{prefixed}})$$\nDefault any new key-scoping prefix parameter in a minor or patch release to `''`. Otherwise provide automatic, non-destructive, atomic read-through migration from legacy unprefixed keys. Never change the default storage key schema in a non-major release.",
+  "socratic_probe": "What happens to persisted user records on upgrade if a new prefix parameter defaults to non-empty text? How can read-through migration preserve existing unprefixed storage keys?",
+  "keywords": [
+    "SharedPreferences key prefix parameter",
+    "hydrated state storage key namespacing",
+    "backward compatible storage key upgrade",
+    "scoped key clear persistence layer",
+    "migrate legacy unprefixed storage keys",
+    "local key-value store namespace default",
+    "patch release storage schema compatibility"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

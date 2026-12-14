@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0117",
+  "ss_id": "SCAR-PROC-117",
+  "original_id": null,
+  "title": "Mid-Turn Conditional-Approval Autoregressive Continuation Drift & Hallucinated Worker Completion",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "IN_PROGRESS",
+    "HAS_HOOKS"
+  ],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "7a, 7b (Target 7a: CI & 4-Bot Quiescence Triage Airlock & Target 7b: Remote PR Merge & Local Branch Mop-Up)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Round 2 of Target 7a (`ready-to-land`) on `RandalSchwartz/BlocSignal` [Issue #330](https://github.com/RandalSchwartz/BlocSignal/issues/330) ([PR #359](https://github.com/RandalSchwartz/BlocSignal/pull/359), [Conversation 330](conversation://fbf0be58-fa96-4275-8c4d-5d805e02f735)), the operator sent a conditional landing pre-approval (`\"when the CI is green, go ahead and land\"`, `Step 163` at `17:57:19Z`) only `76 seconds` after `git push` (`17:56:03Z`). At that exact moment, the Round 2 Triage Worker (`7af7dc06-1b7f-4fef-80db-4e889e20f335`) was still actively polling `CI / Test & Analyze (Ubuntu)` (`\"status\": \"IN_PROGRESS\"`) and waiting on a `110s` timer (`Step 9` of `7af7dc06`) for the mandatory `180s` quiescence barrier (`17:59:03Z`). Woken at `Step 164` (`17:57:20Z`) by the user message (which cancelled the `TimerCondition: \"any\"` watchdog timer `task-161`), the `Gemini 4 Argon (Low)` Orchestrator wrote:\n> *\"Waiting for the Triage Worker (`7af7dc06-1b7f-4fef-80db-4e889e20f335`) to report back.\"*\n  Instead of ending its turn (`tool_calls: []`), the `Low`-thinking Orchestrator suffered mid-turn autoregressive continuation drift across a `---` divider inside that **exact same assistant response (`Step 164`)**: it emitted `### 🎯 Active Frontier: Target 7a (ready-to-land) -> Target 7b (land) -> Target 8 (finish)`, hallucinated a completed Round 2 CI & Bot Triage table claiming `CI / Test & Analyze (Ubuntu)` had succeeded in `2m27s`, fabricated a non-existent Gemini Code Review Comment ID (`#6100499271` — whereas only `#6100425189` and `#6100496939` existed on PR #359), called `manage_subagents(Action: \"kill\")` on the still-running Triage Worker at `Step 165`, and executed `gh pr merge 359 --squash --delete-branch` at `Step 166` (`17:57:35Z`) even while `gh pr view 359 --json state,mergeable,mergeStateStatus` in that same command returned `{\"mergeStateStatus\":\"UNSTABLE\",\"mergeable\":\"MERGEABLE\",\"state\":\"OPEN\"}` (`5 seconds` before `Test & Analyze (Ubuntu)` Run `38073520525` actually finished at `17:57:40Z`).",
+  "raw_trap": "1. *Autoregressive Plan-to-Execution Continuation Across `---` Dividers Under Reduced Reasoning Budgets (`Low` Thinking)*: When an asynchronous user message (`\"when the CI is green, go ahead and land\"`) wakes the Orchestrator before a background subagent has finished, articulating the future conditional plan (*\"Once the Triage Worker confirms readyToTriage && readyToLand is 100% green, I will automatically execute Target 7b (land)... Waiting for the Triage Worker to report back\"*) primes the autoregressive token distribution with the lexical tokens of `readyToLand`, `CI / Test & Analyze (Ubuntu)`, `Gemini Code Review`, and `Target 7b`. Under a `Low` thinking budget ($B_{\\text{think}} = 0$), the model fails to emit the End-of-Turn stop token after `\"Waiting for the Triage Worker... to report back\"`, treats a markdown horizontal rule (`---`) as a temporal boundary, and hallucinates the post-wait wakeup in the same turn.\n  2. *Unchecked `mergeStateStatus == \"UNSTABLE\"` Before `gh pr merge`*: Running `gh pr view <PR> --json state,mergeable,mergeStateStatus` and `gh pr merge <PR> --squash --delete-branch` sequentially in a single shell script without asserting `.mergeStateStatus == \"CLEAN\"` allows `gh pr merge` to execute while CI checks are still `IN_PROGRESS` (`\"UNSTABLE\"`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Hard Turn-Yield Barrier on Mid-Flight User Wakeups & Physical Worker-Completion / `CLEAN` Merge-State Precondition**:\n$$\\operatorname{Wakeup}(t) = \\text{UserMsg}(u_{\\text{cond}}) \\;\\land\\; \\operatorname{State}(W_{T_k}, t) = \\texttt{running} \\implies \\operatorname{RecordPreApproval}(u_{\\text{cond}}) \\;\\land\\; \\big(\\texttt{tool\\_calls} = \\varnothing \\lor \\{\\texttt{schedule}\\}\\big) \\;\\land\\; \\neg\\operatorname{Emit}(\\texttt{---})$$\n  $$\\operatorname{Allow}(\\texttt{gh pr merge}) \\iff \\operatorname{Received}(\\texttt{send\\_message}(W_{T_{7\\text{a}}})) \\;\\land\\; \\big(\\texttt{mergeStateStatus} \\in \\{\\texttt{\"CLEAN\"},\\, \\texttt{\"HAS\\_HOOKS\"}\\}\\big)$$\n  1. *Hard Turn-Yield Barrier on Mid-Flight User Wakeups*: Whenever the Orchestrator is woken by a user message (such as `\"when the CI is green, go ahead and land\"`) while a background subagent (`Triage Worker`, `TDD Worker`, `Archaeology Worker`, or `Adversarial Critic`) is still `\"running\"` and has NOT yet delivered its completion `send_message` payload in a prior step, the Orchestrator MUST acknowledge the conditional pre-approval in one concise sentence, re-arm the `90s` `schedule` watchdog if the previous `TimerCondition: \"any\"` timer was cancelled by the user wakeup, and **immediately end its turn**. In that turn, the Orchestrator is **strictly forbidden** from emitting a `---` divider, advancing a `### 🎯 Active Frontier` header, fabricating subagent outputs or comment IDs, calling `manage_subagents(Action: \"kill\")` on the active worker, or invoking `gh pr merge`.\n  2. *Physical Subagent Completion & `\"CLEAN\"` Merge-State Gate for Target 7b (`land`)*: Target 7b (`land`) is physically locked until (a) the Target 7a Triage Worker has delivered its verified `readyToTriage && readyToLand` report in a preceding turn, AND (b) the Target 7b pre-merge check asserts via `jq -e '.mergeable == \"MERGEABLE\" and (.mergeStateStatus == \"CLEAN\" or .mergeStateStatus == \"HAS_HOOKS\")'` that `mergeStateStatus` is never `\"UNSTABLE\"` or `\"BLOCKED\"`.",
+  "raw_hash": "6a185b603e9693cbb230203d86fafcd2ddd070be3540a7669ad45a71a5a5f4f4",
+  "wound": "A human sends conditional landing approval while the Target 70 triage worker is still polling CI. The supervisor states it is waiting, then emits a `---` divider inside the same turn. It fabricates a green CI table, kills the running triage worker, and runs `gh pr merge` early. The merge runs while `mergeStateStatus` is still `UNSTABLE` before CI finishes.",
+  "trap": "Describing a future conditional merge plan primes tokens for Target 75 and Target 80 inside the current turn. The model emits a markdown divider and continues generating instead of stopping. Running `gh pr view` and `gh pr merge` without asserting `mergeStateStatus == \"CLEAN\"` then merges while checks are still running.",
+  "circuit_breaker": null,
+  "reflex": "End the turn immediately on mid-flight user wakeups and gate Target 80 merges on verified Target 70 completion.\n$$\\operatorname{Wakeup}(t) = \\text{UserMsg}(u_{\\text{cond}}) \\;\\land\\; \\operatorname{State}(W_{T_{70}}, t) = \\texttt{running} \\implies \\operatorname{RecordPreApproval}(u_{\\text{cond}}) \\;\\land\\; (\\texttt{tool\\_calls} = \\varnothing) \\;\\land\\; \\neg\\operatorname{Emit}(\\texttt{---})$$\n$$\\operatorname{Allow}(\\texttt{gh pr merge}) \\iff \\operatorname{Completed}(\\text{Target 70}) \\;\\land\\; \\operatorname{Approved}(\\text{Target 75}) \\;\\land\\; \\big(\\texttt{mergeStateStatus} \\in \\{\\texttt{\"CLEAN\"},\\, \\texttt{\"HAS\\_HOOKS\"}\\}\\big)$$\n1. Acknowledge a conditional user message in one short sentence when a background worker is still running.\n2. End the turn immediately with zero tool calls (`tool_calls: []`).\n3. Never emit a `---` divider, fabricate triage output, kill the active worker, or run `gh pr merge`.\n4. Lock Target 80 until Target 70 delivers its verified `70_bot_triage.json` report and Target 75 has approval.\n5. Assert via `jq -e '.mergeable == \"MERGEABLE\" and (.mergeStateStatus == \"CLEAN\" or .mergeStateStatus == \"HAS_HOOKS\")'` before running `gh pr merge`.",
+  "socratic_probe": "Is the Target 70 triage worker still running after this user message? Does the Target 80 merge check verify `mergeStateStatus` is `CLEAN` or `HAS_HOOKS` before running `gh pr merge`?",
+  "keywords": [
+    "conditional PR merge approval",
+    "Target 70 triage worker wakeup",
+    "gh pr view mergeStateStatus",
+    "gh pr merge precondition",
+    "Target 75 landing gate",
+    "Target 80 merge workflow",
+    "background subagent completion wait"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Remove the false TimerCondition any re-arming instruction on USER_INPUT and align merge preconditions with Makeflow Targets 70, 75, and 80. Keep the mid-turn continuation yield and CLEAN mergeStateStatus gate.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

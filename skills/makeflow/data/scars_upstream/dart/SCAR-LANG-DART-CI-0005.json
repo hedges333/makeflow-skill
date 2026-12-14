@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-CI-0005",
+  "ss_id": "SCAR-CI-05",
+  "original_id": null,
+  "title": "The Absolute Local Path Dependency Override Trap (The Remote CI Portability & Public Git Invariant)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A developer or agent adds a local filesystem path to `dependency_overrides` in `pubspec.yaml` (for example `path: /Users/username/.../Forks/dependency`) to test against unreleased changes in an upstream package. The configuration is subsequently staged and committed. When pushed to remote continuous integration pipelines (such as GitHub Actions Ubuntu/macOS runners) or pulled by team collaborators, `pub get` immediately fails with `Directory not found` or package resolution errors, breaking builds across the organization and blocking all downstream PRs.",
+  "raw_trap": "The Local Machine Hermeticity Illusion. During iterative local development, agents use local paths to resolve unreleased upstream companion packages quickly, expecting to \"clean it up before pushing\". In the absence of an automated gate, autoregressive commit routines stage the root configuration file blindly, allowing host-specific filesystem paths to leak into version control.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Remote CI Portability & Public Git Invariant**:\n$$\\forall D \\in \\operatorname{DependencyOverrides}, \\quad D \\notin \\operatorname{LocalFilePaths}(\\text{Host}) \\quad \\land \\quad D \\in \\operatorname{PublicGit}(\\text{Remote}) \\cup \\operatorname{PubDev}$$\n  1. *Zero Local Absolute Paths in Committed Pubspecs*: Local filesystem paths (`path: /...` or `path: ../...` referencing external directories outside the repository root) are strictly prohibited in committed `pubspec.yaml` files.\n  2. *Public Git Remote for Unreleased Dependencies*: If an unreleased dependency or fork must be referenced temporarily, it must be configured using a public Git URL (`git: {url: \"https://github.com/.../...\", ref: \"...\", path: \"...\"}`), ensuring that headless CI runners and remote environments can clone and resolve the dependency independently.\n  3. *Step 9 Blast Radius Pre-Flight*: Adversarial reviewers and pre-commit checks must scan `pubspec.yaml` diffs specifically for `path:` overrides before any commit or push is authorized.",
+  "raw_hash": "be5936b85005a7fa3e43c3ed4f1a175eff4d24e3dc2bf512feefa3d39b2bb412",
+  "wound": "A developer adds a local path such as `path: /Users/username/.../Forks/dependency` to `dependency_overrides` in `pubspec.yaml`. After committing this manifest, remote CI runners execute `pub get` and stop with `Directory not found`. Broken dependency resolution blocks downstream pull requests.",
+  "trap": "Developers assume local workspace paths work in remote builds. Agents add host paths to test unreleased companion packages and intend to clean up later. Automated staging commits `pubspec.yaml` with host-specific paths intact.",
+  "circuit_breaker": null,
+  "reflex": "Keep `dependency_overrides` portable across remote CI runners.\n$$\\forall D \\in \\operatorname{DependencyOverrides}, \\quad D \\notin \\operatorname{LocalFilePaths}(\\text{Host}) \\quad \\land \\quad D \\in \\operatorname{PublicGit}(\\text{Remote}) \\cup \\operatorname{PubDev}$$\n1. Exclude local host paths (`path: /...` or `path: ../...` outside repository root) from committed `pubspec.yaml` files.\n2. Reference unreleased forks with a public Git URL (`git: {url: \"https://github.com/.../...\", ref: \"...\", path: \"...\"}`).\n3. Scan `pubspec.yaml` diffs for `path:` overrides before committing or pushing.",
+  "socratic_probe": "How will remote CI runners resolve `dependency_overrides` in `pubspec.yaml` during `pub get`? Can a public Git `ref` replace any external `path:` override before commit?",
+  "keywords": [
+    "pubspec.yaml dependency_overrides",
+    "override dart package dependency",
+    "test unreleased upstream fork",
+    "git dependency override pubspec",
+    "dart pub get ci",
+    "local path dependency pubspec",
+    "pre-commit pubspec review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

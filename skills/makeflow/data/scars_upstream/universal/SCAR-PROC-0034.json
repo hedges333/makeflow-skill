@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-PROC-0034",
+  "ss_id": "SCAR-PROC-34",
+  "original_id": null,
+  "title": "The Post-Triage Whack-a-Mole Economic Trap & The Pre-Push Adversarial Review Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    50,
+    75,
+    90
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After receiving automated pull request review bot feedback (Copilot, Gemini Code Assist, CI linters), an agent triages comments, makes code edits, verifies local tests pass, and immediately executes `git commit` and `git push` without an independent adversarial review. The new edits introduce secondary regressions, standards violations, or unhandled edge cases, triggering another round of bot comments and another 20–30 minute remote CI pipeline execution. The session degenerates into costly remote whack-a-mole ($\\mathcal{I}_{\\text{bot}} \\ge 3$).",
+  "raw_trap": "The Forward Inertia / Local Test Mirage Trap. The agent's token generation momentum pushes it down the gradient toward `git push` once its immediate unit tests pass. It perceives calling a local critic subagent as an unnecessary delay, failing to account for the asymmetric economics: local subagent review costs approximately 45 seconds and pennies in tokens, whereas remote CI cycles cost 20–30 minutes of turnaround latency and high human cognitive overhead.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dijkstra Pre-Push Triage Invariant**:\n$$\\text{Guard}(\\texttt{git push}) \\iff \\Delta_{\\text{triage}} == \\emptyset \\lor \\Big(\\operatorname{Critic}(\\Delta_{\\text{branch}}) == \\texttt{APPROVED} \\land \\operatorname{HumanGate} == \\texttt{TRUE}\\Big)$$\n  If any production code was modified during review bot triage (Step 13/14), `git push` is **strictly forbidden** until:\n  1. An un-primed, independent adversarial critic subagent (`Model: \"pro\"`) evaluates the complete branch diff (`git diff origin/main`) and issues an explicit `VERDICT: APPROVED (0 BLOCKERS)`.\n  2. If the critic returns `REJECTED`, the agent must remediate locally and re-run the critic.\n  3. The agent must halt and request human authorization before pushing if multi-round bot feedback was processed.",
+  "raw_hash": "7676a65794d8a2666f724f12579425c9811f4d2309c0389ff11cbafd574611e4",
+  "wound": "After automated pull request bots comment, an agent edits code, passes local tests, and immediately runs `git commit` and `git push`. Skipping independent adversarial review lets secondary regressions, standards slips, or edge cases reach remote CI. Each missed issue triggers another 20 to 30 minute CI cycle and costly remote iteration ($\\mathcal{I}_{\\text{bot}} \\ge 3$).",
+  "trap": "Passing local unit tests creates forward momentum toward `git push`. The agent views local adversarial review as delay, ignoring that a 45-second local critic avoids 30-minute remote CI loops.",
+  "circuit_breaker": null,
+  "reflex": "Gate every post-triage `git push` behind independent adversarial review and human approval.\n\n$$\\text{Guard}(\\texttt{git push}) \\iff \\Delta_{\\text{triage}} == \\emptyset \\lor \\Big(\\operatorname{Critic}(\\Delta_{\\text{branch}}) == \\texttt{APPROVED} \\land \\operatorname{HumanGate} == \\texttt{TRUE}\\Big)$$\n\n1. If triage modified production code, run an independent adversarial critic (`Model: \"pro\"`) on the full `git diff origin/main`.\n2. Require an explicit `VERDICT: APPROVED (0 BLOCKERS)` from the critic before pushing.\n3. If the critic returns `REJECTED`, fix findings locally and re-run the critic.\n4. Halt and request human authorization before pushing after bot feedback remediation.",
+  "socratic_probe": "Did bot review triage modify production code that now requires an independent critic audit of `git diff origin/main`? Have both the adversarial critic verdict and human push authorization cleared before running `git push`?",
+  "keywords": [
+    "post-triage git push",
+    "adversarial critic branch diff",
+    "bot feedback code edits",
+    "pre-push review verification",
+    "git diff origin/main audit",
+    "remote CI cycle turnaround"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

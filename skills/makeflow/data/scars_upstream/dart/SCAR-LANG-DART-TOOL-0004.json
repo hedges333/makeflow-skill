@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0004",
+  "ss_id": "SCAR-TOOL-04",
+  "original_id": null,
+  "title": "The Interactive Subshell Wrapping Overhead & Toolchain Binary Invocation Invariant (`zsh -ic` vs Native `puro`/`fvm`)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "bash"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight Environment Pinning)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The agent detects that default subshells do not source user environment profiles (`~/.zshenv`) to locate pinned SDK binaries, and resorts to wrapping every shell execution in `zsh -ic '...'`. This introduces massive quote-escaping fragility, spawns slow interactive subshells, clutters tool execution, and creates brittle assumptions about interactive shell startup scripts.",
+  "raw_trap": "Interactive Shell Escaping vs Pinned Toolchain Wrappers. Pre-trained models treat interactive shell flags (`-i`) as a universal hammer for environment resolution. They fail to look for repository-native toolchain managers (`puro flutter` or `fvm flutter`), which deterministically resolve the exact pinned SDK binaries directly without interactive shell overhead.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Deterministic Toolchain Binary Invocation Invariant**:\n  $$\\operatorname{ToolchainMismatch} \\implies \\operatorname{InvokeRepoToolchain}(\\texttt{puro flutter}, \\texttt{fvm flutter}) \\land \\neg \\operatorname{WrapInteractiveShell}(\\texttt{zsh -ic})$$\n  When default shell environments lack pinned SDK paths, agents must invoke the repository's native toolchain wrappers (`puro flutter`, `fvm flutter`, `puro dart`) directly rather than wrapping commands in interactive subshells (`zsh -ic`).",
+  "raw_hash": "f841d7f6e37d63ae61397816a2e1ee7080de8c0796fa33341802573f3eedecfb",
+  "wound": "Default subshells skip user profiles like `~/.zshenv` and miss pinned SDK binaries. Agents then wrap every command in `zsh -ic '...'`. Interactive subshell wrapping adds quote-escaping fragility, startup latency, and brittle profile dependencies.",
+  "trap": "Models treat interactive shell flags (`-i`) as a universal fix for PATH resolution. They overlook repository-native toolchain wrappers like `puro flutter` or `fvm flutter` that resolve pinned binaries directly.",
+  "circuit_breaker": null,
+  "reflex": "Invoke repository toolchain wrappers directly instead of wrapping commands in interactive subshells.\n$$\\operatorname{ToolchainMismatch} \\implies \\operatorname{InvokeRepoToolchain}(\\texttt{puro flutter}, \\texttt{fvm flutter}) \\land \\neg \\operatorname{WrapInteractiveShell}(\\texttt{zsh -ic})$$\nRun `puro flutter`, `fvm flutter`, or `puro dart` directly when default subshells lack pinned SDK paths. Avoid wrapping commands in `zsh -ic`.",
+  "socratic_probe": "When a subshell misses the pinned SDK, which wrapper (`puro flutter` or `fvm flutter`) resolves the binary directly? What quoting overhead enters your command if you wrap execution in `zsh -ic`?",
+  "keywords": [
+    "puro flutter command",
+    "fvm flutter wrapper",
+    "puro dart invocation",
+    "pinned sdk subshell path",
+    "non-interactive shell toolchain",
+    "flutter cli environment"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0031",
+  "ss_id": "SCAR-REVIEW-31",
+  "original_id": null,
+  "title": "Threadless Review Finding Triage (`Previously missed (N)` Block Invariant, Commit Body Rationale Anchoring, & Absence-of-Thread Deadlock Guard)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [
+    "HEAD_SHA"
+  ],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70: bot-quiescence, Target 70.3: triage-push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When reviewing code changes, automated bots (such as GitHub Copilot Pull Request Reviewer) frequently identify observations or stylistic comments on unchanged lines of code outside the active diff hunks. Instead of posting inline review comments (which create review threads with GraphQL `node_id`s and REST comment IDs), the bot embeds them into its top-level review body inside a collapsed `<details><summary>Previously missed (N)</summary>` block.\n  When an autonomous triage agent retrieves these findings, the agent naively assumes every actionable review comment is backed by an active review thread. The agent attempts to call GraphQL `resolveReviewThread` mutations or query `/pulls/<PR>/comments` for REST IDs. The operations fail with null reference errors, 404s, or schema rejections; worse, the agent enters a repetitive retry loop or gets stalled in dead air trying to find non-existent thread identifiers.",
+  "raw_trap": "**The Universal Thread Assumption Trap**: Assuming that all review feedback conforms to the standard inline review thread lifecycle ($\\text{Finding} \\implies \\exists \\text{Thread}(\\text{ID}_{\\text{GraphQL}}, \\text{ID}_{\\text{REST}})$), attempting to execute standard thread reactions (`👍`, `resolveReviewThread`) on top-level review bodies, or posting top-level PR comments asking *\"how do I resolve this thread?\"*.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Top-level review bodies and `Previously missed (N)` blocks have **NO review threads, NO comment IDs, and NO GraphQL node IDs**. Attempting thread resolution on them is physically impossible. You are fully excused from executing thread reactions or resolution mutations on threadless findings.",
+  "raw_circuit_breaker": "Halt! Top-level review bodies and `Previously missed (N)` blocks have **NO review threads, NO comment IDs, and NO GraphQL node IDs**. Attempting thread resolution on them is physically impossible. You are fully excused from executing thread reactions or resolution mutations on threadless findings.",
+  "raw_reflex": "$$\\text{Finding} \\in \\operatorname{Body}(\\text{Review}_{\\text{top}}) \\implies \\operatorname{ThreadID}(\\text{Finding}) \\equiv \\emptyset$$\n  1. *Paginated Query Filtered to HEAD SHA*: Query Copilot's top-level review of `${HEAD_SHA}` specifically:\n     ```bash\n     gh api --paginate \"repos/:owner/:repo/pulls/<PR>/reviews\" \\\n       --jq \".[] | select(.user.login == \\\"copilot-pull-request-reviewer[bot]\\\" and .commit_id == \\\"${HEAD_SHA}\\\") | .body\"\n     ```\n  2. *Threadless Triage Protocol by Classification*:\n     - **Class 2 / Class 3 (Accepted / Crucial or Mechanical)**: Implement the fix surgically in code. Record the full rationale and provenance in the commit message body per `PROC-01` (`\"Addressed Copilot finding on <file>: <rationale>\"`). Do **NOT** attempt to resolve a non-existent thread or react to a non-existent comment.\n     - **Class 4 (Out-of-Scope / Sub-ticket)**: File a follow-up issue on Linear/GitHub with parent ticket attribution. Do **NOT** reply on the PR or attempt thread resolution.\n     - **Class 1 / Class 5 / False Positives**: Disregard silently without posting PR comments. Do not leave PR comments explaining why the finding was rejected, as extraneous bot comments re-trigger review workflows and induce review thrashing.",
+  "raw_hash": "f431a883fa7fe83504e5aa6684e685ca6ddda93eb8290f8e09f8ca20913829cc",
+  "wound": "Automated reviewers like GitHub Copilot often place comments on unchanged lines inside collapsed `<details><summary>Previously missed (N)</summary>` blocks in top-level review bodies. Those findings have no inline review thread, no REST comment ID, and no GraphQL `node_id`. Agents that call `resolveReviewThread` or query `/pulls/<PR>/comments` hit null or 404 responses and stall looking for nonexistent thread IDs.",
+  "trap": "Assuming every review finding has an inline thread ($\\text{Finding} \\implies \\exists \\text{Thread}(\\text{ID}_{\\text{GraphQL}}, \\text{ID}_{\\text{REST}})$) leads agents to attempt reactions (`👍`) or `resolveReviewThread` on top-level review bodies.",
+  "circuit_breaker": "Halt before running thread resolution mutations on top-level review bodies or `Previously missed (N)` blocks. Those findings have no review threads, no comment IDs, and no GraphQL node IDs. Skip thread reactions and resolution mutations on threadless findings.",
+  "reflex": "Treat findings embedded inside top-level review bodies as threadless.\n$$\\text{Finding} \\in \\operatorname{Body}(\\text{Review}_{\\text{top}}) \\implies \\operatorname{ThreadID}(\\text{Finding}) \\equiv \\emptyset$$\nQuery the paginated top-level Copilot review body for `${HEAD_SHA}`.\n```bash\n     gh api --paginate \"repos/:owner/:repo/pulls/<PR>/reviews\" \\\n       --jq \".[] | select(.user.login == \\\"copilot-pull-request-reviewer[bot]\\\" and .commit_id == \\\"${HEAD_SHA}\\\") | .body\"\n     ```\nFor accepted Class 2 or Class 3 findings, implement the code fix cleanly.\nRecord the fix rationale in the commit message body per `PROC-01` (`\"Addressed Copilot finding on <file>: <rationale>\"`).\nNever call `resolveReviewThread` or react to a nonexistent inline comment.\nFor out-of-scope Class 4 items, log a follow-up issue with parent ticket attribution without posting PR replies.\nFor Class 1, Class 5, or false-positive items, disregard silently without posting comments that re-trigger review workflows.",
+  "socratic_probe": "When an automated finding sits inside a collapsed `Previously missed (N)` block, where should you record the fix rationale? When must triage halt GraphQL `resolveReviewThread` calls on top-level review body findings?",
+  "keywords": [
+    "gh api pulls reviews",
+    "copilot pull request review body",
+    "resolveReviewThread graphql mutation",
+    "triage automated review findings",
+    "commit message review rationale",
+    "paginate pull request reviews"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0033",
+  "ss_id": "SCAR-PROC-33",
+  "original_id": null,
+  "title": "The Branch-Reset Ref Clobber Trap (`git checkout -B` vs `-b` / Destructive Command Inversion in Runbooks)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10: intake"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Prescribing `git checkout -B <branch> origin/main` in developer runbooks or automated agent workflows in an attempt to guarantee upstream synchronization causes catastrophic data loss. If a developer or collaborator already has unpushed local work or ongoing commits on an existing local branch named `<branch>`, executing `checkout -B` forcibly and silently resets the branch ref to `origin/main`, detaching and orphaning the unpushed commits into the git reflog.",
+  "raw_trap": "Destructive Command Inversion. Believing that `-B` is merely a \"robust\" version of `-b` that guarantees branch creation regardless of prior state, failing to recognize that `-B` combines creation with unconditional, non-interactive forced branch pointer reset (`checkout -b` + `branch -f`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Safe Branch Inception & Destructive Reset Prohibition**:\n$$\\text{BranchInceptionCmd} \\equiv \\texttt{git fetch origin \\&\\& git checkout -b } \\langle \\text{branch} \\rangle \\texttt{ origin/main}$$\n  Always prescribe safe branch creation using `git checkout -b <branch> origin/main`. If `<branch>` already exists locally, `git checkout -b` safely aborts with `fatal: a branch named '...' already exists`, preserving local work and compelling the operator or agent to inspect the existing branch state. The `-B` flag is strictly prohibited in general runbooks and workflow instructions.",
+  "raw_hash": "f8c529e23cc7b48562ea7f8641550a35d6e5d5fcecf090f2cbe8cc3565c6db74",
+  "wound": "Prescribing `git checkout -B <branch> origin/main` in runbooks or agent workflows risks silent data loss. If a developer already has unpushed local commits on `<branch>`, running `checkout -B` forcibly resets the branch pointer to `origin/main`. Unpushed local commits become detached and orphaned in the git reflog.",
+  "trap": "Authors assume `-B` is simply a more robust version of `-b` that guarantees branch creation. They forget that `-B` combines branch creation with an unconditional forced pointer reset (`checkout -b` plus `branch -f`).",
+  "circuit_breaker": null,
+  "reflex": "Always prescribe non-destructive branch creation in runbooks and workflow instructions.\n\n$$\\text{BranchInceptionCmd} \\equiv \\texttt{git fetch origin \\&\\& git checkout -b } \\langle \\text{branch} \\rangle \\texttt{ origin/main}$$\n\n1. Create feature branches with `git checkout -b <branch> origin/main`.\n2. Rely on `git checkout -b` to stop safely with `fatal: a branch named '...' already exists` when `<branch>` exists locally.\n3. Inspect existing local branch history before taking any reset action.\n4. Never prescribe `-B` in general runbooks or agent workflow instructions.",
+  "socratic_probe": "Does this branch creation command use non-destructive `git checkout -b` instead of forced branch reset flags? What local unpushed commits could exist on the target branch name before creating from `origin/main`?",
+  "keywords": [
+    "git checkout new branch",
+    "create feature branch origin/main",
+    "branch inception runbook",
+    "git fetch and checkout",
+    "local branch creation command",
+    "workflow branch setup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

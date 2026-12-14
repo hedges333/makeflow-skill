@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thin CLI entrypoint for upstream synthetic scars synchronization (GH-209)."""
+"""Thin CLI entrypoint for syncing upstream synthetic scars into per-scar JSON and SQLite (GH-209, GH-507)."""
 
 import os
 import sys

@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0015",
+  "ss_id": "SCAR-RIV-15",
+  "original_id": null,
+  "title": "Full-Body AsyncValue.guard (`createWithAuth`) Precondition Enclosure, Batch `Future.wait` `AsyncError` Unbox-Rethrow Parity (`Error.throwWithStackTrace`), & `try / finally` UI Busy-Latch Recovery",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [
+    "AsyncError",
+    "ArgumentError",
+    "TestArrangementRequiredException",
+    "ProcedureRequiredException"
+  ],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review (Pillar 2, Pillar 3 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Late-Return `AsyncValue.guard` (`createWithAuth`) Wrapping & Pre-Guard Exception Escape*: In `_ExposureCreateNotifier` (`inspection_exposure_notifier.dart`), `createWithSubject(SubjectEntity subject)` called `return _layOut(subject);` directly, and `_layOut` performed its precondition checks (`if (testArrangement == null) throw ArgumentError(...)`), asynchronous stream reads (`readKeepAlive`), and batch repository writes *before* calling `return createWithAuth((_) async => exposures.first);` on the very last line. Consequently, any precondition refusal or intermediate failure threw out of `create()` as an unhandled future rejection instead of returning an `AsyncError` value per the `CommandCreate` contract, reporting a false crash to telemetry and bypassing caller `state.error` pattern matching.\n  2. *Silent `AsyncError` Swallowing in Batch `Future.wait` Coordinators (`addMethods`)*: Once `createWithSubject` was fixed to enclose `_layOut` inside `createWithAuth((_) => _layOut(subject))`, every failure returned a resolved `Future<AsyncValue<CreateAble?>>` holding an `AsyncError(TestArrangementRequiredException(), stackTrace)` rather than rejecting the `Future`. However, the batch coordinator `_SubjectCreateNotifier.addMethods` (`subject_notifier.dart`) awaited `Future.wait` over multiple method-creation futures and inspected `result.error` *exclusively* for `ProcedureRequiredException(:final refused)`. Any other `AsyncError` in `results` (including `TestArrangementRequiredException` or repository failures from sibling VT/MT/PT commands) was silently ignored, causing `addMethods` to complete normally (`Future<void>` emitting `null`) when creation had actually failed.\n  3. *Unguarded UI Busy-Latch Freeze & Post-`await` Unmounted Snackbar Hazard (`ActionNewExposures`)*: In `new_exposures_button.dart`, `isLoading.value = true;` was set before `await ref.read(...).create()`, and `isLoading.value = false;` was placed at the bottom of the `try`-less callback body; any thrown exception permanently wedged `LoadingWidget` in its spinning state. Furthermore, refactoring the error-message `switch (state.error)` in commit `28e6aa935` temporarily dropped the `if (context.mounted)` check before `messenger.showSnackBar(...)` (caught by `github-actions[bot]` rule `HOOK-02` and restored in commit `578ec2002`).",
+  "raw_trap": "Wrapping only the final return expression of a multi-step command method inside `createWithAuth` (`AsyncValue.guard`) while validating preconditions or performing I/O outside the guard closure; throwing raw `ArgumentError` (an `Error`) for user-facing domain precondition refusals; refactoring a command from throwing to returning `AsyncError` without auditing batch `Future.wait` callers that only pattern-match a single expected `Exception` subtype; and resetting `isLoading.value = false` outside a `try / finally` block.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\forall \\text{command } c(x):\\quad c(x) \\equiv \\operatorname{createWithAuth}\\!\\big((\\_) \\Rightarrow \\operatorname{validateAndExecute}(x)\\big) \\implies \\operatorname{Result}(c(x)) \\in \\{\\texttt{AsyncData}, \\texttt{AsyncError}\\}$$\n  $$\\forall (m_i, r_i) \\in \\operatorname{BatchResults} \\setminus \\mathcal{R}_{\\text{handled}}:\\quad r_i = \\texttt{AsyncError}(e_i, \\sigma_i) \\implies \\texttt{Error.throwWithStackTrace}(e_i, \\sigma_i)$$\n  1. **Full-Body `createWithAuth` (`AsyncValue.guard`) Enclosure & Typed Domain Exceptions**: Enclose the **entire** precondition validation, async dependency resolution, and batch write pipeline inside `createWithAuth((_) => _layOut(subject))` so `_layOut` returns `Future<CreateAble>` and 100% of synchronous and asynchronous failures settle into `AsyncError(error, stackTrace)`. Represent user-recoverable domain precondition refusals as typed `Exception` classes (`class TestArrangementRequiredException implements Exception`) exported from the domain barrel (`SCAR-API-06`), never as `ArgumentError` (`Error`).\n  2. **Batch `Future.wait` `AsyncError` Unbox-Rethrow Parity (`Error.throwWithStackTrace`)**: Whenever a batch coordinator (`addMethods`) awaits `Future.wait` over commands returning `AsyncValue<T>` and filters for a specific refusal type (`if (result.error case ProcedureRequiredException(:final refused))`), immediately iterate over `results` afterward and rethrow the first unhandled `AsyncError(:final error, :final stackTrace)` via `Error.throwWithStackTrace(error, stackTrace)` so non-refusal failures propagate with their original stack trace intact to the caller's error boundary.\n  3. **`try / finally` UI Busy-Latch Release & Post-`await` `context.mounted` Guard**: Whenever setting a local loading latch (`isLoading.value = true;`) before an `await` gap in a widget callback, always wrap the async operation in `try { ... } finally { if (context.mounted) isLoading.value = false; }` and guard post-`await` `messenger.showSnackBar(...)` calls with `if (message != null && context.mounted)` (`SCAR-RIV-14`, `HOOK-02`).",
+  "raw_hash": "b876af72f6a76a7c02f0120dd7fee44833e8aa283ff8856d54ed6d352eb95660",
+  "wound": "1. In `_ExposureCreateNotifier` (`inspection_exposure_notifier.dart`), `createWithSubject(SubjectEntity subject)` called `return _layOut(subject);`. Because `_layOut` ran `if (testArrangement == null) throw ArgumentError(...)`, `readKeepAlive`, and writes before `return createWithAuth((_) async => exposures.first);`, failures escaped `create()` instead of returning `AsyncError` per `CommandCreate` and bypassed `state.error` matching.\n2. When `createWithSubject` wrapped `_layOut` inside `createWithAuth((_) => _layOut(subject))`, `_SubjectCreateNotifier.addMethods` (`subject_notifier.dart`) awaited `Future.wait` and checked `result.error` only for `ProcedureRequiredException(:final refused)`. Other `AsyncError` entries like `AsyncError(TestArrangementRequiredException(), stackTrace)` in `results` were ignored, so `addMethods` returned `Future<void>` with `null` despite failure.\n3. In `new_exposures_button.dart` (`ActionNewExposures`), setting `isLoading.value = true;` before `await ref.read(...).create()` and resetting `isLoading.value = false;` without `try` wedged `LoadingWidget` permanently on exceptions. Refactoring `switch (state.error)` in commit `28e6aa935` also dropped `if (context.mounted)` before `messenger.showSnackBar(...)`, which `github-actions[bot]` rule `HOOK-02` caught before commit `578ec2002` restored it.",
+  "trap": "Developers wrap only the final return line in `createWithAuth` (`AsyncValue.guard`) while running preconditions or I/O outside it. They throw `ArgumentError` (`Error`) for domain refusals, audit only one `Exception` subtype in batch `Future.wait` callers, and reset `isLoading.value = false` outside `try / finally`.",
+  "circuit_breaker": null,
+  "reflex": "Enforce full-body `AsyncValue.guard` enclosure and batch `AsyncError` rethrow parity.\n$$\\forall \\text{command } c(x):\\quad c(x) \\equiv \\operatorname{createWithAuth}\\!\\big((\\_) \\Rightarrow \\operatorname{validateAndExecute}(x)\\big) \\implies \\operatorname{Result}(c(x)) \\in \\{\\texttt{AsyncData}, \\texttt{AsyncError}\\}$$\n$$\\forall (m_i, r_i) \\in \\operatorname{BatchResults} \\setminus \\mathcal{R}_{\\text{handled}}:\\quad r_i = \\texttt{AsyncError}(e_i, \\sigma_i) \\implies \\texttt{Error.throwWithStackTrace}(e_i, \\sigma_i)$$\n1. Wrap validation, async reads, and writes inside `createWithAuth((_) => _layOut(subject))` returning `Future<CreateAble>` so failures settle into `AsyncError(error, stackTrace)`. Export typed domain `Exception` classes like `class TestArrangementRequiredException implements Exception` (`SCAR-API-06`) instead of `ArgumentError` (`Error`).\n2. After `Future.wait` filters handled refusals (`if (result.error case ProcedureRequiredException(:final refused))`), rethrow unhandled `AsyncError(:final error, :final stackTrace)` via `Error.throwWithStackTrace(error, stackTrace)`.\n3. Wrap `isLoading.value = true;` in `try { ... } finally { if (context.mounted) isLoading.value = false; }` and guard `messenger.showSnackBar(...)` with `if (message != null && context.mounted)` (`SCAR-RIV-14`, `HOOK-02`).",
+  "socratic_probe": "Are all precondition checks and async reads inside the `AsyncValue.guard` closure using typed `Exception` classes? After `Future.wait` handles known refusals, do you rethrow remaining `AsyncError` items with `Error.throwWithStackTrace`? Does a `try / finally` block with `context.mounted` always release `isLoading.value`?",
+  "keywords": [
+    "riverpod AsyncValue.guard precondition validation",
+    "Future.wait batch AsyncValue results dart",
+    "Error.throwWithStackTrace preserve stack trace",
+    "flutter loading button try finally ValueNotifier",
+    "custom domain Exception class dart barrel",
+    "context.mounted snackbar async button handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-GIT-0024",
+  "ss_id": "SCAR-GIT-24",
+  "original_id": null,
+  "title": "Conventional Commits Type-Scope Decoupling & The User-Facing Litmus Test",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "11, 12\\ (Target 50: commit, Target 60: push / PR title)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent assigns `feat(...)` to a commit or PR title for an internal plumbing change (for example backend contract alignment, dead code deletion, data parsing relaxation, or internal worker refactoring). In automated release pipelines configured with semantic-release and cross-platform mobile CI, `feat` triggers a full multi-platform release build (iOS, Android, Web) and writes entries verbatim into the customer-facing CHANGELOG and app store release notes. End-users see internal plumbing jargon (such as *\"Align backend with shared processing contract and drop TS codec\"*) in their update notes, and costly mobile production builds are triggered unnecessarily. A maintainer or reviewer must intervene and merge the PR as a `chore`.",
+  "raw_trap": "1. *Generic \"Capability Added\" Equivalence*: Autoregressively treating any implemented ticket or added capability as a `feat:`, conflating internal technical changes with end-user product features.\n  2. *Scope-Type Decoupling*: Pairing a Code Area scope (such as `fetcher`, `domain`, `processor`, `backend`, `functions`) with `feat`, ignoring the repository's closed scope taxonomy where `feat` and `fix` can only pair with recognized Product Areas (`project`, `inspection`, `report`, `template`, `annotation`, `auth`, etc.).\n  3. *Changelog Blindness*: Authoring commit headers and PR titles without asking whether an end-user customer would understand or care about the entry in their application changelog.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never emit `feat:` or `fix:` without passing the End-User CHANGELOG Litmus Test and verifying that the scope is an authorized Product Area. If the change is internal plumbing, contract synchronization, dead code pruning, or backend worker logic, it is strictly `chore` or `refactor`.",
+  "raw_circuit_breaker": "HALT! Never emit `feat:` or `fix:` without passing the End-User CHANGELOG Litmus Test and verifying that the scope is an authorized Product Area. If the change is internal plumbing, contract synchronization, dead code pruning, or backend worker logic, it is strictly `chore` or `refactor`.",
+  "raw_reflex": "**The End-User CHANGELOG Litmus Test & Scope-Type Coupling Invariant (`SCAR-GIT-24`, `PROC-01`, `PROC-12`)**:\n  1. *The End-User CHANGELOG Litmus Test*: Before assigning `feat` or `fix` to any commit header or PR title, evaluate:\n     $$\\text{IsUserFacing}(\\text{change}) \\equiv \\text{An end user directly experiences a visible change in app behavior, functionality, or UI workflow}$$\n     If false, the change MUST be classified as `chore`, `refactor`, `build`, `ci`, `test`, or `docs`.\n  2. *Scope Taxonomy Compatibility*:\n     - `feat` and `fix` MUST strictly pair with **Product Area** scopes (for example `project`, `object`, `inspection`, `audit-log`, `exposure`, `report`, `template`, `signature`, `equipment`, `standards`, `calculator`, `annotation`, `customer`, `operator`, `work-order`, `auth`, `settings`, `translations`, `offline`, `security`).\n     - **Code Area** scopes (for example `fetcher`, `domain`, `repository`, `ui`, `helpers`, `actors`, `database`, `processor`, `backend`, `functions`, `rules`, `infra`, `hooks`, `agents`) MUST pair with `chore`, `refactor`, `build`, `test`, or `docs`.\n  3. *Backend Merge Deployment Awareness*: In monorepos with backend services, internal backend changes deploy automatically on merge via `chore` or `refactor` without triggering unwanted mobile app store releases.",
+  "raw_hash": "1c3c8007201969a84cbeee44d927dc308cb740aab53f68d14ab150f8217eb209",
+  "wound": "An agent uses `feat(...)` on a commit or pull request for internal plumbing, dead code deletion, or worker refactoring. Automated release pipelines with semantic-release treat `feat` as a user-visible feature and trigger full production builds. End users then see internal technical jargon in customer-facing changelogs and release notes. Maintainers must intervene and reclassify the pull request as `chore` or `refactor`.",
+  "trap": "Agents often equate any completed ticket or added internal capability with `feat:`. They pair internal code-area scopes with `feat` or `fix` without checking repository scope rules. They also author commit headers without testing whether an end user experiences a visible change.",
+  "circuit_breaker": "HALT! Apply the End-User CHANGELOG Litmus Test before emitting `feat` or `fix`. Use `chore` or `refactor` for internal plumbing, dead code cleanup, or backend refactoring.",
+  "reflex": "Apply the End-User CHANGELOG Litmus Test and repository scope rules to every commit header and pull request title.\n$$\\text{IsUserFacing}(\\text{change}) \\equiv \\text{An end user directly experiences a visible change in product behavior or interface}$$\n1. Use `feat` or `fix` only when an end user directly experiences a visible behavior or interface change.\n2. Classify internal plumbing, contract sync, dead code removal, or worker refactoring as `chore`, `refactor`, `build`, `ci`, `test`, or `docs`.\n3. Read the target repository commit convention or configuration to select valid scope names.\n4. Pair `feat` and `fix` only with user-facing scopes allowed by the target repository rules.\n5. Check whether automated release pipelines publish `feat` and `fix` headers directly to customer changelogs.",
+  "socratic_probe": "Would an end user notice this change in product behavior or release notes? Which commit type and scope match the target repository changelog rules? If the change is internal plumbing, should you halt before emitting feat or fix?",
+  "keywords": [
+    "conventional commits",
+    "commit message type",
+    "pull request title",
+    "semantic release changelog",
+    "feat vs chore",
+    "commit scope rules",
+    "release notes generation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the End-User CHANGELOG Litmus Test for feat and fix versus chore and refactor. Defer valid scope lists to target repository rules instead of the private inspection app taxonomy.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,79 @@
+{
+  "id": "SCAR-GIT-0018",
+  "ss_id": "SCAR-GIT-18",
+  "original_id": null,
+  "title": "The Spurious PR Update Rebase Loop (In-Flight Force-Push vs Plain Forward Push Invariant) & The Pre-Land Integration Verification Barrier",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "CIChangelogFailure"
+  ],
+  "mf_targets": [
+    75,
+    90
+  ],
+  "workflow_phases": [
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 14 (Address Reviews / Bot Triage) & Step 15 (Follow-Up Commits) & Target 75/80 (Pre-Land Integration Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Original Wound (History Thrash)*: Whenever an autonomous agent addresses review feedback, bot triage suggestions, or pushes a minor follow-up commit to an open pull request, it blindly executes `git fetch origin main && git rebase origin/main`. Because automated release-bots and peers land commits continuously on `main`, rebasing rewrites the local branch commit history against new base commits. An ordinary `git push origin <branch>` is rejected due to divergent histories. The agent is forced to ask for human operator permission to force-push (`--force-with-lease`), destroying earlier commit SHAs, breaking GitHub's \"View changes since last review\" incremental diff functionality, and thrashing peer reviewers with spurious history rewrites on branches that were already cleanly mergeable.\n  2. *Overcorrection Wound (Semantic Drift Landing)*: Read literally, the no-rebase rule licenses squash-merging a branch whose last verified tree is `merge(HEAD, origin/main@T_0)` while `origin/main` has since advanced to `T_1`. Commits landed on trunk between `T_0` and `T_1` can be textually disjoint yet semantically coupled to the branch (a renamed symbol still called from new trunk code, a changed default consumed by a new trunk caller, a cumulative ceiling breached by the sum of both sides). GitHub still reports `MERGEABLE` / `CLEAN`, the squash-merge lands a tree that no test suite has ever executed, and the regression is first detected by a post-landing `make test` on trunk — after the defect is already published.",
+  "raw_trap": "*The Unconditional Upstream Rebase Reflex (`PROC-02` Literalism)* and its mirror image, *The Textual-Mergeability-Equals-Correctness Fallacy*. Early agent workflow rules typically state: *\"Always rebase on origin/main before running static analysis and before submitting or updating a PR\"*. Autoregressive LLMs follow this procedural instruction literally without cost-benefit accounting. The original corrective claimed that on a branch GitHub reports as `MERGEABLE` and `CLEAN`, being a few commits behind `origin/main` \"has zero technical cost\". **That claim is false.** `MERGEABLE` certifies only the absence of overlapping textual hunks ($\\operatorname{Conflicts}(\\operatorname{Merge}(B, M)) = \\emptyset$); it says nothing about whether the merged program compiles, passes tests, or preserves invariants. The defensible claim is narrower: rebasing is the wrong *instrument* for integration verification on an open PR, because it couples a verification need to a history rewrite. The cost of staleness is real; it must be paid by testing the merge result, not by force-pushing.",
+  "raw_circuit_breaker": "Separate the two concerns that the rebase reflex conflates. *History hygiene* (preserving reviewer inter-diffs and comment anchors) argues against rebasing an open PR. *Integration correctness* (the tree that lands has been tested) argues for verifying against current trunk. Neither concern may be used to dismiss the other. A post-landing trunk `make test` is detection, not prevention, and never satisfies the integration obligation.",
+  "raw_reflex": "**The Conditional In-Flight PR Rebase Invariant**:\n  $$\\operatorname{IsOpenPR}(P) \\implies \\Big(\\operatorname{RebaseOnMain}(P) \\iff \\big(\\neg \\operatorname{IsMergeable}(P) \\lor \\operatorname{CIChangelogFailure}(P) \\lor \\operatorname{ExplicitDependencySyncNeeded}(P)\\big)\\Big)$$\n  **The Pre-Land Integration Verification Barrier**:\n  $$\\operatorname{Land}(P) \\implies \\operatorname{Verified}\\big(\\operatorname{Merge}(\\texttt{HEAD}_P,\\ \\texttt{origin/main}@T_{\\text{land}})\\big)$$\n  1. *Mandatory Pre-PR Rebase*: Rebase on `origin/main` remains strictly mandatory **before the static analysis run that precedes opening the initial PR** (guaranteeing version tags, baseline configs, and changelog ordering match trunk).\n  2. *Plain Forward Push on Open PRs*: When updating an **open** PR in response to code review or bot triage, push subsequent commits plain (`git push origin HEAD`). Do not rebase if the branch is already cleanly mergeable.\n  3. *Strictly Conditional Rebase Trigger*: Rebase an open PR on `origin/main` ONLY when:\n     - GitHub reports an active merge conflict (`mergeable != \"MERGEABLE\"`).\n     - The remote CI / PR linter fails on version numbers, changelog sequence, or git-cliff drift.\n     - The developer explicitly directs an upstream sync to incorporate breaking changes merged in parallel.\n  4. *Force-Push Friction Elimination*: If a rebase's only effect is converting an ordinary push into a force-push on a conflict-free branch, it violates repository review ergonomics and is strictly prohibited.\n  5. *Pre-Land Integration Verification (Semantic Drift Barrier)*: Immediately before `gh pr merge`, fetch `origin/main` and compare its SHA against the base SHA of the most recent green full-suite CI run on the PR merge ref (`refs/pull/<PR>/merge`). If they differ — trunk advanced after the last integration test — the merge result is **unverified** regardless of `MERGEABLE` / `CLEAN`. Restore verification without rewriting history, in this preference order:\n     - **Structural (preferred)**: Rely on a forge-enforced guarantee that tests the exact landing tree — a merge queue, or branch protection with *\"Require branches to be up to date before merging\"*. Where available, these discharge Clause 5 mechanically.\n     - **Forward merge (no force-push)**: Return to triage, run `git merge origin/main` on the branch (a merge commit, not a rebase), push plain forward, and wait for full CI to pass on the new SHA. Reviewer inter-diffs and comment anchors survive; the squash-merge collapses the merge commit away.\n     - **Local rehearsal**: In a disposable worktree detached at current `origin/main`, apply `git merge --squash <branch>` and run the full test suite on exactly the tree that will land. Valid only if trunk does not advance again before the merge executes; otherwise repeat.\n     A trivial-staleness exemption is permitted only when every intervening trunk commit touches paths with no import, call, configuration, or generated-artifact relationship to the branch's changed files, and that disjointness is stated explicitly in the landing evidence. When in doubt, verify.\n  6. *Post-Landing Test Is Detection Only*: A trunk `make test` after landing (Target 90) remains mandatory as a backstop, but it never substitutes for Clause 5. A post-landing failure attributable to unverified trunk drift is logged as a Clause 5 breach, not as an unforeseeable regression.",
+  "raw_hash": "a3dc9b84f4a116c861b09e14e0e31865211701222dc1f583c2c763673223e17d",
+  "wound": "An autonomous agent pushes follow-up commits to an open pull request and runs a blind rebase on `origin/main`. Rebasing rewrites commit hashes and forces a `--force-with-lease` push that breaks reviewer incremental diffs. However, skipping combined-tree verification on a lagging branch causes semantic drift landings. Non-overlapping commits on `origin/main` can break renamed symbols, changed defaults, or shared invariants. GitHub `CLEAN` status checks textual overlap only, and `pull_request` workflows do not re-run when `origin/main` advances. Post-landing `make test` on `main` detects failures only after defects already publish.",
+  "trap": "Agents fall into two mirror traps on open pull requests. First, agents follow `PROC-02` literally and rebase on every update, causing unnecessary force pushes and lost review context. Second, agents assume GitHub `MERGEABLE` and `CLEAN` status proves combined-tree correctness. Textual mergeability proves only zero overlapping hunks ($\\operatorname{Conflicts}(\\operatorname{Merge}(B, M)) = \\emptyset$). It does not prove that the merged tree compiles, passes tests, or preserves invariants. Rebasing is the wrong tool for open PR verification because it ties testing to history rewrites.",
+  "circuit_breaker": "Separate history hygiene from integration correctness. History hygiene preserves reviewer inter-diffs and comment anchors by avoiding open PR rebases. Integration correctness verifies the exact combined tree before landing. Never use one concern to dismiss the other. Treat post-landing `make test` on `main` as detection only, never as pre-land verification.",
+  "reflex": "Avoid spurious rebases on open pull requests, and verify the combined tree before landing.\n$$\\operatorname{IsOpenPR}(P) \\implies \\Big(\\operatorname{RebaseOnMain}(P) \\iff \\big(\\neg \\operatorname{IsMergeable}(P) \\lor \\operatorname{CIChangelogFailure}(P) \\lor \\operatorname{ExplicitDependencySyncNeeded}(P)\\big)\\Big)$$\n$$\\operatorname{Land}(P) \\implies \\operatorname{Verified}\\big(\\operatorname{Merge}(\\texttt{HEAD}_P,\\ \\texttt{origin/main}@T_{\\text{land}})\\big)$$\n  1. *Mandatory Pre-PR Rebase*: Rebase on `origin/main` before static analysis and before you open the initial pull request.\n  2. *Plain Forward Push on Open PRs*: When you update an open pull request, push plain commits with `git push origin HEAD`. If the branch merges cleanly, do not rebase.\n  3. *Conditional Rebase Trigger*: Rebase an open PR only for merge conflicts, changelog CI failures, or explicit operator direction. Never force-push on a conflict-free branch solely to catch up.\n  4. *Pre-Land Ephemeral Trial-Merge Check*: Before `gh pr merge`, compare `origin/main` against the last verified merge base. If the open PR lags `origin/main`, run full regression tests in an ephemeral trial-merge worktree. Keep the live workspace, branch history, and `approved_tree.txt` untouched. Never skip combined-tree verification when `origin/main` advances.\n  5. *Semantic Failure Recovery*: If trial-merge tests fail, stop landing immediately. Ask the operator to approve a forward `git merge origin/main` (no rebase or force-push), fix defects, and re-run review.\n  6. *Post-Landing Detection Only*: Run `make test` on `main` after landing at Target 90 as a backstop. Never treat it as a substitute for pre-land trial-merge checks.",
+  "socratic_probe": "Does `CLEAN` prove combined-tree test safety, or must you verify `HEAD` plus `origin/main` in an ephemeral worktree? When updating an open pull request, did you push plain commits instead of a force-push rebase? If trial-merge tests fail against `origin/main`, will you stop landing and request operator approval for a forward merge?",
+  "keywords": [
+    "semver breakage",
+    "git",
+    "fetch",
+    "origin",
+    "main",
+    "rebase",
+    "push",
+    "branch",
+    "force-with-lease",
+    "merge",
+    "HEAD",
+    "T_0",
+    "T_1",
+    "MERGEABLE",
+    "CLEAN",
+    "make",
+    "test",
+    "PROC-02",
+    "gh",
+    "pr",
+    "refs",
+    "pull",
+    "squash",
+    "pull_request",
+    "approved_tree.txt",
+    "SCAR-GIT-0018",
+    "spurious"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "GH-343 / GH-362: Keeps Makeflow Target 75/80 ephemeral trial-merge worktree verification, approved_tree.txt preservation, operator-approved forward git merge origin/main plus review rewind, and omits upstream trivial-staleness exemption while incorporating upstream circuit_breaker and Pre-Land Integration Verification Barrier formula.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

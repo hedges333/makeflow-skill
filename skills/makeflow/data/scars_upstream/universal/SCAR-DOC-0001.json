@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-DOC-0001",
+  "ss_id": "SCAR-DOC-01",
+  "original_id": null,
+  "title": "Incident Narrative Contamination",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Documenting bugfixes with historical narrative comments (for example `// Fixed in PR #123 because the reviewer noticed a crash on Tuesday`) clutters context windows and degrades agent reasoning on future tasks.",
+  "raw_trap": "Including retrospective storytelling and ticket numbers directly inside codebase comments.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Comments must state only the invariant constraint and the technical consequence going forward, never incident history.",
+  "raw_hash": "4706bdaec69c4334773bf590bd1f862822c984e6238049366881c632a2c103c0",
+  "wound": "Bugfix comments with historical stories like `// Fixed in PR #123 because the reviewer noticed a crash on Tuesday` bloat context windows. They degrade agent reasoning on future tasks.",
+  "trap": "Engineers write retrospective storytelling and ticket numbers directly inside source code comments.",
+  "circuit_breaker": null,
+  "reflex": "Write code comments that state only the invariant rule and its forward technical consequence. Omit past incident stories and pull request narratives from code comments.",
+  "socratic_probe": "When commenting on a subtle fix, what forward-looking invariant and technical consequence must future readers know? How will removing pull request narratives and incident dates keep code comments clear for future maintainers?",
+  "keywords": [
+    "write code comment",
+    "document invariant rule",
+    "inline source documentation",
+    "explain fix rationale",
+    "code comment style"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

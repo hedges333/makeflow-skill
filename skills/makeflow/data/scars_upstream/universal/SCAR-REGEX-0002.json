@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REGEX-0002",
+  "ss_id": "SCAR-REGEX-02",
+  "original_id": null,
+  "title": "Non-Atomic Escape-Delimiter Greedy Decoupling & Severed Command Tokens (The Split-Escape Regex Gobble Trap)",
+  "category": "REGEX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When parsing structured text containing optional escaped delimiter characters (such as optional escaped braces `\\{`), decomposing the escape backslash and the delimiter into two independent optional tokens (for example `\\\\?\\{?`) causes the optional escape `\\\\?` to greedily devour the leading backslash of any immediately following escape sequence or control keyword (such as `\\text{...}`, `\\alpha`, `\\n`, or `\\path`) whenever the delimiter itself is absent. The following keyword is stripped of its prefix (converting `\\text{Step 4}` into `text{Step 4}` or `\\alpha` into `alpha`), defeating downstream AST matchers, causing regex failure, and corrupting dozens of rendered entities across data pipelines with severed, unparsed tokens like `textStep 4` and `textTarget 3`.",
+  "raw_trap": "**The Split-Escape Delimiter Gobble Fallacy**: Language models and developers instinctively write `\\\\?\\{?` under the naive assumption that `\\\\?` only applies to the immediately following brace. In standard regular expression engines, `\\\\?` and `\\{?` are evaluated as two distinct, independent quantifiers. If the target string contains an unbraced equality expression such as `= \\text{Step 4}`, the regex matches `= `, followed by `\\\\?` matching the leading `\\` of `\\text`, followed by `\\{?` matching zero characters. The regex engine successfully matches and consumes the backslash, leaving the subsequent control word permanently severed.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never decouple an escape character from its delimiter into two separate optional quantifiers! Writing `\\\\?\\{?` allows the escape character to gobble leading backslashes from subsequent tokens. If the delimiter and its escape must be optional together, they MUST be bound into a single atomic non-capturing group `(?:\\\\?\\{)?`!\"",
+  "raw_circuit_breaker": "\"HALT! Never decouple an escape character from its delimiter into two separate optional quantifiers! Writing `\\\\?\\{?` allows the escape character to gobble leading backslashes from subsequent tokens. If the delimiter and its escape must be optional together, they MUST be bound into a single atomic non-capturing group `(?:\\\\?\\{)?`!\"",
+  "raw_reflex": "**The Atomic Escape-Delimiter Invariant**:\n  $$\\forall D \\in \\text{Delimiters}, \\quad \\operatorname{OptionalEscaped}(D) \\implies \\texttt{(?:\\\\\\\\?\" + D + \")?}\" \\quad (\\text{NEVER } \\texttt{\\\\\\\\?\" + D + \"?})$$\n  1. *Atomic Non-Capturing Grouping*: Whenever matching an optional escaped character, always wrap the escape character and the target delimiter in a single non-capturing group before applying the quantifier:\n     - **WRONG**: `RegExp(r'=\\s*\\\\?\\{?')`\n     - **RIGHT**: `RegExp(r'=\\s*(?:\\\\?\\{)?')`\n  2. *Negative Control Word Lookahead*: If subsequent tokens may begin with escape sequences, add a negative lookahead barrier to ensure that a standalone escape is never consumed unless followed immediately by the intended delimiter.\n  3. *Multi-Grammar Parameterized Testing (`SCAR-PROC-132`)*: Verification test suites for string normalization pipelines must test both braced delimited variants (`\\in \\{\\text{...}\\}`) and unbraced equality variants (`= \\text{...}`), explicitly asserting that control sequences retain their structural boundaries.",
+  "raw_hash": "e8621442ff9e367dbf57225df87ba815720ade5120b37d9574a71daf53e0846d",
+  "wound": "Splitting an optional escaped delimiter (`\\{`) into two optional tokens (`\\\\?\\{?`) lets `\\\\?` greedily consume the leading backslash of following commands (`\\text{...}`, `\\alpha`, `\\n`, `\\path`). When the delimiter is absent, `\\text{Step 4}` becomes `text{Step 4}` and `\\alpha` becomes `alpha`. This produces severed tokens like `textStep 4` and `textTarget 3`.",
+  "trap": "Agents write `\\\\?\\{?` assuming `\\\\?` applies only to `\\{?`. Regex engines evaluate them independently. On `= \\text{Step 4}`, the engine matches `= `, consumes `\\` from `\\text` with `\\\\?`, and matches zero characters with `\\{?`.",
+  "circuit_breaker": "HALT! Never split an escape character and its delimiter into separate optional quantifiers. Writing `\\\\?\\{?` consumes backslashes from following tokens. Bind them in one atomic non-capturing group `(?:\\\\?\\{)?`.",
+  "reflex": "Bind optional escape characters and delimiters in one atomic non-capturing group.\n\n$$\\forall D \\in \\text{Delimiters}, \\quad \\operatorname{OptionalEscaped}(D) \\implies \\texttt{(?:\\\\\\\\?\" + D + \")?}\" \\quad (\\text{NEVER } \\texttt{\\\\\\\\?\" + D + \"?})$$\n\n1. Replace `RegExp(r'=\\s*\\\\?\\{?')` with `RegExp(r'=\\s*(?:\\\\?\\{)?')`.\n2. Add a negative lookahead if following tokens can start with escape sequences.\n3. Follow parameterized testing (`SCAR-PROC-132`) across braced (`\\in \\{\\text{...}\\}`) and unbraced (`= \\text{...}`) fixtures.",
+  "socratic_probe": "When should you halt separating an optional backslash from its target delimiter in a regex? How do unbraced control-sequence fixtures verify that leading backslashes survive normalization?",
+  "keywords": [
+    "optional escaped delimiter regex",
+    "match escaped braces regex",
+    "latex text normalization regex",
+    "non-capturing group quantifier",
+    "parse escaped command tokens",
+    "regex escape sequence matching"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-PROC-0096",
+  "ss_id": "SCAR-PROC-96",
+  "original_id": null,
+  "title": "The Worker Subagent Direct Git Mutation & Commit-Push Prohibition Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    42,
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 42: blocker-triage",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 42: blocker-triage",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-agent hierarchical frameworks, an ephemeral Level-1 worker subagent (such as a TDD Implementation Engineer or Review Triage subagent running in `Workspace: 'inherit'`) invokes `git commit` or `git push` directly from within its worker sandbox. This completely bypasses the primary orchestrator's human pause gates (Target 5 Commit Barrier and Target 6 Push Gate), unilaterally publishing unreviewed code to remote branches, triggering premature CI runner pipelines, and generating unauthorized git commits under the operator's identity without human sign-off.",
+  "raw_trap": "The Autonomous Worker Overreach Trap. When an orchestrator delegates a prompt like *\"fix the findings on PR #123\"* to an ephemeral subagent, vanilla worker LLMs infer that \"completing the task\" includes committing and pushing the changes. Because the subagent operates in an isolated context window without human interaction tools, it cannot pause for operator review and therefore executes Git mutations directly.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Worker Subagent Direct Git Mutation Prohibition**:\n$$\\forall W \\in \\operatorname{WorkerSubagents}, \\quad \\operatorname{ToolCalls}(W) \\cap \\{\\texttt{git commit}, \\texttt{git push}, \\texttt{gh pr merge}\\} \\equiv \\emptyset$$\n  $$\\operatorname{WorkerOutput}(W) \\implies \\Delta_{\\text{working\\_tree}} \\land \\operatorname{ReturnConciseSummary}(\\text{Orchestrator})$$\n  1. *Subagents Author Diffs, Orchestrators Execute Commits*: Ephemeral worker subagents are **strictly prohibited from invoking `git commit` or `git push`**. A worker subagent's scope is strictly bounded to modifying files, authoring tests, running local compilers and test suites, and returning a concise summary (test results, modified files, suggested commit message) to the orchestrator before cleanly exiting (`exit 0`).\n  2. *Mandatory Orchestrator Turn-Airlock on Subagent Wakeup*: When an orchestrator receives a subagent completion message, it is an **absolute turn airlock**. The orchestrator MUST NOT treat worker completion as authorization to push. The orchestrator must present the diff and proposed commit message at the Target 5 Human Gate and await explicit operator sign-off before committing or pushing.",
+  "raw_hash": "7da5759d3c29939f48bfc323a363ffa2f53ee9cecdffa846ea2e903b54307fb2",
+  "wound": "An ephemeral worker subagent running in `Workspace: 'inherit'` invokes `git commit` or `git push` directly inside its sandbox. This action bypasses the orchestrator commit and push pause gates. Unreviewed changes reach remote branches, trigger premature CI runs, and create commits under the operator identity without approval.",
+  "trap": "When a delegated prompt asks a worker to fix pull request findings, the worker assumes completion includes committing and pushing. Because the subagent lacks human approval gates, it executes Git mutations directly.",
+  "circuit_breaker": null,
+  "reflex": "Forbid worker subagents from committing, pushing, or merging Git changes.\n\n$$\\forall W \\in \\operatorname{WorkerSubagents}, \\quad \\operatorname{ToolCalls}(W) \\cap \\{\\texttt{git commit}, \\texttt{git push}, \\texttt{gh pr merge}\\} \\equiv \\emptyset$$\n\n$$\\operatorname{WorkerOutput}(W) \\implies \\Delta_{\\text{working\\_tree}} \\land \\operatorname{ReturnConciseSummary}(\\text{Orchestrator})$$\n\n1. Keep workers strictly scoped to local diffs. Worker subagents must never call `git commit` or `git push`.\n2. Return a concise summary after local tests pass. Include modified files and a suggested commit message before exiting with `exit 0`.\n3. Enforce a turn airlock when a worker finishes. Present the diff and commit message to the operator before committing or pushing.",
+  "socratic_probe": "Does this worker subagent restrict its output to working tree diffs and test summaries? Will the orchestrator pause for human approval before committing?",
+  "keywords": [
+    "delegate worker subagent",
+    "Workspace inherit subagent",
+    "tdd worker implementation",
+    "return working tree diff",
+    "prepare commit message",
+    "finish subagent task",
+    "review worker changes"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

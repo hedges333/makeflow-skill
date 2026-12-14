@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0069",
+  "ss_id": "SCAR-PROC-69",
+  "original_id": null,
+  "title": "The Counterfeit Bot-Assertion Propagation Trap & Primary-Source Fact-Checking Invariant (Unverified AI Bot Claims Becoming False Issue Tracker Problem Statements)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 3 (Archaeology & Primary Source Verification) / Step 4 (Plan Approval) / Step 7 (Documentation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An AI review bot makes an incorrect or hallucinated technical assertion on an earlier pull request (for example Copilot claiming on PR #814 that `HtmlElementView` composites over Flutter's canvas and obscures `CustomPaint` overlays on web). Rather than verifying the claim, developers revert the code and transcribe the bot's assertion verbatim into issue tracker problem statements (for example tickets `TICKET-604` and `TICKET-605`). Later agents and developers treat tracker problem statements as axiomatic ground truth, codifying erroneous constraints into repository handbooks and agent prompt rules, permanently institutionalizing the AI hallucination as team law.",
+  "raw_trap": "Epistemic Laundering of Bot Hallucinations. Large language models and human engineers naturally treat issue tracker tickets and task specifications as authoritative ground truth. When an AI bot comments on a pull request with an ungrounded technical assertion, teams frequently defer the debate by creating a follow-up ticket: *\"Tracked in TICKET-XXX.\"* Once inside the ticket, the claim shifts from *\"Bot asserted X\"* to *\"Framework behavior is X.\"* Subsequent agents ingest this statement and generate code or documentation honoring the false constraint without verification.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Primary-Source Fact-Checking Invariant**:\n  $$\\forall C \\in \\text{BotAssertions} \\cup \\text{TrackerConstraints}(\\text{Platform/Framework Behavior}), \\quad \\operatorname{CodifyRule}(C) \\implies \\operatorname{VerifyPrimarySource}(C) \\lor \\operatorname{EmpiricalProbe}(C)$$\n  $$\\operatorname{TranscribeUnverified}(C) \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Mandatory Primary-Source Fact-Checking*: Before codifying an architectural rule, framework invariant, or platform constraint derived from an issue tracker or previous bot review discussion, the agent MUST independently verify the assertion against:\n     - Official framework/SDK documentation.\n     - Primary SDK / engine source code.\n     - A hermetic, throwaway reproduction probe.\n  2. *Deflect and Update Tracker*: If primary source research or empirical probes contradict the ticket's premise, the agent MUST refuse to transcribe the invalid rule into repository documentation. It must alert the human operator during planning, drop the false rule from scope, and update the tracker ticket with the factual findings.\n  3. *Explicit Unverified Labeling*: If a platform constraint cannot be definitively proven or disproven within the session, it MUST be explicitly labeled `[UNVERIFIED]` in the ticket and excluded from canonical repository rules.\n  4. *Cross-Ticket Producer/Consumer Verification on Follow-Up Documentation Tickets (`TICKET-889` / `PR #1233`, `r4252526251`)*: When a documentation or follow-up meta-ticket summarizes mechanics introduced in an unmerged or recently merged sibling branch (`PR #1215`, `PR #1232`), the Target 2 `Codebase Archaeologist` must verify every causal claim in the ticket prompt against both the live consumer code on `origin/main` (for example `capture_controller.ts:70-78`) and the sibling producer branch (`git show origin/<branch>:<path>`), recording the exact producer/consumer distinction in `15_archaeology_receipt.md` rather than uncritically transcribing simplified ticket-prompt prose (such as conflating `processedBy: 'device'` provenance metadata with the sibling `<name>.json` existence skip-guard).",
+  "raw_hash": "26351e001dbcfdf2ef3d88a08aea0fda982bdd3fa93b87161a7931d34dfa8146",
+  "wound": "An AI review bot asserts a false platform claim, such as `HtmlElementView` obscuring `CustomPaint` on web. Developers copy that claim into tracker tickets like `TICKET-604` and `TICKET-605`. Later agents treat tracker prose as ground truth and codify false rules into repository manuals.",
+  "trap": "Engineers and models treat issue tracker tickets as authoritative facts. Once an unverified bot claim enters a ticket, later agents treat that claim as verified framework behavior without checking primary sources.",
+  "circuit_breaker": null,
+  "reflex": "Verify platform claims from bots or tickets against primary sources before codifying rules or documentation.\n\n$$\\forall C \\in \\text{BotAssertions} \\cup \\text{TrackerConstraints}(\\text{Platform/Framework Behavior}), \\quad \\operatorname{CodifyRule}(C) \\implies \\operatorname{VerifyPrimarySource}(C) \\lor \\operatorname{EmpiricalProbe}(C)$$\n\n$$\\operatorname{TranscribeUnverified}(C) \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n\n1. Verify every framework or platform constraint against official SDK docs, primary source code, or a hermetic probe.\n2. Refuse to codify contradicted rules, alert the operator during planning, and update the ticket with facts.\n3. Mark unproven platform constraints `[UNVERIFIED]` in the ticket and exclude them from repository rules.\n4. On follow-up doc tickets like `TICKET-889` (`PR #1233`, `r4252526251`), verify causal claims against consumer code on `origin/main`.\n5. Inspect sibling producer branches like `PR #1215` and `PR #1232` using `git show origin/<branch>:<path>`.\n6. Have the `Codebase Archaeologist` check consumer files such as `capture_controller.ts:70-78` and record exact producer distinctions in `15_archaeology_receipt.md`.\n7. Separate metadata like `processedBy: 'device'` from sibling `<name>.json` skip-guards instead of copying simplified ticket text.",
+  "socratic_probe": "Which primary SDK docs, engine source files, or hermetic probes confirm the framework claim in the ticket? Did `git show origin/<branch>:<path>` verify sibling producer mechanics?",
+  "keywords": [
+    "codify architectural rule from ticket",
+    "verify framework behavior against SDK docs",
+    "write follow-up documentation ticket",
+    "audit sibling branch producer mechanics",
+    "git show origin branch file",
+    "record codebase archaeology receipt"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

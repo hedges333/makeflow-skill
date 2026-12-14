@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0026",
+  "ss_id": "SCAR-STATE-26",
+  "original_id": null,
+  "title": "Generation-Based Reactive Selector Trimming on Non-Notifying Updates (The False-Unselect Invariant)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Six Pillars Review: Blast Radius)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive provider bindings (such as `context.select`), an optimization tracks element build generations to trim orphaned subscriptions when a dependent child conditionally stops selecting a property. When an ancestor widget rebuilds but the provided state container did not change (`updateShouldNotify` returns `false`), the provider element triggers generation trimming. Because dependents do not rebuild when `updateShouldNotify` evaluates to `false`, their selector generation is not incremented. The cleanup routine misinterprets this stationary generation as the child having ceased selecting, and unconditionally destroys active subscriptions. Dependent UI components permanently lose reactivity, failing to update on all future state emissions.",
+  "raw_trap": "Eager Lifecycle Synchronization & Symmetrical Rebuild Assumptions. Developers assume that provider element `update()` cycles always coincide with dependent child rebuild cycles. Verification suites frequently test the happy path of conditional selector removal, while testing spurious ancestor rebuilds using static point checks (verifying that no rebuild occurred) without asserting that the child remains reactive to subsequent state emissions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Notification-Gated Generation Advancement Invariant**:\n  $$\\operatorname{AdvanceGeneration}() \\land \\operatorname{TrimDependents}() \\iff \\operatorname{updateShouldNotify}(\\text{oldWidget}) \\equiv \\text{true}$$\n  Generation advancement and dependent selector trimming must be strictly coupled to genuine notification events. If `updateShouldNotify` evaluates to `false`, dependent generation pruning must be bypassed entirely:\n  ```dart\n  if (updateShouldNotify(oldWidget)) {\n    _generation++;\n    WidgetsBinding.instance.addPostFrameCallback((_) => _trimDependents());\n  }\n  ```",
+  "raw_hash": "805b6f63e4e1adbd6929ec61753ac206a2a0cbfc15e9e4b43568da0e3d4bcae0",
+  "wound": "Generation-based selector pruning in `context.select` trims subscriptions when an ancestor rebuilds even if `updateShouldNotify` returns `false`. Because dependents skip rebuilding when `updateShouldNotify` returns `false`, their generation stays unchanged. The cleanup pass destroys active subscriptions and permanently disconnects dependent UI widgets.",
+  "trap": "Developers assume provider `update()` calls always coincide with dependent child rebuilds. Tests verify no rebuild occurred on ancestor updates without checking whether the child still reacts afterward.",
+  "circuit_breaker": null,
+  "reflex": "Couple generation advancement and dependent pruning strictly to genuine notifications.\n$$\\operatorname{AdvanceGeneration}() \\land \\operatorname{TrimDependents}() \\iff \\operatorname{updateShouldNotify}(\\text{oldWidget}) \\equiv \\text{true}$$\nBypass generation increments and dependent trimming whenever `updateShouldNotify` returns `false`.\n```dart\n  if (updateShouldNotify(oldWidget)) {\n    _generation++;\n    WidgetsBinding.instance.addPostFrameCallback((_) => _trimDependents());\n  }\n  ```",
+  "socratic_probe": "When `updateShouldNotify` returns `false` on an ancestor update, do dependent children rebuild? How do tests verify children remain reactive after non-notifying provider updates?",
+  "keywords": [
+    "implement InheritedElement context.select",
+    "prune unused selector subscriptions",
+    "override InheritedWidget updateShouldNotify",
+    "schedule post-frame dependent cleanup",
+    "track selector build generations"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

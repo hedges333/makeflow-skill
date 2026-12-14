@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-API-0002",
+  "ss_id": "SCAR-API-02",
+  "original_id": null,
+  "title": "Public Constructor Signature Mutation & SemVer Downgrade Breakage (The Positional-to-Named Parameter Breakage Trap)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Migrating an established public base class constructor (such as `ReplayCubit` or `ReplayBloc`) from positional parameter syntax (`super(initialState)`) to named parameter syntax (`super({required initialState})`) immediately breaks compilation for all external downstream subclasses extending the class upon minor or patch version upgrades (`The argument type 'State' can't be assigned to the parameter type...` or `Too many positional arguments: 0 expected, but 1 found`). In statically typed languages lacking constructor overloading under identical identifiers, replacing positional arguments with named parameters constitutes a breaking API contract modification that violates Semantic Versioning (SemVer) if released outside a major milestone.",
+  "raw_trap": "Pre-trained foundation models prioritizing code uniformity and local repository ergonomics update constructor declarations globally to named parameters, updating all in-repo callers, unit tests, and examples within the same changeset. The agent falsely concludes that because all internal test suites and static analyzers report green, the refactor is safe and complete, ignoring the semantic contract owed to external consumers and clean downstream dependency trees.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When migrating public base class generative constructors to named parameter syntax in published packages without a major SemVer bump:\n1. *Preserve Backward Compatibility via Deprecated Constructor Delegation*: Retain a backward-compatible `@Deprecated('Use named parameter initialState: instead')` named constructor (for example `ClassName.positional(State initialState, ...)`) delegating to the primary initializer, permitting existing subclasses to compile without modification.\n  2. *Exhaustive Dual-Variant Test Verification*: Maintain explicit unit test coverage exercising both named and deprecated positional constructor variants, accompanied by documented lint suppressions (`// ignore: deprecated_member_use_from_same_package`).\n  3. *Downstream Migration Guidance*: Detail the deprecation lifecycle and subclass migration paths in `CHANGELOG.md` under a minor release bump.",
+  "raw_hash": "bf1231470a8fcc742cd51f58790b69808984aae0a4cd3b33500f9106cda855ad",
+  "wound": "Changing a public base class constructor from positional syntax (`super(initialState)`) to named syntax (`super({required initialState})`) breaks compilation in external downstream subclasses. In languages without same-name constructor overloading, minor or patch upgrades reject existing subclass `super(...)` calls. Replacing positional parameters with named parameters is a breaking API change that violates Semantic Versioning (SemVer) outside a major release.",
+  "trap": "Updating public base class constructors to named parameters and fixing all internal callers, tests, and examples in one changeset. Treating green internal tests as proof of safety while breaking external downstream packages.",
+  "circuit_breaker": null,
+  "reflex": "Preserve public constructor compatibility across minor and patch Semantic Versioning (SemVer) releases.\n1. Keep the original unnamed positional constructor unchanged during minor and patch releases so downstream subclasses keep compiling.\n2. If callers want named syntax before a major release, add a separate opt-in named constructor (such as `ClassName.named({required State initialState})`).\n3. Add unit tests covering both the original positional constructor and any new opt-in named constructor.\n4. Defer breaking changes to the unnamed constructor signature until a major SemVer release. Document migration steps in `CHANGELOG.md`.",
+  "socratic_probe": "If you change an unnamed public constructor to named parameters, how will external subclasses compile on minor upgrades? Can you keep the original positional constructor unchanged and add an opt-in named constructor until a major SemVer release?",
+  "keywords": [
+    "public base class constructor refactor",
+    "positional to named constructor parameters",
+    "semantic versioning library api evolution",
+    "backward compatible constructor migration",
+    "opt-in named constructor pattern",
+    "changelog major release migration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the SemVer warning for changing public positional constructors to named parameters. Fix the migration reflex to keep the original unnamed positional constructor unchanged or add an opt-in named constructor. Defer breaking constructor signature changes to a major SemVer release.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

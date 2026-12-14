@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-DIFF-0003",
+  "ss_id": "SCAR-DIFF-03",
+  "original_id": null,
+  "title": "Verification Scaffolding Creep & Branch Scope Pollution (The Diagnostic Contamination Trap)",
+  "category": "DIFF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10: intake"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Committing local verification tools, test harnesses, platform workaround scripts, or debugging entitlements directly into single-purpose feature branches dilutes code review clarity, introduces unexpected blast radius to unrelated platforms, and violates single-responsibility PR contracts.",
+  "raw_trap": "Conflating changes needed for local interactive testing (such as macOS entitlement tweaks, keychain workarounds, or emulator database seeders) with the actual production bugfix payload, committing exploratory debug infrastructure into the feature branch.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Maintain strict separation between verification scaffolding and production deliverables. Local test scripts, emulator seeders, and platform-specific debug harnesses must be isolated in ephemeral scratch directories or branched into independent infrastructure PRs. Feature branches must contain strictly the minimal, surgical delta required to resolve the ticket.",
+  "raw_hash": "1c00be3d1ca2577bbc388b5154c553088afd619485c5afe9f9042096978102c2",
+  "wound": "Committing local test tools, platform workarounds, or debug entitlements into a feature branch harms code review clarity. This habit adds unexpected blast radius to unrelated platforms and breaks single-responsibility pull request contracts.",
+  "trap": "Developers mix local testing changes with the production fix. They commit macOS entitlement tweaks, keychain workarounds, or emulator database seeders into the feature branch.",
+  "circuit_breaker": null,
+  "reflex": "Keep verification scaffolding separate from production deliverables. Store local test scripts, emulator seeders, and platform debug harnesses in temporary scratch directories. Submit reusable testing tools in separate infrastructure pull requests. Keep each feature branch strictly scoped to the minimal ticket changes.",
+  "socratic_probe": "When adding local scripts, emulator seeders, or platform entitlements, which files belong outside the feature branch? How will isolating verification harnesses in scratch directories or separate pull requests protect review scope?",
+  "keywords": [
+    "feature branch scope",
+    "local test harness",
+    "emulator database seeder",
+    "platform entitlement tweak",
+    "pull request hygiene",
+    "scratch verification script"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

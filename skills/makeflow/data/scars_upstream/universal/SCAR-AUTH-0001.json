@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-AUTH-0001",
+  "ss_id": "SCAR-AUTH-01",
+  "original_id": null,
+  "title": "Unauthenticated Post-Signout Document Mutex & Orphaned Device Push Trap (The Pre-Signout Cleanup & Local Invalidation Invariant)",
+  "category": "AUTH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 60: push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "User-private device tokens (such as Firebase Cloud Messaging tokens) remain registered in backend database collections after the user signs out. When the user logs out on a shared or decommissioned mobile device, the device continues receiving sensitive push notifications intended for the previous user. Concurrently, background attempts to delete the device token after sign-out fail with unhandled `permission-denied` exceptions, flooding monitoring telemetry with error logs.",
+  "raw_trap": "Naive post-logout event hooks. Pre-trained language models routinely place cleanup routines inside passive authentication state listeners (for example reacting to `authStateChanges() == null`). In secure cloud architectures (such as Cloud Firestore security rules enforcing `request.auth.uid == userId`), once `FirebaseAuth.instance.signOut()` completes, the client connection is unauthenticated. Any database mutation targeting user-private paths (`/users/{uid}/...`) is immediately rejected by security rules. Furthermore, if remote network cleanup fails prior to logout, naive implementations fail open, leaving the device token active on the server while the client loses authentication credentials to remove it.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Signout Cleanup & Local Invalidation Invariant**:\nAny mutation or deletion of authenticated user-private records must obey the two-tier atomic teardown contract:\n  1. *Authenticated Pre-Signout Await*: Device token unregistration and private document cleanup must be explicitly initiated and awaited *before* invoking `FirebaseAuth.instance.signOut()`, while `request.auth` remains cryptographically valid.\n  2. *Failure-Safe Local Invalidation Fallback*: In the `catch` block of the remote unregistration pipeline, the client must execute local device-level token destruction (for example `await FirebaseMessaging.instance.deleteToken()`). Even if the remote database write fails due to network loss or server timeouts, local destruction guarantees that the device immediately unbinds from the push gateway and ceases receiving push notifications. Post-logout listeners must serve strictly as in-memory state resets, never primary security boundaries.",
+  "raw_hash": "a0ea06a092630a8747965dccf1261da0cb1739321bb4986982dbbf793c8d98f3",
+  "wound": "Device push tokens stay registered in backend databases after a user signs out. Shared or decommissioned devices keep receiving private notifications for the prior user. Post-signout deletion attempts fail with `permission-denied` exceptions and flood telemetry logs.",
+  "trap": "You place token cleanup inside passive `authStateChanges() == null` listeners. After `FirebaseAuth.instance.signOut()` finishes, security rules enforcing `request.auth.uid == userId` reject writes to `/users/{uid}/...`. If remote cleanup fails before logout, naive code leaves the token active without credentials to remove the record.",
+  "circuit_breaker": null,
+  "reflex": "Apply a two-tier teardown contract when deleting authenticated user-private records.\n1. Initiate and await device token unregistration and private cleanup before calling `FirebaseAuth.instance.signOut()` while `request.auth` remains valid.\n2. In the remote cleanup `catch` block, destroy the local token via `await FirebaseMessaging.instance.deleteToken()`. Local deletion stops push delivery even during network outages. Use post-logout listeners strictly for in-memory state resets.",
+  "socratic_probe": "Will backend security rules allow writes to `/users/{uid}/...` after `FirebaseAuth.instance.signOut()` clears `request.auth`? If remote token deletion fails offline before logout, does the `catch` block call `FirebaseMessaging.instance.deleteToken()`?",
+  "keywords": [
+    "unregister FCM token on sign out",
+    "clean up user document before logout",
+    "handle FirebaseAuth signOut flow",
+    "delete FirebaseMessaging device token",
+    "remove push notification registration",
+    "run authenticated logout teardown",
+    "implement authStateChanges logout listener"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

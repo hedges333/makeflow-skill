@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-STORAGE-0017",
+  "ss_id": "SCAR-STORAGE-17",
+  "original_id": null,
+  "title": "Namespaced Key-Value Storage Isolation & No Silent Unprefixed Read Fallback (Zombie State Resurrection Prevention)",
+  "category": "STORAGE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "FormatException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology-verified), Target 20 (approved-plan), Target 30 (implementation-diff), Target 40 (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When fixing an un-namespaced storage default (`prefix: ''` -> `prefix: 'bloc_signals_hydrate_'`) in a shared host key-value store (`SharedPreferences` or `FlutterSecureStorage`), introducing an asymmetric read-through fallback (`if (value == null && prefix.isNotEmpty) value = _prefs.getString(key);`) inside `read(key)` while `delete(key)` and `clear()` operate exclusively on `_prefixedKey(key)` shatters the algebraic storage contract:\n  1. **Zombie State Resurrection**: Writing a new value $v_2$ writes `_prefixedKey(k)`, leaving legacy unprefixed $k \\mapsto v_1$ untouched. Calling `delete(k)` removes `_prefixedKey(k)`, so the next `read(k)` silently falls back to unprefixed $k$ and resurrects stale $v_1$.\n  2. **Broken `clear()` Post-Condition**: `clear()` only deletes keys matching `prefix`, so subsequent `read(k)` calls continue returning unprefixed values.\n  3. **Foreign Key Collision & Deserialization Crash**: Any state container whose key matches a host preference (such as `'theme_mode'`, `'locale'`, or `'auth_token'`) silently reads foreign application data and crashes with `FormatException` when `jsonDecode` encounters non-JSON strings (such as `'dark'`).",
+  "raw_trap": "*The \"Seamless Migration\" Read-Fallback Illusion*. When changing a default storage prefix, language models reflexively try to be \"helpful\" by adding a silent fallback to unprefixed keys in `read()` without realizing that a shared global key-value namespace has no schema ownership metadata and that asymmetric `read` versus `delete`/`clear` breaks fundamental storage invariants.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Never add an un-isolated read fallback to a shared global key-value store (`SharedPreferences`, `localStorage`, Keychain)! After `delete(k)`, `read(k)` MUST be `null`; after `clear()`, all managed keys MUST be `null`. Legacy unprefixed access must be strictly opt-in via explicit `prefix: ''`!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Never add an un-isolated read fallback to a shared global key-value store (`SharedPreferences`, `localStorage`, Keychain)! After `delete(k)`, `read(k)` MUST be `null`; after `clear()`, all managed keys MUST be `null`. Legacy unprefixed access must be strictly opt-in via explicit `prefix: ''`!\"*",
+  "raw_reflex": "$$\\operatorname{NamespacedStorage}(\\text{prefix}) \\implies \\forall k,\\; \\big(\\operatorname{Delete}(k) \\implies \\operatorname{Read}(k) = \\varnothing\\big) \\land \\big(\\operatorname{Clear}() \\implies \\forall k,\\; \\operatorname{Read}(k) = \\varnothing\\big)$$\n  1. *Strict Symmetric Scoping*: `read(k)`, `write(k, v)`, `delete(k)`, and `clear()` MUST all address the exact same `_prefixedKey(k)` namespace. Never fall back to un-namespaced keys when `prefix.isNotEmpty`.\n  2. *Explicit Opt-In for Legacy Data*: Document and support explicit `prefix: ''` (or an explicit migration utility that deletes the legacy key atomically upon migration) for consumers with pre-existing unprefixed data.\n  3. *Negative-Branch Isolation Tests*: Unit tests MUST verify that foreign/unprefixed keys evaluate to `null` on `read()`, remain untouched after `delete()`, and survive `clear()`.",
+  "raw_hash": "3e56a0453bd8b76ee01207f399d71c7e085dbec01317033c42f60381daec5100",
+  "wound": "A storage adapter changes its default prefix from `prefix: ''` to `prefix: 'bloc_signals_hydrate_'` in `SharedPreferences` or `FlutterSecureStorage`. Adding `if (value == null && prefix.isNotEmpty) value = _prefs.getString(key);` inside `read(key)` while `delete(key)` and `clear()` use `_prefixedKey(key)` breaks invariants. First, writing $v_2$ leaves legacy unprefixed $k \\mapsto v_1$ intact. Calling `delete(k)` removes `_prefixedKey(k)`, so the next `read(k)` falls back to unprefixed $k$ and resurrects $v_1$. Second, `clear()` removes only keys matching `prefix`, so `read(k)` still returns unprefixed data. Third, keys matching `'theme_mode'`, `'locale'`, or `'auth_token'` read foreign strings like `'dark'` and crash `jsonDecode` with `FormatException`.",
+  "trap": "When adding a storage prefix, models add a silent unprefixed fallback inside `read()` to mimic seamless migration. Shared key-value namespaces lack schema ownership metadata, so asymmetric `read` versus `delete` and `clear` breaks storage isolation.",
+  "circuit_breaker": "Halt before adding an unprefixed read fallback to `SharedPreferences`, `localStorage`, or Keychain. After `delete(k)`, `read(k)` must return `null`. After `clear()`, all managed keys must return `null`. Require explicit `prefix: ''` for legacy unprefixed data.",
+  "reflex": "Enforce symmetric prefix scoping across every key-value storage operation.\n\n$$\\operatorname{NamespacedStorage}(\\text{prefix}) \\implies \\forall k,\\; \\big(\\operatorname{Delete}(k) \\implies \\operatorname{Read}(k) = \\varnothing\\big) \\land \\big(\\operatorname{Clear}() \\implies \\forall k,\\; \\operatorname{Read}(k) = \\varnothing\\big)$$\n\n1. Scope `read(k)`, `write(k, v)`, `delete(k)`, and `clear()` identically to `_prefixedKey(k)` with zero unprefixed fallback when `prefix.isNotEmpty`.\n2. Require explicit `prefix: ''` or a dedicated atomic migration utility that deletes legacy keys for pre-existing unprefixed data.\n3. Add isolation unit tests confirming foreign unprefixed keys return `null` on `read()` and remain untouched by `delete()` and `clear()`.",
+  "socratic_probe": "When must you halt before adding a legacy read fallback to a prefixed key-value store? After `delete(k)` or `clear()`, how do unit tests verify `read(k)` returns `null` while unprefixed host keys stay untouched?",
+  "keywords": [
+    "namespaced key value storage prefix",
+    "SharedPreferences key prefix isolation",
+    "FlutterSecureStorage prefixed keys",
+    "localStorage namespace prefix migration",
+    "hydrated storage key prefix default",
+    "storage delete and clear scoping"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

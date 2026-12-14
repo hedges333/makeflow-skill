@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-REVIEW-0008",
+  "ss_id": "SCAR-REVIEW-08",
+  "original_id": null,
+  "title": "The Off-Axis Reviewer Trap (Multi-Bot Runbook Dissonance & The Per-Patch Goal-Anchor Reflex)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During post-push PR bot review triage, an automated code reviewer (such as GitHub Copilot) suggests changes that deviate ~30 degrees from the ticket's course—for example, demanding that a documentation PR also refactor toolchain AST linter scripts to achieve mechanical enforcement parity. The agent, exhibiting naive compliance bias, treats the reviewer's suggestion as an imperative directive, expanding scope into toolchain programming, rewriting verification scripts, and introducing secondary syntax regressions. Simultaneously, satisfying Bot A's tactical requests directly violates Bot B's (`github-actions[bot]`) constitutional rules (such as skill scope frontmatters and single-definition invariants), trapping the PR in multi-bot compliance churn.",
+  "raw_trap": "Symmetrical Compliance Bias & Attentional Goal Displacement. Assuming that all automated PR reviewers share the repository's constitutional system prompt, and naively allowing an arriving review comment to displace the original ticket objective in prompt memory rather than anchoring every proposed patch to the ticket goal.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Continuous Per-Patch Intent Gate & Constitutional Precedence Protocol**:\n1. *The Per-Patch Intent Gate*: Pillar 1 (Intent) is NOT merely a static pre-PR milestone check; it must be continuously evaluated for every proposed review patch $\\Delta_i$:\n     $$\\forall \\Delta_i \\in \\text{ReviewPatches}, \\quad \\operatorname{Intent}(\\Delta_i) \\equiv \\operatorname{Goal}(\\vec{T})$$\n     $$\\operatorname{Score}(\\Delta_i) = \\frac{\\langle \\Delta_i, \\vec{G}_{\\text{ticket}} \\rangle}{\\|\\Delta_i\\| \\|\\vec{G}_{\\text{ticket}}\\|}$$\n     Compare the reviewer's advice directly against the original ticket goals. If the advice introduces an orthogonal goal (such as toolchain refactoring on a documentation ticket), it is off-course: reject the suggestion or decouple it into an asynchronous follow-up ticket (`SCAR-PROC-26`).\n  2. *Constitutional Precedence*: In multi-bot review environments, internal repository-authored constitutional rules and skill frontmatter scopes strictly preempt external generic bot heuristics:\n     $$\\text{ConstitutionalInvariants}(\\text{InternalBot}) \\succ \\text{HeuristicNitpicks}(\\text{ExternalBot})$$\n  3. *The Policy-Tripwire Parity Refutation*: Normative engineering policy precedes mechanical tooling. Reject reviewer demands that require 100% AST checker parity before a documentation standard can be codified.",
+  "raw_hash": "17bb7968eb5634dea5291ed400081bdbe5104e7980dfee6b6f28befedd37156a",
+  "wound": "An external review bot suggests work outside the ticket goal during pull request triage. For example, a bot requests linter refactoring on a documentation pull request. Naive compliance expands scope and adds regressions. Satisfying that external bot also breaks repository rules enforced by `github-actions[bot]`. The pull request then stalls in multi-bot compliance churn.",
+  "trap": "Agents assume every automated reviewer shares the repository system prompt. They let incoming review comments displace the original ticket goal in prompt memory. They do not anchor each proposed patch to the ticket scope.",
+  "circuit_breaker": null,
+  "reflex": "Evaluate Pillar 1 Intent continuously for every proposed review patch $\\Delta_i$.\n$$\\forall \\Delta_i \\in \\text{ReviewPatches}, \\quad \\operatorname{Intent}(\\Delta_i) \\equiv \\operatorname{Goal}(\\vec{T})$$\n$$\\operatorname{Score}(\\Delta_i) = \\frac{\\langle \\Delta_i, \\vec{G}_{\\text{ticket}} \\rangle}{\\|\\Delta_i\\| \\|\\vec{G}_{\\text{ticket}}\\|}$$\nCompare reviewer advice directly against original ticket goals. Reject off-course suggestions or track them as follow-up tickets (`SCAR-PROC-26`). Apply constitutional precedence across multi-bot reviews.\n$$\\text{ConstitutionalInvariants}(\\text{InternalBot}) \\succ \\text{HeuristicNitpicks}(\\text{ExternalBot})$$\nInternal repository rules always override generic external bot heuristics. Codify engineering policy in documentation before building matching AST checkers. Reject reviewer demands that require full linter parity before documenting a standard.",
+  "socratic_probe": "Does this proposed review patch serve the original ticket goal or introduce orthogonal refactoring? Do internal repository rules override the external review bot suggestion?",
+  "keywords": [
+    "pull request bot review triage",
+    "evaluate reviewer patch scope",
+    "multi-bot review rules",
+    "github-actions review checks",
+    "documentation pull request review",
+    "align patch with ticket goal",
+    "follow-up ticket triage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

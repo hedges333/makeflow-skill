@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0002",
+  "ss_id": "SCAR-TOOL-02",
+  "original_id": null,
+  "title": "Silent Analyzer Plugin Deactivation via Explicit Path Invocations (The Staged-File Linter Evasion Trap)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Static analysis passes cleanly in local pre-commit hooks and local verification commands (such as `fvm dart analyze <path>` or `flutter analyze`), but remote CI runs fail intermittently with violations of custom analyzer rules (for example `riverpod_lint`'s `avoid_public_notifier_properties` or `missing_provider_scope`), creating developer confusion, breaking PR pipelines, and eroding trust in local verification tooling.",
+  "raw_trap": "Assuming that passing explicit file or directory arguments to `dart analyze <path>` evaluates the exact same rule set as top-level bare `dart analyze`. In the Dart analyzer CLI, passing explicit file or directory paths switches the analysis engine into single-target mode and silently deactivates third-party analyzer plugins (`plugins:` in `analysis_options.yaml`). Similarly, `flutter analyze` does not load analyzer plugins locally unless explicitly configured or run through CI discovery.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\text{LoadedPlugins}(\\text{dart analyze } \\langle \\text{path} \\rangle) = \\emptyset \\land \\text{LoadedPlugins}(\\text{dart analyze (bare)}) = \\mathcal{P}_{\\text{analysis\\_options}}$$\n  Pre-commit hooks, local quality gates, and agent verification routines must run static analysis monolithic from the repository root without explicit path arguments (`dart analyze` or `fvm dart analyze`), ensuring 100% parity with remote CI plugin discovery.",
+  "raw_hash": "1bd1877506514e332fba49ae3206a11dd40f3c33f2ffd6b073af21ee801280bd",
+  "wound": "Local pre-commit hooks running `fvm dart analyze <path>` or `flutter analyze` pass cleanly. Remote CI then flags custom analyzer plugin rules like `riverpod_lint` `avoid_public_notifier_properties` or `missing_provider_scope`. Pull request pipelines stop unexpectedly and erode confidence in local checks.",
+  "trap": "Developers assume passing explicit file paths to `dart analyze <path>` applies the same rule set as bare `dart analyze`. Explicit paths switch the Dart analyzer into single-target mode and deactivate `plugins:` from `analysis_options.yaml`. Likewise, `flutter analyze` skips local analyzer plugins unless configured or run through CI discovery.",
+  "circuit_breaker": null,
+  "reflex": "Run static analysis monolithically from the repository root without path arguments.\n$$\\text{LoadedPlugins}(\\text{dart analyze } \\langle \\text{path} \\rangle) = \\emptyset \\land \\text{LoadedPlugins}(\\text{dart analyze (bare)}) = \\mathcal{P}_{\\text{analysis\\_options}}$$\nInvoke bare `dart analyze` or `fvm dart analyze` in pre-commit hooks, local quality gates, and verification scripts. This keeps local analyzer plugin loading identical to remote CI.",
+  "socratic_probe": "If your pre-commit hook passes staged paths to `dart analyze`, which `analysis_options.yaml` plugins stop executing locally? Does bare `dart analyze` from the repository root match your remote CI plugin checks?",
+  "keywords": [
+    "dart analyze pre-commit hook",
+    "fvm dart analyze root",
+    "analysis_options.yaml plugins",
+    "riverpod_lint static analysis",
+    "dart analyzer plugin discovery",
+    "local ci analysis parity"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

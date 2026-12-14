@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-HCI-0001",
+  "ss_id": "SCAR-HCI-01",
+  "original_id": null,
+  "title": "Visually Grounded Verification & Multi-Modal Cognitive Prosthesis (\"The Special for Randal Rule\" / Aphantasia Mismatch & Video-to-Symbolic Translation)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Outbound Translation Failure*: Human-in-the-loop verification plans written as abstract, verbose prose narratives (\"navigate to the defect annotation pipeline, activate the consecutive shape drawing tool, observe the selection frame\") cause severe cognitive friction and verification failure. For operators with **aphantasia** (the inability to construct voluntary mental imagery), mapping abstract narrative words to an actual graphical screen covered in visual icons and vector glyphs is exhausting and prone to incomplete verification.\n  2. *Inbound Video Comprehension Failure*: Collaborators communicating UI bug reports or expected UX via video screencasts (Loom, MP4) create an impenetrable cognitive barrier for an aphantic operator, who cannot voluntarily replay or mentally diff a dynamic video stream against intended application behavior in their mind's eye.",
+  "raw_trap": "Narrative & Visual Stream Translation Fallacies. Autoregressive models default to high-level conceptual text descriptions outbound, and assume human supervisors can mentally simulate, diff, and recall dynamic video streams inbound.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Visually Grounded Verification & Cognitive Prosthesis (\"The Special for Randal Rule\")**:\n1. *Outbound UI Verification*: Every Human UI Verification Test Plan must ground verification steps in concrete, sensory UI anchors:\n     - *Physical Glyph & Icon Identification*: Name exact icons and glyphs (for example `Square icon (Icons.crop_square)` or `Arrow icon (Icons.arrow_outward)`), never abstract feature names.\n     - *Spatial Docking Coordinates*: Specify exact physical locations on screen (for example *\"In the bottom floating toolbar, the 2nd button from the left\"*).\n     - *Hover Tooltip Validation*: Specify the exact tooltip string to verify upon hover (for example *\"Hover to confirm tooltip reads 'Rectangle'\"*).\n     - *Rendered Visual Schematics*: Provide an ASCII diagram, Mermaid visual map, or rendered layout schematic illustrating the expected visual state before and after interaction, allowing the human operator to perform direct visual pattern matching without mental visualization.\n  2. *Inbound Video-to-Symbolic Cognitive Prosthesis*: Whenever collaborators submit video screencasts or dynamic recordings, the agent must serve as an external cognitive prosthesis: extract discrete keyframes via headless tooling (`ffmpeg`), analyze frame-by-frame state transitions, and translate continuous visual dynamics into an explicit, symbolic sequence of states, events, and unambiguous architectural questions.",
+  "raw_hash": "91b24c0d184b36d596c2918426e3336f6e3263a8dc1e6f351ceb67e880222400",
+  "wound": "Human UI test plans written as abstract prose make operators translate high-level words onto graphical screens full of icons. Operators with aphantasia cannot construct voluntary mental imagery, causing heavy friction and incomplete UI checks. Video screencast bug reports also block aphantic operators from mentally replaying or diffing dynamic screen transitions.",
+  "trap": "Models write abstract conceptual UI descriptions outbound and assume humans can mentally simulate and diff dynamic video streams inbound.",
+  "circuit_breaker": null,
+  "reflex": "Ground every human UI verification plan in concrete visual anchors and translate video reports into symbolic steps. Name exact icons and glyphs, such as `Square icon (Icons.crop_square)` or `Arrow icon (Icons.arrow_outward)`. Give exact screen locations, such as the second button from the left in the bottom floating toolbar. State exact hover tooltip text to confirm on pointer hover. Include an ASCII diagram, Mermaid map, or layout schematic showing expected states before and after interaction. When collaborators send video recordings, extract discrete keyframes with `ffmpeg`. Analyze frame-by-frame transitions and write an explicit symbolic sequence of states, events, and architectural questions.",
+  "socratic_probe": "Does your human UI verification plan name exact icons, screen positions, tooltips, and visual schematics? Have you extracted keyframes with `ffmpeg` to convert screencast videos into explicit symbolic state transitions?",
+  "keywords": [
+    "human UI verification plan",
+    "UI test checklist",
+    "icon tooltip coordinates",
+    "ASCII layout schematic",
+    "ffmpeg video keyframes",
+    "screencast state analysis",
+    "accessible UI walkthrough"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

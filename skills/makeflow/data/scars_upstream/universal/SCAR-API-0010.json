@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-API-0010",
+  "ss_id": "SCAR-API-10",
+  "original_id": null,
+  "title": "Thinking-by-Default Model Migration Timeout & Output-Cap Exhaustion (`thinkingConfig` / `maxOutputTokens` Omission)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When migrating LLM inference calls from a non-thinking model (such as `gemini-3.5-flash`) to a thinking-by-default model (such as `gemini-4-hydrogen`), any prompt call site that omits `thinkingConfig` silently defaults to `HIGH` thinking budget. Because thinking tokens both add multi-second latency and count against the output token cap, interactive endpoints bounded by 30–60 s client or Cloud Function timeouts begin timing out, and large-output or multi-turn document parsers without an explicit `maxOutputTokens` suffer silent output truncation or premature stops.",
+  "raw_trap": "*The Partial-Callsite Thinking-Config Patch*. Engineers and LLMs fix `thinkingConfig` only on the one or two call sites that happened to fail in manual testing, while leaving sibling prompts in the same PR migrated by string replacement without `thinkingConfig` or `maxOutputTokens`. Static analysis, unit tests with mocked SDKs, and type-checking all pass with zero warnings.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never migrate a non-thinking model call site to a thinking-by-default model without auditing 100% of migrated call sites for `thinkingConfig` and `maxOutputTokens`! Omitting `thinkingConfig` silently activates `HIGH` thinking, blowing 30–60 s RPC timeouts and exhausting output token caps!\"",
+  "raw_circuit_breaker": "\"HALT! Never migrate a non-thinking model call site to a thinking-by-default model without auditing 100% of migrated call sites for `thinkingConfig` and `maxOutputTokens`! Omitting `thinkingConfig` silently activates `HIGH` thinking, blowing 30–60 s RPC timeouts and exhausting output token caps!\"",
+  "raw_reflex": "$$\\forall c \\in \\operatorname{MigratedModelCalls}, \\quad \\operatorname{HasExplicit}(c, \\texttt{thinkingConfig}) \\;\\land\\; \\big(\\operatorname{IsLargeOutput}(c) \\implies \\operatorname{HasExplicit}(c, \\texttt{maxOutputTokens})\\big)$$\n  1. **Exhaustive Call-Site Audit**: When migrating from a non-thinking model to a thinking-by-default model, grep every modified prompt/flow in the diff and verify explicit `thinkingConfig` (for example `LOW` with `includeThoughts: false` for latency-sensitive interactive flows under 30–60 s client/RPC timeouts, or `MEDIUM` where deeper reasoning is justified).\n  2. **Explicit Output Caps on Document Parsers**: For large-output or multi-turn structured-extraction flows, set an explicit `maxOutputTokens` budget alongside `thinkingConfig` so thinking tokens cannot starve the JSON payload.",
+  "raw_hash": "bc81c25f4be2966a5a724a218c7d4a03c74180b18b8a19e0ceb0fe89b990dac1",
+  "wound": "You migrate LLM (large language model) calls from a non-thinking model (`gemini-3.5-flash`) to a thinking-by-default model (`gemini-4-hydrogen`). Any call site that omits `thinkingConfig` silently defaults to a `HIGH` thinking budget. Thinking tokens (internal reasoning tokens) add multi-second latency (delay) and count against the output token cap. Interactive endpoints with 30 to 60 second timeouts from clients or Cloud Functions begin to time out. Document parsers for large output or multi-turn flows without an explicit `maxOutputTokens` value stop early or truncate (cut off) output silently.",
+  "trap": "In this partial patch trap, engineers and LLMs fix `thinkingConfig` only on the one or two call sites that fail during manual tests. They migrate sibling prompts in the same PR (pull request) by string replacement without `thinkingConfig` or `maxOutputTokens`. Static analysis (automated code inspection), unit tests with mocked SDKs (software development kits), and type checking all pass with zero warnings.",
+  "circuit_breaker": "Halt before you migrate a non-thinking model to a thinking-by-default model. Inspect 100% of migrated call sites for `thinkingConfig` and `maxOutputTokens`. If you omit `thinkingConfig`, the model silently activates `HIGH` thinking. That mode exceeds 30 to 60 second RPC (remote procedure call) timeouts and exhausts output token caps.",
+  "reflex": "$$\\forall c \\in \\operatorname{MigratedModelCalls}, \\quad \\operatorname{HasExplicit}(c, \\texttt{thinkingConfig}) \\;\\land\\; \\big(\\operatorname{IsLargeOutput}(c) \\implies \\operatorname{HasExplicit}(c, \\texttt{maxOutputTokens})\\big)$$\n\n1. Audit every call site when you migrate from a non-thinking model to a thinking-by-default model.\n2. Grep every modified prompt or flow in the diff.\n3. Make sure that each call site sets an explicit `thinkingConfig`.\n4. Use `LOW` with `includeThoughts: false` for latency-sensitive interactive flows under 30 to 60 second client or RPC timeouts.\n5. Use `MEDIUM` where deeper reasoning is justified.\n6. For large-output or multi-turn extraction flows, set an explicit `maxOutputTokens` budget alongside `thinkingConfig`. This budget prevents thinking tokens from starving the JSON payload.",
+  "socratic_probe": "Before migrating calls to a thinking-by-default model, have you audited every migrated call site for explicit `thinkingConfig`? Which large-output parsers require an explicit `maxOutputTokens` budget alongside `thinkingConfig`? Will you halt migration if any call site omits `thinkingConfig`?",
+  "keywords": [
+    "migrate LLM model version",
+    "configure thinkingConfig budget",
+    "set maxOutputTokens limit",
+    "Gemini thinking model API",
+    "includeThoughts false setting",
+    "interactive LLM endpoint latency",
+    "document parser token budget"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

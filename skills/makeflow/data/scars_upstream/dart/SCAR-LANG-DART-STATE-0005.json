@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0005",
+  "ss_id": "SCAR-STATE-05",
+  "original_id": null,
+  "title": "Asymmetric Async Value Caching & False Logout Cascades (The Riverpod `asData` vs `value` Recomputation Trap)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Reactive application listeners misinterpret in-flight async provider recomputations, background token refreshes, or network retries as terminal state transitions (for example treating a background authentication refresh as a user logout). The user interface flickers, terminates active workflows, flashes unauthenticated error banners, or redirects the user to login screens while the session remains completely valid.",
+  "raw_trap": "The multi-accessor caching asymmetry trap in complex async state models (such as Riverpod 3). In Riverpod, an `AsyncValue<T>` exposes multiple accessors with non-uniform caching semantics during `AsyncLoading`: `next.asData` evaluates strictly to `null` during recomputations (disregarding previous successful data), whereas `next.value` preserves the previously cached data value across recomputations. Naive code evaluating `next.asData?.value ?? false` during `ref.listen` observations encounters `null ?? false -> false`, spuriously misclassifying a transient loading state as a false boolean condition (such as `isLoggedIn == false`). Developers find themselves playing \"whack-a-mole\" with defensive guards (`hasValue`, `requireValue`, `isRefreshing`, `isReloading`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asymmetric Async Guard Invariant**:\nWhen observing asynchronous state transitions through reactive listeners (`ref.listen`):\n  1. *Explicit Value Presence Guard*: Listeners observing state changes must unconditionally guard against loading drops via `if (!next.hasValue) return;` before inspecting boolean flags or state transitions.\n  2. *Canonical Value Access*: Once value presence is verified, inspect `next.requireValue` or cached `next.value`, never unvalidated `next.asData?.value` accessors.\n  3. *Synchronous Projection Migration*: For new features, prefer explicit reactive architectures (such as `BlocSignal` / `CubitSignal`) where state transitions project pure synchronous values ($UI = f(\\text{State})$) in Frame 0 without multi-accessor caching ambiguities.",
+  "raw_hash": "2cb1760fe6a9fce4e75e99128703f1c27da451f549ad5f92f870c7d7cf7221c3",
+  "wound": "Reactive listeners misread background async recomputations, token refreshes, or retries as terminal state transitions. The UI flashes unauthenticated banners, aborts active workflows, or redirects valid sessions to login screens.",
+  "trap": "In Riverpod 3, `AsyncValue<T>` accessors cache differently during `AsyncLoading`. Calling `next.asData` returns `null` during recomputation, whereas `next.value` keeps prior data. Code checking `next.asData?.value ?? false` in `ref.listen` evaluates `null ?? false -> false` and reads `isLoggedIn == false`. Developers then add ad-hoc guards with `hasValue`, `requireValue`, `isRefreshing`, and `isReloading`.",
+  "circuit_breaker": null,
+  "reflex": "Guard async state listeners explicitly against loading recomputations. In `ref.listen`, check value presence first with `if (!next.hasValue) return;`. Read verified values from `next.requireValue` or `next.value` instead of unguarded `next.asData?.value`. For new features, prefer synchronous projection models like `BlocSignal` or `CubitSignal` where $UI = f(\\text{State})$ holds directly.",
+  "socratic_probe": "When a Riverpod provider enters `AsyncLoading` during refresh, what does `next.asData` return? Does `ref.listen` check `next.hasValue` before reading `next.requireValue`?",
+  "keywords": [
+    "listen to Riverpod AsyncValue auth",
+    "read AsyncValue in ref.listen",
+    "handle Riverpod provider refresh",
+    "check AsyncValue hasValue and requireValue",
+    "observe auth state in Riverpod",
+    "project async session state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

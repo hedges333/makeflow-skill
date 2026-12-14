@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-BASH-SCRIPT-0004",
+  "ss_id": "SCAR-SCRIPT-04",
+  "original_id": null,
+  "title": "macOS `/usr/bin/open -R` Finder-Reveal Hallucination, `A && B || C` Fallback Masking & Coupled Shell-Mock Blindness",
+  "category": "SCRIPT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "MOCK_HAS_SIMULATOR",
+    "MOCK_DEV_DIR",
+    "MOCK_OPEN_EXIT"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30 (implementation-diff), Target 40 (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *CLI Flag Hallucination (`open -Ra`)*: Writing `if open -Ra Simulator 2>/dev/null; then open -a Simulator; else open -a DeviceHub; fi` under the false assumption that `-R` means \"resolve / dry-run probe\". On macOS `/usr/bin/open`, `-R` means **Reveal in Finder**—every execution on Xcode 26 and earlier pops open a Finder window (and risks AppleEvent/seatbelt failures in headless or sandboxed shells), while an unscoped LaunchServices name lookup can match an inactive Xcode 26 `Simulator.app` on dual-Xcode machines instead of the active `xcode-select -p` Xcode 27 `DeviceHub.app`.\n  2. *`A && B || C` Failure Masking*: Using `probe && open -a AppA || open -a AppB` instead of `if/elif/else` causes `AppB` to launch spuriously if `AppA` exists (`probe` succeeds) but `open -a AppA` exits non-zero, masking the real launch failure.\n  3. *Coupled Mock Blindness*: Coupling probe presence and launch exit status behind a single mock environment variable (`MOCK_HAS_SIMULATOR=0|1`) leaves the `AppA exists, launch fails` branch completely untested.",
+  "raw_trap": "Inferring macOS/BSD CLI flags from plausible mnemonics (`-R` = \"resolve\") without verifying `man open`, or writing shorthand `A && B || C` fallbacks paired with single-toggle test mocks.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt whenever a shell script invokes an external GUI launcher (`open`) solely as a boolean existence probe. A probe must be strictly side-effect-free and scoped to the active toolchain.",
+  "raw_circuit_breaker": "Halt whenever a shell script invokes an external GUI launcher (`open`) solely as a boolean existence probe. A probe must be strictly side-effect-free and scoped to the active toolchain.",
+  "raw_reflex": "1. **Side-Effect-Free Toolchain-Scoped Probes**: Resolve the active developer directory via `dev_dir=\"$(xcode-select -p 2>/dev/null || true)\"` and probe bundle existence with `test -d` (`\"$dev_dir/Applications/Simulator.app\"` for Xcode $\\le 26$; `\"$dev_dir/../Applications/DeviceHub.app\"` for Xcode 27+ beside `Contents/Developer/`, falling back to `open -a DeviceHub` only when `xcode-select` is unconfigured).\n  2. **Explicit `if / elif / else` Control Flow**: Never use `A && B || C` as an `if/then/else` substitute under `set -euo pipefail`.\n  3. **Decoupled Mock Axes in Shell Tests**: Separate filesystem/probe state (`MOCK_DEV_DIR`) from launcher exit behavior (`MOCK_OPEN_EXIT`) and add an explicit test case asserting that when `Simulator.app` is present and `open` fails, the script exits non-zero without invoking `DeviceHub`.",
+  "raw_hash": "a68212ef35ca24e0f628bae01df447b906f8dcb3d91dc3047a1f80c9c50fa696",
+  "wound": "Writing `if open -Ra Simulator 2>/dev/null; then open -a Simulator; else open -a DeviceHub; fi` assumes `-R` means dry-run resolve. On macOS `/usr/bin/open`, `-R` reveals the app in Finder and can match an inactive Xcode 26 `Simulator.app` instead of active `xcode-select -p` `DeviceHub.app`. Using `probe && open -a AppA || open -a AppB` instead of `if/elif/else` launches `AppB` whenever `AppA` exists but fails to open. Coupling presence and launch exit status in `MOCK_HAS_SIMULATOR=0|1` leaves that failure branch untested.",
+  "trap": "Guessing macOS CLI flags from mnemonics (`-R` for resolve) without checking `man open` triggers unintended GUI actions. Using shorthand `A && B || C` with a single-toggle test mock hides launch failures.",
+  "circuit_breaker": "Halt whenever a shell script calls a GUI launcher (`open`) solely as a boolean existence probe. Every existence probe must be side-effect-free and scoped to the active toolchain.",
+  "reflex": "Resolve the active developer directory via `dev_dir=\"$(xcode-select -p 2>/dev/null || true)\"`.\nProbe bundle presence with `test -d` instead of invoking `open`.\nCheck `\"$dev_dir/Applications/Simulator.app\"` for Xcode $\\le 26$ and `\"$dev_dir/../Applications/DeviceHub.app\"` beside `Contents/Developer/` for Xcode 27+.\nFall back to `open -a DeviceHub` only when `xcode-select` is unconfigured.\nUse explicit `if / elif / else` control flow instead of `A && B || C` under `set -euo pipefail`.\nDecouple shell test mocks into filesystem state (`MOCK_DEV_DIR`) and launcher exit behavior (`MOCK_OPEN_EXIT`).\nAdd a test proving that when `Simulator.app` exists and `open` fails, the script exits non-zero without launching `DeviceHub`.",
+  "socratic_probe": "Why must a shell script halt before using macOS `open` as an existence probe instead of `xcode-select -p` and `test -d`? Under `set -euo pipefail`, how does `if / elif / else` handle launch exits differently from `A && B || C`? Do your shell test mocks separate bundle presence (`MOCK_DEV_DIR`) from launcher exit status (`MOCK_OPEN_EXIT`)?",
+  "keywords": [
+    "macos open command flags",
+    "xcode-select active toolchain",
+    "launch ios simulator bash script",
+    "bash set euo pipefail conditionals",
+    "shell script app bundle probe",
+    "mocking shell command tests"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

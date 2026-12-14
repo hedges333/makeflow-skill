@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-STORAGE-0009",
+  "ss_id": "SCAR-STORAGE-09",
+  "original_id": null,
+  "title": "Unbounded String Key Prefix Matching, Sibling Entity Path Collisions, and The Segment Delimiter Barrier",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "3, 4a, 7a.2 (Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review, Target 7a.2: Automated Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In an offline-first storage and caching layer where assets are queried by hierarchical entity keys (for example, finding all photos belonging to component `item-1` or project `p-4`), the query helper employed raw string prefix matching:\n  ```dart\n  bool matchesPrefix(String key, String prefix) {\n    return key.startsWith(prefix) || key.startsWith('app-uploads/$prefix');\n  }\n  ```\n  When an inspection project contained sibling entities with numeric, alphanumeric, or hyphenated extensions (such as components `item-1`, `item-10`, `item-11`, `item-100`, or tasks `t-1` and `t-12`), querying for entity `item-1` matched and returned the storage keys and cached payloads of `item-10`, `item-11`, and `item-100`. In PDF report generation and UI photo pickers, this resulted in catastrophic cross-entity data leakage: reports generated for item 1 erroneously pulled, rendered, and permanently saved photographs captured for items 10 and 100.",
+  "raw_trap": "*The Seductive `key.startsWith(prefix)` Flat-String Fallacy*. Language models and developers instinctively model hierarchical URI and filesystem paths as flat strings and reach for `String.startsWith(prefix)` to implement prefix queries. This overlooks the fundamental structural topology of hierarchical namespaces: a prefix match is only semantically valid if the prefix terminates at an exact path segment boundary. Without enforcing path segment delimiters (`/`), any sibling identifier whose string representation shares a common prefix is swept into the query result.\n* **The Epistemic Excuse / Circuit Breaker**:\n  NO! Hierarchical storage paths are not flat character streams. A path prefix query without an explicit segment boundary delimiter is fundamentally defective and leaks data across sibling entities.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Segment-Delimited Path Prefix Invariant (`SCAR-STORAGE-09`)**:\n  $$\\operatorname{MatchPrefix}(K, P) \\iff K = P \\;\\lor\\; K.\\operatorname{startsWith}(P \\mathbin{\\Vert} \\texttt{\"/\"}) \\;\\lor\\; K.\\operatorname{contains}(\\texttt{\"/\"} \\mathbin{\\Vert} P \\mathbin{\\Vert} \\texttt{\"/\"})$$\n  1. *Mandatory Path Segment Anchoring*: Whenever querying key-value stores, local caches, or object storage buckets by hierarchical entity prefix, the prefix MUST be explicitly anchored with a trailing path segment delimiter (`/`) or verified against segment-exact boundaries:\n     ```dart\n     final normKey = normalizePath(key);\n     final normPrefix = normalizePath(prefix);\n\n     final isExactOrChild = normKey == normPrefix ||\n         normKey.startsWith('$normPrefix/') ||\n         normKey == 'app-uploads/$normPrefix' ||\n         normKey.startsWith('app-uploads/$normPrefix/') ||\n         normKey.contains('/$normPrefix/');\n     ```\n  2. *Adversarial Boundary Test Fixtures*: Unit test suites verifying prefix queries MUST systematically include sibling entities sharing the root prefix (for example asserting that querying `item-1` returns 0 results when the cache contains only `item-10` and `item-100`).",
+  "raw_hash": "022d90cecc251cab63e97720ffcbc409f46b6a2c4b66cf11f6e9a0cd834d1bc3",
+  "wound": "An offline storage layer queried hierarchical entity assets using raw string prefix matching.\n```dart\n  bool matchesPrefix(String key, String prefix) {\n    return key.startsWith(prefix) || key.startsWith('app-uploads/$prefix');\n  }\n  ```\nWhen sibling entities shared numeric prefixes like `item-1`, `item-10`, `item-11`, and `item-100`, or `t-1` and `t-12`, querying `item-1` matched keys for `item-10`, `item-11`, and `item-100`. PDF reports and photo pickers for `item-1` then pulled and saved photos belonging to sibling entities.",
+  "trap": "Developers treat hierarchical URI and storage paths as flat strings and call `String.startsWith(prefix)`. Without an explicit path segment delimiter (`/`), any sibling identifier sharing the same leading characters matches the query. Hierarchical storage paths are not flat character streams and must enforce segment boundaries.",
+  "circuit_breaker": null,
+  "reflex": "Anchor every hierarchical storage prefix query at an explicit `/` segment boundary (`SCAR-STORAGE-09`).\n$$\\operatorname{MatchPrefix}(K, P) \\iff K = P \\;\\lor\\; K.\\operatorname{startsWith}(P \\mathbin{\\Vert} \\texttt{\"/\"}) \\;\\lor\\; K.\\operatorname{contains}(\\texttt{\"/\"} \\mathbin{\\Vert} P \\mathbin{\\Vert} \\texttt{\"/\"})$$\n1. Append `/` or check exact segment boundaries when querying key-value caches or object buckets by prefix.\n```dart\n     final normKey = normalizePath(key);\n     final normPrefix = normalizePath(prefix);\n\n     final isExactOrChild = normKey == normPrefix ||\n         normKey.startsWith('$normPrefix/') ||\n         normKey == 'app-uploads/$normPrefix' ||\n         normKey.startsWith('app-uploads/$normPrefix/') ||\n         normKey.contains('/$normPrefix/');\n     ```\n2. Include sibling prefix fixtures in unit tests. Assert that querying `item-1` returns zero results when storage holds only `item-10` and `item-100`.",
+  "socratic_probe": "When querying storage keys by `prefix`, what happens if the store contains `item-10` alongside `item-1`? Does your prefix matcher anchor on an exact match or an explicit `/` segment boundary?",
+  "keywords": [
+    "dart hierarchical storage key prefix query",
+    "object storage bucket prefix matching dart",
+    "normalizePath segment boundary prefix check",
+    "local cache entity key lookup dart",
+    "String startsWith path prefix filter",
+    "hierarchical namespace key filtering dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

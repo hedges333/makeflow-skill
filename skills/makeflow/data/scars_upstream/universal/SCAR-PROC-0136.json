@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0136",
+  "ss_id": "SCAR-PROC-136",
+  "original_id": null,
+  "title": "Compaction-Immune Human Relocation Pause Airlock, Multi-Hour Inactive Session Preservation, Zero-Tool Quiescent Yielding, & Post-Travel Re-Verification",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 00, Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During multi-subagent feature implementations and long-running autonomous workflows, human operators frequently need to pause sessions to travel, change physical workspaces, or step away for extended intervals ($\\tau_{\\text{relocate}} \\sim 10^3\\text{--}10^4\\,\\text{s}$). At `Step 173` of `FT-201`, following the completion of Target 30, the operator requested an explicit pause:\n  ```text\n  can you pause before starting the next action?  I have to relocate\n  ```\n  In naive autonomous agents, such conversational inputs trigger **Speculative Forward Drift**:\n  1. *Unsanctioned Motor Execution*: The agent attempts to \"be helpful\" by continuing to execute subsequent pipeline targets while the operator is offline (for example dispatching adversarial critics, committing local changes, or running `git push`), violating the Dijkstra Human Barrier gates.\n  2. *Active Timer Spooling & Token Burn*: The agent schedules background watchdog timers (`schedule`) that continuously fire, wake the model, and emit conversational polling messages, filling the context window and triggering destructive context compactions while the user is absent.\n  3. *Unrecoverable State Drift*: If a background tool call fails or external CI breaks while the operator is in transit, the agent attempts unguided error recoveries that drift the repository state away from the approved plan.",
+  "raw_trap": "Assuming that an operator's relocation notice allows the agent to continue \"safe\", \"read-only\", or \"background\" tasks, or maintaining an active polling schedule that exhausts context tokens during physical travel windows.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Absolute Quiescent Yielding (`tool_calls: []`), Frozen Memento Frontier, Zero Token Burn, & Post-Relocation Memento Resumption**:\n  $$\\big(P_{\\text{human}} \\to \\texttt{RELOCATING}\\big) \\implies \\vec{T}_{\\text{calls}} \\equiv \\emptyset \\quad (\\text{zero tool calls})$$\n  1. *Immediate Zero-Tool Quiescent Yield (`tool_calls: []`)*: When the human operator announces a physical pause, relocation, or offline travel window, the Depth-0 Orchestrator MUST acknowledge the request with a concise, respectful confirmation and emit **zero tool calls (`tool_calls: []`)**. It must **never** call `schedule`, must **never** invoke subagents, and must **never** execute shell commands.\n  2. *Frozen Memento State Preservation*: The active target frontier in `<brain>/state/99_next_action.md` remains frozen at the exact completed milestone (in `FT-201`, Target 30 completed with `30_tdd_receipt.md` verified). The agent enters an absolute potential energy minimum $E_0$ with zero compaction risk regardless of whether the relocation lasts 15 minutes or 12 hours.\n  3. *Post-Travel Re-Verification & Motor Resumption*: When the operator returns and issues the resumption signal (for example `\"OK, safely relocated... continue\"`), the Orchestrator executes the standard Memento Bootloader (`init.d`), confirms that repository state has not drifted, and immediately triggers the first physical tool call of the next target (`Target 40: adversarial-review`) on that exact same turn (`SCAR-PROC-94`).",
+  "raw_hash": "a88af79a1c755e6f151f3059973ed4f6190c09e68cb27dce995206869c5c07fd",
+  "wound": "During long autonomous workflows, operators sometimes step away or relocate for extended periods ($\\tau_{\\text{relocate}} \\sim 10^3\\text{--}10^4\\,\\text{s}$). At `Step 173` of `FT-201`, the operator requested an explicit pause.\n\n```text\n  can you pause before starting the next action?  I have to relocate\n  ```\n\nNaive agents still execute next targets like `git push` while the user is offline. Others arm `schedule` timers that wake repeatedly, burn tokens, and trigger compaction. Unsupervised background recovery can also drift repository state away from the approved plan.",
+  "trap": "Agents assume an operator pause notice still permits background polling or safe read-only work. Keeping active timers running during travel exhausts context tokens for zero benefit.",
+  "circuit_breaker": null,
+  "reflex": "Yield immediately with zero tool calls (`tool_calls: []`) whenever the operator requests a pause.\n\n$$\\big(P_{\\text{human}} \\to \\texttt{RELOCATING}\\big) \\implies \\vec{T}_{\\text{calls}} \\equiv \\emptyset \\quad (\\text{zero tool calls})$$\n\n1. Acknowledge the pause concisely and emit `tool_calls: []`. Never call `schedule`, spawn subagents, or run shell commands.\n2. Keep `<brain>/state/99_next_action.md` frozen at the completed milestone (such as `FT-201` with `30_tdd_receipt.md`). This holds energy state $E_0$ with zero compaction risk.\n3. Wait for an explicit return signal like `\"OK, safely relocated... continue\"`. Then run `init.d` verification and invoke the first tool call of `Target 40: adversarial-review` on that turn (`SCAR-PROC-94`).",
+  "socratic_probe": "Did the operator ask to pause or step away? Will yielding zero tool calls without timers preserve workflow state until the operator returns?",
+  "keywords": [
+    "operator requests pause",
+    "pause workflow before next step",
+    "resume paused session",
+    "preserve state while away",
+    "yield turn without timers",
+    "hold workflow frontier",
+    "continue after user returns"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

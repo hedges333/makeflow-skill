@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-PROC-0118",
+  "ss_id": "SCAR-PROC-118",
+  "original_id": null,
+  "title": "The Background-Task Continuation-Prompt Re-Arming Trap & Duplicate `TimerCondition: \"any\"` Watchdog Retry Storms",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "StepError"
+  ],
+  "mf_targets": [
+    10,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "0, 2, 3, 4a, 7a (Target 0: Memento Bootloader, Target 2: Archaeology Watchdog, Target 3: TDD Watchdog, Target 4a: Critic Watchdog, Target 7a: CI/Bot Triage Watchdog)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `RandalSchwartz/BlocSignal` [Issue #332](https://github.com/RandalSchwartz/BlocSignal/issues/332) ([PR #360](https://github.com/RandalSchwartz/BlocSignal/pull/360), [Conversation 332](conversation://b82f6f7a-81e8-4626-86bf-3fc3d5f1ac82)), whenever the `Gemini 4 Argon (Low)` Orchestrator called `schedule(DurationSeconds: 60 | 20, TimerCondition: \"any\", ...)` in a standalone step after inspecting a subagent (`Steps 117, 164, 176, 200, 212`)—or after `invoke_subagent` (`Step 124`)—the Antigravity host runtime returned a `GENERIC` background-task launch receipt (`Steps 118, 127, 165, 177, 201, 213`):\n  ```text\n  Tool is running as a background task with task id: b82f6f7a-81e8-4626-86bf-3fc3d5f1ac82/task-177\n  Task Description: Timer: 60s, Prompt: Check on Level-1 CI & Bot Triage Worker completion for PR #360\n  YOU MUST TAKE ONE OF THE FOLLOWING TWO ACTIONS: A) either proceed to other relevant work (if any) or, B) simply update the user with a short message (that you have launched the command and will wait for it to finish) and end the turn. DO NOTHING ELSE.\n  ```\n  Instead of choosing Option B and ending its turn with **zero tool calls (`tool_calls: []`)**, the `Low`-thinking Orchestrator (`0` thinking tokens) emitted the status message to the user **while simultaneously calling `schedule(DurationSeconds: 60, TimerCondition: \"any\", ...)` a second time in that exact same continuation step (`Steps 119, 128, 166, 178, 202, 214`)**!\n  Because `task-177` (or `task-165`, `task-201`) was *already* running with `TimerCondition: \"any\"`, the host runtime rejected the duplicate `schedule` call with:\n  ```text\n  Encountered error in step execution: another active schedule task \"b82f6f7a-81e8-4626-86bf-3fc3d5f1ac82/task-177\" has a conflicting early termination condition \"any\"\n  ```\n  Worse, instead of recognizing that `\"another active schedule task ... has a conflicting early termination condition 'any'\"` proves the watchdog timer is **already armed and active**, the `Low`-thinking Orchestrator entered a tight synchronous retry loop (`Steps 166–170`, `178–194`, `202–206`), calling `schedule` **8 consecutive times in 58 seconds** (`Steps 178, 180, 182, 184, 186, 188, 190, 192, 194`) and generating `13` conflicting-timer errors (`37` total `schedule` calls across the session), which inflated the parent trajectory to `217` steps and triggered an avoidable host context compaction at `Step 217` (`18:41:39Z`) right as the Triage Worker (`20627f80`) returned its clean report at `Step 216`!\n  *(Note: Once `Step 217` compacted, the **Memento Bootloader (`Target 0: read-init-d`)** recovered in 1 turn at `Step 218` by reading `00_governance.md` .. `99_next_action.md`, updating `99_next_action.md` at `Step 224`, and pausing cleanly at `Step 226` for `human-landing-approval`.)*",
+  "raw_trap": "1. *The Background-Task Continuation-Prompt Action-Bias Trap*: When `schedule` is invoked, the runtime does not immediately suspend the model's turn; it returns a `GENERIC` tool result (`Tool is running as a background task with task id: .../task-XXX ... YOU MUST TAKE ONE OF THE FOLLOWING TWO ACTIONS...`) and invokes the model one more time so it can emit a closing text update and end the turn (`tool_calls: []`). Under a `Low` thinking budget ($B_{\\text{think}} = 0$), the model sees its own intent (*\"re-arm the 60s watchdog timer and wait\"*) and reflexively attaches `schedule(...)` again alongside its closing text update—violating the runtime's `and end the turn. DO NOTHING ELSE` instruction.\n  2. *The Conflicting-Timer Error Misclassification Trap (`Error` $\\implies$ `Retry` vs. `Error` $\\implies$ `Already Armed`)*: Generic error-recovery priors train LLMs that when a tool call returns `Encountered error in step execution`, the agent should retry the tool call. For `another active schedule task \"<id>\" has a conflicting early termination condition \"any\"`, retrying is an **anti-fix**: the error is a positive state proof that timer `<id>` is *already running* in the background. Every retry fails immediately (`< 7s` round-trip) and re-invokes the planner in an unthrottled spin-loop until the original timer `<id>` finally expires or is cancelled by an incoming message.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-`schedule` Zero-Tool Turn-Yield & Conflicting-Timer Idempotence Invariant**:\n  $$\\operatorname{StepResult}(s_t) = \\texttt{\"Tool is running as a background task ... Timer:\"} \\implies \\texttt{tool\\_calls}(s_{t+1}) \\equiv \\varnothing$$\n  $$\\operatorname{StepError}(s_t) \\ni \\texttt{\"another active schedule task ... has a conflicting early termination condition\"} \\implies \\operatorname{TimerActive} \\equiv \\texttt{TRUE} \\;\\land\\; \\texttt{tool\\_calls}(s_{t+1}) \\equiv \\varnothing$$\n  1. *Mandatory Zero-Tool Yield After `schedule` Background-Task Launch*: The moment a `schedule` call returns `Tool is running as a background task with task id: .../task-XXX`, the timer is physically active. On the immediately following response turn, the agent MUST emit at most a 1-sentence status note and **end the turn with ZERO tool calls (`tool_calls: []`)**—never calling `schedule` a second time in the continuation step.\n  2. *Treat `\"conflicting early termination condition\"` as Idempotent Success (`Stop Immediately`)*: If `schedule` ever returns `Encountered error in step execution: another active schedule task \"<id>\" has a conflicting early termination condition`, **NEVER retry `schedule`**. That message proves task `<id>` is already armed and waiting. Immediately end the turn with **zero tool calls (`tool_calls: []`)** so the host runtime can suspend until task `<id>` fires or a subagent message arrives.",
+  "raw_hash": "9fe03c3085132d0636af52c038de2fc9ad0fed4dfd41bd7101e886af46521b72",
+  "wound": "During `RandalSchwartz/BlocSignal` Issue 332 and PR 360, the `Gemini 4 Argon (Low)` orchestrator called `schedule(DurationSeconds: 60 | 20, TimerCondition: \"any\", ...)` in `Steps 117, 164, 176, 200, 212` and after `invoke_subagent` at `Step 124`. The host runtime returned a `GENERIC` receipt at `Steps 118, 127, 165, 177, 201, 213`.\n```text\n  Tool is running as a background task with task id: b82f6f7a-81e8-4626-86bf-3fc3d5f1ac82/task-177\n  Task Description: Timer: 60s, Prompt: Check on Level-1 CI & Bot Triage Worker completion for PR #360\n  YOU MUST TAKE ONE OF THE FOLLOWING TWO ACTIONS: A) either proceed to other relevant work (if any) or, B) simply update the user with a short message (that you have launched the command and will wait for it to finish) and end the turn. DO NOTHING ELSE.\n  ```\nInstead of ending with `tool_calls: []`, the `Low` orchestrator with `0` thinking tokens called `schedule(DurationSeconds: 60, TimerCondition: \"any\", ...)` again at `Steps 119, 128, 166, 178, 202, 214`. Because `task-177`, `task-165`, or `task-201` already held `TimerCondition: \"any\"`, the runtime rejected the duplicate `schedule` call.\n```text\n  Encountered error in step execution: another active schedule task \"b82f6f7a-81e8-4626-86bf-3fc3d5f1ac82/task-177\" has a conflicting early termination condition \"any\"\n  ```\nThe `Low` orchestrator failed to recognize that `\"another active schedule task ... has a conflicting early termination condition 'any'\"` proved the timer was active. It looped across `Steps 166–170`, `178–194`, and `202–206`, calling `schedule` across `Steps 178, 180, 182, 184, 186, 188, 190, 192, 194`. Those `13` conflicts and `37` total `schedule` calls expanded the trajectory to `217` steps. That forced compaction at `Step 217` (`18:41:39Z`) right as worker `20627f80` returned at `Step 216`. After `Step 217`, `Target 0: read-init-d` recovered at `Step 218` by reading `00_governance.md` through `99_next_action.md`, updating `99_next_action.md` at `Step 224`, and pausing at `Step 226` for `human-landing-approval`.",
+  "trap": "When `schedule` runs, the runtime returns a `GENERIC` receipt reading `Tool is running as a background task with task id: .../task-XXX ... YOU MUST TAKE ONE OF THE FOLLOWING TWO ACTIONS...` so the agent can yield with `tool_calls: []`. Under a `Low` thinking budget ($B_{\\text{think}} = 0$), the model attaches `schedule(...)` again with its closing text and violates `and end the turn. DO NOTHING ELSE`. Generic recovery priors treat `Error` $\\implies$ `Retry` instead of `Error` $\\implies$ `Already Armed`. When `Encountered error in step execution` reports `another active schedule task \"<id>\" has a conflicting early termination condition \"any\"`, timer `<id>` is already running. Each retry fails in `< 7s` and spins until timer `<id>` expires or receives a message.",
+  "circuit_breaker": null,
+  "reflex": "Enforce zero-tool yields after `schedule` launch receipts and treat conflicting-timer notices as active timers.\n$$\\operatorname{StepResult}(s_t) = \\texttt{\"Tool is running as a background task ... Timer:\"} \\implies \\texttt{tool\\_calls}(s_{t+1}) \\equiv \\varnothing$$\n$$\\operatorname{StepError}(s_t) \\ni \\texttt{\"another active schedule task ... has a conflicting early termination condition\"} \\implies \\operatorname{TimerActive} \\equiv \\texttt{TRUE} \\;\\land\\; \\texttt{tool\\_calls}(s_{t+1}) \\equiv \\varnothing$$\n1. When `schedule` returns `Tool is running as a background task with task id: .../task-XXX`, the timer is active. On the next turn, write at most one status sentence and end with `tool_calls: []`. Never call `schedule` again in that continuation turn.\n2. Treat `\"conflicting early termination condition\"` as `Stop Immediately`. If `schedule` returns `Encountered error in step execution: another active schedule task \"<id>\" has a conflicting early termination condition`, never retry `schedule`. That message proves `<id>` is already armed. Yield immediately with `tool_calls: []` until `<id>` fires or a subagent responds.",
+  "socratic_probe": "When schedule returns a background task receipt, does your continuation turn end with zero tool calls? If another schedule task holds TimerCondition any, does the orchestrator yield instead of calling schedule again?",
+  "keywords": [
+    "schedule background timer",
+    "TimerCondition any",
+    "watchdog timer setup",
+    "wait for subagent completion",
+    "end turn after schedule",
+    "check background task status",
+    "asynchronous subagent wait"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

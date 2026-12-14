@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PUB-0001",
+  "ss_id": "SCAR-PUB-01",
+  "original_id": null,
+  "title": "The Premature Publication Reflex & Ghost API Announcement Trap (The Cart-Before-the-Horse Release Invariant)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent or developer generates public documentation, a technical article, or a social media promotional campaign for an unreleased or unimplemented feature, immediately queuing it for public distribution (for example piping markdown to the system clipboard via `pbcopy` or executing live publishing scripts). External developers encounter phantom APIs that do not exist in released packages, fail to compile code samples, file duplicate confusion bug reports, and the engineering team suffers brand erosion and severe documentation churn when the implementation details inevitably shift during actual pull request landing.",
+  "raw_trap": "Eager Promotional Reflex and Premature Delivery Euphoria. Autoregressive models and eager engineers conflate the completion of prose documentation with the completion of the software feature itself. Because authoring the article produces a complete, polished text artifact, the model takes the greedy local step of executing delivery and publicity tools (`pbcopy`, draft publishing commands) without checking whether the underlying code has been implemented, tested, and merged into the target release branch.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Prerequisite Implementation Interlock (The Release-Gated Publication Invariant)**:\nBefore invoking clipboard extraction tools (`pbcopy`), triggering social media distribution, or prompting the operator to publish external copy:\n  1. *Verify Implementation and Release State*: Inspect repository branch status and release tags. If the described APIs (`emitTelemetry`, `expectTelemetry`, or new method signatures) belong to an open, unimplemented ticket (for example Issue #239), designate the document strictly as an internal **Design Draft / Specification Artifact**.\n  2. *Automated Dependency Interlocking*: Archive the draft in repository version control (for example under `doc/articles/drafts/`), create a dedicated publication tracking issue (for example Issue #241) explicitly marked as blocked by the prerequisite implementation ticket (`depends on #239`), and post a cross-reference link on the parent issue.\n  3. *Zero-Clipboard Release Invariant for Ghost APIs*: Strictly prohibit piping unreleased drafts to the user's release clipboard or instructing the user to paste and publish until the prerequisite implementation passes continuous integration verification and merges into the canonical branch.",
+  "raw_hash": "3a8993665d00e444016b369241aba9cfd88be0fc5d2f2b95d506b660ad2f4de7",
+  "wound": "An agent drafts public documentation, a technical article, or a social post for an unreleased feature. The agent immediately copies the text to the system clipboard or runs publishing commands. External users then try phantom APIs that do not exist in released packages. Documentation churn also grows when the final implementation changes.",
+  "trap": "Producing polished prose feels like finishing the feature. The agent greedily triggers clipboard tools or publication workflows without verifying whether the underlying code merged and shipped.",
+  "circuit_breaker": null,
+  "reflex": "Gate public announcements on verified merged implementations.\n\n1. Inspect repository branches and release tags before preparing external copy or invoking clipboard and publishing tools.\n2. Label prose for unmerged or unimplemented APIs as an internal design draft or specification artifact.\n3. Store unreleased drafts in version control under a draft path such as `doc/articles/drafts/`.\n4. Propose a linked publication tracking issue. Wait for explicit human confirmation under `SCAR-PROC-108` before opening any issue.\n5. Copy or publish external announcements only after the prerequisite implementation passes CI and merges into the release branch.",
+  "socratic_probe": "Which APIs in the publication draft exist in a merged release branch? What happens to external users when clipboard or publishing tools release an unmerged API draft?",
+  "keywords": [
+    "publish technical article draft",
+    "release notes announcement",
+    "public API documentation",
+    "copy release announcement clipboard",
+    "draft blog post feature",
+    "schedule social media post",
+    "publication tracking issue"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the release-gated publication rule for unreleased APIs. Require explicit human confirmation before creating any tracking issue per SCAR-PROC-108 and generalize beyond macOS pbcopy.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

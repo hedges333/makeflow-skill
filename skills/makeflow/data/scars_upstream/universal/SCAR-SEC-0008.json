@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-SEC-0008",
+  "ss_id": "SCAR-SEC-08",
+  "original_id": null,
+  "title": "Untrusted Parser Error String Reflection in Production Logs (The JSON Parse Exception PII Exfiltration Trap)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "typescript",
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SyntaxError",
+    "ParseError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Logging raw parser error strings (`String(err)` or `err.message`) from exceptions thrown while parsing untrusted user payloads or companion sidecars (such as `JSON.parse(untrustedString)`, XML decoders, or YAML parsers) into production logging and cloud observability sinks (`logger.warn(\"Malformed companion payload\", { error: String(err) })`). In modern JavaScript/TypeScript runtimes (V8 / Node.js) and other language runtimes, parser syntax error messages frequently embed snippets or raw excerpts of the offending payload text (for example `SyntaxError: Unexpected token X in JSON at position Y: \"...sensitive text...\"`). When client-uploaded payloads contain private personal information (PII), proprietary inspection records, or sensitive credentials, logging `String(err)` directly reflects untrusted customer payload data into persistent cloud logs, creating an unvalidated data reflection vulnerability and violating data privacy compliance standards.",
+  "raw_trap": "**The Helpful Diagnostic String Fallacy**: Assuming that logging `String(err)` or `err.message` is standard, harmless debugging best practice for exception triage. The developer assumes the error message describes only the parser grammar defect, overlooking that parser exceptions dynamically reflect raw fragments of the untrusted input stream into their error message strings.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never log raw error messages or `String(err)` from untrusted payload parsers to production telemetry! Parser error messages contain raw input text excerpts. Log strictly the static error type and sanitized diagnostic context.\"",
+  "raw_circuit_breaker": "\"HALT! Never log raw error messages or `String(err)` from untrusted payload parsers to production telemetry! Parser error messages contain raw input text excerpts. Log strictly the static error type and sanitized diagnostic context.\"",
+  "raw_reflex": "**The Sanitized Parser Exception Invariant**:\n  1. *Sanitize Parser Catch Blocks*:\n     When handling exceptions from untrusted parsing (`JSON.parse`, Zod validation, schema decoding), extract strictly the error class name or a static error code:\n     ```typescript\n     try {\n       const metadata = JSON.parse(rawBuffer.toString());\n       return Schema.parse(metadata);\n     } catch (err) {\n       logger.warn(\"Failed to parse companion payload; falling back to server pipeline\", {\n         filePath,\n         errorName: err instanceof Error ? err.name : \"ParseError\",\n       });\n       return null;\n     }\n     ```\n  2. *Zero-Payload Log Sinks*:\n     Never pass `err.message`, `String(err)`, or serialized error objects directly to production logging sinks when parsing untrusted external inputs.",
+  "raw_hash": "e0b50c5a96574f78dd1163bfd7367befbd4484b380a35f3e03a0c3025ad99978",
+  "wound": "Catch blocks log `String(err)` or `err.message` after parsing untrusted payloads with `JSON.parse(untrustedString)`, XML decoders, or YAML parsers (`logger.warn(\"Malformed companion payload\", { error: String(err) })`). Runtimes such as V8 embed raw excerpts of the input inside syntax messages (`SyntaxError: Unexpected token X in JSON at position Y: \"...sensitive text...\"`). Logging `String(err)` writes customer personal data, proprietary records, or secrets into persistent cloud logs and violates privacy compliance.",
+  "trap": "Developers treat logging `String(err)` or `err.message` as harmless standard practice. They assume parser messages describe only grammar rules and overlook embedded raw input fragments.",
+  "circuit_breaker": "Halt! Exclude raw parser messages and `String(err)` from production logs. Log only the static error type and sanitized context.",
+  "reflex": "Log strictly the error class name or a static code when catching `JSON.parse` or schema validation exceptions.\n```typescript\n     try {\n       const metadata = JSON.parse(rawBuffer.toString());\n       return Schema.parse(metadata);\n     } catch (err) {\n       logger.warn(\"Failed to parse companion payload; falling back to server pipeline\", {\n         filePath,\n         errorName: err instanceof Error ? err.name : \"ParseError\",\n       });\n       return null;\n     }\n     ```\nExclude `err.message`, `String(err)`, and serialized error objects from production log sinks when parsing untrusted external inputs.",
+  "socratic_probe": "When must production logging halt before recording raw parser exception strings? What sensitive input fragments can V8 syntax messages reflect into cloud logs? Which static error metadata supports triage without logging raw payloads?",
+  "keywords": [
+    "JSON.parse catch block logging",
+    "structured parser diagnostic logging",
+    "TypeScript Zod schema parse handler",
+    "cloud observability parser log fields",
+    "untrusted YAML XML payload decoding",
+    "parser catch block log context",
+    "companion sidecar JSON parsing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

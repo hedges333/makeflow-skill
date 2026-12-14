@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-CRAFT-0004",
+  "ss_id": "SCAR-SYNTAX-01",
+  "original_id": null,
+  "title": "The Cleverness Trap (The \"Golf\" Pathology)",
+  "category": "CRAFT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Dense, highly compacted one-liners, nested ternary operators, and clever meta-programming tricks obscure operational intent, make error diagnostics nearly impossible, and disguise critical edge-case bugs.",
+  "raw_trap": "Optimizing for minimal keystrokes, syntactic brevity, or cleverness (the \"code golf\" fallacy) instead of transparent maintainability.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Write boring, undeniable, and self-documenting code. Favor explicit statements, descriptive variable names, and transparent control flow over dense syntactic gymnastics.",
+  "raw_hash": "94513dcad90d8ad5166482adf63b3042174bd36a4617c96d80f01e18ee53b85e",
+  "wound": "Dense one-liners, nested ternary operators, and clever metaprogramming hide operational intent, slow down debugging, and conceal edge-case defects.",
+  "trap": "Developers optimize for fewer keystrokes, syntactic brevity, and clever tricks instead of clear, maintainable code.",
+  "circuit_breaker": null,
+  "reflex": "Write explicit, boring, self-documenting code. Choose clear statements, descriptive variable names, and direct control flow over compact syntactic tricks.",
+  "socratic_probe": "Could a reader trace this expression under a debugger without unpacking nested ternaries or clever shorthands? Which explicit intermediate variables or branch statements make this control flow immediately clear?",
+  "keywords": [
+    "clean readable code refactoring",
+    "control flow simplification",
+    "replace nested ternary expression",
+    "explicit self documenting code style",
+    "maintainable function decomposition"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

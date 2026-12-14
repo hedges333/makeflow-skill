@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-BLOC-0002",
+  "ss_id": "SCAR-BLOC-02",
+  "original_id": null,
+  "title": "Container-Exposed Derived Signals vs. Redundant View-Selector Recomputation (The Orphaned Computed Signal Invariant)",
+  "category": "BLOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Business logic duplication, orphaned dead reactive signals, and redundant recomputation across Flutter widget element rebuilds. An architectural container (`CubitSignal` or `BlocSignal`) defines a memoized derived state signal using `computed()` (for example `late final isEven = computed(() => value % 2 == 0);`) to encapsulate domain business rules and memoize derived calculations. However, the Flutter presentation layer fails to bind to the container's computed signal, instead redundantly re-implementing the formula inline via a view selector (`BlocSignalSelector<CounterCubit, int, bool>(selector: (state) => state % 2 == 0)`). This fractures single-source-of-truth invariants, causes orphaned dead code in the container, and forces every rebuild of the parent tree to re-evaluate the inline lambda rather than subscribing directly to the pre-computed, dependency-tracked signal graph.",
+  "raw_trap": "Autoregressive Conditioning on Classic `flutter_bloc` Habits. In classic `flutter_bloc`, containers emit monolithic state objects and views must compute UI projections inside selectors (`BlocSelector` or `context.select((state) => state.predicate)`). When authoring `BlocSignal` code, language models understand the syntax for creating `computed()` properties on the cubit, but when writing the widget tree, their autoregressive token probabilities lapse back to classic `flutter_bloc` selectors, duplicating the logic and leaving the cubit's computed signal completely unused.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Container-Derived Signal Consumption Invariant**:\n$$\\forall \\text{DerivedProperty } D \\in \\operatorname{ComputedProperties}(\\text{Container}), \\quad \\operatorname{ViewProjection}(D) \\implies \\operatorname{Subscribe}(\\text{Container}.D) \\land \\neg \\operatorname{InlineRecalculate}(D)$$\n  When a reactive container exposes derived properties via `computed()`, the view MUST consume the container's signal directly:\n  1. *Direct Reactive Selection*: Consume via `context.select<Cubit, T>((c) => c.derivedSignal.value)` or a direct builder observing the computed signal (`BlocSignalBuilder`, `SignalBuilder`).\n  2. *Single Source of Formula Truth*: Never duplicate container derivation formulas inside view selectors. The container owns the business logic and the reactive derivation graph; the view only projects the pre-computed signal values.",
+  "raw_hash": "1df51b179e524dec052abefddc642153c72366b4591450068d8d38ad65e379f3",
+  "wound": "A `CubitSignal` or `BlocSignal` container defines a derived signal with `computed()`, such as `late final isEven = computed(() => value % 2 == 0);`. The Flutter view ignores that signal and duplicates the formula inside `BlocSignalSelector<CounterCubit, int, bool>(selector: (state) => state % 2 == 0)`. This pattern creates dead container signals, fractures single-source-of-truth rules, and recalculates the inline lambda on every rebuild.",
+  "trap": "In classic `flutter_bloc`, views compute projections inside `BlocSelector` or `context.select((state) => state.predicate)`. When writing `BlocSignal` code, models define `computed()` properties on containers but revert to `flutter_bloc` selectors in widgets, duplicating logic.",
+  "circuit_breaker": null,
+  "reflex": "Consume container-exposed `computed()` signals directly from the presentation layer.\n$$\\forall \\text{DerivedProperty } D \\in \\operatorname{ComputedProperties}(\\text{Container}), \\quad \\operatorname{ViewProjection}(D) \\implies \\operatorname{Subscribe}(\\text{Container}.D) \\land \\neg \\operatorname{InlineRecalculate}(D)$$\n1. Subscribe directly using `context.select<Cubit, T>((c) => c.derivedSignal.value)`.\nYou can also bind directly with `BlocSignalBuilder` or `SignalBuilder`.\n2. Never duplicate container derivation formulas inside view selectors.\nKeep business logic in the container and project pre-computed values in widgets.",
+  "socratic_probe": "If a widget recalculates formulas in a selector, will rebuilds duplicate logic and orphan container `computed()` signals? Did you consume the derived signal directly via `context.select`, `BlocSignalBuilder`, or `SignalBuilder`? Does direct signal subscription keep the container as the single source of formula truth?",
+  "keywords": [
+    "CubitSignal computed derived signal",
+    "context.select derivedSignal value",
+    "BlocSignalBuilder widget binding",
+    "SignalBuilder derived state",
+    "Flutter reactive view projection",
+    "memoized computed state property",
+    "single source of truth container"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0132",
+  "ss_id": "SCAR-PROC-132",
+  "original_id": null,
+  "title": "The Gherkin Behavioral Contract Intermediate Representation (IR) (`Given`/`When`/`Then` + `Examples:`) Across Archaeology, TDD Red Tests, and Adversarial Review",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When translating prose ticket requirements from Target 15/20 (`15_archaeology_receipt.md` and `<brain>/plan.md`) into failing TDD tests at Target 30 (`implementation-diff`), prose specifications suffer from **Attention Dilution and Happy-Path Collapse**: preconditions, stimuli, and multiple conjunctive postconditions tangled inside natural-language sentences cause the TDD worker to author tests for the primary happy path while silently omitting boundary values (`-0.0`, `NaN`, empty projections, unmounted async resumptions, or sibling adapter symmetry). Subsequently, the Target 40 `Adversarial Code Reviewer` has to reconstruct the intended test matrix from prose, triggering avoidable Target 42 blocker-remediation loops.",
+  "raw_trap": "Relying on unstructured natural-language bullet lists to specify behavioral test cases between the Archaeology/Planning subagent and the TDD Implementation subagent—or conversely, attempting to use Gherkin (`Given`/`When`/`Then`) for macro-workflow control flow (where stateless, episodic scenarios lack backward-chaining dependency resolution and post-compaction idempotence compared to `Makefile` + `init.d`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Partition workflow orchestration from behavioral specification by enforcing the **Gherkin Behavioral Contract Intermediate Representation (IR)** (`Given` / `When` / `Then` + `Examples:` truth tables) inside Target 15/20 (`15_archaeology_receipt.md` & `<brain>/plan.md`) and `senior-planner-mode`, while keeping `Makefile` + `init.d` as the macro-orchestrator:\n1. **Target 15/20 & Senior Planner Emission (`15_archaeology_receipt.md` & `<brain>/plan.md`)**: For every non-trivial code or behavior change (excluding `SCAR-PROC-100` pure-doc tickets and `SCAR-PROC-125` `Plan A` zero-edit closures), express the TDD acceptance contract as a structured `gherkin` block using `Scenario:` or `Scenario Outline:` with an explicit `Examples:` truth table enumerating happy-path, boundary, negative/error, and lifecycle-edge rows:\n     $$\\text{Gherkin Hoare Triple}: \\quad \\underbrace{\\texttt{Given } P}_{\\text{Precondition}} \\;\\longrightarrow\\; \\underbrace{\\texttt{When } C}_{\\text{Stimulus / Act}} \\;\\longrightarrow\\; \\underbrace{\\texttt{Then } Q_1 \\land \\texttt{And } Q_2}_{\\text{Verifiable Postconditions}}$$\n  2. **Target 30 Mechanical TDD Compilation (`implementation-diff`)**: The `TDD Implementation Engineer` compiles each Gherkin `Scenario` and every row of each `Examples:` table $1\\text{-to-}1$ into physical failing test cases (`Given` $\\mapsto$ arrange/fixtures, `When` $\\mapsto$ act, `Then`/`And` $\\mapsto$ explicit `expect()` assertions) before writing production code.\n  3. **Target 40 Pillar 2 Bijection Audit (`adversarial-review`)**: Under `### 2. Verification`, the `Adversarial Code Reviewer` verifies a strict $1\\text{-to-}1$ bijection between the Gherkin `Scenario` / `Examples:` rows in `<brain>/plan.md` (`15_archaeology_receipt.md`) and the physical `test()` / `expect()` assertions in `<scratch>/branch.diff`, flagging any unasserted `Then` clause or omitted `Examples:` row as a Pillar 2 `BLOCKER`.\n  * **Workflow Phase Binding**: $\\Phi(\\text{SCAR-PROC-132}) \\in \\{\\text{Target } 15, \\text{Target } 20, \\text{Target } 30, \\text{Target } 40\\}$ (Archaeology, Approved Plan, TDD Implementation, and Adversarial Review).",
+  "raw_hash": "a3db140b94d78250073018c188a70111975d96cea1cf010334dd596696cc0216",
+  "wound": "Translating unstructured prose from `15_archaeology_receipt.md` and `<brain>/plan.md` into failing tests at `implementation-diff` causes happy-path collapse. Tangled sentences hide preconditions and edge cases. The TDD worker tests the main path while skipping `-0.0`, `NaN`, empty projections, unmounted async resumptions, or sibling adapter symmetry. The `Adversarial Code Reviewer` then reconstructs the test matrix from prose and triggers extra blocker remediation rounds.",
+  "trap": "Teams rely on unstructured bullet lists to pass test specs from planning to implementation. Conversely, some teams try to run macro-workflow orchestration with Gherkin (`Given`, `When`, `Then`). Stateless scenarios lack backward-chaining dependencies and post-compaction idempotence compared to `Makefile` and `init.d`.",
+  "circuit_breaker": null,
+  "reflex": "Separate workflow orchestration (`Makefile` and `init.d`) from behavioral test contracts (`Given`, `When`, `Then`, `Examples:`).\n\n1. Emit structured `gherkin` blocks in `15_archaeology_receipt.md`, `<brain>/plan.md`, and `senior-planner-mode`. Skip pure-doc tickets (`SCAR-PROC-100`) and zero-edit `Plan A` closures (`SCAR-PROC-125`). Use `Scenario:` or `Scenario Outline:` with `Examples:` tables covering happy-path, boundary, negative, and lifecycle rows.\n\n$$\\text{Gherkin Hoare Triple}: \\quad \\underbrace{\\texttt{Given } P}_{\\text{Precondition}} \\;\\longrightarrow\\; \\underbrace{\\texttt{When } C}_{\\text{Stimulus / Act}} \\;\\longrightarrow\\; \\underbrace{\\texttt{Then } Q_1 \\land \\texttt{And } Q_2}_{\\text{Verifiable Postconditions}}$$\n\n2. Compile scenarios in `implementation-diff`. The `TDD Implementation Engineer` maps each `Scenario` and `Examples:` row $1\\text{-to-}1$ into failing tests before production code. Map `Given` $\\mapsto$ fixtures, `When` $\\mapsto$ act, and `Then` or `And` $\\mapsto$ `expect()` assertions.\n3. Audit bijection during `adversarial-review` under `### 2. Verification`. The `Adversarial Code Reviewer` checks $1\\text{-to-}1$ coverage between `Scenario` and `Examples:` rows in `<brain>/plan.md` and `15_archaeology_receipt.md`. Verify matching `test()` and `expect()` assertions in `<scratch>/branch.diff`. Flag any missing `Then` clause or `Examples:` row as a `BLOCKER`.\n4. Apply this contract across $\\Phi(\\text{SCAR-PROC-132}) \\in \\{\\text{Target } 15, \\text{Target } 20, \\text{Target } 30, \\text{Target } 40\\}$.",
+  "socratic_probe": "Does every `Scenario` and `Examples:` row in your plan map one-to-one to explicit test assertions? Are boundary and lifecycle cases enumerated?",
+  "keywords": [
+    "write Gherkin acceptance criteria",
+    "Given When Then scenarios",
+    "Scenario Outline Examples table",
+    "compile plan into TDD tests",
+    "define behavioral test matrix",
+    "verify test coverage against plan",
+    "BDD planning contract"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

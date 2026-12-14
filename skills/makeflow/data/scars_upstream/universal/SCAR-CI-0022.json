@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-CI-0022",
+  "ss_id": "SCAR-CI-22",
+  "original_id": null,
+  "title": "Backend Test Reading an Unlisted Out-of-Tree File Skips Pre-Merge CI",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A `node:test` script under `backend/scripts/` reads Dart enum files under `packages/` to assert schema/catalog parity. Because `.github/workflows/90-main-pr.yml` triggers the `backend` CI job only when a changed path matches its `backend:` path filter, a future Dart-only PR that edits those `packages/` enum files skips the backend drift test completely in pre-merge CI and turns `main` red after merge.",
+  "raw_trap": "Verifying that the cross-package drift test passes locally and in the current PR's CI run (which only executed because `backend/**` happened to be modified in the same PR), without asking which path filters will trigger the test on future single-package PRs.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Does this test in `backend/` (or any path-filtered workspace) read files outside its own CI path-filter root? If so, pre-merge CI on a PR touching only the target file will silently skip this test unless the path filter explicitly includes that file!\"",
+  "raw_circuit_breaker": "\"HALT! Does this test in `backend/` (or any path-filtered workspace) read files outside its own CI path-filter root? If so, pre-merge CI on a PR touching only the target file will silently skip this test unless the path filter explicitly includes that file!\"",
+  "raw_reflex": "$$\\operatorname{TestReadsOutsideFilterRoot}(T, p) \\implies p \\in \\operatorname{CIPathFilter}(T) \\quad \\text{(same atomic PR)}$$\n  1. Whenever a path-filtered test reads a file outside its own CI job's path-filter root, add that exact file path to the CI workflow's explicit cross-boundary file list (for example `.github/workflows/90-main-pr.yml` under `\"Files outside backend/ that the backend tests read\"`, alphabetically sorted, one file per line) in the same PR.\n  2. Verify during Target 40 Adversarial Review that every cross-package `readFileSync` / `File(...)` target in new tests is covered by the CI path filter.",
+  "raw_hash": "9c4303bece15c3df28d0c13d507d3addd655ed15d71e913994b813053c490c06",
+  "wound": "A `node:test` script under `backend/scripts/` reads Dart enum files under `packages/` to check schema parity. The workflow `.github/workflows/90-main-pr.yml` runs the `backend` job only when changed files match its `backend:` path filter. A future Dart-only pull request edits those `packages/` files and skips the backend check in pre-merge CI. That change turns `main` red after merge.",
+  "trap": "Authors see the cross-package test pass locally and on the current pull request. The current pull request ran the job only because it also edited `backend/**`. Authors forget to check which path filters trigger the test on future single-package pull requests.",
+  "circuit_breaker": "Halt! Check whether this test in `backend/` or another path-filtered workspace reads files outside its CI filter root. Pre-merge CI skips this test on pull requests touching only the external file unless the filter lists that file.",
+  "reflex": "Keep cross-boundary test inputs synchronized with CI path filters.\n$$\\operatorname{TestReadsOutsideFilterRoot}(T, p) \\implies p \\in \\operatorname{CIPathFilter}(T) \\quad \\text{(same atomic PR)}$$\n1. Add every external file read by a path-filtered test to the CI workflow filter in the same pull request. For example, list files alphabetically in `.github/workflows/90-main-pr.yml` under `\"Files outside backend/ that the backend tests read\"`.\n2. Audit every cross-package `readFileSync` and `File(...)` path during Target 40 Adversarial Review. Confirm the CI path filter covers each target path.",
+  "socratic_probe": "Does any test in this path-filtered workspace read source or schema files outside its filter root? Should you halt until the CI workflow path filter includes every cross-package file? Will a single-package pull request editing the external file trigger the backend test?",
+  "keywords": [
+    "github actions path filter",
+    "monorepo ci paths",
+    "cross-package schema test",
+    "node:test readFileSync",
+    "backend dart parity test",
+    "pre-merge ci trigger",
+    "monorepo workflow filters"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

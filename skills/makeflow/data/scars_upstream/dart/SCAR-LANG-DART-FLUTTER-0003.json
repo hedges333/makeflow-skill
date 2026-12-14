@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-FLUTTER-0003",
+  "ss_id": "SCAR-FLUTTER-03",
+  "original_id": null,
+  "title": "The Flutter `Theme.maybeOf` Hallucination & Dead Fallback Trap (The Non-Throwing `Theme.of(context)` Contract vs. Unreachable Catch Hazard)",
+  "category": "FLUTTER",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 2 (Archaeology) & Step 3 (Plan Approval) & Step 4 (TDD Implementation) & Step 9 (Adversarial Review - Pillar 3 & 5)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `Theme.maybeOf(context)` in Dart/Flutter code causes an immediate compilation error:\n```text\n  Error: The method 'maybeOf' isn't defined for the class 'Theme'.\n  Try correcting the name to the name of an existing method, or defining a method named 'maybeOf'.\n  ```\n  Conversely, attempting to defensively insulate `Theme.of(context)` with an immediately invoked closure and exception handler:\n  ```dart\n  final platform = () {\n    try {\n      return Theme.of(context).platform;\n    } on Object catch (_) {\n      return defaultTargetPlatform;\n    }\n  }();\n  ```\n  creates 100% dead, unreachable code (`DA:<line>,0` in LCOV reports). Because `Theme.of(context)` is architecturally non-throwing, the catch block can never execute under any circumstances in a running Flutter application, permanently tripping zero-dead-code and 100% line coverage CI gates.",
+  "raw_trap": "The Seductive Null-Safe Framework Symmetry. Because the modern Flutter framework systematically paired legacy throwing `of(context)` methods with non-throwing `maybeOf(context)` counterparts (`MediaQuery.maybeOf`, `Navigator.maybeOf`, `Scaffold.maybeOf`, `FocusScope.maybeOf`, `Directionality.maybeOf`, `CupertinoTheme.maybeOf`), developers and language models possess an overwhelming statistical prior that `Theme.maybeOf(context)` exists in `package:flutter/material.dart`. When tasked with inspecting ambient platform or styling in headless, bare, or non-Material widget trees (for example Issue #396), models instinctively generate `Theme.maybeOf(context)?.platform ?? defaultTargetPlatform` or wrap `Theme.of(context)` in redundant `try / on Object catch` blocks.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**: HALT! `Theme.maybeOf` does not exist in Flutter, and `Theme.of(context)` NEVER throws! Primary source inspection of `packages/flutter/lib/src/material/theme.dart` confirms that `Theme` defines only `of(context)`, `brightnessOf(context)`, and `maybeBrightnessOf(context)`. Flutter's `Theme.of(context)` is fundamentally non-throwing: when no ambient `_InheritedTheme` exists, it delegates to `CupertinoTheme.maybeOf(context)`, and if that is also absent, it returns `_kFallbackTheme` (`ThemeData.fallback()`), guaranteeing that `Theme.of(context).platform` safely resolves to `defaultTargetPlatform` without exceptions.",
+  "raw_circuit_breaker": "HALT! `Theme.maybeOf` does not exist in Flutter, and `Theme.of(context)` NEVER throws! Primary source inspection of `packages/flutter/lib/src/material/theme.dart` confirms that `Theme` defines only `of(context)`, `brightnessOf(context)`, and `maybeBrightnessOf(context)`. Flutter's `Theme.of(context)` is fundamentally non-throwing: when no ambient `_InheritedTheme` exists, it delegates to `CupertinoTheme.maybeOf(context)`, and if that is also absent, it returns `_kFallbackTheme` (`ThemeData.fallback()`), guaranteeing that `Theme.of(context).platform` safely resolves to `defaultTargetPlatform` without exceptions.",
+  "raw_reflex": "1. *Primary Source Symbol Verification Over Presumptive Analogy*: When an issue title or prompt explicitly asks to refactor to a `maybeOf` symbol (for example `refactor: simplify platform resolution to Theme.maybeOf`), Target 15 archaeology MUST verify the symbol's physical existence in the framework source before authoring the plan. Never assume framework naming symmetry.\n  2. *Direct Non-Throwing Invocation*: Call `Theme.of(context)` directly for ambient theme and platform resolution without defensive try/catch closures or imaginary `maybeOf` checks:\n     ```dart\n     platformOverride ?? Theme.of(context).platform\n     ```\n  3. *Cupertino and Bare Tree Parity*: Rely on `Theme.of(context).platform` to automatically honor `CupertinoApp` configurations (via `InheritedCupertinoTheme`) and bare widget trees (via `ThemeData.fallback().platform`), preserving exact runtime platform semantics.\n  4. *Zero Dead Code & 100% Coverage*: Eliminate defensive catch blocks that can never fire, preserving 100% line coverage and eliminating untestable branches.",
+  "raw_hash": "dbef033bf9504216a6c2709c0964704671c2259fadabf3278d8938a96cac713d",
+  "wound": "Calling `Theme.maybeOf(context)` in Flutter fails to compile immediately.\n```text\n  Error: The method 'maybeOf' isn't defined for the class 'Theme'.\n  Try correcting the name to the name of an existing method, or defining a method named 'maybeOf'.\n  ```\nWrapping `Theme.of(context)` in an immediately invoked closure with a catch fallback creates unreachable dead code.\n```dart\n  final platform = () {\n    try {\n      return Theme.of(context).platform;\n    } on Object catch (_) {\n      return defaultTargetPlatform;\n    }\n  }();\n  ```\nBecause `Theme.of(context)` never throws, the catch block stays uncovered (`DA:<line>,0`) and breaks 100 percent coverage CI gates.",
+  "trap": "Flutter pairs many `of(context)` methods with `maybeOf(context)` methods such as `MediaQuery.maybeOf`, `Navigator.maybeOf`, `Scaffold.maybeOf`, `FocusScope.maybeOf`, `Directionality.maybeOf`, and `CupertinoTheme.maybeOf`. Models assume `Theme.maybeOf(context)` exists in `package:flutter/material.dart`. They generate `Theme.maybeOf(context)?.platform ?? defaultTargetPlatform` or wrap `Theme.of(context)` in `try / on Object catch`.",
+  "circuit_breaker": "Halt! `Theme.maybeOf` does not exist in Flutter, and `Theme.of(context)` never throws. Source `packages/flutter/lib/src/material/theme.dart` defines only `of(context)`, `brightnessOf(context)`, and `maybeBrightnessOf(context)` on `Theme`. Without `_InheritedTheme`, `Theme.of(context)` checks `CupertinoTheme.maybeOf(context)` and falls back to `_kFallbackTheme` (`ThemeData.fallback()`). Therefore `Theme.of(context).platform` resolves to `defaultTargetPlatform` safely.",
+  "reflex": "1. Verify every requested `maybeOf` symbol in framework source before planning refactors like `refactor: simplify platform resolution to Theme.maybeOf`.\n2. Call `Theme.of(context)` directly without `try` wrappers or nonexistent `maybeOf` calls.\n```dart\n     platformOverride ?? Theme.of(context).platform\n     ```\n3. Rely on `Theme.of(context).platform` to support `CupertinoApp` (`InheritedCupertinoTheme`) and bare trees (`ThemeData.fallback().platform`).\n4. Remove unreachable catch fallbacks to preserve full line coverage.",
+  "socratic_probe": "Did you verify that a Flutter `maybeOf` method physically exists in the framework source before planning? Should you halt if code wraps `Theme.of(context)` in a catch fallback when `Theme.of(context)` returns a fallback theme automatically? Does direct `Theme.of(context).platform` preserve both `CupertinoApp` and bare widget tree behavior?",
+  "keywords": [
+    "flutter Theme.of context",
+    "flutter target platform resolution",
+    "flutter CupertinoApp theme platform",
+    "flutter bare widget tree theme",
+    "flutter defaultTargetPlatform",
+    "flutter InheritedWidget maybeOf",
+    "flutter widget test coverage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

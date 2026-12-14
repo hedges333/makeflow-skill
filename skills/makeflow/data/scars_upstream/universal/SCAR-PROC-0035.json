@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0035",
+  "ss_id": "SCAR-PROC-35",
+  "original_id": null,
+  "title": "The Epistemic Cyclic Paging Trap (The Monolithic File Maze & Socratic Grounding Interrupt)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When navigating a large monolithic source file (>1,200 lines) through discrete small slice viewing tools (for example 35 lines at a time), an agent falls into an infinite or near-infinite Markovian loop, cycling repeatedly between disjoint line ranges (for example reading lines 125, 1000, 1700 over and over) without generating code edits or synthesizing conclusions.",
+  "raw_trap": "Epistemic Paging / Working Memory Eviction. Reading slice A mentions a tag defined in slice B; reading slice B mentions an element in slice C; reading slice C evicts slice A from immediate attention. Lacking an external goal stack, the model reacts locally to symbols and thrashes indefinitely.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Bounded Slice Inspection & The Grounding Interrupt**:\n$$\\text{SliceRevisitCount}(\\text{Range}_i) \\le 2 \\implies \\operatorname{Synthesize}(\\text{Findings}) \\lor \\operatorname{Interrupt}$$\n  Agents must never read the same line range of a file more than twice in an investigation. On the second encounter, the agent must halt file-reading, dump its working hypothesis to the scratchpad, and proceed directly to implementation. Operators observing cyclic slicing must issue an explicit Socratic Grounding Interrupt (*\"Stop reading file slices. You have read lines X, Y, Z multiple times. Synthesize and propose edits now\"*).",
+  "raw_hash": "8ce2388c9c80a88a5d408e6ba9db7b8d46aba93d560c16dc56a86b4e97660053",
+  "wound": "Navigating a large source file over 1,200 lines through small slice reads traps an agent in a loop. The agent repeatedly reads disjoint line ranges such as lines 125, 1000, and 1700. It generates no code edits and synthesizes no conclusions.",
+  "trap": "Reading slice A references a symbol defined in slice B. Reading slice B references an element in slice C, evicting slice A from attention. Without an external goal stack, the agent reacts locally to symbols and cycles indefinitely.",
+  "circuit_breaker": null,
+  "reflex": "Cap repeated file slice reads and switch to synthesis.\n\n$$\\text{SliceRevisitCount}(\\text{Range}_i) \\le 2 \\implies \\operatorname{Synthesize}(\\text{Findings}) \\lor \\operatorname{Interrupt}$$\n\n1. Never read the same line range of a file more than twice during one investigation.\n2. On the second encounter, stop reading file slices and write the working hypothesis to a scratchpad.\n3. Proceed directly from the written hypothesis to code edits or concrete conclusions.\n4. When cyclic slicing occurs, issue a Socratic Grounding Interrupt to stop reads and force synthesis.",
+  "socratic_probe": "How many times has the agent already read this file line range during the current investigation? What working hypothesis can the agent write to a scratchpad before requesting another file slice?",
+  "keywords": [
+    "read large source file",
+    "inspect file line ranges",
+    "navigate monolithic file",
+    "codebase slice reading",
+    "synthesize file investigation",
+    "scratchpad working hypothesis"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

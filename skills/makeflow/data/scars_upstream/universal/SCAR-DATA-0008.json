@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DATA-0008",
+  "ss_id": "SCAR-DATA-08",
+  "original_id": null,
+  "title": "Permissive `fromJson` Fallback Leakage into Strict Programmatic Constructors and `copyWith`",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Sharing a single permissive normalization helper (originally written so `fromJson` safely coerces `null`, empty, or unrecognized legacy values to a safe default instead of dropping persisted offline records) with programmatic constructors (`Entity(...)`) or `copyWith(...)` silently coerces caller typos, unsupported formats (for example `'.png'`, `''`), or dotless variants into the default value instead of failing fast with `ArgumentError`.",
+  "raw_trap": "*The DRY Normalizer Fallacy*. Developers and LLMs extract a single `normalizeField(String? raw)` function that returns `defaultValue` for unknown inputs and invoke it uniformly across `fromJson`, the primary constructor, and `copyWith`, conflating legacy persistence tolerance with programmatic input validation.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Do not reuse a permissive `fromJson` fallback inside programmatic constructors or `copyWith`! Legacy deserialization must tolerate absent or unknown stored values so queued offline records never crash `all()`, whereas explicit construction and `copyWith` must reject unsupported values with `ArgumentError`!\"",
+  "raw_circuit_breaker": "\"HALT! Do not reuse a permissive `fromJson` fallback inside programmatic constructors or `copyWith`! Legacy deserialization must tolerate absent or unknown stored values so queued offline records never crash `all()`, whereas explicit construction and `copyWith` must reject unsupported values with `ArgumentError`!\"",
+  "raw_reflex": "$$\\operatorname{Normalize}_{\\text{ctor}}(x) \\in \\mathcal{V}_{\\text{valid}} \\lor \\operatorname{Throw}(\\texttt{ArgumentError}), \\qquad \\operatorname{Normalize}_{\\text{fromJson}}(x) = \\begin{cases} \\operatorname{Canonical}(x) & x \\in \\mathcal{V}_{\\text{valid}} \\\\ v_{\\text{default}} & \\text{otherwise} \\end{cases}$$\n  1. **Split Deserialization from Construction**: Keep `fromJson` permissive (`_normalizeFromJson` falling back to `defaultValue` on `null`, non-string, empty, or unknown legacy values) so stored records remain readable, while making explicit constructors and `copyWith` strict (`normalizeField` throwing `ArgumentError` on unsupported values).\n  2. **Canonicalize Benign Variants**: Normalize benign syntactic variants (for example leading dot `'.tif'` vs `'tif'` and case-folding) before membership checking, and cover both strict `ArgumentError` rejections and permissive `fromJson` legacy fallbacks in unit tests.",
+  "raw_hash": "ceeab397983ab2588d584fee29cd4ba2b407553561c7a7a0ab97795d549f013b",
+  "wound": "`fromJson` uses a permissive helper to map `null`, empty, or unknown legacy values to a safe default. This keeps stored offline records instead of dropping them. If `Entity(...)` or `copyWith(...)` shares that helper, invalid inputs silently become the default value. Caller typos, unsupported formats like `'.png'` or `''`, and dotless variants do not fail fast with `ArgumentError`.",
+  "trap": "The DRY (Do Not Repeat Yourself) Normalizer Fallacy merges legacy storage tolerance with strict input validation. Developers and LLMs extract one `normalizeField(String? raw)` function that returns `defaultValue` for unknown inputs. They call that same function from `fromJson`, the primary constructor, and `copyWith`.",
+  "circuit_breaker": "HALT! Do not reuse a permissive `fromJson` fallback inside programmatic constructors or `copyWith`. Legacy deserialization (reading stored data) must tolerate missing or unknown values so queued offline records never crash `all()`. Explicit construction and `copyWith` must reject unsupported values with `ArgumentError`.",
+  "reflex": "$$\\operatorname{Normalize}_{\\text{ctor}}(x) \\in \\mathcal{V}_{\\text{valid}} \\lor \\operatorname{Throw}(\\texttt{ArgumentError}), \\qquad \\operatorname{Normalize}_{\\text{fromJson}}(x) = \\begin{cases} \\operatorname{Canonical}(x) & x \\in \\mathcal{V}_{\\text{valid}} \\\\ v_{\\text{default}} & \\text{otherwise} \\end{cases}$$\n1. **Split Deserialization from Construction**: Keep `fromJson` permissive so stored records remain readable. If a legacy input is `null`, non-string, empty, or unknown, use `_normalizeFromJson` to return `defaultValue`. Make explicit constructors and `copyWith` strict. If a value is unsupported, make `normalizeField` throw `ArgumentError`.\n2. **Canonicalize Benign Variants**: Before checking valid values, normalize benign variants like letter case and leading dots (`'.tif'`, `'tif'`). In unit tests, verify both strict `ArgumentError` rejections and permissive `fromJson` legacy fallbacks.",
+  "socratic_probe": "Does `fromJson` stay permissive for stored offline records while constructors and `copyWith` validate strictly with `ArgumentError`? Will you halt sharing a permissive `fromJson` fallback helper inside explicit constructors or `copyWith`?",
+  "keywords": [
+    "fromJson model deserialization normalization",
+    "strict Dart model constructor validation",
+    "copyWith input field validation",
+    "legacy stored JSON default fallback",
+    "canonicalize file extension input",
+    "data model constructor vs fromJson",
+    "normalize field helper design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

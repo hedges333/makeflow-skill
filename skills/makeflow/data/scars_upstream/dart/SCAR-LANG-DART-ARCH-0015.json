@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0015",
+  "ss_id": "SCAR-ARCH-15",
+  "original_id": null,
+  "title": "The Lost Microtask Buffer in Synchronous Signal Migration (The Microtask Shock Absorber Fallacy)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Migrating a legacy `package:bloc` event handler containing in-loop emissions or high-frequency unbatched updates to `BlocSignal` causes sudden frame drops, UI stutter, or CPU budget exhaustion.",
+  "raw_trap": "Assuming that because signals have lower invocation overhead than streams, legacy event handlers can be migrated verbatim without inspecting emission frequency. Classic BLoC's `StreamController` pushed events onto the microtask queue, allowing synchronous loops to finish executing *before* listeners woke up and rendered. In `BlocSignal`, `emit()` is 100% synchronous, triggering downstream reactive subscribers and `computed` recalculations on every single iteration.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Atomic State & Synchronous Migration Invariant**:\nWhen migrating from streams to signals, audit all linear paths for loop-bound `emit()` calls. Enforce state atomicity ($S_n \\to S_{n+1}$) by accumulating results in memory and emitting precisely once, or deploy the Batch Shield (`batch(() => ...)`) or Isolate Moat (`Isolate.run`).",
+  "raw_hash": "9c5cd62bf08655f8b5b799bd0ca6edc08a7cc56a5c5ab86509881dff4fc2e2c8",
+  "wound": "Migrating a `package:bloc` event handler with loop emissions to `BlocSignal` causes frame drops, UI stutter, and CPU exhaustion. `BlocSignal` delivers state updates synchronously to listeners on every iteration.",
+  "trap": "You assume lower signal overhead allows verbatim migration of legacy event handlers. Classic `StreamController` queues events as microtasks so loops finish before listeners render. In `BlocSignal`, `emit()` runs synchronously and triggers downstream subscribers and `computed` recalculations on every loop iteration.",
+  "circuit_breaker": null,
+  "reflex": "When migrating streams to signals, audit every path for `emit()` calls inside loops.\nEnforce atomic state transitions ($S_n \\to S_{n+1}$) by accumulating results in memory.\nCall `emit()` once after the loop finishes.\nIf intermediate emissions are required, wrap loop updates inside `batch(() => ...)`.\nIf loop processing needs heavy CPU work, move computation into `Isolate.run`.",
+  "socratic_probe": "When migrating stream handlers to `BlocSignal`, will synchronous loop emissions trigger frame drops and UI stutter? Can you accumulate loop results in memory and call `emit()` once after completion? If intermediate updates or heavy computation are required, did you apply `batch()` or `Isolate.run`?",
+  "keywords": [
+    "migrate package bloc to signals",
+    "BlocSignal loop emit",
+    "synchronous signal batching",
+    "batch signal updates",
+    "computed signal recalculation",
+    "Isolate.run state processing",
+    "StreamController to signal migration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

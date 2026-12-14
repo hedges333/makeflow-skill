@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-CI-0004",
+  "ss_id": "SCAR-CI-04",
+  "original_id": null,
+  "title": "The Historical Migration Table as Active Registry Trap (Silent Consumer Divergence)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Adding a new rule or configuration ID fails in CI with:\n```text\n  error: ID TEST-17 is defined but missing from docs/rule-id-migration.md\n  191 rule IDs across 90 files; 1 errors, 1 warnings\n  ```\n  The developer/agent omitted the row because the document was titled and described in its header prose as a \"one-time historical migration table from legacy numbers to new IDs\", leading the agent to deduce that a brand-new ID with no legacy predecessor did not belong there.",
+  "raw_trap": "Authoritative Prose vs Enforced Mechanics Divergence. The agent trusts the document's self-describing header prose rather than verifying the actual CI validation script that consumes it. Over time, internal tooling repurposes migration files into live append-only registries without updating the header documentation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Consumer Enforcement Precedence Invariant**:\n$$\\operatorname{Role}(\\text{Artifact}) = \\operatorname{EnforcedBehavior}(\\text{ConsumerScript}(\\text{Artifact})), \\quad \\text{NOT } \\operatorname{ProseHeader}(\\text{Artifact})$$\n  Whenever adding a new symbol, rule ID, or configuration key to a governed corpus, always grep the CI validation scripts (`.scripts/check_agent_docs.dart`) to identify the complete set of files asserted by the validator, regardless of how those files describe their own historical purpose.",
+  "raw_hash": "1d3b5920105a401112598f840ae7d6f47f8d36c3ade2ed16d39169e4759bdf21",
+  "wound": "Adding a new rule or configuration identifier breaks continuous integration (CI, automated build checks).\n```text\n  error: ID TEST-17 is defined but missing from docs/rule-id-migration.md\n  191 rule IDs across 90 files; 1 errors, 1 warnings\n  ```\nThe header text calls `docs/rule-id-migration.md` a one-time historical migration table. The engineer omits `TEST-17` because new identifiers lack legacy predecessors.",
+  "trap": "An agent trusts document header prose instead of inspecting the validation script that reads the file. Teams often repurpose migration tables into active append-only registries without updating header prose.",
+  "circuit_breaker": null,
+  "reflex": "Enforce consumer script precedence over document headers.\n$$\\operatorname{Role}(\\text{Artifact}) = \\operatorname{EnforcedBehavior}(\\text{ConsumerScript}(\\text{Artifact})), \\quad \\text{NOT } \\operatorname{ProseHeader}(\\text{Artifact})$$\nBefore adding a new symbol, rule ID, or config key, search CI validation scripts such as `.scripts/check_agent_docs.dart`. Identify every file that the validator asserts regardless of header prose.",
+  "socratic_probe": "Which files does the CI validation script actually assert when a new rule ID enters the codebase? Could header prose lag behind current validator enforcement?",
+  "keywords": [
+    "add new rule id",
+    "add configuration key",
+    "ci documentation validation",
+    "update rule registry",
+    "governed documentation table",
+    "check validator scripts",
+    "migration table registry"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

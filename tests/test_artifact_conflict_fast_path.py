@@ -189,7 +189,7 @@ class TestDeterministicArtifactConfig(unittest.TestCase):
     self.assertEqual(len(matching), 1)
     self.assertEqual(
         matching[0]["rebuildCmd"],
-        "git checkout origin/main -- skills/makeflow/data/scars_registry.db && make build-scars",
+        "make build-scars",
     )
     self.assertEqual(
         matching[0]["verifyCmd"],

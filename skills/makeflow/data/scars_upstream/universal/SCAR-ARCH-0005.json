@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-ARCH-0005",
+  "ss_id": "SCAR-ARCH-05",
+  "original_id": null,
+  "title": "Epistemic Paradigm Conflation & Incumbent Prior Gravity in Architectural Evaluations (The Pre-Training Gravity Well / Strawman Comparison Trap)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc",
+    "riverpod",
+    "docker",
+    "redux"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When tasked with evaluating an incumbent framework (such as Riverpod, classic Redux, or monolithic REST) against an emerging, modern, or bespoke architecture (such as BlocSignal, fine-grained reactive signals, or declarative actor systems), an autonomous agent produces a superficial, ungrounded comparison. It mischaracterizes the modern alternative by conflating it with crude, disjoint primitives from its base pre-training corpus (for example generating raw, loose `effect()` calls and unencapsulated signals instead of structured `CubitSignal` containers). It then uses this synthesized caricature as a strawman to defend the incumbent status quo, actively rationalizing framework-induced runtime bugs (such as `AsyncLoading` false-logout cascades and manual mutex queues) as an acceptable \"pragmatic tax.\"",
+  "raw_trap": "Pre-trained foundation models suffer from **Incumbent Training Prior Gravity** ($\\mathcal{P}_{\\text{incumbent}} \\gg \\mathcal{P}_{\\text{novel}}$). Standard pre-training weights contain millions of tokens of incumbent patterns, but zero or near-zero tokens of bespoke architectural syntheses (such as BLoC combined with Signals = `BlocSignal`). When an agent attempts to reason about the novel architecture without first grounding its context in dedicated domain skills (such as `bloc-signals/riverpod_migration.md`), the model suffers from **Epistemic Unprimed Conflation**: it mashes together lowest-common-denominator primitives, produces an un-architected Frankenstein implementation, and falls into the deepest energy well in its base weights—defending the flawed incumbent because it represents the highest-density token sequence in its pre-training distribution.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Mandatory Epistemic Grounding*: Before authoring an architectural evaluation, migration analysis, or trade-off report between an incumbent framework and an emerging or bespoke paradigm, the agent must explicitly verify and load dedicated architectural skills, migration guides, and decision matrices into its active context window.\n  2. *Anti-Conflation Invariant*: Never evaluate or synthesize a compound architectural paradigm using disjoint, lowest-common-denominator primitives. State models must be represented using the actual framework contracts (`CubitSignal<State>`, `BlocSignalBase`, `createEffect` lifecycle ownership).\n  3. *Zero Status-Quo Apologism*: An agent must never dismiss alternative architectures or rationalize framework-induced defects (such as transient false states, manual mutexes, or `permission-denied` teardowns) as an acceptable \"pragmatic tax\" without proving whether the alternative physically eliminates those failure states by construction.",
+  "raw_hash": "24af0c7f39d6b532d70a4dede2b30919131b2a0bc4db7ce4f12c453ee09d39e5",
+  "wound": "When comparing an incumbent framework such as Riverpod or Redux with an emerging architecture like `BlocSignal`, an ungrounded agent writes a skewed evaluation. It substitutes loose `effect()` calls and bare signals for structured `CubitSignal` containers. It then uses that caricature to defend the incumbent and excuses framework bugs like `AsyncLoading` false logouts and manual mutex queues as a pragmatic tax.",
+  "trap": "Pre-trained models exhibit strong incumbent prior gravity ($\\mathcal{P}_{\\text{incumbent}} \\gg \\mathcal{P}_{\\text{novel}}$). Without reading local architectural guides (such as `bloc-signals/riverpod_migration.md`), the model combines generic primitives and defends the higher-frequency incumbent pattern.",
+  "circuit_breaker": null,
+  "reflex": "Load dedicated architectural skills, migration guides, and decision matrices before comparing frameworks or paradigms.\nRepresent target state models using real framework contracts (`CubitSignal<State>`, `BlocSignalBase`, `createEffect` lifecycle ownership).\nNever synthesize a compound paradigm from loose, unencapsulated primitives during evaluation.\nNever rationalize incumbent defects (transient false states, manual mutexes, or `permission-denied` teardowns) as a pragmatic tax.\nFirst test whether the target architecture eliminates those failure states by construction.",
+  "socratic_probe": "Before comparing an incumbent framework with `BlocSignal` or another target paradigm, which local architectural guides did you load? Do your comparison examples use real `CubitSignal<State>` and `BlocSignalBase` contracts instead of loose generic primitives?",
+  "keywords": [
+    "compare state management frameworks",
+    "riverpod to blocsignal migration",
+    "architectural tradeoff evaluation",
+    "CubitSignal state architecture",
+    "flutter state migration guide",
+    "evaluate reactive signal paradigm"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

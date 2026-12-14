@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-DIFF-0002",
+  "ss_id": "SCAR-DIFF-02",
+  "original_id": null,
+  "title": "Cumulative Branch Differential Audit vs Localized Patch Tunnel Vision (The Pre-Push Blindspot)",
+  "category": "DIFF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    60
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 60: push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pushing incremental commit patches that individually pass unit tests but introduce subtle integration regressions, missing empty-state handlers, or cross-component behavioral mismatches across the full branch history (`origin/main...HEAD`), triggering avoidable multi-round bot review cycles and human developer interventions.",
+  "raw_trap": "Reviewing only the immediate working tree edit or last commit diff in isolation, suffering from tunnel vision and failing to evaluate the holistic topological change against the target base branch.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Prior to any remote push or pull request publication, agents must perform an objective, end-to-end differential audit across `origin/main...HEAD`. The cumulative diff must be cross-checked against edge cases (zero/empty collections, single-item collections, collapsed polymorphic variants, caller validation bypasses, and symmetry across peer domain entities).",
+  "raw_hash": "5f75427d65452fcc07d543aaaad9d791321d3fbd862f30293d8f39a6b6db1ea5",
+  "wound": "Incremental commits can pass unit tests alone yet introduce integration defects across `origin/main...HEAD`. The cumulative branch diff can miss empty-state handlers or create cross-component mismatches. These defects trigger avoidable review cycles and manual interventions.",
+  "trap": "Engineers inspect only the working tree or latest commit diff. This narrow view misses the holistic topological change against the target base branch.",
+  "circuit_breaker": null,
+  "reflex": "Before pushing code or opening a pull request, audit the cumulative diff across `origin/main...HEAD`. Check the full diff for empty collections, single-item collections, and collapsed polymorphic variants. Verify caller validation boundaries and behavioral symmetry across peer domain entities.",
+  "socratic_probe": "When reviewing before push, what integration gaps appear across `origin/main...HEAD` that single-commit diffs hide? How does the full branch diff handle empty collections, single-item collections, and polymorphic variants? Do peer domain entities preserve symmetric validation and behavior across the cumulative changeset?",
+  "keywords": [
+    "cumulative branch diff",
+    "pre-push diff review",
+    "pull request readiness",
+    "origin main comparison",
+    "branch integration audit",
+    "multi-commit review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

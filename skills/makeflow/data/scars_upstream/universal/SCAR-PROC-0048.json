@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0048",
+  "ss_id": "SCAR-PROC-48",
+  "original_id": null,
+  "title": "The Post-Merge Version-Bump Release Obligation & Concentric Deployment Gate (The Orphaned Release Blindspot)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    80
+  ],
+  "workflow_phases": [
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 80: merge"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After squash-merging a feature or bugfix pull request that bumped the package manifest version (`version: 1.4.0` in `pubspec.yaml`) and documented release notes in `CHANGELOG.md`, the autonomous agent ceases tool calls and emits a terminal wrap-up message at Step 20 (\"### Ticket Complete & Landed\"). The package on the primary integration branch (`master`) is left in an orphaned, unreleased limbo—untagged in git, unreleased on GitHub, and unpublished on package registries—forcing the human operator to manually intercede to trigger the release pipeline.",
+  "raw_trap": "Version-Bump Scope Decoupling. Pre-trained models interpret the instruction \"Bump version and update CHANGELOG\" as purely localized file edits within the ephemeral PR branch. Once the pull request merges to the integration branch, the model's autoregressive completion bias treats the merge as the terminal task boundary, failing to recognize that in distributed package ecosystems, merging a version bump creates an immediate, non-negotiable operational obligation to execute the downstream release pipeline (Concentric Release Ring 1).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Atomic Post-Merge Release Obligation & Concentric Deployment Reflex**:\n$$\\operatorname{Merged}(P) \\land \\Delta \\operatorname{Version}(P) > 0 \\implies \\operatorname{ObligatedRelease}(\\text{Ring 1})$$\n  Whenever a merged pull request increments the package version in `pubspec.yaml` (or equivalent package descriptor):\n  1. *Prohibition of Terminal Yielding at Step 20*: The agent is strictly forbidden from declaring the ticket finished or ending its turn upon merging the pull request. Merging a version bump is an intermediate transaction, not an interaction conclusion.\n  2. *Autonomous Release Execution or Structured Deployment Gate*: The agent must immediately transition into Concentric Release Ring 1, performing the 4-step deployment sequence:\n     - Verify the primary branch working tree is pristine (`git checkout master && git pull`).\n     - Execute the pre-publish quality audit (`SCAR-PUB-07`) asserting 160/160 pana compliance.\n     - Dispatch the annotated release tag and GitHub release (`git tag -a vX.Y.Z -m \"Release X.Y.Z\" && git push origin vX.Y.Z && gh release create`).\n     - Present the package publication command or request human sovereign authorization for irreversible distribution (`dart pub publish`).",
+  "raw_hash": "da6774f87e3572fe8abf15157f7390efce4061c8ad9b2deb9e396fc33e63ad8d",
+  "wound": "A merged pull request increments the version in a package manifest and updates `CHANGELOG.md`. The agent immediately outputs a final summary and ends the session. The default branch stays untagged, unreleased on GitHub, and unpublished on package registries. The human operator must manually step in to finish the release.",
+  "trap": "Agents treat a version bump and changelog update as ordinary branch edits. After the pull request merges, completion bias treats the merge as the end of the task. The agent overlooks the downstream release steps triggered by a merged version increment.",
+  "circuit_breaker": null,
+  "reflex": "Check whether a merged pull request incremented the package manifest version.\n$$\\operatorname{Merged}(P) \\land \\Delta \\operatorname{Version}(P) > 0 \\implies \\operatorname{CheckRelease}(\\text{Target 90})$$\n1. Do not close the session immediately after merging a version bump.\n2. Transition to Target 90 (`finish`) and inspect the clean default branch.\n3. Run pre-publish quality checks required by the package ecosystem.\n4. Present the exact tag, GitHub release, and package publish commands to the human operator.\n5. Wait for explicit human confirmation before running `git tag`, pushing tags, running `gh release create`, or publishing packages.",
+  "socratic_probe": "Did the merged pull request increment the package manifest version or update `CHANGELOG.md`? Which Target 90 tagging, GitHub release, or publish commands need human confirmation?",
+  "keywords": [
+    "version bump release checklist",
+    "CHANGELOG.md post-merge",
+    "git tag annotated release",
+    "gh release create",
+    "package manifest version increment",
+    "Target 90 release confirmation",
+    "publish package after merge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the post-merge reminder to check merged version bumps so releases are not forgotten, while requiring explicit human confirmation at Target 90 before tagging, pushing tags, creating GitHub releases, or publishing packages.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

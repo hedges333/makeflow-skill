@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-GIT-0023",
+  "ss_id": "SCAR-GIT-23",
+  "original_id": null,
+  "title": "Native Merkle Tree Lock & Two-Layer TOCTOU Drift Attribution",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "APPROVED_TREE"
+  ],
+  "mf_targets": [
+    40,
+    45,
+    50
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 45: review-approval",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "10, 11, 12 (Target 40: Adversarial Review, Target 45: Approved Review, Target 50: Commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Between review approval (`Target 45`) and commit execution (`Target 50`), background language servers, linters, external build scripts, or mutating local git hooks can subtly modify tracked or untracked files. When relying on textual diff hashing (`git diff $(git merge-base HEAD origin/main) | shasum -a 256`), any drift results in an opaque scalar mismatch (`Expected: a1b2c3..., Actual: d4e5f6...`) with zero diagnostic visibility into *which* file drifted, forcing tedious manual diff archaeology. Furthermore, attempting to stage untracked files via intent-to-add (`git add -N .`) silently fails because `git write-tree` does not build tree objects for intent-to-add entries (omitting them from the tree object entirely).",
+  "raw_trap": "1. *Textual Serialization over Object Graphs*: Hashing serialized diff text strings rather than pinning the content-addressed Git Merkle tree object graph. Serialized text diffs depend on formatting flags, context line numbers, and newline conventions rather than the canonical SHA-1/SHA-256 tree object.\n  2. *Intent-to-Add Tree Blindness*: Assuming `git add -N .` stages new files into the Git object database. `git add -N` merely records paths in the index without creating blobs, causing tree writes to fail or silently drop new files.\n  3. *Unattributed Scalar Failures*: Presenting an opaque hash mismatch to the user without identifying the specific culprit files, turning a routine safety check into a diagnostic bottleneck.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never verify review integrity using serialized diff text hashing. Git is already a content-addressed Merkle DAG; use its native object graph! If the working tree, index, or committed tree diverges from the approved tree object, halt immediately and attribute the exact diverging paths.",
+  "raw_circuit_breaker": "HALT! Never verify review integrity using serialized diff text hashing. Git is already a content-addressed Merkle DAG; use its native object graph! If the working tree, index, or committed tree diverges from the approved tree object, halt immediately and attribute the exact diverging paths.",
+  "raw_reflex": "**Native Merkle Tree Pinning & Two-Layer Drift Verification Invariant (`SCAR-GIT-23`)**:\n  1. *Tree Lock Capture (`Target 40` / Pre-Review, `SCAR-DIFF-05`)*:\n     Stage all changes completely into the object database and capture the Merkle tree hash:\n     ```bash\n     git add -A\n     APPROVED_TREE=$(git write-tree)\n     echo \"$APPROVED_TREE\" > \"<scratch>/approved_tree.txt\"\n     ```\n     The empowered `adversarial_critic` (`enable_write_tools: true`, read-only Git commands) computes its diff directly from the Git object store (`git diff $(git merge-base HEAD origin/main) \"$APPROVED_TREE\"`), eliminating intermediate diff file serialization entirely.\n  2. *Two-Layer Drift Verification Check (`Target 50` / Pre-Commit)*:\n     Before executing `git commit`, verify both layers:\n     - **Layer 1 (Working Tree vs Index)**:\n       ```bash\n       test -z \"$(git diff --name-status)\"\n       test -z \"$(git status --porcelain | grep '^\\?\\?' || true)\"\n       ```\n       If non-empty, halt immediately and report the exact unstaged or untracked file paths.\n     - **Layer 2 (Staged Index vs Approved Tree)**:\n       ```bash\n       test \"$(git write-tree)\" = \"$APPROVED_TREE\"\n       ```\n       If mismatched, halt immediately and isolate the exact staged diverging paths:\n       ```bash\n       git diff-tree --name-status \"$APPROVED_TREE\" \"$(git write-tree)\"\n       ```\n  3. *Post-Commit Tree Lock (`Target 50` / Post-Commit)*:\n     Execute standard `git commit -F <scratch>/commit_msg.txt` (preserving local hooks per `SCAR-GIT-15`). Then verify that pre-commit hooks did not mutate the committed tree:\n     ```bash\n     test \"$(git rev-parse HEAD^{tree})\" = \"$APPROVED_TREE\"\n     ```\n     If mismatched, isolate the exact hook mutation via:\n     ```bash\n     git diff-tree --name-status \"$APPROVED_TREE\" HEAD^{tree}\n     ```",
+  "raw_hash": "cff7be1baa90f2a57a89b59ea3e5da4ed38469e2b52265382b58bdaacd6a4dc2",
+  "wound": "Background language servers, linters, build scripts, or Git hooks can edit files between review (`Target 45`) and commit (`Target 50`). Hashing diff text (`git diff $(git merge-base HEAD origin/main) | shasum -a 256`) yields opaque mismatches (`Expected: a1b2c3...`, `Actual: d4e5f6...`) without naming changed files. Running intent-to-add (`git add -N .`) also omits untracked files from `git write-tree` because Git writes no blob objects.",
+  "trap": "Hashing serialized diff text depends on formatting flags and line endings rather than canonical Git tree objects. Assuming `git add -N .` stages new files into the object database silently drops untracked files during tree writes. Showing an opaque hash mismatch hides which specific file changed.",
+  "circuit_breaker": "Halt before commit if the working tree, index, or committed tree differs from the approved tree object. Never verify review integrity using serialized diff text hashing. Use native Git Merkle trees and report the exact diverging file paths.",
+  "reflex": "Capture the native Git Merkle tree lock before review (`Target 40`, `SCAR-DIFF-05`, `SCAR-GIT-23`).\n```bash\n     git add -A\n     APPROVED_TREE=$(git write-tree)\n     echo \"$APPROVED_TREE\" > \"<scratch>/approved_tree.txt\"\n     ```\nHave `adversarial_critic` (`enable_write_tools: true`, read-only Git commands) run `git diff $(git merge-base HEAD origin/main) \"$APPROVED_TREE\"` directly.\nBefore commit (`Target 50`), check Layer 1 (working tree vs index) for unstaged or untracked files.\n```bash\n       test -z \"$(git diff --name-status)\"\n       test -z \"$(git status --porcelain | grep '^\\?\\?' || true)\"\n       ```\nIf Layer 1 output is non-empty, halt and report the exact unstaged or untracked paths.\nNext, check Layer 2 (staged index vs approved tree).\n```bash\n       test \"$(git write-tree)\" = \"$APPROVED_TREE\"\n       ```\nIf Layer 2 differs, halt and isolate the exact staged diverging paths.\n```bash\n       git diff-tree --name-status \"$APPROVED_TREE\" \"$(git write-tree)\"\n       ```\nCommit with `git commit -F <scratch>/commit_msg.txt` while keeping local hooks active (`SCAR-GIT-15`).\nAfter commit, verify that pre-commit hooks kept the committed tree identical to `$APPROVED_TREE`.\n```bash\n     test \"$(git rev-parse HEAD^{tree})\" = \"$APPROVED_TREE\"\n     ```\nIf the committed tree differs, list the exact paths modified by hooks.\n```bash\n     git diff-tree --name-status \"$APPROVED_TREE\" HEAD^{tree}\n     ```",
+  "socratic_probe": "How does `git write-tree` catch edits between review and commit when background tools modify tracked or untracked files? When must commit execution halt if working tree, index, or `HEAD^{tree}` differs from `APPROVED_TREE`?",
+  "keywords": [
+    "git write-tree",
+    "git add -A",
+    "git diff-tree",
+    "pre-commit tree verification",
+    "verify staged git tree",
+    "review to commit integrity",
+    "git rev-parse HEAD tree"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

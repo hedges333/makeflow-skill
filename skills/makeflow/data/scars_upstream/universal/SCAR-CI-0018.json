@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-CI-0018",
+  "ss_id": "SCAR-CI-18",
+  "original_id": null,
+  "title": "Wedged GitHub Actions `queued` Scheduler Batch (`jobs: []` Orphaned-Run API Paradox & Empty-Commit `synchronize` Re-Trigger)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "HEAD_SHA"
+  ],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "All 7 PR workflows pushed at `20:50:38Z` remained indefinitely in `status: \"queued\"` with zero created jobs (`jobs: []`) past `33+` minutes (`githubstatus.com` reported `All Systems Operational` and newer commits on sibling branches completed normally). Attempting run-level API recovery against the wedged run IDs triggered four mutually contradictory platform responses:\n  1. `gh run list` reported `status: \"queued\"`, `jobs: []`.\n  2. `gh run cancel <id>` failed with `Cannot cancel a workflow run that is completed`.\n  3. `POST /actions/runs/<id>/force-cancel` returned `HTTP 409 Conflict`: `Cannot cancel a workflow run that has not been queued yet.`\n  4. `gh run rerun <id>` failed with `This workflow is already running`.",
+  "raw_trap": "1. Polling `gh run list` blindly across 20+ minutes under the assumption that runners are simply busy, or guessing an organization billing freeze without inspecting newer runs on sibling branches.\n  2. Retrying `gh run cancel` / `force-cancel` / `gh run rerun` loops against orphaned run IDs whose backend scheduler state has diverged.\n  3. Closing and reopening the pull request (`reopened`), which fires `closed` teardown webhooks (such as deleting preview hosting channels or erroneously transitioning linked ticketing issues) when a zero-diff `synchronize` push suffices.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! If workflows from one push timestamp sit in `status: \"queued\"` with `jobs: []` while newer repository runs are advancing—and `gh run cancel`/`rerun` returns contradictory `completed` / `not been queued yet` / `already running` errors—those run records are orphaned on GitHub's backend! Stop calling run-level APIs and re-trigger a clean `synchronize` event instead!",
+  "raw_circuit_breaker": "HALT! If workflows from one push timestamp sit in `status: \"queued\"` with `jobs: []` while newer repository runs are advancing—and `gh run cancel`/`rerun` returns contradictory `completed` / `not been queued yet` / `already running` errors—those run records are orphaned on GitHub's backend! Stop calling run-level APIs and re-trigger a clean `synchronize` event instead!",
+  "raw_reflex": "$$\\big(\\text{status}=\\texttt{queued} \\land \\text{jobs}=[] \\land \\Delta t > 15\\text{m} \\land \\exists\\,\\text{newer active runs}\\big) \\implies \\text{ProbeOnce}(\\texttt{cancel/rerun}) \\xrightarrow{\\text{API Paradox}} \\text{ProposeEmptySynchronizeCommit}(\\texttt{git commit --allow-empty})$$\n  1. *Cross-Branch Scheduler vs. Billing Discriminator*: Whenever all workflows on `HEAD_SHA` remain `queued` with `jobs: []` past `10–15` minutes, inspect `gh run list -L 15 --json databaseId,headBranch,status,conclusion,createdAt` across the repository. Active `in_progress`/`completed` runs created *after* `HEAD_SHA` immediately rule out an organization spend freeze and isolate a wedged scheduler batch.\n  2. *Single-Probe Orphaned-Run Detection*: Run at most one `gh run cancel` / `gh run rerun` check if requested; immediately upon observing the orphaned-run API paradox (`Cannot cancel a workflow run that is completed`, `409 Cannot cancel a workflow run that has not been queued yet`, or `This workflow is already running` on a `queued` / `jobs: []` run), cease run-level API retries.\n  3. *Empty-Commit `synchronize` Recovery Option*: Offer (1) pushing an empty commit (`git commit --allow-empty -m \"chore(ci): Re-trigger wedged workflow runs\"` + `git push origin HEAD`) as the recommended zero-diff recovery—firing fresh `pull_request` `synchronize` events across every workflow without triggering `closed` preview/ticket hooks and squashing cleanly on merge—alongside (2) closing/reopening only if empty commits are disallowed, or (3) pausing.",
+  "raw_hash": "b893e13fb9a73cfea42dcf083aaced314ec3e557364667a825b02890d20ad20f",
+  "wound": "Seven pull request workflows pushed at `20:50:38Z` stayed in `status: \"queued\"` with `jobs: []` for over `33+` minutes. During that time, `githubstatus.com` reported `All Systems Operational`, and newer commits on sibling branches completed normally. Run-level API recovery on the stuck run IDs triggered four contradictory responses.\n1. `gh run list` reported `status: \"queued\"` and `jobs: []`.\n2. `gh run cancel <id>` failed with `Cannot cancel a workflow run that is completed`.\n3. `POST /actions/runs/<id>/force-cancel` returned `HTTP 409 Conflict` with `Cannot cancel a workflow run that has not been queued yet.`\n4. `gh run rerun <id>` failed with `This workflow is already running`.",
+  "trap": "1. Engineers poll `gh run list` for 20 or more minutes and assume runners are busy. They also guess an organization billing freeze without checking newer runs on sibling branches.\n2. They retry `gh run cancel`, `force-cancel`, or `gh run rerun` loops against orphaned run IDs with diverged backend scheduler state.\n3. They close and reopen the pull request (`reopened`) when a zero-diff `synchronize` push works. Closing fires `closed` teardown webhooks that delete preview hosting channels or wrongly transition linked ticketing issues.",
+  "circuit_breaker": "Stop immediately. If one push sits in `status: \"queued\"` with `jobs: []` while newer runs advance, suspect orphaned runs. If `gh run cancel` or `rerun` fails with `completed`, `not been queued yet`, or `already running`, stop. Those run records are orphaned on the GitHub backend. Trigger a clean `synchronize` event instead of calling run-level APIs.",
+  "reflex": "$$\\big(\\text{status}=\\texttt{queued} \\land \\text{jobs}=[] \\land \\Delta t > 15\\text{m} \\land \\exists\\,\\text{newer active runs}\\big) \\implies \\text{ProbeOnce}(\\texttt{cancel/rerun}) \\xrightarrow{\\text{API Paradox}} \\text{ProposeEmptySynchronizeCommit}(\\texttt{git commit --allow-empty})$$\n1. Separate scheduler stalls from billing freezes. If all workflows on `HEAD_SHA` stay `queued` with `jobs: []` past `10–15` minutes, inspect repository runs. Run `gh run list -L 15 --json databaseId,headBranch,status,conclusion,createdAt`. If `in_progress` or `completed` runs started after `HEAD_SHA`, rule out an organization spend freeze. That result isolates a stuck scheduler batch.\n2. Detect orphaned runs with a single probe. If requested, run at most one `gh run cancel` or `gh run rerun` check. If a `queued` run with `jobs: []` returns `Cannot cancel a workflow run that is completed`, stop retrying. If it returns `409 Cannot cancel a workflow run that has not been queued yet`, stop. If it returns `This workflow is already running`, stop.\n3. Offer an empty-commit `synchronize` recovery. Recommend `git commit --allow-empty -m \"chore(ci): Re-trigger wedged workflow runs\"` followed by `git push origin HEAD`. This zero-diff push fires fresh `pull_request` `synchronize` events across every workflow. It avoids `closed` teardown hooks and squashes cleanly on merge. Offer closing and reopening only when empty commits are disallowed, or offer pausing.",
+  "socratic_probe": "When `HEAD_SHA` workflows sit `queued` with `jobs: []`, what do newer sibling runs show? If one probe returns contradictory responses, will you halt run-level APIs and offer an empty `synchronize` commit?",
+  "keywords": [
+    "GitHub Actions queued workflow check",
+    "gh run list cross-branch check",
+    "re-trigger PR synchronize event",
+    "git commit allow-empty CI trigger",
+    "inspect queued GitHub Actions jobs",
+    "gh run cancel rerun recovery",
+    "PR workflow scheduler check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

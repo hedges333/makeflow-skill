@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0107",
+  "ss_id": "SCAR-PROC-107",
+  "original_id": null,
+  "title": "The 1-to-N Intake Dispatcher Pattern, Merge-Base Diff Rendering (`git diff $(git merge-base HEAD origin/main)`) on Unrebased PRs, and Net-Zero Revert Hunk Context for Triage Critics",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "BASE_CONV_ID"
+  ],
+  "mf_targets": [
+    10,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 1 (ticket-assigned), Target 4a (adversarial-review), Target 7a (triage-verified)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 136 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-753` / `PR #1027 [Proprietary Internal]`), three structural interactions emerged across session intake and Target 7a triage review on an unrebased open pull request:\n  1. *Intake Discovery Overhead Across Sequential Tickets*: Running full Target 1 (`ticket-assigned`) queue discovery across open GitHub PRs, inline review threads, and Linear ticket tiers takes ~3–5 minutes and 30–55 steps of tool calls before a single ticket is selected. To amortize this discovery cost across multiple tickets, the operator tested a new **$1\\text{-to-}N$ Intake Dispatcher Forking Pattern**: running Target 1 discovery once in a base dispatcher conversation (`@0506e6f8-3127-4da6-87b6-fed2ed941910`) and spawning a fresh worker conversation (`4f32609a-d357-4fbc-88f3-1c8b761a2c68`) with:\n     > *\"let's continue @0506e6f8-3127-4da6-87b6-fed2ed941910 and select PR-1027, the highest priority item.\"*\n     And noting for subsequent tickets:\n     > *\"ahh, so for the next ticket I can say 'starting at @BASE, we've already done PR-1027. What's next?'\"*\n  2. *Two-Dot `git diff origin/main` Reverse-Upstream Flood on Unrebased Branches*: At Step 45 (`triage-verified`), when the Orchestrator initially executed the literal Target 4a instruction (`git diff origin/main > <scratch>/branch.diff`) on the unrebased `PR #1027` branch (`8` commits behind `origin/main`), two-dot `git diff origin/main` compared the working tree directly against the tip of `origin/main`—producing **117,825 lines** of reverse upstream changes from the 8 commits that had landed on `origin/main` since the PR branched! The Orchestrator immediately caught the anomaly at Step 47 and re-rendered the diff against the merge-base (`git diff $(git merge-base HEAD origin/main) > <scratch>/branch.diff`), reducing the diff to the exact **271 lines** modified by the PR plus the uncommitted working-tree edit.\n  3. *Net-Zero Cumulative Diff & Pre-Existing Baseline Illusions in Un-Primed Triage Critics*: When the Round 1 `Adversarial Code Reviewer` (`616c0940`, `Model: \"pro\"`) inspected the 271-line cumulative diff (`merge-base` to working tree), it returned `VERDICT: REJECTED (2 BLOCKERS)` due to two diff-only optical illusions:\n     - `BLOCKER-1` (*The Net-Zero Revert Hunk Illusion*): In an earlier commit on the PR (`5e46696cf`), a 7-line `### Lint Discrepancies & Analysis Caches` section had been added to `testing-and-environments.md`. During `triage-patch`, the worker subagent removed those exact 7 lines in the working tree to satisfy a human reviewer's comment. Because `origin/main` at `merge-base` never contained those 7 lines, the cumulative diff $(\\text{merge-base} \\to \\text{working tree})$ was **net-zero** for that section ($+7 - 7 = 0$ lines)! Seeing only the remaining 1-line `TEST-01`–`TEST-18` range bump in `branch.diff`, the un-primed critic falsely concluded that the worker had forgotten to delete the 7-line section!\n     - `BLOCKER-2` (*Pre-Existing Baseline Drift Illusion*): Seeing `DATA-01..DATA-19` in `DEVELOPERS.md` while only `DATA-16` was added in `branch.diff`, the critic assumed `DATA-17..DATA-19` did not exist, unaware they were already present on `origin/main` in `entity-serialization/SKILL.md`.",
+  "raw_trap": "1. **Re-Running Full Intake Discovery per Ticket vs. Dirtying a Single Conversation**: Running Target 1 from scratch on every ticket wastes 5 minutes of API queries, while executing multiple tickets sequentially in one conversation accumulates context tokens.\n  2. **The Two-Dot `git diff origin/main` vs. Merge-Base `git diff $(git merge-base HEAD origin/main)` Asymmetry**: On a newly cut branch where $\\operatorname{merge-base}(\\texttt{HEAD}, \\texttt{origin/main}) == \\texttt{origin/main}$, `git diff origin/main` and `git diff $(git merge-base HEAD origin/main)` are identical, and both include uncommitted working-tree edits (unlike three-dot `git diff origin/main...HEAD`, which ignores uncommitted working-tree changes!). However, on an open PR branch where `origin/main` has advanced while `SCAR-GIT-18` forbids rebasing, `git diff origin/main` includes the inverse of every upstream commit $\\neg \\Delta(\\operatorname{merge-base}..\\texttt{origin/main})$, flooding `<scratch>/branch.diff` with tens of thousands of unrelated lines.\n  3. **Cumulative Diff Blindness to Intra-Branch Reversions ($\\Delta_{\\text{commit}} + \\Delta_{\\text{revert}} = \\emptyset$)**: When a `triage-patch` edit reverts or removes lines that were added by an earlier commit *on the same PR branch*, those lines vanish from the cumulative branch diff $\\Delta(\\operatorname{merge-base} \\to \\text{WorkingTree})$. An un-primed critic told *\"Verify that section X was removed\"* and handed only the cumulative `branch.diff` looks for a `-` deletion hunk for section X, finds none, and raises a false-positive blocker!",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The $1\\text{-to-}N$ Intake Dispatcher, Merge-Base Working-Tree Diff & Triage Delta Context Invariant ($\\Phi = \\{\\text{Target 1}, \\text{Target 4a}, \\text{Target 7a}\\}$)**:\n  1. *$1\\text{-to-}N$ Intake Dispatcher & Exclusion-Set Forking (`Target 1`)*: When starting a new conversation with a reference to a prior intake dispatcher conversation (`@<BASE_CONV_ID>`) and either a selected item (*\"continue @BASE and select PR-X\"*) or an exclusion set (*\"starting at @BASE, we've already done PR-X, what's next?\"*), read the parent dispatcher's `transcript.jsonl` to import the pre-computed 6-tier intake table, subtract any completed exclusion-set items, and either jump directly to Target 1.4/Target 7a for a chosen item or recommend the next highest-priority candidate without re-scanning all queues from scratch.\n  2. *Universal Merge-Base Working-Tree Diff Rendering (`Target 4a` & `Target 7a`)*: Always pre-render `<scratch>/branch.diff` against the merge-base with `origin/main` rather than two-dot `origin/main` or committed-only `origin/main...HEAD`:\n     ```bash\n     git diff $(git merge-base HEAD origin/main) > <scratch>/branch.diff\n     ```\n     This single command includes both committed branch changes AND uncommitted working-tree edits while excluding 100% of upstream `origin/main` advancement on unrebased open PRs.\n  3. *Incremental Triage Hunk Context (`git diff HEAD`) for `triage-verified` Critics*: When invoking the `Adversarial Code Reviewer` during Target 7a `triage-verified`, if `triage-patch` removed or reverted lines that were added earlier on the same PR branch (causing a net-zero hunk in `branch.diff`), include `git diff HEAD` (the incremental working-tree delta against the prior PR commit) or an explicit factual baseline note in the critic prompt so the critic can verify intra-branch removals without hallucinating missing deletion hunks.",
+  "raw_hash": "7af1952179634e3801082ac361fcfa4db5099bb0eca60020979d21ea2b8bf3b0",
+  "wound": "On an open pull request branch behind `origin/main`, two-dot `git diff origin/main` compares the working tree against the tip of `origin/main`. That command floods the diff with thousands of reverse upstream lines from unrelated merged commits. Also, remediation edits sometimes remove lines added earlier on the same branch. The cumulative merge-base diff then shows zero net lines for that removal. An un-primed critic inspects only that diff and raises a false blocker.",
+  "trap": "On a fresh branch where `merge-base(HEAD, origin/main) == origin/main`, `git diff origin/main` matches the merge-base diff. Once `origin/main` advances, two-dot `git diff origin/main` leaks upstream commits while three-dot `git diff origin/main...HEAD` omits uncommitted working-tree changes. Likewise, inspecting only a cumulative branch diff hides intra-branch reversions ($\\Delta_{\\text{commit}} + \\Delta_{\\text{revert}} = \\emptyset$).",
+  "circuit_breaker": null,
+  "reflex": "Compute branch diffs from the merge-base, seal reviewed state with `approved_tree.txt`, and supply incremental `git diff HEAD` context for intra-branch removals.\n1. Render the full branch plus working-tree diff against the merge-base with `origin/main`.\n```bash\ngit diff $(git merge-base HEAD origin/main)\n```\n2. Stage all reviewed changes and lock the exact Merkle tree hash before Target 40 review (`SCAR-GIT-23`).\n```bash\ngit add -A && git write-tree > .workflow/state/approved_tree.txt\n```\n3. When Target 40 or Target 70 removes lines from an earlier branch commit, pass `git diff HEAD` with the merge-base diff.\n4. Include a brief factual baseline note naming pre-existing symbols on `origin/main` when the diff touches only a subset of references.\n5. Avoid reading prior conversation transcripts as a shortcut for fresh Target 10 intake discovery.",
+  "socratic_probe": "Does your critic diff command anchor to git merge-base HEAD origin/main instead of two-dot origin/main? If remediation reverted an earlier branch commit, did you also supply git diff HEAD and seal approved_tree.txt?",
+  "keywords": [
+    "git diff merge-base",
+    "target 40 critic diff",
+    "target 70 triage diff",
+    "approved_tree.txt tree hash",
+    "incremental git diff HEAD",
+    "open pull request diff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep merge-base diff computation and incremental git diff HEAD context for Target 40 and Target 70 critics, drop the non-Makeflow transcript.jsonl 6-tier intake shortcut, and align diffing with SCAR-GIT-23 approved_tree.txt.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

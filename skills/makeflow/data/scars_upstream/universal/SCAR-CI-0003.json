@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-CI-0003",
+  "ss_id": "SCAR-CI-03",
+  "original_id": null,
+  "title": "Analyzer-Plugin False Positive Across an Indirection Boundary (The Historical Run Invariant)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A remote CI runner fails on a static analysis or linter rule (for example, reporting a missing provider scope at the application root) on a production file that was never modified by the active branch, burning hours of developer time and leading the agent to defensively refactor or compromise existing production code to satisfy a flaky CI plugin.",
+  "raw_trap": "The Siren Call of the Plausible Static Diagnostic. Because static analysis output looks authoritative, specific, and lists concrete file and line coordinates, the agent assumes the error reflects a true regression that must be resolved by modifying the flagged file, failing to realize that compiler analyzer plugins often fail to resolve AST symbols through function-call indirection boundaries (such as a root widget returned from an extracted helper function in a companion file).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Historical Run Discriminator & Clean Re-run Invariant**:\n$$\\text{CodeModified}(\\text{File}) = \\text{false} \\land \\operatorname{HistoricalPass}(\\text{Commit}_{\\text{base}}) = \\text{true} \\implies \\text{CandidateFlake}$$\n  Before modifying any file flagged by a static analysis CI failure that is outside the active pull request's diff or that passed in prior local/remote runs on identical bytes, the agent must check historical execution traces. If the exact same code has passed in earlier CI runs or passes cleanly under local verification, the agent is strictly forbidden from editing production code. The failure must be treated as an analyzer plugin flake, and the CI workflow must be re-triggered before modifying un-touched production files.",
+  "raw_hash": "66203ebc6f0f2d047d69773e9496daec07118f1c831885191c1f9fad2f3fbdd6",
+  "wound": "A remote CI static analyzer flags an untouched production file outside the active branch diff. Editing working production code to appease a flaky analyzer plugin wastes hours and compromises clean code.",
+  "trap": "Because static diagnostics cite exact files and line numbers, you assume a real regression exists. You miss that analyzer plugins often lose AST symbol resolution across helper function indirection boundaries.",
+  "circuit_breaker": null,
+  "reflex": "Check historical CI runs before editing untouched files flagged by static analysis.\n$$\\text{CodeModified}(\\text{File}) = \\text{false} \\land \\operatorname{HistoricalPass}(\\text{Commit}_{\\text{base}}) = \\text{true} \\implies \\text{CandidateFlake}$$\nInspect prior CI traces and local analyzer results for any flagged file outside the active diff. Do not edit production files whose identical bytes passed earlier CI runs or clean local checks. Re-trigger the CI workflow first to confirm whether the analyzer plugin flaked.",
+  "socratic_probe": "Did the active branch modify the flagged file, or did identical bytes pass on the base commit? What happens if you verify locally and re-run CI before altering untouched production code?",
+  "keywords": [
+    "triage CI static analysis diagnostic",
+    "verify CI linter on untouched file",
+    "check historical CI base commit run",
+    "rerun remote CI workflow job",
+    "inspect analyzer plugin AST check",
+    "verify static analysis locally before editing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-HOOK-0002",
+  "ss_id": "SCAR-HOOK-02",
+  "original_id": null,
+  "title": "Multi-Core Pre-Commit Parallelization & Language Server Swap Thrashing (`require_serial: true` Hook Enforcement & `prek` Staged Config Invariant)",
+  "category": "HOOK",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 7 (Local Verification & Pre-Commit Hook Execution) and Repository Configuration (.pre-commit-config.yaml)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing multi-file pre-commit or `prek` validation hooks on large monorepos where whole-workspace static analyzers, compilers, or language servers (such as `flutter analyze`, `dart analyze`, `tsc`, or `cargo clippy`) declare `pass_filenames: true` without `require_serial: true`. The hook runner partitions staged files across all available CPU cores ($C = 10$). Each spawned subshell process demands gigabytes of memory ($M_{\\text{process}} \\approx 2.5\\text{--}3.2\\text{ GB}$) to parse and index the monorepo abstract syntax tree in memory. Total physical memory demand scales as:\n  $$M_{\\text{total}} = C \\cdot M_{\\text{process}} \\approx 10 \\cdot 3.0\\text{ GB} = 30.0\\text{ GB} > M_{\\text{physical}} = 16.0\\text{ GB}$$\n  The operating system is forced into catastrophic disk swap thrashing (over 26 GB allocated disk swap, ~65,000 swap operations/second, `kernel_task` at >220% CPU handling memory compression and SSD paging, system load average > 50), locking up terminal responsiveness and freezing the host machine. Furthermore, in native Rust hook runners like `prek`, attempting to verify local hook modifications fails with `error: Configuration file '.pre-commit-config.yaml' is not staged`, requiring configuration edits to be staged in the git index prior to execution.",
+  "raw_trap": "Naive Parallelization Assumption & Working-Tree Configuration Fallacy. LLMs and workflow engineers assume that partitioning file lists across CPU cores accelerates hook execution linearly, conflating lightweight, stateless text formatters (`trailing-whitespace`, `end-of-file-fixer`) with heavy language servers that build monolithic project dependency graphs. Furthermore, agents assume hook runners evaluate unstaged working directory files, leading to runner aborts when `.pre-commit-config.yaml` is modified without being staged in git.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. **The Subprocess Concurrency Invariant for Language Compilers**:\n     $$\\forall h \\in \\text{Hooks}, \\quad \\text{Demand}(h) > \\frac{M_{\\text{physical}}}{C} \\implies \\operatorname{require\\_serial}(h) \\equiv \\text{true}$$\n     Every hook invoking a language analyzer, compiler daemon, or typechecker must declare `require_serial: true` in `.pre-commit-config.yaml`:\n     ```yaml\n           - id: flutter-analyze\n             name: Flutter Code Analyze\n             entry: .scripts/flutter_analyze.sh\n             language: system\n             files: \"\\\\.dart$\"\n             stages: [ \"pre-commit\" ]\n             pass_filenames: true\n             require_serial: true\n             args: [ \"--fatal-infos\" ]\n     ```\n  2. **The Prek Staged Configuration Gate**:\n     When modifying `.pre-commit-config.yaml`, the configuration file must be explicitly added to the git index (`git add .pre-commit-config.yaml`) before executing `prek run <hook>`.",
+  "raw_hash": "548313e4bfa20f09f6c622f79e580a72199e4b431e952a93081b224e562da291",
+  "wound": "Pre-commit or `prek` hooks run whole-workspace analyzers (`flutter analyze`, `dart analyze`, `tsc`, `cargo clippy`) with `pass_filenames: true` and without `require_serial: true`. The runner splits staged files across all CPU cores ($C = 10$), and each process needs $M_{\\text{process}} \\approx 2.5\\text{--}3.2\\text{ GB}$ to index the AST. Total memory demand exceeds physical RAM.\n$$M_{\\text{total}} = C \\cdot M_{\\text{process}} \\approx 10 \\cdot 3.0\\text{ GB} = 30.0\\text{ GB} > M_{\\text{physical}} = 16.0\\text{ GB}$$\nSwap fills with heavy paging (`kernel_task` over 220% CPU, load over 50) and freezes the host machine. In `prek`, running modified local hooks also stops with `error: Configuration file '.pre-commit-config.yaml' is not staged` unless staged first.",
+  "trap": "Engineers assume parallel file splitting speeds up every hook, confusing stateless formatters (`trailing-whitespace`, `end-of-file-fixer`) with heavy language servers. Agents also assume `prek` reads unstaged edits to `.pre-commit-config.yaml` directly from the working tree.",
+  "circuit_breaker": null,
+  "reflex": "Serialize memory-heavy analyzer hooks and stage `prek` configuration edits before testing hooks.\n$$\\forall h \\in \\text{Hooks}, \\quad \\text{Demand}(h) > \\frac{M_{\\text{physical}}}{C} \\implies \\operatorname{require\\_serial}(h) \\equiv \\text{true}$$\nDeclare `require_serial: true` in `.pre-commit-config.yaml` for every language analyzer, compiler daemon, or typechecker hook.\n```yaml\n           - id: flutter-analyze\n             name: Flutter Code Analyze\n             entry: .scripts/flutter_analyze.sh\n             language: system\n             files: \"\\\\.dart$\"\n             stages: [ \"pre-commit\" ]\n             pass_filenames: true\n             require_serial: true\n             args: [ \"--fatal-infos\" ]\n     ```\nAfter editing `.pre-commit-config.yaml`, stage it with `git add .pre-commit-config.yaml` before running `prek run <hook>`.",
+  "socratic_probe": "Does `.pre-commit-config.yaml` set `require_serial: true` on whole-workspace analyzers like `flutter analyze`, `tsc`, or `cargo clippy`? Did you stage `.pre-commit-config.yaml` before executing `prek run`?",
+  "keywords": [
+    "pre-commit-config.yaml setup",
+    "prek run hook",
+    "flutter analyze hook",
+    "dart analyze pre-commit",
+    "tsc pre-commit hook",
+    "cargo clippy pre-commit",
+    "require_serial pre-commit",
+    "pass_filenames hook config"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

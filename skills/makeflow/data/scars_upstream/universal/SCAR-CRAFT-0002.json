@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-CRAFT-0002",
+  "ss_id": "SCAR-CRAFT-02",
+  "original_id": null,
+  "title": "The Academic Benchmark Optimization Trap (Competitive Puzzle Fluency vs Production Workbench Resilience)",
+  "category": "CRAFT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent achieving state-of-the-art accuracy on academic benchmarks (HumanEval, MBPP, LeetCode, Codeforces) introduces catastrophic regressions within minutes of deployment into a production monorepo: generating unawaited futures in teardown cascades, sharing mutable heap collections across isolates, leaking subscriptions across UI frame builds, and ignoring backward-compatibility constraints.",
+  "raw_trap": "The \"Computer Science Solves Computer Science\" Fallacy. AI research laboratories—staffed predominantly by academic computer scientists—train and align coding models to solve problems the way computer science solves them: pure mathematical functions, deterministic batch input/output assertions, and asymptotic $\\mathcal{O}$-complexity evaluated in hermetic, isolated sandboxes. Models optimized for this distribution assume software engineering is an exercise in textbook puzzle solving. They remain pathologically blind to real-world software engineering, which is an empirical guild craft governed by unwritten idioms, chaotic asynchronous event loops, and defensive workbench scar tissue.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Production Workbench Invariant Litmus Test**:\nNever evaluate or trust an autonomous agent based on surface fluency, algorithmic speed, or isolated unit-test passes. Treat every agent as a brilliant textbook student who has never spent an hour at the physical workbench. Before allowing code to land in production:\n  1. *Hermetic Sandbox Rejection*: Reject the assumption that passing isolated batch unit tests implies production stability.\n  2. *Defensive Invariant Assertion*: Verify state against real-world sad paths: asynchronous teardown lifecycles, memory ownership boundaries, immutable structural sharing, and backward compatibility.\n  3. *Synthetic Scar Enforcement*: Impose the repository's living catalog of historical workbench scars as non-negotiable barrier functions ($B(x) \\to \\infty$) that the model cannot rationalize or override.",
+  "raw_hash": "1f3ab2b7314cdb6f674ebc91e1fd3d2dada1fa40398dcdedba411bc86bf4f24f",
+  "wound": "Agents scoring high on academic benchmarks like HumanEval, MBPP, LeetCode, and Codeforces still break production monorepos. They leave unawaited teardown futures, share mutable heap collections across isolates, leak UI subscriptions, and break backward compatibility.",
+  "trap": "Coding models trained on pure functions, batch assertions, and asymptotic $\\mathcal{O}$-complexity in isolated sandboxes treat engineering as puzzle solving. They overlook asynchronous event loops, lifecycle cleanup, and empirical repository invariants.",
+  "circuit_breaker": null,
+  "reflex": "Never trust agent output based solely on surface fluency, speed, or isolated unit-test passes.\n1. Reject the assumption that passing isolated sandbox unit tests proves production stability.\n2. Audit real sad paths including async teardown lifecycles, memory ownership boundaries, immutable sharing, and backward compatibility.\n3. Enforce historical repository scars as non-negotiable barrier functions ($B(x) \\to \\infty$).",
+  "socratic_probe": "Which production sad paths remain untested after isolated batch unit tests pass? Have you verified async teardown, memory ownership boundaries, backward compatibility, and repository scars before merging?",
+  "keywords": [
+    "verify production readiness before merge",
+    "audit agent code after unit tests",
+    "check async teardown and memory ownership",
+    "validate backward compatibility before release",
+    "enforce repository synthetic scar catalog",
+    "review sad path lifecycle behavior"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

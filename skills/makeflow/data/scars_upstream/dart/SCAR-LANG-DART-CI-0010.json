@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-CI-0010",
+  "ss_id": "SCAR-CI-10",
+  "original_id": null,
+  "title": "Hardcoded Monorepo Example Suite Blindness, Root/Example `--coverage` Dilution, and Per-Package Coverage Floor Masking (`--per-package-min`)",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review), Target 5 (commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `RandalSchwartz/BlocSignal` [Issue #334](https://github.com/RandalSchwartz/BlocSignal/issues/334) ([PR #365](https://github.com/RandalSchwartz/BlocSignal/pull/365), [Conversation 334](conversation://da367121-460f-42f5-9145-6b6c15060068)), auditing the monorepo test runner (`tool/run_workspace_tests.dart`), coverage aggregator (`tool/calculate_coverage.dart`), and CI workflow (`.github/workflows/ci.yml`) exposed three compounding verification blind spots:\n  1. *Hardcoded Example Target Horizon & Silent Widget Test Bit-Rot*: `tool/run_workspace_tests.dart` hardcoded only `2` of the `30` `examples/*` packages (`examples/genui_tui_agent` and `examples/genui_flight_booking`), leaving `28` example test suites unexecuted in CI. When `tool/run_workspace_tests.dart` was updated to dynamically discover all `30` `examples/*` directories containing `pubspec.yaml` and `test/`, running the full `45`-target workspace sweep immediately uncovered a pre-existing broken widget test in `examples/flutter_bloc_with_stream/test/stream_test.dart:37`, which asserted `expect(find.text('Reactive Signal View (Watch)'), findsOneWidget)` against `examples/flutter_bloc_with_stream/lib/main.dart`'s `'Reactive Signal View (BlocSignalBuilder)'`.\n  2. *Root Workspace `--coverage` Transitive Dilution & Example Coverage Pollution*: When `dart run tool/run_workspace_tests.dart --coverage` passed `--coverage` to the root workspace test run (`.`), `flutter test --coverage` at the monorepo root generated `./coverage/lcov.info` containing 0-hit entries for member package files transitively imported by root tooling tests, artificially diluting per-package coverage when `'.'` was included in `tool/calculate_coverage.dart`'s `candidateDirs`. Conversely, passing `--coverage` to all `30` UI `examples/*` apps during standard CI runs would evaluate UI demo scaffolds against library coverage floors.\n  3. *Aggregate Coverage Masking & Missing `examples/*/coverage/lcov.info` Auto-Discovery (`BLOCKER-1` & `NBO-1`)*: Previously, `.github/workflows/ci.yml` enforced only an aggregate workspace floor (`--min=75`), allowing `99.8%` coverage in large core packages (`bloc_signals`) to mask a sibling package dropping below `75%`. Furthermore, in Round 1 of Target 4a (`Step 178`), the `Model: \"pro\"` `adversarial_critic` (`59696396-2091-40d9-b3b7-a2e77d8ccfaa`) caught two defects:\n     - **`BLOCKER-1` (`tool/calculate_coverage.dart:43–69`)**: While `_derivePackageName(String filePath)` had been updated to parse `'examples/'` paths, `candidateDirs` (used when `paths.isEmpty`) still hardcoded only the 13 `bloc_signals*` directories and omitted scanning `Directory('examples')` for `examples/*/coverage/lcov.info` when present.\n     - **`NBO-1` (`tool/run_workspace_tests.dart:36–46`)**: Example discovery checked only `Directory('${dir.path}/test').existsSync()` without verifying `File('${dir.path}/pubspec.yaml').existsSync()` and extracted directory names via `dir.path.split(Platform.pathSeparator).last` rather than platform-independent URI segments.",
+  "raw_trap": "1. *The Static Monorepo Target List Trap*: Maintaining a manual list of `examples/<name>` directories in a workspace test runner guarantees that newly added example apps or migrated sub-packages silently escape CI unless a dynamic filesystem discovery invariant (backed by a self-verifying meta-test in `test/workspace_test_discovery_test.dart`) enforces parity between `Directory('examples').listSync()` and the runner's target set.\n  2. *The Aggregate Coverage Arithmetic Illusion ($\\sum \\text{LH}_i / \\sum \\text{LF}_i \\ge \\tau_{\\min}$)*: Global LCOV aggregation pools lines hit ($\\text{LH}_i$) and lines found ($\\text{LF}_i$) across all packages. A monorepo with $4,399 / 4,502$ lines covered ($97.7\\%$) can still harbor an untested 100-line sibling package at $0\\%$ coverage unless the coverage gate enforces the conjunctive per-package predicate $\\forall p \\in \\mathcal{P}_{\\text{lib}}, \\; \\operatorname{Cov}(p) \\ge \\tau_{\\text{pkg}}$.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dynamic Monorepo Suite Discovery, Root `--coverage` Isolation, & Conjunctive `--per-package-min` Floor Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}\\}$)**:\n  $$\\mathcal{T}_{\\text{examples}} = \\Big\\{\\texttt{\"examples/\"} \\mathbin{\\Vert} \\operatorname{last}(d.\\texttt{uri.pathSegments}) \\;\\Big|\\; d \\in \\operatorname{listSync}(\\texttt{\"examples\"}) \\;\\land\\; \\operatorname{exists}(d/\\texttt{pubspec.yaml}) \\;\\land\\; \\operatorname{exists}(d/\\texttt{test})\\Big\\}$$\n  $$\\operatorname{PassCoverageFlag}(d) \\iff \\neg\\operatorname{IsRoot}(d) \\;\\land\\; \\neg\\operatorname{IsWebsite}(d) \\;\\land\\; \\neg\\operatorname{IsExample}(d)$$\n  $$\\operatorname{CoverageGate}(\\mathcal{P}) \\iff \\left(\\frac{\\sum_{p \\in \\mathcal{P}} \\text{LH}_p}{\\sum_{p \\in \\mathcal{P}} \\text{LF}_p} \\ge \\tau_{\\min}\\right) \\;\\land\\; \\left(\\forall p \\in \\mathcal{P}, \\; \\frac{\\text{LH}_p}{\\text{LF}_p} \\ge \\tau_{\\text{pkg}}\\right)$$\n  1. *Dynamic `examples/*` Discovery with Cross-Platform URI Segment Normalization*: Never hardcode a subset of `examples/*` directories in workspace test runners. Dynamically enumerate `Directory('examples').listSync()`, filter by both `File('${dir.path}/pubspec.yaml').existsSync()` and `Directory('${dir.path}/test').existsSync()`, extract the leaf name via `dir.uri.pathSegments.where((s) => s.isNotEmpty).last`, sort lexically, and guard discovery with a meta-test (`test/workspace_test_discovery_test.dart`).\n  2. *Root & Example `--coverage` Isolation Plus Opportunistic `examples/*/coverage/lcov.info` Aggregation*: In `tool/run_workspace_tests.dart`, strip `--coverage` when running root `.`, `website`, or `examples/*` targets so standard CI coverage collection targets strictly the published library packages without root-test transitive dilution. In `tool/calculate_coverage.dart`, exclude `'.'` from `candidateDirs`, auto-discover any `examples/*/coverage/lcov.info` files when present on disk, and enforce both `--min=75` and `--per-package-min=75` in `.github/workflows/ci.yml`.",
+  "raw_hash": "101feff284e28b026f7a127f26ca2c7a394e517455ce7685a48b6aaa3d124986",
+  "wound": "Auditing `RandalSchwartz/BlocSignal` (`tool/run_workspace_tests.dart`, `tool/calculate_coverage.dart`, `.github/workflows/ci.yml`) exposed three verification gaps.\n1. `tool/run_workspace_tests.dart` hardcoded only `2` of `30` `examples/*` packages (`examples/genui_tui_agent`, `examples/genui_flight_booking`), skipping `28` suites. Discovering all `30` `examples/*` with `pubspec.yaml` and `test/` in a `45`-target run exposed `examples/flutter_bloc_with_stream/test/stream_test.dart:37` asserting `expect(find.text('Reactive Signal View (Watch)'), findsOneWidget)` against `examples/flutter_bloc_with_stream/lib/main.dart`'s `'Reactive Signal View (BlocSignalBuilder)'`.\n2. Passing `--coverage` via `dart run tool/run_workspace_tests.dart --coverage` to root `.` ran `flutter test --coverage`, writing 0-hit transitive member entries into `./coverage/lcov.info` when `'.'` stayed in `tool/calculate_coverage.dart` `candidateDirs`. Passing `--coverage` to `30` UI `examples/*` also mixed demo scaffolds into library coverage.\n3. `.github/workflows/ci.yml` checked only aggregate `--min=75`, letting `99.8%` in `bloc_signals` hide siblings below `75%`. In `Step 178`, `Model: \"pro\"` `adversarial_critic` (`59696396-2091-40d9-b3b7-a2e77d8ccfaa`) found `BLOCKER-1` (`tool/calculate_coverage.dart:43–69`) and `NBO-1` (`tool/run_workspace_tests.dart:36–46`). Although `_derivePackageName(String filePath)` parsed `'examples/'`, `candidateDirs` when `paths.isEmpty` scanned only `bloc_signals*` instead of `Directory('examples')` for `examples/*/coverage/lcov.info`. Meanwhile, example discovery checked `Directory('${dir.path}/test').existsSync()` without `File('${dir.path}/pubspec.yaml').existsSync()` and split paths with `dir.path.split(Platform.pathSeparator).last`.",
+  "trap": "1. Hardcoding `examples/<name>` lists lets new examples skip CI unless `Directory('examples').listSync()` discovery and `test/workspace_test_discovery_test.dart` enforce parity.\n2. Aggregate coverage ($\\sum \\text{LH}_i / \\sum \\text{LF}_i \\ge \\tau_{\\min}$) pools hit lines ($\\text{LH}_i$) and found lines ($\\text{LF}_i$). A repo at $4,399 / 4,502$ ($97.7\\%$) can hide a $0\\%$ sibling package without per-package checks ($\\forall p \\in \\mathcal{P}_{\\text{lib}}, \\; \\operatorname{Cov}(p) \\ge \\tau_{\\text{pkg}}$).",
+  "circuit_breaker": null,
+  "reflex": "Apply Dynamic Monorepo Suite Discovery, Root `--coverage` Isolation, and Conjunctive `--per-package-min` Floors ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}\\}$).\n$$\\mathcal{T}_{\\text{examples}} = \\Big\\{\\texttt{\"examples/\"} \\mathbin{\\Vert} \\operatorname{last}(d.\\texttt{uri.pathSegments}) \\;\\Big|\\; d \\in \\operatorname{listSync}(\\texttt{\"examples\"}) \\;\\land\\; \\operatorname{exists}(d/\\texttt{pubspec.yaml}) \\;\\land\\; \\operatorname{exists}(d/\\texttt{test})\\Big\\}$$\n$$\\operatorname{PassCoverageFlag}(d) \\iff \\neg\\operatorname{IsRoot}(d) \\;\\land\\; \\neg\\operatorname{IsWebsite}(d) \\;\\land\\; \\neg\\operatorname{IsExample}(d)$$\n$$\\operatorname{CoverageGate}(\\mathcal{P}) \\iff \\left(\\frac{\\sum_{p \\in \\mathcal{P}} \\text{LH}_p}{\\sum_{p \\in \\mathcal{P}} \\text{LF}_p} \\ge \\tau_{\\min}\\right) \\;\\land\\; \\left(\\forall p \\in \\mathcal{P}, \\; \\frac{\\text{LH}_p}{\\text{LF}_p} \\ge \\tau_{\\text{pkg}}\\right)$$\n1. Never hardcode `examples/*` test targets. Enumerate `Directory('examples').listSync()`, check both `File('${dir.path}/pubspec.yaml').existsSync()` and `Directory('${dir.path}/test').existsSync()`, and extract names with `dir.uri.pathSegments.where((s) => s.isNotEmpty).last`. Sort lexically and guard discovery with `test/workspace_test_discovery_test.dart`.\n2. In `tool/run_workspace_tests.dart`, strip `--coverage` for `.`, `website`, and `examples/*`. In `tool/calculate_coverage.dart`, exclude `'.'` from `candidateDirs`, auto-discover existing `examples/*/coverage/lcov.info` files, and enforce `--min=75` and `--per-package-min=75` in `.github/workflows/ci.yml`.",
+  "socratic_probe": "Does your monorepo test runner discover `examples/*` dynamically by checking both `pubspec.yaml` and `test/` using URI segments? Does your coverage script exclude root `.` and examples from `--coverage` while enforcing both aggregate and `--per-package-min` floors?",
+  "keywords": [
+    "dart monorepo workspace test runner discovery",
+    "flutter test coverage lcov per-package minimum",
+    "dart monorepo examples test suite ci",
+    "lcov coverage aggregation monorepo packages",
+    "uri.pathSegments cross-platform directory name dart",
+    "flutter root workspace coverage flag exclusion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

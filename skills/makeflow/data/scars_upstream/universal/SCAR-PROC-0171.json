@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0171",
+  "ss_id": "SCAR-PROC-171",
+  "original_id": null,
+  "title": "Partial Post-Compaction Bootloader Trap (Reading `SKILL.md` Without Full `Target 00` State & `.changes` Rehydration)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "ASYNC_HOLD"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 00: read-init-d"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Immediately after context compaction (`# Resuming from a compaction`), an orchestrator obeys `SCAR-PROC-165` by reading `SKILL.md` first, **but** reads only a single state card (for example `40_critic_review.md`) and trusts the compaction summary for everything else—skipping `state/baseline.sources`, `state/changes-*.changes`, and the remaining `state/*.md` cards (`00_governance.md`, `10_ticket.md`, `99_next_action.md`). As a result, active commitments, `ASYNC_HOLD` queue items, and live readerboard state drift out of sync with disk, requiring human intercession to force a full `Target 00` rehydration.",
+  "raw_trap": "1. *Single-File Shortcut*: Assuming `read_file(SKILL.md)` + the single card named in the compaction summary's \"Next Steps\" is enough to resume safely.\n  2. *Compaction Summary Trust*: Treating the lossy compaction summary as authoritative over `baseline.sources`, `changes-*.changes`, and `00_governance.md`..`99_next_action.md`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A compaction summary is a lossy hint, NEVER the authoritative `thisContext` image! If `<brain>/state/` exists on disk after compaction, `SKILL.md` alone is NOT enough!",
+  "raw_circuit_breaker": "HALT! A compaction summary is a lossy hint, NEVER the authoritative `thisContext` image! If `<brain>/state/` exists on disk after compaction, `SKILL.md` alone is NOT enough!",
+  "raw_reflex": "**The Full Post-Compaction `Target 00` Bootloader Invariant (`SCAR-PROC-171`)**:\n  $$\\operatorname{CompactionResumed}() \\land \\operatorname{Exists}(\\texttt{<brain>/state/}) \\implies \\operatorname{Read}(\\texttt{SKILL.md}) \\land \\operatorname{ReadAll}(\\texttt{baseline.sources},\\, \\texttt{changes-*.changes},\\, \\texttt{state/*.md}) \\prec \\operatorname{AnyAction}()$$\n  1. On the first post-compaction turn, read `SKILL.md` (`SCAR-PROC-165`) **AND** execute the complete `Target 00` (`read-init-d`) bootloader: read `state/baseline.sources`, all active `state/changes-*.changes`, and every `state/*.md` file in lexical order (`00_governance.md` through `99_next_action.md`).\n  2. Reconcile `99_next_action.md` with any in-flight tool or git state before emitting user-facing output or advancing targets.",
+  "raw_hash": "96a0df5c07f6d96167b78f5e9a75b63d2f5d6bdca1d46d7ac1a9fa36e72ae584",
+  "wound": "Right after context compaction, an agent reads `SKILL.md` and only one state file such as `40_critic_review.md`, trusting the compaction summary for everything else. Skipping the remaining `.workflow/state/` files and configuration causes active commitments, ticket metadata, and target progress to drift out of sync with disk.",
+  "trap": "Agents take a single-file shortcut after compaction and treat the lossy compaction summary as authoritative instead of running full Target 00 state rehydration.",
+  "circuit_breaker": "Halt before taking action after context compaction.\nA compaction summary is a lossy hint, never authoritative state.\nRead `SKILL.md` and run full Target 00 rehydration first.",
+  "reflex": "Read `skills/makeflow/SKILL.md` on the first turn after context compaction (`SCAR-PROC-165`).\nExecute full Target 00 rehydration via `make -f .workflow/state/Makefile read-init-d` when `.workflow/state/` exists.\nLoad workflow settings with `workflow_get_config` and read `.workflow/state/10_ticket.json` plus all `.workflow/state/*.md` files.\nReconcile `.workflow/state/99_next_action.md` against current Git status before emitting gate output or advancing targets.",
+  "socratic_probe": "After context compaction, what incomplete rehydration state must halt any workflow action? Which Makeflow command, config call, and `.workflow/state/` files restore full Target 00 context? How will you reconcile `.workflow/state/99_next_action.md` with Git status before advancing?",
+  "keywords": [
+    "resume session after compaction",
+    "run Target 00 read-init-d",
+    "rehydrate .workflow/state files",
+    "load workflow_get_config settings",
+    "read 10_ticket.json state",
+    "restore post-compaction workflow context"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep full post-compaction Target 00 read-init-d state rehydration alongside SKILL.md. Replace <brain>/state/, baseline.sources, changes-*.changes, and thisContext with .workflow/state/*.md, 10_ticket.json, workflow_get_config, and make -f .workflow/state/Makefile read-init-d.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

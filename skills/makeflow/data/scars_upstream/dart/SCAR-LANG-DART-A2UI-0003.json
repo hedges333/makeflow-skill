@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-A2UI-0003",
+  "ss_id": "SCAR-A2UI-03",
+  "original_id": null,
+  "title": "The Unchecked LLM Dynamic Payload Parsing & Error Boundary Fallback Trap (The Stochastic Wire Defensiveness & Localized Error Boundary Invariant)",
+  "category": "A2UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "a2ui"
+  ],
+  "diagnostic_codes": [
+    "TypeError",
+    "FormatException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Generative UI engines and dynamic client applications where layouts and component properties are synthesized on-the-fly by foundation models, component renderers perform direct static type casts on dynamic payload dictionaries (`props['elevation'] as num?`, `props['child'] as String`, `props['action'] as Map<String, dynamic>`). When stochastic LLMs emit stringified numbers (`\"2\"` instead of `2`), object-wrapped child pointers (`{\"id\": \"card_1\"}` instead of `\"card_1\"` or `ChildNode`), or shorthand action strings (`action: 'submit'`), the Dart runtime throws an unhandled `TypeError` or `FormatException`. In the absence of localized error boundaries in the component tree, an exception in a single leaf widget triggers a cascading view-tree failure, displaying an unrecoverable Flutter red screen of death across the entire user interface.",
+  "raw_trap": "The Nominal LLM Output Schema Fallacy. Developers and agents assume that because an LLM was prompted with a rigid JSON schema, catalog contract, or TypeScript definition, the streamed tokens will conform strictly to declared Dart types. In reality, model quantization, temperature drift, prompt variations, and model updates across providers guarantee non-zero structural mutations in dynamic payloads.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Stochastic LLM Payload Sanitization & Localized Error Boundary Invariant**:\n$$\\forall P \\in \\operatorname{DynamicProps}(\\text{LLM}), \\quad \\operatorname{Parse}(P) \\implies \\operatorname{SafeFallback}(P) \\land \\forall W \\in \\operatorname{Components}, \\quad \\operatorname{Build}(W) \\implies \\operatorname{ErrorBoundary}(W)$$\n  1. *Safe Dynamic Property Parsers*: Never use raw Dart casts (`as String`, `as num`, `as int`, `as double`) on dynamic maps originating from LLMs or untrusted network sources. Route all property extractions through safe coercion helpers (`asDouble`, `asInt`, `asString`, `extractChildId`, `extractChildIds`) that handle stringified numbers, nested object wrappers, and null fallbacks gracefully.\n  2. *Pre-Validation Normalization*: Normalize frequent LLM structural quirks (unrolling nested `properties:`, unwrapping child maps `{'id': '...'}`, and wrapping action strings into maps) before catalog validators or client schemas execute.\n  3. *Isolated Component Error Boundaries*: Every component builder in a generative UI renderer must wrap individual widget builds in a localized error boundary (`try / on Exception catch` or Flutter `ErrorWidget.builder` boundary per `SCAR-ERR-02`). When an individual component fails to render, display a contained diagnostic warning placeholder widget; never crash the parent surface or red-screen the surrounding view.",
+  "raw_hash": "2aa2bff63c3048a5742b5aac1f14b3edfdf0db2fc03729f2048eb2e9d1385aaa",
+  "wound": "Generative UI renderers cast dynamic language model payloads directly using `props['elevation'] as num?`, `props['child'] as String`, and `props['action'] as Map<String, dynamic>`. Models often emit stringified numbers like `\"2\"` instead of `2`. They also emit wrapped pointers like `{\"id\": \"card_1\"}` instead of `\"card_1\"` or `ChildNode`, and shorthand strings like `action: 'submit'`. Those formats cause the Dart runtime to throw an unhandled `TypeError` or `FormatException`. Without localized error boundaries, one failing leaf widget breaks the view tree and shows a full Flutter red error screen.",
+  "trap": "You assume that language models match declared Dart types when prompted with a JSON schema, catalog contract, or TypeScript definition. In practice, quantization, temperature shifts, prompt edits, and provider updates alter streamed payload shapes.",
+  "circuit_breaker": null,
+  "reflex": "Sanitize language model payloads and isolate component build failures.\n$$\\forall P \\in \\operatorname{DynamicProps}(\\text{LLM}), \\quad \\operatorname{Parse}(P) \\implies \\operatorname{SafeFallback}(P) \\land \\forall W \\in \\operatorname{Components}, \\quad \\operatorname{Build}(W) \\implies \\operatorname{ErrorBoundary}(W)$$\n1. Avoid raw Dart casts like `as String`, `as num`, `as int`, and `as double` on dynamic maps. Route property reads through safe helpers like `asDouble`, `asInt`, `asString`, `extractChildId`, and `extractChildIds`. Ensure each helper handles stringified numbers, nested object wrappers, and null fallbacks.\n2. Normalize payload quirks before catalog validators or client schemas run. Unroll nested `properties:` maps, unwrap child maps like `{'id': '...'}`, and wrap string actions into maps.\n3. Wrap every component build in a localized error boundary. Use `try / on Exception catch` or Flutter `ErrorWidget.builder` per `SCAR-ERR-02`. Render a contained warning placeholder widget when a component cannot build.",
+  "socratic_probe": "How will a generative UI renderer behave if a model streams a stringified number or wrapped child map? Which safe coercion helpers and pre-validation normalizers replace raw Dart casts? Does a localized `ErrorWidget.builder` boundary isolate leaf widget failures from the parent surface?",
+  "keywords": [
+    "parse LLM dynamic UI props",
+    "A2UI Flutter component renderer",
+    "coerce dynamic JSON map values",
+    "normalize generative UI payload",
+    "Flutter ErrorWidget.builder boundary",
+    "extract child node IDs",
+    "render dynamic widget catalog"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

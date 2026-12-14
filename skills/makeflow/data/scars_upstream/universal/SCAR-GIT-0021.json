@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-GIT-0021",
+  "ss_id": "SCAR-GIT-21",
+  "original_id": null,
+  "title": "The Root-Scoped Intent-to-Add Invariant & Multi-Directory Pre-Review Diff Omission Trap",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Generating a pre-review branch diff (`branch.diff`) or computing its cryptographic SHA-256 hash lock without indexing newly created files across the entire repository root. The resulting diff omits newly authored implementation files, test suites, or package configuration files. Adversarial critics and human reviewers audit an incomplete diff where imports reference non-existent files or test truth tables are entirely missing, causing immediate compilation failures upon diff application or hiding the test suite from the verification record.",
+  "raw_trap": "Selective Path Staging & Untracked File Blindness. Standard `git diff` ignores untracked files (`??`). When creating new files across multi-tier directory layouts (for example `website/lib/src/...` and `website/test/...`), models either omit `git add -N` entirely, or execute targeted subpath staging (such as `git add -N website/lib/`), falsely presuming that indexing the implementation directory is sufficient. This leaves new unit test files untracked in `website/test/`, concealing the test suite from the diff snapshot and breaking the bijective correspondence with `plan.md`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**: Halt diff generation whenever untracked files remain in the working tree. Reject taking a diff hash lock while `git status --porcelain` contains un-indexed files.",
+  "raw_circuit_breaker": "Halt diff generation whenever untracked files remain in the working tree. Reject taking a diff hash lock while `git status --porcelain` contains un-indexed files.",
+  "raw_reflex": "**The Root-Scoped Intent-to-Add Invariant**:\n$$\\operatorname{Precondition}(\\texttt{branch.diff}) \\implies \\operatorname{Execute}(\\texttt{git add -N .}) \\land \\left(\\operatorname{UntrackedFiles}(\\texttt{git status --porcelain}) \\equiv \\emptyset\\right)$$\n  1. *Universal Root Scope Mandate*: Before generating `branch.diff` or computing its SHA-256 hash lock, always execute `git add -N .` from the repository root (or target monorepo package root with intent across all subdirectories). Never perform selective or directory-restricted `git add -N <path>`.\n  2. *Zero-Untracked Pre-Flight Audit*: Verify via `git status --porcelain` that zero files are marked as untracked (`??`). All newly authored code, test suites, assets, and documentation must be registered in the git index as intent-to-add so that `git diff` produces an exhaustive, landable, and cryptographically verifiable representation of the entire changeset.",
+  "raw_hash": "c7ec5dbfb8a8c456aaa1d34e494b41bb7d573f5167e84f693187666e7739064c",
+  "wound": "An agent locks the Target 40 review snapshot without staging new files from the repository root. Untracked source files, test suites, or configuration files stay outside the Git index. Running `git write-tree` then writes an incomplete tree hash into `.workflow/state/approved_tree.txt`. The `adversarial-critic` worker and human reviewers audit a partial changeset. Imports reference missing files and new tests never enter the verified tree.",
+  "trap": "Standard `git diff` and `git write-tree` ignore untracked files marked with `??`. When an agent creates files across multiple directories, the agent stages only one implementation path. For example, staging only `lib/` leaves new unit tests untracked in `tests/`. The agent assumes the implementation folder is enough and writes an incomplete Merkle tree lock.",
+  "circuit_breaker": "If untracked source or test files remain in the tree, stop locking.\nIf `git status --porcelain` shows `??` entries, reject sealing `.workflow/state/approved_tree.txt`.",
+  "reflex": "Stage all changes from the repository root before you seal Target 40.\nRun `git add -A` from the repository root instead of selective path staging.\nInspect `git status --porcelain` to confirm zero untracked `??` source or test files remain.\nWrite the complete Merkle tree hash with `git write-tree > .workflow/state/approved_tree.txt`.\nConfirm every new source file, test file, and config file appears in the staged tree.",
+  "socratic_probe": "If `git status --porcelain` shows untracked `??` files, will you halt before sealing `.workflow/state/approved_tree.txt`? Before you run `git write-tree`, did you stage all subdirectories from the repository root with `git add -A`? Does the staged Git tree contain every new source file, test suite, and config file?",
+  "keywords": [
+    "git add -A",
+    "git write-tree",
+    "approved_tree.txt",
+    "Target 40 Merkle tree lock",
+    "git status --porcelain",
+    "stage new test files",
+    "repository root staging",
+    "pre-review tree snapshot"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Adapt SCAR-GIT-0021 to Makeflow Target 40 Merkle tree locking (SCAR-GIT-23, SCAR-GIT-0012). Replace git add -N . and serialized branch.diff SHA-256 locks with root-scoped git add -A and git write-tree into .workflow/state/approved_tree.txt while ensuring zero untracked source or test files remain omitted.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

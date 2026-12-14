@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-CI-0014",
+  "ss_id": "SCAR-CI-14",
+  "original_id": null,
+  "title": "The Nested Subpackage Root Analyzer Collision & Dedicated Matrix CI Invariant",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15 (Environment Bootstrap), Target 30 (TDD Implementation), Target 50 (Pre-Commit Verification), Target 70 (Remote CI Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A repository introduces an independent nested subpackage (such as a web application in `website/`, a CLI tool in `cli/`, or a code generator) with its own standalone `pubspec.yaml` containing package dependencies not present in the repository root's `pubspec.yaml` (for example `package:jaspr_test`).\n  During continuous integration, the CI workflow executes `dart analyze --fatal-infos` at the repository root. The root Dart analyzer recursively traverses the entire filesystem directory tree, entering the nested subpackage's source and test directories. Because the root repository's `.dart_tool/package_config.json` does not declare the subpackage's dependencies, the root analyzer fails with dozens of fatal compile errors:\n  ```text\n  error - website/test/components/shell_test.dart:1:8 - Target of URI doesn't exist: 'package:jaspr_test/jaspr_test.dart'.\n  ```\n  The pull request CI pipeline immediately fails, burning runner minutes and blocking deployment, despite the subpackage passing 100% of its tests and analyzer checks when evaluated within its own subpackage directory.",
+  "raw_trap": "**The Root Analyzer Omniscience Illusion**: Developers and autonomous agents assume that running `dart analyze` from the repository root either automatically detects nested `pubspec.yaml` boundaries and scopes analysis accordingly, or that a single top-level `pub get` covers all subtrees. Furthermore, the agent tests the new subpackage locally by executing `(cd website && dart analyze)`, sees zero errors, and commits and pushes without running the root-level analyzer across the full repository tree to verify how root CI will see the workspace.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! In a repository that is not configured as a unified Dart workspace, the root Dart analyzer cannot resolve package imports for nested directories that possess their own independent `pubspec.yaml`. You MUST explicitly exclude the nested subpackage from the root `analysis_options.yaml`, and continuous integration MUST explicitly run a dedicated, isolated verification step for the subpackage.",
+  "raw_circuit_breaker": "Halt! In a repository that is not configured as a unified Dart workspace, the root Dart analyzer cannot resolve package imports for nested directories that possess their own independent `pubspec.yaml`. You MUST explicitly exclude the nested subpackage from the root `analysis_options.yaml`, and continuous integration MUST explicitly run a dedicated, isolated verification step for the subpackage.",
+  "raw_reflex": "$$\\text{Subpackage}(\\text{Path } P, \\text{Standalone } \\texttt{pubspec.yaml}) \\implies \\operatorname{Exclude}(P \\text{ from root } \\texttt{analysis\\_options.yaml}) \\land \\operatorname{MatrixCIStep}(P)$$\n  1. *Root Analyzer Exclusion*: In the root `analysis_options.yaml`, immediately add the nested subpackage directory to the `analyzer.exclude` list:\n     ```yaml\n     analyzer:\n       exclude:\n         - website/**\n     ```\n  2. *Dedicated CI Verification Step*: In `.github/workflows/ci.yml`, add an explicit step (or matrix job) dedicated to validating the nested subpackage in its own environment:\n     ```yaml\n     - name: Verify Website Subpackage\n       run: |\n         cd website\n         dart pub get\n         dart analyze --fatal-infos\n         dart test\n     ```\n  3. *Dual-Level Local Verification Reflex*: In local pre-commit hygiene scripts or Makefile recipes, verify both the root environment and all nested subpackages independently before granting push authorization:\n     ```bash\n     dart analyze --fatal-infos\n     (cd website && dart analyze --fatal-infos && dart test)\n     ```",
+  "raw_hash": "c122e9f2118eb93dbfbe3872843a8205ee3352f49dd9d54127587d03a6c83a6d",
+  "wound": "A repository adds an independent nested subpackage such as `website/` or `cli/`. The subpackage has its own `pubspec.yaml` with dependencies absent from the root `pubspec.yaml`, such as `package:jaspr_test`. Continuous integration runs `dart analyze --fatal-infos` at the repository root. The root analyzer traverses the nested subpackage source and test directories. The root `.dart_tool/package_config.json` lacks the subpackage dependencies and triggers fatal compile errors.\n```text\n  error - website/test/components/shell_test.dart:1:8 - Target of URI doesn't exist: 'package:jaspr_test/jaspr_test.dart'.\n  ```\nThe pull request pipeline fails even when the subpackage passes all checks inside its own directory.",
+  "trap": "Developers assume `dart analyze` from the repository root respects nested `pubspec.yaml` boundaries automatically. They also assume one top-level `pub get` covers all subtrees. An agent verifies the subpackage locally with `(cd website && dart analyze)` and pushes without running root analysis.",
+  "circuit_breaker": "Halt! Root analysis cannot resolve imports for nested directories that hold a standalone `pubspec.yaml` outside a unified Dart workspace. Exclude the nested subpackage in the root `analysis_options.yaml`. Add a dedicated isolated CI step for the subpackage.",
+  "reflex": "Apply this invariant for standalone nested subpackages.\n$$\\text{Subpackage}(\\text{Path } P, \\text{Standalone } \\texttt{pubspec.yaml}) \\implies \\operatorname{Exclude}(P \\text{ from root } \\texttt{analysis\\_options.yaml}) \\land \\operatorname{MatrixCIStep}(P)$$\n1. Add the nested subpackage path to `analyzer.exclude` in the root `analysis_options.yaml`.\n```yaml\n     analyzer:\n       exclude:\n         - website/**\n     ```\n2. Add an explicit subpackage verification step or matrix job in `.github/workflows/ci.yml`.\n```yaml\n     - name: Verify Website Subpackage\n       run: |\n         cd website\n         dart pub get\n         dart analyze --fatal-infos\n         dart test\n     ```\n3. Run both root analysis and nested subpackage verification locally before pushing changes.\n```bash\n     dart analyze --fatal-infos\n     (cd website && dart analyze --fatal-infos && dart test)\n     ```",
+  "socratic_probe": "Does this nested Dart subpackage define a standalone `pubspec.yaml` outside a unified workspace? Should you halt until the root `analysis_options.yaml` excludes the subpackage directory? Does `.github/workflows/ci.yml` verify both the root package and the nested subpackage separately?",
+  "keywords": [
+    "dart analyze monorepo",
+    "nested pubspec.yaml",
+    "analysis_options.yaml exclude",
+    "dart subpackage ci",
+    "flutter website subpackage",
+    "github actions dart matrix",
+    "dart workspace setup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-PERF-0002",
+  "ss_id": "SCAR-PERF-02",
+  "original_id": null,
+  "title": "High-Frequency Telemetry Allocation Churn & Observer Short-Circuit Invariant (The 120Hz Hot-Path Allocation Trap)",
+  "category": "PERF",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Severe UI frame drops, micro-stutter, and garbage collector pressure on Flutter's main UI isolate during high-frequency gesture flings or rapid scroll updates on 120 Hz displays (8.33 ms frame budget). When concurrency transformers (such as `droppable` or `debounce`) or container loops emit diagnostic telemetry for hundreds of dropped events per second, evaluating dynamic map literal arguments (`emitTelemetry('event_dropped', metadata: {'transformer': 'droppable', 'reason': 'in_flight'})`) creates hundreds of short-lived heap allocations per second before entering the method, triggering garbage collection churn and frame skipping even when no observer or DevTools profiler is connected. Furthermore, passing non-primitive or cyclic objects inside dynamic metadata crashes Flutter DevTools with unhandled `ArgumentError` exceptions during VM Service JSON serialization.",
+  "raw_trap": "The Premature Hot-Path Argument Evaluation Trap. Developers and language models assume that logging or telemetry statements have negligible overhead, failing to recognize that in modern garbage-collected languages, evaluating function arguments (especially dynamic `Map` literals) allocates memory on the heap *before* the function body can check whether logging is enabled.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Zero-Allocation Hot-Path Invariance & Defensive Observer Isolation**:\n1. *Pre-Evaluation Short-Circuit Bailout*: Containers and transformers must perform an atomic short-circuit check (`if (BlocSignalObserver.observer == null) return;`) before evaluating dynamic telemetry arguments or constructing metadata payloads.\n  2. *Canonical `const` Pipeline Metadata*: All built-in framework transformers and high-frequency diagnostics must pass compile-time canonical constant metadata maps (for example `const {'transformer': 'droppable', 'reason': 'in_flight'}`), ensuring zero heap allocation during rapid event drops.\n  3. *JSON Sanitization & Fault-Isolated Observers*: All observer implementations forwarding telemetry to VM Service extensions or external logging (such as `DevToolsBlocSignalObserver`) must strictly sanitize metadata maps to primitive JSON-encodable types (`String`, `num`, `bool`, `null`) and isolate dispatches with defensive exception boundaries, guaranteeing that external diagnostic or telemetry failures cannot crash business state containers.",
+  "raw_hash": "7fe2fef8003939653b19adc1aaa327ac839522a94b7e5d2ebc3fc4722e7e0364",
+  "wound": "High-frequency gestures and rapid scrolling on 120 Hz Flutter displays require an 8.33 ms frame budget. Concurrency transformers like `droppable` and `debounce` often emit telemetry for hundreds of dropped events per second. Evaluating `emitTelemetry('event_dropped', metadata: {'transformer': 'droppable', 'reason': 'in_flight'})` allocates short-lived heap maps before entering the method. These allocations trigger garbage collection pauses and frame drops even when no observer is connected. Passing non-primitive or cyclic metadata objects also crashes Flutter DevTools with `ArgumentError` during VM Service JSON serialization.",
+  "trap": "Developers assume telemetry calls carry negligible overhead. In garbage-collected runtimes, evaluating function arguments like dynamic `Map` literals allocates heap memory before checking observer state.",
+  "circuit_breaker": null,
+  "reflex": "Guard high-frequency telemetry paths and isolate diagnostic observers. Run `if (BlocSignalObserver.observer == null) return;` before evaluating dynamic telemetry arguments or payloads. Pass compile-time `const` metadata maps in hot paths, such as `const {'transformer': 'droppable', 'reason': 'in_flight'}`. In observers forwarding to VM Service extensions like `DevToolsBlocSignalObserver`, sanitize metadata maps. Convert values strictly to `String`, `num`, `bool`, or `null`. Wrap observer dispatches in exception boundaries so diagnostic code cannot disrupt state containers.",
+  "socratic_probe": "When no telemetry observer is attached, will evaluating a dynamic `Map` argument still allocate heap memory? Can an early `BlocSignalObserver.observer` check and `const` metadata map eliminate hot-path allocations? How does sanitizing `DevToolsBlocSignalObserver` payloads to JSON primitives protect VM Service serialization and state containers?",
+  "keywords": [
+    "Flutter high-frequency telemetry logging",
+    "Dart const map literal metadata",
+    "BlocSignalObserver short-circuit check",
+    "DevToolsBlocSignalObserver VM Service",
+    "Flutter 120Hz hot path optimization",
+    "JSON primitive metadata sanitization",
+    "concurrency transformer diagnostic events",
+    "observer exception boundary isolation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-STORAGE-0005",
+  "ss_id": "SCAR-STORAGE-05",
+  "original_id": null,
+  "title": "Cloud Object Metadata Header Quotas vs Durable Sidecar Objects",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Storing growing structured data (such as user canvas annotations, geometric markup, audit logs, or multi-field tags) inside cloud object custom metadata headers (`customMetadata` in Google Cloud Storage, `x-amz-meta-*` in AWS S3, or metadata headers in Azure Blob) triggers runtime HTTP 400 Bad Request / Payload Too Large errors once payload sizes exceed strict provider header limits (typically 2 KiB to 8 KiB). In production, this causes sudden write failures for heavy users while light users pass unnoticed.",
+  "raw_trap": "The Convenient Key-Value Metadata Enticement. Developers and generative models gravitate toward object custom metadata because it avoids creating additional storage objects, provides single-call atomic retrieval alongside object properties, and avoids managing secondary filenames. However, HTTP header limits are rigid architectural ceilings across all cloud providers. When vector coordinates or serialized JSON structures scale, metadata silently exhausts capacity. Furthermore, deleting metadata in client SDKs frequently exhibits sentinel ambiguity (for example requiring empty strings `''` rather than `null` to avoid type coercion crashes in typed maps).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Durable Sidecar Object & Transparent Migration Invariant**:\n$$\\operatorname{Size}(\\text{Payload}) > \\text{HeaderQuota} \\lor \\text{UnboundedGrowth}(\\text{Schema}) \\implies \\operatorname{StorageObject}(\\texttt{basename.sidecar.json})$$\n  1. *Durable Sidecar Files*: Structured payloads with potentially unbounded cardinality (such as vector geometry, user annotations, or extended descriptions) MUST be persisted as dedicated, independent sidecar objects (for example `<asset_name>.annotation.json`) rather than embedded in object metadata headers.\n  2. *Two-Tier Fallback on Read*: Read operations MUST execute a two-tier strategy: attempt to fetch the durable sidecar object first; if nonexistent, fall back to reading the legacy metadata key for backward compatibility with pre-existing assets.\n  3. *Sentinel Clean Deletion*: When migrating data from legacy metadata to sidecar objects, clear the legacy metadata key using the provider SDK's explicit deletion sentinel (for example setting `customMetadata: {'key': ''}` where empty strings indicate key tombstoning) to avoid redundant storage and schema divergence.",
+  "raw_hash": "21158ae2cdf1c5e1ce559b98ad32f8ce3ed6076a4e4f7c00e1045ee95bd7ba5e",
+  "wound": "Storing growing data like annotations or logs in cloud object metadata (`customMetadata`, `x-amz-meta-*`) hits 2 KiB to 8 KiB provider limits. Exceeding those limits triggers HTTP 400 errors. Heavy users hit write rejections in production while light users pass unnoticed.",
+  "trap": "Developers pick custom metadata headers to avoid extra storage objects, keep single-call reads, and skip managing secondary filenames. HTTP header quotas are hard ceilings across cloud providers, so growing JSON payloads exhaust capacity. Client SDK deletion also has sentinel traps like requiring empty strings `''` instead of `null` in typed maps.",
+  "circuit_breaker": null,
+  "reflex": "Persist unbounded structured payloads in dedicated sidecar objects and migrate legacy metadata safely.\n\n$$\\operatorname{Size}(\\text{Payload}) > \\text{HeaderQuota} \\lor \\text{UnboundedGrowth}(\\text{Schema}) \\implies \\operatorname{StorageObject}(\\texttt{basename.sidecar.json})$$\n\n1. Store unbounded structured data such as annotations or vector geometry in dedicated sidecar objects like `<asset_name>.annotation.json`.\n2. Read the durable sidecar object first and fall back to the legacy metadata key only when the sidecar is absent.\n3. Clear migrated legacy metadata keys with the provider deletion sentinel such as `customMetadata: {'key': ''}`.",
+  "socratic_probe": "Could serialized annotations or tags outgrow cloud object metadata header quotas over time? How does your read path fall back from the sidecar object to legacy metadata during migration?",
+  "keywords": [
+    "cloud storage custom metadata header",
+    "gcs customMetadata payload storage",
+    "s3 x-amz-meta structured json",
+    "durable sidecar json storage object",
+    "object metadata migration fallback",
+    "cloud object metadata key deletion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

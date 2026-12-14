@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-TEST-0006",
+  "ss_id": "SCAR-TEST-06",
+  "original_id": null,
+  "title": "Bounded Watchdog Execution & Monorepo Test Sweeps (The Hanging Runner Trap)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Running test coverage tools, integration harnesses, or multi-package sweeps (`dart test --coverage`, build runners) without bounded execution timeouts hangs indefinitely on zombie subshells, deadlocked port bindings, or unclosed streams. The agent waits in idle turns, burning context and wall-clock time until manually killed.",
+  "raw_trap": "Unbounded Subprocess Trust. Assuming that compilers and test runners always exit cleanly, ignoring environmental deadlocks and socket hang-ups.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Bounded Watchdog Execution Invariant**:\n1. Always wrap test coverage runners and monorepo sweeps in strict watchdog timeouts (for example `timeout 120s` or explicit tool timeout parameters).\n  2. If a command exceeds its allotted time, kill the process group immediately, dump active thread/port diagnostic state, and report the specific package hanging rather than waiting in an indefinite loop.\n  3. Enforce **Two-Phase Monorepo Testing**: execute targeted package tests during the inner TDD loop (Step 6), reserving full multi-package sweeps for the pre-commit and pre-push gates (Steps 8 and 11).",
+  "raw_hash": "89515b12ac37372dc25a3abcc517f2e160c76ea6604bdbcd97273cc6d0638427",
+  "wound": "Running coverage tools, integration harnesses, or multi-package sweeps (`dart test --coverage`, build runners) without timeouts hangs indefinitely on zombie subshells, locked ports, or unclosed streams. The agent then burns turns and wall-clock time waiting until manually stopped.",
+  "trap": "Developers assume compilers and test runners always exit cleanly and ignore subprocess deadlocks or open sockets.",
+  "circuit_breaker": null,
+  "reflex": "Enforce bounded watchdog timeouts and two-phase monorepo testing.\n1. Wrap coverage runners and monorepo test sweeps in strict watchdog timeouts like `timeout 120s` or explicit tool timeouts.\n2. When a command exceeds its timeout, kill the process group immediately. Capture active thread or port diagnostics and report the specific package instead of waiting.\n3. Run targeted package tests during the inner TDD loop. Reserve full multi-package sweeps for pre-review, pre-commit, and pre-push gates.",
+  "socratic_probe": "What watchdog limit bounds your coverage or monorepo test sweep if a child process or stream stays open? Are you running targeted package tests in the inner TDD loop and reserving full sweeps for gate checks?",
+  "keywords": [
+    "monorepo test sweep duration limit command",
+    "dart test coverage command process limit",
+    "bounded subprocess execution watchdog CI",
+    "two-phase monorepo targeted package testing",
+    "pre-commit full workspace test suite command",
+    "integration test harness command time limit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

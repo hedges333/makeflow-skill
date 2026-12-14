@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-UI-0014",
+  "ss_id": "SCAR-UI-14",
+  "original_id": null,
+  "title": "Atomic Autosaving Row Locked-Entity Write Silence (The Missing Submit Button Error Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "ProjectLockedException"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In atomic settings rows that auto-save on debounce or blur without an explicit submit button, when a write intent fails due to domain-level entity locking (such as attempting to edit a project whose report has been signed, throwing `ProjectLockedException`), the exception is swallowed in a catch-all block or dropped silently. The user continues typing, believing changes are being persisted, while the UI displays stale, un-persisted text that vanishes upon navigation or page reload, leading to silent data loss and operator confusion.",
+  "raw_trap": "The Missing Submit Button Error Fallacy. In traditional modal forms and dialogs, error feedback is anchored to a primary \"Save\" or \"Submit\" button that displays a loading spinner and surfaces error banners if the API rejects the payload. In atomic, debounced settings rows (`UI-01`, `UI-30`), there is no submit button. Autonomous agents habitually write fire-and-forget `try { await onSave(); } catch (_) {}` or log only to developer consoles, failing to realize that without an explicit user-facing notification channel (such as a SnackBar scheduled after the current frame), a rejected autosave is indistinguishable from a successful one.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Atomic Autosave Error Surfacing Invariant**:\nEvery atomic autosaving row or debounced input component that lacks an explicit submission action must:\n  1. *Catch Domain Mutation Exceptions*: Intercept domain exceptions (such as `ProjectLockedException` or network timeouts) on the save pathway.\n  2. *Loud User Notification*: Surface localized user feedback immediately using a context-safe notification mechanism (for example `ScaffoldMessenger.of(context).showSnackBar` with `describeProjectLockedSaveError`).\n  3. *Lifecycle Guarding*: Ensure `if (!context.mounted) return;` is asserted prior to accessing `BuildContext` across asynchronous gaps.",
+  "raw_hash": "40f83e24c4be67bf35a9322fd0b370b5d8495afc98561ae00253b6bfac00a152",
+  "wound": "Autosaving settings rows save on debounce or blur without a submit button. When a domain lock rejects a write, such as throwing `ProjectLockedException`, a catch-all block swallows the exception. The user sees unpersisted text that vanishes after reload, causing silent data loss.",
+  "trap": "Modal forms attach feedback banners to a primary submit button. Atomic debounced rows (`UI-01`, `UI-30`) lack a submit button. Agents often write `try { await onSave(); } catch (_) {}`, making rejected saves look identical to successful saves.",
+  "circuit_breaker": null,
+  "reflex": "1. Catch domain mutation exceptions such as `ProjectLockedException` or network timeouts in the autosave handler.\n2. Notify the user immediately with a context-safe call like `ScaffoldMessenger.of(context).showSnackBar` using `describeProjectLockedSaveError`.\n3. Check `if (!context.mounted) return;` before using `BuildContext` after an async gap.",
+  "socratic_probe": "When an autosaving settings row rejects a write, how does the user learn that edits did not persist? Does your async autosave handler verify context.mounted before calling ScaffoldMessenger?",
+  "keywords": [
+    "Flutter autosave settings row",
+    "debounced text input save",
+    "ScaffoldMessenger showSnackBar feedback",
+    "onBlur form field persistence",
+    "async BuildContext mounted check",
+    "locked entity form edit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

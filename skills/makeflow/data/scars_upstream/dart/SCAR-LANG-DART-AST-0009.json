@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-AST-0009",
+  "ss_id": "SCAR-AST-09",
+  "original_id": null,
+  "title": "Dart 3.13 `ClassBody` Split (`EmptyClassBody`) & `PrimaryConstructorBody` AST Traversal",
+  "category": "AST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: Planning, Target 30: TDD Implementation, Target 40: Adversarial Critic Review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During migration of `bloc_signals_lint` to `analysis_server_plugin ^0.3.26` (`sdk: ^3.13.0`, `analyzer: 14.7.0`), lint rules and quick-fixes that migrated `ClassDeclaration.members` mechanically to `if (body is! BlockClassBody) return;` silently skipped `EmptyClassBody` declarations (`class Service() with CubitSignalMixin<int>;`), while `.whereType<ConstructorDeclaration>()` missed `PrimaryConstructorBody` (`this { ... }`) initializers in `RequireCubitSignalMixinInit`, `RequireCubitSignalMixinInitFix`, and `AvoidMultipleSynchronousEmits`.",
+  "raw_trap": "Assuming `BlockClassBody` and `ConstructorDeclaration` exhaust all class bodies and constructor initializers when migrating `package:analyzer` AST visitors to Dart 3.13+.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! In Dart 3.13+ (`analyzer >= 10`), `ClassDeclaration.body` is a sealed hierarchy (`BlockClassBody` | `EmptyClassBody`) and primary constructors split their header (`PrimaryConstructorDeclaration`) from their initializer body (`PrimaryConstructorBody`)! Filtering strictly on `BlockClassBody` and `ConstructorDeclaration` silently blinds your lint rules and quick-fixes!\"",
+  "raw_circuit_breaker": "\"HALT! In Dart 3.13+ (`analyzer >= 10`), `ClassDeclaration.body` is a sealed hierarchy (`BlockClassBody` | `EmptyClassBody`) and primary constructors split their header (`PrimaryConstructorDeclaration`) from their initializer body (`PrimaryConstructorBody`)! Filtering strictly on `BlockClassBody` and `ConstructorDeclaration` silently blinds your lint rules and quick-fixes!\"",
+  "raw_reflex": "**The Exhaustive Dart 3.13+ `ClassBody` & Primary Constructor AST Invariant (`SCAR-AST-09`)**:\n  1. *Exhaustive `ClassBody` Switch*: Pattern-match `ClassDeclaration.body` exhaustively over both `BlockClassBody` and `EmptyClassBody` (for example, synthesizing a `{ ... }` block when a quick-fix must insert `init()` into an `EmptyClassBody`).\n  2. *Dual Constructor Inspection*: Inspect both `ConstructorDeclaration` and `PrimaryConstructorBody` (`this { ... }`), alongside `PrimaryConstructorDeclaration` parameter lists, whenever analyzing class initialization, `super` forwarding, or constructor-scoped emissions.",
+  "raw_hash": "3edc79a704edd0c488d712c8d7668f3f336ad559af7e6936590bec61bf1077c5",
+  "wound": "During `bloc_signals_lint` migration to `analysis_server_plugin ^0.3.26` (`sdk: ^3.13.0`, `analyzer: 14.7.0`), mechanical AST updates missed new syntax. Replacing `ClassDeclaration.members` with `if (body is! BlockClassBody) return;` skipped `EmptyClassBody` classes like `class Service() with CubitSignalMixin<int>;`. Filtering with `.whereType<ConstructorDeclaration>()` also missed `PrimaryConstructorBody` (`this { ... }`) initializers. This blinded `RequireCubitSignalMixinInit`, `RequireCubitSignalMixinInitFix`, and `AvoidMultipleSynchronousEmits`.",
+  "trap": "Agents assume `BlockClassBody` and `ConstructorDeclaration` cover every Dart 3.13+ class body and constructor initializer in `package:analyzer`. They forget that `ClassDeclaration.body` is a sealed `BlockClassBody` or `EmptyClassBody` hierarchy and primary constructors split `PrimaryConstructorDeclaration` from `PrimaryConstructorBody`.",
+  "circuit_breaker": "Stop. In Dart 3.13+ (`analyzer >= 10`), `ClassDeclaration.body` splits into `BlockClassBody` and `EmptyClassBody`. Primary constructors split `PrimaryConstructorDeclaration` from `PrimaryConstructorBody`. Never filter only on `BlockClassBody` and `ConstructorDeclaration`.",
+  "reflex": "Follow the Exhaustive Dart 3.13+ `ClassBody` and Primary Constructor AST Invariant (`SCAR-AST-09`).\n1. Switch exhaustively over `ClassDeclaration.body` for both `BlockClassBody` and `EmptyClassBody`. Synthesize a `{ ... }` block when a quick-fix inserts `init()` into an `EmptyClassBody`.\n2. Inspect `ConstructorDeclaration`, `PrimaryConstructorBody` (`this { ... }`), and `PrimaryConstructorDeclaration` parameter lists. Cover all three when analyzing class initialization, `super` forwarding, or constructor emissions.",
+  "socratic_probe": "Does your `package:analyzer` visitor switch exhaustively over both `BlockClassBody` and `EmptyClassBody` on `ClassDeclaration.body`? Does your constructor inspection handle `PrimaryConstructorBody` and `PrimaryConstructorDeclaration` alongside `ConstructorDeclaration`? Should you halt before shipping a lint rule that filters only on `BlockClassBody`?",
+  "keywords": [
+    "dart analyzer 10 ClassDeclaration body",
+    "BlockClassBody EmptyClassBody ast visitor",
+    "PrimaryConstructorBody PrimaryConstructorDeclaration dart",
+    "analysis_server_plugin custom lint rule",
+    "dart 3.13 ast migration analyzer",
+    "quick fix insert method EmptyClassBody",
+    "dart primary constructor initializer ast"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

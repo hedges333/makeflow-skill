@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-DOC-0004",
+  "ss_id": "SCAR-DOC-04",
+  "original_id": null,
+  "title": "The Localized Documentation Horizon & Multi-Tier Ecosystem Amnesia (The Concentric Ring Documentation Invariant)",
+  "category": "DOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An API signature, reactive lifecycle contract, or architectural idiom is added, altered, or deprecated in the core library, but documentation updates are confined strictly to localized inline doc comments or a bullet in `CHANGELOG.md`. Consuming developers following public tutorials, blog posts, or example applications encounter compiler errors and runtime exceptions. Simultaneously, autonomous coding assistants consult stale agent skills (such as `bloc-signals/SKILL.md` and its companion reference guides) and continue generating deprecated syntax, flawed lifecycles, or hallucinated patterns across downstream consumer projects.",
+  "raw_trap": "The Localized Documentation Horizon (The Closed-World Fallacy). Pre-trained language models and human engineers naturally treat documentation as a single-point artifact tied directly to the edited file's immediate syntax. The model assumes that once local docstrings pass and `CHANGELOG.md` is updated, documentation is \"complete,\" ignoring the broader multi-tiered cognitive ecosystem (example apps, user-facing tutorials, external article series, and AI agent skills).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Concentric Ring Documentation Audit**:\nWhenever public APIs, contracts, or architectural idioms are introduced, modified, or deprecated, the agent must systematically evaluate and explicitly report across all five documentation tiers before completing the ticket:\n  1. *Tier 0 (Intra-Code Invariants)*: Inline doc comments (`///`), deprecation annotations with replacement targets, and diagnostic assertion messages.\n  2. *Tier 1 (Repository Reference)*: `README.md`, `CHANGELOG.md`, and dedicated `MIGRATION.md` guides.\n  3. *Tier 2 (Executable Examples)*: Standalone sample applications and integration test recipes in `./examples`.\n  4. *Tier 3 (User-Facing Tutorials)*: Developer tutorials, cookbook recipes, and planned educational articles (such as the DEV.to series).\n  5. *Tier 4 (Agent Skills & AI Scaffolding)*: Dedicated agent skills (such as `bloc-signals/SKILL.md` and its modular sub-guides), repository rules (`AGENTS.md`), and IDE analyzer diagnostics (`bloc_signals_lint`).\n  Any affected tier must either be updated within the pull request or explicitly tracked as a follow-up ticket before the session concludes.",
+  "raw_hash": "26c7a1d6ff0012221bd12f597c6b98e0bb8c8cde69a9d13d2b7e1090def1aa05",
+  "wound": "Engineers change a public API signature, lifecycle contract, or architectural pattern and update only inline comments or `CHANGELOG.md`. Developers copying public tutorials or example apps encounter compiler or runtime errors. Coding assistants reading stale agent skills such as `bloc-signals/SKILL.md` keep generating deprecated patterns.",
+  "trap": "Engineers and language models treat documentation as a single local artifact tied to the edited file. They treat updated docstrings and `CHANGELOG.md` as complete while overlooking examples, tutorials, articles, and agent skills.",
+  "circuit_breaker": null,
+  "reflex": "Audit all five documentation tiers whenever public APIs, contracts, or idioms change.\n1. Tier 0: Update inline doc comments (`///`), deprecation annotations, and diagnostic messages.\n2. Tier 1: Update `README.md`, `CHANGELOG.md`, and `MIGRATION.md`.\n3. Tier 2: Update standalone sample apps and recipes in `./examples`.\n4. Tier 3: Update developer tutorials, cookbooks, and educational guides.\n5. Tier 4: Update agent skills such as `bloc-signals/SKILL.md`, `AGENTS.md`, and analyzer diagnostics such as `bloc_signals_lint`.\nUpdate every affected tier in the pull request or track remaining tiers in a follow-up ticket.",
+  "socratic_probe": "Which documentation tiers beyond inline comments and `CHANGELOG.md` reference the modified public API? Are `./examples`, `README.md`, `AGENTS.md`, and agent skills synchronized or tracked?",
+  "keywords": [
+    "update public api documentation",
+    "sync changelog and readme",
+    "update example applications",
+    "deprecate library api",
+    "maintain agent skill guides",
+    "update migration guide",
+    "documentation audit checklist"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

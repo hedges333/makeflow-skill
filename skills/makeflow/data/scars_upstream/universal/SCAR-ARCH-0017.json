@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-ARCH-0017",
+  "ss_id": "SCAR-ARCH-17",
+  "original_id": null,
+  "title": "The Third-Party Black-Box Interception Pattern (The Lifecycle Decorator Solution)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "UnimplementedError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Familiarize, Inoculate & Work / Architecture) / Step 9 (Adversarial Review - Pillar 3)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A third-party package UI component (such as `ProfileScreen` in `firebase_ui_auth`) handles core domain actions internally (for example a `SignOutButton` calling `FirebaseAuth.signOut()`), exposing only post-action completion callbacks (`SignedOutAction`). In systems where sensitive remote cleanup (such as revoking push tokens in Firestore) requires active authentication credentials (`request.auth`), post-action callbacks fire after credentials have already been destroyed, causing cleanup to fail with permission-denied errors.",
+  "raw_trap": "The Rewrite vs Stub Dilemma. Agents either abandon robust third-party libraries to rewrite complex UI screens from scratch (introducing massive maintenance overhead and discarding multi-factor authentication and account linking capabilities), or create partial/incompetent stubs that throw `UnimplementedError` when advanced features (such as account deletion or re-authentication) are exercised.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Lifecycle Decorator Interception Invariant**:\n  $$\\operatorname{UnhookableThirdPartyAction}(W, S) \\implies \\operatorname{WrapServiceWithDecorator}(S, \\text{TargetMethod}) \\land \\operatorname{ForwardAllOtherMembers}(S)$$\n  When third-party components lack pre-action lifecycle hooks, wrap the underlying service dependency via a mechanical forwarding Decorator that implements the complete service interface. Intercept only the targeted lifecycle method to execute pre-cleanup while context is valid before delegating to the underlying service, preserving 100% of the third-party widget's remaining capabilities without code duplication.",
+  "raw_hash": "ef86cc7d5d026b8410791028e358a9624dfb34ec76fecf1529c399f245c75157",
+  "wound": "A third-party UI component, such as `ProfileScreen` in `firebase_ui_auth`, runs core domain actions internally. For example, `SignOutButton` calls `FirebaseAuth.signOut()` and exposes only the post-action callback `SignedOutAction`. Remote cleanup, such as revoking push tokens in Firestore, often requires active authentication credentials (`request.auth`). The callback fires after sign-out destroys those credentials, so remote cleanup fails with permission-denied errors.",
+  "trap": "Agents fall into a rewrite-versus-stub dilemma. Some agents abandon strong third-party libraries and rewrite complex UI screens from scratch. Full rewrites create high maintenance costs and discard multi-factor authentication and account linking. Other agents build incomplete stubs that throw `UnimplementedError` during advanced actions. These failures occur when users trigger features such as account deletion or re-authentication.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Lifecycle Decorator Interception Invariant.\n$$\\operatorname{UnhookableThirdPartyAction}(W, S) \\implies \\operatorname{WrapServiceWithDecorator}(S, \\text{TargetMethod}) \\land \\operatorname{ForwardAllOtherMembers}(S)$$\nIf a third-party component lacks pre-action hooks, wrap its service in a Decorator. A Decorator is a wrapper object that implements the full service interface. Forward all other members mechanically to the underlying service. Intercept only the target lifecycle method. Run pre-cleanup while context and credentials remain valid. Then delegate the call to the underlying service. This pattern keeps all remaining widget capabilities without duplicating code.",
+  "socratic_probe": "Does the third-party widget execute `FirebaseAuth.signOut()` before your post-action callback runs? Can a full forwarding Decorator around the underlying service run authenticated cleanup while preserving every widget feature?",
+  "keywords": [
+    "third-party UI widget lifecycle hook",
+    "pre-sign-out token cleanup",
+    "ProfileScreen firebase_ui_auth sign out",
+    "Decorator wrapper for service interface",
+    "SignedOutAction callback ordering",
+    "Firestore cleanup with request.auth",
+    "wrap FirebaseAuth dependency"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

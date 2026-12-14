@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-SEC-0005",
+  "ss_id": "SCAR-SEC-05",
+  "original_id": null,
+  "title": "Post-Build Nuclear Purge Barrier for Static Web Bundles (The Contaminated Build Asset Survival Trap)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ThrowException",
+    "ConfidentialityViolationException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An automated static site compiler or asset bundling pipeline detects a confidentiality violation, an un-sanitized internal token, or a client identity leak in a generated output file. The script logs an error or throws an unhandled exception, halting execution. However, the partially or completely generated output directory (for example `website/build/www/` or `dist/`) is left sitting on the local filesystem. A subsequent manual human command (`firebase deploy`), a fallback CI step, or a developer commit inadvertently stages and publishes the contaminated directory, causing catastrophic IP leakage or NDA breach.",
+  "raw_trap": "Throwing an exception upon discovering a violation while leaving generated files on disk, naively assuming that an abnormal exit code is sufficient to prevent deployment, or using bare `catch (e)` during directory cleanup that swallows runtime errors (`SCAR-ERR-02`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! An exception alone does not eliminate physical risk. If contaminated artifacts remain on disk, they can be deployed by downstream automation or human error. Detecting a confidentiality or security breach requires an immediate, non-negotiable physical deletion of the entire build artifact directory before aborting.\"",
+  "raw_circuit_breaker": "\"HALT! An exception alone does not eliminate physical risk. If contaminated artifacts remain on disk, they can be deployed by downstream automation or human error. Detecting a confidentiality or security breach requires an immediate, non-negotiable physical deletion of the entire build artifact directory before aborting.\"",
+  "raw_reflex": "**The Post-Build Nuclear Purge Barrier**:\n  $$\\operatorname{ViolationDetected}(\\mathcal{D}_{\\text{build}}) \\implies \\operatorname{DeleteSyncRecursive}(\\mathcal{D}_{\\text{build}}) \\prec \\operatorname{ThrowException}()$$\n  1. *Idempotent Pre-Build Purge*: At the start of the build script, wipe the output directory (`build/www`) completely before compiling to ensure no orphaned assets from prior runs persist.\n  2. *Fail-Closed Post-Build Audit*: Immediately after compiling and copying assets, scan all text files against comprehensive negative regex matrices (`proprietaryRegexes`, `ndaIdentityRegexes`).\n  3. *Nuclear Purge on Violation*: If any pattern matches, immediately delete the entire output directory from disk via `buildDir.deleteSync(recursive: true)` *before* throwing `ConfidentialityViolationException` or exiting with non-zero exit code.\n  4. *Narrowed Cleanup Exception Boundary*: Wrap deletion in `try { ... } on Exception catch (e, stackTrace) { ... }` (never bare `catch (e)` per `SCAR-ERR-02`) so that programmatic `Error` subtypes propagate immediately while ensuring cleanup attempts are properly logged.",
+  "raw_hash": "d693be7d98f70022849314cce490893281968f936e226cea7b547e86aeb269a5",
+  "wound": "A static site bundler detects a confidentiality violation, internal token, or client identity in generated output. The script logs the finding or throws an unhandled exception to stop execution. Generated files in `website/build/www/` or `dist/` still remain on local disk. A later manual `firebase deploy`, fallback CI step, or commit publishes the contaminated directory and leaks confidential material.",
+  "trap": "Developers throw an exception while leaving generated files on disk, assuming a non-zero exit blocks deployment. They also write bare `catch (e)` cleanup blocks that swallow runtime errors (`SCAR-ERR-02`).",
+  "circuit_breaker": "Halt! An exception alone leaves physical risk on disk. Delete the entire build output directory immediately before aborting on any confidentiality finding.",
+  "reflex": "Enforce the post-build purge barrier.\n$$\\operatorname{ViolationDetected}(\\mathcal{D}_{\\text{build}}) \\implies \\operatorname{DeleteSyncRecursive}(\\mathcal{D}_{\\text{build}}) \\prec \\operatorname{ThrowException}()$$\nWipe `build/www` completely at build start to remove orphaned assets from prior runs. Scan all compiled text files after bundling against negative patterns (`proprietaryRegexes`, `ndaIdentityRegexes`). On any match, delete the output directory via `buildDir.deleteSync(recursive: true)` before throwing `ConfidentialityViolationException`. Wrap cleanup in `try { ... } on Exception catch (e, stackTrace) { ... }` instead of bare `catch (e)` (`SCAR-ERR-02`). This lets programmatic `Error` subtypes propagate while logging cleanup issues.",
+  "socratic_probe": "When must the build pipeline halt and delete the entire output directory? What could downstream deployment scripts publish if output files remain on disk? Does narrow exception handling preserve programmatic error propagation during cleanup?",
+  "keywords": [
+    "static site build output cleanup",
+    "post-build confidentiality regex scan",
+    "web bundle deployment directory check",
+    "build pipeline pre-deploy audit",
+    "static asset compiler output directory",
+    "pre-build output folder wipe",
+    "build script directory cleanup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-CI-0017",
+  "ss_id": "SCAR-CI-17",
+  "original_id": null,
+  "title": "Target 70 CI Step-Granularity Blindness & Uncapped `180s` Backoff During Late-Stage Test Suites",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "IN_PROGRESS"
+  ],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "On PR `#432`, `Test & Analyze (Ubuntu)` ran for `11m 34s` (`17:41:10Z`–`17:52:44Z`), with Step 9 (`Run Workspace Tests` across 14 packages) taking `10m 01s`. During the first 6 minutes (`Steps 167, 174`), the Target 70 Triage Worker reported only top-level `statusCheckRollup` (`status: IN_PROGRESS`), leaving the operator uncertain whether the runner had stalled and forcing a diagnostic nudge (`Step 175`: *\"are you sure the ubuntu is still running?\"*). Later, at ~10m elapsed (`Step 197`, `17:51:26Z`), the orchestrator escalated its polling timer to `180s` (`task-198`, waking at `17:54:30Z`). Run `43070527396` actually completed green at `17:52:44Z`, creating a `106s` blind window during which the impatient operator intervened (`Step 200`: *\"can we pretend the ubuntu passed.... and continue?\"*).",
+  "raw_trap": "1. Reporting bare `status: IN_PROGRESS` summaries for multi-minute GitHub Actions jobs without inspecting step-level timestamps (`gh run view <run_id> --json status,conclusion,jobs`).\n  2. Mechanically escalating backoff to `180s` late in a test run (`> 480s` elapsed) right as a ~10-minute workspace test matrix approaches completion.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A bare `\"Still IN_PROGRESS (~6m elapsed)\"` gives the operator zero proof the runner isn't wedged! Always surface the active job step once a check exceeds 2 minutes, and cap late-stage CI polling at `120s` so you never sleep past a green finish!",
+  "raw_circuit_breaker": "HALT! A bare `\"Still IN_PROGRESS (~6m elapsed)\"` gives the operator zero proof the runner isn't wedged! Always surface the active job step once a check exceeds 2 minutes, and cap late-stage CI polling at `120s` so you never sleep past a green finish!",
+  "raw_reflex": "$$\\operatorname{InProgressDuration}(c) > 120\\text{s} \\implies \\operatorname{ReportJobSteps}(\\texttt{gh run view --json jobs}) \\quad \\land \\quad \\operatorname{Elapsed}_{\\text{CI}} > 480\\text{s} \\implies \\tau_{\\text{poll}} \\le 120\\text{s}$$\n  1. *Mandatory Step-Level Progress for Active CI Runs (`> 120s`)*: Whenever any GitHub Actions workflow in `pendingChecks` remains `IN_PROGRESS` beyond `120s`, the Target 70 Triage Worker MUST query `gh run view <run_id> --json status,conclusion,jobs` and report the last completed steps, active step name + `startedAt`, and remaining steps in sovereign chat.\n  2. *Late-Stage `120s` CI Polling Cap (`> 480s`)*: While exponential backoff (`60s -> 120s -> 180s`) applies to early/mid-run waits, cap Target 70 CI polling at `90s–120s` once total elapsed CI runtime exceeds `480s` (`8m`), preventing multi-minute post-completion blind windows while maintaining the `1200s` runaway hang ceiling.",
+  "raw_hash": "fae29d65682c208cddb06e31f532202d6101b3d3ac4e6e164c871023a9084604",
+  "wound": "On PR `#432`, `Test & Analyze (Ubuntu)` ran for `11m 34s` from `17:41:10Z` to `17:52:44Z`. Step 9 (`Run Workspace Tests` across 14 packages) took `10m 01s`. During the first 6 minutes (`Steps 167, 174`), the Target 70 Triage Worker reported only top-level `statusCheckRollup` (`status: IN_PROGRESS`). Uncertain if the runner had stalled, the operator sent a diagnostic nudge at `Step 175`. At about 10 minutes elapsed (`Step 197`, `17:51:26Z`), the orchestrator increased its polling timer to `180s` (`task-198`, waking at `17:54:30Z`). Run `43070527396` finished green at `17:52:44Z`, creating a `106s` blind window. During that window, the impatient operator intervened at `Step 200` to ask about pretending the check passed.",
+  "trap": "Reporting bare `status: IN_PROGRESS` summaries for multi-minute GitHub Actions jobs hides runner progress. Inspect step timestamps with `gh run view <run_id> --json status,conclusion,jobs`. Escalating backoff to `180s` late in a run (`> 480s` elapsed) risks sleeping past a 10-minute test matrix finish.",
+  "circuit_breaker": "HALT! A bare `\"Still IN_PROGRESS (~6m elapsed)\"` does not prove that the runner is active. If a check exceeds 2 minutes, report the active job step. Cap late-stage CI polling at `120s` so you never sleep past a green finish.",
+  "reflex": "$$\\operatorname{InProgressDuration}(c) > 120\\text{s} \\implies \\operatorname{ReportJobSteps}(\\texttt{gh run view --json jobs}) \\quad \\land \\quad \\operatorname{Elapsed}_{\\text{CI}} > 480\\text{s} \\implies \\tau_{\\text{poll}} \\le 120\\text{s}$$\n\nIf a `pendingChecks` workflow stays `IN_PROGRESS` past `120s` (`> 120s`), run `gh run view <run_id> --json status,conclusion,jobs`. In chat, the Target 70 Triage Worker must report completed steps, the active step name with `startedAt`, and remaining steps. Use exponential backoff (`60s -> 120s -> 180s`) only during early and middle CI waits. If total elapsed CI runtime exceeds `480s` (`> 480s`, `8m`), cap Target 70 CI polling at `90s–120s`. Keep the `1200s` runaway hang ceiling to avoid missing a green finish.",
+  "socratic_probe": "When a `pendingChecks` workflow stays `IN_PROGRESS` past `120s`, which active step from `gh run view --json jobs` proves runner progress? After `480s` elapsed, will you halt `180s` backoff and cap Target 70 polling at `90s–120s`?",
+  "keywords": [
+    "gh run view jobs step progress",
+    "Target 70 CI polling interval",
+    "long-running GitHub Actions workflow",
+    "statusCheckRollup IN_PROGRESS monitoring",
+    "late-stage CI backoff cap",
+    "report active CI job step",
+    "GitHub Actions step startedAt"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

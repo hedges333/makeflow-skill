@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0015",
+  "ss_id": "SCAR-ASYNC-15",
+  "original_id": null,
+  "title": "Asynchronous Container Lifecycle Bypass, Synchronous Uninitialized Read, and Cold-Start Test Setup Blindness",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "3, 4a, 7a.2 (Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review, Target 7a.2: Automated Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In an asynchronous domain notifier (`StoredImageNotifier.handleNewImage`), newly captured images and companion metadata were intended to be cached immediately into a local Hive-backed cache (`ClientImageCache`). The mutation method was fully asynchronous (`Future<void> handleNewImage(...) async`), but invoked a synchronous cache helper:\n  ```dart\n  final cache = readClientImageCache(ref);\n  if (cache != null) {\n    await cache.putEntry(...);\n  }\n  ```\n  `readClientImageCache` checked whether the underlying Hive box was open (`Hive.isBoxOpen('clientImageBox')`), returning `null` if the box had not yet completed initialization. On a cold application startup or fresh user session where `clientImageBoxProvider` was still initializing in the background, `readClientImageCache` returned `null`, silently skipping cache insertion without throwing an error. When the user switched to offline mode shortly after taking photos, the newly taken photos were missing from local storage and failed to render in offline reports.\n  \n  Crucially, the unit test suite (`stored_image_offline_test.dart`) reported 100% green while completely failing to detect this bug, because the test fixture's `setUp()` method eagerly opened the box (`await Hive.openBox('clientImageBox')`) before running the tests, artificially ensuring the box was always hot and concealing the cold-start lifecycle bypass.",
+  "raw_trap": "*The Pre-Warmed Container Illusion & Synchronous Shortcuts in Async Flows*. Developers assume that because an asynchronous method is executing, the application's underlying database or cache containers are already initialized and accessible synchronously. Concurrently, test authors pre-initialize shared storage singletons in test `setUp()` routines, creating an artificial execution environment where storage containers never experience cold-boot states. The synchronous accessor fails-open to `null` to avoid crashing, transforming a hard initialization failure into a silent data-loss regression that evades CI.\n* **The Epistemic Excuse / Circuit Breaker**:\n  NO! An asynchronous method must never assume an asynchronously initialized container is hot. If the mutation method is `async`, it MUST await container resolution!",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asynchronous Container Resolution & Cold-Lifecycle Test Verification Invariant (`SCAR-ASYNC-15`)**:\n  $$\\operatorname{AsyncMutation}(M) \\land \\operatorname{AsyncInit}(C) \\implies \\operatorname{AwaitResolution}(C) \\prec \\operatorname{AccessContainer}(C)$$\n  1. *Mandatory Asynchronous Container Awaiting*: In asynchronous methods, never rely on synchronous container getters that return `null` on unopened boxes. Always await the asynchronous container provider or initialization future:\n     ```dart\n     // DO NOT: final cache = readClientImageCache(ref); // returns null if box unopened!\n     // DO:\n     final box = await ref.read(clientImageBoxProvider.future);\n     final cache = ClientImageCache(box);\n     await cache.putEntry(...);\n     ```\n  2. *Cold-Lifecycle Test Fixture Mandate*: Unit test suites for storage layers, caches, and domain notifiers MUST include test cases that invoke mutations against cold containers (that is, where `setUp()` does not pre-open the box), verifying that the method properly awaits and completes container initialization without dropping data.",
+  "raw_hash": "9a35813a493e4528aae074bc361c0d8daf51e8f4ece7a4ce545c0c1733023904",
+  "wound": "An async domain notifier (`StoredImageNotifier.handleNewImage`) cached captured images in a Hive-backed `ClientImageCache`. Even though `Future<void> handleNewImage(...) async` was asynchronous, it called a synchronous cache helper.\n```dart\n  final cache = readClientImageCache(ref);\n  if (cache != null) {\n    await cache.putEntry(...);\n  }\n  ```\n`readClientImageCache` checked `Hive.isBoxOpen('clientImageBox')` and returned `null` while `clientImageBoxProvider` was still opening on cold start. Cache writes silently skipped, so newly captured photos disappeared in offline mode. Unit tests in `stored_image_offline_test.dart` passed because `setUp()` pre-opened the box with `await Hive.openBox('clientImageBox')`.",
+  "trap": "Developers assume async methods always see already-initialized storage containers. Test fixtures call `setUp()` to open shared storage eagerly, hiding cold-start states. Returning `null` from a synchronous getter inside an `async` mutation turns missing initialization into silent data loss.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Asynchronous Container Resolution and Cold-Lifecycle Test Verification Invariant (`SCAR-ASYNC-15`).\n$$\\operatorname{AsyncMutation}(M) \\land \\operatorname{AsyncInit}(C) \\implies \\operatorname{AwaitResolution}(C) \\prec \\operatorname{AccessContainer}(C)$$\n1. Never use synchronous getters that return `null` on unopened boxes inside async methods. Await the async container provider or initialization future first.\n```dart\n     // DO NOT: final cache = readClientImageCache(ref); // returns null if box unopened!\n     // DO:\n     final box = await ref.read(clientImageBoxProvider.future);\n     final cache = ClientImageCache(box);\n     await cache.putEntry(...);\n     ```\n2. Include cold-container tests where `setUp()` does not pre-open the box. Verify that mutations await initialization and persist all data.",
+  "socratic_probe": "What happens if your async mutation runs on cold start before the Hive box or FutureProvider finishes opening? Do your storage unit tests include a cold-start case where `setUp()` leaves the box unopened?",
+  "keywords": [
+    "riverpod FutureProvider Hive box initialization",
+    "flutter async cache write cold start",
+    "Hive.isBoxOpen async notifier pattern",
+    "await ref.read provider future dart",
+    "flutter offline image cache storage",
+    "unit test setUp Hive.openBox lifecycle"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

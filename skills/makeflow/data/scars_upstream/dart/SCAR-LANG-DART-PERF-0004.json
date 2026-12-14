@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-PERF-0004",
+  "ss_id": "SCAR-PERF-04",
+  "original_id": null,
+  "title": "Frame Budget Defense (The Isolate Moat, Batch Shield, and Cooperative Time-Slice Invariant)",
+  "category": "PERF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Heavy data parsing, cryptographic hashing, or large list transformations executed on Flutter's main UI isolate exceed the 16.6ms (60 FPS) or 8.3ms (120 FPS) frame deadline, causing dropped animation frames and severe interface jank.",
+  "raw_trap": "Attempting to mitigate frame drops by sprinkling arbitrary event-loop delays (`await Future.delayed(Duration.zero)`) or chunk-count heuristics (`if (i % 50 == 0)`) throughout business logic without measuring real elapsed time or offloading CPU-bound tasks.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Three Lines of Frame Budget Defense**:\nDefend the frame budget using three canonical tiers:\n  1. *The Isolate Moat (`Isolate.run`)*: Offload all CPU-bound operations off the UI isolate completely. Leverage Dart VM $O(1)$ zero-copy return semantics via `Isolate.exit` to avoid memory serialization overhead.\n  2. *The Batch Shield (`batch`)*: Collapse multiple independent signal emissions into a single atomic propagation phase to prevent redundant downstream paint calls.\n  3. *The Cooperative Time-Slice (`Stopwatch` + `Future.pause` / `Future.delayed`)*: If computation must remain on the main isolate, time-slice cooperatively by monitoring real elapsed frame time ($\\ge 8\\text{ms}$), never arbitrary item counts. Utilize Dart 3.13 `Future.pause([Duration? duration])` as the standardized cooperative event-loop yield.",
+  "raw_hash": "24a0ade206ee8900fd5e989f711e7cf949a5d73ffb1f9a1a11b1bc09e5184261",
+  "wound": "Heavy data parsing, cryptographic hashing, or large list transforms on the Flutter main UI isolate exceed frame deadlines. Work surpasses 16.6ms at 60 FPS or 8.3ms at 120 FPS. This blocks rendering and causes dropped animation frames and interface jank.",
+  "trap": "Developers sprinkle arbitrary delays like `await Future.delayed(Duration.zero)` or chunk checks like `if (i % 50 == 0)` into business logic. They skip measuring real elapsed time and keep CPU-bound work on the UI isolate.",
+  "circuit_breaker": null,
+  "reflex": "Defend the frame budget with three canonical tiers.\n1. Offload CPU-bound tasks from the UI isolate with `Isolate.run`. Use Dart VM $O(1)$ zero-copy returns through `Isolate.exit` to avoid serialization overhead.\n2. Group multiple signal emissions into one atomic phase with `batch` to avoid redundant paints.\n3. Time-slice main-isolate work using `Stopwatch` with `Future.pause` or `Future.delayed`. Yield based on real elapsed frame time ($\\ge 8\\text{ms}$) instead of arbitrary item counts. Use Dart 3.13 `Future.pause([Duration? duration])` for standard cooperative event-loop yields.",
+  "socratic_probe": "Which CPU-bound parsing or hashing steps can move off the Flutter UI isolate with `Isolate.run`? Can `batch` collapse multiple signal emissions into one paint cycle? If work stays on the main isolate, does `Stopwatch` yield at 8ms with `Future.pause` instead of fixed loop counts?",
+  "keywords": [
+    "Flutter UI isolate frame budget",
+    "Dart Isolate.run background compute",
+    "Isolate.exit zero-copy return",
+    "Dart signal batch emission",
+    "cooperative time-slicing Stopwatch Dart",
+    "Dart 3.13 Future.pause yield",
+    "Flutter 60 FPS 120 FPS animation",
+    "large list transformation Flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

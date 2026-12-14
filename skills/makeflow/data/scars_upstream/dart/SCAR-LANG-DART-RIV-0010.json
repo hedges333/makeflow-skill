@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0010",
+  "ss_id": "SCAR-RIV-10",
+  "original_id": null,
+  "title": "The Post-Unmount Async WidgetRef Invalidation Trap (The Pre-Await ProviderContainer Capture Invariant)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) & Step 6 (TDD Implementation) & Step 9 (Adversarial Review - Pillar 3)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `ref.invalidate(...)`, `ref.read(...)`, or `ref.refresh(...)` on a widget's `WidgetRef` after an asynchronous gap in an unmounting callback (such as `SignedOutAction` or `onLoggedOut` on a profile or settings screen) throws a fatal runtime exception:\n  $$\\text{StateError: Bad state: Cannot use \"ref\" after the widget was unmounted / disposed}$$\n  The unhandled exception halts downstream teardown handlers, leaving cached authentication tokens active in memory and crashing the application during user sign-out transitions.",
+  "raw_trap": "The \"Widget Scope Outlives Async Gap\" Fallacy. Autoregressive models assume that because an event handler or callback was initiated from a widget, the widget's `WidgetRef` remains valid across arbitrary `await` boundaries. The planner fails to recognize that navigation actions (such as popping a modal, clearing the navigation stack, or redirecting to a login route) unmount and dispose the widget element while the background future (such as `deleteToken()`) is suspended in the event loop.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Await Container Capture Invariant**:\n  $$\\forall \\text{Action} \\in \\text{UnmountingCallbacks}, \\quad \\operatorname{Capture}(\\operatorname{ProviderContainer}) \\prec \\operatorname{Await}(\\text{AsyncOp}) \\prec \\operatorname{Container}.\\operatorname{invalidate}(\\dots)$$\n  1. *Synchronous Pre-Await Capture*: If an asynchronous callback triggers navigation or outlives the enclosing widget lifecycle, the handler MUST capture the underlying `ProviderContainer` (or `ProviderScope.containerOf(context)`) *synchronously before the first await*.\n  2. *Container-Mediated Invalidation*: All downstream provider invalidations and state resets occurring after the async gap must be dispatched directly through the captured container (`container.invalidate(...)`), never through the disposed widget `ref`.\n  3. *TDD Element Disposal Falsification*: In widget test harnesses, deliberately pump a frame that unmounts or disposes the widget between the initiation of the future and its completion, mathematically proving that teardown handlers execute cleanly without a live widget element.",
+  "raw_hash": "7215e6c695efb34fd2e4ebdc1e05adf6d888d786b9dbae49a7d4cea18eea3252",
+  "wound": "Calling `ref.invalidate(...)`, `ref.read(...)`, or `ref.refresh(...)` on a `WidgetRef` after an `await` in an unmounting callback like `SignedOutAction` or `onLoggedOut` throws an exception.\n$$\\text{StateError: Bad state: Cannot use \"ref\" after the widget was unmounted / disposed}$$\nThat unhandled exception aborts teardown handlers, leaves auth tokens cached in memory, and crashes sign-out transitions.",
+  "trap": "Models assume a widget's `WidgetRef` stays valid across `await` boundaries inside event handlers. They overlook navigation pops or login redirects that unmount the widget while `deleteToken()` runs.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Pre-Await Container Capture Invariant.\n$$\\forall \\text{Action} \\in \\text{UnmountingCallbacks}, \\quad \\operatorname{Capture}(\\operatorname{ProviderContainer}) \\prec \\operatorname{Await}(\\text{AsyncOp}) \\prec \\operatorname{Container}.\\operatorname{invalidate}(\\dots)$$\n1. Capture `ProviderContainer` via `ProviderScope.containerOf(context)` synchronously before the first `await` in any callback that may outlive its widget.\n2. Dispatch all post-await invalidations through the captured container (`container.invalidate(...)`), never through the widget `ref`.\n3. In widget tests, unmount the widget before the future completes to verify clean teardown.",
+  "socratic_probe": "Can navigation unmount this widget while its async sign-out or teardown callback awaits `deleteToken()`? Did you capture `ProviderScope.containerOf(context)` synchronously before `await` and call `container.invalidate(...)` afterward?",
+  "keywords": [
+    "flutter sign out callback ProviderContainer",
+    "ProviderScope.containerOf context before await",
+    "riverpod container.invalidate after navigation",
+    "WidgetRef async callback unmount lifecycle",
+    "SignedOutAction onLoggedOut provider reset",
+    "flutter widget test unmount mid-future"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

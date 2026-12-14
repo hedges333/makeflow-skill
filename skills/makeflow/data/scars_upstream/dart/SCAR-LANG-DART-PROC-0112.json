@@ -1,0 +1,82 @@
+{
+  "id": "SCAR-LANG-DART-PROC-0112",
+  "ss_id": "SCAR-PROC-112",
+  "original_id": null,
+  "title": "Operator Compound & Conditional Gate Directives (Default Gate Preservation with Explicit Clean-Path Fast-Forward)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    50,
+    60,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 4c (approved-adversarial-report), Target 5 (commit), Target 6 (push), Target 7a (ready-to-land), Target 7b (land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `BlocSignal` Issue [#324](https://github.com/RandalSchwartz/BlocSignal/issues/324) ([PR #350](https://github.com/RandalSchwartz/BlocSignal/pull/350), conversation `6ee8b9c6-eff5-4f98-bc07-903619b663d2`), after `adversarial_critic` returned `VERDICT: APPROVED (0 BLOCKERS)` with `0` non-blocking observations at `Target 4c`, the human operator issued two explicit clean-path velocity directives:\n  1. At `Step 47`: *\"looks great. commit and push\"* (`Target 4c` $\\to$ `Target 5` $\\to$ `Target 6`).\n  2. At `Step 57` (while CI and the 180s bot quiescence timer were running): *\"if everything is green, go ahead and land\"* (`Target 7a` $\\to$ `Target 7b`).\n  Without a formal rule distinguishing **default turn-isolated human pause gates** from **operator-initiated conditional fast-forward directives**, an orchestrator faces a destructive dilemma: either (a) over-generalize and collapse `Target 5 (commit)` and `Target 6 (push)` by default—which is catastrophic in complex enterprise monorepos where pre-commit hooks, code formatters, or lockfile regenerations can silently mutate staged commits before the operator inspects them—or (b) ignore explicit operator compound directives (*\"commit and push\"*, *\"if everything is green, go ahead and land\"*) and force redundant round-trip pauses even when 100% of clean-path preconditions are satisfied.",
+  "raw_trap": "1. **The Default Gate Erosion Fallacy**: Treating clean-path compound execution as the default behavior, or skipping the pause before `Target 5 (commit)` / between `Target 5 (commit)` and `Target 6 (push)` without an explicit operator compound directive, depriving the operator of the ability to inspect staged diffs and pre-commit hook side effects before remote push.\n  2. **The Unconditional Pre-Approval Extrapolation Trap**: Treating a conditional directive (*\"commit and push\"* or *\"if everything is green, go ahead and land\"*) as an unconditional blank check that persists even when a pre-commit hook alters files, a SHA-256 diff receipt drifts, an Actions review job soft-skips on `HTTP 503`/`429` (`SCAR-CI-07`), or a review bot posts a nitpick or observation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Default Gate Preservation with Guarded Operator Compound & Conditional Fast-Forward ($\\Phi = \\{\\text{Target 4c}, \\text{Target 5}, \\text{Target 6}, \\text{Target 7a}, \\text{Target 7b}\\}$)**:\n  $$\\operatorname{DefaultGate}(g) \\equiv \\texttt{PAUSE}(\\texttt{tool\\_calls: []}) \\quad \\forall g \\in \\{\\text{Target 4b}, \\text{Target 4c}, \\text{Target 5}, \\text{Target 6}, \\text{Target 7a.4}\\}$$\n  $$\\operatorname{FastForward}(\\text{Target 5} \\to \\text{Target 6}) \\iff \\operatorname{ExplicitDirective}(\\texttt{\"commit and push\"}) \\land \\operatorname{PreCommitClean} \\land (\\Delta_{\\text{hook}} = \\emptyset) \\land (\\operatorname{SHA256}(\\text{diff}) == \\operatorname{SHA256}_{4\\text{c}})$$\n  $$\\operatorname{FastForward}(\\text{Target 7a} \\to \\text{Target 7b}) \\iff \\operatorname{ExplicitDirective}(\\texttt{\"if green, land\"}) \\land \\texttt{readyToTriage} \\land \\texttt{readyToLand} \\land (\\text{SoftSkips}_{503/429} = \\emptyset) \\land (\\text{Findings}_{\\text{bot} \\cup \\text{human}} = \\emptyset)$$\n  1. *Default Gate Preservation & Monorepo Boundary*: By default, `Target 4c (human-review-approval)`, `Target 5 (human-commit-approval)`, `Target 6 (human-push-approval)`, and `Target 7a.4 / 7b (human-landing-approval)` remain distinct, mandatory human pause gates. Never auto-advance into `Target 5 (commit)` from `Target 4a`, and never combine `commit` and `push` unless the operator explicitly instructs you to do so in that turn. Complex commercial monorepos with multi-stage pre-commit hooks retain strict unbundled default pause gates (`Target 4c` $\\to$ `Target 5` $\\to$ `Target 6` in separate turns) until pre-commit hook and repair confidence warrants blending; compound fast-forwards apply strictly to `randals-preferred-ticket-resolution-workflow` when explicitly invoked by the operator.\n  2. *Explicit `\"commit and push\"` Compound Directive (`Target 5 -> Target 6`)*: When the operator explicitly says *\"commit and push\"* (at `Target 4c` when `0 BLOCKERS` and `0` unaddressed observations exist, or at `Target 5`), the Orchestrator may execute `Target 5 (commit)` and `Target 6 (push)` in a single pass **if and only if** pre-commit hygiene (formatting, unscoped static analysis, SHA-256 diff receipt match against `30_critic_summary.md`, and explicit file staging with zero untracked or hook drift) succeeds with zero anomalies. If any pre-commit hook modifies files, fails, or alters the diff SHA-256, the compound push authorization **immediately voids** and the Orchestrator MUST stop at `Target 5` / `Target 6` for human inspection.\n  3. *Explicit Conditional Pre-Landing Directive (*\"if everything is green, go ahead and land\"*, `Target 7a -> Target 7b`)*: When the operator explicitly issues a conditional landing pre-approval during CI/bot polling, it satisfies `human-landing-approval` **if and only if** the completed `Target 7a (ready-to-land)` audit is 100% clean (`readyToTriage == true`, `readyToLand == true`, all CI checks green, $\\ge 180\\text{s}$ 4-bot quiescence elapsed, zero `HTTP 503`/`429` bot soft-skips per `SCAR-CI-07`, and `0` actionable or nitpick bot/human findings). If even a single bot nitpick, review comment, soft-skip, or CI/merge anomaly appears, the conditional pre-approval **automatically voids** and the Orchestrator MUST pause at `Target 7a` for human triage.",
+  "raw_hash": "5dd43c5b65f2320c66087fcfebacef3eb45b7aac0062e2c1a3ac74710dd3e97c",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "BlocSignal",
+    "ee8b9c6-eff5-4f98-bc07-903619b663d2",
+    "adversarial_critic",
+    "VERDICT",
+    "APPROVED",
+    "BLOCKERS",
+    "Target",
+    "Step",
+    "commit",
+    "push",
+    "HTTP",
+    "SCAR-CI-07",
+    "human-review-approval",
+    "human-commit-approval",
+    "human-push-approval",
+    "a.4",
+    "human-landing-approval",
+    "randals-preferred-ticket-resolution-workf",
+    "low",
+    "critic_summary.md",
+    "ready-to-land",
+    "readyToTriage",
+    "true",
+    "readyToLand",
+    "SCAR-LANG-DART-PROC-0112",
+    "proc",
+    "operator"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

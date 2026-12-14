@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-LANG-DART-FLUTTER-0002",
+  "ss_id": "SCAR-FLUTTER-02",
+  "original_id": null,
+  "title": "The Flutter SDK Cache Metadata Invalidation & Bypassed Runner Trap (The `flutter.version.json` Deletion vs. `dart pub` SDK Detection Hazard)",
+  "category": "FLUTTER",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "FLUTTER_ROOT"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In modern Dart/Flutter SDK distributions (Dart 3.x+ / Flutter 3.16+), `dart pub` detects whether the Flutter SDK is available not merely by checking whether `FLUTTER_ROOT` is exported in the process environment, but specifically by verifying the physical presence and valid JSON structure of `$FLUTTER_ROOT/bin/cache/flutter.version.json`. When an environment manager, CLI wrapper, or tool runner (such as legacy Puro) blindly deletes `flutter.version.json` whenever the legacy `bin/cache/version` file is missing (an expedient workaround to coerce the Flutter CLI runner into re-populating both files), subsequent direct invocations of Dart (such as `puro dart pub` or `puro dart run build_runner build`) that execute the `dart` binary directly while bypassing the `flutter` CLI runner crash catastrophically:\n`Because <pkg> depends on flutter_test from sdk which doesn't exist (the Flutter SDK is not available), version solving failed.`",
+  "raw_trap": "The Destructive Legacy Coercion & Bypassed Subprocess Assumption. Vanilla LLMs frequently attempt to satisfy legacy single-file expectations (`bin/cache/version`) by destroying modern JSON cache files (`flutter.version.json`), assuming that subsequent execution will automatically trigger the parent tool runner to regenerate both. When an environment runner bypasses that tool and executes downstream compilers directly with environment variables, the destroyed cache metadata is never regenerated.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Flutter SDK Cache Metadata Invariance & Non-Destructive Synchronization Invariant**:\n$$\\operatorname{Valid}(\\text{FlutterSDK}) \\iff \\operatorname{Exists}(\\texttt{\\$FLUTTER\\_ROOT/bin/cache/flutter.version.json}) \\land \\operatorname{Exists}(\\texttt{\\$FLUTTER\\_ROOT/bin/cache/version})$$\n  1. *Non-Destructive Legacy Synchronization*: Never delete `flutter.version.json` when `bin/cache/version` is absent. Parse `frameworkVersion` from `flutter.version.json` and synthesize `bin/cache/version` directly, leaving the source JSON intact.\n  2. *Pre-Execution Runner Invariant*: Direct invocations of Dart tools (`dart pub`, `dart test`, `dart run`) that depend on the Flutter SDK must execute a high-performance $O(1)$ fast-path existence check on `flutter.version.json` and invoke `flutter --version --machine` (or equivalent) to regenerate missing metadata before launching the Dart binary.\n  3. *Atomic Upgrade Invalidation*: When upgrading or wiping an SDK environment, invalidate both `bin/cache/version` and `bin/cache/flutter.version.json` concurrently.\n  4. *Hermetic In-Memory Verification*: Verify metadata synchronization using hermetic in-memory filesystems (`MemoryFileSystem`) exercising all 6 truth-table branches (valid extraction, stale overwrite, identical-content no-op, missing JSON no-op, malformed JSON purge, and missing `frameworkVersion` purge).",
+  "raw_hash": "b53e6d99b743249b2ef553a8b26b7bd128c661861ce6c5fe56f107838b7f6083",
+  "wound": "In modern Dart and Flutter SDKs, `dart pub` verifies `$FLUTTER_ROOT/bin/cache/flutter.version.json` rather than only checking `FLUTTER_ROOT`. Wrappers that delete `flutter.version.json` when legacy `bin/cache/version` is absent break direct `dart` calls bypassing `flutter`, such as `puro dart pub` or `puro dart run build_runner build`. Version solving stops with `Because <pkg> depends on flutter_test from sdk which doesn't exist (the Flutter SDK is not available), version solving failed.`.",
+  "trap": "Tools delete modern `flutter.version.json` to force regeneration of legacy `bin/cache/version`. When a wrapper invokes the `dart` binary directly instead of `flutter`, nothing regenerates the deleted cache metadata.",
+  "circuit_breaker": null,
+  "reflex": "Keep Flutter SDK cache metadata synchronized without deleting `flutter.version.json`.\n$$\\operatorname{Valid}(\\text{FlutterSDK}) \\iff \\operatorname{Exists}(\\texttt{\\$FLUTTER\\_ROOT/bin/cache/flutter.version.json}) \\land \\operatorname{Exists}(\\texttt{\\$FLUTTER\\_ROOT/bin/cache/version})$$\n1. When `bin/cache/version` is absent, parse `frameworkVersion` from `flutter.version.json` and synthesize `bin/cache/version` directly.\n2. Before launching `dart pub`, `dart test`, or `dart run`, run an $O(1)$ check on `flutter.version.json`.\n3. Invoke `flutter --version --machine` to regenerate missing metadata before launching Dart.\n4. Invalidate `bin/cache/version` and `bin/cache/flutter.version.json` together during SDK upgrades.\n5. Test all six metadata sync branches hermetically with `MemoryFileSystem`.",
+  "socratic_probe": "What happens to direct `dart pub` or `dart run` calls if a wrapper removes `flutter.version.json`? Can you synthesize `bin/cache/version` from `frameworkVersion` non-destructively?",
+  "keywords": [
+    "flutter sdk cache metadata",
+    "FLUTTER_ROOT dart pub detection",
+    "flutter.version.json cache sync",
+    "puro dart run build_runner",
+    "flutter sdk version manager",
+    "dart pub flutter_test sdk",
+    "MemoryFileSystem sdk cache test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

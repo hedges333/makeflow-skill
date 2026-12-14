@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-DEP-0001",
+  "ss_id": "SCAR-DEP-01",
+  "original_id": null,
+  "title": "Speculative Package Entanglement vs The Leverage Litmus Test",
+  "category": "DEP",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pulling in heavy third-party packages for trivial utility tasks (the \"left-pad\" syndrome), introducing massive transitive dependency trees, security vulnerabilities, and breaking upstream upgrade cycles.",
+  "raw_trap": "Adding dependencies reflexively whenever a standard library requires more than 5 lines of code.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Default to radical parsimony—avoid third-party dependencies whenever practical. Only introduce a dependency when it provides undeniable, high-order domain leverage (such as cryptography, complex graphics rendering, or database engines) that would be unsafe or prohibitive to maintain internally.",
+  "raw_hash": "c4e65b80ff9707a7d106162a542b5bc45a47bb0d02e2d024ef73225ab6d00d04",
+  "wound": "Developers import heavy third-party packages for trivial helper tasks. This habit creates deep transitive dependency trees, adds security vulnerabilities, and breaks upstream upgrade cycles.",
+  "trap": "Developers add external dependencies reflexively whenever standard library code takes more than five lines.",
+  "circuit_breaker": null,
+  "reflex": "Default to parsimony and avoid third-party dependencies whenever practical. Add a dependency only when the package delivers high-order domain leverage. Reserve external packages for capabilities like cryptography, complex graphics rendering, or database engines. Implement trivial utilities with standard library code.",
+  "socratic_probe": "Before adding a third-party package, what transitive dependency and security maintenance cost enters the project? Can standard library functions satisfy the helper task cleanly without external package coupling? Does the candidate package provide high-order domain leverage such as cryptography, graphics, or database storage?",
+  "keywords": [
+    "add third-party package",
+    "install external dependency",
+    "evaluate library package",
+    "standard library utility",
+    "dependency manifest update",
+    "package selection criteria"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}
