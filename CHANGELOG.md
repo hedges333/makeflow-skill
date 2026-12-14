@@ -88,6 +88,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-471: Add 28 vetted CC-BY-3.0 GDScript synthetic scars, expand gdscript_godot.md with idiomatic defaults and lookup links, and add hermetic contract tests.
 - GH-454: Rename SQL guide to polyglot/sql.md, add 20 Standard SQL synthetic scars and idiomatic defaults, and add hermetic contract tests.
 - GH-449: Add 47 vetted Python synthetic scars and rebuild scars_registry.db. Expand polyglot/python.md with 68 Idiomatic Design Defaults and add 8 hermetic contract tests.
+- GH-507: Store all 683 upstream scars as per-scar JSON under skills/makeflow/data/scars_upstream/, compile scars_registry.db completely from JSON, and simplify rebuildCmd to make build-scars.
 
 ### Changed
 
