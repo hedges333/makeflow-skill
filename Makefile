@@ -195,10 +195,10 @@ test-scar-candidate:
 
 test-compat:
 	@echo "Testing cross-agent compatibility..."
-	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py" && $(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_compat_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id DOC-16 \
 		--code CROSS_AGENT_COMPAT_FAILED \
-		--trigger "tests/test_cross_agent_compatibility.py reported contract drift." \
+		--trigger "Cross-agent compatibility suites reported contract drift." \
 		--rejected "Breaking adapter, scar routing, pause gate, or manifest invariants." \
 		--reflex "Read the reported compatibility errors above, align the affected file, and re-run make test-compat."
 
