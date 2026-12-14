@@ -93,6 +93,26 @@ Args:
 Returns:
   Compact reminder dictionary retaining IDs, targets, and ``socratic_probe``.
 
+### `format_mcp_scar_reminder(reminder: Mapping[str, Any], *, include_metadata: bool = False) -> Dict[str, Any]`
+
+Formats one already-loaded scar reminder for MCP ``workflow_query_scars`` responses.
+
+Emits only ``id``, ``title``, ``alreadyLoaded``, and ``socratic_probe`` by
+default so repeated session queries avoid emitting ``keywords`` and duplicate
+camelCase keys. When ``include_metadata`` is ``True``, emits canonical
+snake_case metadata fields with fresh list copies and zero duplicate
+camelCase aliases.
+
+Args:
+  reminder: Internal reminder dictionary produced by
+    ``format_loaded_scar_reminder()``.
+  include_metadata: When True, include taxonomy, targeting, and reminder
+    prose fields using canonical snake_case keys.
+
+Returns:
+  New reminder dictionary formatted for the MCP wire boundary without
+  mutating ``reminder``.
+
 ### `partition_session_scars(matches: Sequence[Dict[str, Any]], loaded_ids: Set[str], limit: int = DEFAULT_SCAR_QUERY_LIMIT, refresh_loaded: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Set[str]]`
 
 Partitions query matches into newly loaded scars and already-loaded reminders.

@@ -478,6 +478,101 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
   }
 
 
+def format_mcp_scar(
+    scar: Mapping[str, Any],
+    *,
+    include_metadata: bool = False,
+) -> Dict[str, Any]:
+  """Formats one internal scar row dictionary for MCP ``workflow_query_scars`` responses.
+
+  Emits only the essential agent-facing fields by default (``id``, ``title``,
+  ``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``, and
+  ``socratic_probe``) with zero ``keywords`` and zero duplicate camelCase keys.
+  When ``include_metadata`` is ``True``, emits all 27 canonical snake_case
+  fields with fresh list copies and zero duplicate camelCase keys.
+
+  Args:
+    scar: Full internal scar dictionary produced by ``query_scars()`` or
+      ``_format_scar_row()``.
+    include_metadata: When True, include taxonomy, targeting, lifecycle, and
+      provenance metadata fields using canonical snake_case keys.
+
+  Returns:
+    New dictionary formatted for the MCP wire boundary without mutating
+    ``scar``.
+  """
+  circuit_breaker_raw = (
+      scar.get("circuit_breaker")
+      if "circuit_breaker" in scar
+      else scar.get("circuitBreaker")
+  )
+  circuit_breaker = "" if circuit_breaker_raw is None else str(circuit_breaker_raw)
+  socratic_probe_raw = (
+      scar.get("socratic_probe")
+      if "socratic_probe" in scar
+      else scar.get("socraticProbe")
+  )
+  socratic_probe = "" if socratic_probe_raw is None else str(socratic_probe_raw)
+
+  if not include_metadata:
+    slim: Dict[str, Any] = {
+        "id": scar.get("id", ""),
+        "title": scar.get("title", ""),
+        "wound": scar.get("wound", ""),
+        "trap": scar.get("trap", ""),
+    }
+    if circuit_breaker.strip():
+      slim["circuit_breaker"] = circuit_breaker
+    slim["reflex"] = scar.get("reflex", "")
+    slim["socratic_probe"] = socratic_probe
+    return slim
+
+  def _first_val(snake_key: str, camel_key: str, default: Any = None) -> Any:
+    if snake_key in scar:
+      return scar[snake_key]
+    if camel_key in scar:
+      return scar[camel_key]
+    return default
+
+  def _copy_list(snake_key: str, camel_key: str) -> List[Any]:
+    raw = _first_val(snake_key, camel_key, [])
+    return list(raw) if isinstance(raw, (list, tuple)) else []
+
+  return {
+      "id": scar.get("id", ""),
+      "title": scar.get("title", ""),
+      "category": scar.get("category", ""),
+      "category_slug": _first_val("category_slug", "categorySlug", ""),
+      "visibility": scar.get("visibility", ""),
+      "workflow_phases": _copy_list("workflow_phases", "workflowPhases"),
+      "ss_targets": _copy_list("ss_targets", "ssTargets"),
+      "mf_targets": _copy_list("mf_targets", "mfTargets"),
+      "applies_when": _first_val("applies_when", "appliesWhen", ""),
+      "graduation_status": _first_val(
+          "graduation_status", "graduationStatus", ""
+      ),
+      "lifecycle": scar.get("lifecycle", LIFECYCLE_ACTIVE),
+      "enforced_by": _first_val("enforced_by", "enforcedBy", None),
+      "license": scar.get("license", None),
+      "reference_source": _first_val(
+          "reference_source", "referenceSource", None
+      ),
+      "reference_url": _first_val("reference_url", "referenceUrl", None),
+      "wound": scar.get("wound", ""),
+      "trap": scar.get("trap", ""),
+      "circuit_breaker": circuit_breaker,
+      "reflex": scar.get("reflex", ""),
+      "socratic_probe": socratic_probe,
+      "source": scar.get("source", "upstream"),
+      "original_id": _first_val("original_id", "originalId", None),
+      "raw_hash": _first_val("raw_hash", "rawHash", None),
+      "keywords": _copy_list("keywords", "keywords"),
+      "languages": _copy_list("languages", "languages"),
+      "frameworks": _copy_list("frameworks", "frameworks"),
+      "diagnostic_codes": _copy_list("diagnostic_codes", "diagnosticCodes"),
+  }
+
+
 def _is_row_shadowed(
     row: Dict[str, Any],
     shadowed_primary_ids: Set[str],

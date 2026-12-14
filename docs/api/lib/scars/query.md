@@ -128,6 +128,26 @@ Returns:
   Dictionary containing all available canonical columns when found, or
   ``None`` when no matching row exists.
 
+### `format_mcp_scar(scar: Mapping[str, Any], *, include_metadata: bool = False) -> Dict[str, Any]`
+
+Formats one internal scar row dictionary for MCP ``workflow_query_scars`` responses.
+
+Emits only the essential agent-facing fields by default (``id``, ``title``,
+``wound``, ``trap``, non-empty ``circuit_breaker``, ``reflex``, and
+``socratic_probe``) with zero ``keywords`` and zero duplicate camelCase keys.
+When ``include_metadata`` is ``True``, emits all 27 canonical snake_case
+fields with fresh list copies and zero duplicate camelCase keys.
+
+Args:
+  scar: Full internal scar dictionary produced by ``query_scars()`` or
+    ``_format_scar_row()``.
+  include_metadata: When True, include taxonomy, targeting, lifecycle, and
+    provenance metadata fields using canonical snake_case keys.
+
+Returns:
+  New dictionary formatted for the MCP wire boundary without mutating
+  ``scar``.
+
 ### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: bool = False, lifecycle: Optional[str] = None, *, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.

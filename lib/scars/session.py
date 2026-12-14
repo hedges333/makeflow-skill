@@ -7,7 +7,7 @@ state leakage while preserving module-level helper compatibility.
 
 import json
 import os
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
 
 from lib.config.agent_paths import safe_abspath
 from lib.config.defaults import DEFAULT_SCAR_QUERY_LIMIT
@@ -205,6 +205,77 @@ def format_loaded_scar_reminder(scar: Dict[str, Any]) -> Dict[str, Any]:
           "Refer to its reflex and socratic_probe in your context or .workflow/state/ cards."
       ),
       "socraticProbe": probe,
+      "socratic_probe": probe,
+  }
+
+
+def format_mcp_scar_reminder(
+    reminder: Mapping[str, Any],
+    *,
+    include_metadata: bool = False,
+) -> Dict[str, Any]:
+  """Formats one already-loaded scar reminder for MCP ``workflow_query_scars`` responses.
+
+  Emits only ``id``, ``title``, ``alreadyLoaded``, and ``socratic_probe`` by
+  default so repeated session queries avoid emitting ``keywords`` and duplicate
+  camelCase keys. When ``include_metadata`` is ``True``, emits canonical
+  snake_case metadata fields with fresh list copies and zero duplicate
+  camelCase aliases.
+
+  Args:
+    reminder: Internal reminder dictionary produced by
+      ``format_loaded_scar_reminder()``.
+    include_metadata: When True, include taxonomy, targeting, and reminder
+      prose fields using canonical snake_case keys.
+
+  Returns:
+    New reminder dictionary formatted for the MCP wire boundary without
+    mutating ``reminder``.
+  """
+  probe_raw = (
+      reminder.get("socratic_probe")
+      if "socratic_probe" in reminder
+      else reminder.get("socraticProbe")
+  )
+  probe = "" if probe_raw is None else str(probe_raw)
+  scar_id = str(reminder.get("id", ""))
+  title = str(reminder.get("title", ""))
+
+  if not include_metadata:
+    return {
+        "id": scar_id,
+        "title": title,
+        "alreadyLoaded": True,
+        "socratic_probe": probe,
+    }
+
+  def _first_val(snake_key: str, camel_key: str, default: Any = None) -> Any:
+    if snake_key in reminder:
+      return reminder[snake_key]
+    if camel_key in reminder:
+      return reminder[camel_key]
+    return default
+
+  def _copy_list(snake_key: str, camel_key: str) -> List[Any]:
+    raw = _first_val(snake_key, camel_key, [])
+    return list(raw) if isinstance(raw, (list, tuple)) else []
+
+  return {
+      "id": scar_id,
+      "title": title,
+      "category": reminder.get("category", ""),
+      "category_slug": _first_val("category_slug", "categorySlug", ""),
+      "source": reminder.get("source", "upstream"),
+      "original_id": _first_val("original_id", "originalId", None),
+      "workflow_phases": _copy_list("workflow_phases", "workflowPhases"),
+      "ss_targets": _copy_list("ss_targets", "ssTargets"),
+      "mf_targets": _copy_list("mf_targets", "mfTargets"),
+      "keywords": _copy_list("keywords", "keywords"),
+      "languages": _copy_list("languages", "languages"),
+      "frameworks": _copy_list("frameworks", "frameworks"),
+      "diagnostic_codes": _copy_list("diagnostic_codes", "diagnosticCodes"),
+      "alreadyLoaded": True,
+      "reminder": str(reminder.get("reminder", "")),
       "socratic_probe": probe,
   }
 
