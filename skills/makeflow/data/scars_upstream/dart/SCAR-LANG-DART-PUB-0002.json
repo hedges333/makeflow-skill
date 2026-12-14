@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0002",
+  "ss_id": "SCAR-PUB-02",
+  "original_id": null,
+  "title": "Un-Bumped Version Desynchronization in Merged Monorepo PRs (The Omitted Pubspec Version Bump Trap / Candidate `SCAR-MONO-07`)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    80
+  ],
+  "workflow_phases": [
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 80: merge"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A feature pull request lands in `main` updating `CHANGELOG.md` with release notes (for example `## 1.3.0`), but omits bumping `version:` in `pubspec.yaml`. When later releases are staged, dependency resolution across local workspaces passes cleanly, but the package remains unpublishable on pub.dev or publishes with a mismatched changelog.",
+  "raw_trap": "The Decoupled Staging Fallacy. Treating `CHANGELOG.md` edits and `pubspec.yaml` version bumps as separate historical phases or assuming that CI enforces changelog-to-pubspec parity on non-release commits.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Atomic Version-Changelog Parity Invariant**:\nIn Dart and multi-package workspaces, every pull request introducing a new minor or patch changelog entry MUST atomically bump `pubspec.yaml` in the exact same commit. Prior to closing multi-package milestones or staging releases, execute an automated cross-repository audit comparing local `pubspec.yaml` versions against remote registry endpoints (such as pub.dev).",
+  "raw_hash": "0c1a0d2408fa0cc9fa2bb5ab88cb4f8a80648fe7935ed3f2ad0116e6c79e5dcb",
+  "wound": "A feature pull request lands on `main` and adds release notes like `## 1.3.0` to `CHANGELOG.md`, yet omits bumping `version:` in `pubspec.yaml`. Local workspace resolution still passes. Later release staging fails to publish on pub.dev or publishes with a mismatched changelog.",
+  "trap": "Agents treat `CHANGELOG.md` updates and `pubspec.yaml` version bumps as separate steps. They also assume CI enforces changelog-to-pubspec version parity on regular commits.",
+  "circuit_breaker": null,
+  "reflex": "Enforce atomic version and changelog parity in Dart and multi-package workspaces. Every pull request that adds a minor or patch changelog entry must bump `pubspec.yaml` in the same commit. Before staging releases or closing milestones, run an automated check comparing local `pubspec.yaml` versions against pub.dev.",
+  "socratic_probe": "When adding a release heading to CHANGELOG.md, did you bump the version field in pubspec.yaml in the same commit? Before staging a multi-package release, did you compare local pubspec.yaml versions against pub.dev?",
+  "keywords": [
+    "update CHANGELOG.md release entry",
+    "bump version in pubspec.yaml",
+    "Dart monorepo version parity",
+    "stage pub.dev package release",
+    "compare pubspec version against pub.dev",
+    "minor patch release commit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

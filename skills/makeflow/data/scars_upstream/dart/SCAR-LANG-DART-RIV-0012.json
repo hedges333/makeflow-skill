@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0012",
+  "ss_id": "SCAR-RIV-12",
+  "original_id": null,
+  "title": "The Keep-Alive AppLifecycleListener Leak & Generation-Stamped Background Refresh Invariant",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 3 (Implementation) & Target 4 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An `AsyncNotifier` registers an `AppLifecycleListener` (for example `onResume: refreshSettings`) inside `build()` and disposes it inside `ref.onDispose(() => listener.dispose())`. However, the provider is declared as a keep-alive `AsyncNotifierProvider` rather than an auto-disposing provider (`autoDispose`). Because the provider is keep-alive, when the UI screen consuming the provider unmounts from the widget tree, `ref.onDispose` is never invoked. The `AppLifecycleListener` leaks permanently into the Flutter engine, executing expensive platform channel and service calls on every subsequent app resume globally across unrelated screens. Furthermore, if a background resume refresh catches an error and blindly executes `state = previousState`, it clobbers concurrent user actions (such as granting permissions) that completed across the asynchronous gap.",
+  "raw_trap": "*The False Teardown Illusion & Async Gap Rollback Clobbering*. Developers write `ref.onDispose` and naively assume cleanup will occur upon screen unmount, forgetting that keep-alive providers survive route transitions indefinitely. Concurrently, error handlers naively restore stale state snapshots across asynchronous gaps without monotonic revision stamping.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Lifecycle Provider Scoping & Generation-Stamped Refresh Invariant**:\n  1. *Mandatory Lifecycle Provider AutoDispose Scoping*:\n     Any provider that registers engine or platform listeners (`AppLifecycleListener`, raw event channels, stream subscriptions) whose lifecycle is meant to be scoped to UI presence MUST be declared via `AsyncNotifierProvider.autoDispose`.\n  2. *Unmount Teardown Regression Test*:\n     Always author an explicit component-level regression test asserting that unmounting the consumer widget tree disposes the provider, detaches the engine listener, and halts resume callbacks.\n  3. *Monotonic Operation Generation Counter*:\n     Stamp concurrent operations with an incrementing integer `_operationGeneration`. Discard background refresh results if superseded by a newer operation, and never restore stale state snapshots across asynchronous gaps on error.",
+  "raw_hash": "00f2716be4156860d25b7fdfd27cf1209ff8563a202a3d57de0210f6c6208f12",
+  "wound": "An `AsyncNotifier` registers an `AppLifecycleListener` such as `onResume: refreshSettings` inside `build()` and cleans it up in `ref.onDispose(() => listener.dispose())`. Because it uses a keep-alive `AsyncNotifierProvider` instead of `autoDispose`, unmounting the screen never runs `ref.onDispose`. The listener leaks globally and runs platform calls on every app resume. Also, restoring `state = previousState` after an error clobbers concurrent user actions completed during the async gap.",
+  "trap": "Developers write `ref.onDispose` and assume screen unmount triggers cleanup on keep-alive providers. Error handlers also restore stale state snapshots across async gaps without monotonic revision counters.",
+  "circuit_breaker": null,
+  "reflex": "1. Declare every UI-scoped provider registering `AppLifecycleListener`, event channels, or streams with `AsyncNotifierProvider.autoDispose`.\n2. Write a component regression test asserting that unmounting the consumer widget disposes the provider and stops resume callbacks.\n3. Stamp concurrent operations with an incrementing `_operationGeneration` counter. Discard superseded background refreshes and never restore stale state snapshots across async gaps.",
+  "socratic_probe": "Is this provider registering `AppLifecycleListener` scoped with `AsyncNotifierProvider.autoDispose` and covered by an unmount teardown test? How does `_operationGeneration` prevent a stale background refresh from overwriting newer user actions?",
+  "keywords": [
+    "flutter AppLifecycleListener AsyncNotifierProvider autoDispose",
+    "riverpod onResume background refresh settings",
+    "ref.onDispose listener dispose widget unmount",
+    "monotonic operation generation counter dart",
+    "flutter screen unmount provider cleanup test",
+    "concurrent async refresh state synchronization"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

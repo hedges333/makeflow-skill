@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-TEST-0013",
+  "ss_id": "SCAR-TEST-13",
+  "original_id": null,
+  "title": "The External Caller Test Double Assertion Trap (False Delegation Order Verification)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Test Double Setup) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 2)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A unit test designed to verify execution order (for example verifying that a pre-sign-out hook `beforeSignOut` executes strictly *before* delegating to the wrapped service `delegate.signOut()`) appends an invocation marker to an event list in the test body *after* `await auth.signOut()` returns, rather than inside the mock/delegate method itself. The assertion (`expect(events, ['beforeSignOut', 'delegate.signOut'])`) passes green vacuously, even if the implementation delegated before executing `beforeSignOut`, because the test runner sequentially executed the append after the entire method returned.",
+  "raw_trap": "False Test Double Verification & Caller-Side Assertion Conflation. The agent constructs test doubles where execution tracking is performed by the external test driver rather than inside the collaborator double. Because code executes sequentially, placing the event log after `await` creates the optical illusion of order verification while the mock method's actual invocation point remains unverified, producing a hollow test incapable of detecting contract inversions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mock Delegate In-Body Order Verification Invariant**:\n  $$\\forall M \\in \\text{MockDelegates}, \\quad \\operatorname{VerifyOrder}(M) \\implies \\operatorname{RecordEventInsideMethodBody}(M) \\land \\neg \\operatorname{RecordInTestCaller}$$\n  When verifying execution or delegation order across decorators, middleware, or chained handlers, invocation tracking events MUST be recorded directly inside the mock/delegate method body at the precise moment of execution. Caller-side recording after `await` in the test body is strictly prohibited for order verification.",
+  "raw_hash": "beec4420d93ae0458293d67ab10a5af54596230ed1d656d83e7cfed3c060ce92",
+  "wound": "A unit test verifying that `beforeSignOut` runs before `delegate.signOut()` logs the delegate event in the test body after `await auth.signOut()` returns. The assertion `expect(events, ['beforeSignOut', 'delegate.signOut'])` passes even when delegation ran first, because the test appended the marker after the entire call finished.",
+  "trap": "Agents record delegation tracking in the external test driver instead of inside the collaborator double. Appending events after `await` creates an illusion of order checking while leaving actual invocation order untested.",
+  "circuit_breaker": null,
+  "reflex": "Record execution order markers directly inside the mock or delegate method body.\n\n$$\\forall M \\in \\text{MockDelegates}, \\quad \\operatorname{VerifyOrder}(M) \\implies \\operatorname{RecordEventInsideMethodBody}(M) \\land \\neg \\operatorname{RecordInTestCaller}$$\n\nRecord invocation tracking events inside the collaborator double at the exact moment it executes. Never append order markers after `await` in the test caller.",
+  "socratic_probe": "Where does your test record delegation timestamps or order markers when testing decorator or middleware sequencing? If the production method reversed its hook and delegate calls, would your test assertion catch the change?",
+  "keywords": [
+    "verify method call order test",
+    "decorator middleware delegation test",
+    "mock collaborator invocation sequence",
+    "before hook execution order assertion",
+    "async wrapper delegation unit test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

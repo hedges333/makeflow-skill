@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-GENUI-0010",
+  "ss_id": "SCAR-GENUI-10",
+  "original_id": null,
+  "title": "Agentic UI Bidirectional RPC Message Streaming, Late-Subscriber Replay Buffering, & Ordered `MessageProcessor.rpc.dispose()` Teardown",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "A2uiRpcError"
+  ],
+  "mf_targets": [
+    15,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In an agentic UI environment supporting bidirectional RPC (inbound `CallRendererFunctionMessage` executing client functions and emitting `RendererFunctionResponseMessage`; outbound `callAgentFunction` emitting `CallAgentFunctionMessage` and resolving `AgentFunctionResponseMessage`), two coupled stream lifecycle defects emerge:\n  1. *Unbuffered Broadcast Message Loss for Late Subscribers*: Exposing `outboundMessages` as an unbuffered `StreamController<RendererToAgentMessage>.broadcast()` means that if an external agent bridge, WebSocket transport, or test harness attaches after an RPC call or response is emitted synchronously during surface initialization, those envelopes are permanently dropped, causing callers awaiting replies to hang indefinitely.\n  2. *Unordered Teardown & Frozen In-Flight Calls*: If `bloc.close()` closes the `_outboundMessagesController` before calling `_processor.rpc.dispose()`, pending in-flight agent function futures are abandoned without cancellation errors, leaking uncompleted `Completer` instances in memory.",
+  "raw_trap": "Relying on a plain broadcast stream for asynchronous RPC envelopes without historical replay buffering, and closing stream controllers before terminating the underlying RPC handler.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Centralized Replay History Buffering (`_outboundMessageHistory`), Snapshot-Before-Listen Replay, & Strict Disposal Ordering**:\n  $$\\operatorname{Dispose}(\\text{RpcSurfaceBloc}) \\implies \\operatorname{Dispose}(\\text{RpcHandler}) \\prec \\operatorname{Close}(\\text{OutboundController})$$\n  1. *Centralized Bounded Replay Buffering*: In `A2uiSurfaceBloc`, route all outbound messages through an internal handler that appends to `_outboundMessageHistory` bounded by `maxResponseHistory` (default 100) using centralized range eviction (`removeRange(0, _outboundMessageHistory.length - maxResponseHistory)`), and mirrors emissions to user-supplied `outboundListener` callbacks.\n  2. *Snapshot Replay on Stream Subscription*: When exposing `Stream<RendererToAgentMessage> get outboundMessages`, create a custom stream that snapshots history via `List.of(_outboundMessageHistory)` and delivers the buffered prefix to the new listener before piping live broadcast events.\n  3. *Strict Teardown Ordering in `close()`*: Always call `_processor.rpc.dispose()` (which immediately rejects in-flight agent call futures with `A2uiRpcError(..., RpcErrorCode.cancelled)`) **prior to** closing `_outboundMessagesController`.",
+  "raw_hash": "f2b14917ab434e5553541f7bcb8d0eb65c5116a731383633a1c0db12319a64f2",
+  "wound": "Bidirectional agentic UI RPC exchanges `CallRendererFunctionMessage`, `RendererFunctionResponseMessage`, `callAgentFunction`, `CallAgentFunctionMessage`, and `AgentFunctionResponseMessage`. Two stream lifecycle defects arise.\n1. Exposing `outboundMessages` as a plain `StreamController<RendererToAgentMessage>.broadcast()` drops messages emitted before a transport or test subscribes. Callers waiting for replies hang forever.\n2. Calling `bloc.close()` and closing `_outboundMessagesController` before calling `_processor.rpc.dispose()` leaves pending agent futures uncompleted. Abandoned `Completer` instances leak in memory.",
+  "trap": "Developers expose an unbuffered broadcast stream for asynchronous RPC messages without replay history. They also close stream controllers before disposing the underlying RPC handler.",
+  "circuit_breaker": null,
+  "reflex": "Buffer outbound RPC history for late subscribers and dispose the RPC handler before closing the stream controller.\n$$\\operatorname{Dispose}(\\text{RpcSurfaceBloc}) \\implies \\operatorname{Dispose}(\\text{RpcHandler}) \\prec \\operatorname{Close}(\\text{OutboundController})$$\n1. Append outbound messages in `A2uiSurfaceBloc` to `_outboundMessageHistory` bounded by `maxResponseHistory` (default 100). Evict overflow with `removeRange(0, _outboundMessageHistory.length - maxResponseHistory)` and forward messages to `outboundListener`.\n2. Snapshot `_outboundMessageHistory` with `List.of(_outboundMessageHistory)` inside `Stream<RendererToAgentMessage> get outboundMessages`. Replay buffered messages before piping live broadcast events.\n3. Call `_processor.rpc.dispose()` inside `close()` before closing `_outboundMessagesController`. Reject pending futures with `A2uiRpcError(..., RpcErrorCode.cancelled)`.",
+  "socratic_probe": "Can a late subscriber to `outboundMessages` receive RPC envelopes emitted synchronously during initialization? Inside `close()`, do you call `_processor.rpc.dispose()` before closing `_outboundMessagesController`? Are pending RPC `Completer` futures rejected cleanly on teardown?",
+  "keywords": [
+    "dart broadcast stream replay",
+    "dart StreamController late subscriber",
+    "dart rpc dispose ordering",
+    "flutter agentic ui rpc",
+    "dart Completer teardown cleanup",
+    "bounded replay history stream",
+    "bidirectional rpc stream dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

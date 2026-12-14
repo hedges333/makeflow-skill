@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-ASYNC-0004",
+  "ss_id": "SCAR-ASYNC-04",
+  "original_id": null,
+  "title": "Multi-Stream Startup Concurrency & Overlapping Async Reconciliation (The Unserialized Reactive Listener Trap)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Listening to multiple interdependent asynchronous providers (for example user profile, authentication state, and device push token) via independent reactive listeners. During application startup, all three streams emit events almost simultaneously within milliseconds. Because the downstream reconciliation handler (`sync()`) is asynchronous (performing database queries and writes), multiple concurrent executions of `sync()` run in parallel with stale in-memory state, triggering redundant writes, race conditions, or duplicate registration entries.",
+  "raw_trap": "Foundation models connect each stream listener directly to an async handler without serialization, assuming that asynchronous function invocations naturally queue or that stream events arrive sequentially.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When multiple independent reactive streams trigger a shared asynchronous reconciliation or synchronization action, the execution must be serialized through a **coalescing synchronization queue** (using an `isSyncing` execution lock paired with a `syncPending` rerun flag, or an atomic task queue), ensuring at most one active execution and one trailing execution occur.",
+  "raw_hash": "c5c307cdf25be7528e61ebe9f24580adf4ae9b27a79012dbc1310c125820b2e6",
+  "wound": "Independent reactive listeners watch interdependent async providers such as profile, authentication, and push tokens. During startup, those streams emit within milliseconds and invoke an async `sync()` handler concurrently with stale memory state. Overlapping runs cause redundant writes, race conditions, and duplicate registrations.",
+  "trap": "You bind each stream listener directly to an async handler without serialization. You assume async calls queue automatically or stream events arrive sequentially.",
+  "circuit_breaker": null,
+  "reflex": "Serialize shared async reconciliation triggered by multiple streams through a coalescing synchronization queue. Pair an `isSyncing` execution lock with a `syncPending` rerun flag, or use an atomic task queue. Allow at most one active execution and one trailing execution.",
+  "socratic_probe": "What happens when profile, auth, and token streams all trigger `sync()` simultaneously at startup? How do an `isSyncing` lock and `syncPending` flag coalesce overlapping triggers into one trailing run?",
+  "keywords": [
+    "listen to multiple reactive streams",
+    "run async sync on startup",
+    "coalesce concurrent listener triggers",
+    "serialize async reconciliation queue",
+    "handle overlapping stream events",
+    "schedule trailing sync rerun"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

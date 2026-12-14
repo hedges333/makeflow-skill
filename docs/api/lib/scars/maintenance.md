@@ -4,11 +4,11 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394).
+Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394, GH-507).
 
 Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
-subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``
-and user-local ``scar_telemetry.db``:
+subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
+``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
@@ -62,12 +62,12 @@ Args:
 
 #### `MaintainScarsScript.run(self) -> int`
 
-Execute the requested maintainer subcommand against SQLite.
+Execute the requested maintainer subcommand against JSON source trees or SQLite.
 
-Opens the SQLite file in read-only URI mode for ``pending``,
-``validate``, and ``query`` so inspection and validation never mutate
-the database. Routes ``soak`` and ``stats`` to user-local
-``scar_telemetry.db`` independently of ``scars_registry.db``.
+Opens SQLite strictly read-only for ``pending``, ``validate``, and ``query``.
+When ``upstream_dir`` is active, reads and writes per-scar JSON source files
+and rebuilds SQLite deterministically. Routes ``soak`` and ``stats`` to
+user-local ``scar_telemetry.db`` independently of ``scars_registry.db``.
 
 Returns:
   Process exit code (0 on success, 1 on missing DB or validation/IO error).

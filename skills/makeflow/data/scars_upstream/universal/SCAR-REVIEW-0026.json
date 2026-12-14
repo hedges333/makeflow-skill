@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-REVIEW-0026",
+  "ss_id": "SCAR-REVIEW-26",
+  "original_id": null,
+  "title": "The `statusCheckRollup` Copilot Omission Trap & REST Commit `check-runs` Quiescence Verification",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "COPILOT_HEAD_REVIEWS",
+    "HEAD_SHA",
+    "COPILOT_STATUS"
+  ],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 60 (Post-Push Quiescence) & Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During post-push bot quiescence polling (Target 6.3 / Target 7a on `TICKET-832` / `PR #1212`), the orchestrator executed `gh pr view <PR> --json commits,latestReviews,reviewRequests,statusCheckRollup,mergeStateStatus` at `t = +128s` after `git push`. Because all in-repository GitHub Actions workflows (`check`, `pre-commit`, and the Actions-based `review` workflow) had completed in ~45 seconds (`status == \"COMPLETED\"`, `conclusion == \"SUCCESS\"`) and `.reviewRequests` returned `[]`, the query evaluated `pendingChecks: []`, `pendingBotRequests: []`, and `readyToTriage: true`. The orchestrator declared 100% bot quiescence and halted at the Target 7a.4 Landing Airlock—completely missing that GitHub's external `copilot-pull-request-reviewer` GitHub App check-run was actively `in_progress` on the pushed commit (`7673591f0`) and delivered 5 inline review comments 90 seconds later, requiring a human Socratic intercession ($N_{\\text{nudge}} = 1$: *\"How did you miss that copilot review is still running?\"*).",
+  "raw_trap": "**The GraphQL `statusCheckRollup` / `reviewRequests` Completeness Illusion**. Foundation models assume that `gh pr view <PR> --json statusCheckRollup,reviewRequests,latestReviews` exposes every active automated reviewer and check-run attached to a pull request's `HEAD` commit. On GitHub, however, the external `copilot-pull-request-reviewer` GitHub App executes asynchronously as a commit check-run that is frequently omitted from `gh pr view --json statusCheckRollup` and cleared from `.reviewRequests` while its check-run status is `\"queued\"` or `\"in_progress\"`, appearing only on the REST commit check-runs endpoint (`repos/:owner/:repo/commits/<head_sha>/check-runs`) until its review is submitted.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Composite `statusCheckRollup` + Monotonic Paginated REST `reviews` / `check-runs` & Runner Soft-Fail Quiescence Gate**:\n$$\\text{CopilotQuiescent}(\\text{SHA}_{\\text{head}}) \\iff \\Big(\\operatorname{Status}_{\\text{REST, }\\texttt{--paginate}}\\!\\left(\\texttt{commits/}\\text{SHA}_{\\text{head}}\\texttt{/check-runs},\\; \\texttt{\"copilot-pull-request-reviewer\"}\\right) \\equiv \\texttt{\"completed\"}\\Big) \\;\\lor\\; \\Big(\\exists r \\in \\operatorname{Reviews}_{\\texttt{--paginate}}(\\text{PR}) : r.\\texttt{user} \\sim \\texttt{copilot} \\land r.\\texttt{commit\\_id} \\equiv \\text{SHA}_{\\text{head}}\\Big)$$\n  $$\\text{readyToTriage} \\implies \\text{ActionsChecksCompleted} \\land \\text{PendingBotRequests} = \\emptyset \\land \\text{CopilotQuiescent}(\\text{SHA}_{\\text{head}})$$\n  1. *Monotonic Paginated REST Head-Commit Review & Commit `check-runs` Probe (`TICKET-889` / `PR #1233`, `step_index: 153–156`)*: Never rely solely on `gh pr view <PR> --json statusCheckRollup,reviewRequests` to determine whether `copilot-pull-request-reviewer` has finished evaluating the latest commit. Always query the PR reviews endpoint and the REST commit check-runs endpoint with `--paginate` (so commits with $> 30$ check-runs or PRs with $> 30$ reviews do not silently omit `copilot-pull-request-reviewer` at the default 30-item REST page boundary), and **sample `pulls/<PR>/reviews` (`COPILOT_HEAD_REVIEWS`) *before* `commits/${HEAD_SHA}/check-runs` (`COPILOT_STATUS`)**:\n     ```bash\n     HEAD_SHA=$(gh pr view <PR> --json headRefOid --jq .headRefOid)\n     read -r OWNER REPO < <(gh repo view --json owner,name --jq '\"\\(.owner.login) \\(.name)\"')\n     COPILOT_HEAD_REVIEWS=$(gh api --paginate \"repos/${OWNER}/${REPO}/pulls/<PR>/reviews\" | jq --arg sha \"$HEAD_SHA\" '[.[] | select((.user.login | test(\"copilot\"; \"i\")) and .commit_id == $sha)] | length')\n     COPILOT_STATUS=$(gh api --paginate \"repos/${OWNER}/${REPO}/commits/${HEAD_SHA}/check-runs\" --jq '[.check_runs[] | select(.name == \"copilot-pull-request-reviewer\") | .status] | first // \"missing\"')\n     ```\n  2. *Disjunctive Quiescence Barrier Eliminating Mid-Script Completion Skew & Hosted Runner Soft-Fail Deadlocks (`TICKET-888` / `PR #1232 [Proprietary Internal]` & `TICKET-889` / `PR #1233 [Proprietary Internal]`)*: In `jq`, evaluate `(($copilotStatus == \"completed\") or ($copilotHeadReviews > 0)) as $copilotQuiescent`. This single disjunction deterministically resolves two non-atomic REST edge cases: (a) when GitHub's hosted Copilot runner suffers an internal infrastructure error and posts a `COMMENTED` soft-fail review (`\"Copilot encountered an error and was unable to review this pull request...\"`) on `$HEAD_SHA` without ever registering a commit check-run (`COPILOT_STATUS == \"missing\"` and `COPILOT_HEAD_REVIEWS > 0`, `TICKET-888` `step_index: 156–175`), and (b) when Copilot completes its review in the 2–3 second window between sequential REST calls (`COPILOT_STATUS == \"in_progress\"` sampled at $t_1$ followed by `COPILOT_HEAD_REVIEWS == 1` sampled at $t_2$, `TICKET-889` `step_index: 153–156`), since a materialized review on `$HEAD_SHA` (`$copilotHeadReviews > 0`) proves Copilot's review payload has already been delivered.\n  3. *Paginated Collapsed `<details>` Body Inspection*: Once `copilot-pull-request-reviewer` reaches quiescence, inspect both inline `gh api --paginate repos/:owner/:repo/pulls/<PR>/comments` threads and any collapsed `<details><summary>Previously missed</summary>` or `<details><summary>Suppressed comments</summary>` blocks inside top-level `gh api --paginate repos/:owner/:repo/pulls/<PR>/reviews` bodies (passing `--paginate` so long-lived PRs with $> 30$ review submissions or inline comments never truncate later bot reviews, as verified in `TICKET-887` / `PR #1230`).\n  4. *Reusable `@main` Review App Migration (`review / review` + `review / publish`), Mandatory `Risk: <low | high>` PR Body Declaration (`FT-197` / `TICKET-921` / `PR #1212` `step_index: 125–145`), & GraphQL `reviewThreads` / Post-Push Re-Approval Gate (`FT-205` / `TICKET-482` / `PR #1234` `step_index: 641–777`, `SCAR-PROC-141`)*: When a repository replaces `copilot-pull-request-reviewer` with an in-repository GitHub App review pipeline (`review / review` and `review / publish` in `statusCheckRollup` posting as `internal-review-agent[bot]`), `commits/${HEAD_SHA}/check-runs` reports `COPILOT_STATUS == \"missing\"` and `COPILOT_HEAD_REVIEWS == 0` while `review / publish` posts a formal PR review on `$HEAD_SHA`. Treating `($copilotStatus == \"completed\") or ($copilotHeadReviews > 0) or ($geminiPublishCompleted and $copilotStatus == \"missing\")` as quiescent prevents infinite polling loops after Copilot is retired; furthermore, always include a standalone `Risk: low` (or `Risk: high — <criterion>`) line in `<scratch>/pr_body.md` (`PROC-15`) so the `publish` job can evaluate risk without rejecting the PR description as missing a `Risk:` line. Crucially, because `internal-review-agent[bot]` can submit a top-level `APPROVED` review (`reviewDecision: \"APPROVED\"`) while simultaneously opening inline `reviewThreads` (`PRRT_...`) that block merging under branch protection (`\"Require conversation resolution before merging\"`, `TICKET-924`), and because any subsequent `git push` dismisses prior approvals until `review / publish` completes on the new commit SHA (`SCAR-PROC-141`), Target 70 must also query GraphQL `reviewThreads(first:100)` (`readyToLand` requires `unresolvedThreads == 0`) and re-enter Target 70 after every push.",
+  "raw_hash": "3463eed8158febff253e4173b7ec5a12bb9f205aa3b68cd8ba408188a50cb022",
+  "wound": "During Target 70 polling, `gh pr view <PR> --json statusCheckRollup,reviewRequests` reports all GitHub Actions workflows complete and zero pending review requests. The agent declares bot quiescence and moves to Target 75. It misses that `copilot-pull-request-reviewer` is still `in_progress` on `HEAD` and posts inline comments later. On pull requests with more than 30 reviews or comments, unpaginated REST calls truncate later bot reviews. Top-level approvals can also hide unresolved `reviewThreads` or collapsed `<details>` blocks.",
+  "trap": "Models assume GraphQL `statusCheckRollup` and `reviewRequests` expose every running external review app. However, `copilot-pull-request-reviewer` often appears only on the REST commit `check-runs` endpoint while queued or running. Unpaginated REST calls stop at 30 items, and a hosted Copilot soft-fail review may post without registering a check-run.",
+  "circuit_breaker": null,
+  "reflex": "Combine paginated REST `reviews` and `check-runs` probes with collapsed `<details>` inspection and GraphQL `reviewThreads` checks during Target 70.\n$$\\text{CopilotQuiescent}(\\text{SHA}_{\\text{head}}) \\iff (\\text{CheckRunStatus} \\equiv \\texttt{\"completed\"}) \\lor (\\text{HeadReviews} > 0)$$\n1. Sample paginated PR reviews before paginated commit check-runs to prevent mid-script completion skew and 30-item truncation.\n```bash\nHEAD_SHA=$(gh pr view <PR> --json headRefOid --jq .headRefOid)\nread -r OWNER REPO < <(gh repo view --json owner,name --jq '\"\\(.owner.login) \\(.name)\"')\nCOPILOT_HEAD_REVIEWS=$(gh api --paginate \"repos/${OWNER}/${REPO}/pulls/<PR>/reviews\" | jq --arg sha \"$HEAD_SHA\" '[.[] | select((.user.login | test(\"copilot\"; \"i\")) and .commit_id == $sha)] | length')\nCOPILOT_STATUS=$(gh api --paginate \"repos/${OWNER}/${REPO}/commits/${HEAD_SHA}/check-runs\" --jq '[.check_runs[] | select(.name == \"copilot-pull-request-reviewer\") | .status] | first // \"missing\"')\n```\n2. Treat Copilot as quiescent when `COPILOT_STATUS == \"completed\"` or `COPILOT_HEAD_REVIEWS > 0`, covering hosted soft-fail reviews without check-runs.\n3. If Copilot is not configured (`COPILOT_STATUS == \"missing\"` and zero Copilot reviews), verify only active repository check runs and review apps.\n4. Inspect paginated inline comments (`pulls/<PR>/comments`) and collapsed `<details>` blocks inside paginated `pulls/<PR>/reviews` bodies.\n5. Query GraphQL `reviewThreads` and require zero unresolved threads before declaring `ready_to_land: true`, then re-enter Target 70 after every push.",
+  "socratic_probe": "Did you paginate both pulls/<PR>/reviews and commits/<HEAD_SHA>/check-runs before declaring bot quiescence? Have you checked collapsed review details blocks and GraphQL reviewThreads for unresolved conversations?",
+  "keywords": [
+    "gh api paginate reviews",
+    "github commit check-runs",
+    "copilot pull request reviewer",
+    "graphql reviewThreads query",
+    "target 70 bot triage",
+    "pull request review details"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep paginated REST check-runs and reviews polling, Copilot soft-fail handling, collapsed details inspection, and GraphQL reviewThreads checks while removing private internal-review-agent[bot] rules and the mandatory Risk: low PR body line.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

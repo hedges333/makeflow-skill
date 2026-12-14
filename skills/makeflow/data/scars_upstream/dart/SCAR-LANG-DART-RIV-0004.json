@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0004",
+  "ss_id": "SCAR-RIV-04",
+  "original_id": null,
+  "title": "The Riverpod Dual-Family Override API Invariant (Notifier `overrideWith2` vs Functional `overrideWith` Mismatch)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Scar Consultation) / Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Compilation failure in widget and unit test harnesses when attempting to override Riverpod provider families. Calling `overrideWith2((arg) => ...)` on a functional family (`Provider.family`, `FutureProvider.family`, `StreamProvider.family`) results in a compile-time error because `overrideWith2` does not exist on functional families. Conversely, calling deprecated one-argument `overrideWith` on a notifier family (`NotifierProvider.family`, `AsyncNotifierProvider.family`) produces deprecation warnings or signature mismatches.",
+  "raw_trap": "Monolithic Framework API Generalization. Because modern Riverpod 3.x guides prominently document `overrideWith2` to resolve notifier instantiation signatures, agents and developers naively assume that `overrideWith2` was introduced as a universal family override method across all provider types. They fail to inspect the underlying `family.dart` class hierarchy.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Riverpod Dual-Family Override Invariant**:\n  $$\\operatorname{OverrideFamily}(F) \\implies \\begin{cases} F.\\operatorname{overrideWith2}((\\text{arg}) \\implies \\text{Notifier}) & \\text{if } F \\text{ is NotifierProvider.family} \\\\ F.\\operatorname{overrideWith}((\\text{ref}, \\text{arg}) \\implies \\text{Value}) & \\text{if } F \\text{ is Functional family (Provider/FutureProvider)} \\end{cases}$$\n  1. *Notifier Families*: When mocking or overriding a `NotifierProvider.family` or `AsyncNotifierProvider.family`, use `overrideWith2((arg) => MockNotifier())`.\n  2. *Functional Families*: When mocking or overriding a functional `Provider.family`, `FutureProvider.family`, or `StreamProvider.family`, use `overrideWith((ref, arg) => mockValue)`.\n  3. *Instance vs Family Key Collision*: When a family parameter key contains non-primitive objects or `Future` instances that evaluate equality by identity, an individual instance override (`family(future)`) will never match the widget's runtime key. In such cases, the test MUST override the entire family using the appropriate family-wide override method.",
+  "raw_hash": "52c5d0d5016107cbba54560851e85f9186cd6d301de828ecf3c84e539d702265",
+  "wound": "Widget and unit tests fail to compile when overriding Riverpod provider families with the wrong method. Calling `overrideWith2((arg) => ...)` on `Provider.family`, `FutureProvider.family`, or `StreamProvider.family` fails because functional families lack `overrideWith2`. Calling one-argument `overrideWith` on `NotifierProvider.family` or `AsyncNotifierProvider.family` causes deprecation warnings or signature mismatches.",
+  "trap": "Developers read Riverpod 3 guides featuring `overrideWith2` and assume it works on every family type. They skip checking the `family.dart` class hierarchy.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Riverpod Dual-Family Override Invariant.\n$$\\operatorname{OverrideFamily}(F) \\implies \\begin{cases} F.\\operatorname{overrideWith2}((\\text{arg}) \\implies \\text{Notifier}) & \\text{if } F \\text{ is NotifierProvider.family} \\\\ F.\\operatorname{overrideWith}((\\text{ref}, \\text{arg}) \\implies \\text{Value}) & \\text{if } F \\text{ is Functional family (Provider/FutureProvider)} \\end{cases}$$\n1. Override `NotifierProvider.family` and `AsyncNotifierProvider.family` using `overrideWith2((arg) => MockNotifier())`.\n2. Override `Provider.family`, `FutureProvider.family`, and `StreamProvider.family` using `overrideWith((ref, arg) => mockValue)`.\n3. When a family key holds identity-compared objects like `Future`, `family(future)` never matches runtime keys. Override the entire family instead.",
+  "socratic_probe": "Is the Riverpod family you are mocking a notifier family (`overrideWith2`) or a functional family (`overrideWith`)? Does your family parameter contain a `Future` or identity-compared object that requires a family-wide override?",
+  "keywords": [
+    "riverpod overrideWith2 NotifierProvider family",
+    "riverpod overrideWith FutureProvider family",
+    "flutter widget test mock provider family",
+    "StreamProvider family test override dart",
+    "AsyncNotifierProvider family mock notifier",
+    "riverpod family parameter equality override"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-PROC-0128",
+  "ss_id": "SCAR-PROC-128",
+  "original_id": null,
+  "title": "Collaborator-PR Target-10 Peer-Review Routing, Author Sovereignty & Parallel Make-Fork Peer Review DAG (`T00 -> T10 -> T15/T30 || T40 -> T45 -> T80 -> T90`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "HEAD_SHA"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    30,
+    40,
+    45,
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval",
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 10: ticket-assigned, Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review, Target 45: approved-review, Target 80: land, Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Ambiguous `\"Continue with PR-<N>\"` Directive on Collaborator-Owned Pull Requests (`P.author != CurrentUser`)*: Collaborators frequently open pull requests without populating GitHub's `reviewRequests` field (`reviewRequests: []`), leaving security or infrastructure PRs invisible to `gh pr list --search \"review-requested:@me\"` (which remains strictly scoped to items explicitly tagged for the operator during standard \"next ticket\" intake, while broader blocker explorations can surface untagged collaborator PRs). When the human operator subsequently directs *\"continue with PR-<N>\"* on a teammate's PR, a naive agent either (a) treats the PR as an author-mode branch, checks it out into the primary working tree, claims the teammate's ticket in the issue tracker, or proposes taking over and pushing commits/rebases onto the teammate's branch, or (b) refuses to inspect the PR under the Collaborator PR Exclusion rule.\n  2. *Sequential Single-Thread Bottleneck & Worktree `node_modules` / `jest.config.ts` `Cwd` Friction During Peer Review*: Running isolated worktree setup (`npm ci`), test execution, 3-point negative-falsification mutations (`SCAR-TEST-17`), speculative 3-way merge verification against `origin/main`, and Six-Pillar `Model: \"pro\"` adversarial review sequentially—or invoking `$WT/backend/node_modules/.bin/jest` from the primary workspace `Cwd` rather than `Cwd: \"$WT/backend/functions\"`—inflates peer review latency and risks dirtying the primary checkout.",
+  "raw_trap": "**The Author-Mode Checkout & Branch-Takeover Reflex on Teammate PRs**: Assuming *\"continue with PR-<N>\"* implies taking over or committing to a teammate's branch, or offering to push conflict resolutions onto a PR not authored by the operator rather than strictly acting as a peer reviewer who \"points the way out, not walks the path for them.\"",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\forall P \\text{ s.t. } P.\\text{author} \\neq \\operatorname{CurrentUser}:\\quad \\operatorname{Target10}(P) \\implies \\operatorname{ZeroPrimaryMutation}() \\land \\neg \\operatorname{CommitToCollaboratorBranch}(P) \\land \\operatorname{ConfirmPeerReviewMode}(P)$$\n  $$\\operatorname{PeerReviewMode}(P) \\implies \\Big(T_{15/30}^{\\text{Worktree+Mutation}}(\\texttt{\\~/.cache/agent-scars/review-pr-}P) \\;\\parallel\\; T_{40}^{\\text{ProCritic}}(\\texttt{<scratch>/pr-}P\\texttt{.diff}) \\;\\parallel\\; \\operatorname{VerifyFollowUps}(\\text{Tracker})\\Big) \\to T_{45} \\to T_{80}(\\texttt{gh pr review}) \\to T_{90}(\\operatorname{PruneWorktree})$$\n  1. **Target 10 Collaborator-PR Sovereignty & Peer Review Routing (\"Point the Way Out, Don't Walk the Path\")**: Standard Mode A `\"next ticket\"` intake remains strictly focused on items explicitly tagged for the operator (`review-requested:@me` and operator-assigned tickets), while broader unblocking explorations may surface untagged collaborator PRs (`reviewRequests: []`). Whenever a workflow session targets a PR authored by a collaborator (`P.author != CurrentUser`), strictly respect branch and ticket ownership: never mutate the primary workspace, never reassign the issue tracker ticket, and never commit, rebase, or push to a PR or ticket not authored by the operator. Fetch `origin/main` and `pull/<PR>/head`, test 3-way mergeability in memory via `git merge-tree --write-tree origin/main <HEAD_SHA>`, inspect CI check rollup and inline/review bot comments, save `gh pr diff <PR> > <scratch>/pr-<PR>.diff` (`SCAR-GIT-16`), and confirm **Inbound Peer PR Review Mode (`SCAR-PROC-64` / `SCAR-TEST-17`)** at Target 10.\n  2. **Parallel Make-Fork Peer Review DAG (`T15/T30 || T40 -> T45 -> T80 -> T90`)**: Upon Target 10 confirmation, initialize `<brain>/state/{00_governance,10_ticket,99_next_action}.md` in Peer Review Mode, verify all out-of-scope follow-up tickets cited in PR threads directly on the issue tracker (`SCAR-PROC-68`), and concurrently dispatch in a single `invoke_subagent` turn:\n     - **Worker A (`Worktree Verification & Mutation Engineer`)**: Creates a detached worktree at `~/.cache/agent-scars/review-pr-<PR>`, symlinks `node_modules` from the primary checkout for $< 3\\text{s}$ bootstrap (setting `Cwd` inside the worktree package directory so test runners resolve `jest.config.ts` cleanly), runs static analysis and unit/rules suites, executes $\\ge 3$ targeted `SCAR-TEST-17` negative-falsification mutations (reverting each after witnessing test failure), tests CLI fail-closed guards, performs a local read-only 3-way merge rehearsal with `origin/main` inside the ephemeral worktree so the review comment can point out the exact conflict resolution path for the author without pushing to their branch, and removes/prunes the detached worktree before exiting.\n     - **Worker B (`Adversarial Code Reviewer`, `Model: \"pro\"`, `ReadOnly: true`)**: Audits `<scratch>/pr-<PR>.diff` and touched files across the Six Pillars (`SCAR-GIT-16`), calibrated at Target 42/45 under `SCAR-REVIEW-11` before submitting `gh pr review <PR>` at Target 80 and finalizing Target 90.",
+  "raw_hash": "de1c6e7e95415d1dc58b224deb157e8c9df6b56e6670b03d36a442f190595d8a",
+  "wound": "When an operator asks to review a collaborator pull request, a naive agent treats it as an author-owned branch. The agent checks out the collaborator branch in the primary working tree, claims the ticket, or pushes commits onto the branch. Running review tests directly inside the primary checkout also risks dirtying local work or misresolving package tool directories.",
+  "trap": "Agents interpret a request to inspect a collaborator pull request as permission to take over the branch. They forget that peer reviewers guide the author without mutating the collaborator branch or primary checkout.",
+  "circuit_breaker": null,
+  "reflex": "Preserve collaborator branch sovereignty and verify peer pull requests in a read-only detached worktree.\n\n1. Check whether the pull request author differs from the current operator at Target 10 intake.\n2. Never mutate the primary workspace, reassign the collaborator ticket, or commit, rebase, or push to a collaborator branch.\n3. Fetch `origin/main` and `pull/<PR>/head` and test mergeability in memory with `git merge-tree --write-tree`.\n4. Save `gh pr diff <PR>` and inspect CI status and existing review comments before auditing.\n5. Run build and test checks in a detached worktree from the target package directory.\n6. Post review feedback with `gh pr review` after human approval. Then remove and prune the temporary worktree.",
+  "socratic_probe": "Who authored the target pull request, and how does peer review mode protect the collaborator branch and primary workspace? Which detached worktree and package directory isolate build and test checks without modifying local state?",
+  "keywords": [
+    "review collaborator pull request",
+    "git worktree detached pr review",
+    "git merge-tree mergeability check",
+    "gh pr diff peer review",
+    "gh pr review feedback",
+    "target 10 peer review mode"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep collaborator PR branch sovereignty and read-only detached worktree review while removing incompatible non-Makeflow state paths, parallel DAGs, and model flags.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

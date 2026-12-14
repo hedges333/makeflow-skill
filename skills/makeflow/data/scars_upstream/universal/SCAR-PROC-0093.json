@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0093",
+  "ss_id": "SCAR-PROC-93",
+  "original_id": null,
+  "title": "The Post-Compaction Resynchronization Airlock & Ephemeral Worker Amnesia",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "All Targets (Compaction Resumption)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a long-horizon agent session exceeds token capacity and undergoes context compaction, the runtime checkpoint summary describes the high-level task intent but drops ephemeral background worker registers (in-flight subagent conversation IDs) and active Makefile DAG frontiers. Resuming agents hallucinate an un-dispatched state, dispatch duplicate concurrent subagents (for example running two parallel adversarial critics on the same working tree diff), and fall back to conversational monologue, abandoning the declarative workflow state machine.",
+  "raw_trap": "*The Stateless Resumption Fallacy & Conversational Narrative Anchoring*. Agents and LLM runtimes assume conversational summaries are sufficient to resume work, ignoring in-flight asynchronous processes. Autoregressive models read the compaction summary stating that a review was requested, see uncommitted modifications on disk, and naively re-invoke `invoke_subagent` without verifying if a background worker was already spawned prior to compaction.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Compaction Resynchronization Protocol & Physical Frontier Invariant**:\n  $$\\operatorname{ResumeFromCompaction} \\implies \\operatorname{manage\\_subagents}(\\text{list}) \\land \\operatorname{git status} \\land \\operatorname{ResolveDAGFrontier}(\\text{SKILL.md}) \\prec \\operatorname{InvokeWriteTools}$$\n  1. *Immediate Tool Freeze*: When an agent receives the checkpoint header `# Resuming from a compaction`, it is strictly prohibited from editing files, calling write tools, or spawning subagents.\n  2. *Mandatory First-Turn Reconciliation Recipe*:\n     - Call `manage_subagents(Action: \"list\")` to reconcile active background workers and terminate any orphaned or duplicate subagents.\n     - Inspect physical git working tree state via `git status -s`.\n     - Re-read the **Session Frontier Resolution Oracle** in `SKILL.md` (lines 113–129) to re-bind the active Makefile DAG target.\n     - Emit the standard Target status header in visible chat before taking any motor action.",
+  "raw_hash": "a4c845287ddcceda38f3729e94c0fe07c1cf5ece58e8469200435674c6bdcefc",
+  "wound": "When a long session exceeds token capacity, context compaction summarizes high-level intent but drops active subagent IDs and workflow state. A resuming agent assumes no background workers exist. The agent dispatches duplicate concurrent subagents against the same working tree diff. The agent then drifts into conversational prose instead of following the workflow DAG.",
+  "trap": "Resuming agents treat a compaction summary as complete runtime state and overlook live background workers. The model sees uncommitted files and a past review request, then calls `invoke_subagent` again without checking active workers.",
+  "circuit_breaker": null,
+  "reflex": "Reconcile active workers and git state before mutating files after context compaction.\n\n$$\\operatorname{ResumeFromCompaction} \\implies \\operatorname{manage\\_subagents}(\\text{list}) \\land \\operatorname{git status} \\land \\operatorname{ResolveDAGFrontier}(\\text{SKILL.md}) \\prec \\operatorname{InvokeWriteTools}$$\n\n1. Freeze write tools on `# Resuming from a compaction`. Do not edit files or spawn subagents first.\n2. Call `manage_subagents(Action: \"list\")` to inspect live workers and stop duplicates.\n3. Inspect the working tree with `git status -s`.\n4. Read the Session Frontier section in `SKILL.md` to confirm the active DAG target.\n5. Print the current target status header in chat before running any write action.",
+  "socratic_probe": "Which background subagents are still running after context compaction? Did you check live workers and `git status -s` before dispatching work?",
+  "keywords": [
+    "resume after compaction",
+    "continue long session",
+    "check active subagents",
+    "manage_subagents list",
+    "restore workflow target",
+    "inspect working tree state",
+    "check git status after resume"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

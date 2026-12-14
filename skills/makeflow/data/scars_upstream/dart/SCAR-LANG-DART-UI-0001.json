@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-UI-0001",
+  "ss_id": "SCAR-UI-01",
+  "original_id": null,
+  "title": "Deferred Build Mutation & Frame-Callback Race Conditions (`addPostFrameCallback`)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Using frame callback hooks (such as `WidgetsBinding.instance.addPostFrameCallback`) to defer state mutations, show dialogs, or trigger navigation to bypass the build pipeline causes frame race conditions, lifecycle leaks, and crashes when widgets unmount before the deferred callback executes (`setState() called after dispose()`).",
+  "raw_trap": "Reaching for `addPostFrameCallback` as a quick escape hatch when the framework throws a `setState() or markNeedsBuild() called during build` runtime error.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Never use post-frame callbacks to work around build-phase state mutations or trigger asynchronous side effects. UI side effects, dialog triggers, and navigation events must be driven deterministically by reactive state streams, event listeners, or declarative route/effect bindings outside the build pipeline.",
+  "raw_hash": "f43180dc8267d701b23c2a57a559f3579e490d1f1df948301796cc85b175814b",
+  "wound": "Using frame callbacks such as `WidgetsBinding.instance.addPostFrameCallback` to defer state mutations, dialogs, or navigation introduces frame race conditions and lifecycle leaks. If the widget unmounts before the callback runs, Flutter throws `setState() called after dispose()`.",
+  "trap": "Developers reach for `addPostFrameCallback` as a quick workaround when Flutter throws `setState() or markNeedsBuild() called during build`.",
+  "circuit_breaker": null,
+  "reflex": "Never use post-frame callbacks to bypass build-phase state mutations or launch asynchronous side effects. Drive UI side effects, dialogs, and navigation deterministically from reactive state streams, event listeners, or declarative route bindings outside build.",
+  "socratic_probe": "What happens if the widget unmounts before WidgetsBinding.instance.addPostFrameCallback runs your state or navigation callback? Which reactive listener or state stream can trigger that dialog or route outside build?",
+  "keywords": [
+    "Flutter WidgetsBinding addPostFrameCallback",
+    "Flutter build phase dialog trigger",
+    "Flutter navigation from widget state",
+    "reactive stream UI side effect",
+    "StatefulWidget setState lifecycle",
+    "Flutter post-frame callback scheduling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

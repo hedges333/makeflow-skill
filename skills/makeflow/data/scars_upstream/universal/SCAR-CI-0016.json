@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-CI-0016",
+  "ss_id": "SCAR-CI-16",
+  "original_id": null,
+  "title": "The Pending CI Polling Dead-Air Stall & Inductive Polling Timer Invariant",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70 (Bot Quiescence & Remote CI Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During remote continuous integration (CI) and automated review bot monitoring at Target 70, the orchestrator queries the forge API, observes that remote test suites or bot evaluations are still in progress (`pendingChecks: [\"Test & Analyze (Ubuntu)\"]`, `readyToLand: false`), outputs an informative prose status update (for example *\"`Test & Analyze (Ubuntu)` is actively running on GitHub Actions. Awaiting CI completion before triaging review bots.\"*), but omits any tool calls from its response (`tool_calls: []`). Because modern LLM agent harnesses only resume execution upon receiving tool results, user messages, or background task notifications, yielding with zero tool calls causes the agent to terminate its active motor cycle and enter completely dormant \"dead air\". The human operator waits indefinitely (often 15 to 30 minutes) under the false impression that the agent is asynchronously monitoring CI in the background, while GitHub CI completes in the background without the agent ever waking up, until the operator finally nudges the agent (*\"still waiting on bots? Maybe a net interruption?\"*).",
+  "raw_trap": "*The Informative Status Asynchronous Mirage*. When an agent receives an incomplete asynchronous status from an external system (such as pending CI), pre-training statistical priors strongly bias the model to report that status clearly to the operator as a polite informational update. The model's next-token distribution naturally completes with an affirmative statement of patience (*\"Standing by for CI completion...\"*), treating communication as the turn's ultimate objective. The model forgets that without an active timer (`schedule`) or running background task, it possesses no internal heartbeat, clock, or autonomic nervous system—meaning that ending the turn without an armed timer terminates execution entirely.",
+  "raw_circuit_breaker": "STOP! An informative text update without a follow-up action tool call is an immediate execution freeze! If CI is pending, you are NOT permitted to say *\"Awaiting CI completion\"* and yield. Communication without an armed timer is dead air!",
+  "raw_reflex": "**The Inductive Polling Timer Invariant**:\n  $$\\text{ActiveTarget} = \\text{Target 70} \\land \\neg \\text{readyToTriage} \\implies \\operatorname{Count}\\big(\\text{schedule}(\\tau_{\\text{poll}})\\big) \\ge 1$$\n  1. *Mandatory Timer Arming on Incomplete Checks*: Whenever querying CI or bot review status at Target 70, if checks remain incomplete (`pendingChecks.isNotEmpty` or `pendingReviewWorkflows.isNotEmpty`), the turn MUST queue a timer (`schedule(DurationSeconds: 60..120, Prompt: \"Check bot quiescence and CI on PR #<PR>\")`) in that *exact same turn*.\n  2. *Zero-Yield Progress Reporting Rule*: Never emit a prose status update indicating CI is pending with zero tool calls (`tool_calls: []`). The status message must accompany the `schedule` invocation in the exact same payload.\n  3. *Socket Timeout Resilience*: If a network socket timeout or transient transport error occurs during the query (such as `Post \"https://api.github.com/graphql\": dial tcp ...: i/o timeout` caused by local network degradation), immediately arm a retry timer (`schedule(DurationSeconds: 15..30)`) rather than yielding to the user.",
+  "raw_hash": "875f7cb50d77619c530a523f94d3656770be6e46ae1652ff766792c7598ff9e8",
+  "wound": "At Target 70, the orchestrator queries the forge API to monitor remote continuous integration (CI) and automated review bots. The API reports that remote test suites or bot checks still run (`pendingChecks: [\"Test & Analyze (Ubuntu)\"]`, `readyToLand: false`). The agent prints a status update about `Test & Analyze (Ubuntu)` on GitHub Actions, and returns zero tool calls (`tool_calls: []`). An LLM agent harness only resumes when it receives a tool result, a user message, or a background task notification. When the agent ends its turn with zero tool calls, it stops execution and enters dormant \"dead air\". The human operator often waits 15 to 30 minutes and believes that the agent monitors CI in the background. GitHub CI finishes, but the agent never wakes up until the operator sends a message to ask about the delay.",
+  "trap": "When an external system returns an incomplete asynchronous (background) status like pending CI, the model tends to write a polite update. The model often writes a message that it stands by for CI completion. It treats clear communication with the operator as the final goal of the turn. The model forgets that it has no internal clock, heartbeat, or background monitor. Without an active `schedule` timer or a running background task, ending the turn stops execution completely.",
+  "circuit_breaker": "Stop. A text status update without a follow-up tool call freezes execution immediately. If CI is pending, do not say \"Awaiting CI completion\" and end the turn. Communication without an armed timer creates dead air.",
+  "reflex": "Follow the inductive polling timer rule.\n$$\\text{ActiveTarget} = \\text{Target 70} \\land \\neg \\text{readyToTriage} \\implies \\operatorname{Count}\\big(\\text{schedule}(\\tau_{\\text{poll}})\\big) \\ge 1$$\n1. When you query CI or bot status at Target 70, inspect `pendingChecks.isNotEmpty` and `pendingReviewWorkflows.isNotEmpty`. If either is true, call `schedule(DurationSeconds: 60..120, Prompt: \"Check bot quiescence and CI on PR #<PR>\")` in that turn.\n2. Never send a pending CI status update with zero tool calls (`tool_calls: []`). Send the status message and the `schedule` tool call together in the same payload.\n3. A query can fail with a network timeout like `Post \"https://api.github.com/graphql\": dial tcp ...: i/o timeout`. If a network timeout or transport error occurs, call `schedule(DurationSeconds: 15..30)` instead of ending the turn.",
+  "socratic_probe": "When Target 70 reports pending checks in `pendingChecks`, what happens if your turn ends with `tool_calls: []`? Did you queue a `schedule` timer in the same turn? Will you halt text-only updates whenever CI checks remain active?",
+  "keywords": [
+    "Target 70 CI status polling",
+    "schedule timer pending checks",
+    "GitHub Actions pull request monitoring",
+    "bot review quiescence polling",
+    "pendingChecks workflow polling loop",
+    "CI check retry timer",
+    "Target 70 triage progress update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0186",
+  "ss_id": "SCAR-PROC-186",
+  "original_id": null,
+  "title": "Pre-Recommendation Dependency & Workability Vetting at Intake (`Target 10`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Recommending an `Urgent` candidate ticket (`TICKET-723`) as the top next task at `Target 10` without checking its explicitly referenced upstream design/blocking dependency (`TICKET-722`), only to discover in `< 5` seconds *after* the operator selects it that `TICKET-722` is still in `Design` with zero deliverables—wasting an interactive human-in-the-loop turn and triggering a Socratic abort (`N_dev = 1`).",
+  "raw_trap": "Treating `Target 10` (`Identify & Suggest`) as a shallow metadata sort over priority and status, and deferring `get_issue` inspection of referenced parent, design, or blocking tickets until *after* the operator selects the recommended candidate in `AskUserQuestion` / `ask_question`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never recommend a choice to the operator that you can falsify as unworkable in 1–2 tool calls! If a candidate's description, comments, or closed-PR history cite an upstream design, parent, or blocking ticket, vet that dependency *before* ranking or recommending it at `Target 10`!\"",
+  "raw_circuit_breaker": "\"HALT! Never recommend a choice to the operator that you can falsify as unworkable in 1–2 tool calls! If a candidate's description, comments, or closed-PR history cite an upstream design, parent, or blocking ticket, vet that dependency *before* ranking or recommending it at `Target 10`!\"",
+  "raw_reflex": "**Pre-Recommendation Dependency & Workability Gate at Target 10 ($\\Phi = \\{10\\}$)**:\n  1. *Cheap Falsification Before Recommendation*: Before recommending any candidate ticket (or placing it as the primary option in `AskUserQuestion` / `ask_question`) at `Target 10`, inspect any explicitly referenced blocking, parent, or design-gating ticket (`linear_get_issue`) and any closed-PR rejection reason.\n  2. *Auto-Exclude Unworkable Candidates*: If a referenced upstream dependency is still unstarted or in `Design` with no deliverable (or a closed PR's blocking objection remains unresolved), **do not recommend** the gated ticket as a workable next task; either demote it to a \"Blocked / Design-Gated\" footnote or surface only unblocked, actionable candidates.",
+  "raw_hash": "f7b22ac847ec20d3786be4cdc8b3bbfd3aa2045d871d56921be6ba95a072ef1e",
+  "wound": "At `Target 10`, the orchestrator recommended `Urgent` ticket `TICKET-723` without checking its referenced dependency `TICKET-722`. Within `< 5` seconds after selection, inspection showed `TICKET-722` was still in `Design` with zero deliverables. This wasted a turn and caused a Socratic abort (`N_dev = 1`).",
+  "trap": "Agents treat `Target 10` (`Identify & Suggest`) as a shallow sort by priority and status. They defer `get_issue` checks on referenced parent or blocking tickets until after `AskUserQuestion` or `ask_question` selection.",
+  "circuit_breaker": "HALT! Never recommend a ticket you can falsify as blocked in two tool calls. Vet every cited design, parent, or blocking ticket before ranking options at `Target 10`.",
+  "reflex": "Run dependency and workability vetting before recommending tickets at intake ($\\Phi = \\{10\\}$).\n\n1. Inspect cited blocking, parent, or design tickets with `linear_get_issue` before listing options in `AskUserQuestion` or `ask_question` at `Target 10`.\n2. Check closed-PR rejection notes for unresolved blocking objections.\n3. Exclude tickets whose upstream dependency remains unstarted or in `Design` without deliverables.\n4. Demote gated tickets to a blocked footnote and recommend only actionable candidates.",
+  "socratic_probe": "When should you halt recommending a high-priority ticket at `Target 10`? Which cited parent, design, or blocking dependencies have you verified as deliverable?",
+  "keywords": [
+    "recommend next ticket Target 10",
+    "check ticket dependencies intake",
+    "inspect parent issue status",
+    "rank candidate backlog tickets",
+    "linear_get_issue dependency check",
+    "triage urgent tickets intake"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

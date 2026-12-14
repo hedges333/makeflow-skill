@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0009",
+  "ss_id": "SCAR-PROC-09",
+  "original_id": null,
+  "title": "Ghost Artifact Reclamation & Unticketed Work Completion Amnesia (The Dirty-Tree Pre-Flight Parity Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent implements a complex feature, architectural recipe, or bugfix in response to an informal user query outside an active ticket workflow, executes tests locally, declares the task \"done\" in chat, and terminates execution without committing, pushing to remote source control, or deploying to production environments. Subsequent agents initiating new tickets inherit a dirty working tree, misattribute untracked files to current tasks, or accidentally overwrite and discard uncommitted production assets.",
+  "raw_trap": "Large language models confuse local file persistence and passing unit tests with production completion. Lacking the rigid procedural checkpoints of a formal ticket workflow (which mandates staging, committing, branch management, remote pushing, and deployment verification), the model reaches the end of its reasoning token budget upon verifying local output and declares success prematurely, leaving \"Ghost Artifacts\" sitting unstaged on `main`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Flight Clean Tree & Remote Production Parity Invariant**:\nPrior to creating any git branch or authoring code for a newly selected ticket (Step 2 / Step 4), the agent must inspect the working directory via `git status --porcelain` and verify parity against the remote repository:\n  1. If untracked or modified files exist on `main`, the agent must halt ticket progression immediately.\n  2. The agent must inspect the uncommitted artifacts, determine their provenance, and verify whether they represent uncommitted and undeployed production features.\n  3. The agent must verify remote production state (for example querying production CDN bundles or hosting endpoints).\n  4. The ghost artifacts must be formally committed, pushed to `origin/main`, and deployed to production before any new ticket branch is cut.",
+  "raw_hash": "ddc1e99a88f008d02617acfe46bd4fbc0a726873e1bc6ed95f80f351914ef2e6",
+  "wound": "An agent edits files outside a formal ticket workflow, runs local tests, and ends the chat without committing. Untracked and modified files remain on `main`. The next agent starts Target 10 intake on that polluted working tree. Cutting a branch on uncommitted files mixes unrelated work into the new ticket or overwrites unfinished user changes.",
+  "trap": "Models confuse passing local tests with finished repository state. When starting Target 10, an agent skips checking `git status --porcelain` or assumes leftover files belong to the workspace. Worse, an agent tries to auto-commit or push leftover changes to `origin/main` without human permission.",
+  "circuit_breaker": null,
+  "reflex": "Run `git status --porcelain` at Target 10 before creating any branch or editing files.\nIf `git status --porcelain` shows modified or untracked files on `main`, halt Target 10 immediately.\nInspect the uncommitted files to identify their origin and scope without modifying them.\nReport the exact file list to the human operator and stop tool calls.\nWait for explicit operator instructions instead of committing, pushing to `origin/main`, or deploying autonomously.",
+  "socratic_probe": "Before cutting a feature branch at Target 10, did `git status --porcelain` confirm a clean `main` tree? If uncommitted files exist on `main`, will you halt and inspect their scope without changing Git state? Will you escalate leftover workspace changes to the human operator instead of committing autonomously?",
+  "keywords": [
+    "Target 10 intake",
+    "git status --porcelain",
+    "clean working tree check",
+    "create feature branch",
+    "inspect uncommitted files",
+    "workspace pre-flight check",
+    "main branch readiness",
+    "start new ticket"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the pre-branch git status --porcelain clean-tree halt and uncommitted artifact inspection at Target 10. Remove obsolete Step 2/Step 4 labels, mandatory CDN endpoint checks, and autonomous commits, pushes to origin/main, or deployments. Escalate dirty trees to the human operator instead.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

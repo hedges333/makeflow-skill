@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-SEC-0010",
+  "ss_id": "SCAR-SEC-10",
+  "original_id": null,
+  "title": "Code Generation String Interpolation Injection, Unchecked URI Schemes, & Asymmetric JSON-to-Dart Escaping in Build Tooling (The Structured Source Code Generation Trap)",
+  "category": "SEC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart",
+    "typescript",
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FormatException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology, Target 20: plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In build tools, static site generators, and offline synchronization scripts that ingest untrusted external network responses or API feeds (such as DEV.to, Medium, RSS, or CMS endpoints) and synthesize executable source files (such as Dart, TypeScript, or JavaScript code), developers frequently interpolate payload fields (`url`, `publishDate`, `readTime`, `category`, and list tags) directly into raw source code string templates:\n  ```dart\n  // VULNERABLE: Direct interpolation into generated Dart source\n  buffer.writeln(\"  PublicationItem(url: '$url', date: '$publishDate', tags: ${jsonEncode(tags)}),\");\n  ```\n  While human-facing prose fields like `title` or `description` may have basic quotation escaping applied, secondary metadata fields are naively assumed to be benign machine tokens. This introduces three severe failure modes:\n  1. *Arbitrary Dart Expression / Code Injection*: If an API response contains unescaped single or double quotes, raw backslashes, or Dart string interpolation syntax (`$`, `${evilCode()}`), the generated source file suffers compilation failures or, worse, executes arbitrary expressions in the host build or web application context.\n  2. *The Asymmetric JSON-to-Dart Escaping Blindspot*: Serializing list or map structures into Dart source code using `jsonEncode(tags)` generates valid JSON string literals (`[\"tag$foo\"]`). However, JSON escaping does **NOT** treat `$` as a special metacharacter! In Dart source code, `$foo` is parsed as identifier string interpolation rather than a literal dollar sign, causing syntax errors or runtime variable evaluation leaks.\n  3. *Unchecked Protocol / URI Schemes*: Emitting unvalidated `url` strings permits non-HTTPS schemes (`http:`, `javascript:`, `data:`, `file:`, `blob:`) or hostless URIs into web navigation anchors (`<a href=\"...\">`), introducing Stored XSS vectors, credential leaks, or mixed-content browser blocking on secure production domains.",
+  "raw_trap": "*The Machine-Token Invariant Fallacy & `jsonEncode` Dual-Syntax Mirage*:\n  Developers instinctively assume that URLs, dates, categories, and read times are \"system-generated machine identifiers\" that cannot contain metacharacters. In reality, external REST APIs accept user-controlled data in canonical URLs, tags, and dates. Furthermore, developers assume `jsonEncode()` safely serializes any list/map into source code, overlooking that JSON grammar and Dart string grammar have divergent semantics regarding string interpolation (`$`).\n\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never interpolate external data fields directly into generated source code without exhaustive metacharacter escaping and scheme validation! External metadata fields are untrusted strings. `jsonEncode` is NOT a Dart code generator because it ignores `$` interpolation! Extract pure sanitization helpers (`escapeDartString`), enforce strict HTTPS URL parsing with a non-empty host, and emit explicit `const [...]` list literals.\"",
+  "raw_circuit_breaker": "\"HALT! Never interpolate external data fields directly into generated source code without exhaustive metacharacter escaping and scheme validation! External metadata fields are untrusted strings. `jsonEncode` is NOT a Dart code generator because it ignores `$` interpolation! Extract pure sanitization helpers (`escapeDartString`), enforce strict HTTPS URL parsing with a non-empty host, and emit explicit `const [...]` list literals.\"",
+  "raw_reflex": "**The Safe Source Code Generation Protocol**:\n  1. *Universal Field Escaping*:\n     Every string field emitted into generated source code (`title`, `description`, `url`, `date`, `readTime`, `category`, `type`, and list items) must pass through a dedicated escaping helper (`escapeDartString`) that neutralizes `\\`, `'`, `\"`, `$`, `\\r`, and `\\n`:\n     ```dart\n     String escapeDartString(String value) {\n       return value\n           .replaceAll(r'\\', r'\\\\')\n           .replaceAll(\"'\", r\"\\'\")\n           .replaceAll(r'$', r'\\$')\n           .replaceAll('\\r', r'\\r')\n           .replaceAll('\\n', r'\\n');\n     }\n     ```\n  2. *Strict HTTPS URI Scheme Validation*:\n     URLs must be parsed through `Uri.tryParse` and validated to enforce `uri.hasScheme && uri.scheme == 'https' && uri.hasAuthority && uri.host.isNotEmpty`. Reject non-HTTPS, missing host, or malformed URIs at generation time with a fail-fast exception (`FormatException`).\n  3. *Dedicated AST / Literal Formatter over `jsonEncode`*:\n     Never use `jsonEncode()` to generate Dart collection literals. Use dedicated formatters (for example `formatTagsCode`) that map each item through `escapeDartString` and format explicit compile-time constant literals (`const ['tag1', 'tag2']` or `const []`):\n     ```dart\n     String formatTagsCode(List<dynamic>? tags) {\n       if (tags == null || tags.isEmpty) return 'const []';\n       final escaped = tags\n           .map((t) => \"'${escapeDartString(t?.toString() ?? '')}'\")\n           .join(', ');\n       return 'const [$escaped]';\n     }\n     ```\n  4. *Deterministic Negative Boundary Testing (`SCAR-TEST-14`, `SCAR-TEST-22`)*:\n     Every code generation tool must be accompanied by unit tests covering adversarial metacharacters (`\\`, `'`, `\"`, `$`, `${expression}`), forbidden URI schemes (`http`, `javascript`, `data`, `file`), and empty/null/whitespace inputs.",
+  "raw_hash": "c6101cf757588e4734d8972db287cf482376f566042370a69a6ab845eccf9171",
+  "wound": "Code generators and sync scripts ingest external feeds and interpolate fields like `url`, `publishDate`, `readTime`, and `category` directly into generated source files.\n```dart\n  // VULNERABLE: Direct interpolation into generated Dart source\n  buffer.writeln(\"  PublicationItem(url: '$url', date: '$publishDate', tags: ${jsonEncode(tags)}),\");\n  ```\nDevelopers often escape `title` or `description` while treating metadata fields as benign tokens. Unescaped quotes, backslashes, `$`, or `${evilCode()}` break compilation or inject Dart expressions. Calling `jsonEncode(tags)` emits valid JSON like `[\"tag$foo\"]`, yet JSON ignores `$` so Dart evaluates `$foo` as variable interpolation. Unvalidated `url` values allow `http:`, `javascript:`, `data:`, `file:`, or `blob:` links inside `<a href=\"...\">`, enabling XSS or mixed-content issues.",
+  "trap": "Developers assume URLs, dates, categories, and tags are safe system tokens without metacharacters. They assume `jsonEncode` and `jsonEncode()` safely emit source literals, overlooking Dart `$` string interpolation.",
+  "circuit_breaker": "Halt! Escape every external field and validate URI schemes before generating source code. Reject `jsonEncode` for Dart codegen because `$` triggers interpolation. Use `escapeDartString`, enforce HTTPS URLs with hosts, and emit `const [...]` literals.",
+  "reflex": "Pass `title`, `description`, `url`, `date`, `readTime`, `category`, `type`, and list items through `escapeDartString`. Neutralize `\\`, `'`, `\"`, `$`, `\\r`, and `\\n` in every emitted string.\n```dart\n     String escapeDartString(String value) {\n       return value\n           .replaceAll(r'\\', r'\\\\')\n           .replaceAll(\"'\", r\"\\'\")\n           .replaceAll(r'$', r'\\$')\n           .replaceAll('\\r', r'\\r')\n           .replaceAll('\\n', r'\\n');\n     }\n     ```\nParse URLs with `Uri.tryParse` and require `uri.hasScheme && uri.scheme == 'https' && uri.hasAuthority && uri.host.isNotEmpty`. Throw `FormatException` immediately on invalid URLs. Avoid `jsonEncode` for Dart collection literals. Replace `jsonEncode()` with `formatTagsCode` emitting explicit `const ['tag1', 'tag2']` or `const []` literals.\n```dart\n     String formatTagsCode(List<dynamic>? tags) {\n       if (tags == null || tags.isEmpty) return 'const []';\n       final escaped = tags\n           .map((t) => \"'${escapeDartString(t?.toString() ?? '')}'\")\n           .join(', ');\n       return 'const [$escaped]';\n     }\n     ```\nAdd negative boundary tests (`SCAR-TEST-14`, `SCAR-TEST-22`) for `${expression}`, `http`, `javascript`, `data`, `file`, and empty inputs.",
+  "socratic_probe": "When must code generation halt on external feed fields or URI schemes? Why does jsonEncode leave dollar interpolation active in generated Dart literals? Which escaping helper and URI checks guard every emitted field?",
+  "keywords": [
+    "generate Dart source from API feed",
+    "static site generator code emission",
+    "escape string literals in codegen",
+    "format Dart const list literals",
+    "validate HTTPS URLs in build tool",
+    "CMS RSS feed source code sync",
+    "structured metadata code generator"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0028",
+  "ss_id": "SCAR-STATE-28",
+  "original_id": null,
+  "title": "The Lazy Reactive Bridge Subscription & Live Cold Getter Invariant (`toValueListenable` / Adapter Lifecycle)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan) & Target 3 (implementation-diff) & Target 4a (adversarial-review — Pillar 3 & 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An adapter bridging a long-lived reactive signal container (`BlocSignalBase<T>`) to a listener-based UI interface (`ValueListenable<T>` via `bloc.toValueListenable()` or `bloc.toListenable()`) eagerly calls `bloc.subscribe(...)` inside its constructor and initializes a cached snapshot `super(bloc.stateValue)`. Two failure modes immediately arise:\n  1. *Unbounded Subscription Memory Leak*: When callers follow standard Flutter ergonomics and inline `ValueListenableBuilder(valueListenable: bloc.toValueListenable(), ...)` inside a widget `build()` method, `ValueListenableBuilder` calls `addListener` on mount and `removeListener` on unmount or widget update, but **never** calls `.dispose()` on the `ValueListenable` (as `ValueListenable` does not even declare `dispose()`). Every parent widget rebuild allocates a new adapter instance whose eager `bloc.subscribe` closure remains permanently attached to the long-lived `bloc`, leaking memory and firing zombie callbacks on every subsequent state emission until `bloc.close()`.\n  2. *Stale Cold `.value` Snapshot*: If the adapter is made lazy (subscribing only while `_listenerCount > 0`), reading `.value` while 0 listeners are attached returns the stale cached `ValueNotifier._value` from constructor time or the last active listener window, rather than the container's current live state.",
+  "raw_trap": "*The Eager Constructor Subscription & Cached `ValueNotifier._value` Trap*.\n  Developers and LLMs implementing `ValueListenable<T>` commonly subclass `ValueNotifier<T>`, pass the initial state to `super(bloc.stateValue)`, and wire up the upstream subscription inside the constructor body. They assume the consumer will explicitly hold and `.dispose()` the adapter, overlooking that `ValueListenable<T>` is a read-only listener interface whose consumers (`ValueListenableBuilder`, `AnimatedBuilder`, `Listenable.merge`) manage lifecycle strictly through `addListener` / `removeListener` pairs. Furthermore, if a naive `effect()` subscription fires synchronously on registration (`0 -> 1` transition inside `addListener`), calling `notifyListeners()` during `addListener` mutates and notifies the listener list mid-registration.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reference-Counted Lazy Bridge & Live Cold Getter Invariant**:\n  $$\\operatorname{ActiveSubscription}(\\text{Adapter}) \\iff (\\text{listenerCount} > 0) \\land \\neg \\text{isDisposed}$$\n  $$\\forall t, \\quad \\text{Adapter}.\\texttt{value} \\equiv \\text{Source}.\\texttt{stateValue} \\quad (\\text{Live Delegation, Zero Stale Cache})$$\n  1. *Reference-Counted Lazy Subscription (`0 -> 1` and `1 -> 0`)*: Never subscribe to the upstream reactive source inside a `Listenable` / `ValueListenable` adapter constructor. Track active listeners (`_listenerCount`) or query `hasListeners`: subscribe lazily when transitioning from `0 -> 1` listener in `addListener`, and unsubscribe (`_unsubscribe?.call(); _unsubscribe = null;`) immediately when transitioning from `1 -> 0` listeners in `removeListener` (and unconditionally in `dispose()`).\n  2. *Synchronous Registration Re-Entrancy Guard (`isInitial`)*: When the underlying reactive primitive (such as `effect()` or `bloc.subscribe()`) invokes its callback synchronously upon initial registration to track dependencies, guard the callback with `var isInitial = true;` so the synchronous registration pass records dependencies without invoking `notifyListeners()` mid-`addListener`.\n  3. *Live Cold `.value` Delegation*: Override `@override T get value => bloc.stateValue;` to read directly from the upstream reactive source (`untracked` or live getter), guaranteeing that `.value` is always fresh even when zero listeners are registered, while routing change notifications through `notifyListeners()` when `bloc.equals(previous, current)` is false.",
+  "raw_hash": "d9dbfa8c5b668f9837cb9c65a1a45cc09cf2a457db71ee3423eefc35bb7f9984",
+  "wound": "Adapting `BlocSignalBase<T>` to `ValueListenable<T>` via `bloc.toValueListenable()` or `bloc.toListenable()` fails when constructors eagerly call `bloc.subscribe(...)` and cache `super(bloc.stateValue)`. Inlining `ValueListenableBuilder(valueListenable: bloc.toValueListenable(), ...)` in `build()` makes `ValueListenableBuilder` call `addListener` and `removeListener` without ever calling `.dispose()`. Because `ValueListenable` lacks `dispose()`, every rebuild leaks a `bloc.subscribe` closure on `bloc` until `bloc.close()`. Making subscriptions lazy while `_listenerCount > 0` leaves `.value` returning the stale `ValueNotifier._value` snapshot when no listeners attach.",
+  "trap": "Developers subclass `ValueNotifier<T>`, pass `super(bloc.stateValue)`, and subscribe in the constructor assuming callers invoke `.dispose()` on `ValueNotifier._value`. Read-only `ValueListenable<T>` consumers like `ValueListenableBuilder`, `AnimatedBuilder`, and `Listenable.merge` only call `addListener` and `removeListener`. Furthermore, a synchronous `effect()` pass on `0 -> 1` in `addListener` invokes `notifyListeners()` mid-`addListener`.",
+  "circuit_breaker": null,
+  "reflex": "Use reference-counted lazy subscriptions and live getter delegation in `ValueListenable` adapters.\n$$\\operatorname{ActiveSubscription}(\\text{Adapter}) \\iff (\\text{listenerCount} > 0) \\land \\neg \\text{isDisposed}$$\n$$\\forall t, \\quad \\text{Adapter}.\\texttt{value} \\equiv \\text{Source}.\\texttt{stateValue} \\quad (\\text{Live Delegation, Zero Stale Cache})$$\nNever subscribe inside a `Listenable` or `ValueListenable` adapter constructor. Track `_listenerCount` or `hasListeners` to subscribe on `0 -> 1` in `addListener`. Call `_unsubscribe?.call(); _unsubscribe = null;` on `1 -> 0` in `removeListener` and inside `dispose()`. Guard synchronous `effect()` or `bloc.subscribe()` registration with `isInitial` via `var isInitial = true;`. That flag prevents calling `notifyListeners()` during `addListener`. Override `@override T get value => bloc.stateValue;` using an `untracked` live read so `.value` stays fresh without listeners. Call `notifyListeners()` only when `bloc.equals(previous, current)` is false.",
+  "socratic_probe": "Will `ValueListenableBuilder` ever call `dispose()` on an inline `ValueListenable<T>` adapter? When `_listenerCount` is zero, how does `.value` stay fresh?",
+  "keywords": [
+    "bridge Bloc to ValueListenable",
+    "use ValueListenableBuilder with signals",
+    "implement custom ValueListenable adapter",
+    "manage addListener removeListener count",
+    "expose Bloc stateValue as Listenable",
+    "connect ValueListenable to AnimatedBuilder"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

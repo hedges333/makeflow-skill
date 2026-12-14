@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-CI-0021",
+  "ss_id": "SCAR-CI-21",
+  "original_id": null,
+  "title": "Subprocess-Fanout Integration Test Exceeds Default 30s `package:test` Timeout on Slower CI Runners (The Local Apple Silicon Speed Illusion)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "TimeoutException"
+  ],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An end-to-end integration test that spawns multiple heavy child processes inside a single `test(...)` block (for example invoking a CLI runner that launches 18 `DartSandbox` `dart analyze` + `dart test` subprocesses concurrently) passes comfortably within `package:test`'s implicit 30-second default timeout on a fast multi-core developer workstation (for example ~24 seconds on Apple Silicon), but fails on 2-vCPU GitHub Actions `ubuntu-latest` runners with `TimeoutException after 0:00:30.000000: Test timed out after 30 seconds`.",
+  "raw_trap": "**The Local Workstation Timing Fallacy**: Because `dart test` prints green locally with zero timeout warnings, the author and critic assume the default 30-second test timeout is sufficient and leave both the `timeout:` parameter and child-process `--concurrency` unbound. On constrained 2-vCPU CI runners, unrestricted subprocess fan-out triggers CPU thrashing and pushes wall-clock latency past 30 seconds.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Does this single `test(...)` case spawn multiple compiler, analyzer, or test-runner subprocesses? If local runtime is already >10 seconds on fast hardware, a 2-vCPU CI runner will blow past `package:test`'s 30-second default! Set an explicit `Timeout` budget and cap child-process concurrency before pushing!\"",
+  "raw_circuit_breaker": "\"HALT! Does this single `test(...)` case spawn multiple compiler, analyzer, or test-runner subprocesses? If local runtime is already >10 seconds on fast hardware, a 2-vCPU CI runner will blow past `package:test`'s 30-second default! Set an explicit `Timeout` budget and cap child-process concurrency before pushing!\"",
+  "raw_reflex": "$$\\operatorname{SubprocessFanout}(T) \\ge 4 \\implies \\texttt{timeout: const Timeout(Duration(minutes: 3))} \\;\\land\\; \\texttt{--concurrency} \\le 4$$\n  1. *Explicit Timeout Annotation on Subprocess-Heavy Tests*: Whenever a single `test(...)` or `group(...)` spawns multiple child processes (`dart analyze`, `dart test`, `flutter test`, `git`, or container builds), declare an explicit `timeout: const Timeout(Duration(minutes: 2..3))` (or `@Timeout(...)`) rather than relying on `package:test`'s implicit 30-second default.\n  2. *Bound Child-Process Fan-Out*: Pass an explicit concurrency cap (for example `--concurrency=2` or `--concurrency=4`) in integration tests so 2-vCPU CI runners do not thrash under unbounded parallel subprocesses.\n  3. *Do Not Weaken Assertions to Fix Timeouts*: Calibrate execution budget and concurrency cleanly; never skip or dilute assertions to beat a default timeout.",
+  "raw_hash": "9b04656cd9bdc1c2fd71dae5a95abf0611e2a6e9368df5b1e28eb998c9be2b6d",
+  "wound": "An integration test spawns multiple heavy child processes inside one `test(...)` block. For example, a CLI runner launches 18 concurrent `DartSandbox` `dart analyze` and `dart test` subprocesses. Fast multi-core developer machines finish inside the 30-second `package:test` default limit. Slower 2-vCPU GitHub Actions `ubuntu-latest` runners hit `TimeoutException after 0:00:30.000000: Test timed out after 30 seconds`.",
+  "trap": "Local `dart test` runs stay green with no timing warnings. Authors assume the 30-second default fits CI and leave `timeout:` and `--concurrency` unbound. Unbounded subprocess fan-out saturates 2-vCPU CI runners and pushes runtime past 30 seconds.",
+  "circuit_breaker": "Halt! Check whether this single `test(...)` spawns multiple compiler, analyzer, or test subprocesses. If local runtime exceeds 10 seconds, 2-vCPU CI runners will exceed the 30-second `package:test` default. Set an explicit `Timeout` budget and cap child concurrency before pushing.",
+  "reflex": "Apply this execution budget when a test fans out subprocesses.\n$$\\operatorname{SubprocessFanout}(T) \\ge 4 \\implies \\texttt{timeout: const Timeout(Duration(minutes: 3))} \\;\\land\\; \\texttt{--concurrency} \\le 4$$\n1. Add `timeout: const Timeout(Duration(minutes: 2..3))` or `@Timeout(...)` to any `test(...)` or `group(...)` spawning heavy subprocesses. Heavy subprocesses include `dart analyze`, `dart test`, `flutter test`, `git`, and container builds. Do not rely on the implicit 30-second `package:test` default.\n2. Cap child-process fan-out with `--concurrency=2` or `--concurrency=4` in integration tests.\n3. Keep all test assertions intact while tuning the timeout budget and concurrency cap.",
+  "socratic_probe": "Does this single Dart `test(...)` spawn multiple analyzer, compiler, or CLI subprocesses? Should you halt and add an explicit `Timeout` when local runtime exceeds 10 seconds? Have you capped subprocess `--concurrency` for 2-vCPU CI runners?",
+  "keywords": [
+    "dart integration test",
+    "package:test Duration budget",
+    "dart test concurrency",
+    "spawn subprocess in test",
+    "github actions ubuntu-latest dart",
+    "flutter integration test runner",
+    "dart cli e2e test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-GOV-0002",
+  "ss_id": "SCAR-GOV-02",
+  "original_id": null,
+  "title": "Silent Review Bot Blindness via Dynamic Rule Refactoring (The Ghost Governance / Unread Skills Trap)",
+  "category": "GOV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Refactoring or relocating critical engineering guidelines, coding standards, and review antibodies from monolithic root prompt files (such as `AGENTS.md`) into modular skill files (such as `.agents/skills/**/SKILL.md`) without auditing the ingestion capabilities of automated pull request review bots (such as legacy Gemini Code Assist). The review bot only ingests static root files and lacks a dynamic filesystem skill loader. As a result, critical safety rules silently vanish from the automated review prompt. Code violating newly relocated rules lands without bot warnings, creating a false illusion of automated gatekeeping (\"ghost governance\") while the review pipeline is completely blind to repository invariants.",
+  "raw_trap": "Developers and autonomous agents naturally favor modular documentation architecture: splitting bloated monolithic rule files into domain-specific skill directories. The agent assumes that because human-facing tooling and next-generation agents dynamically discover `.agents/skills/`, automated continuous integration bots and legacy review apps will do the same. Because no build error, compiler failure, or schema diagnostic occurs when rules are split into skills, the blindness fails open and remains undetected until production bugs escape.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Review Infrastructure Visibility Auditing**:\nNever modularize or relocate repository governance rules into secondary skill directories without first verifying that all automated review pipelines (GitHub Actions, pull request review bots, linters) dynamically ingest those paths:\n  1. *Ingestion Mechanism Verification*: Audit the exact context-loading mechanism of the review bot (verifying whether it supports dynamic directory recursion or only static file imports).\n  2. *Dynamic Skill Ingestion Deployment*: If the review bot lacks dynamic skill loading, deploy a custom review action (for example a GitHub Actions workflow using the Gemini API) that explicitly scans `.agents/skills/**/SKILL.md` from disk and interpolates all active skills into the model prompt before dispatching the review.\n  3. *Upstream Governance Interlock*: Block any pull requests that modularize rules until the review infrastructure upgrade has landed and is verified in continuous integration.",
+  "raw_hash": "328f0f6c3009cbefb848eac6c51bd671f3d2ea3aab413f7a7b354b1011ee38c2",
+  "wound": "Moving repository rules from monolithic `AGENTS.md` files into modular `.agents/skills/**/SKILL.md` files can blind automated pull request review bots. Bots that read only static root files ignore subdirectories. Relocated safety rules then vanish from review prompts, letting violating pull requests pass without warnings.",
+  "trap": "Engineers modularize large rule files into skill directories. They assume CI review bots discover `.agents/skills/` automatically like interactive agents do. Because splitting markdown causes no build error, review blindness goes unnoticed.",
+  "circuit_breaker": null,
+  "reflex": "Verify automated review bot ingestion before relocating governance rules into skill directories.\n1. Audit whether each review bot loads subdirectories recursively or reads static root files only.\n2. If the review bot lacks dynamic loading, deploy a workflow action scanning `.agents/skills/**/SKILL.md`.\n3. Inject all active skill guides into the review prompt before running automated checks.\n4. Hold pull requests that modularize rules until CI verifies the updated review pipeline.",
+  "socratic_probe": "Before moving governance rules out of `AGENTS.md`, can every automated PR review bot ingest `.agents/skills/**/SKILL.md`? If a review bot reads only static root files, what CI workflow update loads modular skills first?",
+  "keywords": [
+    "modularize AGENTS.md rules",
+    "create SKILL.md directory",
+    "refactor repository guidelines",
+    "configure PR review bot",
+    "automated review prompt ingestion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

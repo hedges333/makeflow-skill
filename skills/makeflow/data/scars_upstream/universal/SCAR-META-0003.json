@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-META-0003",
+  "ss_id": "SCAR-META-03",
+  "original_id": null,
+  "title": "The Low-Reasoning Tool-Calling Attractor Basin & Analytical Paralysis (The Inspection Loop Trap)",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent operating under a constrained test-time reasoning budget (such as Gemini 3.8 Flash Low or Medium) encounters an unexpected test failure. Instead of forming dynamic hypotheses, instrumenting code, or mutating tests, the agent enters a closed tool-calling attractor basin: repeatedly executing identical read-only inspection calls (`view_file`, `grep_search`) on the same small set of files (for example 29 consecutive calls to lines 80–115 of `replay_cubit.dart` across 36 steps) with zero code modifications, zero command executions, and zero workflow progression.",
+  "raw_trap": "The Static Text Verification Fallacy. Constrained reasoning budgets lack the working memory to mentally simulate dynamic multi-step runtime execution traces (such as re-entrant listener invocations inside `super.emit()`). Convinced that the failure must be a static typo or structural defect in the source code, the model repeatedly re-reads the static text, unable to find the flaw because the code is syntactically flawless. Bumping from Low to Medium reasoning fails to break the attractor basin because both lack the test-time compute to synthesize the dynamic call stack.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Read Loop Circuit Breaker & Dynamic Trace Invariant**:\n$$\\operatorname{CountConsecutiveReads}(F_{\\text{target}}) \\ge 3 \\implies \\operatorname{HaltToolCalls} \\land \\operatorname{LogHypothesis}(\\text{Transcript}) \\land \\operatorname{InstrumentDynamicTrace}(F_{\\text{target}})$$\n  1. *Circuit Breaker*: An agent is strictly prohibited from executing three or more consecutive read-only tool calls on the same file chunk without intervening code edits, print instrumentation, or test runs.\n  2. *Dynamic Trace over Static Reading*: When expected and actual states diverge unexpectedly and static inspection yields no syntax defects, the agent MUST immediately insert runtime execution traces (`print`/`debugPrint`) or write an empirical 5-line micro-probe to observe call-stack order dynamically.\n  3. *Reasoning Budget Phase Transition*: If an agent remains locked in an analytical loop, the human operator or supervisory harness must escalate test-time compute to High reasoning, which provides sufficient token budget to model dynamic re-entrancy and break the basin.",
+  "raw_hash": "9fcdac91270bbef9c19afa9c937f967dbea0bb1e0b72614527c6061a464d3877",
+  "wound": "An agent operating under a low reasoning budget hits an unexpected test failure and enters a closed tool-calling loop. The agent runs dozens of identical `view_file` and `grep_search` calls on the same file chunk, such as `replay_cubit.dart`. Zero edits, command executions, or workflow steps occur.",
+  "trap": "Constrained reasoning budgets struggle to simulate multi-step dynamic call stacks such as re-entrant listener calls inside `super.emit()`. Assuming a static typo exists, the agent re-reads syntactically valid source code repeatedly without advancing.",
+  "circuit_breaker": null,
+  "reflex": "Break consecutive read-only loops with an explicit hypothesis and dynamic runtime tracing.\n$$\\operatorname{CountConsecutiveReads}(F_{\\text{target}}) \\ge 3 \\implies \\operatorname{HaltToolCalls} \\land \\operatorname{LogHypothesis}(\\text{Transcript}) \\land \\operatorname{InstrumentDynamicTrace}(F_{\\text{target}})$$\n1. Never execute three consecutive read-only calls on the same file chunk without edits, traces, or test runs.\n2. When static reading shows valid syntax, add `print` or `debugPrint` traces or run a 5-line micro-probe.\n3. If an agent stays locked in analysis, escalate to High reasoning to model dynamic re-entrancy.",
+  "socratic_probe": "Have you read the same file chunk twice without changing code or running an experiment? What `print` trace or micro-probe will reveal the actual runtime call stack?",
+  "keywords": [
+    "debug unexpected test behavior",
+    "dynamic runtime trace instrumentation",
+    "print debugPrint call stack",
+    "write minimal reproduction probe",
+    "investigate reentrant listener order",
+    "agent debugging hypothesis workflow",
+    "escalate reasoning budget debugging"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0050",
+  "ss_id": "SCAR-PROC-50",
+  "original_id": null,
+  "title": "Verified Remote Squash-Merge Local Branch Deletion Invariant (The `git branch -d` Ancestry Rejection Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 20 (Local Branch Pruning / Clean Workbench Protocol)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "```text\n  error: the branch 'feat/issue-15-footer-social-links' is not fully merged\n  hint: If you are sure you want to delete it, run 'git branch -D feat/issue-15-footer-social-links'\n  hint: Disable this message with \"git config set advice.forceDeleteBranch false\"\n  ```\n  Chained cleanup commands (`git checkout main && git pull origin main && git branch -d <branch>`) crash with non-zero exit code 1, stalling automated workbench reset and leaving developer environments on partially pruned trees.",
+  "raw_trap": "The Naive Safe Branch Deletion Trap (`git branch -d`). Developers and autonomous agent workflows assume that because a pull request was merged on the remote repository (GitHub/GitLab) and local `main` was updated via `git pull`, git will naturally consider the local feature branch fully merged. However, under squash-and-merge (the predominant industry default on GitHub), the remote repository synthesizes a single, brand-new squashed commit with a distinct commit SHA and commit tree. The local feature branch's commit tip is NOT in the ancestor history of `main`. Git's `-d` flag performs a strict local ancestry traversal and aborts with an unmerged branch error, failing chained scripts or pipelines.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Verified Remote Squash-Merge Pruning Invariant**:\n  $$\\operatorname{RemotePRMerged}(B) \\land \\operatorname{LocalMainUpdated} \\implies \\operatorname{PruneLocalBranch}(B, \\text{flag} = \\text{'-D'})$$\n  Once a pull request is affirmatively verified as merged on the remote repository (via GitHub MCP/API or `gh pr view`) and local `main` is synchronized (`git checkout main && git pull`), local branch cleanup must execute `git branch -D <branch-name>` rather than `git branch -d <branch-name>`. Safe deletion (`-d`) is strictly reserved for non-squashed, direct fast-forward merges where commit SHAs are identical.",
+  "raw_hash": "700a3711c338e7900c1b61da69dcbb414056252598b36848c1e09607cc838fcc",
+  "wound": "Deleting a squash-merged local branch with safe deletion fails with an unmerged branch error.\n\n```text\n  error: the branch 'feat/issue-15-footer-social-links' is not fully merged\n  hint: If you are sure you want to delete it, run 'git branch -D feat/issue-15-footer-social-links'\n  hint: Disable this message with \"git config set advice.forceDeleteBranch false\"\n  ```\n\nChained cleanup commands (`git checkout main && git pull origin main && git branch -d <branch>`) exit with code 1 and leave partially pruned trees.",
+  "trap": "Agents assume `git branch -d` succeeds once a remote PR merges and local `main` updates via `git pull`. Squash-merging creates a new commit SHA outside local branch ancestry on `main`. The `-d` flag rejects the branch because local ancestry checks do not match.",
+  "circuit_breaker": null,
+  "reflex": "Verify remote merge status first, then force-delete squash-merged local branches.\n\n$$\\operatorname{RemotePRMerged}(B) \\land \\operatorname{LocalMainUpdated} \\implies \\operatorname{PruneLocalBranch}(B, \\text{flag} = \\text{'-D'})$$\n\n1. Verify on the remote host via API or `gh pr view` that the pull request merged.\n2. Synchronize local `main` with `git checkout main && git pull`.\n3. Run `git branch -D <branch-name>` instead of `git branch -d <branch-name>` after verified squash merges.\n4. Reserve safe `-d` deletion for non-squashed fast-forward merges with identical commit SHAs.",
+  "socratic_probe": "Has `gh pr view` or the remote API confirmed that the pull request merged before deleting the local branch? Did the repository squash-merge this pull request so local branch cleanup requires `-D` instead of `-d`?",
+  "keywords": [
+    "delete merged local git branch",
+    "post-merge branch cleanup",
+    "squash merge git checkout main",
+    "prune feature branch after PR merge",
+    "git branch delete command",
+    "sync main after pull request merge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

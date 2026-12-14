@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-STATE-0001",
+  "ss_id": "SCAR-STATE-01",
+  "original_id": null,
+  "title": "Ambient Symbol Mutation & Team-Scale Override Decay",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Overriding package symbols, monkey-patching global classes, or using ambient service locators leads to non-deterministic side-effects, action-at-a-distance bugs, and exponential maintenance collapse as team/agent size grows.",
+  "raw_trap": "Using global symbol overrides or ambient mutable state for quick convenience in localized features.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Explicit dependency injection and immutable boundaries only. System behavior must scale predictably across multiple developers and parallel agents without ambient side-effects.",
+  "raw_hash": "99ba61db33c08ff3a5a6911def673c6c86c757db854317df7ffaf3c6bffeb1c4",
+  "wound": "Overriding package symbols, monkey-patching global classes, or relying on ambient service locators creates hidden side effects and distant failures. Maintenance breaks down rapidly as team size or parallel agent count increases.",
+  "trap": "Developers mutate global symbols or ambient mutable state as a quick shortcut inside localized features.",
+  "circuit_breaker": null,
+  "reflex": "Use explicit dependency injection and immutable boundaries everywhere. Design components so behavior stays predictable across multiple engineers and parallel agents without ambient side effects.",
+  "socratic_probe": "What hidden coupling appears when a feature mutates package symbols or global locators? How can explicit constructor injection keep module boundaries predictable?",
+  "keywords": [
+    "dependency injection service wiring",
+    "shared module configuration boundaries",
+    "global service locator replacement",
+    "pass collaborators through constructors",
+    "explicit runtime dependency boundaries",
+    "multi-agent module state design"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

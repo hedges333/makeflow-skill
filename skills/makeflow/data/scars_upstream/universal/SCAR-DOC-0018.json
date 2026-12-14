@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0018",
+  "ss_id": "SCAR-DOC-18",
+  "original_id": null,
+  "title": "The Release-Time Changelog Deferral Fallacy & Per-PR `## Unreleased` Accumulation Invariant",
+  "category": "DOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (Plan & Scar Audit), Target 3 (Concentric Ring 2), & Target 4a (Pillar 1 Critic Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During routine feature and bugfix execution across a multi-package monorepo (such as `BlocSignal` Issues `#316`, `#317`, `#318`), the agent modifies production package code (`lib/`) in packages that maintain a `CHANGELOG.md`, but omits any `CHANGELOG.md` update in the pull request. When the Level-1 Archaeology Worker and Adversarial Critic inspect `CHANGELOG.md` and observe that its top heading is a published version number (`## 1.0.3`, `## 1.1.2`, `## 1.3.3`) rather than an open `## Unreleased` section—or conclude that an internal bugfix did not alter a public method signature—they rationalize: *\"no `## Unreleased` section currently exists in `CHANGELOG.md` (`## 1.0.3` is the top heading), so `CHANGELOG.md` is updated at release-bump time.\"* Over multiple tickets, behavioral fixes, bug remediations, and dependency updates silently accumulate on `main` without being recorded in `CHANGELOG.md`, forcing error-prone manual archaeology at release time or shipping undocumented changes.",
+  "raw_trap": "The Release-Time Batching & Public-Signature-Only Fallacy. Generative agents conflate **version cutting** (promoting `## Unreleased` $\\to$ `## X.Y.Z` and bumping `pubspec.yaml` `version:` at release time) with **change recording** (logging every user-visible fix, feature, breaking change, or dependency update in `CHANGELOG.md` at the moment the PR lands). Furthermore, if the previous release commit replaced `## Unreleased` with `## X.Y.Z`, the absence of an existing `## Unreleased` heading acts as a negative visual cue that tricks the agent into skipping `CHANGELOG.md`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Per-PR `## Unreleased` Changelog Accumulation & Pubspec Hygiene Invariant**:\n  $$\\forall P \\in \\operatorname{TouchedPackages},\\quad \\operatorname{Exists}\\big(P/\\texttt{CHANGELOG.md}\\big) \\land \\big(\\Delta P/\\texttt{lib/} \\neq \\emptyset \\lor \\Delta P/\\texttt{bin/} \\neq \\emptyset \\lor \\Delta P/\\texttt{pubspec.yaml} \\neq \\emptyset\\big) \\implies \\Delta P/\\texttt{CHANGELOG.md} \\ni \\texttt{## Unreleased}$$\n  1. *Mandatory Per-PR `## Unreleased` Entry (Target 2 Plan & Target 3 Ring 2)*: Whenever a ticket modifies production code (`lib/`, `bin/`) or package dependencies (`pubspec.yaml`) in any package (or root repository) that contains a `CHANGELOG.md`, updating `CHANGELOG.md` in that same PR is **mandatory**—including for internal bug fixes, deserialization fixes, and lifecycle hardening.\n  2. *Create `## Unreleased` When Absent*: If the top heading of `CHANGELOG.md` is currently a released version (`## X.Y.Z`), insert a new `## Unreleased` heading above `## X.Y.Z` and record the bullet entry under `## Unreleased` using standard categorized prefixes (`- **BREAKING (<scope>)**: ...`, `- **Feat (<scope>)**: ...`, `- **Fix (<scope>)**: ...`, `- **Perf (<scope>)**: ...`, `- **Dependencies**: ...`) with the canonical issue reference `(#XXX)`.\n  3. *Pubspec Dependency & Version Hygiene*: Whenever a package relies on a newly added or fixed contract in a sibling workspace package, verify and tighten its minimum dependency constraint in `pubspec.yaml` (and record `- **Dependencies**: ...` in `CHANGELOG.md`). Do not bump `pubspec.yaml` `version:` during routine feature/fix PRs unless the ticket is an explicit release-cutting ticket (`## Unreleased` $\\to$ `## X.Y.Z`).\n  4. *Pillar 1 Critic Enforcement (Target 4a)*: During Six-Pillar Adversarial Review (`Pillar 1: Intent & Concentric Documentation`), if a PR modifies `<pkg>/lib/` in a package with `<pkg>/CHANGELOG.md` and `<pkg>/CHANGELOG.md` is absent from `git diff`, the critic MUST raise a `BLOCKER`.",
+  "raw_hash": "75070b74c7c6a50815500a9eeea8af82bc6dfcd7ad4eec4cd7d88602aa818ab3",
+  "wound": "Agents edit production `lib/` code across packages that maintain a `CHANGELOG.md`, as seen in `BlocSignal` issues `#316`, `#317`, and `#318`. They omit `CHANGELOG.md` updates in the pull request. Reviewers see a released version heading like `## 1.0.3`, `## 1.1.2`, or `## 1.3.3` instead of `## Unreleased`. They assume `CHANGELOG.md` updates wait for release bumps because no `## Unreleased` heading exists above `## 1.0.3`. Undocumented fixes accumulate on `main` and force manual `CHANGELOG.md` archaeology at release time.",
+  "trap": "Agents confuse version cutting (`## Unreleased` $\\to$ `## X.Y.Z` and bumping `pubspec.yaml` `version:`) with recording changes in `CHANGELOG.md`. When the previous release replaced `## Unreleased` with `## X.Y.Z`, the missing `## Unreleased` heading tricks agents into skipping `CHANGELOG.md`.",
+  "circuit_breaker": null,
+  "reflex": "Record every production code or dependency change under `## Unreleased` in the same pull request.\n$$\\forall P \\in \\operatorname{TouchedPackages},\\quad \\operatorname{Exists}\\big(P/\\texttt{CHANGELOG.md}\\big) \\land \\big(\\Delta P/\\texttt{lib/} \\neq \\emptyset \\lor \\Delta P/\\texttt{bin/} \\neq \\emptyset \\lor \\Delta P/\\texttt{pubspec.yaml} \\neq \\emptyset\\big) \\implies \\Delta P/\\texttt{CHANGELOG.md} \\ni \\texttt{## Unreleased}$$\n1. Update `CHANGELOG.md` under `## Unreleased` whenever a pull request edits `lib/`, `bin/`, or `pubspec.yaml` in a package with `CHANGELOG.md`. Include internal fixes and lifecycle hardening.\n2. Insert a new `## Unreleased` heading above `## X.Y.Z` when `CHANGELOG.md` starts with a released version. Add categorized bullets under `## Unreleased` such as `- **BREAKING (<scope>)**: ...`, `- **Feat (<scope>)**: ...`, `- **Fix (<scope>)**: ...`, `- **Perf (<scope>)**: ...`, or `- **Dependencies**: ...` with `(#XXX)`.\n3. Tighten minimum sibling dependency constraints in `pubspec.yaml` and log `- **Dependencies**: ...` in `CHANGELOG.md`. Keep `pubspec.yaml` `version:` unchanged on routine pull requests unless cutting a release (`## Unreleased` $\\to$ `## X.Y.Z`).\n4. Raise a `BLOCKER` under `Pillar 1: Intent & Concentric Documentation` when `git diff` edits `<pkg>/lib/` without updating an existing `<pkg>/CHANGELOG.md`.",
+  "socratic_probe": "Did this pull request edit `lib/`, `bin/`, or `pubspec.yaml` in any package containing `CHANGELOG.md`? If `CHANGELOG.md` lacks a `## Unreleased` heading, did you insert one above the latest release? Did you keep `pubspec.yaml` `version:` untouched on this non-release change?",
+  "keywords": [
+    "update CHANGELOG.md",
+    "unreleased changelog section",
+    "dart monorepo changelog",
+    "pubspec.yaml dependency constraint",
+    "pull request changelog entry",
+    "keep a changelog dart",
+    "release version bump"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0074",
+  "ss_id": "SCAR-PROC-74",
+  "original_id": null,
+  "title": "In-Flight Scope Decoupling & Squashed PR Retitling Invariant (Squash-Commit Semantic Drift & Dedicated Tracking Extraction)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    70,
+    90
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 70: ci-triage",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 5 (Implementation Strategy / Plan Amendment) / Step 13 (Triage Bot Review) / Step 15 (Reviewer Assignment)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During pull request review, a composite PR that combines an uncontroversial technical change with a disputed procedural or governance rule is challenged by reviewers. To expedite landing, the agent strips the disputed rule from the branch. However, the agent fails to synchronize the PR's remote metadata: the PR title still reflects the dropped scope (for example *\"Route human review\"*), the PR description body contains obsolete rationale or uncalibrated linter metrics, and the issue tracker retains stale scope bindings. When the pull request is squashed and merged, the repository forge defaults the squashed commit title on the trunk branch (`main`) directly to the stale PR title. The permanent git log on `main` falsely records the landing of a rule that was explicitly excised from the diff, poisoning forensic git archaeology and misleading future contributors.",
+  "raw_trap": "Local Diff Tunnel-Vision & Forge Metadata Desynchronization. Agents treat code changes in git as the sole source of truth. When stripping out an unwanted commit or rule, the agent focuses on `git rebase` and `git diff`, neglecting the remote forge's metadata layer (PR title, PR body, review thread resolutions, and issue tracker comments). Because forge platforms like GitHub synthesize squashed commit messages from PR titles rather than intermediate git commit headers, neglecting PR metadata creates permanent semantic drift in version control history.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The In-Flight Scope Decoupling & Forge Metadata Synchronization Invariant**:\n  $$\\operatorname{DropScope}(\\Delta_{\\text{disputed}}) \\implies \\operatorname{RetitlePR}(\\text{NewCleanScope}) \\land \\operatorname{RefreshPRBody}() \\land \\operatorname{ExtractTicket}(\\Delta_{\\text{disputed}}) \\land \\operatorname{AuditLog}(\\text{IssueTracker})$$\n  Whenever an in-flight pull request drops or decouples a component of its original scope:\n  1. *Immediate PR Retitling*: The PR title MUST be updated immediately via the forge CLI (`gh pr edit <PR> --title \"...\"`) to reflect solely the surviving scope, guaranteeing that the eventual squash commit header on `main` matches the actual diff.\n  2. *PR Description & Metrics Refresh*: Excise all bullets, arguments, and open questions relating to the dropped scope from the PR description body. Re-run any repository doc-checkers or lint scripts and refresh output statistics in the body file.\n  3. *Dedicated Tracking Ticket Extraction*: File a new, dedicated issue tracker ticket for the decoupled scope, explicitly documenting the trade-offs, options, and blockers so the architectural decision is not lost.\n  4. *Audit Comment on Parent Issue*: Post a structured plan-change comment on the originating tracker issue detailing why the scope was dropped, what the surviving PR closes, and which new ticket now tracks the deferred work.",
+  "raw_hash": "704bee097089f6779442d066d7bbf520cff630caa186a1d21ebfb8ed6ef3c092",
+  "wound": "An agent drops disputed scope from an open pull request without updating remote PR metadata. The PR title and description still describe removed work. When squashed onto `main`, the commit log falsely claims the dropped change landed.",
+  "trap": "Agents focus only on local `git diff` and forget remote forge metadata. GitHub builds squash commit titles from the PR title, leaving stale scope permanently in trunk history.",
+  "circuit_breaker": null,
+  "reflex": "Update the PR title immediately with `gh pr edit` to match only the surviving branch diff. Remove dropped bullets, arguments, and stale check output from the PR description body. Re-run relevant doc or lint checks and refresh metrics in the PR body. Search open issues with `gh issue list` to deduplicate deferred scope per `SCAR-PROC-108`. Ask the human operator for explicit confirmation before creating any follow-up tracker ticket.",
+  "socratic_probe": "Does the remote PR title and description match the surviving diff before a squash merge onto `main`? Did you deduplicate open issues and request operator approval before filing a ticket for dropped scope?",
+  "keywords": [
+    "gh pr edit title",
+    "update pr description",
+    "squash merge commit title",
+    "decouple pr scope",
+    "sync pull request metadata",
+    "gh issue list check",
+    "extract deferred scope"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep PR retitling and description refresh on scope decoupling. Require open-issue deduplication and explicit human confirmation per SCAR-PROC-108 before creating a follow-up ticket.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

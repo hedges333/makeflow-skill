@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0009",
+  "ss_id": "SCAR-RIV-09",
+  "original_id": null,
+  "title": "The Stateless Provider Factory Illusion & Referential Exploding Provider Trap (The Interop Provider Caching & Lifecycle Parity Invariant)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling an interop extension method `bloc.toProvider()` inside UI build methods or reactive dependencies instantiates a new Riverpod provider definition (`NotifierProvider(...)`) on every invocation (`identical(bloc.toProvider(), bloc.toProvider()) == false`). In Riverpod, provider definitions are evaluated by referential identity ($==$); returning a new provider instance on each call destroys Riverpod's internal caching, duplicates container state, triggers continuous re-evaluations, and leaks subscriptions. Furthermore, disposing the Riverpod provider container fails to close the underlying state machine (`autoClose = false` by default, or lack of lifecycle coupling), while container equality updates (`updateShouldNotify`) ignore the state machine's custom equality predicate (`bloc.equals(prev, next)`).",
+  "raw_trap": "The \"Extension Method as Converter\" Fallacy. Autoregressive models treat interop methods (`toProvider()`, `toStream()`, `toListenable()`) as pure, stateless functional transforms ($f: A \\to B$), failing to recognize that in declarative dependency-injection frameworks, the returned provider is an identity-sensitive dependency token whose referential identity must be stable.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Referential Stability & Lifecycle Parity Invariant**:\n$$\\forall b \\in \\operatorname{StateContainer}, \\quad \\operatorname{toProvider}(b) \\implies \\operatorname{IdenticalCached}(\\operatorname{toProvider}(b), \\operatorname{toProvider}(b)) \\land \\operatorname{DelegateLifecycleAndEquality}(b)$$\n  1. *Referential Caching*: Any extension method converting a long-lived state container into a provider definition must return referentially stable instances across repeated calls for identical configuration. Use an `Expando<Map<Config, Provider>>` attached to the source instance to guarantee identity without introducing global memory leaks or preventing garbage collection.\n  2. *Lifecycle Parity (`autoClose`)*: Provide opt-in or explicit lifecycle coupling (`autoClose: false/true`) ensuring that when the DI container disposes the provider scope, the underlying state machine is cleanly closed (`unawaited(bloc.close())`).\n  3. *Equality Delegation*: The provider's change notification filter (`updateShouldNotify`) must delegate directly to the underlying container's equality method (`!bloc.equals(previous, next)`), preventing spurious notifications when custom equality is defined.",
+  "raw_hash": "f57c3c38a429c4838fda84235372d4cc231af3cb4b485843ed3531895aaf58c7",
+  "wound": "Calling an interop extension `bloc.toProvider()` inside UI builds creates a fresh `NotifierProvider(...)` each time (`identical(bloc.toProvider(), bloc.toProvider()) == false`). Riverpod tracks providers by referential identity ($==$), so new instances destroy caching, duplicate state, and leak subscriptions. Disposing the container also skips closing the state machine when `autoClose = false`, and `updateShouldNotify` ignores custom `bloc.equals(prev, next)`.",
+  "trap": "Models treat interop extensions like `toProvider()`, `toStream()`, and `toListenable()` as stateless converters ($f: A \\to B$). They forget that DI frameworks require referentially stable provider tokens.",
+  "circuit_breaker": null,
+  "reflex": "Enforce Referential Stability and Lifecycle Parity for state-container adapters.\n$$\\forall b \\in \\operatorname{StateContainer}, \\quad \\operatorname{toProvider}(b) \\implies \\operatorname{IdenticalCached}(\\operatorname{toProvider}(b), \\operatorname{toProvider}(b)) \\land \\operatorname{DelegateLifecycleAndEquality}(b)$$\n1. Cache generated providers per source instance in an `Expando<Map<Config, Provider>>` to preserve referential identity without blocking garbage collection.\n2. Expose explicit `autoClose: false/true` lifecycle coupling that calls `unawaited(bloc.close())` on container disposal.\n3. Delegate `updateShouldNotify` directly to `!bloc.equals(previous, next)`.",
+  "socratic_probe": "Does calling `bloc.toProvider()` twice for the same instance return an `identical` cached provider from an `Expando`? Did you wire `autoClose` disposal and delegate `updateShouldNotify` to `bloc.equals(previous, next)`?",
+  "keywords": [
+    "bloc toProvider riverpod interop adapter",
+    "dart Expando cache provider identity",
+    "riverpod updateShouldNotify custom equality",
+    "NotifierProvider lifecycle autoClose bloc.close",
+    "flutter state container provider wrapper",
+    "referential identity riverpod provider factory"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

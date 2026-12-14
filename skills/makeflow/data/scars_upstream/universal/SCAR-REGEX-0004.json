@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-REGEX-0004",
+  "ss_id": "SCAR-REGEX-04",
+  "original_id": null,
+  "title": "Multiline `\\s*` Cross-Line Bleed & Inverted Substring `RangeError` (The Empty-Field Newline Swallow Trap)",
+  "category": "REGEX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "RangeError",
+    "FormatException"
+  ],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multiline line-oriented regular expressions (`multiLine: true`), placing `\\s*` after a field delimiter (such as `r'^\\*\\s*\\*\\*Status\\*\\*:\\s*(.+)$'` or `r'^\\*\\s*\\*\\*Validity\\*\\*:\\s*(.*)$'`) allows `\\s*` to match and consume the line-ending `\\n` whenever the field value on that line is empty or whitespace-only. This triggers two immediate failures in downstream parsers:\n  1. `match.end` advances onto or past the end of the *next* line (such as `* **The Wound**: ...`), so `text.substring(match.end, nextFieldMatch.start)` crashes with an unhandled `RangeError` (`start > end`).\n  2. `(.+)` captures the entire subsequent field line, raising a false `FormatException` on valid empty metadata fields and rendering `if (raw.isEmpty) return default;` unreachable dead code outside EOF-terminated fixtures.",
+  "raw_trap": "**The Horizontal-Whitespace-Equals-`\\s` Fallacy**: Developers and language models instinctively write `\\s*` to skip spaces after a colon in `multiLine: true` regexes, forgetting that `\\s` includes `\\r` and `\\n` in Dart, PCRE, and JavaScript. Worse, unit tests for empty or whitespace-only fields are routinely written as single-line EOF-terminated strings (`'* **Status**:   '`), which pass vacuously because there is no `\\n` and no subsequent line to swallow.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never use `\\s*` after a line-header delimiter in a `multiLine: true` `RegExp`! In Dart, `\\s` matches `\\n`, so `\\s*(.*)$` bleeds across the newline onto the next field and inverts `substring(startIndex, blockEnd)` into a `RangeError`! Always use horizontal-only `[ \\t]*`, clamp `blockEnd >= startIndex`, and never terminate empty-field unit tests at EOF!\"",
+  "raw_circuit_breaker": "\"HALT! Never use `\\s*` after a line-header delimiter in a `multiLine: true` `RegExp`! In Dart, `\\s` matches `\\n`, so `\\s*(.*)$` bleeds across the newline onto the next field and inverts `substring(startIndex, blockEnd)` into a `RangeError`! Always use horizontal-only `[ \\t]*`, clamp `blockEnd >= startIndex`, and never terminate empty-field unit tests at EOF!\"",
+  "raw_reflex": "$$\\operatorname{LineFieldRegex}(\\text{key}) \\implies \\texttt{[ \\t]*} \\quad (\\text{NEVER } \\texttt{\\s*} \\text{ after delimiter}) \\;\\land\\; \\operatorname{Slice}(\\text{start}, \\text{end}) \\implies \\text{end} \\ge \\text{start}$$\n  1. *Horizontal-Only Intra-Line Whitespace*: In `multiLine: true` line-header regexes, strictly use `[ \\t]*` (never `\\s*`) between the delimiter and the line's capture group (for example `r'^\\*[ \\t]*\\*\\*Status\\*\\*:[ \\t]*(.*)$'`).\n  2. *Monotonic Slice Bounds*: Before calling `text.substring(startIndex, blockEnd)` to extract a multi-line field body, search from `startIndex` (`allMatches(text, startIndex)`) and assert or clamp `blockEnd >= startIndex`.\n  3. *Multi-Line Empty-Field Test Fixtures*: Every test verifying empty or whitespace-only metadata fields MUST place a subsequent field line immediately below (for example `'* **Status**:   \\n* **The Wound**: body'`), never terminating the fixture at EOF.",
+  "raw_hash": "fec9dcbeee105ed384aff3ed3e24b91bce171ff99eb7b87a1ea1b31dc8d6c04f",
+  "wound": "In `multiLine: true` regexes, placing `\\s*` after a field delimiter (`r'^\\*\\s*\\*\\*Status\\*\\*:\\s*(.+)$'` or `r'^\\*\\s*\\*\\*Validity\\*\\*:\\s*(.*)$'`) lets `\\s*` consume `\\n` on empty fields. Then `match.end` advances onto the next line (`* **The Wound**: ...`), so `text.substring(match.end, nextFieldMatch.start)` throws `RangeError` (`start > end`). Also `(.+)` captures the next line, throwing `FormatException` and making `if (raw.isEmpty) return default;` unreachable.",
+  "trap": "Agents write `\\s*` in `multiLine: true` regexes, forgetting that `\\s` includes `\\r` and `\\n` across regex engines. Empty-field tests also use single-line strings like `'* **Status**:   '` at EOF with no trailing `\\n` to swallow.",
+  "circuit_breaker": "HALT! Never use `\\s*` after a line-header delimiter in a `multiLine: true` `RegExp`. Because `\\s` matches `\\n`, `\\s*(.*)$` bleeds onto the next line and causes `substring(startIndex, blockEnd)` to throw `RangeError`. Use `[ \\t]*`, clamp `blockEnd >= startIndex`, and include a second line in empty-field tests.",
+  "reflex": "Restrict intra-line delimiter whitespace to horizontal spaces and tabs.\n\n$$\\operatorname{LineFieldRegex}(\\text{key}) \\implies \\texttt{[ \\t]*} \\quad (\\text{NEVER } \\texttt{\\s*} \\text{ after delimiter}) \\;\\land\\; \\operatorname{Slice}(\\text{start}, \\text{end}) \\implies \\text{end} \\ge \\text{start}$$\n\n1. Use `[ \\t]*` instead of `\\s*` in `multiLine: true` header regexes, such as `r'^\\*[ \\t]*\\*\\*Status\\*\\*:[ \\t]*(.*)$'`.\n2. Before calling `text.substring(startIndex, blockEnd)`, search via `allMatches(text, startIndex)` and clamp `blockEnd >= startIndex`.\n3. Place a following field line in every empty-field test, such as `'* **Status**:   \\n* **The Wound**: body'`.",
+  "socratic_probe": "When should you halt using `\\s*` in a multiline field regex? How do multi-line empty-field fixtures verify horizontal whitespace and substring slice bounds?",
+  "keywords": [
+    "multiline regex field parser",
+    "match horizontal whitespace regex",
+    "parse markdown key value lines",
+    "RegExp multiLine capture group",
+    "substring slice regex matches",
+    "parse empty metadata fields"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

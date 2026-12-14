@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-VERIF-0003",
+  "ss_id": "SCAR-VERIF-03",
+  "original_id": null,
+  "title": "Xcode `CoreSimulator` Launch Hang Fallback & Headless Chrome Emulated-Theme Verification",
+  "category": "VERIF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [
+    "SIGKILL"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 72 (verification-proof-approved)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 72 live visual proof verification: (1) executing wrapper scripts that invoke `python3` (such as `.scripts/emulators.sh`) terminates immediately with `exit 137` (`SIGKILL`) under macOS AMFI, blocking automated simulator discovery and boot; (2) on Xcode 26 `CoreSimulator`, `xcrun simctl launch` can hang indefinitely after `xcodebuild` finishes even after launching `DeviceHub.app` or rebooting the simulator; (3) pivoting to headless Chrome (`--web-browser-flag=--headless=new`) exits with code `2` when conflicting or improperly passed `--window-size` flags are supplied via build wrapper `ARGS`, and headless WebGL/CanvasKit snapshots can render black without software ANGLE flags (`--enable-webgl --use-angle=swiftshader-webgl`) or fail light/dark contrast checks unless the browser color scheme is toggled programmatically.",
+  "raw_trap": "Repeatedly retrying `make ios-simulator`, polling a wedged `simctl launch` process indefinitely across turns, or capturing uninspected single-theme headless web screenshots without driving viewport size and `prefers-color-scheme` emulation.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Do not burn turns retrying an AMFI-killed `python3` wrapper or a wedged `CoreSimulator` `simctl launch`! Bypass `python3` with `jq` immediately (filing a dedicated meta-ticket to remove `python3` from repo scripts), shut down any wedged simulator cleanly before pivoting, and drive headless Chrome deterministically over CDP!",
+  "raw_circuit_breaker": "HALT! Do not burn turns retrying an AMFI-killed `python3` wrapper or a wedged `CoreSimulator` `simctl launch`! Bypass `python3` with `jq` immediately (filing a dedicated meta-ticket to remove `python3` from repo scripts), shut down any wedged simulator cleanly before pivoting, and drive headless Chrome deterministically over CDP!",
+  "raw_reflex": "$$\\operatorname{Exit}_{137}(\\texttt{python3}) \\implies \\operatorname{ResolveUDID}(\\texttt{xcrun simctl ... | jq}) \\land \\operatorname{FileMetaTicket}(\\text{drop }\\texttt{python3})$$\n  $$\\operatorname{Stalled}(\\texttt{simctl launch}) \\implies \\operatorname{Teardown}(\\texttt{stop\\_runs.sh} \\land \\texttt{simctl shutdown}) \\prec \\operatorname{HeadlessChromeCDP}(\\text{--headless=new})$$\n  1. *AMFI `python3` Bypass via `jq`*: Resolve and boot an available iPhone simulator UDID directly with `xcrun simctl list devices available --json | jq ...` whenever a repo wrapper script invokes `python3` and aborts with `exit 137`; file a follow-up CI/scripts ticket to replace `python3` with `jq`.\n  2. *Clean Simulator Teardown Before Web Fallback*: If `xcrun simctl launch` stalls past initial boot/install, terminate the wedged runner (`.scripts/stop_runs.sh`, `xcrun simctl status_bar ... clear`, `xcrun simctl shutdown`) before launching the web verification target (`SCAR-VERIF-02`).\n  3. *Headless Chrome + CDP Viewport & Light/Dark Verification*: Launch Flutter web with `--web-browser-flag=--headless=new` (adding `--web-browser-flag=--enable-webgl --web-browser-flag=--use-angle=swiftshader-webgl` when WebGL/CanvasKit renders blank), query the DevTools WebSocket debugger endpoint (`http://127.0.0.1:<port>/json`), resize the viewport (`Browser.setWindowBounds`), toggle `Emulation.setEmulatedMedia` (`prefers-color-scheme: dark` / `light`), capture screenshots via `Page.captureScreenshot`, inspect every PNG with `read_file`, and shut down both web runner and emulator daemons cleanly once screenshots are captured.",
+  "raw_hash": "6c3f63521b9e79127a03905325e364e646ee9aeac74ec2f14ee0b3024c61849b",
+  "wound": "During Flutter UI visual verification, `xcrun simctl launch` on Xcode `CoreSimulator` can stall indefinitely after `xcodebuild` finishes, even after rebooting the simulator. When falling back to headless Chrome (`--web-browser-flag=--headless=new`), conflicting `--window-size` flags can exit with code `2`. Headless WebGL or CanvasKit frames can render black without software ANGLE flags (`--enable-webgl --use-angle=swiftshader-webgl`). Single-theme captures also miss contrast issues unless `prefers-color-scheme` toggles programmatically.",
+  "trap": "1. Polling a wedged `simctl launch` process indefinitely across turns.\n2. Leaving the simulator running during web fallback.\n3. Capturing single-theme headless Chrome screenshots without configuring WebGL, viewport bounds, and color-scheme emulation.",
+  "circuit_breaker": "HALT! Stop polling a stalled `CoreSimulator` launch. Shut down the wedged simulator cleanly first. Then run deterministic headless Chrome verification over CDP.",
+  "reflex": "Shut down stalled simulators cleanly and drive Flutter web verification over Chrome DevTools Protocol (CDP).\n$$\\operatorname{Stalled}(\\texttt{simctl launch}) \\implies \\operatorname{Teardown}(\\text{AppRunner} \\land \\texttt{simctl shutdown}) \\prec \\operatorname{HeadlessChromeCDP}(\\texttt{--headless=new})$$\n1. When `xcrun simctl launch` stalls past boot and install, stop the app runner, clear status bar overrides, and run `xcrun simctl shutdown`.\n2. Launch Flutter web with `--web-browser-flag=--headless=new`. Add `--web-browser-flag=--enable-webgl` and `--web-browser-flag=--use-angle=swiftshader-webgl` when WebGL or CanvasKit renders blank.\n3. Connect to the DevTools debugger endpoint at `http://127.0.0.1:<port>/json`.\n4. Set exact viewport size with `Browser.setWindowBounds` and toggle dark and light modes with `Emulation.setEmulatedMedia`.\n5. Capture screenshots with `Page.captureScreenshot`, inspect every PNG with `read_file`, and shut down the web runner and emulators cleanly.",
+  "socratic_probe": "When `xcrun simctl launch` stalls, what simulator teardown steps must finish before switching to Flutter web? Does your headless Chrome CDP session set SwiftShader WebGL flags, `Browser.setWindowBounds`, and both `prefers-color-scheme` themes?",
+  "keywords": [
+    "flutter web headless chrome verification",
+    "chrome devtools protocol Page.captureScreenshot",
+    "Emulation.setEmulatedMedia dark light mode",
+    "Browser.setWindowBounds viewport screenshot",
+    "swiftshader-webgl headless canvas rendering",
+    "xcrun simctl shutdown flutter runner"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep clean simulator teardown before web fallback and deterministic headless Chrome CDP verification (--headless=new, SwiftShader WebGL flags, viewport bounds, and prefers-color-scheme emulation). Remove autonomous ticket filing, the anti-python3 rule, Target 72, and private repo scripts. Curate languages to dart.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

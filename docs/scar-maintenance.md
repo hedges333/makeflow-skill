@@ -31,27 +31,29 @@ make test-sync-scars test-scar-candidate
 make install
 ```
 
-## Makeflow JSON Scar Source of Truth (`skills/makeflow/data/scars/`)
+## JSON Scar Source of Truth (`skills/makeflow/data/scars/` and `skills/makeflow/data/scars_upstream/`)
 
 Makeflow stores every bundled `source = 'makeflow'` scar as a version-controlled JSON file under `skills/makeflow/data/scars/`.
-Store universal or multi-language scars under `skills/makeflow/data/scars/universal/<SCAR-ID>.json`.
-Store single-language scars under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json`, such as `skills/makeflow/data/scars/python/SCAR-LANG-PYTHON-SYS-0005.json`.
+Makeflow stores every bundled `source = 'upstream'` scar as a version-controlled JSON file under `skills/makeflow/data/scars_upstream/`.
+Sync metadata (`etag`, `last_synced_at`) lives in `skills/makeflow/data/scars_upstream/_sync_meta.json`.
+Store universal or multi-language scars under `<root>/universal/<SCAR-ID>.json`.
+Store single-language scars under `<root>/<lang>/<SCAR-ID>.json`, such as `skills/makeflow/data/scars/python/SCAR-LANG-PYTHON-SYS-0005.json`.
 Each filename must match `<SCAR-ID>.json`, and its directory must match the scar primary language.
 
-Run `make build-scars` (`python3 scripts/build_scars_db.py`) to compile the JSON tree into `skills/makeflow/data/scars_registry.db`:
+Run `make build-scars` (`python3 scripts/build_scars_db.py`) to compile both JSON trees into `skills/makeflow/data/scars_registry.db` from scratch:
 
-1. Loads all `skills/makeflow/data/scars/**/*.json` files in sorted order and rejects duplicate IDs, filename mismatches, or directory mismatches.
-2. Validates every scar with `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, canonical ontology and ID checks, lifecycle checks, and permissive SPDX `license` provenance checks.
-3. Upserts every scar via `lib/scars/indexing.py:upsert_scar()` as `source = 'makeflow'`, `visibility = 'public'`, `graduation_status = 'graduated'`, `ss_id = NULL`, and `4fields-v1` `raw_hash`.
-4. Deletes stale `source = 'makeflow'` rows whose JSON files were removed or renamed while leaving all `source = 'upstream'` rows untouched.
-5. Rebuilds `scars_fts` (`porter unicode61`), runs `VACUUM`, and updates `meta.db_size_bytes`.
+1. Loads `skills/makeflow/data/scars/**/*.json` and `skills/makeflow/data/scars_upstream/**/*.json` in sorted order and rejects duplicate IDs, filename mismatches, or directory mismatches.
+2. Validates every Makeflow scar against prose, probe, keyword, ontology, lifecycle, and permissive SPDX `license` rules.
+3. Validates every upstream scar against `ss_id`, `raw_hash`, curation, override, lifecycle, provenance, and active prose rules.
+4. Compiles both scar trees atomically into a fresh SQLite database via `lib/scars/indexing.py:upsert_scar()` even when `scars_registry.db` does not exist.
+5. Restores `meta.etag` and `meta.last_synced_at` from `_sync_meta.json`, rebuilds `scars_fts` (`porter unicode61`), runs `VACUUM`, and updates `meta.db_size_bytes`.
 
-Run `python3 scripts/build_scars_db.py --check` to verify 1-to-1 parity between JSON source files and `skills/makeflow/data/scars_registry.db`.
+Run `python3 scripts/build_scars_db.py --check` to verify 1-to-1 parity across both JSON trees and `skills/makeflow/data/scars_registry.db`.
 The `--check` flag opens SQLite strictly read-only and exits non-zero when any drift exists without mutating the database.
 When rebasing a branch after another scar PR merges to `main`, rebuild the binary registry cleanly in one command:
 
 ```bash
-git checkout origin/main -- skills/makeflow/data/scars_registry.db && make build-scars
+make build-scars
 ```
 
 ### Per-Scar Authoring JSON Schema (`skills/makeflow/data/scars/`)
@@ -114,12 +116,13 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
 ## Two-Part Maintainer Workflow
 
 1. **`make sync-scars`** (`scripts/sync_synthetic_scars.py`): Fetches `https://syntheticscars.org/registry.json` deterministically without invoking an AI agent.
-   - Inserts unseen upstream `ss_id` rows with `active = 1, vetted = 0, override = 0`. Maps upstream `Dormant*` and code-graduated statuses into `lifecycle` and `enforced_by`.
-   - Leaves `source = 'makeflow'` rows untouched. Updates `graduation_status`, `lifecycle`, and `enforced_by` on non-overridden rows when upstream status changes without changing `raw_hash`.
-   - Updates `raw_*` and `raw_hash` when a non-overridden row (`override = 0`) changes upstream. Clears derived prose to `NULL` and resets `active = 1, vetted = 0, override = 0`.
-   - Updates `raw_*` and `raw_hash` and sets `vetted = 0` when an overridden row (`override = 1`) changes upstream. Preserves `override = 1`, `override_notes`, and custom Makeflow prose.
-   - Prints status counts including `Dormant scars`, `Graduated scars`, `Scars needing processing`, and `Scars needing override reconciliation`.
-2. **Interactive `agy` session + `scripts/maintain_scars.py`**: Uses one warm interactive session to review accuracy and reconcile overrides. Writes Simple English prose and semantic Socratic probes, then saves via deterministic Python scripts.
+   - Reads existing upstream records from `skills/makeflow/data/scars_upstream/` and writes created or updated upstream scars as per-scar JSON files plus `_sync_meta.json`.
+   - Inserts unseen upstream `ss_id` records with `active = 1, vetted = 0, override = 0`. Maps upstream `Dormant*` and code-graduated statuses into `lifecycle` and `enforced_by`.
+   - Leaves `skills/makeflow/data/scars/` Makeflow files untouched. Updates `graduation_status`, `lifecycle`, and `enforced_by` on non-overridden scars when upstream status changes without changing `raw_hash`.
+   - Updates `raw_*` and `raw_hash` when a non-overridden scar (`override = 0`) changes upstream. Clears derived prose to `null` and resets `active = 1, vetted = 0, override = 0`.
+   - Updates `raw_*` and `raw_hash` and sets `vetted = 0` when an overridden scar (`override = 1`) changes upstream. Preserves `override = 1`, `override_notes`, and custom Makeflow prose.
+   - Compiles `skills/makeflow/data/scars_registry.db` deterministically from both JSON trees. Prints status counts including `Dormant scars`, `Graduated scars`, `Scars needing processing`, and `Scars needing override reconciliation`.
+2. **Interactive `agy` session + `scripts/maintain_scars.py`**: Uses one warm interactive session to review accuracy and reconcile overrides. Writes Simple English prose and semantic Socratic probes into upstream JSON files, then compiles SQLite via deterministic Python scripts.
 
 ## Deterministic Maintainer CLI (`scripts/maintain_scars.py`)
 
@@ -127,14 +130,14 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
 
 - **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
 - **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, and zero-exposure scars with zero network transfer.
-- **`pending`**: Opens SQLite read-only and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
+- **`pending`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
   - `unvetted_complete` lists complete rows with `vetted = 0`.
   - Optional flags: `--mode all|reconcile|unprocessed|unvetted`, `--limit <N>`.
 - **`query`**: Opens SQLite read-only and filters scars by operational lifecycle (`--scars=active|dormant|graduated|all`, default `active`). Use `--scars=dormant` after model upgrades to audit non-monotonic regressions.
 - **`graduate --id <ID> --enforced-by <ref>`**: Evaluates optional `--d-cost`, `--n-runs`, and `--c-cost` under `D < N * C`. Sets `lifecycle = 'graduated'` and `enforced_by` so hot prompt queries stop injecting prose.
-- **`validate --input <file>`**: Opens SQLite read-only and validates a JSON file without modifying the database. Accepts one scar object, an array of objects, or `{"scars": [...]}`.
+- **`validate --input <file>`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and validates candidate JSON without modifying files. Accepts one scar object, an array of objects, or `{"scars": [...]}`.
   - Enforces `ScarCandidateValidator`, `validate_socratic_probe()`, and `validate_keywords()`.
   - Descriptive fields (`wound`, `trap`) stay at 25 words or fewer per sentence. Procedural fields (`circuit_breaker`, `reflex`) stay at 20 words or fewer per sentence.
   - `socratic_probe` requires 1 to 3 questions ending in `?` at 20 words or fewer each. Prose forbids contractions, semicolons, and em-dashes outside code or math spans.
@@ -144,8 +147,8 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
   - Lifecycle fields (`lifecycle` in `active`, `dormant`, `graduated`, and optional `enforced_by`) require non-empty `enforced_by` when `lifecycle = 'graduated'`. Active and dormant rows must keep `enforced_by` empty or `null`.
   - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), optional `target_domain`, and optional provenance fields (`license`, `reference_source`, `reference_url`). Validates consistency between `target_namespace`, `target_domain`, and `languages`, and requires HTTP(S) URLs for non-empty `reference_url`.
   - Rejects unknown JSON keys and attempts to mutate immutable columns (`source`, `ss_id`, `original_id`, `title`, `category`, `applies_when`, `raw_*`, `raw_hash`).
-- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, allocates collision-free IDs inside `BEGIN TRANSACTION` when `target_namespace` or `target_domain` requests a rename. Updates `id`, `category`, `category_slug`, `lifecycle`, `enforced_by`, `license`, `reference_source`, `reference_url`, and curated `languages` while keeping `ss_id` unchanged. Rebuilds `scars_fts`, vacuums (unless `--no-vacuum`), updates `meta.db_size_bytes`, and emits old-to-new mappings under `renamed`.
-- **`finalize`**: Rebuilds `scars_fts`, vacuums, updates `meta.db_size_bytes`, and prints JSON status counts without mutating `scars` rows.
+- **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, writes updated upstream JSON files atomically under `skills/makeflow/data/scars_upstream/` and deletes old paths on ID rename or primary-language change. Preserves `ss_id`, recompiles SQLite deterministically (skipping `VACUUM` with `--no-vacuum`), and emits old-to-new mappings under `renamed`.
+- **`finalize`**: Compiles `skills/makeflow/data/scars_registry.db` deterministically from JSON, rebuilds `scars_fts`, runs `VACUUM`, updates `meta.db_size_bytes`, and prints JSON status counts.
 
 ## Bundled Tier 1 Source and Licensing Policy
 
@@ -243,7 +246,7 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
 - Assign each worker one disjoint input JSON file and one temporary output JSON file.
 - Each worker evaluates every scar and flags questionable scars without writing prose.
 - Each worker writes sound scars to its output file and runs maintain_scars.py validate until exit 0.
-- Workers must never write to skills/makeflow/data/scars_registry.db directly and must not use worker-side lock scripts.
+- Workers must never edit `skills/makeflow/data/scars_upstream/` or `skills/makeflow/data/scars_registry.db` directly and must not use worker-side lock scripts.
 - Workers may include curated languages and optional target_namespace or target_domain in candidate JSON when a scar namespace is wrong.
 - Display a brief summary in chat when each worker finishes.
 - Save validated sound batches sequentially with maintain_scars.py save --no-vacuum, report any renamed old-to-new ID mappings, and delete temporary files.
@@ -294,6 +297,7 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
 
 7. When all queues are clear, run:
    python3 scripts/maintain_scars.py finalize --db-path skills/makeflow/data/scars_registry.db
+   python3 scripts/build_scars_db.py --check
    make test-sync-scars test-scar-candidate
 ```
 

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-SSR-0002",
+  "ss_id": "SCAR-SSR-02",
+  "original_id": null,
+  "title": "Explicit Type & Constructor Qualification in Declarative Style Trees (The Dot-Shorthand Constructor Ambiguity)",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Using unqualified dot-shorthand constructor invocations (for example `fontFamily: const .list(...)`) inside declarative CSS/styling trees causes compiler parsing failures, ambiguity errors, or static analysis rejections under heterogeneous Dart SDK environments.",
+  "raw_trap": "Unqualified Dot-Shorthand Eagerness. Generative models assume modern constructor shorthand works uniformly across nested collection parameters in declarative styling DSLs where contextual target typing is overloaded or complex.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Constructor Qualification Invariant**:\n$$\\forall E \\in \\text{DeclarativeStyleTree}, \\quad \\operatorname{QualifyConstructor}(E) \\implies \\neg \\operatorname{AmbiguousSyntax}(E)$$\n  Always explicitly qualify collection and complex type constructors in declarative style and theme definitions (for example `const FontFamily.list([FontFamily('Fira Code'), FontFamilies.monospace])`).",
+  "raw_hash": "1075fd1023037068be897c8edfc4a38acf5de789f62557271283730a793a325e",
+  "wound": "Unqualified dot-shorthand constructors like `fontFamily: const .list(...)` inside declarative CSS style trees cause parsing and static analysis rejections. Heterogeneous Dart SDK environments interpret these overloaded contextual types inconsistently.",
+  "trap": "Generative models assume modern dot-shorthand constructor syntax works across nested collection parameters in declarative styling DSLs. Overloaded target types in style trees make unqualified shorthand ambiguous.",
+  "circuit_breaker": null,
+  "reflex": "Qualify every complex type constructor explicitly in declarative style trees.\n$$\\forall E \\in \\text{DeclarativeStyleTree}, \\quad \\operatorname{QualifyConstructor}(E) \\implies \\neg \\operatorname{AmbiguousSyntax}(E)$$\nWrite explicit type names for collection constructors in style and theme definitions. Use forms such as `const FontFamily.list([FontFamily('Fira Code'), FontFamilies.monospace])`.",
+  "socratic_probe": "Which Dart SDK versions compile this declarative style tree? Where do nested collection style properties need explicit type qualification?",
+  "keywords": [
+    "style declarative CSS tree",
+    "define fontFamily const list",
+    "write Jaspr theme styles",
+    "declare FontFamily style property",
+    "configure Dart SSR styling",
+    "author nested style collections"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

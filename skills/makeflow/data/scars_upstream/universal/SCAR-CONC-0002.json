@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-CONC-0002",
+  "ss_id": "SCAR-CONC-02",
+  "original_id": null,
+  "title": "Aggregate In-Flight Counter Drift vs. Active-Leader Token Identity in Preemptive Concurrency Transformers",
+  "category": "CONC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart",
+    "javascript"
+  ],
+  "frameworks": [
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (Archaeology & Plan), Target 3 (TDD Red/Green), Target 4a (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `BlocSignal` Issue [#324](https://github.com/RandalSchwartz/BlocSignal/issues/324) ([PR #350](https://github.com/RandalSchwartz/BlocSignal/pull/350), Finding `R10` in Epic [#314](https://github.com/RandalSchwartz/BlocSignal/issues/314)), auditing `restartable()` in `bloc_signals/lib/src/concurrency/event_transformers.dart` revealed that preemption telemetry tracked concurrency using an aggregate reference counter across all uncompleted handler futures (`var inFlight = 0; E? lastInFlightEvent;`) rather than tracking whether the latest active `executionToken` was still running:\n  1. *Slow-Then-Fast Out-of-Order Completion Drift*: When a slow event ($E_1$, token $1$, $80\\text{ms}$) was preempted by a fast event ($E_2$, token $2$, $15\\text{ms}$), `inFlight` incremented from $1$ to $2$ and `lastInFlightEvent` updated to $E_2$. Because Dart `Future` instances are non-cancellable, preempting $E_1$ suppresses its downstream `emit()` calls (`currentToken == executionToken`) without physically aborting $E_1$'s underlying `Future`. When $E_2$ finished at $t = 20\\text{ms}$ while superseded $E_1$ was still draining in the background, `onComplete()` decremented `inFlight` from $2$ to $1$. Because `inFlight == 0` was `false`, `lastInFlightEvent` remained $E_2$ and `inFlight > 0` remained `true`.\n  2. *Spurious `task_preempted` Telemetry & OpenTelemetry Span Corruption*: When a subsequent event ($E_3$, token $3$) arrived at $t = 30\\text{ms}$ while $E_1$'s orphaned future was still draining, `inFlight > 0` ($1 > 0$) evaluated to `true` even though the active leader $E_2$ had already completed cleanly and zero active tasks were in flight. Consequently, `restartable()` emitted a false `BlocTelemetryKeys.taskPreempted` telemetry event blaming the already-completed $E_2$ (`Expected: [1], Actual: [1, 2]`), corrupting downstream span correlation and generating phantom fallback spans in `bloc_signals_otel` (`OtelBlocSignalObserver.onTelemetry`).\n  3. *Synchronous 98% Fast-Path Vulnerability (`SCAR-STATE-30`)*: The exact same false preemption fired whenever a synchronous handler ($E_2$, returning `void` rather than a `Future`, or throwing synchronously) completed inline while a superseded asynchronous handler ($E_1$) was still pending in the background.",
+  "raw_trap": "**The Aggregate In-Flight Reference Counter Conflation (`inFlight++` / `inFlight--`) in Cooperative Cancellation Runtimes**.\n  In runtimes with cooperative `Future` cancellation (for example Dart and JavaScript `Promise` pipelines), pre-trained models and developers routinely equate *\"an active task is currently running and subject to preemption\"* with the aggregate predicate $\\text{inFlight} > 0$ (the total count of uncompleted `Future` instances ever spawned by the transformer). While $\\text{inFlight} > 0$ is exact for non-preemptive transformers (`sequential()`, `droppable()`, where at most one task executes at a time) or pure fan-out transformers (`concurrent()`), it is mathematically invalid under preemptive transformers (`restartable()`) whenever execution durations are non-monotonic ($d(E_k) < d(E_{k-1})$).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Leader-Identity Preemption Automaton & Token-Guarded Completion Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\operatorname{IsActiveLeader}(t) \\iff \\tau_{\\text{active}}(t) \\neq \\bot, \\quad \\operatorname{OnComplete}(k): \\tau_{\\text{active}} == k \\implies \\big(\\tau_{\\text{active}} \\leftarrow \\bot \\land e_{\\text{active}} \\leftarrow \\bot\\big)$$\n  1. *Explicit Leader-Identity State*: Preemptive concurrency transformers (`restartable()`) MUST track the identity of the single active leader (`int? activeExecutionToken; E? activeEvent;`) rather than an aggregate `inFlight` counter.\n  2. *Preemption Emission Gate*: Emit `BlocTelemetryKeys.taskPreempted` (with `event: activeEvent`) if and only if `activeExecutionToken != null` when the new event arrives, immediately before advancing `final currentToken = ++executionToken; activeExecutionToken = currentToken; activeEvent = event;`.\n  3. *Token-Guarded `onComplete()` Clearing*: Define `void onComplete() { if (activeExecutionToken == currentToken) { activeExecutionToken = null; activeEvent = null; } }` and invoke it across all three completion lanes: (a) asynchronous `result.whenComplete(onComplete)`, (b) synchronous 98% fast-path completion (`onComplete()`), and (c) synchronous exception rollback (`catch (_) { onComplete(); rethrow; }`). When the current leader completes, `activeExecutionToken` and `activeEvent` clear immediately (preventing false preemption telemetry and releasing references to large event payloads even while superseded futures drain); when an older superseded future eventually settles, `activeExecutionToken == currentToken` is `false`, so its `onComplete()` safely no-ops without clobbering a newer active leader.",
+  "raw_hash": "3322f6860f3c69d6bad4d474f1e9ff9032f523b65e4cffd1326f49441d51f653",
+  "wound": "An audit of `restartable()` in `bloc_signals/lib/src/concurrency/event_transformers.dart` for `BlocSignal` (`R10`) found aggregate counter drift. Preemption telemetry tracked all uncompleted handler futures with `var inFlight = 0; E? lastInFlightEvent;` instead of checking whether the active `executionToken` still ran.\n1. Slow-then-fast completion drift occurs when slow event $E_1$ (token $1$, $80\\text{ms}$) yields to fast event $E_2$ (token $2$, $15\\text{ms}$). Then `inFlight` rises from $1$ to $2$ and `lastInFlightEvent` becomes $E_2$. Dart `Future` instances cannot cancel. Preempting $E_1$ suppresses its `emit()` calls via `currentToken == executionToken` without aborting the underlying `Future` of $E_1$. When $E_2$ finishes at $t = 20\\text{ms}$ while superseded $E_1$ drains, `onComplete()` lowers `inFlight` from $2$ to $1$. Because `inFlight == 0` is `false`, `lastInFlightEvent` stays $E_2$ and `inFlight > 0` stays `true`.\n2. Spurious `task_preempted` telemetry corrupts OpenTelemetry spans. Event $E_3$ (token $3$) arrives at $t = 30\\text{ms}$ while the orphaned future of $E_1$ still drains. Then `inFlight > 0` ($1 > 0$) evaluates to `true` even though active leader $E_2$ already finished cleanly. As a result, `restartable()` emits a false `BlocTelemetryKeys.taskPreempted` event blaming $E_2$ (`Expected: [1], Actual: [1, 2]`). This corrupts span correlation and creates phantom spans in `bloc_signals_otel` (`OtelBlocSignalObserver.onTelemetry`).\n3. The synchronous 98% fast path (`SCAR-STATE-30`) has the same bug. A synchronous handler $E_2$ returning `void` or throwing synchronously finishes inline while superseded async handler $E_1$ still runs.",
+  "trap": "Cooperative cancellation runtimes like Dart `Future` and JavaScript `Promise` pipelines tempt developers into aggregate reference counting (`inFlight++` and `inFlight--`). They equate an active preemptable task with $\\text{inFlight} > 0$, the total count of uncompleted `Future` instances spawned by the transformer. Although $\\text{inFlight} > 0$ works for `sequential()`, `droppable()`, and `concurrent()`, it fails for preemptive `restartable()` transformers whenever durations satisfy $d(E_k) < d(E_{k-1})$.",
+  "circuit_breaker": null,
+  "reflex": "Apply the leader-identity preemption automaton and token-guarded completion invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$).\n$$\\operatorname{IsActiveLeader}(t) \\iff \\tau_{\\text{active}}(t) \\neq \\bot, \\quad \\operatorname{OnComplete}(k): \\tau_{\\text{active}} == k \\implies \\big(\\tau_{\\text{active}} \\leftarrow \\bot \\land e_{\\text{active}} \\leftarrow \\bot\\big)$$\n1. Track active leader identity in `restartable()` with `int? activeExecutionToken; E? activeEvent;` instead of an aggregate `inFlight` counter.\n2. Emit `BlocTelemetryKeys.taskPreempted` with `event: activeEvent` only when `activeExecutionToken != null` on arrival. Immediately advance `final currentToken = ++executionToken; activeExecutionToken = currentToken; activeEvent = event;`.\n3. Define `void onComplete() { if (activeExecutionToken == currentToken) { activeExecutionToken = null; activeEvent = null; } }`.\n4. Call `onComplete()` on all three completion paths. Cover async `result.whenComplete(onComplete)`, synchronous fast-path `onComplete()`, and synchronous error rollback `catch (_) { onComplete(); rethrow; }`.\n5. When the active leader completes, clear `activeExecutionToken` and `activeEvent` right away. When an older future settles, `activeExecutionToken == currentToken` is `false`, so `onComplete()` skips clearing the newer leader.",
+  "socratic_probe": "When a fast event handler completes before a slower superseded `Future` drains, what happens to an aggregate `inFlight` counter? Does `restartable()` track `activeExecutionToken` and guard `onComplete()` across async, synchronous, and throw completion lanes?",
+  "keywords": [
+    "restartable concurrency transformer",
+    "preemptive event handler telemetry",
+    "executionToken active leader tracking",
+    "Dart Future cooperative cancellation",
+    "JavaScript Promise switchMap tracking",
+    "BlocSignal event_transformers concurrency",
+    "OpenTelemetry preemption span tracking"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

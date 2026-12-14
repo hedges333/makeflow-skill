@@ -1,0 +1,73 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0005",
+  "ss_id": "SCAR-TYPE-05",
+  "original_id": null,
+  "title": "Invariant Generic Collection Parameter Trap in Composite Multi-Providers (The `List<dynamic>` Literal Fallacy)",
+  "category": "TYPE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Defining composite provider widgets or components (such as `MultiBlocSignalProvider` or `MultiBlocSignalListener`) with strictly typed generic list parameters (for example `final List<BlocSignalProvider<dynamic>> providers;`) causes compile-time type errors when consuming developers supply collection literals containing heterogeneous generic instances:\n```dart\n  MultiBlocSignalProvider(\n    providers: [\n      BlocSignalProvider<CounterBloc>(create: (_) => CounterBloc()),\n      BlocSignalProvider<AuthBloc>(create: (_) => AuthBloc()),\n    ],\n    child: ...\n  );\n  ```\n  The Dart compiler infers the list literal as `List<BlocSignalProvider<Object?>>`, which fails type check against `List<BlocSignalProvider<dynamic>>` due to Dart's generic type parameter invariance on collection element boundaries.",
+  "raw_trap": "The Strict Generic Collection Bias. Developers instinctively apply strict generic type arguments to composite widget parameters (`List<Provider<dynamic>>`) to enforce compile-time type hygiene, without recognizing that heterogeneous generic constructors cannot be cleanly inferred into invariant generic lists in Dart literals without awkward explicit type annotations (`<dynamic>[...]`) from end users.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Heterogeneous Compositional Collection Invariant**:\n$$\\forall C \\in \\operatorname{CompositeTreeWidgets}, \\quad \\operatorname{Parameters}(C) \\ni \\operatorname{items}: \\operatorname{List}\\langle\\operatorname{dynamic}\\rangle$$\n  Composite multi-provider and multi-listener containers that accept heterogeneous generic children must type their collection parameter as `List<dynamic>` and execute runtime element checks (`if (item is BlocSignalProvider) ...`) during tree unfolding. This eliminates compile-time type-inference friction and preserves clean declarative syntax across developer codebases.",
+  "raw_hash": "767feb36050e16bd2287b64bc79b978085023a6234f18b9c3cbafe4b7473d410",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": "",
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "List",
+    "dynamic",
+    "MultiBlocSignalProvider",
+    "MultiBlocSignalListener",
+    "final",
+    "BlocSignalProvider",
+    "providers",
+    "Object",
+    "Provider",
+    "if",
+    "item",
+    "is",
+    "SCAR-LANG-DART-TYPE-0005",
+    "type",
+    "invariant",
+    "generic",
+    "collection",
+    "parameter",
+    "trap",
+    "composite",
+    "multi-providers",
+    "literal",
+    "fallacy"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-TEST-0003",
+  "ss_id": "SCAR-TEST-03",
+  "original_id": null,
+  "title": "Target Layer Divergence & Caller-Site Configuration Blindspots (The Subsystem Test Gap)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Unit tests written exclusively against low-level leaf primitives (such as `BlockRenderer`) pass 100% of test assertions while production orchestration pipelines (such as `DocumentProjectPdfProvider.generate()`) remain broken in production due to hardcoded parameter misconfigurations passed at the caller boundary.",
+  "raw_trap": "Assuming that testing an isolated leaf component's capability to render undecorated elements proves that the parent system orchestrates and invokes that leaf component correctly.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Automated regression test suites must assert invariants across both the leaf component layer (verifying engine capability) and the caller/orchestration entrypoint layer (verifying production configuration invocation). When fixing defects caused by caller-site argument misconfiguration, the regression test must execute the actual orchestration entrypoint using inspection probes or geometry assertions.",
+  "raw_hash": "e01ddd02b1430e8fb7f045ef9c72d783afc66b563a256ab01199265a20de3fbc",
+  "wound": "Unit tests targeting only leaf primitives like `BlockRenderer` pass completely while production orchestrators like `DocumentProjectPdfProvider.generate()` remain broken from wrong hardcoded arguments at the caller boundary.",
+  "trap": "Developers assume that testing an isolated leaf component proves the parent orchestrator configures and invokes that leaf component properly.",
+  "circuit_breaker": null,
+  "reflex": "Assert invariants at both the leaf component layer and the caller orchestration entrypoint layer. When fixing caller-site argument bugs, test the real orchestration entrypoint with inspection probes or geometry assertions.",
+  "socratic_probe": "Does this regression test invoke the production orchestration entrypoint rather than only the isolated leaf helper? How do your assertions verify the exact configuration arguments passed across the caller boundary?",
+  "keywords": [
+    "orchestration entrypoint integration test",
+    "caller boundary configuration testing",
+    "pdf renderer pipeline test",
+    "subsystem entrypoint behavior test",
+    "leaf versus orchestrator test coverage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

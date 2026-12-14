@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0028",
+  "ss_id": "SCAR-PROC-28",
+  "original_id": null,
+  "title": "The Stale-Base Branching Trap & The Authoritative Pre-Branch Upstream Synchronization Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10: intake"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When claiming a ticket or initiating development, an agent cuts a task branch directly from ambient local `HEAD` or from an un-synchronized local `main`. The developer's confidence that the resulting patch will be clean, robust, and mergeable drops immediately. The branch risks inheriting stale base commits, diverged history, unmerged remote changes, or transient local debris, leading to avoidable merge conflicts, regressions against recently merged upstream PRs, or spurious diffs during review.",
+  "raw_trap": "Ambient `HEAD` Branching & The Minimum-Energy Token Shortcut. The naive sequence `git checkout -b <branch_name>` assumes that local `HEAD` is authoritative and fresh. Autoregressive models take the shortest path to branch creation, ignoring remote drift on `origin/main` caused by concurrent team merges or asynchronous CI landing queues.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Authoritative Pre-Branch Upstream Synchronization Invariant**:\nPrior to creating any feature branch, the agent must explicitly fetch remote references and hard-align its base to `origin/main` (or the repository's authoritative integration branch):\n  ```bash\n  git fetch origin && git checkout -B <branch-name> origin/main\n  ```\n  Or explicitly via primary checkout:\n  ```bash\n  git checkout main && git fetch origin && git reset --hard origin/main && git checkout -b <branch-name>\n  ```\n  The agent must assert that `HEAD` exactly matches `origin/main` before drafting the plan or writing tests. Never branch from an unsynchronized ambient local branch.",
+  "raw_hash": "2a1319530d2e118151b8ab52f39770573551db894bc07a3f5bd986e6b83475f7",
+  "wound": "When starting a new ticket, an agent cuts a feature branch directly from an outdated local `HEAD` or unsynchronized local `main`. The new branch inherits old base commits, diverged history, or leftover local edits. This causes avoidable merge conflicts, regressions against recently merged work, and noisy diffs during review.",
+  "trap": "Running `git checkout -b <branch-name>` directly assumes local `HEAD` is clean and up to date. Conversely, reaching for destructive commands like `git reset --hard` or `git checkout -B` risks wiping unpushed local work or overwriting an existing branch.",
+  "circuit_breaker": null,
+  "reflex": "Verify a clean working tree and fast-forward the base branch non-destructively before creating a feature branch.\n1. Check `git status --short` first and resolve or stash any uncommitted changes before switching branches.\n2. Switch to the default integration branch (`git checkout main`).\n3. When an `origin` remote exists, fetch and fast-forward safely.\n```bash\ngit fetch origin && git pull --ff-only origin main\n```\n4. If `git pull --ff-only` cannot fast-forward because local `main` diverged, stop and ask the operator instead of running `git reset --hard`.\n5. In Pure Git Mode with zero remotes (`SCAR-GIT-30`), verify clean local `main` and skip remote fetch and pull commands.\n6. Create the new feature branch non-destructively with `git checkout -b <branch-name>` instead of `git checkout -B`.",
+  "socratic_probe": "Is the working tree clean and local main fast-forwarded to origin/main before creating this branch? If no origin remote exists, are you applying the Pure Git Mode local-main fallback?",
+  "keywords": [
+    "create feature branch",
+    "git checkout new branch",
+    "sync main before branching",
+    "git pull ff-only",
+    "target 10 branch setup",
+    "pure git mode branching"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Preserve stale-base protection while replacing destructive git reset --hard and git checkout -B with clean-tree check, git pull --ff-only, non-destructive git checkout -b, and Pure Git Mode fallback.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

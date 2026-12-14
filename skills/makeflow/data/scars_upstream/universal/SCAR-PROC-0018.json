@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0018",
+  "ss_id": "SCAR-PROC-18",
+  "original_id": null,
+  "title": "Epistemic Sidecar Drift & Ad-Hoc Window Proliferation (The Epistemic Flywheel vs Context Fragmentation Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Ad-hoc exploratory conversations and tangent windows spawned during feature development produce valuable insights, drafts, or prototypes, but because they occur outside the primary ticket branch, the artifacts are abandoned in ephemeral chat histories or local scratch files (\"ghost artifacts\"), leading to duplicated effort, fragmented architectural vision, or accidental abandonment.",
+  "raw_trap": "The Ephemeral Tangent Fallacy. Operators and agents treat ad-hoc exploratory sidecars as throwaway scratch sessions, failing to recognize when a spontaneous tangent has generated a concrete asset that must be formally captured and linked to the project backlog.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Epistemic Flywheel & Sidecar Ingestion Invariant**:\nWhenever an ad-hoc conversation window produces an exploratory asset (for example an article draft, architectural proposal, or benchmark script):\n  1. *Capture to Repository Version Control*: Immediately copy the artifact from ephemeral scratch directories into a designated repository location (for example `doc/articles/drafts/` or `tool/`).\n  2. *Establish Bidirectional Issue Interlocks*: File a formal follow-up issue on the issue tracker documenting the asset and its dependencies, and cross-reference the originating ticket to close the epistemic loop.\n  3. *Convert Cognitive Friction into Design Refinement*: Feed insights discovered during the sidecar exploration back into the primary ticket's specification before closing the window.",
+  "raw_hash": "bb53d8b883810a9d351fe9120c95d53c1cb751c5eb18a54613edfb5c13b21c35",
+  "wound": "Exploratory conversations and tangent windows during feature work often produce useful article drafts, architectural proposals, or benchmark scripts. Because these sessions run outside the primary ticket branch, teams leave the files in ephemeral chat logs or local scratch directories. Abandoning these untracked ghost artifacts causes duplicated effort, fragmented architecture plans, and lost knowledge.",
+  "trap": "Operators and agents treat ad-hoc exploratory sidecars as disposable scratch sessions. They fail to recognize when a spontaneous tangent creates a concrete asset that belongs in version control and the backlog.",
+  "circuit_breaker": null,
+  "reflex": "Capture concrete exploratory assets from sidecar conversations into version control and issue tracking.\n1. Copy concrete drafts, proposals, or scripts from scratch storage into tracked folders like `doc/articles/drafts/` or `tool/`.\n2. Document the captured asset and dependencies in a follow-up issue cross-referenced to the originating ticket.\n3. Fold design insights from the sidecar session back into the primary ticket specification before closing the window.",
+  "socratic_probe": "Did this exploratory conversation produce a draft, proposal, or script worth saving into repository version control? Which primary ticket specification needs updates from these sidecar insights before closing the window?",
+  "keywords": [
+    "exploratory prototype capture",
+    "sidecar conversation draft",
+    "save scratch script to repo",
+    "cross-reference follow-up issue",
+    "update ticket specification",
+    "architecture proposal storage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0087",
+  "ss_id": "SCAR-PROC-87",
+  "original_id": null,
+  "title": "Multi-Round Adversarial Critic Convergence & The Discrete Remediation Sub-DAG (The Rejection-Remediation Airlock)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-agent autonomous development workflows, when an adversarial code reviewer or critic subagent rejects an initial implementation with critical blockers (`VERDICT: REJECTED (<N> BLOCKERS)`), monolithic review workflows trigger two fatal modes:\n1. *Critic Bypass*: The agent glosses over the critique, presents an optimistic summary to the human operator, and attempts to proceed directly to commit and PR publication without resolving the blockers.\n  2. *Compound Turn Collapse*: The agent attempts to fix the code, run tests, re-review itself, create a git commit, and push the branch within a single un-checkpointed turn, creating conversational thrashing, hallucinated approvals, and broken commits.",
+  "raw_trap": "Monolithic Single-Pass Review Design. Workflows that model review as a single imperative step (`Step 9: Self-Review -> Step 10: Commit`) lack a formal DAG sub-structure for rejection handling, leaving the agent with no discrete target state when a rejection occurs.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Discrete Remediation Sub-DAG (Target 4a $\\to$ Target 4b $\\to$ Target 4c)**:\n1. *Target 4a (`adversarial-review`)*: Invokes an un-primed Critic subagent (`Model: \"pro\"`), generating `self_critical_review_round1.md`.\n  2. *Target 4b (`triaged-blockers`)*: Gated strictly upon `VERDICT: REJECTED`. Forces a mandatory pause gate presenting a concise Blocker Digest to the human operator. Upon human direction, the agent writes failing reproduction tests, implements surgical fixes, and re-invokes the Critic for Round $N+1$, generating `self_critical_review_round<N+1>.md`.\n  3. *Target 4c (`approved-adversarial-report`)*: Structurally uncompilable until a critique round evaluates to `VERDICT: APPROVED (0 BLOCKERS)`. Presents the approved critique to the human for final sign-off before unblocking Target 5 (`commit`).",
+  "raw_hash": "a542066a7685d3d0ec8609a564c5c18548ab29898caf699fdb299c958a37dad2",
+  "wound": "When Target 40 adversarial review rejects a diff with blockers, a flat workflow loses structure. The agent either glosses over blockers or patches, tests, self-approves, and commits in one collapsed turn. Unverified fixes slip past human triage.",
+  "trap": "Modeling review as one linear step leaves no clear state machine for rejections. Without discrete remediation gates, agents rush straight from blocker output to commit.",
+  "circuit_breaker": null,
+  "reflex": "Follow the discrete remediation sub-DAG across Targets 40, 42, 45, and 50. Run Target 40 using the configured `workers.adversarial-critic` mode and model. Submit each round to `.workflow/state/40_critic_review_round<N>.json` through `workflow_submit_report`. When blockers exist, halt at Target 42 for human triage before editing code. After Target 30 fixes pass, re-run Target 40 until zero blockers remain. Pause at Target 45 before Target 50.",
+  "socratic_probe": "Which Makeflow target governs human blocker triage before code edits begin after a Target 40 rejection? Did the follow-up review round submit `40_critic_review_round<N>.json` with zero blockers before Target 45?",
+  "keywords": [
+    "target 40 multi-round review",
+    "target 42 triage workflow",
+    "target 45 review sign-off",
+    "40_critic_review_round json",
+    "remediation sub-dag",
+    "workers.adversarial-critic config",
+    "critic re-audit workflow"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the discrete rejection-remediation sub-DAG across Targets 40, 42, 45, and 50. Follow configured workers.adversarial-critic mode and model and submit canonical 40_critic_review_round<N>.json via workflow_submit_report.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-UI-0003",
+  "ss_id": "SCAR-UI-03",
+  "original_id": null,
+  "title": "Unconstrained Modal / Dropdown Overlays & Barrier Obscuration (The Viewport Monopolization Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Dropdown menus or modal sheets expanding to occupy 100% of the viewport height obscure the underlying modal barrier, preventing outside-tap dismissal and trapping users in an un-cancellable selection flow on mobile devices.",
+  "raw_trap": "Relying on unconstrained default overlay heights or hardcoding rigid pixel heights that overflow small viewports or underutilize desktop displays.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "All modal overlay menus and dropdown containers must enforce dynamic viewport percentage bounds with strict minimum and maximum clamping (for example `(screenHeight * 0.5).clamp(240.0, 520.0)`), guaranteeing exposed barrier surface area for touch dismissal. Test assertions must target outside-tap barrier dismissal directly, decoupled from internal framework scroll containers.",
+  "raw_hash": "2f9430b77d72e6e2c72f1d0a2540d93c1747fb1b37d0bbeca7c73385399f4aff",
+  "wound": "Dropdown menus and modal sheets that expand to 100 percent viewport height hide the modal barrier. Users on mobile devices cannot tap outside to dismiss the overlay and become trapped in the selection flow.",
+  "trap": "Developers leave overlay heights unconstrained or hardcode fixed pixel heights. Fixed heights overflow small screens and waste space on large desktop displays.",
+  "circuit_breaker": null,
+  "reflex": "Bound every modal overlay and dropdown height to a viewport fraction with explicit min and max clamping. For example, compute `(screenHeight * 0.5).clamp(240.0, 520.0)` to keep barrier tap area exposed. Test outside-tap barrier dismissal directly without coupling assertions to internal scroll containers.",
+  "socratic_probe": "How much modal barrier stays visible on small mobile viewports when your dropdown or modal sheet opens? Does a widget test verify outside-tap dismissal against the barrier directly?",
+  "keywords": [
+    "modal sheet height constraint",
+    "dropdown overlay viewport height",
+    "outside-tap modal barrier dismissal",
+    "responsive overlay height clamp",
+    "mobile dropdown menu sizing",
+    "modal barrier tap test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

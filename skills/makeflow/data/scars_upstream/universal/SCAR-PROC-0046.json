@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0046",
+  "ss_id": "SCAR-PROC-46",
+  "original_id": null,
+  "title": "The \"Scary Diff\" Alarm & Refactoring Churn Transparency (The Structural Un-Indentation Deconstruction & Socratic Fork Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When executing structural refactorings (such as reducing cyclomatic complexity, flattening nested conditional cascades, or decomposing monolithic loops into focused helper functions), the resulting git diff undergoes massive textual churn even when semantic AST execution is 100% invariant. When presented at Step 8 (Diff Review) without prior structural deconstruction, this triggers immediate \"Diff Shock\" in human supervisors (\"the diff looks scary. large changes. expected?\"). The resulting cognitive friction stalls review gates, induces unwarranted fear of silent regression, and risks the hasty rollback or rejection of architecturally necessary decoupling.",
+  "raw_trap": "Visual Churn Conflation & Metric Blindness. Generative agents naively assume that green test suites alone provide sufficient reassurance. They dump raw diff statistics (for example `+120, -135`) or monolithic code blocks without separating *semantic behavioral edits* from *structural indentation churn and helper function extraction*. This forces the human operator to manually audit every un-indented line to verify that logic was preserved rather than mutated.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Structural Churn Deconstruction & Socratic Fork Invariant**:\n$$\\forall D \\in \\operatorname{Diffs}_{\\text{refactor}}, \\quad D = D_{\\text{structural}} \\oplus D_{\\text{semantic}} \\implies \\operatorname{PresentDecomposition}(D_{\\text{structural}}, D_{\\text{semantic}}) \\land \\operatorname{OfferSocraticFork}(D)$$\n  1. *Proactive Churn Deconstruction*: At Step 8 (Diff Presentation), whenever a diff involves substantial lines shifted due to un-indentation (such as converting nested `if` statements to guard clauses) or helper function extraction, the agent MUST explicitly itemize the line counts attributable to purely structural un-nesting versus genuine semantic logic changes prior to requesting approval.\n  2. *The Socratic Refactoring Fork*: If the visual diff exceeds expected localized scope, the agent must present the human sovereign with an explicit architectural choice:\n     - *Option A (Structural Decoupling / Clean Helper Extraction)*: Preserve the extracted helpers and flattened architecture, prioritizing low cyclomatic complexity, long-term maintainability, and testability (\"progress preferred over pretty\").\n     - *Option B (Conservative Localized Inlining)*: Revert extracted helpers into inline scopes to minimize textual git churn if reviewer bandwidth or blast-radius constraints require a minimal surgical footprint.",
+  "raw_hash": "8bb733ff78f348062a5e7a566fe320bbfd679fc94c5ad441aeaec474e23dc480",
+  "wound": "Structural refactorings such as flattening nested conditionals or extracting helpers create large git diffs with unchanged semantics. Presenting a large diff without structural breakdown shocks human reviewers. Reviewers stall approval out of fear of silent regressions and may reject valuable decoupling.",
+  "trap": "Agents assume green tests reassure reviewers and present raw stats like `+120, -135` without explanation. Mixing semantic edits with indentation shifts forces humans to audit every un-indented line manually.",
+  "circuit_breaker": null,
+  "reflex": "Separate structural churn from semantic edits and offer an explicit architectural choice.\n\n$$\\forall D \\in \\operatorname{Diffs}_{\\text{refactor}}, \\quad D = D_{\\text{structural}} \\oplus D_{\\text{semantic}} \\implies \\operatorname{PresentDecomposition}(D_{\\text{structural}}, D_{\\text{semantic}}) \\land \\operatorname{OfferSocraticFork}(D)$$\n\n1. Before requesting diff approval, itemize lines changed by structural un-nesting (such as guard clauses replacing nested `if` blocks).\n2. Separately list lines containing genuine semantic logic changes.\n3. When visual diff size exceeds expected scope, present two clear architectural choices.\n4. Offer Option A to keep extracted helpers and flattened flow for maintainability and testability.\n5. Offer Option B to inline changes locally for a minimal surgical diff footprint.",
+  "socratic_probe": "How many diff lines come from structural un-indentation or helper extraction versus actual behavioral logic edits? Would the reviewer prefer clean structural decoupling or a smaller localized diff footprint for this ticket?",
+  "keywords": [
+    "present refactoring git diff",
+    "extract helper functions",
+    "flatten nested conditionals",
+    "explain diff line counts",
+    "structural code cleanup review",
+    "guard clause refactoring"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

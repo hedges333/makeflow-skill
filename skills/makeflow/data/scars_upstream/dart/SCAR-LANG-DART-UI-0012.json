@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-UI-0012",
+  "ss_id": "SCAR-UI-12",
+  "original_id": null,
+  "title": "Modal Dialog Trigger Reentrancy & The Asynchronous Frame Gap (The Dual-Barrier Entry/Exit Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Rapid consecutive user taps on an action button triggering a modal dialog (for example a picture retake, refresh, or deletion confirmation) push multiple duplicate `ModalRoute` instances onto the navigator before the first `ModalBarrier` is rasterized. When the user confirms the top dialog, the secondary dialog route remains mounted underneath; confirming the second dialog executes destructive side-effects twice (for example deleting file blobs or calling backend mutation endpoints repeatedly). Furthermore, if exit idempotency is omitted on the confirmation button callback, a rapid double-tap on \"Confirm\" pops the dialog route on the first tap and pops the *parent route* on the second tap, unexpectedly booting the human operator completely out of the active inspection screen.",
+  "raw_trap": "Pre-trained foundation models naturally conceptualize UI event dispatching and modal routing synchronously and atomically: *\"tap button $\\to$ dialog appears $\\to$ user confirms $\\to$ action executed.\"* Models and developers conflate *route-level exit idempotency* (`var isPopped = false` inside `onPressed` / dialog builder) with *component-level entry protection* (`useState(false)` in the widget state). They fail to account for the **Asynchronous Frame Gap**: between the initial tap event dispatch and the actual engine rasterization of the `ModalBarrier`, the trigger button remains mounted, active, and fully hit-testable. Because `isPopped` is allocated inside the button closure, each tap instantiates a distinct closure scope with its own independent flag, completely failing to block duplicate dialog pushes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Any interactive trigger that launches an asynchronous modal route or confirmation dialog must enforce the **Dual-Barrier Invariant**:\n1. *Entry Guard (Widget-State In-Flight Flag)*: Maintain an in-flight flag in the trigger's widget state (for example `final isDialogOpen = useState(false);`). If `isDialogOpen.value` is true, immediately abort incoming activations. Wrap the `showDialog` invocation in a `try/finally` block to guarantee flag reset upon route resolution:\n     ```dart\n     if (isDialogOpen.value) return;\n     isDialogOpen.value = true;\n     try {\n       await showDialog<void>(...);\n     } finally {\n       isDialogOpen.value = false;\n     }\n     ```\n  2. *Exit Guard (Route-Level Idempotency)*: Within the dialog's confirmation action callback, maintain an idempotency guard (`if (isConfirmed) return; isConfirmed = true;`) before calling `Navigator.of(dialogContext).pop()` and executing downstream handlers, preventing rapid double-taps from popping the parent route.\n  3. *Rapid-Activation Test Obligation*: Every automated test suite for modal dialog triggers must explicitly simulate rapid back-to-back activations (`await tester.tap(btn); await tester.tap(btn); await tester.pump();`) asserting that strictly one dialog instance is mounted and zero duplicate operations occur.",
+  "raw_hash": "6b21d4691256add07c5454115b495756152dc26c60a2bc48d58d4c410e95a51d",
+  "wound": "Rapid user taps on a dialog trigger push duplicate `ModalRoute` instances before the first `ModalBarrier` paints. Confirming the top dialog leaves a second dialog underneath that can repeat destructive actions. Without an exit guard on confirmation, a rapid double tap pops the dialog first and then pops the parent route.",
+  "trap": "Developers treat UI dialog routing as synchronous: tap $\\to$ dialog appears $\\to$ user confirms $\\to$ action runs. They confuse route exit guards like `var isPopped = false` inside `onPressed` with widget-level entry guards like `useState(false)`. During the async frame gap before `ModalBarrier` paints, each tap creates a fresh closure with its own `isPopped` flag.",
+  "circuit_breaker": null,
+  "reflex": "Enforce both an entry guard and an exit guard on every modal dialog trigger.\n1. Keep an in-flight widget state flag such as `final isDialogOpen = useState(false);`. Return immediately when `isDialogOpen.value` is true. Reset the flag inside `try/finally` around `showDialog`.\n```dart\n     if (isDialogOpen.value) return;\n     isDialogOpen.value = true;\n     try {\n       await showDialog<void>(...);\n     } finally {\n       isDialogOpen.value = false;\n     }\n     ```\n2. Add an exit guard (`if (isConfirmed) return; isConfirmed = true;`) in the confirm callback before `Navigator.of(dialogContext).pop()`.\n3. Test rapid taps with `await tester.tap(btn); await tester.tap(btn); await tester.pump();` and assert one dialog mounts.",
+  "socratic_probe": "What happens if two taps hit the showDialog trigger before ModalBarrier paints on screen? How does your confirm button callback prevent a second tap from popping the parent route?",
+  "keywords": [
+    "Flutter showDialog trigger button",
+    "ModalRoute confirmation dialog",
+    "Navigator.of pop dialog",
+    "Flutter useState dialog flag",
+    "widget test rapid tap",
+    "modal button handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

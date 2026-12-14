@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-UI-0023",
+  "ss_id": "SCAR-UI-23",
+  "original_id": null,
+  "title": "Ambient Mode Mutual Exclusion Trap — Decoupled Form Field Disablement vs. Switch Interactivity and Non-Destructive In-Memory Preservation",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 25 (TDD RED), Target 30 (Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In inspection and telemetry forms where an ambient or natural environment condition (such as ambient natural daylight, autonomous telemetry mode, or unmetered baseline) obviates a discrete quantitative measurement, selecting the ambient mode suppresses minimum threshold validation warnings, but leaves the discrete text input field (`FormFieldDigits`) and increment/decrement steppers (`FormStepper`) interactive. Field operators can continue typing numbers or clicking stepper buttons while asserting that ambient conditions apply, storing mutually contradictory readings in certified inspection records. Conversely, naive fixes that disable the enclosing container lock out the ambient mode toggle itself, trapping the operator, or clear the underlying numeric reading to `null`, causing irreversible data loss if the toggle was flipped accidentally.",
+  "raw_trap": "Relying solely on validation message suppression (`errorText = enabled && !isAmbientMode && value < min ? error : null`) while passing the parent `enabled` flag unconditionally to child numeric inputs, or disabling the entire composite widget subtree, thereby disabling the mode toggle switch itself.",
+  "raw_circuit_breaker": "NO! Never permit discrete numeric inputs to remain interactive when an ambient mode toggle asserts an environmental override, never disable the toggle switch along with the inputs, and never clear the underlying persisted measurement to `null`.",
+  "raw_reflex": "1. **Decouple Field Enablement From Switch Interactivity**: In the composite widget build method, compute child field interactivity symmetrically:\n     ```dart\n     final isFieldEnabled = enabled && !isAmbientMode;\n     ```\n     Pass `isFieldEnabled` strictly to child numeric inputs, text editing controllers, and stepper increment/decrement buttons (`FormStepper.enabled = isFieldEnabled`, `FormFieldDigits.enabled = isFieldEnabled`), while keeping the mode toggle switch bound to the parent `enabled` property (`SwitchListTile.onChanged = enabled ? (value) => ... : null`).\n  2. **Callback Defense-in-Depth**: Inside button tap or stepper handlers, add an explicit defensive guard (`if (!isFieldEnabled) return;`) to reject synthetic gesture events or keyboard shortcuts even if an outer widget fails to swallow the gesture.\n  3. **Non-Destructive In-Memory State Preservation**: Update the underlying value object immutably via `.copyWith(isAmbientMode: value)`. Retain the existing numeric reading in memory or storage so that toggling ambient mode off immediately restores the prior user entry without forcing re-typing.",
+  "raw_hash": "f3e1aa2759bcedc9558c3f44dd251624dc33f0a625ea687efde5d93023bbddc3",
+  "wound": "When an ambient mode toggle replaces a discrete numeric reading, suppressing validation warnings alone leaves `FormFieldDigits` and `FormStepper` interactive. Operators can enter contradictory numbers alongside ambient mode. Disabling the entire container locks out the toggle switch, while resetting the reading to `null` destroys prior input if toggled accidentally.",
+  "trap": "Developers only hide validation text with `errorText = enabled && !isAmbientMode && value < min ? error : null` while passing `enabled` to child inputs. Alternatively, they disable the whole composite subtree and disable the toggle switch too.",
+  "circuit_breaker": "HALT! Disable numeric inputs when an ambient mode toggle is active. Keep the toggle switch interactive. Never clear the stored numeric measurement to `null`.",
+  "reflex": "1. Compute child field enablement separately from toggle switch interactivity.\n```dart\n     final isFieldEnabled = enabled && !isAmbientMode;\n     ```\nPass `isFieldEnabled` to `FormStepper.enabled = isFieldEnabled` and `FormFieldDigits.enabled = isFieldEnabled`. Bind the switch to parent `enabled` via `SwitchListTile.onChanged = enabled ? (value) => ... : null`.\n2. Guard stepper and button callbacks with `if (!isFieldEnabled) return;` to block synthetic gestures or shortcuts.\n3. Update state immutably with `.copyWith(isAmbientMode: value)` so toggling ambient mode off restores the prior numeric reading.",
+  "socratic_probe": "When must your form halt numeric edits while keeping SwitchListTile interactive? If an operator flips the ambient toggle accidentally, does copyWith preserve the prior numeric reading?",
+  "keywords": [
+    "Flutter SwitchListTile form field toggle",
+    "conditional input disablement Flutter",
+    "FormStepper enabled state",
+    "immutable copyWith form state",
+    "ambient mode toggle switch",
+    "composite form widget interactivity"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

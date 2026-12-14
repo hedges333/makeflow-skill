@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-ASYNC-0011",
+  "ss_id": "SCAR-ASYNC-11",
+  "original_id": null,
+  "title": "The Permanent Error Latch vs Reactive Grant Invalidation Trap (Unrecoverable Permission Suppression without Lifecycle Invalidation)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "AsyncError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Async Invariant Contract) / Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An asynchronous state provider or stream (such as a device push token provider) fetches a restricted external resource. When the underlying platform throws an unrecoverable permission error (such as `permission-blocked` or `permission-default` on the web), the system suppresses retries to prevent retry storms (for example 11 rapid requests) and avoid triggering browser auto-block behaviors. However, the reactive provider permanently caches the error state (`AsyncError`). If the user subsequently grants permission dynamically (either via an in-app button or browser site settings), the application never attempts to fetch the resource again until a full browser reload occurs.",
+  "raw_trap": "Binary Error Strategy Fallacy (Unbounded Backoff vs Permanent Error Latch). Pre-trained models and developers treat error handling as a simple binary choice: either retry with exponential backoff (which is catastrophic for permission dialogues) or catch and abort forever. They fail to construct the third, reactive architecture: suppressing immediate backoff while binding reactive cache invalidation to external lifecycle grant events.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reactive Permission Invalidation Invariant**:\n  $$\\operatorname{SuppressRetry}(\\text{Error}_{\\text{perm}}) \\implies \\operatorname{BindLifecycleInvalidation}\\left(\\operatorname{Provider}, \\text{PermissionGrantEvents}\\right)$$\n  1. *Suppress Backoff on Terminal Platform Errors*: Do not retry unrecoverable permission codes (`permission-blocked`, `permission-default`) with programmatic backoff loops.\n  2. *Reactive Invalidation on Explicit In-App Grant*: When the user executes an in-app permission flow (for example `requestPermission()`) and receives an `authorized` result, explicitly invalidate or re-read the dependent resource provider (`ref.invalidate(providerFcmToken)`).\n  3. *Lifecycle Re-check for Out-of-Band Grants*: For permission changes made in the browser's native site settings, subscribe to the browser's permission status change event (`navigator.permissions.query({name: 'notifications'}).then(...)`) or perform a lightweight invalidation check upon application window/tab focus.",
+  "raw_hash": "02a0211f9d9e432118c04da909fe796ad9ad2e32562e59728cf63a293eccea72",
+  "wound": "An asynchronous state provider (a component that manages background data) or stream fetches a restricted external resource, such as a device push token. When the platform throws an unrecoverable permission error, such as `permission-blocked` or `permission-default` on the web, the system stops retries. Stopping retries prevents retry storms, such as 11 rapid requests, and avoids browser auto-block behavior. However, the reactive provider caches the `AsyncError` state permanently. If the user later grants permission through an in-app button or browser site settings, the application keeps the cached error. The application does not fetch the resource again until a full browser reload happens.",
+  "trap": "Developers and pre-trained models often treat error handling as a binary choice between unbounded backoff and a permanent error latch. They either retry with exponential backoff (waiting longer after each failure) or catch the error and stop forever. Retrying with backoff causes severe issues for permission dialogs. They fail to build the third option, which suppresses immediate backoff and binds reactive cache invalidation (clearing stored errors) to external lifecycle grant events.",
+  "circuit_breaker": null,
+  "reflex": "Apply the reactive permission invalidation rule.\n\n$$\\operatorname{SuppressRetry}(\\text{Error}_{\\text{perm}}) \\implies \\operatorname{BindLifecycleInvalidation}\\left(\\operatorname{Provider}, \\text{PermissionGrantEvents}\\right)$$\n\nFollow these steps.\n1. Do not use programmatic backoff loops to retry unrecoverable permission codes (`permission-blocked`, `permission-default`).\n2. If the user completes an in-app `requestPermission()` flow and receives `authorized`, invalidate the dependent resource provider. For example, call `ref.invalidate(providerFcmToken)` or re-read the provider.\n3. If the user changes permission in native browser site settings, subscribe to the permission status change event. Call `navigator.permissions.query({name: 'notifications'}).then(...)` to listen for changes. Otherwise, when the application window or tab gains focus, run a lightweight invalidation pass.",
+  "socratic_probe": "When a user grants notification permission later in-app or in browser settings, how will the token provider refresh? Which grant event or window focus hook triggers `ref.invalidate(providerFcmToken)` without causing backoff loops?",
+  "keywords": [
+    "async state provider permission check",
+    "FCM push token provider",
+    "requestPermission in-app flow",
+    "navigator.permissions.query listener",
+    "Riverpod ref.invalidate provider",
+    "browser notification permission state",
+    "window focus permission refresh"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

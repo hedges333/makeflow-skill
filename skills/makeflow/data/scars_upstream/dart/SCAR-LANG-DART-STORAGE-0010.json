@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-STORAGE-0010",
+  "ss_id": "SCAR-STORAGE-10",
+  "original_id": null,
+  "title": "POSIX Path Function Collapsing on Protocol Schemes (`gs://` to `gs:/`), Storage URI Corruptions, and Dedicated Normalization Guards",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review, Target 70: bot-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In an application utilizing cloud storage URIs (such as `gs://bucket-name/folder/image.png` or `s3://bucket/key`), cache management and image eviction functions decomposed the storage path using standard POSIX path helpers (`package:path` / `p.dirname`, `p.basenameWithoutExtension`, `p.normalize`):\n  ```dart\n  Future<void> _evictImageAndRenditions(String storagePath) async {\n    final dir = p.dirname(storagePath);\n    final base = p.basenameWithoutExtension(storagePath);\n    await cache.deleteEntry(storagePath);\n    await cache.deleteEntry('$dir/renditions/$base.display.png');\n    await cache.deleteEntry('$dir/renditions/$base.thumb.png');\n  }\n  ```\n  Because POSIX path specifications treat consecutive slashes (`//`) as redundant path separators and collapse them into a single separator (`/`), passing `gs://bucket-name/folder/image.png` to `p.dirname` resulted in `\"gs:/bucket-name/folder\"`. The protocol delimiter `://` was irreversibly corrupted to `:/`!\n  When the function attempted to evict the display rendition (`gs:/bucket-name/folder/renditions/image.display.png`) or query key-value cache indexes, the computed lookup key diverged from the actual indexed key (`gs://bucket-name/folder/renditions/image.display.png`). As a direct consequence:\n  1. Cache eviction silently failed with zero exceptions.\n  2. When the operator replaced or re-captured an inspection image, the old display rendition remained permanently pinned in local cache.\n  3. The exposure viewer rendered the stale, outdated image bytes alongside newly updated vector defect annotations, producing visual corruption and ghosting.",
+  "raw_trap": "*The Filesystem-Path Agnosticism Fallacy*. Generative models and software engineers routinely treat URI strings as generic filesystem paths, passing them un-scrubbed to `package:path` utilities (`p.dirname`, `p.normalize`, `p.split`). They overlook that `package:path` implements POSIX and Windows filesystem semantics—which inherently collapse redundant separators (`//` $\\to$ `/`)—rather than RFC 3986 Uniform Resource Identifier syntax, where `//` demarcates the scheme from the authority component.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! A cloud storage URI (`gs://` or `s3://`) is NOT a POSIX filesystem path! Passing a URI with scheme delimiters to `p.dirname` or `p.normalize` collapses `//` to `/`, irreversibly corrupting `gs://` to `gs:/` and silently breaking cache eviction and storage lookups!\"*",
+  "raw_circuit_breaker": "*\"NOOO! A cloud storage URI (`gs://` or `s3://`) is NOT a POSIX filesystem path! Passing a URI with scheme delimiters to `p.dirname` or `p.normalize` collapses `//` to `/`, irreversibly corrupting `gs://` to `gs:/` and silently breaking cache eviction and storage lookups!\"*",
+  "raw_reflex": "**The URI Scheme Preservation Invariant (`SCAR-STORAGE-10`)**:\n  $$\\forall U \\in \\operatorname{StorageURI}, \\quad \\operatorname{dirname}(U) \\implies \\operatorname{SchemeAuth}(U) \\mathbin{\\Vert} \\operatorname{posix.dirname}(\\operatorname{PathPart}(U))$$\n  1. *Pre-Decomposition Normalization Barrier*: Never pass un-stripped URIs containing `://` directly to `p.dirname`, `p.join`, or `p.normalize`. Always normalize and decompose via a URI-safe helper or strip the scheme/authority prefix prior to path manipulation:\n     ```dart\n     static String normalizePath(String path) {\n       if (path.startsWith('gs://')) {\n         final uri = Uri.parse(path);\n         return uri.path.startsWith('/') ? uri.path.substring(1) : uri.path;\n       }\n       return path.replaceFirst(RegExp(r'^/+'), '');\n     }\n     ```\n  2. *Deterministic Regression Test Fixtures*: Test fixtures for storage cache eviction and rendition generation MUST include full `gs://` or `s3://` storage URIs in addition to bare relative paths, asserting that `//` is never corrupted into `:/` across the cache lookup cycle.",
+  "raw_hash": "44883f78c264e3a2f3cf087aeed3a1d88c6f37129e3f0f214ae7d854fcbe2bd2",
+  "wound": "Cache eviction code decomposed cloud storage URIs like `gs://bucket-name/folder/image.png` or `s3://bucket/key` using POSIX `package:path` helpers (`p.dirname`, `p.basenameWithoutExtension`, `p.normalize`).\n```dart\n  Future<void> _evictImageAndRenditions(String storagePath) async {\n    final dir = p.dirname(storagePath);\n    final base = p.basenameWithoutExtension(storagePath);\n    await cache.deleteEntry(storagePath);\n    await cache.deleteEntry('$dir/renditions/$base.display.png');\n    await cache.deleteEntry('$dir/renditions/$base.thumb.png');\n  }\n  ```\nPOSIX path functions collapse consecutive slashes (`//`) into `/`, turning `gs://bucket-name/folder/image.png` into `\"gs:/bucket-name/folder\"`. The corrupted lookup key `gs:/bucket-name/folder/renditions/image.display.png` missed the real key `gs://bucket-name/folder/renditions/image.display.png`.\n1. Cache eviction returned with zero exceptions while leaving stale renditions pinned in local cache.\n2. After image replacement, the viewer displayed stale image bytes beneath updated vector defect annotations.",
+  "trap": "Developers pass raw URI strings directly to `package:path` helpers (`p.dirname`, `p.normalize`, `p.split`). They forget that `package:path` collapses `//` $\\to$ `/` under filesystem rules instead of preserving RFC 3986 scheme delimiters.",
+  "circuit_breaker": "Stop. A cloud storage URI (`gs://` or `s3://`) is not a POSIX filesystem path. Passing scheme URIs to `p.dirname` or `p.normalize` collapses `//` to `/` and turns `gs://` into `gs:/`.",
+  "reflex": "Preserve URI scheme delimiters before calling path utilities (`SCAR-STORAGE-10`).\n$$\\forall U \\in \\operatorname{StorageURI}, \\quad \\operatorname{dirname}(U) \\implies \\operatorname{SchemeAuth}(U) \\mathbin{\\Vert} \\operatorname{posix.dirname}(\\operatorname{PathPart}(U))$$\n1. Never pass raw URIs containing `://` directly to `p.dirname`, `p.join`, or `p.normalize`. Parse with `Uri.parse` or strip the scheme and authority prefix before manipulating the path.\n```dart\n     static String normalizePath(String path) {\n       if (path.startsWith('gs://')) {\n         final uri = Uri.parse(path);\n         return uri.path.startsWith('/') ? uri.path.substring(1) : uri.path;\n       }\n       return path.replaceFirst(RegExp(r'^/+'), '');\n     }\n     ```\n2. Test cache eviction and rendition lookup with full `gs://` and `s3://` URIs plus relative paths. Assert that `//` never collapses into `:/`.",
+  "socratic_probe": "If a `gs://` or `s3://` URI enters `p.dirname` or `p.normalize`, how does `//` change? Does your normalization helper parse the URI scheme before path operations? Should passing an un-stripped `://` URI to `package:path` trigger an immediate halt?",
+  "keywords": [
+    "dart package path dirname cloud storage URI",
+    "gs:// s3:// Uri.parse path normalization dart",
+    "flutter storage cache eviction key helper",
+    "dart normalizePath strip gs scheme prefix",
+    "cloud object rendition path computation dart",
+    "RFC 3986 URI path manipulation dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

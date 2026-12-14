@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-INV-0003",
+  "ss_id": "SCAR-INV-03",
+  "original_id": null,
+  "title": "The Invariant-Minimization Adjudication Dilemma & The Invariant Elevation Principle (\"Who Wins? Correctness Trumps Brevity, But Architecture Dictates Where the Lines Live\")",
+  "category": "INV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Two competing failure pathologies emerge when engineering teams balance non-negotiable correctness invariants against code bloat:\n- *Pathology A (The Brevity Shortcut)*: Sacrificing physical invariants (such as concurrency tokens, disposal guards, or transactional atomicity) to keep a diff small or \"clean\", producing latent race conditions, data corruption, and catastrophic production failures.\n  - *Pathology B (The Boilerplate Ratchet)*: Drowning feature call sites in $100 \\times N$ lines of defensive scaffolding (manual sentinels, boilerplate checks, and ceremony) to enforce an invariant, causing the codebase to asphyxiate under defensive clutter.\n  - *Pathology C (The Counterfeit Invariant Trap)*: Treating benign, ephemeral edge cases in disposable test doubles or internal mocks as non-negotiable blocking invariants, adding massive boilerplate that yields negative return on investment (ROI).",
+  "raw_trap": "The Linear Complexity Fallacy. Conflating code minimalism with software quality (sacrificing correctness for brevity), or conversely, conflating rigorous engineering with local boilerplate proliferation (imposing a $100 \\times N$ local tax on feature code instead of building reusable framework primitives).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Three-Tier Adjudication Hierarchy & Invariant Elevation Operator**:\n$$\\min_{C} \\mathcal{L}_{\\text{maint}}(C) \\quad \\text{subject to} \\quad \\mathcal{I}_{\\text{system}}(C) \\equiv \\text{True}$$\n  1. *Primacy of the Invariant*: System correctness and physical invariants unconditionally overrule brevity. A broken 20-line implementation has infinite negative value.\n  2. *The Invariant Elevation Principle*: If enforcing an invariant requires substantial procedural scaffolding at the feature site, the agent must NOT duplicate that tax across callers. It must elevate the invariant into an architectural primitive, mixin, extension, or framework helper:\n     $$\\mathcal{E}_{\\text{elevate}}: C_{\\text{accidental}} \\longrightarrow \\mathcal{P}_{\\text{framework}}$$\n     reducing feature call sites to a single declarative invocation ($\\mathcal{O}(1)$ local complexity).\n  3. *The Counterfeit Invariant Test & Net-Win Audit*: When an automated reviewer or human critic demands substantial code additions, the author agent must evaluate the net-win ratio under Pillar 5 (Reviewer Defense):\n     $$\\operatorname{ROI} = \\frac{\\Delta \\text{Correctness} \\times \\text{Blast Radius}}{\\text{Syntactic Complexity Added} + \\text{Review Churn}}$$\n     If the finding guards only against a harmless, theoretical edge case in an internal mock with zero production risk and negative ROI, the author is empowered to decline the code addition and articulate the trade-off in Pillar 5.",
+  "raw_hash": "6b68d9f733a7bca87d58ae38e2023899b8d189d1c688c6fd77232baf98d189c6",
+  "wound": "An invariant is a condition that must stay true. Engineers face three failure patterns when balancing invariants against code size. First, engineers drop required guards like locks, cleanup calls, or transactions to shorten pull requests. This shortcut causes race conditions, data corruption, and severe production outages. Second, engineers copy manual checks across every call site. This practice fills feature code with $100 \\times N$ lines of duplicate boilerplate. Third, engineers treat harmless mock edge cases as blocking invariants. This counterfeit invariant adds defensive code with negative return on investment.",
+  "trap": "You assume that smaller pull requests are always better engineering. You sacrifice critical system invariants to keep changes short. Alternatively, you copy repetitive defensive checks across feature code. You impose a $100 \\times N$ local boilerplate tax on callers instead of building reusable architectural primitives.",
+  "circuit_breaker": null,
+  "reflex": "Apply the three-tier invariant hierarchy.\n$$\\min_{C} \\mathcal{L}_{\\text{maint}}(C) \\quad \\text{subject to} \\quad \\mathcal{I}_{\\text{system}}(C) \\equiv \\text{True}$$\nFirst, prioritize system correctness over code brevity.\nNever drop physical invariants to shorten pull requests.\nA broken short implementation has infinite negative value.\n\nSecond, apply the invariant elevation principle.\nIf an invariant requires procedural checks, do not copy those checks across callers.\nElevate repetitive checks into an architectural helper.\n$$\\mathcal{E}_{\\text{elevate}}: C_{\\text{accidental}} \\longrightarrow \\mathcal{P}_{\\text{framework}}$$\nReduce feature call sites to one declarative call with $\\mathcal{O}(1)$ local complexity.\n\nThird, run a net-win audit on review feedback.\n$$\\operatorname{ROI} = \\frac{\\Delta \\text{Correctness} \\times \\text{Blast Radius}}{\\text{Syntactic Complexity Added} + \\text{Review Churn}}$$\nIf a reviewer demands code additions, evaluate return on investment under Pillar 5.\nIf a finding guards only a harmless mock edge case, decline the change.\nExplain the trade-off clearly in your review response.",
+  "socratic_probe": "If you drop required guards to shorten a pull request, will concurrency races or data corruption appear? To avoid duplicate checks across callers, can you elevate the invariant into one shared framework helper? Before you add defensive code for mock edge cases, does a Pillar 5 net-win audit show positive value?",
+  "keywords": [
+    "code review response",
+    "defensive guard refactoring",
+    "shared architectural helper",
+    "framework primitive extraction",
+    "pull request size optimization",
+    "system invariant enforcement",
+    "mock test coverage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

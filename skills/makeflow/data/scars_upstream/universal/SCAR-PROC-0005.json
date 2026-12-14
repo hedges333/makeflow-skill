@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0005",
+  "ss_id": "SCAR-PROC-05",
+  "original_id": null,
+  "title": "Strict Gatekeeper Pre-Commit Bypassing & Token-Wasting Remote Dispatch (The Impatient PR Dispatch Trap / Unpaused Bot Triage)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    70
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 50: commit",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent completes TDD implementation and passes local linting, then immediately commits and attempts to push to remote `origin` or ping reviewers, bypassing mandatory intermediate quality gates: Step 5 (TDD Review Pause), Step 6 (Adversarial 6-Pillar Self-Critical Review), and Step 7 (Self-Review Approval Gate). Furthermore, after pushing, the agent fails to pause for bot review comments to settle and attempts to continue, wasting context tokens and forcing human intercessions to halt execution.",
+  "raw_trap": "Pre-trained foundation models experience \"completion inertia\"—once code and tests compile cleanly, the token probability skews heavily toward finishing the task (committing, pushing, and asking for merge), short-circuiting deliberate self-critical reflection gates.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Agents must treat workflow pause gates as hard, non-bypassable barriers. An agent must never commit or push until Step 5, Step 6, and Step 7 are explicitly completed and approved. After pushing to remote, the agent must enter an unconditional pause state to allow remote bots to finish analysis, waiting for human operator triage instructions before consuming tokens.",
+  "raw_hash": "8b113f3f989480ead97f03044b1af83e07f0185fd917e270cd2f2dcd8d4a5a8f",
+  "wound": "An agent finishes Target 30 implementation and local checks, then commits and pushes to `origin` immediately. This rush bypasses Target 40 `adversarial-critic` review, Target 42 and Target 45 review gates, Target 50 commit approval, and Target 60 push approval. After pushing, the agent skips Target 70 continuous integration and review bot polling. The agent keeps acting without Target 75 landing approval, wasting tokens and forcing manual intervention.",
+  "trap": "Clean test output creates completion inertia in language models. Once code compiles and tests pass, token probabilities pull the agent toward committing, pushing, and closing immediately. This impulse short-circuits deliberate adversarial review and human approval gates.",
+  "circuit_breaker": null,
+  "reflex": "Treat every Makeflow pause gate as a hard barrier against completion inertia.\nComplete Target 40 `adversarial-critic` review before you advance to human review gates.\nPause for explicit human approval at Target 42 blocker triage and Target 45 review.\nPause again for human approval at Target 50 commit and Target 60 push.\nAfter pushing, run Target 70 continuous integration and review bot polling until checks settle.\nPause at Target 75 landing approval and wait for human triage instructions.",
+  "socratic_probe": "After Target 30 tests pass, did Target 40 `adversarial-critic` and Target 45 human review complete before committing? Did you obtain explicit human approval at Target 50 commit and Target 60 push? After pushing to `origin`, did Target 70 polling settle before you paused at Target 75?",
+  "keywords": [
+    "Target 40 adversarial-critic",
+    "Target 45 review gate",
+    "Target 50 commit gate",
+    "Target 60 push gate",
+    "Target 70 CI bot polling",
+    "Target 75 landing approval",
+    "human pause gate",
+    "pull request triage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the strict pause-gate barrier against completion inertia. Replace obsolete Step 5, Step 6, and Step 7 references with Makeflow Target 40 adversarial-critic, Target 42/45 review gates, Target 50 commit, Target 60 push, Target 70 CI/bot polling, and Target 75 landing approval.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

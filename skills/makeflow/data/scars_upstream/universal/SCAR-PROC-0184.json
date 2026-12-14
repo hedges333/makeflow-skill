@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-PROC-0184",
+  "ss_id": "SCAR-PROC-184",
+  "original_id": null,
+  "title": "CLI `Artifact` Tool vs. Hidden Memento `state/` Split-Brain & Non-Optional Bootstrapping",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 00 (read-init-d), Target 10 (ticket-assigned)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "On a 110-file, 2-hour ticket in Claude Code, the orchestrator skipped initializing `<brain>/state/` Memento files upon claiming the ticket at Target 10 (leaving zero compaction recovery store), and when nudged to create `~/.cache/agent-scars/.../state/*.md`, those files were invisible in the operator's UI because the workflow equated `<brain>/state/` with Antigravity `agy-hub` Artifacts rather than Claude's `Artifact` publishing tool. Two separate operator nudges (`N_dev = 2`) were required to initialize both compaction state and the user-facing readerboard Artifact.",
+  "raw_trap": "Assuming `<brain>/state/` is only needed *after* a compaction occurs, or assuming `~/.cache/agent-scars/.../state/*.md` is visible to the operator in non-Antigravity runtimes that expose a separate `Artifact` tool.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Compaction recovery files (`state/*.md`) MUST exist *before* compaction hits—and in runtimes with a dedicated `Artifact` tool, local cache files are invisible to the user until published as an `Artifact`!\"",
+  "raw_circuit_breaker": "\"HALT! Compaction recovery files (`state/*.md`) MUST exist *before* compaction hits—and in runtimes with a dedicated `Artifact` tool, local cache files are invisible to the user until published as an `Artifact`!\"",
+  "raw_reflex": "**Dual-Surface Memento & Artifact Bootstrapping ($\\Phi = \\{00, 10\\}$)**:\n  1. *Target 10 Mandatory Initialization*: Upon claiming a ticket and cutting the branch at Target 10, immediately initialize `<brain>/state/` (`00_governance.md`, `10_ticket.md`, `99_next_action.md`) without waiting for an operator nudge.\n  2. *Cross-Platform Artifact Mirroring*: In Antigravity, `ArtifactMetadata: { UserFacing: true }` exposes `<brain>/state/*.md` directly. In runtimes with a separate `Artifact` tool (such as Claude Code / Desktop), also publish a consolidated user-facing readerboard `Artifact` mirroring `99_next_action.md` and active state cards, republishing to the same URL at phase transitions.",
+  "raw_hash": "b4b29e59350d72155b9581d86ad9fcf0d3c1570f1b2e4c881efdf3fb8ba61309",
+  "wound": "During a long multi-file ticket, an orchestrator skips creating `.workflow/state/` files at Target 10. Context compaction then loses ticket governance and next-action state. In runtimes with a dedicated `Artifact` publishing tool, local `.workflow/state/` files also stay hidden from the operator UI until mirrored.",
+  "trap": "The agent assumes `.workflow/state/` files can wait until compaction happens. It also assumes local workspace files appear automatically in runtimes that require a separate `Artifact` tool.",
+  "circuit_breaker": "Halt before leaving Target 10 if `.workflow/state/` files are missing. Publish a visible artifact mirror in runtimes that separate local state from UI artifacts.",
+  "reflex": "Initialize persistent state at Target 10 and mirror artifacts for the active runtime.\n\n1. Create `.workflow/state/00_governance.md`, `.workflow/state/10_ticket.md`, and `.workflow/state/99_next_action.md` immediately upon claiming a ticket at Target 10.\n2. Do not wait for compaction or an operator reminder to bootstrap `.workflow/state/` files.\n3. In Antigravity, mirror Target 20 plans only to the single `<brain>/plan.md` artifact under `SCAR-PROC-103`.\n4. In runtimes with a separate `Artifact` tool, publish a user-facing readerboard artifact mirroring `.workflow/state/99_next_action.md`.\n5. Republish that readerboard artifact to the same target on each phase transition.",
+  "socratic_probe": "If `.workflow/state/` files are absent at Target 10, why must the orchestrator halt before starting discovery? How does the active runtime expose `.workflow/state/99_next_action.md` or `<brain>/plan.md` to the operator UI?",
+  "keywords": [
+    "Target 10 state initialization",
+    "bootstrap workflow state files",
+    "create 10_ticket.md governance",
+    "mirror plan.md artifact",
+    "publish readerboard artifact",
+    "compaction recovery state",
+    "cross-runtime artifact visibility"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mandatory Target 10 Memento state initialization and cross-runtime Artifact mirroring. Replace <brain>/state/ and ~/.cache/agent-scars/ paths with .workflow/state/, and align Antigravity artifacts to the single <brain>/plan.md rule under SCAR-PROC-103.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

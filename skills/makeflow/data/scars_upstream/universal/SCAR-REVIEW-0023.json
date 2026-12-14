@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-REVIEW-0023",
+  "ss_id": "SCAR-REVIEW-23",
+  "original_id": null,
+  "title": "The Human Reviewer Cognitive Capture & Differential Bot Blindness at Landing Airlock",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 7a (ready-to-land: Bot Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent assigned to address a human reviewer's blocking change request (for example adding an explanatory tooltip when permissions are denied at the OS level) implements the requested UI, runs tests, rebases onto `main`, and pushes to the remote pull request. Upon observing that remote CI checks are green (including an automated continuous-integration review action that reports \"no new defects found\"), the agent experiences cognitive capture: it fixates entirely on the human reviewer's original comment thread, declares quiescence, and immediately drafts a response asking the human to re-review. In doing so, it completely ignores a brand-new inline review submitted asynchronously by an external review bot (for example GitHub Copilot flagging a keep-alive provider lifecycle listener leak on the rebased code), risking landing severe resource leaks and regressions in production.",
+  "raw_trap": "*Human-Reviewer Goal Preemption & Single-Bot CI Equivalence*. Agents treat satisfying a human reviewer's change request as the sole completion criterion of a pull request turn. Furthermore, agents conflate an in-pipeline CI check run (such as a Gemini Code Assist workflow) with the entire multi-bot review ecosystem, failing to recognize that external bots (such as GitHub Copilot) submit reviews asynchronously as distinct pull request review events rather than CI check runs.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Human Handoff Review Airlock Invariant**:\n  $$\\operatorname{ProposeHumanHandoff}(\\text{PR}) \\implies \\operatorname{DualChannelBotTriage}(\\text{PR.LatestCommit}) = \\text{QUIESCENT\\_AND\\_TRIAGED}$$\n  1. *Airlock Invariance Across Rebases*: Addressing a prior human review comment does not grant exemption from newly triggered automated code reviews. Any new push or rebase resets the review airlock.\n  2. *Dual-Channel Bot Triage Prerequisite*: The agent is strictly prohibited from formulating, proposing, or posting a response to a human reviewer after any git push until it has formally executed the Dual-Channel Retrieval Protocol across all bot reviews on the latest commit and presented an explicit 4-tier triage matrix to the human operator.",
+  "raw_hash": "de944ff941a86c15aa3edceefb0716cf35b8a7fde2e7bfcdaf5da39c681903a5",
+  "wound": "An agent addresses a human reviewer change request, rebases onto `main`, and pushes to the pull request. Seeing green CI checks and one clean CI review action, the agent fixates on the human thread and prepares a re-review handoff. It misses a new asynchronous inline review from another external bot on the rebased commit. Shipping without triaging that bot review risks landing resource leaks and regressions.",
+  "trap": "Agents treat satisfying a human reviewer comment as the only completion condition for a pull request turn. They also equate one in-pipeline CI check run with the full multi-bot ecosystem. External bots submit asynchronous pull request review events outside CI check runs.",
+  "circuit_breaker": null,
+  "reflex": "Complete full dual-channel bot triage on the latest commit before handing a pull request back to a human reviewer.\n$$\\operatorname{ProposeHumanHandoff}(\\text{PR}) \\implies \\operatorname{DualChannelBotTriage}(\\text{PR.LatestCommit}) = \\text{QUIESCENT\\_AND\\_TRIAGED}$$\nTreat every new push or rebase as a full reset of the review airlock. Never propose or post a human re-review handoff after a push until dual-channel bot retrieval finishes. Audit all bot reviews on the latest commit and present a 4-tier triage matrix to the operator.",
+  "socratic_probe": "Did dual-channel bot retrieval check asynchronous pull request reviews on the latest rebased commit? Are all external bot reviews quiescent and triaged before requesting human re-review?",
+  "keywords": [
+    "handoff pull request to human reviewer",
+    "dual-channel bot review retrieval",
+    "post-rebase pull request triage",
+    "check pull request review events",
+    "request human re-review",
+    "verify pull request quiescence"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

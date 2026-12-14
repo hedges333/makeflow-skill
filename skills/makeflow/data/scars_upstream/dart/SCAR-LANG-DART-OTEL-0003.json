@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-OTEL-0003",
+  "ss_id": "SCAR-OTEL-03",
+  "original_id": null,
+  "title": "Unparameterized Generic Attribute Setter Invocation on `APISpan.setStringAttribute<T extends String>` Under `strict-inference` & Hermetic `OTel` Test Singleton Reset",
+  "category": "OTEL",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During migration of `bloc_signals_otel` (`lib/src/otel_bloc_signal_observer.dart:70`) to `package:dartastic_opentelemetry_api`, invoking `span.setStringAttribute('state.value', stateStr)` without an explicit type argument causes `dart analyze --fatal-infos --fatal-warnings` under `very_good_analysis` (`strict-inference: true`) to fail with exit code 2:\n```text\n  warning - bloc_signals_otel/lib/src/otel_bloc_signal_observer.dart:70:12 - The\n            type argument(s) of the function 'setStringAttribute' can't be\n            inferred. Use explicit type argument(s) for 'setStringAttribute'. -\n            inference_failure_on_function_invocation\n  ```\n  Additionally, in unit tests using `package:dartastic_opentelemetry`, calling `await OTel.initialize(...)` inside `setUp()` across multiple tests throws `StateError: OTel.initialize() can only be called once`.",
+  "raw_trap": "**The Signature Symmetry Assumption & Repeated Singleton `initialize()` Trap**. Because `APISpan.setBoolAttribute(String name, bool value)` and `APISpan.setIntAttribute(String name, int value)` are non-generic methods, developers and generative models assume `APISpan.setStringAttribute` shares the concrete signature `void setStringAttribute(String name, String value)`. In `package:dartastic_opentelemetry_api`, however, `setStringAttribute` is declared generically as `void setStringAttribute<T extends String>(String name, T value)`. Because the return type is `void`, `<T extends String>` appears only in covariant/invariant position without a return-type inference constraint, triggering `inference_failure_on_function_invocation` under `strict-inference: true` unless `<String>` is provided explicitly. In parallel, models migrating from per-test `TracerProviderBase` instantiation attempt to call `OTel.initialize()` in every `setUp()`, violating the process-wide `OTel` singleton guard.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit `<String>` Generic Attribute Setter & `TestHarness` Singleton Reuse Invariant**:\n$$\\forall \\text{call } \\texttt{span.setStringAttribute}(k, v) \\text{ under } \\texttt{strict-inference: true}, \\quad \\text{Invoke as } \\texttt{span.setStringAttribute<String>}(k, v)$$\n  1. *Explicit Generic Type Argument on `setStringAttribute`*: Whenever invoking `APISpan.setStringAttribute` in packages governed by `strict-inference: true`, always supply the explicit type argument `span.setStringAttribute<String>(key, value)`.\n  2. *Canonical `'bloc.type'` Attribute Precedence in `OTelAPI.attributesFromMap`*: When constructing standalone telemetry span attributes from a caller-supplied `metadata` map (`onTelemetry`), spread `metadata.entries` *before* `'bloc.type': bloc.runtimeType.toString()` so caller metadata keys can never overwrite the canonical container runtime type attribute.\n  3. *Hermetic `maybeInitializeOtelForTest()` Reuse*: In `dartastic_opentelemetry` unit tests, initialize the SDK once via `maybeInitializeOtelForTest()` (`package:dartastic_opentelemetry/testing.dart`) and call `harness.exporter.clear()` in `setUp()` rather than calling `OTel.initialize()` repeatedly.",
+  "raw_hash": "fd85e60a6bebefa8bf9f2c17655def5dd91daf65b35ae73303cb1ecf26b480e3",
+  "wound": "During migration of `bloc_signals_otel` (`lib/src/otel_bloc_signal_observer.dart:70`) to `package:dartastic_opentelemetry_api`, calling `span.setStringAttribute('state.value', stateStr)` omits the type argument. Running `dart analyze --fatal-infos --fatal-warnings` under `very_good_analysis` (`strict-inference: true`) then fails with exit code 2.\n```text\n  warning - bloc_signals_otel/lib/src/otel_bloc_signal_observer.dart:70:12 - The\n            type argument(s) of the function 'setStringAttribute' can't be\n            inferred. Use explicit type argument(s) for 'setStringAttribute'. -\n            inference_failure_on_function_invocation\n  ```\nIn `package:dartastic_opentelemetry` unit tests, calling `await OTel.initialize(...)` inside `setUp()` runs across multiple tests. This throws `StateError: OTel.initialize() can only be called once`.",
+  "trap": "Developers assume method signature symmetry and repeat singleton `initialize()` calls. Both `APISpan.setBoolAttribute(String name, bool value)` and `APISpan.setIntAttribute(String name, int value)` are non-generic. Developers assume `APISpan.setStringAttribute` uses `void setStringAttribute(String name, String value)`. In `package:dartastic_opentelemetry_api`, `setStringAttribute` uses `void setStringAttribute<T extends String>(String name, T value)`. Because the return type is `void`, `<T extends String>` lacks return-type inference constraints. This triggers `inference_failure_on_function_invocation` under `strict-inference: true` unless callers supply `<String>`. Developers migrating from `TracerProviderBase` also call `OTel.initialize()` in every `setUp()`. That violates the process-wide `OTel` singleton guard.",
+  "circuit_breaker": null,
+  "reflex": "Supply explicit `<String>` type arguments and reuse the `TestHarness` singleton.\n$$\\forall \\text{call } \\texttt{span.setStringAttribute}(k, v) \\text{ under } \\texttt{strict-inference: true}, \\quad \\text{Invoke as } \\texttt{span.setStringAttribute<String>}(k, v)$$\n1. Supply `<String>` on `setStringAttribute`. When calling `APISpan.setStringAttribute` under `strict-inference: true`, call `span.setStringAttribute<String>(key, value)`.\n2. Preserve `'bloc.type'` precedence in `OTelAPI.attributesFromMap`. When building span attributes from caller `metadata` in `onTelemetry`, spread `metadata.entries` first. Place `'bloc.type': bloc.runtimeType.toString()` last so caller keys cannot overwrite the container type.\n3. Reuse `maybeInitializeOtelForTest()` in `dartastic_opentelemetry` unit tests. Initialize the SDK once with `maybeInitializeOtelForTest()` from `package:dartastic_opentelemetry/testing.dart`. Clear spans with `harness.exporter.clear()` in `setUp()` instead of repeating `OTel.initialize()`.",
+  "socratic_probe": "When calling `APISpan.setStringAttribute` under `strict-inference: true`, how does supplying `<String>` satisfy Dart type inference? In `OTelAPI.attributesFromMap`, does spreading `metadata.entries` before `'bloc.type'` protect canonical container attributes? Across `dartastic_opentelemetry` tests, will `maybeInitializeOtelForTest()` and `harness.exporter.clear()` isolate spans without repeating `OTel.initialize()`?",
+  "keywords": [
+    "dartastic_opentelemetry_api span attributes",
+    "APISpan setStringAttribute strict-inference",
+    "Dart very_good_analysis explicit type argument",
+    "OTelAPI attributesFromMap metadata spread",
+    "dartastic_opentelemetry unit test setup",
+    "maybeInitializeOtelForTest test harness",
+    "harness exporter clear setUp",
+    "OpenTelemetry Dart SDK initialization"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

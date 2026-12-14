@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-GIT-0013",
+  "ss_id": "SCAR-GIT-13",
+  "original_id": null,
+  "title": "The Sandwiched Rename Invariant & Heuristic Similarity Breakdown",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Step 11 (Commit & Push Boundaries)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A file or directory is renamed and modified in the same commit. Git's heuristic similarity index falls below detection thresholds, causing Git and forge interfaces (GitHub, GitLab) to report a complete file deletion followed by a brand new file creation. The commit destroys `git blame` ancestry, breaks `git log --follow`, and turns a clean rename review into an unreviewable multi-thousand-line diff shock.",
+  "raw_trap": "The Single-Commit Bundling Fallacy. An agent assumes that renaming a file and immediately adjusting its imports, class names, or implementation details belongs in a single \"atomic\" commit, failing to recognize that Git does not record renames as explicit tree operations but reconstructs them dynamically via content similarity heuristics ($S \\ge 50\\%$).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pure Rename & Sandwiched Commit Invariant**:\n  $$\\forall \\text{Rename } R: F_{\\text{old}} \\to F_{\\text{new}}, \\quad \\operatorname{Commit}(R) \\implies \\operatorname{Similarity}(R) == 100\\% \\quad \\land \\quad \\Delta_{\\text{content}} \\equiv \\emptyset$$\n  Whenever moving or renaming files:\n  1. *Commit Before Rename*: If uncommitted modifications or refactors exist on the target file or branch, stage and commit them *before* initiating any rename operation.\n  2. *Isolated Pure Rename Commit*: Execute the rename (`git mv old new`) as an isolated commit with 100% similarity and zero content modifications.\n  3. *Commit After Rename*: Apply subsequent code modifications, class renaming, or import rewrites in separate follow-up commits.",
+  "raw_hash": "3a6ad5121aa795e2d0674cca246a1920285211cb27e91c1feaef6d0a9814ec95",
+  "wound": "A developer renames and edits a file or directory in one commit. Git similarity detection drops below threshold and reports a full deletion plus a new file creation. That commit destroys `git blame` history, breaks `git log --follow`, and creates an unreadable diff.",
+  "trap": "Agents bundle file renames with import updates, class renames, and code edits into one commit. Git does not record explicit rename operations and instead infers renames by content similarity ($S \\ge 50\\%$).",
+  "circuit_breaker": null,
+  "reflex": "Keep every file rename isolated as a pure rename commit.\n$$\\forall \\text{Rename } R: F_{\\text{old}} \\to F_{\\text{new}}, \\quad \\operatorname{Commit}(R) \\implies \\operatorname{Similarity}(R) == 100\\% \\quad \\land \\quad \\Delta_{\\text{content}} \\equiv \\emptyset$$\nStage and commit existing edits on the target file or branch before starting any rename. Run `git mv old new` in its own commit with 100% similarity and zero content changes. Apply follow-up code edits, class renames, and import updates in separate later commits.",
+  "socratic_probe": "What happens to `git log --follow` and `git blame` if you edit renamed files in the same commit? Have you isolated `git mv` into a pure zero-diff commit before rewriting imports?",
+  "keywords": [
+    "git mv rename file",
+    "move directory git commit",
+    "refactor file path",
+    "git log follow history",
+    "git blame ancestry",
+    "rename module imports",
+    "split rename commit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

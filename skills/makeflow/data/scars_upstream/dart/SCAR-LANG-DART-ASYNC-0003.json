@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0003",
+  "ss_id": "SCAR-ASYNC-03",
+  "original_id": null,
+  "title": "Asymmetric Type Projections & The Raw vs Sealed Async Adapter Dilemma",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "AsyncError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive state and event adapters, implementing conversion extensions with asymmetric return type contracts—such as mapping `Stream<T>` to raw domain values (`BlocSignalBase<T>`) requiring an initial state, while mapping `Future<T>` to sealed lifecycle wrappers (`BlocSignalBase<AsyncState<T>>`) without an initial state—causes conceptual dissonance, broken mental models, and type mismatches across consumers expecting uniform primitives. When consuming futures as raw values, developers are forced to write clumsy boilerplate or fall back to platform-level asynchronous builder widgets (`FutureBuilder` / `StreamBuilder`).",
+  "raw_trap": "Overloading a single conversion verb (`toBlocSignal`) to mean raw value projection on one async primitive and sealed lifecycle state wrapping on another due to the localized observation that futures have no synchronous baseline value.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Reactive state conversion APIs must maintain a strict, symmetrical dual-track contract across all asynchronous and reactive primitives:\n1. *Raw Domain Track* (`.toBlocSignal(required T initialState)`): Always returns `BlocSignalBase<T>`, establishing a predictable synchronous baseline from the initial frame and emitting raw domain values as asynchronous events arrive. Synchronous primitives (such as `ReadonlySignal<T>`) omit `initialState` because their value is already accessible synchronously.\n  2. *Sealed Lifecycle Track* (`.toAsyncBlocSignal({T? initialValue})`): Always returns `BlocSignalBase<AsyncState<T>>`, modeling explicit asynchronous lifecycle transitions (`AsyncLoading`, `AsyncData`, `AsyncError`).",
+  "raw_hash": "7343cbe3c6d49739a43914d2e41be82622c4b824a5fdcb0bb7764f46bdfb02de",
+  "wound": "Reactive adapters map `Stream<T>` to raw values (`BlocSignalBase<T>`) with an initial state, while mapping `Future<T>` to sealed wrappers (`BlocSignalBase<AsyncState<T>>`) without one. That asymmetry breaks consumer expectations and forces boilerplate or fallbacks to `FutureBuilder` and `StreamBuilder`.",
+  "trap": "Because futures lack a synchronous initial value, you overload `toBlocSignal` to return raw values on streams and sealed lifecycle states on futures.",
+  "circuit_breaker": null,
+  "reflex": "Keep a symmetrical dual-track contract across async and reactive adapters.\n1. Raw Domain Track (`.toBlocSignal(required T initialState)`): Always return `BlocSignalBase<T>` with a synchronous baseline from frame zero. Omit `initialState` only for synchronous primitives such as `ReadonlySignal<T>`.\n2. Sealed Lifecycle Track (`.toAsyncBlocSignal({T? initialValue})`): Always return `BlocSignalBase<AsyncState<T>>` with explicit `AsyncLoading`, `AsyncData`, and `AsyncError` states.",
+  "socratic_probe": "Do stream and future conversion methods return matching shapes under the same adapter verb? How does separating `.toBlocSignal` from `.toAsyncBlocSignal` clarify synchronous baselines versus async loading states?",
+  "keywords": [
+    "convert Future and Stream to signal",
+    "design reactive async state adapter",
+    "return AsyncState loading data wrapper",
+    "implement toBlocSignal extension method",
+    "replace FutureBuilder with reactive signal",
+    "map ReadonlySignal to bloc state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

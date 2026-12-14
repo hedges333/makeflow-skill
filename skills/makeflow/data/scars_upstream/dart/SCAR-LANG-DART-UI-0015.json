@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-UI-0015",
+  "ss_id": "SCAR-UI-15",
+  "original_id": null,
+  "title": "CustomPainter Rendering Field Parity Invariant (The `shouldRepaint` Invalidation Omission Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Stale visual artifacts, ghost connector affordances, or unrendered canvas elements when switching operational tools or mutating selection states. When an application toggles from selection mode to a creation tool (or updates visual guides), the canvas skips repainting because `CustomPainter.shouldRepaint` returns `false`, leaving obsolete handles or indicators rendered on screen.",
+  "raw_trap": "Introducing conditional rendering logic inside `CustomPainter.paint()` (for example `if (activeTool == Tool.select) _paintConnectorHandles(...)`) while failing to update `shouldRepaint()`. Standard widget tests and test harnesses routinely call `tester.pumpWidget()` or `pumpAndSettle()`, which recreate element trees and trigger unconditional rendering, masking `shouldRepaint` omissions in automated continuous integration.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The CustomPainter Field Parity Invariant & Direct Predicate Testing**:\n1. *Total Field Parity*: Every property, enum, or flag read anywhere inside `paint()` (or private subroutines called from `paint()`) must be present in the boolean inequality disjunction of `shouldRepaint(oldDelegate)`:\n     $$\\forall f \\in \\operatorname{Vars}(\\operatorname{paint}) \\implies f \\neq \\text{oldDelegate}.f \\in \\operatorname{Disjunction}(\\operatorname{shouldRepaint})$$\n  2. *Direct Predicate Unit Test Requirement*: Do not rely solely on widget tree pumps. Author an explicit unit test that instantiates the painter, creates a copy with the mutated field, and directly asserts `expect(newPainter.shouldRepaint(oldPainter), isTrue)`.",
+  "raw_hash": "3582908378f24cd2809484be8072e739ef67da936177a87bec96fa4466e88777",
+  "wound": "Switching tools or mutating selection state leaves ghost handles or missing elements on screen when `CustomPainter.shouldRepaint` returns `false`. The canvas skips repainting and displays obsolete visuals.",
+  "trap": "Developers add conditional drawing in `CustomPainter.paint()` such as `if (activeTool == Tool.select) _paintConnectorHandles(...)` without updating `shouldRepaint()`. Calling `tester.pumpWidget()` or `pumpAndSettle()` in widget tests recreates the tree and masks missing `shouldRepaint` checks.",
+  "circuit_breaker": null,
+  "reflex": "1. Compare every property, enum, or flag read inside `paint()` or its helpers inside `shouldRepaint(oldDelegate)`.\n$$\\forall f \\in \\operatorname{Vars}(\\operatorname{paint}) \\implies f \\neq \\text{oldDelegate}.f \\in \\operatorname{Disjunction}(\\operatorname{shouldRepaint})$$\n2. Add a direct unit test that mutates each painted field and asserts `expect(newPainter.shouldRepaint(oldPainter), isTrue)`.",
+  "socratic_probe": "Does CustomPainter.shouldRepaint compare every field and enum read inside paint and its helper methods? Have you written a direct unit test calling newPainter.shouldRepaint(oldPainter) for each field?",
+  "keywords": [
+    "Flutter CustomPainter shouldRepaint",
+    "CustomPainter paint method fields",
+    "Flutter canvas repaint unit test",
+    "CustomPainter oldDelegate comparison",
+    "Flutter interactive canvas tool mode",
+    "Flutter widget painter testing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

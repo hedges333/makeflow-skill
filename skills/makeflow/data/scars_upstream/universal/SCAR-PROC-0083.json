@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0083",
+  "ss_id": "SCAR-PROC-83",
+  "original_id": null,
+  "title": "The Ephemeral Worktree Persistence Audit Invariant (Safe Session Teardown & Multi-Location Disk Verification Protocol)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 16 (Worktree Teardown) / Step 21 (Pristine Workbench Consolidation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent conducts research, clones external repositories, or plans an epic inside an ephemeral git worktree or temporary session directory. When the user asks: *\"if I end this session, and remove the worktree here, will I lose anything?\"*, an agent either emits an unverified verbal reassurance (*\"No, you won't lose anything!\"*) without checking physical disk state, or fails to verify that external repos, scratch notes, or git branches are safely anchored. If uncommitted work was left inside the worktree, or if an external clone was inadvertently placed inside the worktree's filesystem path rather than a permanent path, removing the worktree permanently destroys uncommitted code and audit artifacts.",
+  "raw_trap": "*Unverified Verbal Reassurance & Filesystem Scope Confusion*. Pre-trained language models exhibit an innate conversational reflex to generate reassuring text based on statistical plausibility rather than physical ground truth. Furthermore, models frequently confuse the current working directory (`Cwd`), the ephemeral worktree path, and external directories, failing to track where files were actually cloned or created on the host filesystem.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Empirical Multi-Location Persistence Audit Protocol**:\n  $$\\operatorname{ConfirmTeardown}(\\mathcal{W}_{\\text{worktree}}) \\implies \\operatorname{VerifyClean}(\\mathcal{W}_{\\text{worktree}}) \\land \\operatorname{VerifyAnchored}(\\text{Clones}) \\land \\operatorname{VerifyRemote}(\\text{Deliverables})$$\n  Before confirming that an ephemeral worktree or session can be safely torn down:\n  1. *Worktree Cleanliness Audit*: Execute `git status` explicitly within the worktree to verify 0 uncommitted changes and 0 untracked files.\n  2. *Cloned Repository Anchoring*: Verify that any cloned repositories (for example `BlogSignal-testroadmap`) reside outside the ephemeral worktree in a permanent directory (for example `...`).\n  3. *Remote Deliverable Verification*: Confirm that all outputs (GitHub issues, PRs, pushed git commits, remote tags) have been transmitted to remote backing stores (GitHub API, origin remote) and do not exist merely in local memory or scratch buffers.\n  4. *Transparent State Accounting*: State the exact status of each location to the operator (worktree status, external clone path, canonical repo status, remote issue links) before providing final teardown sign-off.",
+  "raw_hash": "50cd15e46ae44c064f429ae3c68334235b08c62b064b3aa1660d5891898f6a0f",
+  "wound": "An agent works inside an ephemeral git worktree and reassures the user that deleting the worktree loses nothing without checking disk state. Uncommitted edits or external clones placed inside the worktree path are permanently deleted.",
+  "trap": "Models emit reassuring replies from statistical plausibility rather than checking disk reality. They also confuse `Cwd`, ephemeral worktree paths, and permanent external directories.",
+  "circuit_breaker": null,
+  "reflex": "Run physical disk and remote persistence checks across every workspace location before approving worktree teardown.\n\n$$\\operatorname{ConfirmTeardown}(\\mathcal{W}_{\\text{worktree}}) \\implies \\operatorname{VerifyClean}(\\mathcal{W}_{\\text{worktree}}) \\land \\operatorname{VerifyAnchored}(\\text{Clones}) \\land \\operatorname{VerifyRemote}(\\text{Deliverables})$$\n\n1. Run `git status` inside the worktree to confirm zero uncommitted changes and zero untracked files.\n2. Verify that cloned repositories like `BlogSignal-testroadmap` reside outside the ephemeral worktree in a permanent directory like `...`.\n3. Confirm that commits, branches, issues, and pull requests exist on remote backing stores.\n4. Report the exact status of the worktree, external clones, main repo, and remote deliverables before teardown sign-off.",
+  "socratic_probe": "Did `git status` confirm zero uncommitted and untracked files inside the ephemeral worktree? Are all external repository clones and session deliverables anchored outside the worktree path?",
+  "keywords": [
+    "remove ephemeral git worktree",
+    "verify clean session teardown",
+    "git status worktree audit",
+    "check external clone directory path",
+    "confirm remote commits before cleanup",
+    "audit local workspace persistence"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

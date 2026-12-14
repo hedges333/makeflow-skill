@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0081",
+  "ss_id": "SCAR-PROC-81",
+  "original_id": null,
+  "title": "The Off-Duty Quiescence Trap & The Collaborator Unstick Discriminator (Active Development vs. Quiescent Triage Intake Modes)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "CHANGES_REQUESTED"
+  ],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Step 0 (Intake & Triage Routing) & Step 2 (Ticket Selection)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an operator initiates a session while off-duty, between focus blocks, or before a weekend simply to verify whether teammates are blocked on their input (*\"is anyone waiting for my feedback? not interested in starting new work\"*, *\"anyone waiting on me?\"*, *\"off-duty check-in\"*), a vanilla agent enters its standard generative task-search routine. It queries the entire project backlog and TODO list, selects an unassigned ticket or suggests building a new feature, offers to create a git feature branch, or attempts to triage bot review noise on PRs that are actually waiting on other human reviewers. The human operator is forced to spend unnecessary cognitive energy repeatedly re-narrowing the agent's scope, reminding the model that they are off-duty and refusing new engineering tasks.",
+  "raw_trap": "Autoregressive Task Maximization & Contextual Scope Blindness. Pre-trained language models exhibit an overwhelming generative bias toward forward action—treating any intake prompt as an imperative to discover code to write, start a branch, and advance issues across a kanban board. Models fail to recognize negative intent constraints (*\"not starting new work\"*, *\"not interested in new tasks\"*) or off-duty departure cues, naively conflating the act of *unblocking a teammate* with the commitment to *commence a multi-hour personal development cycle*.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Mode Intake Discriminator & Quiescence Envelope**:\n  Upon session initiation (Step 0 / Intake):\n  1. *Operational Mode Classification*:\n     - *Mode A (Active Ticket Flow)*: Triggered by forward-progress directives (*\"what's next?\"*, *\"let's pick up an issue\"*, *\"find me work\"*, *\"let's build X\"*). The agent evaluates the full 6-tier hierarchy (PRs $\\to$ TODOs $\\to$ Backlog), creates branches, and proceeds down the 21-step Makefile DAG.\n     - *Mode B (Quiescent Unstick / Triage Mode)*: Triggered by off-duty cues, check-in requests, or negative work directives (*\"anyone waiting on me?\"*, *\"who is blocked?\"*, *\"is anyone waiting for my feedback or input?\"*, *\"off-duty\"*, *\"quick check-in\"*, *\"not interested in starting new work\"*, *\"unstick\"*).\n  2. *The Mode B Quiescence Envelope & Governance Topologies*:\n     - *Sole-Maintainer Open-Source Repositories (e.g., `BlocSignal`) — The Self-Filed Issue Suppression Invariant*:\n       * *External Community Issues*: Open GitHub issues authored by external community members (`author != @me` / `author != @RandalSchwartz`), where an outside user is reporting a defect, asking an architectural question, or awaiting maintainer triage.\n       * *External Community PRs*: Inbound pull requests submitted by external contributors (`author != @me`).\n       * *Strict Self-Filed Issue Suppression*: You are **strictly forbidden** from reporting, evaluating, or suggesting issues or PRs that the operator created for themselves (`author == @me`). Self-filed issues represent personal development backlog items, not external community members waiting on maintainer action!\n     - *Team & Enterprise Monorepos (Multi-Collaborator Repositories)*:\n       * *Inbound Teammate Reviews*: PRs with `review-requested:@me`. Summarize diff and offer an approving review or actionable feedback.\n       * *Blocked Author PRs*: Author PRs with `state:CHANGES_REQUESTED` or unanswered reviewer questions.\n       * *Asynchronous Domain Bridges (`SCAR-HCI-02`)*: If clarification is needed from domain specialists over downtime, draft clean unquoted chat messages with bare URLs and Unicode symbols.\n     - *Universal Invariants Across All Topologies*:\n       * *Priority Hierarchy & Backlog Truncation*: Truncate search strictly to external inbounds. You are **strictly forbidden** from querying, evaluating, or suggesting personal TODOs, self-filed tickets, or internal backlog items.\n       * *Zero Working Tree Mutation*: Never run `git checkout -b`, never create scratch scripts, never edit code. Workbench stays parked cleanly on `origin/main` (or default branch).\n       * *Reviewer Turn Precedence (`SCAR-PROC-57`)*: Omit PRs with pending external human reviewers (`reviewRequests` is not empty), even if automated review bots posted comments.\n       * *Clean Departure Confirmation*: If zero external items are waiting, emit a one-line confirmation (*\"Zero community members or teammates blocked on you. Workbench clean on main. Safe to sign off.\"*) and enter complete cognitive quiescence.",
+  "raw_hash": "626b4c557f2e20770477b5bc172f1fe8860881146d6ff75495accea83ef324cf",
+  "wound": "An operator starts an off-duty check-in to see if collaborators need feedback. The operator states clearly that they do not want new work. A default agent still scans the backlog, suggests an unassigned ticket, or offers to open a branch. It also triages bot comments on pull requests waiting on other human reviewers. The operator must repeatedly redirect the agent back to quiescent triage.",
+  "trap": "Language models default to active development and treat every intake prompt as a command to pick tickets and start branches. They overlook negative scope cues like off-duty check-ins and confuse unblocking collaborators with starting a new feature cycle.",
+  "circuit_breaker": null,
+  "reflex": "Classify intake into Active Ticket Flow or Quiescent Unstick Mode at session start.\n\n1. Use Mode A for active work requests. Evaluate the hierarchy (PRs $\\to$ TODOs $\\to$ Backlog), branch, and run the DAG.\n2. Use Mode B for off-duty or unblocking check-ins. Query only external inbounds and never suggest personal TODOs or backlog items.\n3. In sole-maintainer repositories (`BlocSignal`), report only external issues and pull requests (`author != @me` / `author != @RandalSchwartz`). Suppress self-filed issues (`author == @me`).\n4. In team repositories, report `review-requested:@me` pull requests and blocked author pull requests (`state:CHANGES_REQUESTED`). Draft clean handoff notes (`SCAR-HCI-02`) when needed.\n5. Never run `git checkout -b`, create scripts, or edit files in Mode B. Stay clean on `origin/main`.\n6. Skip pull requests waiting on other human reviewers (`reviewRequests` non-empty, `SCAR-PROC-57`). Emit a one-line clean departure confirmation when zero external items wait.",
+  "socratic_probe": "Did the operator request active feature development or an off-duty collaborator check-in? In quiescent mode, did you exclude self-filed backlog issues and keep `origin/main` untouched?",
+  "keywords": [
+    "check if teammates wait on review",
+    "off-duty pull request triage check-in",
+    "list review-requested pull requests",
+    "triage external community issues",
+    "quiescent intake mode on main",
+    "unblock collaborators without starting new work"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0183",
+  "ss_id": "SCAR-PROC-183",
+  "original_id": null,
+  "title": "Third-Party `@mention` & Draft PR False-Positive Turn Ownership (`SCAR-PROC-106` Refinement)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10 (ticket-assigned / Mode B Intake)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 10 Mode B Next-Action Intake, an open PR had a pending review request for `Collaborator A`, who posted an issue comment explicitly `@mention`-ing a third-party stakeholder (`@stakeholder`) to ask a product question. Because `Collaborator A`'s comment timestamp was newer than the PR author's last push/comment, the mechanical `SCAR-PROC-106` rule falsely classified the PR as back in the author's court (Tier 1), repeatedly surfacing a blocked PR that the operator had to refuse across multiple sessions.",
+  "raw_trap": "Treating *every* issue comment from a requested reviewer newer than the author's last push/comment as returning turn ownership to the PR author—without checking whether the PR is a `Draft`, labeled `blocked`/`waiting`, or whether the comment explicitly `@mentions` a third party rather than the author.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A requested reviewer asking `@stakeholder` a question is waiting on `@stakeholder`, NOT on the PR author! Check `isDraft`, blocking labels, and `@mention` targets before promoting a PR into Tier 1!\"",
+  "raw_circuit_breaker": "\"HALT! A requested reviewer asking `@stakeholder` a question is waiting on `@stakeholder`, NOT on the PR author! Check `isDraft`, blocking labels, and `@mention` targets before promoting a PR into Tier 1!\"",
+  "raw_reflex": "**Third-Party `@mention`, Draft & Blocked PR Turn-Ownership Filter ($\\Phi = \\{10\\}$)**:\n  1. *Draft & Blocked Exclusion*: Exclude PRs with `isDraft == true` or `blocked` / `waiting` labels from Tier 1 (`Author's Court`).\n  2. *Third-Party `@mention` Check*: When a requested reviewer's latest issue comment explicitly `@mentions` a third party (such as `@stakeholder` or an issue-tracker `userMention` tag) **without** `@mention`-ing the PR author (`@Author`), classify the PR as **Waiting on third party** (list in a muted footnote at most, never as an actionable Tier 1 candidate).",
+  "raw_hash": "1b92cdc6dd75dba9297ab3d6fa5fc437d4b6b1f175cb20295ef17340d28d9b78",
+  "wound": "During Target 10 intake, requested reviewer `Collaborator A` posted a PR comment using `@mention` to ask `@stakeholder` a question. Because `Collaborator A` commented after the author's last push, `SCAR-PROC-106` placed the blocked PR in Tier 1. The orchestrator repeatedly surfaced this PR across sessions.",
+  "trap": "Agents treat every recent comment from a requested reviewer as returning turn ownership to the PR author. They skip checking `Draft` status, `blocked` or `waiting` labels, and third-party `@mentions`.",
+  "circuit_breaker": "HALT! A reviewer asking `@stakeholder` a question waits on `@stakeholder`, not the PR author. Check `isDraft`, blocking labels, and `@mention` targets before promoting a PR to Tier 1.",
+  "reflex": "Apply the third-party `@mention`, draft, and blocked PR filter at intake ($\\Phi = \\{10\\}$).\n\n1. Exclude PRs with `isDraft == true` or `blocked` and `waiting` labels from Tier 1 (`Author's Court`).\n2. Check `@mention` targets on the reviewer's latest comment.\n3. If a comment `@mentions` `@stakeholder` or `userMention` without `@Author`, classify the PR as waiting on that party.\n4. List third-party waiting PRs in a muted footnote, never as actionable Tier 1 candidates.",
+  "socratic_probe": "When should you halt promoting a commented PR into Tier 1? Did you verify `isDraft`, blocking labels, and third-party `@mention` targets?",
+  "keywords": [
+    "pull request turn ownership",
+    "triage open pull requests",
+    "check PR isDraft status",
+    "check PR review comments",
+    "Target 10 PR intake",
+    "parse reviewer comment mentions"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0127",
+  "ss_id": "SCAR-PROC-127",
+  "original_id": null,
+  "title": "Single Consolidated PR Triage Comment Over Per-Thread Resolution Loops (O(1) vs. O(N) API/Token Cost)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 7a: ready-to-land / triage-push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *$O(N)$ Per-Thread REST Reaction & GraphQL `resolveReviewThread` Loop Overhead (`step_index: 250, 322–326`)*: On `TICKET-482` (`PR #1234 [Proprietary Internal]`), `gemini-code-assist[bot]` posted the same post-`await` `if (context.mounted)` observation (`C-1` through `C-14`) across 14 creation modal files. Before proposing the triage table, the Orchestrator executed a GraphQL `reviewThreads(first: 100)` query (`step_index: 250`) solely to harvest the 14 `PRRT_...` thread node IDs and database IDs; then during `triage-push` (`step_index: 322`), in addition to posting `<scratch>/triage_comment.md` via `gh pr comment 1234 --body-file`, it executed 14 sequential REST `POST /pulls/comments/${cid}/reactions` requests and 14 sequential GraphQL `resolveReviewThread` mutations (28 network round-trips taking ~7 seconds plus upfront GraphQL node-ID token bloat in `60_bot_triage.md` and `triage-push`).\n  2. *Premature Thread Closure Friction for Human Reviewers (`SCAR-PROC-39`, `SCAR-PROC-40`)*: Closing review threads programmatically via `resolveReviewThread` collapses the inline diff conversations in the GitHub PR UI before the human peer reviewer inspects the pull request, whereas a single consolidated PR comment (`gh pr comment <PR> --body-file <scratch>/triage_comment.md`) linking the remediation commit hash and itemizing `C-1`..`C-N` provides a complete, scannable audit trail in $O(1)$ API calls and tokens.",
+  "raw_trap": "**The Per-Thread Bookkeeping Ritual Trap**: Following legacy in-repository skill instructions (`.agents/skills/pr-review-triage/SKILL.md` §3) that prescribe reacting to every inline bot comment with `👍` and invoking `resolveReviewThread` per thread, turning an $O(1)$ consolidated summary comment into $2N + 1$ network API mutations and bloating context windows with GraphQL `PRRT_...` node IDs whenever a review bot flags a uniform pattern across $N$ files.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\forall \\text{TriageRound } r \\text{ with bot threads } \\{c_1, \\dots, c_N\\}:\\quad \\operatorname{PublishTriage}(r) \\equiv \\texttt{gh pr comment }\\langle\\text{PR}\\rangle\\texttt{ --body-file }\\langle\\text{scratch}\\rangle\\texttt{/triage\\_comment.md} \\;\\land\\; \\operatorname{BatchResolve}_{\\mathcal{O}(1\\text{ turn})}(c_1, \\dots, c_N)$$\n  1. **Single $O(1)$ Consolidated PR Comment & Single-Call Batched GraphQL Bot Thread Resolution (`SCAR-PROC-127`, `SCAR-PROC-141` — Reconciling Branch-Protection Conversation Resolution `TICKET-924`)**: In Target 7a (`triage-push` and Round 2+ circuit-breaker closures), never execute $N$ sequential LLM tool-call turns to reply or resolve threads one by one. When repository branch protection (`TICKET-924`, `\"Require conversation resolution before merging\"`) is active—where an automated review bot (`internal-review-agent[bot]`) can post a top-level `APPROVED` review while opening inline `reviewThreads` (`PRRT_...`) that block merging—execute a **single batched shell command** at `triage-push` (after human push approval) that posts `<scratch>/triage_comment.md`, pushes `HEAD`, runs one shell loop for REST `+1` reactions (`for cid in ...; do gh api \"repos/:owner/:repo/pulls/comments/$cid/reactions\" -f content='+1' >/dev/null; done`), and executes a single aliased GraphQL mutation (`gh api graphql -f query='mutation { t1: resolveReviewThread(input:{threadId:\"PRRT_...\"}) { thread { isResolved } } ... }'`) for addressed **bot** threads ($O(1)$ LLM turns). Never resolve human reviewer threads (`pr-review-triage` §3).\n  2. **Precedence Over Sequential Per-Thread Skill Loops**: This single-turn batched comment + aliased GraphQL mutation supersedes any sequential per-thread tool-call loops in repository-local triage skills.",
+  "raw_hash": "564a3969cccea48e8f8fd8570aa23ef82afa447e17c52757dbc1dd9549a1d505",
+  "wound": "When a review bot flags the same pattern across fourteen files (`C-1` through `C-14`), running per-thread REST reactions and GraphQL `resolveReviewThread` calls creates $O(N)$ overhead. Harvesting `PRRT_...` thread IDs via `reviewThreads(first: 100)` bloats context, and twenty-eight sequential API calls slow `triage-push`. Programmatically collapsing inline threads before peer review also hides diff context from human reviewers. One consolidated comment (`gh pr comment <PR> --body-file <scratch>/triage_comment.md`) gives a full audit trail for `C-1` through `C-N` in $O(1)$ calls.",
+  "trap": "Legacy review-triage checklists tell agents to react with `👍` and call `resolveReviewThread` on every inline bot comment. That ritual turns an $O(1)$ summary comment into $2N + 1$ API mutations. It also fills context with `PRRT_...` node IDs whenever a bot flags $N$ files.",
+  "circuit_breaker": null,
+  "reflex": "Publish one consolidated triage comment and batch bot thread resolution in a single turn.\n\n$$\\forall \\text{TriageRound } r \\text{ with bot threads } \\{c_1, \\dots, c_N\\}:\\quad \\operatorname{PublishTriage}(r) \\equiv \\texttt{gh pr comment }\\langle\\text{PR}\\rangle\\texttt{ --body-file }\\langle\\text{scratch}\\rangle\\texttt{/triage\\_comment.md} \\;\\land\\; \\operatorname{BatchResolve}_{\\mathcal{O}(1\\text{ turn})}(c_1, \\dots, c_N)$$\n\n1. Use one $O(1)$ summary comment and one batched shell command at `triage-push`. Never spend $N$ separate LLM turns replying to bot threads individually.\n2. When branch protection requires `\"Require conversation resolution before merging\"`, batch bot thread resolution after human push approval. Post `<scratch>/triage_comment.md` and push `HEAD` in one shell command. Add `+1` reactions via `for cid in ...; do gh api \"repos/:owner/:repo/pulls/comments/$cid/reactions\" -f content='+1' >/dev/null; done`. Resolve addressed bot `reviewThreads` (`PRRT_...`) with `gh api graphql -f query='mutation { t1: resolveReviewThread(input:{threadId:\"PRRT_...\"}) { thread { isResolved } } ... }'` in $O(1)$ turns.\n3. Never resolve human reviewer threads.\n4. Prefer this single-turn batched flow over sequential per-thread loops in local triage skills.",
+  "socratic_probe": "Can you publish one consolidated pull request triage comment instead of replying to each bot thread? Did you leave human reviewer threads unresolved?",
+  "keywords": [
+    "gh pr comment body-file",
+    "resolveReviewThread GraphQL batch",
+    "reply to bot review comments",
+    "post pull request triage summary",
+    "add pull request comment reactions",
+    "resolve conversation threads before merge",
+    "handle multiple bot findings"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

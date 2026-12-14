@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-CI-0015",
+  "ss_id": "SCAR-CI-15",
+  "original_id": null,
+  "title": "Upstream Monorepo Formatting Drift Poisoning Feature Branch CI",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "12, 13, 14, 15 (Target 70: Bot Review & CI Triage, Target 75: Ready to Land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A feature branch cleanly satisfies all local testing, formatting, and analysis checks, but remote CI fails on a workspace-wide verification step (for example `Verify Code Formatting: dart format --output=none --set-exit-if-changed .`). Diagnostic inspection reveals that the failure is completely unrelated to the feature branch's changes; instead, unformatted files were committed directly to upstream `master` (for example from automated code-generation scripts, bot commits, or fast-forward merges). The feature branch's PR is blocked from landing because the repository's branch protection rules require green CI on the entire workspace.",
+  "raw_trap": "1. *Self-Blame & Thrashing*: Assuming that local files must be misformatted, repeatedly running format commands over local diffs, and becoming confused when zero local files change.\n  2. *CI Bypass Temptation*: Asking the user to disable CI checks, merge with `--admin`, or add `--no-verify`, which degrades repository governance and violates the Landing Gate invariants (`SCAR-GOV-04`).\n  3. *Unfocused Cross-Package Churn*: Reformatting arbitrary files across the entire monorepo without isolating the upstream root cause, generating sprawling diffs that violate blast radius boundaries.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never attempt to bypass CI or assume your feature branch is broken without checking upstream base health. If upstream `master` failed CI with the identical error, the defect is upstream formatting drift.",
+  "raw_circuit_breaker": "HALT! Never attempt to bypass CI or assume your feature branch is broken without checking upstream base health. If upstream `master` failed CI with the identical error, the defect is upstream formatting drift.",
+  "raw_reflex": "**Target 70 Upstream Drift Triage Protocol (`SCAR-CI-15`)**:\n  1. *Upstream Base Diagnosis*: When CI fails on repository-wide lint or format steps, check the latest workflow run on `origin/master`:\n     ```bash\n     gh run list --branch master --limit 3\n     ```\n     If the master branch failed on the identical step, confirm upstream drift.\n  2. *Rebase & Surgical Drift Remediation*:\n     - Fetch and rebase the feature branch onto the latest upstream commit:\n       ```bash\n       git fetch origin master && git rebase origin/master\n       ```\n     - Run the language formatter specifically against the drifted upstream files:\n       ```bash\n       dart format <drifted_directory_or_files>\n       ```\n     - Verify workspace-wide formatting passes cleanly:\n       ```bash\n       dart format --output=none --set-exit-if-changed .\n       ```\n  3. *Dedicated Clean Commit & Force-Push with Lease*: Commit the formatting remediation in a dedicated, descriptive commit (for example `style: format generated models to restore green CI`) and force-push with lease (`git push --force-with-lease`).\n  4. *Re-Evaluate Remote CI*: Await fresh CI execution under Target 70. Proceed to Target 75 landing gate only when remote CI is 100% green.",
+  "raw_hash": "c88a918561f1df0ed62aba9b12f5fc770b2530899fefbb115a4820ffecdd02b1",
+  "wound": "A feature branch passes all local tests, formatting, and analysis checks, yet remote CI fails on a repository-wide formatting or lint check. Inspection reveals that unformatted files were already committed to the default branch (`main` or `master`). Branch protection blocks the feature pull request until workspace-wide CI passes.",
+  "trap": "Agents blame their own branch and repeatedly reformat unchanged local files. Worse, they suggest bypassing CI checks, reformat unrelated files silently, or autonomously run `git rebase` and `git push --force-with-lease` on an open pull request without operator approval.",
+  "circuit_breaker": "HALT! Check default-branch CI health before changing code or proposing CI bypasses. Never rebase or force-push an open pull request without explicit operator approval.",
+  "reflex": "Diagnose upstream default-branch formatting drift first and escalate remediation options to the operator.\n1. Inspect recent default-branch CI runs (`gh run list --branch <default-branch>`) when repository-wide format or lint checks fail on unrelated files.\n2. Confirm whether the default branch failed on the exact same check and files.\n3. Never ask to disable branch protection, use `--admin` bypasses, or commit with `--no-verify`.\n4. Escalate upstream drift to the operator: open a separate formatting fix PR, or run an approved forward merge (`git merge origin/<default-branch>`).\n5. Never autonomously rebase or force-push an open pull request (`SCAR-GIT-0018`, `AGENTS.md` 1.10).\n6. If the feature branch absorbs remediation changes, run `make test-static`, update `approved_tree.txt`, and re-run Target 40 `adversarial-critic` before pushing.",
+  "socratic_probe": "Did the default branch fail the same repository-wide formatter or lint check in recent CI runs? If upstream drift caused this failure, should you halt and escalate instead of rebasing or bypassing CI?",
+  "keywords": [
+    "gh run list default branch",
+    "repository wide format check",
+    "target 70 ci triage",
+    "branch protection ci check",
+    "formatter ci workflow",
+    "pull request upstream sync"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace autonomous open-PR git rebase and force-with-lease push with Makeflow operator escalation, separate upstream fix PR or approved forward merge, and critic re-audit.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-GIT-0015",
+  "ss_id": "SCAR-GIT-15",
+  "original_id": null,
+  "title": "Pre-Training Commit Casing Bias & Local Commitlint Specification Drift",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Step 11 (Commit & Push Boundaries)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent authors a commit message with a lowercase subject (for example `fix(domain): guard tag upload async gaps`). The repository's `commit-msg` or `pre-commit` hook (such as a custom `commitlint` plugin enforcing sentence-case / capitalized subjects) rejects the commit with:\n  ```text\n  ✖ The subject must start with an uppercase letter. Found: \"guard tag upload async gaps\" [custom-commit-rules]\n  ```\n  The commit operation aborts, wasting hook execution cycles and forcing the agent into an amend/rewrite cycle.",
+  "raw_trap": "*The Conventional Commits Lowercase Prior*. LLMs are pre-trained on hundreds of millions of public open-source commits where the default `@commitlint/config-conventional` specification strictly enforces lowercase subjects. Autoregressive models unconditionally emit lowercase verbs (`guard`, `add`, `fix`, `prevent`) from this statistical prior, failing to inspect the repository's local commit validation rules (`backend/commitlint.config.js`, `.commitlintrc*`, or workflow reference manuals) before staging.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Local Commit Grammar Inspection & Capitalization Invariant**:\n  $$\\operatorname{DraftCommit}(H) \\implies \\operatorname{Inspect}(\\texttt{commitlint.config.js} \\lor \\text{Workflow}) \\prec \\operatorname{InvokeGitCommit}$$\n  $$\\operatorname{RepoRequiresCapitalSubject} \\implies \\operatorname{Subject}(H) \\equiv \\texttt{type(scope): [A-Z]} \\dots$$\n  1. *Local Commit Grammar Inspection*: Prior to authoring any git commit, inspect the local repository's commit validation rules (such as `backend/commitlint.config.js` or workflow reference `07_clean_commit_and_pr_boundaries.md`).\n  2. *Subject Capitalization Invariant*: In repositories configured with sentence-case or custom commitlint plugins (such as commercial enterprise monorepos), the subject following `type(scope): ` MUST always begin with an uppercase imperative verb (`Guard`, `Add`, `Fix`, `Prevent`, `Refactor`), never lowercase (`guard`, `add`, `fix`).\n  3. *Structural Pre-Flight Verification*: Mechanically verify:\n     - Header length $\\le 72$ chars (`SCAR-GIT-12`).\n     - Subject starts with uppercase `[A-Z]`.\n     - Subject is in imperative mood (not `-ed` or `-ing`).\n     - No ticket ID in header (`no-ticket-in-header`); ticket reference placed strictly in commit body (`Closes <ID>`).",
+  "raw_hash": "7a550784b12b5e5543fef841b7a62236479bd288ce962474dafb7b4ab1a53190",
+  "wound": "An agent writes a lowercase commit subject from generic Conventional Commits habits while the active repository enforces custom `commitlint` rules. The `commit-msg` hook rejects the commit message because of subject casing, length, or ticket placement. Using bare `#<N>` or `Closes #<N>` for a local Makeflow task also risks closing an unrelated GitHub issue.",
+  "trap": "Agents rely on open-source Conventional Commits defaults instead of checking the active repository `commitlint` configuration. They emit lowercase subjects or generic `Closes #<N>` footers without verifying local commit hooks and Makeflow ticket rules.",
+  "circuit_breaker": null,
+  "reflex": "Inspect the active repository commit rules and Makeflow ticket conventions before running `git commit`.\n\n1. Read the active repository `commitlint.config.*`, `.commitlintrc*`, or commit hook rules before drafting a commit header.\n2. Match the active repository subject casing, imperative mood, scope list, and header length limit.\n3. Keep ticket identifiers out of the header when the repository forbids header ticket IDs.\n4. For local Makeflow tasks, write `Ticket: LOCAL-<N>` in the commit body instead of `Closes #<N>` or `#<N>`.",
+  "socratic_probe": "Which subject casing, scope, and length rules does the active repository `commitlint` configuration require? Does the commit body need `Ticket: LOCAL-<N>` or a remote issue reference for the active task?",
+  "keywords": [
+    "git commit message format",
+    "commitlint config rules",
+    "conventional commits header",
+    "commit-msg hook validation",
+    "makeflow local ticket commit",
+    "git commit subject casing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Scope commit header and body rules to active repo commitlint config plus Makeflow LOCAL-<N> ticket rules and move to universal SCAR-GIT.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

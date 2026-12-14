@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0019",
+  "ss_id": "SCAR-DOC-08",
+  "original_id": null,
+  "title": "Riverpod 3 `selectAsync` Projection Redundancy & The Cache-Staleness Conflation Fallacy (Rebuild Optimization vs Reactivity Equivalence)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Repository architectural guidelines falsely claim that `await ref.watch(p.future)` returns \"stale cache snapshots\" and mandate wrapping all asynchronous provider reads in identity projections `selectAsync((d) => d)`. Automated PR review bots quote this guideline verbatim, generating false-positive blocking reviews on legitimate reactive code, forcing unnecessary developer debate, and cluttering codebase diffs with redundant closure allocations.",
+  "raw_trap": "Conflating rebuild-count reduction with cache freshness. Naive agents and developers assume that `.future` is a non-reactive one-shot cache read, failing to recognize that `ref.watch(p.future)` creates a fully live, reactive dependency on the provider's asynchronous emission stream. Because Riverpod 3 automatically filters duplicate emissions via `==` value equality at the source, identity projections `selectAsync((d) => d)` provide zero rebuild reduction:\n$$\\forall p \\in \\text{AsyncProviders}, \\quad \\text{Rebuilds}\\big(\\text{selectAsync}(f)\\big) < \\text{Rebuilds}\\big(p.\\text{future}\\big) \\iff \\operatorname{Im}(f) \\subsetneq \\operatorname{Dom}(f)$$",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Treat `selectAsync` strictly as a rebuild-count optimization when projecting narrow property slices of an asynchronous value where changes to unselected fields should not trigger downstream rebuilds. Never mandate `selectAsync` for identity projections or under the false premise of avoiding stale cache reads. In factory providers, gateway entrypoints, or error-settling lifecycles, prefer `await ref.watch(p.future)`.",
+  "raw_hash": "d5b03a9e3198b0a8c33228a7340e00fdf5e1f99dc2f91085e03b8665e38d8ad8",
+  "wound": "Guidelines falsely claim `await ref.watch(p.future)` returns stale cache snapshots and mandate wrapping reads in `selectAsync((d) => d)`. Automated review bots quote that rule and block valid reactive code. Teams waste time debating false positives and add redundant closures to diffs.",
+  "trap": "Developers conflate rebuild reduction with cache freshness and treat `.future` as a non-reactive one-shot read. In Riverpod 3, `ref.watch(p.future)` watches the live async stream and filters equal values with `==`. Identity `selectAsync((d) => d)` therefore eliminates zero rebuilds.\n$$\\forall p \\in \\text{AsyncProviders}, \\quad \\text{Rebuilds}\\big(\\text{selectAsync}(f)\\big) < \\text{Rebuilds}\\big(p.\\text{future}\\big) \\iff \\operatorname{Im}(f) \\subsetneq \\operatorname{Dom}(f)$$",
+  "circuit_breaker": null,
+  "reflex": "Use `selectAsync` strictly to reduce rebuilds when projecting a narrow property slice of an async value. Never require `selectAsync` for identity projections or cache freshness. Prefer `await ref.watch(p.future)` in factory providers, gateway entrypoints, and error-settling lifecycles.",
+  "socratic_probe": "Does the `selectAsync` projection narrow the watched domain so unselected field changes skip rebuilds? When consuming the full async value, is `await ref.watch(p.future)` already reactive?",
+  "keywords": [
+    "riverpod 3 selectAsync",
+    "await ref.watch provider future",
+    "riverpod async provider watch",
+    "optimize riverpod rebuilds",
+    "async value property projection",
+    "riverpod factory provider",
+    "watch asynchronous state riverpod"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

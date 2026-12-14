@@ -1,0 +1,66 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0018",
+  "ss_id": "SCAR-TEST-18",
+  "original_id": null,
+  "title": "The Part-of-Sealed-Hierarchy Fixture Placement Invariant (Fixtures for Part-File Entities)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Scar Consultation) / Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A developer or agent attempts to implement an entity fixture per repository guidelines (for example `TEST-17`), placing `part '<entity>.fixtures.dart'` in `<entity>.dart` and `part of '<entity>.dart'` in `<entity>.fixtures.dart`. However, the entity itself is not a standalone library but a `part of` a parent sealed class hierarchy (for example `payment_card_entity.dart` is `part of \"../payment_source_entity.dart\"`). Dart strictly forbids nested parts (`part of` a file that is itself a `part`). The compiler errors out, or the agent resorts to anti-patterns like inlining the fixture into production code or breaking the sealed hierarchy.",
+  "raw_trap": "The Monolithic Library Assumption in Test Architecture. Guidelines like `TEST-17` assume every entity class is its own top-level library file. When domain models use sealed class hierarchies spanning multiple part files, standard instructions break.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Part-of-Sealed-Hierarchy Fixture Placement Invariant**:\n  $$\\operatorname{IsPart}(\\text{Entity}) \\implies \\operatorname{PartOf}(\\text{Fixture}) = \\operatorname{ParentLibrary}(\\text{Entity}) \\land \\operatorname{DeclarePartIn}(\\operatorname{ParentLibrary}(\\text{Entity}))$$\n  1. *Parent Library Declaration*: When an entity is itself a `part of` a parent library (such as a sealed hierarchy root), the fixture file must reside beside the entity (`<entity>.fixtures.dart`), but its `part of` directive MUST target the parent library root, not the child part file.\n  2. *Sibling Part Registration*: The parent library file must declare both the entity and its companion fixture as sibling parts in adjacent directives.",
+  "raw_hash": "1a31e5f22638ecc4bdb695fa6f0d6cab5419604548fe8966e8519adc87351037",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "TEST-17",
+    "part",
+    "entity",
+    "fixtures.dart",
+    "dart",
+    "of",
+    "payment_card_entity.dart",
+    "payment_source_entity.dart",
+    "SCAR-LANG-DART-TEST-0018",
+    "test",
+    "part-of-sealed-hierarchy",
+    "fixture",
+    "placement",
+    "invariant",
+    "fixtures",
+    "part-file",
+    "entities"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0008",
+  "ss_id": "SCAR-TEST-08",
+  "original_id": null,
+  "title": "The Unstubbed Mock's Silent Type Coercion (The Swallowed TypeError & Production Logger Concealment Trap)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A test double fails to execute an operation, but emits zero assertions, stack traces, or timeouts, appearing as a silent no-op. Debugging via temporary instrumentation reveals:\n```text\n  DEBUGTRACE caught type 'Null' is not a subtype of type 'String'\n  #0  DocumentRepositoryMock.getDocumentId (.../mocks/document_repository_mock.dart:4:7)\n  #1  _ItemCreateNotifier.insertItemFrom.<anonymous closure> (.../item_notifier.dart:244:21)\n  ```\n  An unstubbed Mocktail/Mockito method on a `Mock` double returned `null` for a non-nullable return type (such as `String getDocumentId(...)`), throwing a runtime `TypeError` that was silently caught and swallowed by the production component's own defensive error-logging block (`catch (e, st) { Log.error(...); }`), masking the test setup failure as an apparent success or silent no-op.",
+  "raw_trap": "The Shared Default Mock Double Trap (\"The shared test harness already provides a mock for this repository interface — no need to build a custom fake just for one more test\"). The model assumes that because a mock double is supplied by default helpers (`standardOverrides()`), any method invoked on it will either succeed or surface an obvious failure. It forgets that mock libraries return `null` for unstubbed methods, and that resilient production code catches runtime exceptions, transforming broken mock configurations into silent black holes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reachable Non-Nullable Mock Stubbing & Handwritten Fake Invariant**:\n$$\\forall m \\in \\text{Mocks}, \\forall f: m \\to T \\text{ where } T \\notin \\text{Nullable}, \\quad \\operatorname{Reachable}(f) \\implies \\operatorname{Stubbed}(m, f) \\lor \\operatorname{UseHandwrittenFake}(m)$$\n  Every non-nullable-returning method on a `Mock` double reachable by an exercised test path must be explicitly stubbed (`when(() => mock.fn()).thenReturn(...)`), or the test harness must inject a lightweight handwritten fake class rather than a dynamic `Mock`. When a test unexpectedly acts as a silent no-op, immediately check production loggers or bracket production error handlers to catch masked `TypeError`s.",
+  "raw_hash": "083d46ca596e0be5d8cbbfda0693a655416a200a940780d7ca74ccd50317f63a",
+  "wound": "A test double appears to do nothing and produces zero assertion output or stack traces. Temporary instrumentation reveals a masked runtime exception.\n```text\n  DEBUGTRACE caught type 'Null' is not a subtype of type 'String'\n  #0  DocumentRepositoryMock.getDocumentId (.../mocks/document_repository_mock.dart:4:7)\n  #1  _ItemCreateNotifier.insertItemFrom.<anonymous closure> (.../item_notifier.dart:244:21)\n  ```\nAn unstubbed Mocktail or Mockito method on a `Mock` returned `null` for a non-nullable `String` (`String getDocumentId(...)`). That threw `TypeError`, which production logging (`catch (e, st) { Log.error(...); }`) swallowed silently.",
+  "trap": "Developers reuse a shared default `Mock` from helpers like `standardOverrides()` and assume unstubbed calls will fail loudly. Mock frameworks return `null` for unstubbed methods, and defensive production `catch` blocks swallow the resulting `TypeError`.",
+  "circuit_breaker": null,
+  "reflex": "Stub every reachable non-nullable `Mock` method or inject a handwritten fake.\n$$\\forall m \\in \\text{Mocks}, \\forall f: m \\to T \\text{ where } T \\notin \\text{Nullable}, \\quad \\operatorname{Reachable}(f) \\implies \\operatorname{Stubbed}(m, f) \\lor \\operatorname{UseHandwrittenFake}(m)$$\n1. Explicitly stub every reachable non-nullable method on a `Mock` with `when(() => mock.fn()).thenReturn(...)`. Alternatively, inject a lightweight handwritten fake class instead of a dynamic `Mock`.\n2. When a test behaves as a silent no-op, inspect production loggers or error handlers for caught `TypeError` instances.",
+  "socratic_probe": "Are all reachable non-nullable methods on your Mocktail or Mockito `Mock` explicitly stubbed with `thenReturn`? Would a handwritten fake class avoid silent `TypeError` catches inside production `Log.error` blocks?",
+  "keywords": [
+    "dart mocktail mock non-nullable return stubbing",
+    "flutter mockito when thenReturn test setup",
+    "dart handwritten fake repository test double",
+    "standardOverrides shared mock test harness dart",
+    "dart production catch logger test verification",
+    "flutter notifier unit test repository double"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0055",
+  "ss_id": "SCAR-PROC-55",
+  "original_id": null,
+  "title": "The Self-Authored Remediation Blind-Spot & Asymmetric Scrutiny Trap (The Post-Review Quick-Fix Fallacy & Boundary Sweep Omission)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 6 (Adversarial Review) / Step 13 / Step 14 (Bot Triage & Remediation Patch Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "After performing a rigorous, adversarial code review of third-party or subagent code (successfully finding genuine defects), the agent authors its own rapid remediation patches. Because these patches are self-authored under perceived landing velocity, they bypass the agent's own adversarial scrutiny. The self-authored fixes introduce critical new regressions: hardcoded strings in test assertions (`TEST-09`), incident narrative comments in production code (`DOC-03`), zero-length degenerate geometric shapes near boundary clamps, and asynchronous reentrancy gaps.",
+  "raw_trap": "Cognitive Asymmetry in Self-Authored Diff Inspection. An autonomous LLM agent applies intense critical scrutiny when prompted to review an external entity's output, but exhibits acute epistemic blindness toward tokens it generated moments earlier. It assumes its own remedial code is self-evidently correct, failing to re-run the full input-space sweep or boundary analysis across its own patches. As a result, bugs in rapid fixes slip through until flagged by cold external review bots (Copilot, Gemini).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Symmetric Cold Re-Review & Input-Space Boundary Sweep Invariant**:\n  $$\\forall \\Delta \\in \\operatorname{Patches}, \\quad \\operatorname{Author}(\\Delta) == \\operatorname{Agent} \\implies \\operatorname{ColdAdversarialPass}(\\Delta) \\land \\operatorname{SweepBoundaries}(\\Delta)$$\n  1. *Mandatory Cold Re-Review*: Any remediation code, bugfix, or test patch authored by the agent itself during bot triage or review fixups must undergo an explicit, cold adversarial re-review pass before staging and commit.\n  2. *Orthogonal Boundary Sweep*: The agent must perform an orthogonal boundary sweep (for example testing near-zero, max-dimension, coordinate-clamping, and locale-override conditions) rather than verifying only the specific defect that motivated the fix.",
+  "raw_hash": "3470ce0d9632217f230ed21e9fe4f573770988501aec830c9a7be442b51ec113",
+  "wound": "After finding defects during code review, an agent writes rapid self-authored remediation patches without re-reviewing them. These rushed fixes introduce regressions such as hardcoded test assertions (`TEST-09`), incident narrative comments (`DOC-03`), degenerate boundary shapes, and async reentrancy gaps.",
+  "trap": "Agents scrutinize external diffs intensely yet exhibit blind spots toward code they just generated. Assuming remedial patches are obvious causes them to skip full input-space sweeps until external bots flag new issues.",
+  "circuit_breaker": null,
+  "reflex": "Subject every self-authored remediation patch to cold adversarial review and boundary sweeps.\n\n$$\\forall \\Delta \\in \\operatorname{Patches}, \\quad \\operatorname{Author}(\\Delta) == \\operatorname{Agent} \\implies \\operatorname{ColdAdversarialPass}(\\Delta) \\land \\operatorname{SweepBoundaries}(\\Delta)$$\n\n1. Run an explicit cold adversarial re-review on every self-authored fixup or test patch before staging.\n2. Perform an orthogonal boundary sweep across near-zero, maximum-dimension, clamping, and locale-override inputs.\n3. Verify surrounding edge cases instead of testing only the single defect that prompted the patch.",
+  "socratic_probe": "Has this self-authored remediation patch undergone a cold adversarial pass before staging and commit? Which boundary inputs such as zero, maximum limits, clamping, or locale overrides were tested beyond the triggering case?",
+  "keywords": [
+    "write review remediation patch",
+    "apply bot feedback fixup",
+    "test boundary conditions after fix",
+    "re-review self-authored changes",
+    "stage post-review fixup",
+    "verify fixup patch edge cases"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

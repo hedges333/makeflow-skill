@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-HCI-0009",
+  "ss_id": "SCAR-HCI-09",
+  "original_id": null,
+  "title": "The Modal Preemption of Precursor Content & The Two-Phase Intake Protocol (The \"Choice Before Inspection\" Trap)",
+  "category": "HCI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    42
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 42: blocker-triage"
+  ],
+  "ss_targets": [
+    "Target 10, Target 42"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an operator asks an exploratory intake query (for example *\"identify my next security task from the tickets filed yesterday\"*), the agent performs repository archaeology, audits the issue backlog, and then in a single turn emits both a comprehensive candidate analysis table in markdown and dispatches the interactive `ask_question` tool call. In the graphical client UI, the interactive modal dialog renders immediately at the viewport focus point, capturing keyboard/mouse focus and demanding an immediate choice (*\"Which security ticket would you like to claim and execute next?\"*) *before* the user has had an opportunity to inspect, scroll through, or read the candidate listing streamed in that turn's background markdown text. The operator is confronted with a decision modal about candidate options they have not yet seen.",
+  "raw_trap": "**Turn-Bundling Modal Interruption Preemption**: Generative models assume that because they have formulated both the candidate analysis and the recommended next step, emitting them together in a single API turn is the most efficient execution path. The model neglects the temporal and spatial layout of graphical user interfaces: interactive modals steal visual dominance and suspend the user's reading flow, occluding or preempting the very context needed to make an informed choice.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never pop up an interactive choice modal over an unread information landscape! When answering an intake survey or presenting a comparative decision matrix, firing `ask_question` in the same turn pre-empts the human's ability to inspect the options. The candidate listing must be visible and legible in the sovereign chat stream before prompting an interactive choice.\"",
+  "raw_circuit_breaker": "\"HALT! Never pop up an interactive choice modal over an unread information landscape! When answering an intake survey or presenting a comparative decision matrix, firing `ask_question` in the same turn pre-empts the human's ability to inspect the options. The candidate listing must be visible and legible in the sovereign chat stream before prompting an interactive choice.\"",
+  "raw_reflex": "**The Two-Phase Candidate Intake Protocol**:\n  $$\\operatorname{IntakeQuery}(Q) \\implies \\operatorname{RenderCandidateTable}(\\text{Chat}) \\prec \\operatorname{DispatchModal}(\\operatorname{ask\\_question})$$\n  1. *Presentation-First Discipline*: When an exploratory or intake request asks to \"identify\", \"find\", or \"survey\" candidate tasks, the agent MUST first present the full substantive audit table (Issue #, Priority, Title, Scope, Recommended Priority) in sovereign chat markdown.\n  2. *In-Modal Contextual Transparency*: When `ask_question` is invoked under the $N \\ge 2$ Choice Constraint (`SCAR-HCI-08`), the modal prompt and selectable options must not only include clickable forge links (`[Issue #50](https://github.com/...)`), but must explicitly reference the audit table rendered immediately above (for example: *\"Based on the candidate audit table above, which security ticket would you like to claim?\"*).\n  3. *Unbundled Presentation When Ingesting Complex Backlogs*: If an intake discovery query uncovers a large backlog ($> 3$ candidates with detailed scope comparisons), the agent must render the audit in chat first and pause with `tool_calls: []`, allowing the operator to digest the landscape before entering the selection phase.",
+  "raw_hash": "cdb77c0f31d7a8fd2474dde4335404ccaffd1bf9b57f2abaabac8c9e0644b4c2",
+  "wound": "After an exploratory intake query, an agent prints a candidate table and calls `ask_question` in the same turn. The interactive modal takes viewport focus immediately and demands a ticket choice before the user reads the table. The operator faces a choice prompt for candidates they have not inspected yet.",
+  "trap": "Models bundle candidate analysis and `ask_question` into one turn for perceived efficiency. They ignore how UI modals capture focus and hide surrounding markdown text before the user reads it.",
+  "circuit_breaker": "Halt before opening `ask_question` over an unread candidate table. Render the candidate listing in chat before demanding an interactive choice.",
+  "reflex": "Present candidate intake surveys in chat before prompting for selection.\n$$\\operatorname{IntakeQuery}(Q) \\implies \\operatorname{RenderCandidateTable}(\\text{Chat}) \\prec \\operatorname{DispatchModal}(\\operatorname{ask\\_question})$$\nFor exploratory intake queries that find or survey tasks, render the full candidate table in chat markdown first. Include issue number, priority, title, scope, and recommended priority in that table. When calling `ask_question` under $N \\ge 2$ (`SCAR-HCI-08`), include clickable links like `[Issue #50](https://github.com/...)` and reference the table above. For large backlogs with $> 3$ detailed candidates, render the table first and stop with `tool_calls: []`.",
+  "socratic_probe": "Should you halt `ask_question` when presenting a large unread candidate backlog? Have you rendered the full intake table with clickable issue links in chat before requesting selection?",
+  "keywords": [
+    "ticket intake survey",
+    "candidate issue table",
+    "ask_question backlog selection",
+    "exploratory issue triage",
+    "two-phase intake workflow",
+    "github issue links",
+    "prioritize candidate tickets"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

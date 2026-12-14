@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-BLOC-0001",
+  "ss_id": "SCAR-BLOC-01",
+  "original_id": null,
+  "title": "Classic BLoC `emit` Visibility in Signal Adapters & Stream Error Routing",
+  "category": "BLOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Subclassing `package:bloc`'s `Bloc<Event, State>` to bridge external synchronous state emissions (such as reactive signal updates via `createEffect`) into a classic `flutter_bloc` stream triggers analyzer warnings because `emit` is marked with `@visibleForTesting` in `package:bloc` (which expects state emissions to occur strictly within `on<Event>((event, emit) => ...)` handlers). Additionally, `package:bloc` event handler exceptions route to `Bloc.onError` rather than emitting stream errors on `bloc.stream`, making classic stream error handlers (`bloc.stream.listen(onError: ...)`) ineffective for catching internal bloc event handler exceptions during adapter testing.",
+  "raw_trap": "Attempting to invoke `emit` from external signal effect subscriptions without documented analyzer suppression, or expecting `bloc.stream.listen(onError: ...)` to capture unhandled BLoC event exceptions in adapter tests.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When bridging modern `BlocSignal` containers into classic `Bloc` streams via subclassing, apply `// ignore: invalid_use_of_visible_for_testing_member` accompanied by an explicit explanatory architectural comment (`// package:bloc marks emit with @visibleForTesting in Bloc.`). For error handling, forward stream errors via `BlocSignal.onError` and test stream subscription error recovery with explicit broadcast `StreamController` fixtures rather than expecting `bloc.stream` to emit event handler exceptions.",
+  "raw_hash": "e653a369feebb36a34f0f8f934c4e7db9457ffedb831e22594f3dc0c0be7bdde",
+  "wound": "Subclassing `package:bloc` `Bloc<Event, State>` to bridge `createEffect` signals into `flutter_bloc` triggers analyzer warnings. The `package:bloc` library marks `emit` with `@visibleForTesting` outside `on<Event>((event, emit) => ...)` handlers. In addition, `package:bloc` routes handler exceptions to `Bloc.onError` rather than `bloc.stream`. Therefore, `bloc.stream.listen(onError: ...)` never receives internal event exceptions during adapter tests.",
+  "trap": "You call `emit` from external signal subscriptions without documented analyzer suppression. You expect `bloc.stream.listen(onError: ...)` to capture unhandled event exceptions in adapter tests.",
+  "circuit_breaker": null,
+  "reflex": "When bridging `BlocSignal` containers into classic `Bloc` streams, add `// ignore: invalid_use_of_visible_for_testing_member`.\nPlace `// package:bloc marks emit with @visibleForTesting in Bloc.` directly above that ignore comment.\nForward adapter stream errors through `BlocSignal.onError`.\nTest stream error recovery with broadcast `StreamController` fixtures instead of expecting `bloc.stream` to emit handler exceptions.",
+  "socratic_probe": "When bridging signals into `Bloc`, did you pair the `emit` ignore directive with an architectural comment? If adapter tests listen to `bloc.stream`, will `bloc.stream` listeners miss exceptions routed to `Bloc.onError`? Did you forward errors via `BlocSignal.onError` and test recovery with broadcast `StreamController` fixtures?",
+  "keywords": [
+    "package bloc emit visibleForTesting",
+    "flutter_bloc signal adapter",
+    "createEffect Bloc bridge",
+    "Bloc onError routing",
+    "bloc.stream listen adapter test",
+    "broadcast StreamController test fixture",
+    "BlocSignal onError forwarding"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

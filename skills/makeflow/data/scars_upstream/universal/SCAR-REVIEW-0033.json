@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-REVIEW-0033",
+  "ss_id": "SCAR-REVIEW-33",
+  "original_id": null,
+  "title": "GitHub `statusCheckRollup` Union `StatusContext` Null Guard & Explicit `OWNER`/`REPO` Pipe-to-`jq` Quiescence Retrieval",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "HEAD_SHA"
+  ],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 60 (Post-Push Quiescence), Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Post-push bot quiescence scripts fail sequentially with three distinct CLI/GraphQL faults: (1) running `gh api --paginate \"repos/.../reviews\" --jq --arg sha \"$HEAD_SHA\" '...'` aborts with `accepts 1 arg(s), received 4` (`exit 1`) because `gh --jq` embeds `gojq` as a unary flag; (2) moving `--jq` to an external pipe `| jq` while retaining literal `:owner/:repo` placeholders (`gh api \"repos/:owner/:repo/...\"` or `gh api graphql -f owner=:owner`) fails with `gh: Could not resolve to a Repository with the name ':owner/:repo'` (`exit 5`) when the shell/subshell context or GraphQL variables lack explicit repo coordinates; (3) piping `gh pr view --json statusCheckRollup` into `jq` crashes with `jq: error (at <stdin>:1): null (null) cannot be matched, as it is not a string` (`exit 5`) whenever `statusCheckRollup` contains legacy `StatusContext` union objects (which expose `.context` and `.state` instead of `CheckRun`'s `.name` and `.status`).",
+  "raw_trap": "Assuming every element of `statusCheckRollup` is a `CheckRun` with non-null `.name` and `.status`, and assuming `:owner/:repo` placeholders expand across both REST and GraphQL `gh api` invocations.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! `statusCheckRollup` is a heterogeneous GitHub GraphQL union (`CheckRun | StatusContext`)! Legacy `StatusContext` entries have `name: null` and `status: null`, and `gh --jq` cannot accept `--arg`!",
+  "raw_circuit_breaker": "HALT! `statusCheckRollup` is a heterogeneous GitHub GraphQL union (`CheckRun | StatusContext`)! Legacy `StatusContext` entries have `name: null` and `status: null`, and `gh --jq` cannot accept `--arg`!",
+  "raw_reflex": "$$\\forall c \\in \\texttt{statusCheckRollup}:\\quad \\text{Name}(c) = c.\\texttt{name} \\mathbin{//} c.\\texttt{context} \\mathbin{//} \\texttt{\"\"}, \\quad \\text{Pending}(c) = \\begin{cases} c.\\texttt{status} \\neq \\texttt{\"COMPLETED\"} & c.\\texttt{status} \\neq \\text{null} \\\\ c.\\texttt{state} \\in \\{\\texttt{\"PENDING\"}, \\texttt{\"EXPECTED\"}\\} & \\text{otherwise} \\end{cases}$$\n  1. *Resolve `OWNER` and `REPO` Explicitly Once*: Start every quiescence script with `read -r OWNER REPO < <(gh repo view --json owner,name --jq '\"\\(.owner.login) \\(.name)\"')` and interpolate `\"${OWNER}/${REPO}\"` in REST URLs and `-f owner=\"$OWNER\" -f repo=\"$REPO\"` in GraphQL queries.\n  2. *Pipe `gh api` to External `jq --arg`*: Whenever binding shell variables (`$HEAD_SHA`), omit `--jq` on `gh api` and pipe directly to external `jq --arg ...` (`SCAR-PROC-122`).\n  3. *Union-Safe `statusCheckRollup` Selectors*: Always coalesce check names with `(.name // .context // \"\")` before regex matching (`test(...)`), and branch pending/failure predicates on `.status != null` (`CheckRun` `.status`/`.conclusion`) versus `StatusContext` `.state` (`PENDING`/`EXPECTED` vs. `FAILURE`/`ERROR`, never treating `state == \"SUCCESS\"` as pending).",
+  "raw_hash": "b0258761031e43a6583997d8ce645a71b2a4372c7d1f207a97c554ebaaacfd6c",
+  "wound": "Post-push bot quiescence scripts fail across three CLI and GraphQL gaps. First, `gh api --paginate \"repos/.../reviews\" --jq --arg sha \"$HEAD_SHA\" '...'` aborts with `accepts 1 arg(s), received 4` (`exit 1`) because `gh --jq` embeds `gojq` as a unary flag. Second, replacing `--jq` with `| jq` while keeping literal `:owner/:repo` in `gh api \"repos/:owner/:repo/...\"` or `gh api graphql -f owner=:owner` fails with `gh: Could not resolve to a Repository with the name ':owner/:repo'` (`exit 5`). Third, piping `gh pr view --json statusCheckRollup` to `jq` aborts with `jq: error (at <stdin>:1): null (null) cannot be matched, as it is not a string` (`exit 5`) when `statusCheckRollup` contains legacy `StatusContext` objects exposing `.context` and `.state` instead of `CheckRun` `.name` and `.status`.",
+  "trap": "Scripts assume every `statusCheckRollup` item is a `CheckRun` with non-null `.name` and `.status`. They also assume `:owner/:repo` expands uniformly across REST and GraphQL `gh api` calls.",
+  "circuit_breaker": "Halt immediately before parsing `statusCheckRollup` as uniform `CheckRun` objects. Remember `statusCheckRollup` is a `CheckRun | StatusContext` union. Legacy `StatusContext` items carry `name: null` and `status: null`. Remember `gh --jq` rejects `--arg` flags.",
+  "reflex": "Normalize `statusCheckRollup` union fields and resolve repository coordinates explicitly once.\n$$\\forall c \\in \\texttt{statusCheckRollup}:\\quad \\text{Name}(c) = c.\\texttt{name} \\mathbin{//} c.\\texttt{context} \\mathbin{//} \\texttt{\"\"}, \\quad \\text{Pending}(c) = \\begin{cases} c.\\texttt{status} \\neq \\texttt{\"COMPLETED\"} & c.\\texttt{status} \\neq \\text{null} \\\\ c.\\texttt{state} \\in \\{\\texttt{\"PENDING\"}, \\texttt{\"EXPECTED\"}\\} & \\text{otherwise} \\end{cases}$$\nResolve `OWNER` and `REPO` once with `read -r OWNER REPO < <(gh repo view --json owner,name --jq '\"\\(.owner.login) \\(.name)\"')`. Pass `\"${OWNER}/${REPO}\"` in REST paths and `-f owner=\"$OWNER\" -f repo=\"$REPO\"` in GraphQL queries. When passing shell variables like `$HEAD_SHA`, omit `--jq` on `gh api` and pipe `gh api` to external `jq --arg` or `jq --arg ...` (`SCAR-PROC-122`). Coalesce `statusCheckRollup` names with `(.name // .context // \"\")` before `test(...)`. Branch predicates on `.status != null` for `CheckRun` `.status` and `.conclusion` versus `StatusContext` `.state`. Handle `PENDING`, `EXPECTED`, `FAILURE`, and `ERROR`, and never treat `state == \"SUCCESS\"` as pending.",
+  "socratic_probe": "When should your script halt and verify `statusCheckRollup` union types before running string matchers? Did you resolve `OWNER` and `REPO` explicitly and pipe `gh api` to external `jq --arg`?",
+  "keywords": [
+    "gh pr view statusCheckRollup",
+    "gh api graphql repository query",
+    "pipe gh api to jq",
+    "gh repo view owner name",
+    "parse GitHub CheckRun and StatusContext",
+    "query pull request reviews via gh api",
+    "GitHub CLI GraphQL variables"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

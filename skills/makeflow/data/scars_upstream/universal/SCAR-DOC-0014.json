@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-DOC-0014",
+  "ss_id": "SCAR-DOC-14",
+  "original_id": null,
+  "title": "The Immutable Publication Archive Mutation Trap (The Archived Article Inviolability Invariant)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing repository-wide documentation passes, search-and-replace refactorings, or automated linting across all markdown files inadvertently mutates historical articles stored in local publication archives (such as `doc/articles/`). These directories mirror external published media (such as DEV.to, Medium, or LinkedIn). Modifying local archive files without simultaneously editing and republishing the remote content creates permanent synchronization drift between version control and public canonical URLs, and any local edits are obliterated upon the next automated article sync script run.",
+  "raw_trap": "The Global Workspace Scope Trap. Generative models and agents treat all markdown files in a repository as mutable project documentation, failing to distinguish between living framework documentation (such as `doc/`, `docs/`, `website/`) and immutable historical publication snapshots (`doc/articles/`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Immutable Publication Archive Invariant**:\n$$\\forall D \\in \\operatorname{PublicationArchives}, \\quad \\operatorname{FeatureBugfixTicket} \\implies \\operatorname{ReadOnly}(D)$$\n  1. *Immutable Archive Boundary*: Directories designated as mirrors of live external publications (such as `doc/articles/`) are strictly read-only during standard feature, bugfix, and refactoring tickets. Never edit, reformat, or modernize code snippets in published article mirrors unless the ticket's explicit instruction specifically mandates editing and republishing the remote external media.\n  2. *Defensive Path Exclusions*: Any automated doc sweeps, identifier renamings, or code snippet update scripts must explicitly exclude publication archive paths (`--exclude doc/articles/`).\n  3. *In-Repo Governance Codification*: Repositories maintaining publication mirrors must codify this boundary explicitly in internal contributor documentation (for example `doc/internals/website_and_publications.md`).",
+  "raw_hash": "b09f792e8c056319481d0e285365efcc28145565f65a01e0075728570676dc5b",
+  "wound": "Repository-wide documentation sweeps, search-and-replace refactorings, or markdown linters can edit historical articles in `doc/articles/`. Those archives mirror published external posts on platforms like DEV.to, Medium, or LinkedIn. Editing local mirrors without updating external posts creates permanent drift, and sync scripts later erase local edits.",
+  "trap": "Agents treat every markdown file in the workspace as mutable project documentation. They fail to distinguish living docs in `doc/`, `docs/`, or `website/` from immutable publication mirrors in `doc/articles/`.",
+  "circuit_breaker": null,
+  "reflex": "Keep historical publication archives read-only during routine changes.\n$$\\forall D \\in \\operatorname{PublicationArchives}, \\quad \\operatorname{FeatureBugfixTicket} \\implies \\operatorname{ReadOnly}(D)$$\n1. Treat external publication mirror directories like `doc/articles/` as read-only during standard feature, bugfix, and refactoring tickets.\n2. Edit published article mirrors only when the ticket explicitly requires updating and republishing external media.\n3. Exclude publication archives from automated doc sweeps and scripts with `--exclude doc/articles/`.\n4. Document archive boundaries in internal contributor guides such as `doc/internals/website_and_publications.md`.",
+  "socratic_probe": "Before running a repository-wide markdown lint or rename sweep, which directories mirror published external articles? How will excluding `doc/articles/` prevent drift from canonical public URLs and avoid overwritten edits on sync?",
+  "keywords": [
+    "repository markdown sweep",
+    "bulk documentation lint",
+    "search and replace docs",
+    "published article archive",
+    "exclude archive directory",
+    "living documentation update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

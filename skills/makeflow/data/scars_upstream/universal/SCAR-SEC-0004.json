@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-SEC-0004",
+  "ss_id": "SCAR-SEC-04",
+  "original_id": null,
+  "title": "Asymmetric Write-Ordering for Denormalized Access-List Fan-Out (Root-First Fail-Closed Revocation vs. Descendant-First Retryable Additive Sync) & Shallow-Copy Grant Diffing",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ROOT_COLLECTION",
+    "FAILED_PRECONDITION"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Symmetric Write-Ordering Fallacy Across Non-Transactional Denormalized ACL Fan-Out*: In document databases (such as Cloud Firestore) where query-time security rules (`isOwner() || isAllowedReader()`) evaluate denormalized `accessList` and `portalAccessList` maps cached on descendant subcollections (`template_reports`, `signatures`, `lock_events`, `lines`, `inspections`, `exposures`), multi-collection fan-outs can exceed single-transaction document limits or interactive latency budgets. Applying a single uniform write ordering across both revocation-capable mutations and diff-triggered additive syncs creates a dual security/correctness hazard:\n     - If a **revocation-capable** mutation (`modifyAccessListHandler`) fans out to descendants *before* updating the root project document and a descendant batch fails mid-flight, the revoked user retains root project access while revocation is incomplete.\n     - Conversely, if an **idempotent additive external sync** (`saveProjectWrite`) that detects grant changes by comparing incoming grants against the stored root document (`!sameGrants(root.accessList, incoming.accessList)`) updates the root project document *before* fanning out to descendants and a descendant write fails mid-flight, the root project document now matches `incoming.accessList`. On the next periodic sync poll, `sameGrants(root.accessList, incoming.accessList)` returns `true`, permanently skipping fan-out and leaving pre-existing descendant reports invisible to newly added collaborators!\n  2. *In-Place Reference Aliasing Masking Grant Diffs (`getAccessList`)*: Reading `const accessList = root.accessList ?? {}`, mutating `accessList[uid] = role` in place, and then checking `!sameGrants(root.accessList, accessList)` compares the mutated object reference against itself (`sameGrants(A, A) === true`), silently suppressing descendant fan-out on every update.\n  3. *SDK Class Prototype Poisoning & Blind Backfill Overwrites*: In administrative backfill scripts (`backfill_project_access.mjs`), validating grant maps via `typeof v === \"object\" && v !== null && !Array.isArray(v)` accepts non-plain SDK objects (`Timestamp`, `GeoPoint`, `DocumentReference`), while blind `.update()` calls without `{ lastUpdateTime: doc.updateTime }` preconditions can clobber concurrent live revocations.",
+  "raw_trap": "**The Uniform Fan-Out Ordering & In-Place Map Mutation Trap**: Assuming that \"update root first, then fan out to children\" (or vice versa) is universally optimal for all denormalized ACL propagations regardless of whether the operation is revocation-capable or diff-triggered additive, and mutating fetched entity grant maps in place before computing change predicates.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\operatorname{Order}(\\text{FanOut}, \\Delta A) = \\begin{cases} \\operatorname{Write}(R) \\prec \\operatorname{Write}(D_1, \\dots, D_M) & \\text{if } A_{\\text{new}} \\not\\supseteq A_{\\text{old}} \\;\\text{(Revocation-Capable: Fail-Closed at Root)} \\\\[4pt] \\operatorname{Write}(D_1, \\dots, D_M) \\prec \\operatorname{Write}(R) & \\text{if } A_{\\text{new}} \\supseteq A_{\\text{old}} \\land \\operatorname{RetryTrigger} \\equiv [A(R) \\neq A_{\\text{incoming}}] \\;\\text{(Additive Sync: Retry-Safe)} \\end{cases}$$\n  1. **Root-First Fail-Closed Ordering for Revocation-Capable Mutations (`modifyAccessListHandler`)**: Whenever a mutation can revoke or downgrade collaborator permissions ($A_{\\text{new}} \\not\\supseteq A_{\\text{old}}$), commit the updated `accessList` / `portalAccessList` to the root document **before** fanning out to descendant subcollections so revocations take effect at the root boundary immediately even if a descendant batch fails mid-flight.\n  2. **Descendant-First Retryable Ordering for Diff-Triggered Additive Sync (`saveProjectWrite`)**: Whenever an idempotent external sync only adds grants ($A_{\\text{new}} \\supseteq A_{\\text{old}}$) and triggers fan-out by diffing incoming grants against the stored root document (`!sameGrants(root.accessList, incoming.accessList)`), fan out to all descendant subcollections **before** updating the root document so any mid-flight failure leaves the root document with its prior ACL snapshot, guaranteeing automatic retry on the next sync poll.\n  3. **Defensive Shallow Copy Before Mutation & Plain-Object / Precondition Guards**: Always clone stored grant maps (`{ ...root?.accessList }`) before mutating or diffing so reference aliasing never masks grant transitions (`!sameGrants(root?.accessList, nextAccessList)`). In administrative backfills, validate grant maps via plain-object prototype checks (`const proto = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null;`), bound `collectionGroup` scans with `.startAt(ROOT_COLLECTION).endAt(\"${ROOT_COLLECTION}\\uf8ff\")`, and guard writes with `{ lastUpdateTime: doc.updateTime }` preconditions (with bounded retry on `FAILED_PRECONDITION`) so concurrent live revocations are never clobbered.",
+  "raw_hash": "6f67f74b36f91cf454e2fd51a5cd7b9f1ca94462c44bf242e96d1602d6e834c7",
+  "wound": "Document database rules (`isOwner() || isAllowedReader()`) check denormalized `accessList` and `portalAccessList` maps on subcollections like `template_reports`, `signatures`, `lock_events`, `lines`, `inspections`, and `exposures`. Multi-collection fan-outs exceed single-transaction limits. Using one uniform write order creates two defects. In `modifyAccessListHandler`, updating descendants before the root leaves a revoked user with root access if a descendant write stops. In `saveProjectWrite`, updating the root first makes `!sameGrants(root.accessList, incoming.accessList)` match `incoming.accessList` after a partial descendant write. The next sync sees `sameGrants(root.accessList, incoming.accessList)` return `true` and skips fan-out permanently. In `getAccessList`, reading `const accessList = root.accessList ?? {}` and mutating `accessList[uid] = role` aliases the reference. Checking `!sameGrants(root.accessList, accessList)` compares the same object (`sameGrants(A, A) === true`) and suppresses fan-out. In `backfill_project_access.mjs`, checking `typeof v === \"object\" && v !== null && !Array.isArray(v)` accepts `Timestamp`, `GeoPoint`, and `DocumentReference` instances. Calling `.update()` without `{ lastUpdateTime: doc.updateTime }` overwrites concurrent live revocations.",
+  "trap": "Developers apply one fixed write order to both revocations and diff-triggered additive syncs. They also mutate fetched grant maps in place before computing diff predicates.",
+  "circuit_breaker": null,
+  "reflex": "Choose the fan-out write order by operation semantics.\n$$\\operatorname{Order}(\\text{FanOut}, \\Delta A) = \\begin{cases} \\operatorname{Write}(R) \\prec \\operatorname{Write}(D_1, \\dots, D_M) & \\text{if } A_{\\text{new}} \\not\\supseteq A_{\\text{old}} \\;\\text{(Revocation-Capable: Fail-Closed at Root)} \\\\[4pt] \\operatorname{Write}(D_1, \\dots, D_M) \\prec \\operatorname{Write}(R) & \\text{if } A_{\\text{new}} \\supseteq A_{\\text{old}} \\land \\operatorname{RetryTrigger} \\equiv [A(R) \\neq A_{\\text{incoming}}] \\;\\text{(Additive Sync: Retry-Safe)} \\end{cases}$$\nFor revocations or downgrades ($A_{\\text{new}} \\not\\supseteq A_{\\text{old}}$) in `modifyAccessListHandler`, write `accessList` and `portalAccessList` to the root document first. Then fan out to descendant subcollections so root revocation holds even if a child batch stops. For additive syncs ($A_{\\text{new}} \\supseteq A_{\\text{old}}$) in `saveProjectWrite` gated by `!sameGrants(root.accessList, incoming.accessList)`, write descendants first. Update the root document last so interrupted syncs retry on the next poll. Always shallow-copy stored maps (`{ ...root?.accessList }`) before mutating or diffing (`!sameGrants(root?.accessList, nextAccessList)`). In backfills, check plain objects with `const proto = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null;`. Bound `collectionGroup` scans with `.startAt(ROOT_COLLECTION).endAt(\"${ROOT_COLLECTION}\\uf8ff\")`. Guard backfill writes with `{ lastUpdateTime: doc.updateTime }` and retry boundedly on `FAILED_PRECONDITION`.",
+  "socratic_probe": "What happens to revoked access if a descendant write stops mid-flight? How does descendant-first ordering preserve retries during additive sync? Does cloning the root grant map keep change diffing accurate?",
+  "keywords": [
+    "Firestore denormalized accessList fan-out",
+    "document database ACL subcollection sync",
+    "collaborator role revocation write order",
+    "diff-triggered additive grant sync",
+    "shallow copy grant map diff",
+    "collectionGroup access backfill script",
+    "Firestore lastUpdateTime update precondition"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

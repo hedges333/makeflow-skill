@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-PROC-0177",
+  "ss_id": "SCAR-PROC-177",
+  "original_id": null,
+  "title": "Root Workspace Constraint & Discovery Test Gate After `pubspec.yaml` Edits",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 30: implementation-diff, Target 40: adversarial-review, Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Round 1 remediation, a `pubspec.yaml` dependency constraint (`bloc_signals_bloc/pubspec.yaml`) was bumped from `^1.5.0` to `^1.7.1`. Subsequent Target 30 TDD runs and Target 40 Critic checks executed only package-local test suites (`bloc_signals`, `bloc_signals_flutter`, `bloc_signals_bloc`), skipping the repository root test suite (`test/workspace_test_discovery_test.dart`). Because the root suite enforces cross-package version floor invariants (`^1.5.0` or `^1.6.0`), the PR failed remote CI on first push (`6c6989b`), forcing an extra human triage modal, a constraint revert, and two additional critic rounds (5 rounds total).",
+  "raw_trap": "Assuming that because all modified Dart packages pass their local `dart test` / `flutter test` suites and root `dart analyze`, the root workspace test suite is unaffected by a `pubspec.yaml` constraint bump.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! In a multi-package monorepo, root `test/` suites enforce workspace-wide invariants (dependency bounds, test discovery, manifest parity) that package-local suites never see. Any edit to a `pubspec.yaml` or workspace manifest requires running root `dart test` before Target 45!\"",
+  "raw_circuit_breaker": "\"HALT! In a multi-package monorepo, root `test/` suites enforce workspace-wide invariants (dependency bounds, test discovery, manifest parity) that package-local suites never see. Any edit to a `pubspec.yaml` or workspace manifest requires running root `dart test` before Target 45!\"",
+  "raw_reflex": "**The Manifest-Triggered Root Workspace Test Invariant (`SCAR-PROC-177`)**:\n  $$\\operatorname{Modified}(\\texttt{**/pubspec.yaml}) \\implies \\operatorname{Run}(\\texttt{dart test})|_{\\text{repo root}} \\prec \\text{Target 45}$$\n  Whenever any `pubspec.yaml`, root `analysis_options.yaml`, or workspace configuration file is modified in Target 30 (including during Target 42 NBO/blocker remediation), both the Target 30 TDD Worker and Target 40 Critic MUST verify that the root workspace test suite (`dart test` at repository root) has been executed and passed alongside the affected package-local suites.",
+  "raw_hash": "992a8f7c67ac0796b79dd2363b447b5455e2c297c51ce66a225df92b111d83eb",
+  "wound": "During Round 1 remediation, an agent bumped a `pubspec.yaml` constraint in `bloc_signals_bloc/pubspec.yaml` from `^1.5.0` to `^1.7.1`. Later Target 30 TDD runs and Target 40 Critic checks ran only package-local suites for `bloc_signals`, `bloc_signals_flutter`, and `bloc_signals_bloc`. They skipped the repository root suite `test/workspace_test_discovery_test.dart`. Because the root suite enforces cross-package version floors (`^1.5.0` or `^1.6.0`), remote CI failed on push `6c6989b`. That forced extra human triage, a constraint revert, and two more critic rounds.",
+  "trap": "Agents assume that passing package-local `dart test`, `flutter test`, and root `dart analyze` proves a `pubspec.yaml` constraint edit is safe. They overlook that root `test/` suites enforce workspace-wide invariants after `pubspec.yaml` changes that require running root `dart test`.",
+  "circuit_breaker": "HALT! In a multi-package monorepo, root `test/` suites enforce workspace-wide invariants that package-local suites never check. Any edit to `pubspec.yaml` or a workspace manifest requires running root `dart test` before Target 45.",
+  "reflex": "Enforce the manifest-triggered root workspace test gate (`SCAR-PROC-177`).\n$$\\operatorname{Modified}(\\texttt{**/pubspec.yaml}) \\implies \\operatorname{Run}(\\texttt{dart test})|_{\\text{repo root}} \\prec \\text{Target 45}$$\nWhenever Target 30 or Target 42 modifies any `pubspec.yaml`, root `analysis_options.yaml`, or workspace config file, run root `dart test`. Both Target 30 TDD workers and Target 40 critics must confirm root workspace tests pass alongside package-local suites.",
+  "socratic_probe": "When any pubspec.yaml or workspace manifest changes, will you halt progression to Target 45 until root dart test passes? Did both the TDD worker and critic verify root workspace tests alongside package-local suites?",
+  "keywords": [
+    "edit pubspec.yaml dependency constraint",
+    "run root dart test monorepo",
+    "workspace manifest parity check",
+    "analysis_options.yaml root verification",
+    "multi-package Dart workspace tests",
+    "Target 30 pubspec verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

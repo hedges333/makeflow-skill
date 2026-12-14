@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0017",
+  "ss_id": "SCAR-STATE-17",
+  "original_id": null,
+  "title": "The Submission State Payload Equality Omission Trap (The State-Event Parameterized Transition Invariant)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive state containers (`BlocSignal`, `Bloc`, or `Cubit`), an ongoing submission or transition state (such as `SurfaceSubmitting(action: action, payload: payload)`) overrides `operator ==` and `hashCode` to compare only the action name, omitting the dynamic action payload map. When a user or agent submits an action, modifies form inputs or payload metadata, and resubmits the same action name consecutively, the container evaluates the second submission state as identical to the first. Reactive signal listeners and UI submission spinners drop the emission entirely, failing to trigger the necessary submission side-effects or dispatch visual feedback.",
+  "raw_trap": "Nominal State Equivalence Fallacy. Developers assume that because the state variant name (`SurfaceSubmitting`) and primary action string are identical, the state has not functionally changed, forgetting that parameterized state transitions carry distinct semantic data payloads.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The State-Event Parameterized Transition Invariant**:\n$$\\forall S_1, S_2 \\in \\operatorname{SubmittingStates}, \\quad S_1 == S_2 \\iff S_1.\\text{action} = S_2.\\text{action} \\land S_1.\\text{payload} \\stackrel{\\text{deep}}{=} S_2.\\text{payload}$$\n  Any state representing an active submission, action dispatch, or event transition that encapsulates a parameter dictionary MUST incorporate that payload in its equality (`==`) and `hashCode` definitions via deep structural map comparison (for example `_mapsEqual(payload, other.payload)`).",
+  "raw_hash": "b591491713b010897bf7acf24f8226e64672604489bdd5b668e4cd25bf38c478",
+  "wound": "In `BlocSignal`, `Bloc`, or `Cubit`, a submission state like `SurfaceSubmitting(action: action, payload: payload)` omits its payload from `operator ==` and `hashCode`. Consecutive submissions of the same action name with updated payload maps compare equal. Reactive listeners drop the second emission and skip submission side-effects and visual feedback.",
+  "trap": "Developers assume matching the `SurfaceSubmitting` class and action name guarantees equal state. They overlook that parameterized transitions carry distinct payload dictionaries.",
+  "circuit_breaker": null,
+  "reflex": "Include transition payload maps in equality and hash codes.\n$$\\forall S_1, S_2 \\in \\operatorname{SubmittingStates}, \\quad S_1 == S_2 \\iff S_1.\\text{action} = S_2.\\text{action} \\land S_1.\\text{payload} \\stackrel{\\text{deep}}{=} S_2.\\text{payload}$$\nCompare action parameter dictionaries in `==` and `hashCode` using deep map comparison like `_mapsEqual(payload, other.payload)`.",
+  "socratic_probe": "Does `operator ==` on this submission state perform deep map equality on its payload? When a user resubmits the same action with new form values, what happens?",
+  "keywords": [
+    "implement operator == on Bloc state",
+    "compare payload map in state class",
+    "override hashCode for Map fields",
+    "emit consecutive form submission states",
+    "define parameterized action state in Dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

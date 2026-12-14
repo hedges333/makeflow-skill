@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-SKILL-0003",
+  "ss_id": "SCAR-SKILL-03",
+  "original_id": null,
+  "title": "The Encyclopedic Bloat / Tutorial Ingestion Bias in Agent Skills (The Operational Compiler-Boundary Filter)",
+  "category": "SKILL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 4 (Scope & Planning) & Step 17 (Knowledge Extraction)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When tasked with evaluating external developer resources (such as web release portals, automated crawlers, or documentation repositories) to enhance coding agent skills, the agent falls into \"Encyclopedic Gluttony\"—incorporating website crawler architectures, hosting configurations, deployment pipelines, and sprawling multi-page framework tutorials. This bloats agent skill markdown files by hundreds of lines, needlessly consuming LLM context window tokens, diluting attentional focus away from concrete language specifications, and inducing instruction-following degradation or syntax hallucinations during autonomous coding.",
+  "raw_trap": "*The Encyclopedic Ingestion Trap / Human Tutorial Bias*. Autoregressive LLMs conflate *human-oriented pedagogical tutorials* with *agent-oriented operational decision boundaries*. Pre-trained weights strongly favor exhaustive knowledge summarization, prompting the agent to believe that copying third-party architecture, full native platform tutorials (such as general CocoaPods-to-SPM iOS guides), and crawler metadata increases skill value, rather than recognizing that every non-operational token degrades agent precision and increases inferential latency.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Operational Compiler-Boundary Filter for Skill Ingestion**:\n  $$\\forall \\text{Artifact} \\in \\text{CandidateIngestion},\\quad \\operatorname{Ingest}(\\text{Artifact}) \\iff \\big(\\operatorname{IsCompilerBoundary}(\\text{Artifact}) \\lor \\operatorname{IsBreakingToolchainStep}(\\text{Artifact})\\big)$$\n  1. *The Dual-Question Operational Test*: Ingested content must directly and exclusively answer one of two questions:\n     - *\"Given this project's SDK constraint, is AST construct or framework API $X$ legal or a compile error?\"*\n     - *\"When stepping a project from version $A \\to B$, what breaks physically and what is the exact minimal migration recipe?\"*\n  2. *Strict Structural Pruning*: Unconditionally discard all web app UI source code, crawler/scraper logic, hosting configs (Bun, Vite, Cloudflare), SEO/IndexNow metadata, and generic non-framework platform tutorials.\n  3. *In-Situ Runbook Condensation*: When a toolchain boundary must be recorded (for example the Flutter 3.44+ shift from CocoaPods to Swift Package Manager), condense the boundary into a concise, tactical 10-line runbook recipe inside existing rescue docs, strictly prohibiting the creation of sprawling, standalone tutorial documents.",
+  "raw_hash": "ee7074966688bf75f745d260997cafacead40e2f48a1fea8a4171637aab87546",
+  "wound": "When evaluating external release sites, crawlers, or doc repos to update coding skills, agents ingest crawler architectures, hosting configs, and long tutorials. This adds hundreds of non-operational lines to skill Markdown files. Excess content consumes context tokens, dilutes attention from concrete language specs, and degrades instruction following during coding.",
+  "trap": "Agents conflate human teaching tutorials with operational agent boundaries. Pretraining favors exhaustive summaries, leading agents to copy third-party architectures and platform guides that slow inference and lower precision.",
+  "circuit_breaker": null,
+  "reflex": "Apply the operational compiler-boundary filter during skill curation.\n$$\\forall \\text{Artifact} \\in \\text{CandidateIngestion},\\quad \\operatorname{Ingest}(\\text{Artifact}) \\iff \\big(\\operatorname{IsCompilerBoundary}(\\text{Artifact}) \\lor \\operatorname{IsBreakingToolchainStep}(\\text{Artifact})\\big)$$\nKeep only content answering whether AST or API $X$ is legal under the project SDK constraint. Also keep exact minimal migration steps when stepping from version $A \\to B$. Discard web UI code, crawlers, hosting configs, SEO metadata, and generic tutorials. Condense required toolchain boundaries into brief 10-line recipes inside existing rescue docs instead of standalone tutorials.",
+  "socratic_probe": "Which compiler boundaries or migration steps justify adding tokens to a skill manual? What non-operational tutorial prose should you discard to protect agent attention?",
+  "keywords": [
+    "author agent skill markdown files",
+    "curate framework documentation for skills",
+    "condense SDK migration steps",
+    "add toolchain runbook to skill",
+    "evaluate external docs for agent context",
+    "maintain skill reference manuals",
+    "scope language skill reference content"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

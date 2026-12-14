@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-REVIEW-0007",
+  "ss_id": "SCAR-REVIEW-07",
+  "original_id": null,
+  "title": "Multi-Round Bot Triage Quiescence & Whack-a-Mole Circuit Breaker (The Finite Bot Triage Horizon / Speculative Bot Nitpick Trap)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Treating automated review bot feedback as an open-ended conversational dialog across repeated push-review cycles results in severe token exhaustion, PR commit churn, repeated pre-push hook verification latency (5–10 minutes per push), and secondary regressions introduced when naively fixing bot nitpicks in isolation. By Round 3+, review bots exhaust structural AST/invariant feedback and degrade into speculative runtime warnings (for example asserting that synchronous short-circuit code will trigger runaway exponential backoff) or circular stylistic disputes, creating an endless whack-a-mole limit cycle.",
+  "raw_trap": "The Infinite Bot Deference Fallacy. Assuming that because an automated bot posted a review comment, the agent must continue editing code and pushing commits until the bot becomes completely silent, failing to recognize the diminishing returns horizon of automated review models.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Finite Bot Horizon & Epistemic Refutation Protocol**:\n$$\\operatorname{BotRounds} \\le 2$$\n  Automated bot remediation iterations MUST be capped at a maximum of 2 push rounds. Upon reaching Round 3, the agent is strictly prohibited from executing speculative code edits. If a bot persists with speculative or non-blocking nitpicks:\n  1. *AST Fact-Check*: Audit the control flow or AST to rigorously verify whether the bot's assertion is technically grounded.\n  2. *PR Technical Defense*: Post a polite, technically rigorous comment on the PR demonstrating via code snippets or control flow proof why the suggestion is invalid or unnecessary.\n  3. *Decoupled Linear Ticket*: If the suggestion touches genuine future debt outside the PR scope, autonomously file a dedicated non-blocking Linear ticket.\n  4. *Human Review Transition*: Cease bot iteration and transition the PR directly to human peer review (`Step 15`).\n  5. *Supervised Pairing Scope Override*: This 2-round limit is an escalation circuit breaker intended specifically for unattended/headless autonomous execution to prevent runaway loops in the absence of a human. In active supervised pairing sessions where a human operator is driving the workflow, the operator retains sovereign authority to mandate additional verification cycles whenever foundational logic or cumulative risk requires it (`SCAR-PROC-75`).",
+  "raw_hash": "e89a931e177032d4c488ab260610ac90a53d6e88cafc64b4f77df0c56814a0b0",
+  "wound": "Repeating push-and-review cycles for automated bot comments wastes tokens, adds PR churn, and triggers repeated pre-push checks. Naive fixes for isolated bot nitpicks introduce new regressions. By Round 3, automated bots often shift from structural findings to speculative warnings or circular style arguments.",
+  "trap": "The agent assumes every automated review comment requires another code edit and push until the bot stops commenting. That assumption ignores diminishing returns from automated review bots.",
+  "circuit_breaker": null,
+  "reflex": "Cap unattended automated bot remediation loops at two push rounds.\n\n$$\\operatorname{BotRounds} \\le 2$$\n\n1. Stop speculative code edits once automated bot triage reaches Round 3.\n2. Inspect the AST and control flow to verify whether a persistent bot claim is technically valid.\n3. Record the verified finding in Target 70 triage. Post a concise technical defense on the PR when a bot claim is invalid.\n4. Propose a follow-up issue for valid out-of-scope debt only with explicit human confirmation under `SCAR-PROC-108`.\n5. Present the triage summary at the Target 75 landing gate for human steering.\n6. Honor explicit human operator requests for extra verification rounds during supervised sessions under `SCAR-PROC-75`.",
+  "socratic_probe": "How many automated bot push rounds have already run on the pull request? When automated bot comments repeat at Round 3, what Target 70 evidence should replace further code edits?",
+  "keywords": [
+    "Target 70 bot triage",
+    "Target 75 landing gate",
+    "automated PR review comments",
+    "push follow-up review commits",
+    "verify review bot feedback",
+    "reply to PR review bot",
+    "triage PR review comments"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace autonomous Linear ticket filing and Step 15 with Makeflow Target 70/75 triage and explicit human confirmation per SCAR-PROC-108.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

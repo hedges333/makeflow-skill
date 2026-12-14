@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-GENUI-0005",
+  "ss_id": "SCAR-GENUI-05",
+  "original_id": null,
+  "title": "GenUI Surface Readiness Classification Parity & Action Context Normalization (The Empty-Surface Blank Card Flash & Nested Event Context Drop) [Local Package Alias: `SCAR-GENUI-6`]",
+  "category": "GENUI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp",
+    "a2ui",
+    "genui"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (Planning) / Target 3 (TDD Implementation) / Target 4 (Adversarial Critic Pillar 1 & 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive Generative UI architectures (`bloc_signals_genui`, `bloc_signals_genui_flutter`), disparate message transport paths and non-normalized action schemas cause UI state desynchronization and event payload loss:\n  1. *(F19 — Transport Readiness Divergence & Blank Card Flash)*: A surface envelope created without initial components (`surface.componentsModel.all.isEmpty`) correctly emitted `SurfaceStreaming` during streaming ingestion (`IngestStream`), rendering a smooth skeleton loader in `A2uiSurfaceView`. However, when processing discrete messages (`ProcessMessage`, `ProcessJsonMessage`, `ProcessMessages`), a duplicate private helper (`_emitFinalReadyOrInitial`) unconditionally emitted `SurfaceReady`. In `A2uiSurfaceView`, `SurfaceReady` renders components or `SizedBox.shrink()` if empty, causing an abrupt blank card flash or broken layout for discrete messages before components arrived.\n  2. *(F13 — Action Context Extraction Loss)*: In `A2uiButton`, tapping a button failed to propagate contextual payload data (`action.context`) to the submission handler whenever the action was normalized into a nested event map (`{'event': {'name': 'submit', 'context': {...}}}`) rather than having `context` at the root map level, silently discarding user form and entity parameters.",
+  "raw_trap": "*Transport-Dependent State Heuristics & Shallow Schema Inspection*.\n  Agents assume discrete messages represent \"complete\" transitions and naively emit `SurfaceReady` upon receiving any discrete envelope, failing to enforce invariant state parity across streaming and non-streaming channels. Simultaneously, agents inspect action maps shallowly (`action['context']`), failing to account for nested event wrapping in normalized JSON-RPC/A2UI protocol envelopes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Canonical Snapshot Consolidation, Empty-Component Streaming Guards, and Multi-Level Context Extraction**:\n  1. *Canonical Snapshot Consolidation*: Eliminate duplicate state emission pathways. Route all surface snapshot emissions (from both `IngestStream` and discrete message events) through a single canonical helper (`_emitSurfaceSnapshot`).\n  2. *Empty-Component Streaming Guard*: A surface envelope lacking components (`surface.componentsModel.all.isEmpty`) MUST emit `SurfaceStreaming` across BOTH streaming and discrete message transports until components are actively populated.\n  3. *Cumulative Monotonic Message Tracking*: Introduce a monotonic `_messageCount` counter incremented across both stream chunks and discrete message dispatches, resetting cleanly on `ResetSurface`.\n  4. *Multi-Level Action Context Extraction*: In interactive widgets (`buildA2uiButton`), extract `actionContext` from nested `eventMap['context']` when the action is wrapped in `{'event': action}`, with a fallback to root `sourceAction['context']` for un-normalized actions.",
+  "raw_hash": "86a063a7b6a87fb0ea78a39b65ffcbe82ecea4e9ccad227892a913dc414163db",
+  "wound": "In Generative UI packages (`bloc_signals_genui`, `bloc_signals_genui_flutter`), separate message transports and nested action schemas cause state desynchronization and payload loss.\n1. An empty surface envelope (`surface.componentsModel.all.isEmpty`) emits `SurfaceStreaming` during `IngestStream` so `A2uiSurfaceView` shows a skeleton loader. However, discrete events (`ProcessMessage`, `ProcessJsonMessage`, `ProcessMessages`) call duplicate helper `_emitFinalReadyOrInitial` and emit `SurfaceReady`. Because `A2uiSurfaceView` renders `SizedBox.shrink()` for empty `SurfaceReady` surfaces, discrete messages flash a blank card before components arrive.\n2. In `A2uiButton`, tapping a button drops `action.context` when the action wraps inside `{'event': {'name': 'submit', 'context': {...}}}` instead of placing `context` at root level.",
+  "trap": "Agents assume discrete messages represent complete transitions and emit `SurfaceReady` for every discrete envelope. This breaks state parity between streaming and non-streaming transports. Agents also inspect action maps shallowly with `action['context']` and miss nested event wrapping in normalized JSON-RPC or A2UI protocol envelopes.",
+  "circuit_breaker": null,
+  "reflex": "1. Remove duplicate state emission paths. Route both `IngestStream` and discrete message emissions through one canonical `_emitSurfaceSnapshot` helper.\n2. When `surface.componentsModel.all.isEmpty` is true, emit `SurfaceStreaming` on both streaming and discrete transports until components populate.\n3. Track cumulative messages with a monotonic `_messageCount` across stream chunks and discrete dispatches. Reset `_messageCount` on `ResetSurface`.\n4. In `buildA2uiButton`, read `actionContext` from nested `eventMap['context']` when wrapped in `{'event': action}`. Fall back to root `sourceAction['context']` for un-normalized actions.",
+  "socratic_probe": "When a discrete message creates an empty surface (`surface.componentsModel.all.isEmpty`), does `_emitSurfaceSnapshot` emit `SurfaceStreaming` like `IngestStream`? Does `buildA2uiButton` extract `actionContext` from nested `eventMap['context']` as well as root `sourceAction['context']`?",
+  "keywords": [
+    "GenUI SurfaceStreaming vs SurfaceReady",
+    "A2uiSurfaceView empty surface state",
+    "IngestStream and ProcessMessage parity",
+    "A2uiButton action context extraction",
+    "nested JSON-RPC A2UI event map",
+    "bloc_signals_genui snapshot helper",
+    "buildA2uiButton submission payload"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

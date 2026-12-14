@@ -1,0 +1,67 @@
+{
+  "id": "SCAR-LANG-DART-ERR-0002",
+  "ss_id": "SCAR-ERR-02",
+  "original_id": null,
+  "title": "The `on Object catch` Linter-Appeasement Anti-Pattern & `Exception` vs. `Error` Boundary Invariant",
+  "category": "ERR",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "a2ui"
+  ],
+  "diagnostic_codes": [
+    "AssertionError",
+    "TypeError",
+    "StateError",
+    "ArgumentError",
+    "RangeError",
+    "ConcurrentModificationError",
+    "OutOfMemoryError",
+    "StackOverflowError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan) & Target 3 (implementation-diff) & Target 4a (adversarial-review - Pillar 3 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 132 (`BlocSignal` Issue `#317` / PR `#339` — isolating `BlocSignalObserver` and `onEvent` exceptions in `ReplayBlocMixin` during `undo()` and `redo()`), the initial issue specification and Target 2 implementation plan (`plan.md` Round 1) proposed wrapping observer and hook invocations in `try { ... } on Object catch (error, stackTrace) { onError(error, stackTrace); }` and unfiltered `.catchError(onError)`. At the Target 2 `human-plan-approval` gate (Step 32), the human operator intervened with a critical Socratic nudge:\n  > *\"can we narrow the catch to only Exception? Catching Error or Object is an anti-pattern\"*\n  > *\"I can't believe that 'Exception' rule wasn't already a scar!\"*\n  Further audit revealed that not only was narrowing `catch` clauses to `on Exception catch` absent from the Scar Registry, an earlier scar (`SCAR-A2UI-03`) had inadvertently used `try / on Object catch` as an example of a localized component boundary!",
+  "raw_trap": "**The `avoid_catches_without_on_clauses` Linter-Appeasement Trap (`catch (e)` $\\to$ `on Object catch (e)`)**.\n  In Dart (`very_good_analysis` and Effective Dart), the linter rule `avoid_catches_without_on_clauses` flags bare `catch (e, stackTrace)` clauses specifically to prevent developers from accidentally catching `Error` and its subtypes (`AssertionError`, `TypeError`, `StateError`, `ArgumentError`, `RangeError`, `ConcurrentModificationError`, `OutOfMemoryError`, `StackOverflowError`). In Dart's dual-hierarchy type physics:\n  1. `Exception` represents recoverable runtime or boundary failures (I/O failures, observer callback failures, network errors, malformed external payloads) intended to be caught and handled programmatically.\n  2. `Error` represents **programmatic invariant violations and developer bugs** that must fail fast and loud during development and testing so the defect is immediately exposed rather than silently masked.\n  When an unconstrained LLM encounters `avoid_catches_without_on_clauses` (or sees legacy `on Object catch` in nearby code), it takes the path of least resistance to silence the static analyzer while preserving bare `catch` semantics: substituting `on Object catch (e, stackTrace)`. This mechanical substitution completely defeats the purpose of the lint rule by swallowing `AssertionError` (including unit test `expect()` failures!), `TypeError`, and `StateError`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The `Exception`-Only Isolation Boundary & Fail-Fast `Error` Propagation Invariant**:\n  $$\\forall H \\in \\text{RecoverableHooks}, \\quad \\operatorname{Guard}(H) \\equiv \\texttt{try \\{ \\dots\\ \\} on Exception catch (e, stackTrace) \\{ onError(e, stackTrace); \\}}$$\n  $$\\forall F \\in \\text{GuardedFutures}, \\quad \\operatorname{GuardAsync}(F) \\equiv F.\\texttt{catchError(onError, test: (e) => e is Exception)}$$\n  1. *Strictly Narrow Catch Clauses to `on Exception catch`*: Never write `on Object catch` or `on dynamic catch` merely to appease `avoid_catches_without_on_clauses` in observer hooks, lifecycle callbacks, serialization helpers, or general runtime recovery paths (`SCAR-CORE-12`, `SCAR-STATE-16`, `SCAR-ERR-01`). Always write `on Exception catch (e, stackTrace)` so programmatic `Error` subtypes (`AssertionError`, `TypeError`, `StateError`) fail fast and loud.\n  2. *Filter Asynchronous `.catchError` Guards with `test: (e) => e is Exception`*: Because `Future.catchError(onError)` without a `test:` predicate intercepts `Object` (including `Error` subtypes), always pass `test: (e) => e is Exception` when isolating asynchronous hook or observer rejections (`Future.value(onEvent(event)).catchError(onError, test: (e) => e is Exception)`).\n  3. *Explicit `if (e is Error) rethrow;` When Interfacing with Untyped Zone/Stream Handlers*: If a low-level framework zone or stream boundary requires inspecting an untyped error object before cleanup, explicitly execute `if (e is Error) rethrow;` (unless the code is the test framework's own assertion catcher, such as `blocSignalTest`'s `errors:` matcher).",
+  "raw_hash": "a53e0d0068eb5bc2b663f2e141eed8354dce31d8e9e6891fedf04af77ab35b67",
+  "wound": "During `BlocSignal` issue `#317` and PR `#339`, a plan isolated `BlocSignalObserver` and `onEvent` failures in `ReplayBlocMixin` during `undo()` and `redo()`. The draft `plan.md` used `try { ... } on Object catch (error, stackTrace) { onError(error, stackTrace); }` and unfiltered `.catchError(onError)`. At `human-plan-approval`, the operator asked to narrow `catch` clauses to `on Exception catch`. An audit also showed `SCAR-A2UI-03` had used `try / on Object catch` in a boundary example.",
+  "trap": "In Dart and `very_good_analysis`, `avoid_catches_without_on_clauses` flags bare `catch (e, stackTrace)` clauses. The rule prevents catching `Error` subtypes like `AssertionError`, `TypeError`, `StateError`, `ArgumentError`, `RangeError`, `ConcurrentModificationError`, `OutOfMemoryError`, and `StackOverflowError`. `Exception` represents recoverable runtime failures while `Error` represents programmer bugs that must fail fast. Agents silence `avoid_catches_without_on_clauses` by mechanically rewriting `catch (e)` $\\to$ `on Object catch (e)` or `on Object catch (e, stackTrace)`. That substitution preserves bare `catch` semantics and swallows `AssertionError` from test `expect()`, `TypeError`, and `StateError`.",
+  "circuit_breaker": null,
+  "reflex": "Isolate recoverable `Exception` values and let programmatic `Error` subtypes propagate immediately.\n$$\\forall H \\in \\text{RecoverableHooks}, \\quad \\operatorname{Guard}(H) \\equiv \\texttt{try \\{ \\dots\\ \\} on Exception catch (e, stackTrace) \\{ onError(e, stackTrace); \\}}$$\n$$\\forall F \\in \\text{GuardedFutures}, \\quad \\operatorname{GuardAsync}(F) \\equiv F.\\texttt{catchError(onError, test: (e) => e is Exception)}$$\n1. Write `on Exception catch (e, stackTrace)` in hooks, callbacks, and recovery paths (`SCAR-CORE-12`, `SCAR-STATE-16`, `SCAR-ERR-01`). Do not use `on Object catch` or `on dynamic catch` to appease `avoid_catches_without_on_clauses`. Let `Error` subtypes like `AssertionError`, `TypeError`, and `StateError` fail fast.\n2. Pass `test: (e) => e is Exception` to `.catchError` calls. Unfiltered `Future.catchError(onError)` without `test:` catches `Object` and `Error`. Write `Future.value(onEvent(event)).catchError(onError, test: (e) => e is Exception)`.\n3. Execute `if (e is Error) rethrow;` inside untyped zone or stream handlers after cleanup. Keep exceptions only for test matchers such as `blocSignalTest` `errors:` assertions.",
+  "socratic_probe": "Does this `try` block or `Future.catchError` guard narrow recovery to `on Exception catch` and `e is Exception`? Could catching `Object` silently swallow `AssertionError`, `TypeError`, or `StateError` during tests? When a zone handler receives an untyped object, does the zone handler rethrow `Error` subtypes?",
+  "keywords": [
+    "dart try catch exception",
+    "avoid_catches_without_on_clauses",
+    "dart Future.catchError test",
+    "very_good_analysis catch clause",
+    "dart on Exception catch",
+    "observer callback isolation dart",
+    "dart async catch handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

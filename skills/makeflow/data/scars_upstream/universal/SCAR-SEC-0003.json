@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-SEC-0003",
+  "ss_id": "SCAR-SEC-03",
+  "original_id": null,
+  "title": "Untrusted Binary Header Reflection in Production Telemetry (The Metadata Injection / PII Exfiltration Vector)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    75
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 6 (Critic Pillar 1 Intent & Pillar 4 Blast Radius) & Step 14 (Bot Remediation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Forwarding unvalidated or sliced header metadata from untrusted binary files or external protocols (such as character set declarations, EXIF tags, container codecs, or format options) into production logging or telemetry payloads (`Log.warning('...', payload: {'header': rawAttribute})`). Even when truncated to small lengths (for example 32 characters), untrusted external files can embed sensitive PII, authentication tokens, or arbitrary text into variable-length text tags without schema validation. When telemetry pipelines forward these payloads to external aggregation systems, this creates an unvalidated metadata reflection vulnerability, leaks user-controlled data into central observability infrastructure, and triggers regulatory privacy non-compliance.",
+  "raw_trap": "The Diagnostic Attribute Fallacy. Assuming that logging the raw or truncated string value from an external file header is harmless and helpful for triage, overlooking that binary file structures permit arbitrary user-controlled byte injection into variable-length text fields without format or content validation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Static Diagnostic Category Invariant**:\n  $$\\forall M \\in \\text{UntrustedMetadata}, \\quad \\operatorname{TelemetryLog}(M) \\implies \\operatorname{Payload}(M) == \\emptyset \\lor \\operatorname{Payload}(M) \\subseteq \\text{StaticKnownConstants}$$\n  Never include dynamic, unvalidated header string values or user payloads in production telemetry warning or error payloads. Production telemetry must log only static diagnostic categories, recognized enumerated constants, or predefined error codes (for example `Log.warning('Unsupported header attribute declaration')`). If detailed diagnostics are necessary for local development, they must be gated behind explicit debug-only flags and completely excluded from production logging.",
+  "raw_hash": "8473ba0fc3afda811f319b6860e9e09713c49a469e22e71f4aeac513b971dfbd",
+  "wound": "Code forwards unvalidated or sliced header metadata from untrusted binary files into production telemetry logs (`Log.warning('...', payload: {'header': rawAttribute})`). External files embed sensitive personal data, tokens, or arbitrary text in variable-length header tags like EXIF fields or charset declarations. Truncating values to 32 characters still exposes user-controlled content. Telemetry pipelines forward those payloads to external aggregators, leaking private data and causing privacy compliance violations.",
+  "trap": "Developers assume logging raw or truncated header strings helps triage. They overlook that binary headers accept arbitrary unvalidated user bytes in variable-length text tags.",
+  "circuit_breaker": null,
+  "reflex": "Enforce the static diagnostic category invariant.\n$$\\forall M \\in \\text{UntrustedMetadata}, \\quad \\operatorname{TelemetryLog}(M) \\implies \\operatorname{Payload}(M) == \\emptyset \\lor \\operatorname{Payload}(M) \\subseteq \\text{StaticKnownConstants}$$\nExclude dynamic header strings and unvalidated user payloads from production telemetry logs. Log only static diagnostic categories, enumerated constants, or predefined codes like `Log.warning('Unsupported header attribute declaration')`. Gate detailed local diagnostics behind explicit debug-only flags. Exclude those debug payloads completely from production logging.",
+  "socratic_probe": "What untrusted user bytes could a binary header tag carry into production telemetry? Which static diagnostic constant replaces raw header text in observability logs?",
+  "keywords": [
+    "binary header parsing telemetry",
+    "structured diagnostic log payload",
+    "EXIF metadata file logging",
+    "protocol attribute diagnostics",
+    "observability pipeline log fields",
+    "file format header inspection",
+    "production logging metadata"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

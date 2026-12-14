@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0133",
+  "ss_id": "SCAR-PROC-133",
+  "original_id": null,
+  "title": "Multi-Row Phase-Stacked Commitment DAGs (`flowchart TD` + `direction LR` Subgraphs) Over Unbounded Single-Row `flowchart LR` Chains",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 10: intake",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In long multi-step workflows (such as tickets with archaeology, plan approval, TDD, multi-round adversarial review, blocker remediation, bot triage, and landing gates spanning 10–16 nodes), rendering the live readerboard (`<brain>/state/99_next_action.md`) or documentation as an unbounded single-line horizontal Mermaid diagram (`flowchart LR`) generates an extremely wide SVG ($\\ge 2000\\text{px}$). When rendered in IDE markdown panes, PR comments, or chat artifact viewers (typically constrained to $700\\text{px}$–$900\\text{px}$ width), the SVG viewer scales down the entire diagram to fit the container width, shrinking node text to microscopic, illegible proportions ($\\le 3\\text{px}$–$4\\text{px}$) and flattening the visual workflow into an indecipherable dark strip.",
+  "raw_trap": "Assuming `flowchart LR` will automatically wrap across lines when the chain exceeds viewport width (Mermaid/Dagre enforces strict horizontal rank increments $x_{i+1} = x_i + \\Delta x$ with zero flex-wrap), or conversely using pure `flowchart TD` for 15 steps (which consumes excessive vertical real estate and breaks the logical left-to-right temporal intuition of software pipelines).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Structure all live readerboard commitment DAGs (`<brain>/state/99_next_action.md`) and workflow reference documentation using **Multi-Row Phase-Stacked Commitment DAGs** (`flowchart TD` with phase-bound `direction LR` subgraphs):\n1. **Top-Level Vertical Stacking (`flowchart TD`)**: Use top-level `flowchart TD` to establish vertical stacking between major lifecycle phases.\n  2. **Phase Partitioning ($\\le 4\\text{–}6$ Nodes Per Row)**: Partition nodes into logical lifecycle rows/phases containing at most 4 to 6 nodes each (for example: Phase 1: Intake & Planning, Phase 2: TDD & Adversarial Review, Phase 3: Integration, CI & Landing; or in PR review triage: Phase 1: Intake & Triage, Phase 2: Review & Remediation, Phase 3: Integration & Land).\n  3. **Horizontal Phase Flow (`direction LR`)**: Declare `direction LR` inside each phase's `subgraph` block so steps flow horizontally within each phase.\n  4. **Vertical Phase Coupling**: Link the phases vertically (`Phase1 --> Phase2 --> Phase3` or exit-node to entry-node).\n  This guarantees that horizontal width is strictly bounded ($\\le 800\\text{px}$), font sizes remain crisp and human-legible at 100% scale across all IDE panes, and the temporal flow remains intuitive.",
+  "raw_hash": "2ebbd2e1deb0da3d87a880201da5dc62a51c8eb922d29f5bfcc34e1c40d174af",
+  "wound": "Long workflows often span ten to sixteen steps across multiple phases. Rendering `<brain>/state/99_next_action.md` or documentation as one unbounded `flowchart LR` chain produces a wide SVG ($\\ge 2000\\text{px}$). Most IDE panes and pull request viewers constrain width to $700\\text{px}$ to $900\\text{px}$. The viewer scales the entire diagram down to fit, shrinking labels to $\\le 3\\text{px}$ to $4\\text{px}$ and leaving an unreadable dark strip.",
+  "trap": "Authors assume `flowchart LR` wraps automatically when a chain exceeds viewport width. Mermaid enforces strict horizontal increments $x_{i+1} = x_i + \\Delta x$ with zero wrapping. Conversely, pure `flowchart TD` for fifteen steps wastes vertical space and breaks left-to-right pipeline flow.",
+  "circuit_breaker": null,
+  "reflex": "Format multi-step workflow diagrams in `<brain>/state/99_next_action.md` and documentation as multi-row phase-stacked DAGs using `flowchart TD` and `direction LR` subgraphs.\n\n1. Use top-level `flowchart TD` to stack major lifecycle phases vertically.\n2. Partition nodes into logical lifecycle phases with $\\le 4\\text{–}6$ nodes per row.\n3. Declare `direction LR` inside each phase `subgraph` block so steps flow left to right.\n4. Link phases vertically with `Phase1 --> Phase2 --> Phase3`.\n5. Keep total diagram width $\\le 800\\text{px}$ so node labels remain crisp and readable at full scale.",
+  "socratic_probe": "Does your Mermaid diagram exceed six nodes in a single horizontal row? Will stacking `direction LR` subgraphs inside `flowchart TD` keep labels readable?",
+  "keywords": [
+    "draw Mermaid workflow diagram",
+    "Mermaid flowchart TD subgraphs",
+    "format multi-step pipeline diagram",
+    "Mermaid direction LR layout",
+    "visualize DAG phases",
+    "render readable Mermaid SVG",
+    "architecture flowchart markdown"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

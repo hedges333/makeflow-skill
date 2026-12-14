@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-REVIEW-0009",
+  "ss_id": "SCAR-REVIEW-09",
+  "original_id": null,
+  "title": "The Narrow-Citation Verification Trap (Exclusivity Claims vs Global Class Audit)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75
+  ],
+  "workflow_phases": [
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent asserts a strong exclusivity invariant in code comments, architectural rules, or documentation (for example stating that method $X$ is \"the only\" or \"sole sanctioned\" path to mutate domain property $Y$), only for a subsequent automated review round or production crash to discover an uninspected method in the exact same class that mutates $Y$ through an alternative, un-guarded code path, invalidating the codified rule and leaving state corruption vectors unclosed.",
+  "raw_trap": "The Narrow-Citation Verification Trap. When an automated reviewer or human cites specific line numbers as evidence for a localized claim (*\"method X at lines 102–115 mutates Y\"*), the agent verifies only the cited lines. It falsely assumes that because the citation is factually accurate, the cited range constitutes the complete search space, extrapolating a local observation into a false global negative (*\"no other methods touch Y\"*).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Global Class & Module Audit Invariant**:\n$$\\operatorname{Scope}(\\text{CitationVerification}) = \\text{EnclosingClass} \\lor \\text{CompilationUnit}, \\quad \\text{NOT } [\\text{Line}_{\\text{start}}, \\text{Line}_{\\text{end}}]$$\n  Before writing or accepting any invariant claiming exclusivity (such as *\"only\"*, *\"sole path\"*, *\"never mutated elsewhere\"*), the agent is strictly prohibited from relying on cited line ranges. The agent must perform an exhaustive, whole-class or whole-module symbol search (for example grepping the enclosing class for all write references to the property) to prove the absence of un-guarded mutating vectors. A reviewer's citation is an entry pointer into the search space, never its boundary.",
+  "raw_hash": "630dbf5bae1587f1c0950c65bde8291013b6fd7995e938a822afd28c30d97699",
+  "wound": "An agent writes an exclusivity claim in code comments or documentation. The claim states that method $X$ is the sole path to mutate property $Y$. A later review or runtime incident finds another method in the same class that mutates $Y$. That unguarded write path invalidates the documented rule and corrupts state.",
+  "trap": "A reviewer cites specific line numbers as evidence for a local claim. The agent inspects only those cited lines. It assumes the cited range covers the full search space and concludes no other method touches the property.",
+  "circuit_breaker": null,
+  "reflex": "Audit the entire enclosing class or compilation unit before accepting an exclusivity claim.\n$$\\operatorname{Scope}(\\text{CitationVerification}) = \\text{EnclosingClass} \\lor \\text{CompilationUnit}, \\quad \\text{NOT } [\\text{Line}_{\\text{start}}, \\text{Line}_{\\text{end}}]$$\nNever rely only on cited line ranges before claiming a method is the sole write path. Run a whole-class or whole-module symbol search for every write reference to the property. Treat a reviewer citation as a starting pointer, never as the search boundary.",
+  "socratic_probe": "Did a whole-class symbol search confirm every write reference to the target property? Which sibling methods in the enclosing module can mutate that property?",
+  "keywords": [
+    "document class invariant",
+    "verify reviewer line citation",
+    "audit property mutations",
+    "class symbol search",
+    "state mutation guard",
+    "write architectural comment",
+    "code review scope verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-AST-0005",
+  "ss_id": "SCAR-AST-05",
+  "original_id": null,
+  "title": "AST `FunctionBody` Modifier & Offset Asymmetry in Automated Quick-Fixes (`BlockFunctionBody` vs. `ExpressionFunctionBody` `async`/`sync*`/`async*` Preservation)",
+  "category": "AST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Automated IDE quick-fixes and AST source transformations that inject statements into method or function bodies (`MethodDeclaration.body` / `FunctionExpression.body`) corrupt valid Dart code across two distinct structural boundaries when synchronous and asynchronous modifier tokens (`async`, `sync*`, `async*`) are present:\n1. *Block Body Modifier Splicing*: On a `BlockFunctionBody`, `node.body.offset` points to the start of the `FunctionBody` node—which is the `async` (or `sync*` / `async*`) keyword token when present, and only equals the opening brace `{` on synchronous functions without modifiers. Consequently, `builder.addSimpleInsertion(node.body.offset + 1, ...)` splices text directly inside the `async` keyword (producing `a\\n    super.onEvent(e);sync { ... }`), breaking compilation.\n  2. *Arrow Body Modifier Erasure*: Conversely, when converting an `ExpressionFunctionBody` (`=> expr;`) into a `BlockFunctionBody` (`{ ... }`), `body.sourceRange` spans from `body.offset`—which *includes* `body.keyword` (`async`) and `body.star` (`*`)—through the trailing semicolon. Replacing `body.sourceRange` with `'{\\n    super.onEvent($paramName);\\n    ${body.expression.toSource()};\\n  }'` silently strips the `async` keyword from `Future<void> onEvent(Event e) async => await handle(e);`, producing a synchronous block body containing an `await` expression (`await_in_wrong_context` compile-time error) and altering the method's asynchronous execution contract.",
+  "raw_trap": "The Uniform `FunctionBody` Offset & Modifier-Free Arrow Fallacy. Pre-trained models treat `FunctionBody.offset` as synonymous with the opening brace `{` of a block body, and treat `ExpressionFunctionBody.sourceRange` as beginning at the `=>` function definition token rather than at the leading `async`/`sync*`/`async*` modifier token.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Bracket-End & Modifier-Preserving `FunctionBody` Transformation Invariant**:\n$$\\forall \\text{QuickFix}(B \\in \\texttt{FunctionBody}): \\quad \\begin{cases} \\operatorname{InsertAt}(B.\\texttt{block.leftBracket.end}) & \\text{if } B \\in \\texttt{BlockFunctionBody} \\\\ \\operatorname{Replace}\\big(B.\\texttt{sourceRange}, \\ \\operatorname{Prefix}(B.\\texttt{keyword}, B.\\texttt{star}) \\mathbin{\\Vert} \\texttt{\"\\{ ... \\}\"}\\big) & \\text{if } B \\in \\texttt{ExpressionFunctionBody} \\\\ \\operatorname{Replace}\\big(B.\\texttt{sourceRange}, \\ \\texttt{\" \\{ ... \\}\"}\\big) & \\text{if } B \\in \\texttt{EmptyFunctionBody} \\end{cases}$$\n  1. *Block Body Opening-Brace Targeting*: When inserting statements at the beginning of a `BlockFunctionBody`, always anchor the insertion to `body.block.leftBracket.end`—never `body.offset + 1`—so the insertion strictly follows both any `async`/`sync*`/`async*` modifier and the opening `{` token.\n  2. *Expression Body Modifier Reconstruction*: When replacing `body.sourceRange` on an `ExpressionFunctionBody` to convert an arrow body into a block body, explicitly extract and prepend the modifier prefix (`final keyword = body.keyword != null ? '${body.keyword!.lexeme}${body.star?.lexeme ?? ''} ' : '';`) before the opening `{`, or replace only the range starting at `body.functionDefinition.offset` (`=>`).\n  3. *Combinatorial AST Modifier Test Matrix & Syntactic Parse Gate*: Every AST quick-fix that mutates `FunctionBody` nodes must be guarded by unit tests exercising all five body shapes—synchronous block (`{ ... }`), asynchronous block (`async { ... }`), synchronous arrow (`=> ...;`), asynchronous arrow (`async => await ...;`), and empty body (`;`)—and must pass the transformed output through `parseString(content: transformed, throwIfDiagnostics: true)` to mechanically guarantee zero syntax errors.",
+  "raw_hash": "302572aafa86d3a6ef0b3cc8ada4da09d4a689dcd45caf05b632527d843e350a",
+  "wound": "AST quick-fixes injecting statements into `MethodDeclaration.body` or `FunctionExpression.body` corrupt Dart code when `async`, `sync*`, or `async*` modifiers exist. On a `BlockFunctionBody`, `node.body.offset` marks the `FunctionBody` modifier token rather than the `{` brace. Calling `builder.addSimpleInsertion(node.body.offset + 1, ...)` splices into `async`, creating `a\\n    super.onEvent(e);sync { ... }`. When converting `ExpressionFunctionBody` (`=> expr;`) to `BlockFunctionBody` (`{ ... }`), `body.sourceRange` starts at `body.offset` and includes `body.keyword` (`async`) and `body.star` (`*`). Replacing `body.sourceRange` with `'{\\n    super.onEvent($paramName);\\n    ${body.expression.toSource()};\\n  }'` strips `async` from `Future<void> onEvent(Event e) async => await handle(e);`, leaving `await` in a synchronous body (`await_in_wrong_context`).",
+  "trap": "Models treat `FunctionBody` offsets (`FunctionBody.offset`) as the opening brace `{` of a block body. They also assume `ExpressionFunctionBody.sourceRange` starts at `=>` instead of the leading `async`, `sync*`, or `async*` modifier token.",
+  "circuit_breaker": null,
+  "reflex": "Preserve modifiers and target explicit bracket offsets when rewriting `FunctionBody` nodes.\n$$\\forall \\text{QuickFix}(B \\in \\texttt{FunctionBody}): \\quad \\begin{cases} \\operatorname{InsertAt}(B.\\texttt{block.leftBracket.end}) & \\text{if } B \\in \\texttt{BlockFunctionBody} \\\\ \\operatorname{Replace}\\big(B.\\texttt{sourceRange}, \\ \\operatorname{Prefix}(B.\\texttt{keyword}, B.\\texttt{star}) \\mathbin{\\Vert} \\texttt{\"\\{ ... \\}\"}\\big) & \\text{if } B \\in \\texttt{ExpressionFunctionBody} \\\\ \\operatorname{Replace}\\big(B.\\texttt{sourceRange}, \\ \\texttt{\" \\{ ... \\}\"}\\big) & \\text{if } B \\in \\texttt{EmptyFunctionBody} \\end{cases}$$\n1. When inserting into a `BlockFunctionBody`, anchor to `body.block.leftBracket.end` instead of `body.offset + 1`.\nThis offset follows any `async`, `sync*`, or `async*` modifier and the opening `{` token.\n2. When replacing `body.sourceRange` on an `ExpressionFunctionBody`, preserve the modifier prefix.\nPrepend `final keyword = body.keyword != null ? '${body.keyword!.lexeme}${body.star?.lexeme ?? ''} ' : '';` before `{`.\nAlternatively, replace only from `body.functionDefinition.offset` (`=>`).\n3. Test synchronous block (`{ ... }`), asynchronous block (`async { ... }`), and empty (`;`) bodies.\nAlso test synchronous arrow (`=> ...;`) and asynchronous arrow (`async => await ...;`) bodies.\nParse every transformed output with `parseString(content: transformed, throwIfDiagnostics: true)`.",
+  "socratic_probe": "If a `BlockFunctionBody` carries an `async` modifier, will inserting at `body.offset` splice inside the keyword? If an `ExpressionFunctionBody` uses `async`, will replacing `body.sourceRange` erase the modifier? Did you anchor insertions to `body.block.leftBracket.end` and verify all five shapes with `parseString`?",
+  "keywords": [
+    "Dart FunctionBody AST quick-fix",
+    "BlockFunctionBody statement insertion",
+    "ExpressionFunctionBody to block conversion",
+    "async sync generator modifier AST",
+    "leftBracket end offset",
+    "parseString syntax verification",
+    "MethodDeclaration body refactoring"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

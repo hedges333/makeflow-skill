@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-ARCH-0016",
+  "ss_id": "SCAR-ARCH-16",
+  "original_id": null,
+  "title": "The Phantom Call-Site Invariant & Dormant Architecture Disconnect (Speculative Implementation on Nonexistent Entrypoints)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 4 (Familiarize, Inoculate & Work / Historical Precedent Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A ticket specification instructs an agent to re-order, prune, or synchronize state within an existing user action or lifecycle hook (for example: *\"Move token pruning to the sign-out action, ahead of `FirebaseAuth.signOut()`\"*), but comprehensive codebase archaeology reveals that the target application has **no live call site** for that action (for example the target app has zero sign-out buttons or auth teardown pathways; the only `signOut()` reference is commented-out debug code, and the only live call site resides in an entirely different application within the monorepo). A naive agent proceeds to write speculative UI components outside ticket scope, alters unrelated packages, or adds dead code to dormant listeners that can never fire in production.",
+  "raw_trap": "The Speculative Call-Site Presumption & Autoregressive Implementation Momentum. Autonomous coding agents assume axiomatically that ticket descriptions describe current codebase reality with 100% fidelity. When a ticket author asserts that an interaction pipeline exists and merely needs re-ordering, the agent's generative momentum drives it forward to draft implementation plans and tests without verifying the physical existence of the referenced entrypoint. When codebase greps reveal that the action is missing entirely, the model suffers from cognitive inertia: rather than halting to report that the premise of the ticket is physically ungrounded, it attempts to fabricate synthetic call sites, add speculative buttons, or patch sibling packages, expanding blast radius and violating ticket scope boundaries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Physical Entrypoint Verification & Phantom Call-Site Quiescence Invariant**:\n  $$\\operatorname{HookTarget}(H) \\land \\neg \\operatorname{ExistsInTargetApp}(H) \\implies \\operatorname{Halt}(\\text{Implementation}) \\land \\operatorname{AuditArchitecturalGap} \\land \\operatorname{PostClarification}(\\text{Tracker}) \\land \\operatorname{Park}(\\text{Workbench})$$\n  1. *Physical Entrypoint Verification*: Before formulating an implementation plan or authoring TDD tests for any action-ordering or lifecycle hook requirement, the agent must perform codebase archaeology (`grep`, symbol lookup) to verify that the target call site physically exists in the target package's active runtime path.\n  2. *Prohibition of Speculative UI/Call-Site Fabrication*: If the referenced action or call site does not exist in the target application, the agent is strictly prohibited from inventing speculative UI controls, modifying unreferenced sibling packages, or adding dead code to dormant reactive listeners.\n  3. *Immediate Socratic Quiescence*: The agent must immediately halt implementation, articulate the exact architectural discrepancy on the tracking ticket (contrasting the ticket assertion with concrete line numbers and findings across packages), and cleanly park the workbench per `SCAR-PROC-52` until the ticket author or human collaborator clarifies the intended scope.",
+  "raw_hash": "221a87bbd37467dfcc791b8fb80aa8ed07b023d57d6d1a0fcc03a0f6e992e7e7",
+  "wound": "A ticket tells an agent to reorder, remove, or sync state in an existing user action or lifecycle hook (event callback). For example, the ticket says to move token pruning to the sign-out action before `FirebaseAuth.signOut()`. A codebase search shows that the target application has no active call site (code location that calls a function) for that action. In this example, the target application has no sign-out buttons or teardown paths. Its only `signOut()` reference sits in commented-out debug code. The only active call site lives in a different application inside the monorepo (shared code repository). An agent then writes unrequested UI controls outside ticket scope, edits unrelated packages, or adds dead code to inactive listeners. Those listeners never run in production.",
+  "trap": "Coding agents assume that ticket descriptions match the current codebase. When a ticket states that an interaction path exists and only needs reordering, the agent starts writing plans and tests. The agent does not make sure that the referenced entrypoint (starting function in code) exists. When codebase searches show that the action is missing, the agent does not stop to report the false ticket premise. Instead, the agent invents missing call sites, adds unrequested buttons, or patches sibling packages. These changes widen the blast radius (area of impact) and break ticket scope rules.",
+  "circuit_breaker": null,
+  "reflex": "Stop work if a target hook does not exist in the target application.\n$$\\operatorname{HookTarget}(H) \\land \\neg \\operatorname{ExistsInTargetApp}(H) \\implies \\operatorname{Halt}(\\text{Implementation}) \\land \\operatorname{AuditArchitecturalGap} \\land \\operatorname{PostClarification}(\\text{Tracker}) \\land \\operatorname{Park}(\\text{Workbench})$$\n1. Before you write a plan or TDD tests for an action or hook, search the target package. Use `grep` or symbol lookup to make sure that the call site exists in the active runtime path.\n2. If the action or call site does not exist in the target application, do not invent UI controls. Do not edit unreferenced sibling packages. Do not add dead code to inactive reactive listeners.\n3. If the target call site is missing, stop implementation immediately. Post the exact architecture mismatch on the tracking ticket with line numbers and findings across packages. Compare what the ticket states against what exists in the codebase. Park the workbench according to `SCAR-PROC-52` until the ticket author or a human clarifies the intended scope.",
+  "socratic_probe": "Does the target application contain a live runtime call site for the ticket action? If the entrypoint is absent from the target package, will you halt and request scope clarification on the tracker?",
+  "keywords": [
+    "reorder user action hook",
+    "verify call site before planning",
+    "codebase archaeology entrypoint lookup",
+    "FirebaseAuth.signOut lifecycle hook",
+    "monorepo target package verification",
+    "ticket scope verification",
+    "lifecycle hook synchronization"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-CI-0007",
+  "ss_id": "SCAR-CI-07",
+  "original_id": null,
+  "title": "The Silent Soft-Fail CI Review Bot & Transient HTTP 503 Single-Model Fragility Invariant",
+  "category": "CI",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 7a (ready-to-land - CI & Bot Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 7a CI and bot review polling on `BlocSignal` PR `#337` (Field Test 129), the GitHub Actions workflow `Gemini Code Review/review` (`.github/workflows/gemini-code-review.yml`) completed in 8 seconds with a green passing status (`conclusion: \"SUCCESS\"`), yet zero review comments or summary reviews were posted to the PR (`comments: []`, `reviews: []`). Inspecting the GitHub Actions run logs revealed that the step `Run Gemini Review` received an `HTTP 503 UNAVAILABLE` (`\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"`) from `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, logged `::notice::Gemini API returned 503. Skipping automated review so CI is not blocked.`, and executed `return;` (`exit 0`). Earlier in commit `98f86d5` (`ci: simplify Gemini Code Review model lookup to gemini-flash-latest`), the multi-model fallback loop had been replaced with a single un-retried `fetch` call to `gemini-flash-latest`.",
+  "raw_trap": "**Single-Endpoint Unretried `fetch` + Silent `exit 0` Masquerading as a Green Review**.\n  When an automated CI review workflow simplifies model resolution to a single dynamic alias (`gemini-flash-latest`) with zero exponential backoff retries and zero fallback models, any transient capacity spike (`HTTP 503` or `HTTP 429`) immediately aborts the review. Worse, because the script catches `!response.ok`, emits a low-visibility `::notice::`, and returns `0` so CI is not blocked, external polling agents (`gh pr checks`) see `Gemini Code Review: pass (8s)` and `0 comments`—making a skipped, un-executed review indistinguishable from a clean `0-finding` approval unless the agent inspects the review body or workflow step duration/logs!",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Resilient Multi-Model Exponential Backoff & Explicit Degraded Telemetry Invariant**:\n  $$\\operatorname{CallLLM}_{\\text{CI}}(P) \\implies \\operatorname{RetryWithBackoff}\\Big(\\mathcal{M}_{\\text{cascade}}, \\ \\text{codes} \\in \\{429, 500, 502, 503, 504\\}\\Big)$$\n  1. *Exponential Backoff + Multi-Model Cascade*: CI review workflows calling cloud LLM APIs must never rely on a single unretried `fetch` to a single model alias. Implement bounded exponential backoff with jitter (for example 3 attempts: $2\\text{s}, 4\\text{s}, 8\\text{s}$) on transient status codes (`429`, `500`, `502`, `503`, `504`), cascading across an ordered model fallback list (for example `gemini-2.5-flash` $\\to$ `gemini-flash-latest` $\\to$ `gemini-2.5-pro`) before giving up.\n  2. *Distinguishing Clean Review from Soft-Skipped Review in Triage*: When a CI review bot job finishes in $< 10\\text{s}$ with `SUCCESS` but posts zero PR issue comments and zero PR reviews (`issues/<num>/comments == []` and `pulls/<num>/reviews == []`), the Target 7a triage worker must inspect `gh run view <run-id> --log` (or annotations) to verify whether the review actually executed or soft-skipped on an API `503`/`429`, and explicitly report `\"Gemini Code Review: Soft-skipped due to upstream HTTP 503\"` in the Target 7a triage table rather than reporting it as a completed clean review.",
+  "raw_hash": "cd52861db24162abb10c794bbdde95186054bf9e06dbbfa638af85c1730a3747",
+  "wound": "On `BlocSignal` PR `#337`, `.github/workflows/gemini-code-review.yml` (`Gemini Code Review/review`) finished in 8 seconds with `conclusion: \"SUCCESS\"` yet posted `comments: []` and `reviews: []`. Workflow logs for `Run Gemini Review` showed `HTTP 503 UNAVAILABLE` (`\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\"`) from `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`. The script logged `::notice::Gemini API returned 503. Skipping automated review so CI is not blocked.` and ran `return;` (`exit 0`). Commit `98f86d5` (`ci: simplify Gemini Code Review model lookup to gemini-flash-latest`) had replaced multi-model fallback with one unretried `fetch` to `gemini-flash-latest`.",
+  "trap": "Simplifying CI review to one unretried `fetch` against `gemini-flash-latest` with zero fallbacks aborts on any `HTTP 503` or `HTTP 429`. Catching `!response.ok`, logging `::notice::`, and returning `0` (`exit 0`) makes `gh pr checks` show `Gemini Code Review: pass (8s)` with `0 comments`. Polling agents then mistake a skipped review for a clean `0-finding` approval.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Resilient Multi-Model Exponential Backoff and Explicit Degraded Telemetry Invariant.\n$$\\operatorname{CallLLM}_{\\text{CI}}(P) \\implies \\operatorname{RetryWithBackoff}\\Big(\\mathcal{M}_{\\text{cascade}}, \\ \\text{codes} \\in \\{429, 500, 502, 503, 504\\}\\Big)$$\n1. Never call cloud LLM APIs in CI with one unretried `fetch` to one alias. Retry transient codes (`429`, `500`, `502`, `503`, `504`) with jittered backoff ($2\\text{s}, 4\\text{s}, 8\\text{s}$). Cascade across fallback models such as `gemini-2.5-flash` $\\to$ `gemini-flash-latest` $\\to$ `gemini-2.5-pro`.\n2. If a review bot finishes in $< 10\\text{s}$ with `SUCCESS` and empty `issues/<num>/comments == []` and `pulls/<num>/reviews == []`, inspect `gh run view <run-id> --log`. Report `\"Gemini Code Review: Soft-skipped due to upstream HTTP 503\"` in triage when an API `503` or `429` skipped review.",
+  "socratic_probe": "Does this CI review workflow retry transient HTTP 429 and 503 codes with exponential backoff and a model fallback list? When a CI review passes in under ten seconds with zero comments, did you check `gh run view --log`?",
+  "keywords": [
+    "github actions llm code review workflow",
+    "gemini code review ci retry backoff",
+    "multi-model fallback cascade github actions",
+    "gh pr checks triage review bot status",
+    "gh run view log verify review execution",
+    "automated pr code review workflow resilience"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

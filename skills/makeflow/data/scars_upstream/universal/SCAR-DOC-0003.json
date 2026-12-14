@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0003",
+  "ss_id": "SCAR-DOC-03",
+  "original_id": null,
+  "title": "Multi-Channel Markdown & Mathematical Notation Leakage (The LaTeX KaTeX & Site-Generator Container Spillover Trap in Public Copy)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Publishing technical articles, release announcements, or social media broadcasts to external developer channels (such as DEV.to, Discord, Slack, LinkedIn, or Twitter/X) with academic LaTeX math formatting (`$O(1)$`, `$O(\\log N)$`, `$N$`) or specialized site-generator container directives (`:::code-group`) produces broken, unprofessional output. Platforms without KaTeX/LaTeX parsers render raw literal dollar signs (`$O(1)$`) and unparsed HTML/text markers (`:::code-group`), degrading readability and requiring reactive cleanup.",
+  "raw_trap": "Academic Format Inertia & Container Spillover. Autonomous agents frequently internalize academic paper conventions (such as GitHub Flavored KaTeX math) and static site generator directives (such as VitePress or Docusaurus containers). When tasked with publishing or cross-posting to external developer platforms, the model's autoregressive generation defaults to its highest-density academic formatting representation, oblivious to the destination channel's markdown parsing grammar.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Platform-Native Syntax Demarcation Invariant**:\nBefore copying, exporting, or publishing technical copy to external platforms:\n  1. *Channel-Specific Notation Auditing*: For non-academic web publications (DEV.to, Medium) and community platforms (Discord, Slack), strip all LaTeX math delimiters (`$...$` or `$$...$$`). Format all mathematical variables and algorithmic complexities strictly using inline backtick code spans (for example `` `O(1)` ``, `` `O(log N)` ``, `` `O(N)` ``).\n  2. *Container Directive Decoupling*: Replace all custom container directives (`:::code-group`, `:::tip`, `:::warning`) with standard Markdown subheadings (`###`) or platform-supported callout blockquotes.\n  3. *Hard Physical Constraint Gating*: Social media character limits (such as Twitter/X's 280-character boundary, accounting for the fixed 23-character t.co URL standard) are non-negotiable physical constraints. Marketing copy must be measured and verified strictly under character limits prior to presentation.",
+  "raw_hash": "bd12de8137b8b862a49c3d47f46d14de1f1c5b05020ee9e52888163921e34374",
+  "wound": "Publishing technical copy to external channels with LaTeX formatting like `$O(1)$`, `$O(\\log N)$`, or `$N$` produces broken text. Platforms without LaTeX or site-generator parsers render literal dollar signs and raw markers like `:::code-group`. Unparsed syntax harms readability and requires manual cleanup.",
+  "trap": "Autonomous models default to academic KaTeX formatting and static site generator directives. When drafting public posts for external developer channels, models ignore the target markdown parser grammar.",
+  "circuit_breaker": null,
+  "reflex": "Audit target channel syntax before exporting or publishing technical copy to external platforms. Strip LaTeX math delimiters like `$...$` and `$$...$$` for general web and community channels. Format variables and complexity terms with inline code spans like `O(1)`, `O(log N)`, and `O(N)`. Replace container directives like `:::code-group`, `:::tip`, and `:::warning` with standard `###` subheadings or blockquotes. Measure social media copy against platform character limits before presenting final text.",
+  "socratic_probe": "When publishing technical copy to external channels, which markdown parsers support LaTeX delimiters or custom container directives? How will replacing math syntax with inline code spans and standard subheadings preserve readability across platforms? For social media announcements, does the measured character count fit inside the platform limit?",
+  "keywords": [
+    "publish technical article",
+    "release announcement draft",
+    "cross-post markdown copy",
+    "developer community post",
+    "social media announcement",
+    "format algorithmic complexity"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

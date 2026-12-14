@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TOOL-0006",
+  "ss_id": "SCAR-TOOL-06",
+  "original_id": null,
+  "title": "The Hallucinated Forge URL & Workspace-Name Extrapolation Trap (Authoritative Forge CLI Grounding vs Heuristic URL Guessing)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight Review Audit) / Step 2 (Pause for Ticket Selection / URL Display) / Step 9 (PR Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent presents or outputs a forge URL (for example GitHub Pull Request or repository link) to the human operator, constructing it by naively guessing the repository owner or organization from the issue tracker's workspace name (for example synthesizing `https://github.com/project-workspace/project-repo/pull/971` from issue tracker workspace `project-workspace`). When the human operator clicks the link in their browser to follow along, the URL returns an immediate HTTP 404 Not Found error because the true repository organization differs (for example `enterprise-org/project-repo`). This disrupts operator review flow, breaks browser synchronization, and incurs unnecessary human intercession turns.",
+  "raw_trap": "Autoregressive Cross-Platform Extrapolation & Syntactic Guesswork. Models assume semantic symmetry across disparate SaaS systems: if a project issue tracker resides under `workspace-A`, the model naively predicts `github.com/workspace-A/repo-name`. Rather than querying the authoritative local git configuration or forge CLI tools to verify ground truth, the model hallucinates the URL path, confusing the human supervisor.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Authoritative Forge Remote Grounding Invariant**:\n  $$\\forall U \\in \\text{ForgeURLs}, \\quad \\operatorname{Emit}(U) \\implies U = \\operatorname{QueryCLI}(\\texttt{gh pr view --json url} \\ \\lor \\ \\texttt{gh repo view --json url})$$\n  $$\\operatorname{HeuristicGuess}(\\text{OrgName}, \\text{TrackerWorkspace}) \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Authoritative CLI Query*: Never manually construct, synthesize, or guess GitHub/GitLab repository owners, organization names, or pull request URLs from ambient tokens or issue tracker names. Always retrieve the canonical web URL directly using the forge toolchain (`gh pr view <number> --json url -q .url` or `gh repo view --json url -q .url`).\n  2. *Automatic Upstream Remote Binding*: If forge CLIs are not in context, parse the authoritative git remote URL (`git remote get-url origin`) to extract the exact `{owner}/{repo}` slug before generating any link.\n  3. *Zero-Guess Browser Links*: When satisfying the Browser Follow-Along URL Display Precondition (`SCAR-PROC-41`), every clickable hyperlink displayed to the user must be verified against authoritative forge state.",
+  "raw_hash": "d57fa2235fe91d53c1f1f19e4c04fa31ec3025640e0a5436dfea5a0a2cb3c917",
+  "wound": "An agent guesses a GitHub pull request URL from an issue tracker workspace name. For example, it builds `https://github.com/project-workspace/project-repo/pull/971` from `project-workspace`. Opening that link returns HTTP 404 because the true repository lives at `enterprise-org/project-repo`. Broken links disrupt operator review flow and waste turns.",
+  "trap": "Agents assume SaaS names match across platforms. When an issue tracker uses `workspace-A`, the model predicts `github.com/workspace-A/repo-name` without querying local git config or forge CLI tools.",
+  "circuit_breaker": null,
+  "reflex": "Query authoritative forge CLI tools for every repository or pull request URL.\n$$\\forall U \\in \\text{ForgeURLs}, \\quad \\operatorname{Emit}(U) \\implies U = \\operatorname{QueryCLI}(\\texttt{gh pr view --json url} \\ \\lor \\ \\texttt{gh repo view --json url})$$\n$$\\operatorname{HeuristicGuess}(\\text{OrgName}, \\text{TrackerWorkspace}) \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n1. Retrieve canonical web URLs directly with `gh pr view <number> --json url -q .url` or `gh repo view --json url -q .url`.\n2. When forge CLIs are unavailable, parse `git remote get-url origin` to extract the exact `{owner}/{repo}` slug.\n3. Verify every clickable browser link against authoritative forge state under `SCAR-PROC-41`.",
+  "socratic_probe": "Which authoritative command returned the repository or pull request URL you plan to display? Does gh pr view or git remote get-url origin confirm the exact owner and repository slug?",
+  "keywords": [
+    "GitHub pull request URL",
+    "gh pr view json url",
+    "gh repo view json url",
+    "git remote get-url origin",
+    "clickable repository link output",
+    "forge web URL formatting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

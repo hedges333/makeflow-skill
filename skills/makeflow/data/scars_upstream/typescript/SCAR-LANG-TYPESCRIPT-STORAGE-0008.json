@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-STORAGE-0008",
+  "ss_id": "SCAR-STORAGE-08",
+  "original_id": null,
+  "title": "Incomplete Multi-Sidecar Storage Upload Early-Return Trap, Destination Commit-Marker Race, and Vacuous Mocked-Success Test Blindness",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "3, 4a, 7a.2 (Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review, Target 7a.2: Automated Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In an offline-first distributed storage architecture where edge clients process raw captures locally and upload companion sidecars (metadata JSON, rendered preview rasters) before the authoritative binary payload, three critical storage, state-machine, and review vulnerabilities emerged:\n  1. *Incomplete Sidecar Early-Return Data Abandonment Trap*: To skip redundant cloud rendering for device-processed captures, the event-driven storage trigger evaluated whether companion sidecars existed. An early-exit guard was introduced:\n     ```typescript\n     if (isUnmatched && !isDeviceProcessed) {\n       const [jsonExists] = await jsonFile.exists();\n       if (jsonExists) {\n         log(`Metadata JSON file already exists. Exiting.`);\n         return;\n       }\n     }\n     ```\n     When an edge client suffered an intermittent network dropout or lacked preview rendering capabilities, the client uploaded the metadata JSON, dropped the preview image, and intentionally uploaded the binary payload without the `processedBy: 'device'` custom metadata marker so the server would perform full server-side conversion. However, when the storage trigger fired on the binary payload, it observed `jsonExists === true`, assumed the file was already processed or in progress, logged an early-exit message, and **terminated immediately without processing**. The binary asset was never converted, no database records were updated, no files were relocated to destination directories, and the capture was permanently abandoned in the upload staging bucket.\n  2. *Vacuous Mocked-Success Test Blindness (`SCAR-PROC-132`)*: In the unit test suite, the developer authored a negative test intended to verify that missing preview rasters trigger fallback to full server-side conversion. However, the test harness artificially supplied `metadata: { processedBy: 'device' }` on the incoming mock object. Because `isDeviceProcessed` was forced to `true`, the test skipped the flawed `!isDeviceProcessed` guard entirely and executed the conversion path. The test suite reported green while masking a catastrophic data-loss bug that broke 100% of partial edge uploads in production.\n  3. *Destination Commit-Marker Inversion (`SCAR-STORAGE-06` / `BE-36`)*: When relocating device-processed artifacts from staging to the permanent directory, the implementation moved the metadata JSON first, followed by the preview raster and the binary payload. In the destination directory, the presence of the metadata JSON was itself the idempotency completion marker. Moving the completion marker before the media assets meant that if moving the media payload failed, subsequent retries observed the metadata JSON present and aborted, stranding the target resource with missing visual assets.",
+  "raw_trap": "1. *Assuming Pre-Existing Staging Sidecars Imply Completion*: Treating the presence of an isolated companion sidecar in an upload staging area as proof of prior work or idempotency, forgetting that edge uploads are multi-request pipelines subject to partial failure, and that the authoritative trigger payload is the sole arbiter of completion.\n  2. *Mocking Seductive Happy-Path Flags in Negative Fallback Tests*: Authoring negative fallback tests where the test author inadvertently provides the success flag (`processedBy: 'device'`) in the mock setup, bypassing the very guard under evaluation and creating false confidence.\n  3. *Inverting Staging-to-Destination Artifact Relocation Sequence*: Relocating the completion marker (`<name>.json`) before transferring the underlying binary or media payloads into the destination directory.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Sovereign Authoritative Payload Trigger, Realistic Failure Test Harness, & Destination Commit-Marker Sequencing Invariant (`SCAR-STORAGE-08`)**:\n  $$\\operatorname{StagingGuard}(P_{\\text{binary}}) \\iff \\operatorname{HasValidMarker}(P) \\;\\land\\; \\bigwedge_{s \\in \\text{Sidecars}} \\operatorname{Exists}(s)$$\n  $$\\operatorname{RelocateSequence} \\equiv \\operatorname{Move}(\\text{Payloads}) \\;\\prec\\; \\operatorname{Move}(\\text{Marker}) \\;\\prec\\; \\operatorname{Move}(P_{\\text{binary}})$$\n  1. *Authoritative Payload Invariant*: In staging buckets, never early-exit based solely on the existence of an unverified sidecar file. A staging trigger must only bypass server-side rendering if the incoming trigger object explicitly bears the valid client-processed marker AND all required companion sidecars (both metadata and preview rasters) actually exist in storage. If the marker is absent or any companion sidecar is missing, the trigger MUST fall through to full server-side processing.\n  2. *Negative Branch Realism & Gherkin Bijection Barrier*: Negative fallback test cases MUST construct their mock trigger events using the exact, unaugmented payload emitted by real-world client failure paths (for example `customMetadata: null` or omitting markers). Never synthesize artificial success markers on negative test fixtures.\n  3. *Strict Destination Relocation Ordering (`BE-36`)*: When relocating multi-file artifact graphs to durable storage destinations, move all secondary media assets, thumbnails, and renditions first; move the metadata completion marker second; and move the authoritative primary binary last.",
+  "raw_hash": "d3a2f2e21a236eea5041bf15097743c40479f4516153fba7ada05381f1055dd6",
+  "wound": "1. In an offline-first storage pipeline, a trigger skipped cloud conversion if a staging metadata file existed.\n```typescript\n     if (isUnmatched && !isDeviceProcessed) {\n       const [jsonExists] = await jsonFile.exists();\n       if (jsonExists) {\n         log(`Metadata JSON file already exists. Exiting.`);\n         return;\n       }\n     }\n     ```\nWhen an edge client dropped the preview raster and omitted `processedBy: 'device'`, the trigger saw `jsonExists === true` and exited early. The binary capture stayed abandoned in staging.\n2. In unit tests (`SCAR-PROC-132`), a negative fallback test mocked `metadata: { processedBy: 'device' }`. That forced `isDeviceProcessed` to `true`, skipped `!isDeviceProcessed`, and reported green while hiding production data loss.\n3. During relocation (`SCAR-STORAGE-06` and `BE-36`), moving the metadata JSON completion marker before media assets caused retries to abort with missing visual assets.",
+  "trap": "1. Developers treat a lone staging sidecar as proof of completion instead of checking the authoritative trigger payload and all sidecars.\n2. Negative fallback tests inject happy-path mock metadata (`processedBy: 'device'`), bypassing the guard under test.\n3. Relocation code moves the completion marker (`<name>.json`) before secondary media assets reach the destination directory.",
+  "circuit_breaker": null,
+  "reflex": "Gate staging bypasses on valid trigger markers plus all sidecars, use realistic negative fixtures, and order relocations strictly (`SCAR-STORAGE-08`).\n$$\\operatorname{StagingGuard}(P_{\\text{binary}}) \\iff \\operatorname{HasValidMarker}(P) \\;\\land\\; \\bigwedge_{s \\in \\text{Sidecars}} \\operatorname{Exists}(s)$$\n$$\\operatorname{RelocateSequence} \\equiv \\operatorname{Move}(\\text{Payloads}) \\;\\prec\\; \\operatorname{Move}(\\text{Marker}) \\;\\prec\\; \\operatorname{Move}(P_{\\text{binary}})$$\n1. Bypass server conversion only when the trigger bears the client marker and every required sidecar exists. Otherwise run full server-side conversion.\n2. Build negative fallback tests with unaugmented real client payloads like `customMetadata: null`. Never add artificial success markers to negative fixtures.\n3. Follow `BE-36` destination ordering. Move secondary media assets first, the metadata marker second, and the primary binary last.",
+  "socratic_probe": "What happens if a staging trigger exits early on metadata existence when preview rasters are absent? Do your negative fallback fixtures omit client-processed markers, and do secondary assets move before the completion marker?",
+  "keywords": [
+    "cloud storage staging trigger pipeline",
+    "multi-sidecar asset upload relocation",
+    "Firebase Cloud Functions storage handler",
+    "TypeScript storage trigger unit test",
+    "customMetadata object storage marker",
+    "artifact relocation ordering"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

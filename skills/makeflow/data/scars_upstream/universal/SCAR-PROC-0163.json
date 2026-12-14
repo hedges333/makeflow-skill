@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0163",
+  "ss_id": "SCAR-PROC-163",
+  "original_id": null,
+  "title": "The Parent Epic Markdown Checklist Desynchronization Fallacy (Issue Description Static Mirage vs. Sovereign Git Commit Reality)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "EPIC_ID"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    80
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 10: ticket-assigned, Target 15: archaeology, Target 80: land"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When assigned a task or epic decomposed into multi-phase deliverables, an agent or human operator inspects the parent issue body, spots unchecked markdown checkboxes (`[ ] Phase 4A: ...`, `[ ] Phase 4B: ...`), and halts execution or begins re-implementing code under the false conviction that prerequisite phases were skipped or remain unwritten. This induces redundant duplicate implementations, branch merge conflicts, and conversational friction, or leads the agent to falsely report to the operator that earlier milestones are missing.",
+  "raw_trap": "*The Issue Tracker State Machine Fallacy*. Assuming that an issue's markdown description is an authoritative, real-time reflection of codebase state. In agile workflows, child pull requests land incrementally, closing specific sub-tickets (for example PR #399 closing #259 and PR #401 closing #398), but issue tracker hosts (for example GitHub and Linear) do not automatically update markdown checkboxes inside parent epic descriptions unless explicitly updated via API scripts. Autoregressive models latch onto the visual token pattern `[ ]` and hallucinate missing code without checking physical repository reality.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Issue tracker descriptions are static markdown strings written at ticket inception, NOT the physical ground truth of the repository! Physical Git commits and landed pull requests on `origin/main` are the SOVEREIGN reality! Never declare work missing or start reimplementing code based solely on unchecked markdown checkboxes!",
+  "raw_circuit_breaker": "HALT! Issue tracker descriptions are static markdown strings written at ticket inception, NOT the physical ground truth of the repository! Physical Git commits and landed pull requests on `origin/main` are the SOVEREIGN reality! Never declare work missing or start reimplementing code based solely on unchecked markdown checkboxes!",
+  "raw_reflex": "**The Sovereign Git Dag Archaeology Reflex (`SCAR-PROC-163`)**:\n  $$\\operatorname{AuditEpicChecklist}(\\text{Phase}) \\implies \\operatorname{GitLog}(\\texttt{origin/main}) \\;\\land\\; \\operatorname{GHPullRequests}(\\text{merged}) \\prec \\operatorname{DeclareMissingWork}()$$\n  1. *Physical Commit Archaeology*: Whenever encountering unchecked prerequisites in an epic issue, query physical commit history and merged PRs before planning:\n     ```bash\n     git log --grep=\"Phase\" origin/main --oneline\n     gh pr list --state merged --search \"<phase_keywords>\"\n     ```\n  2. *Ground-Truth Re-anchoring*: If physical commits or merged PRs exist matching the milestone deliverables, immediately re-anchor project state to physical reality. Inform the operator with explicit commit hashes and PR numbers.\n  3. *Epic Checklist Synchronization on Landing*: At Target 80, when completing the final deliverable and closing the parent epic, update the parent issue description via `gh issue edit <EPIC_ID> --body \"...\"` (or tick off completed phases) so visual issue tracker state aligns with repository ground truth.",
+  "raw_hash": "7b90952ffee7ecf1ce899c040a5fb4e64109e4af9a08b2396b43b7850fd4f891",
+  "wound": "An agent inspects a parent epic issue body and sees unchecked markdown boxes (`[ ] Phase 4A: ...`, `[ ] Phase 4B: ...`). Believing those phases are missing, the agent halts or re-implements already-landed code. This produces duplicate implementations, merge conflicts, and false reports of missing milestones.",
+  "trap": "Treating an issue description's markdown checkboxes as live repository state misleads planning. Child pull requests close sub-tickets on GitHub or Linear without automatically checking boxes in the parent epic body. Agents latch onto `[ ]` tokens without checking actual Git commits on `origin/main`.",
+  "circuit_breaker": "Halt before declaring work missing or re-implementing code based only on unchecked markdown checkboxes. Issue descriptions are static markdown from ticket creation. Physical Git commits and merged pull requests on `origin/main` are the sovereign ground truth.",
+  "reflex": "Verify physical Git history and merged pull requests before treating any epic phase as missing (`SCAR-PROC-163`).\n$$\\operatorname{AuditEpicChecklist}(\\text{Phase}) \\implies \\operatorname{GitLog}(\\texttt{origin/main}) \\;\\land\\; \\operatorname{GHPullRequests}(\\text{merged}) \\prec \\operatorname{DeclareMissingWork}()$$\nWhen an epic lists unchecked prerequisites, query Git history and merged pull requests before planning.\n```bash\n     git log --grep=\"Phase\" origin/main --oneline\n     gh pr list --state merged --search \"<phase_keywords>\"\n     ```\nIf commits or merged pull requests already deliver the milestone, anchor your plan to physical repository reality.\nReport the matching commit hashes and pull request numbers to the operator.\nAt Target 80, when closing the parent epic, update its checklist via `gh issue edit <EPIC_ID> --body \"...\"`.",
+  "socratic_probe": "Before treating an unchecked epic box as unwritten work, what do `git log origin/main` and merged pull requests show? When must planning halt to inspect commit history instead of trusting static issue tracker checkboxes?",
+  "keywords": [
+    "gh issue view epic checklist",
+    "git log grep origin main",
+    "gh pr list state merged",
+    "gh issue edit body",
+    "verify milestone completion",
+    "multi-phase epic implementation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

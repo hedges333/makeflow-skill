@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-GIT-0016",
+  "ss_id": "SCAR-GIT-16",
+  "original_id": null,
+  "title": "The Indexical HEAD Trap in Inbound PR Reviews (origin/main...HEAD vs origin/main...pr-<ID>)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 2 (Incoming PR Review) & Step 9 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When conducting a peer review or adversarial audit of an incoming pull request, the agent generates the branch diff using `git diff origin/main...HEAD` in the primary workspace root. Because the temporary review worktree was already pruned or the host repository is standing on the operator's active feature branch, `HEAD` evaluates to the developer's local checkout. The adversarial critic evaluates the developer's unrelated local code, surfaces spurious blockers against local uncommitted/unpushed files, and prompts illegal actions (such as attempting `--request-changes` on the user's own pull request), derailing the review session.",
+  "raw_trap": "*The Indexical Reference Frame Fallacy*. Developers and workflow templates commonly refer to branch diffs with shorthand formulas like `\"run an adversarial review of origin/main...HEAD\"`. In single-branch feature work, `HEAD` correctly denotes the feature under development. However, during inbound peer reviews, the code under review resides on a remote tracking ref (`pull/<ID>/head`) or inside a detached isolated worktree. Autoregressive LLMs treat `origin/main...HEAD` as a static, context-free incantation for \"the diff to inspect,\" executing it in the primary monorepo root where `HEAD` points indexically to the host terminal's active checkout.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Explicit Inbound Ref Binding Invariant**:\n  $$\\operatorname{ReviewTarget}(T) \\equiv \\operatorname{IncomingPR}(P) \\implies \\operatorname{DiffSpec} \\equiv \\texttt{origin/main...pr-}P.\\text{id} \\quad (\\neg \\texttt{origin/main...HEAD})$$\n  1. *Explicit Target Resolution*: Whenever executing an inbound PR review, never use `HEAD` in diff generation commands unless explicitly operating *inside* an active, verified review worktree before teardown.\n  2. *Ref Fetching and Direct Diff Generation*: In the host monorepo, fetch the PR ref explicitly and diff against the named target:\n     ```bash\n     git fetch origin pull/<ID>/head:pr-<ID>\n     git diff origin/main...pr-<ID> > <scratch>/branch.diff\n     ```\n  3. *Pre-Review Context Assertion*: Prior to dispatching a diff to a critic subagent or human reviewer, verify the diff header and file list against the PR's claimed metadata (`gh pr view <ID> --json title,files`). If the diff contains files belonging to the operator's local branch, abort immediately and re-bind to the PR ref.",
+  "raw_hash": "c28536bbc354c0dc1ef38a20da0471012bea4a96eb9a6fb3dbf33fabda8509ad",
+  "wound": "During an inbound pull request review, an agent runs `git diff origin/main...HEAD` in the primary workspace root. Because `HEAD` points to the operator's own local checkout, the critic reviews unrelated local files. The review raises spurious findings and suggests actions like `--request-changes` on the operator's own pull request.",
+  "trap": "Workflow instructions often say `\"run an adversarial review of origin/main...HEAD\"` for local feature branches. Agents reuse `origin/main...HEAD` during inbound reviews even though incoming code lives on `pull/<ID>/head` and `HEAD` points to local work.",
+  "circuit_breaker": null,
+  "reflex": "Bind inbound pull request reviews to an explicit fetched PR ref instead of `HEAD`.\n$$\\operatorname{ReviewTarget}(T) \\equiv \\operatorname{IncomingPR}(P) \\implies \\operatorname{DiffSpec} \\equiv \\texttt{origin/main...pr-}P.\\text{id} \\quad (\\neg \\texttt{origin/main...HEAD})$$\nNever use `HEAD` for inbound PR diffs unless working inside an active verified review worktree. Fetch the pull request ref explicitly and diff against that named ref.\n```bash\n     git fetch origin pull/<ID>/head:pr-<ID>\n     git diff origin/main...pr-<ID> > <scratch>/branch.diff\n     ```\nVerify diff headers and files against `gh pr view <ID> --json title,files` before dispatching review. Abort and rebind to the PR ref immediately if local branch files appear in the diff.",
+  "socratic_probe": "Does your inbound pull request diff target the fetched `pr-<ID>` ref instead of local `HEAD`? Have you verified the diff file list against `gh pr view <ID> --json title,files`?",
+  "keywords": [
+    "inbound pull request review",
+    "git fetch pull head",
+    "git diff pr branch",
+    "gh pr view json files",
+    "peer review diff command",
+    "checkout remote pr ref",
+    "compare pr against main"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0025",
+  "ss_id": "SCAR-TEST-25",
+  "original_id": null,
+  "title": "Ephemeral `runZonedGuarded` Parent-Zone Completer, Object-Identity Error Deduplication, and Post-Completion Late Error Delegation",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [
+    "StateError",
+    "ArgumentError",
+    "UnsupportedError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review - Pillar 2, Pillar 4 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 148 (`BlocSignal` Issue [#328](https://github.com/RandalSchwartz/BlocSignal/issues/328) / [PR #354](https://github.com/RandalSchwartz/BlocSignal/pull/354)), resolving `R14` in `bloc_signals_test/lib/src/bloc_signal_test.dart` exposed three coupled error-boundary hazards in declarative test runners (`blocSignalTest` / `runBlocSignalTest`):\n  1. *Rethrown `Error` Subtypes & Raw `CubitSignal` Throws Escaping Observer-Only Capture*: Under `SCAR-ERR-02` and `SCAR-STATE-32`, `BlocSignalMixin` isolates `Exception` instances in `onError(e, stackTrace)` and swallows them, whereas for Dart `Error` subtypes (`StateError`, `ArgumentError`, `UnsupportedError`) it calls `onError(e, stackTrace)` and immediately **rethrows** (`if (e is Error) rethrow;` synchronously in `add`, or `Error.throwWithStackTrace(e, stackTrace)` asynchronously in `_handleAsyncResult`). Meanwhile, `CubitSignal` methods that `throw StateError(...)` directly never invoke `onError` at all. Because `blocSignalTest` previously executed `act(bloc)` and `wait` without a synchronous `try / on Object catch` or `runZonedGuarded` boundary, any rethrown `Error` from a `BlocSignal` handler (or unregistered event dispatch) or direct `CubitSignal` throw crashed the host test runner immediately—even when the test author explicitly supplied `errors: () => [isA<StateError>()]`.\n  2. *Duplicate Error Recording Across Observer and Catch Boundaries*: When `BlocSignalMixin` throws a `StateError`, it first notifies `BlocSignalObserver.onError` (which appends `error` to `caughtErrors`) and then rethrows the identical `StateError` instance out of `add(event)` or the async handler zone. If the test harness's `try / on Object catch` or `runZonedGuarded` error callback appends `error` to `caughtErrors` without checking object identity (`identical`), the single thrown `StateError` is recorded twice in `caughtErrors`, breaking `errors: () => [isA<StateError>()]`.\n  3. *Post-Completion Late Asynchronous Error Swallowing (`BLOCKER-1` Caught by Round 1 `pro` Adversarial Critic `0f41f010`)*: In the initial Green-phase implementation (`5b8cff12`), `runBlocSignalTest` wrapped `act` and `wait` inside `runZonedGuarded` coordinated by a `Completer<void>`, with `recordError(Object error, StackTrace stackTrace)` routing errors to `unhandledErrors` when `errors == null` or `caughtErrors` when `errors != null`. On Round 1 of Target 4a, the un-primed `Model: \"pro\"` Adversarial Critic (`0f41f010`) rejected the diff with **`VERDICT: REJECTED (1 BLOCKERS)`** (`BLOCKER-1` at `bloc_signal_test.dart:203`): because `runZonedGuarded` creates a persistent error zone for any unawaited `Future` or `Timer` spawned inside `act()`, if a background task throws *after* the `wait` window has elapsed and `completer.future` has already resolved, `recordError` silently appends the late crash to the dead local `unhandledErrors` / `caughtErrors` list after assertions have already completed—causing tests with late background crashes to vacuously pass (`SCAR-TEST-11`) instead of forwarding the uncaught error to `parentZone.handleUncaughtError(error, stackTrace)`.",
+  "raw_trap": "**The Ephemeral Error-Zone Horizon & Dual-Capture Duplication Trap**:\n  1. Assuming `BlocSignalObserver.onError` is sufficient to capture all expected test errors (ignoring fail-fast `Error` rethrows per `SCAR-ERR-02` and raw `CubitSignal` throws).\n  2. Appending caught errors from both `onError` and `try`/`runZonedGuarded` without reference-identity deduplication (`!caughtErrors.any((existing) => identical(existing, error))`).\n  3. Treating a `runZonedGuarded` error handler as temporally bounded to the `await completer.future` window—forgetting that closures and timers spawned inside the zone remain bound to that zone's error callback even after the test runner exits `runBlocSignalTest`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Parent-Zone Completer, Object-Identity Deduplication & Post-Completion Late Error Delegation Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\forall e \\in \\operatorname{ZoneErrors}(Z_{\\text{test}}), \\quad \\operatorname{completer.isCompleted} \\implies \\operatorname{parentZone.handleUncaughtError}(e, \\sigma)$$\n  $$\\neg\\operatorname{completer.isCompleted} \\land (\\texttt{errors} \\neq \\texttt{null}) \\implies \\texttt{caughtErrors} \\gets \\texttt{caughtErrors} \\cup \\{e \\mid \\neg\\exists x \\in \\texttt{caughtErrors},\\ \\operatorname{identical}(x, e)\\}$$\n  1. *Capture `parentZone` and `completer` Before Entering `runZonedGuarded`*: Allocate `final parentZone = Zone.current;` and `final completer = Completer<void>();` in the enclosing test zone prior to invoking `runZonedGuarded`.\n  2. *Delegate Late Post-Completion Errors Immediately to `parentZone`*: At the very top of `recordError(Object error, StackTrace stackTrace)`, check `if (completer.isCompleted) { parentZone.handleUncaughtError(error, stackTrace); return; }` so any asynchronous error firing after `act` + `wait` has finished is forwarded directly to the enclosing `package:test` zone rather than silently swallowed into an already-asserted list.\n  3. *Deduplicate Expected Errors by Object Identity (`identical`)*: When `errors != null`, append `error` to `caughtErrors` only when `!caughtErrors.any((existing) => identical(existing, error))` so an `Error` reported to `onError` and subsequently rethrown produces exactly one entry, while when `errors == null`, collect `(error, stackTrace)` in `unhandledErrors` and rethrow after `await completer.future` via `Error.throwWithStackTrace(error, stackTrace)` inside the outer `try / finally` block (guaranteeing `disposeListener()`, `await bloc.close()`, and `BlocSignalObserver.observer = baselineObserver` always execute).",
+  "raw_hash": "a79f4cca347938f0a70d940622bd8f2c4cb4abc06497275c881e80b98121b40a",
+  "wound": "Updating `blocSignalTest` and `runBlocSignalTest` in `bloc_signals_test/lib/src/bloc_signal_test.dart` exposed three error-boundary hazards.\n1. `BlocSignalMixin` swallows `Exception` in `onError` but rethrows `Error` subtypes (`StateError`, `ArgumentError`, `UnsupportedError`) via `rethrow` or `Error.throwWithStackTrace` (`SCAR-ERR-02`, `SCAR-STATE-32`), while `CubitSignal` throws directly. Without `try / on Object catch` and `runZonedGuarded`, expected `Error` throws crashed the test runner even when `errors: () => [isA<StateError>()]` was set.\n2. Recording an `Error` in both `BlocSignalObserver.onError` and the `runZonedGuarded` handler without `identical` deduplication stored the same instance twice in `caughtErrors`.\n3. `runZonedGuarded` stays bound to spawned `Future` and `Timer` callbacks after `completer.future` resolves. Late background errors then appended to local `unhandledErrors` or `caughtErrors` after assertions finished instead of calling `parentZone.handleUncaughtError(error, stackTrace)` (`SCAR-TEST-11`).",
+  "trap": "1. Assuming `BlocSignalObserver.onError` alone catches all test errors ignores rethrown `Error` instances (`SCAR-ERR-02`) and direct `CubitSignal` throws.\n2. Appending errors from both `onError` and `runZonedGuarded` without `!caughtErrors.any((existing) => identical(existing, error))` duplicates records.\n3. Treating `runZonedGuarded` as ending when `await completer.future` finishes ignores late timers or futures still bound to that zone.",
+  "circuit_breaker": null,
+  "reflex": "Capture `parentZone` and `completer`, delegate post-completion errors, and deduplicate by identity ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$).\n$$\\forall e \\in \\operatorname{ZoneErrors}(Z_{\\text{test}}), \\quad \\operatorname{completer.isCompleted} \\implies \\operatorname{parentZone.handleUncaughtError}(e, \\sigma)$$\n$$\\neg\\operatorname{completer.isCompleted} \\land (\\texttt{errors} \\neq \\texttt{null}) \\implies \\texttt{caughtErrors} \\gets \\texttt{caughtErrors} \\cup \\{e \\mid \\neg\\exists x \\in \\texttt{caughtErrors},\\ \\operatorname{identical}(x, e)\\}$$\n1. Allocate `final parentZone = Zone.current;` and `final completer = Completer<void>();` before calling `runZonedGuarded`.\n2. At the top of `recordError(Object error, StackTrace stackTrace)`, check `completer.isCompleted`. When completed, call `parentZone.handleUncaughtError(error, stackTrace)` and return immediately.\n3. When `errors != null`, append `error` to `caughtErrors` only if `!caughtErrors.any((existing) => identical(existing, error))`. When `errors == null`, store `(error, stackTrace)` in `unhandledErrors` and rethrow after `await completer.future` via `Error.throwWithStackTrace(error, stackTrace)`. Keep `disposeListener()`, `await bloc.close()`, and `BlocSignalObserver.observer = baselineObserver` inside `try / finally`.",
+  "socratic_probe": "If a background `Future` or `Timer` throws after `completer.future` resolves, does `recordError` forward errors to `parentZone.handleUncaughtError`? Does `caughtErrors` deduplicate observer and zone captures using `identical` while `try / finally` closes the bloc?",
+  "keywords": [
+    "dart runZonedGuarded test harness setup",
+    "Zone current handleUncaughtError Completer dart",
+    "blocSignalTest zone callback matcher testing",
+    "dart throwWithStackTrace test runner",
+    "object identity identical deduplication dart",
+    "dart async test zone cleanup finally block"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

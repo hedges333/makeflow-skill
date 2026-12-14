@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-NAV-0027",
+  "ss_id": "SCAR-UI-27",
+  "original_id": null,
+  "title": "The `pageBuilder` Null-Name Trap (`NavigatorObserver` Silent Failure on Custom-Page `go_router` Routes)",
+  "category": "NAV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 20 (Plan), Target 25 (TDD RED), Target 30 (Implementation), Target 70 (Bot Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A `NavigatorObserver` logging `route.settings.name` passed 3 adversarial critic rounds, unit tests, and app-wiring tests, yet produced `null` for 66 of 67 routes in production (`[null, null, ...]` across the app). `go_router` populates `settings.name` via `state.name ?? state.path` **only** for default routes constructed with `builder:`. Any route using `pageBuilder:` to return a custom `Page` (such as a platform-adaptive or transition page) receives whatever `name:` that `Page` was explicitly given—which is `null` by default.",
+  "raw_trap": "Inspecting `go_router`'s default page builder source (`state.name ?? state.path`), assuming all `GoRoute` entries inherit that naming behavior, and writing unit tests with synthetic `MaterialPageRoute(settings: RouteSettings(name: 'x'))` while wiring tests only assert `GoRouter.observers.whereType<LogRouteObserver>()` has length 1. Both test suites pass while production route logging is 98.5% inert.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A `NavigatorObserver` is blind to `GoRoute` metadata on `pageBuilder:` routes, and a wiring test that only checks observer list membership proves attachment, **not** emission! Never trust a library default without probing one real call site of every route-builder variant (`builder:` and `pageBuilder:`) in the codebase.",
+  "raw_circuit_breaker": "HALT! A `NavigatorObserver` is blind to `GoRoute` metadata on `pageBuilder:` routes, and a wiring test that only checks observer list membership proves attachment, **not** emission! Never trust a library default without probing one real call site of every route-builder variant (`builder:` and `pageBuilder:`) in the codebase.",
+  "raw_reflex": "$$\\operatorname{RouteTelemetry}(r) \\implies \\operatorname{Listen}(r.\\text{routerDelegate},\\, \\lambda().\\, r.\\text{routerDelegate.currentConfiguration.lastOrNull?.route}) \\land \\operatorname{ProbeVariants}(\\{\\texttt{builder:},\\, \\texttt{pageBuilder:}\\})$$\n  1. *Central Router Listener*: To trace navigation by route identity without leaking parameters, attach a listener to `GoRouter.routerDelegate`, read `currentConfiguration.lastOrNull?.route` (which recurses through `ShellRouteMatch` to the leaf `GoRoute`), ignore `currentConfiguration.isError`, and log `route.name ?? route.path` (never `uri`, path parameters, query strings, or `extra`). Detach on provider/widget disposal.\n  2. *Real-Router `pageBuilder` Integration Test*: Drive the app's actual `providerGoRouter` to a real `pageBuilder:` route and assert the emitted route name/template; prove RED by omitting the listener attachment.\n  3. *Call-Site Variant Probe at Target 20*: Whenever a plan relies on a framework default, run a minimal probe against one real call site of every builder variant used in the repository before locking the plan.",
+  "raw_hash": "3993add3b282a720cf2a97a3f63d0400f7fe658d4f1a8d4f6e685764ab71d27b",
+  "wound": "A `NavigatorObserver` logging `route.settings.name` passes unit tests and wiring tests, yet emits `null` for custom-page routes in production (`[null, null, ...]`). `go_router` populates `settings.name` via `state.name ?? state.path` only for default routes built with `builder:`. Any route using `pageBuilder:` to return a custom `Page` receives only the explicit `name:` on that `Page`, which defaults to `null`.",
+  "trap": "Developers inspect `go_router` default `builder:` logic (`state.name ?? state.path`) and assume every `GoRoute` inherits that naming behavior. Unit tests pass synthetic `MaterialPageRoute(settings: RouteSettings(name: 'x'))` routes while wiring tests only check `GoRouter.observers.whereType<LogRouteObserver>()` length. Both suites pass while `NavigatorObserver` stays silent on `pageBuilder:` routes.",
+  "circuit_breaker": "HALT! A `NavigatorObserver` cannot see `GoRoute` metadata on `pageBuilder:` routes. Checking observer list membership proves attachment, not emission. Probe one real call site of every route builder (`builder:` and `pageBuilder:`) before trusting library defaults.",
+  "reflex": "Observe `GoRouter.routerDelegate` directly and probe every route builder variant.\n$$\\operatorname{RouteTelemetry}(r) \\implies \\operatorname{Listen}(r.\\text{routerDelegate},\\, \\lambda().\\, r.\\text{routerDelegate.currentConfiguration.lastOrNull?.route}) \\land \\operatorname{ProbeVariants}(\\{\\texttt{builder:},\\, \\texttt{pageBuilder:}\\})$$\n1. Attach a listener to `GoRouter.routerDelegate` and read `currentConfiguration.lastOrNull?.route`. This lookup recurses through `ShellRouteMatch` to the leaf `GoRoute`.\n2. Ignore `currentConfiguration.isError` and log `route.name ?? route.path`. Never log `uri`, path parameters, query strings, or `extra`. Detach the listener on disposal.\n3. Drive the real `providerGoRouter` to a `pageBuilder:` route in an integration test. Assert the emitted route name and verify RED without the listener.\n4. During Target 20 planning, inspect one real call site of every `builder:` and `pageBuilder:` variant before trusting framework defaults.",
+  "socratic_probe": "When must route telemetry halt relying on `NavigatorObserver` and `route.settings.name` for `go_router` routes? Does your integration test drive a real `pageBuilder:` route and listen to `GoRouter.routerDelegate`?",
+  "keywords": [
+    "Flutter go_router route logging",
+    "NavigatorObserver route settings name",
+    "GoRouter pageBuilder custom Page",
+    "GoRouter routerDelegate currentConfiguration listener",
+    "Flutter navigation analytics telemetry",
+    "GoRoute ShellRouteMatch route tracking"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

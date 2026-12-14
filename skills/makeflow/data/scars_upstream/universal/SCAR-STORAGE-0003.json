@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-STORAGE-0003",
+  "ss_id": "SCAR-STORAGE-03",
+  "original_id": null,
+  "title": "Serverless /tmp State Contamination across Concurrent Invocations & Warm Containers",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "ENOENT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Implementation) & Step 9 (Critic Audit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Concurrent invocations of serverless functions (or sequential invocations executing in reused warm container instances) corrupt files, cross-contaminate uploaded user assets, serve stale cached payloads, or crash with `ENOENT` / `unlinkSync` race conditions when writing temporary files to `/tmp`.",
+  "raw_trap": "*The Ephemeral Sandbox Illusion*. Developers frequently conceptualize serverless functions (Google Cloud Functions, AWS Lambda) as pristine, single-use sandboxes with private, ephemeral filesystems destroyed upon function completion. In production cloud runtimes, container instances are aggressively recycled for warm reuse, and modern runtimes may process multiple concurrent requests within the same host filesystem. Writing inbound uploads or downloads to static or filename-derived paths in `/tmp` (for example `/tmp/${filename}`) causes concurrent invocations with identical filenames to overwrite each other. Furthermore, in object storage systems, reading storage objects without pinning the exact storage generation metadata (`{ generation }`) exposes processing pipelines to race conditions where a newer upload to the same path is read mid-flight.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The In-Memory Generation-Pinned Streaming Invariant**:\n  $$\\operatorname{ServerlessIngest}(B, G) \\implies \\operatorname{StreamToMemory}\\Big(\\operatorname{StorageObject}(B), \\text{generation: } G\\Big) \\land \\neg \\operatorname{WriteDisk}(\\texttt{/tmp})$$\n  1. *Eliminate Intermediate Disk Buffering*: Prefer streaming binary uploads directly from cloud storage into in-memory byte buffers (`readAsBytes()`, `file.download({ generation })`) rather than staging files through `/tmp`.\n  2. *Immutable Generation Pinning*: In event-driven cloud storage triggers, always pin storage reads to the immutable object generation ID provided by the event payload (`{ generation: event.generation }`). This guarantees that concurrent or rapid-fire overwrites to the same object path never cause race conditions or partial read corruptions.\n  3. *Isolated Temporary Namespaces*: If binary execution tools (e.g. native image processing binaries) strictly require on-disk paths, isolate each execution under a cryptographically unique directory (`/tmp/${eventId}_${crypto.randomUUID()}/`) and ensure cleanup occurs within an unconditional `finally` block.\n  4. *Deterministic Negative Mutation Testing*: Test concurrent same-named uploads and multi-generation handling using deterministic mock buckets (`Promise.all`), and verify that mutating the generation pin causes immediate test failure (`SCAR-TEST-17`).",
+  "raw_hash": "36b8db0d279ca1ffe5f9a1a710776dc3d2da30d62da17f885e7a3b3ffaa3c3b8",
+  "wound": "Concurrent or warm serverless invocations corrupt files, mix user uploads, serve stale payloads, or hit `ENOENT` and `unlinkSync` races in `/tmp`.",
+  "trap": "Developers assume Google Cloud Functions and AWS Lambda run in private single-use sandboxes with fresh filesystems. Cloud runtimes recycle warm containers and serve concurrent requests on the same host filesystem. Writing uploads to `/tmp` paths like `/tmp/${filename}` lets concurrent runs overwrite each other. Reading cloud storage objects without pinning `{ generation }` allows newer uploads to replace data mid-flight.",
+  "circuit_breaker": null,
+  "reflex": "Stream cloud storage objects directly into memory and pin object generation metadata.\n\n$$\\operatorname{ServerlessIngest}(B, G) \\implies \\operatorname{StreamToMemory}\\Big(\\operatorname{StorageObject}(B), \\text{generation: } G\\Big) \\land \\neg \\operatorname{WriteDisk}(\\texttt{/tmp})$$\n\n1. Stream binary uploads directly into memory with `readAsBytes()` or `file.download({ generation })` instead of staging in `/tmp`.\n2. Pin event-driven storage reads to the immutable object generation ID using `{ generation: event.generation }`.\n3. When native binaries require disk files, isolate each run in `/tmp/${eventId}_${crypto.randomUUID()}/` and clean up inside `finally`.\n4. Test concurrent same-named uploads with `Promise.all` mock buckets and verify generation mutation breaks tests (`SCAR-TEST-17`).",
+  "socratic_probe": "How does your serverless handler isolate concurrent same-named uploads if the runtime reuses a warm container? Which storage reads pin `{ generation: event.generation }` instead of staging files in `/tmp`?",
+  "keywords": [
+    "serverless file upload handler",
+    "cloud function temporary directory",
+    "cloud storage object generation download",
+    "aws lambda warm container filesystem",
+    "stream storage object into memory",
+    "event driven cloud storage trigger",
+    "concurrent serverless upload processing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

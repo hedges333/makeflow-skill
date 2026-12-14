@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-ARCH-0006",
+  "ss_id": "SCAR-ARCH-06",
+  "original_id": null,
+  "title": "The Proscriptive Inversion Principle (\"If You Have More Rules About What NOT to Do, You've Lost\")",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A system or framework accumulates a crushing inventory of negative constraints, defensive vaccines, and edge-case prohibitions (for example code-gen ceremonies, `WidgetRef` plumbing, Ref vs Non-Ref boundaries, router recreation on auth refresh, self-disposing async mutation crashes with manual keep-alive token locks, isolated cache silos, callback watch rebuild loops, in-place mutation drops, modal scope disconnections, and test container overrides). The codebase degenerates into a minefield where developers and AI agents spend the vast majority of their cognitive bandwidth tiptoeing around framework-induced footguns rather than implementing business features, and every localized patch causes secondary regressions across adjacent prohibitions.",
+  "raw_trap": "Pre-trained foundation models and human teams fall into the **Sunk-Cost Incremental Proscription Trap**: they treat each newly introduced negative constraint or workaround as an isolated, responsible defensive measure (a \"pragmatic tax\"), failing to observe the systemic macro-trend. They mistake an exponential growth of negative prohibitions for maturity, failing to recognize that when negative rules outnumber positive capabilities, the architectural paradigm has suffered systemic collapse.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *The Proscription Ratio Metric*: Whenever an agent or engineer evaluates a subsystem, it must calculate the proscription ratio:\n     $$\\Psi = \\frac{|\\mathcal{R}_{\\text{proscriptive}}|}{|\\mathcal{R}_{\\text{prescriptive}}|}$$\n     If $\\Psi > 1$ (the system defines more rules about what *not* to do than what *to* do), the agent must declare **Paradigm Bankruptcy** and halt routine patching.\n  2. *Extreme Patch Caution*: Any modification within a proscription-dense subsystem must be treated as high-risk combinatorial surgery, demanding comprehensive multi-rule interaction audits before proposing changes.\n  3. *The Generative Replacement Mandate*: The agent must proactively suggest replacing the web of negative constraints with an encapsulated, generative alternative (such as `CubitSignal`), where the entire catalog of prohibitions is rendered obsolete and eliminated by construction.",
+  "raw_hash": "c96f9ce6ccfc56b5b1c78a832a7b52f2634a8c9c00a620281e20c797b39058ce",
+  "wound": "A subsystem accumulates many negative rules and workarounds, including `WidgetRef` plumbing, ref boundaries, router rebuild guards, and keep-alive locks. Cache silos, callback loops, in-place mutation drops, modal scope gaps, and test overrides pile up further. Developers and agents spend most of their bandwidth dodging framework pitfalls instead of shipping features. Each local patch triggers regressions against adjacent prohibitions.",
+  "trap": "Teams and models treat each new prohibition or workaround as an isolated, responsible safeguard. They miss the macro trend that a paradigm has broken down once negative rules outnumber positive capabilities.",
+  "circuit_breaker": null,
+  "reflex": "Calculate the proscription ratio whenever you evaluate a complex subsystem.\n$$\\Psi = \\frac{|\\mathcal{R}_{\\text{proscriptive}}|}{|\\mathcal{R}_{\\text{prescriptive}}|}$$\nIf $\\Psi > 1$ (more rules about what not to do than what to do), declare paradigm bankruptcy and pause routine patching.\nTreat edits inside a proscription-dense subsystem as high-risk surgery requiring a multi-rule interaction audit.\nPropose replacing negative workarounds with an encapsulated generative alternative such as `CubitSignal`.\nChoose a design that removes those hazards by construction.",
+  "socratic_probe": "In the target subsystem, do negative rules outnumber positive usage patterns? Before adding another localized workaround, would an encapsulated abstraction like `CubitSignal` eliminate the underlying hazard class?",
+  "keywords": [
+    "evaluate subsystem architecture health",
+    "refactor complex flutter state",
+    "WidgetRef state management design",
+    "encapsulated state abstraction",
+    "CubitSignal encapsulation design",
+    "subsystem complexity audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

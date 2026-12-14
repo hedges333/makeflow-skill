@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-DOC-0016",
+  "ss_id": "SCAR-DOC-16",
+  "original_id": null,
+  "title": "The Dual-Audience Documentation Invariant (Developer/Maintainer Operational Parity vs. End-User Consumer Alignment)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 7 (Document Changes - Tier 1) / Step 9 (Pillar 1 Intent & Pillar 5 Reviewer Defense)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A patch introduces new subsystems, precompiled artifacts, custom build hooks, code generators, or architectural restructuring. While automated CI passes and end-user setup instructions may be present, the repository leaves future maintainers, internal teammates, and external open-source contributors completely stranded without instructions on how to build, compile, validate, and maintain the subsystem. Conversely, internal developer notes are updated while public consumer-facing getting-started guides or API docs are left stale and misaligned, leading to user confusion and broken onboarding.",
+  "raw_trap": "Single-Audience Myopia. Generative agents and hurried developers implicitly assume documentation serves only one audience: either end-user consumption (\"add dependency X and call Y\") or internal code comments. They treat maintainer toolchains, build scripts (`build_and_copy`, code generators, mock runners), packaging quirks, and development verification pipelines as \"ambient tribal knowledge.\" This creates fragile codebases where only the original author or bot knows how the build artifacts were generated.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Audience Documentation Completeness Invariant**:\n  $$\\text{PatchIsComplete} \\iff \\mathcal{D}_{\\text{developer/maintainer}}(\\text{Build, Validate, Maintain}) \\land \\mathcal{D}_{\\text{user/consumer}}(\\text{Install, Configure, Consume})$$\n  No patch, feature, or refactoring is finished until **both** distinct documentation dimensions are explicitly updated and synchronized:\n  1. *Dimension 1 — Full Developer & Maintainer Instructions*:\n     - Prerequisites and toolchains required to compile and develop the subsystem.\n     - Explicit build commands for all generated files, dynamic Code Assets, or precompiled bundles (such as `build_runner`, `devtools_extensions build_and_copy`, `dart run ffigen`).\n     - Validation and test commands for contributors (such as `devtools_extensions validate`, workspace test runners).\n     - Rationale for version-controlled distribution artifacts and `.gitignore` / `.pubignore` exceptions.\n  2. *Dimension 2 — Full User & Consumer Instructions*:\n     - Up-to-date dependency declarations, configuration schemas, and runtime initialization steps.\n     - Realistic, non-trivial usage examples reflecting modern API signatures with zero deprecated calls.\n     - Clear migration guidance if contracts or conventions have evolved.",
+  "raw_hash": "5589553292aefd49e105697bc314da3402269fa5c023e9f30b9d5af2ffeecf4c",
+  "wound": "A patch adds new subsystems, precompiled artifacts, build hooks, code generators, or architectural changes. End-user setup docs may exist while maintainers and contributors lack build, compilation, and validation instructions. In other patches, developer notes update while consumer getting-started guides and API docs go stale. Both gaps harm onboarding and maintenance.",
+  "trap": "Authors assume documentation serves only one audience, either end users or internal code comments. They treat build scripts like `build_and_copy`, code generators, packaging rules, and verification commands as tribal knowledge. Only the original author knows how to regenerate build artifacts.",
+  "circuit_breaker": null,
+  "reflex": "Update both developer documentation and consumer documentation before finishing a patch.\n$$\\text{PatchIsComplete} \\iff \\mathcal{D}_{\\text{developer/maintainer}}(\\text{Build, Validate, Maintain}) \\land \\mathcal{D}_{\\text{user/consumer}}(\\text{Install, Configure, Consume})$$\n1. Update developer and maintainer docs with required toolchains and prerequisites.\n2. Document exact build commands for generated files and assets, such as `build_runner`, `devtools_extensions build_and_copy`, and `dart run ffigen`.\n3. Document contributor validation commands such as `devtools_extensions validate` and workspace test runners.\n4. Explain any `.gitignore` or `.pubignore` exceptions for tracked distribution artifacts.\n5. Update consumer docs with current dependency declarations, configuration, initialization, modern usage examples, and migration guidance.",
+  "socratic_probe": "Have you updated both maintainer build docs and end-user usage docs for this subsystem change? Can a new contributor regenerate every code-generated artifact from `README.md` alone? Do consumer examples reflect the current API signatures and migration steps?",
+  "keywords": [
+    "update package documentation",
+    "dart build_runner docs",
+    "ffigen contributor guide",
+    "readme user and developer sections",
+    "api migration guide",
+    "precompiled asset documentation",
+    "package release docs"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

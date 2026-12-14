@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0014",
+  "ss_id": "SCAR-PROC-14",
+  "original_id": null,
+  "title": "Multi-Agent Bureaucratic Proliferation & The Inverted Conway Fallacy (The Mythical Agent-Month / \"Nine Women Can Have a Baby in One Month\" Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Spawning sprawling multi-agent administrative hierarchies (such as \"Teamwork Lead\", \"Project Orchestrator\", \"Civic & Testing Explorer\", \"Scale Explorer\", and \"Hydrology Survey Explorer\") exhausts provider rate limits, context windows, and token budgets within minutes (\"hit the 5h limit in not that long\") while producing zero verified code commits, zero passing tests, and zero merged pull requests. The system drowns in inter-agent handshaking, JSON schema re-hydration, status report serialization, and conversational thrashing, diffusing accountability across subagent boundaries so that no single agent owns the invariant or completes the ticket.",
+  "raw_trap": "The Inverted Conway Fallacy & The Mythical Agent-Month. When system designers lack the visceral human scars of corporate bureaucracy, they project dysfunctional human management hierarchies onto autonomous AI systems. Believing that assigning more agents linearly accelerates delivery, they fall into the twin traps articulated by Fred Brooks in *The Mythical Man-Month* (1975): Brooks's Law (*\"adding manpower to a late software project makes it later\"*) and the naive managerial belief that *\"nine women can have a baby in one month.\"* In synthetic agent architecture, this produces **The Synthetic Brooks's Law**: *\"adding subagents to an in-flight software task merely exhausts its token budget and rate limits sooner.\"* Because software engineering tasks possess irreducible sequential dependencies and quadratic pairwise communication topologies ($\\mathcal{O}(N^2)$ channels), partitioning a cohesive codebase task across $N$ conversational subagents introduces prompt bootstrapping overhead, tool schema duplication, and handshaking latency that far exceeds the computational cost of solving the problem within a single unified long-context window.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The \"Nine Women Can Have a Baby in One Month\" Rule & Minimal Triadic Architecture**:\n1. *The Epistemic Boundary Criterion Invariant*: A subagent boundary is strictly prohibited unless the epistemic gain of context isolation ($\\Delta \\mathcal{G}_{\\text{context}}$) strictly exceeds the handshaking and serialization penalty ($\\mathcal{P}_{\\text{boundary}}$).\n  2. *Strict Ban on Administrative & Exploratory Subagents*: Subagents must **never** be spawned for administrative coordination, middle management, exploratory division of labor, or post-task documentation transcription. \n  3. *Adversarial-Only Subagent Exemption*: Subagents are reserved exclusively for independent, un-primed adversarial audits (such as the Adversarial Code Reviewer auditing raw diffs to destroy confirmation bias). The interaction protocol must be strictly unary ($\\mathcal{O}(1)$): pass the raw diff in, receive the structured 6-pillar review out, and terminate immediately.\n  4. *Monolithic Context Default*: In frontier models equipped with million-token context windows, maintain single-agent context coherence across all implementation, TDD reproduction, static analysis, and post-mortem consolidation steps.\n  5. *Minimal Triadic Topology*: Maintain exactly three roles: (a) One Primary Worker (IC) executing with full tool access and global context, (b) One Isolated Adversarial Critic probing diffs prior to commit, and (c) One Strategic Human Governor holding strict Dijkstra Guarded Command gates.",
+  "raw_hash": "817cd6f08706c6d849e82451a01cc19c3bd494ac2b9c25c5dcad31a5aa452a01",
+  "wound": "Spawning sprawling multi-agent administrative hierarchies exhausts provider rate limits, context windows, and token budgets within minutes. Roles like teamwork leads, project orchestrators, and redundant exploratory searchers generate constant handshaking and status serialization. Accountability scatters across subagent boundaries while zero verified commits or passing tests land.",
+  "trap": "System designers project human management hierarchies onto autonomous agents and assume more agents linearly speed up delivery. Under Synthetic Brooks Law, adding subagents to cohesive sequential work multiplies $\\mathcal{O}(N^2)$ communication overhead and drains token budgets faster.",
+  "circuit_breaker": null,
+  "reflex": "Apply the epistemic boundary criterion and Makeflow worker defaults to avoid bureaucratic subagent proliferation.\n\n1. Spawn a subagent only when context isolation gain $\\Delta \\mathcal{G}_{\\text{context}}$ exceeds boundary serialization cost $\\mathcal{P}_{\\text{boundary}}$.\n2. Never spawn ad-hoc subagents for middle management, administrative coordination, or redundant status transcription.\n3. Follow Makeflow `AGENTS.md` 1.13 defaults by running routine phases in `supervisor` mode.\n4. Run `adversarial-critic` in `subagent` mode by default so fresh diff audits avoid confirmation bias.\n5. Dispatch configured worker subagents only when `.workflow/config.json` explicitly selects `subagent` mode for that role.",
+  "socratic_probe": "Does context isolation gain $\\Delta \\mathcal{G}_{\\text{context}}$ genuinely exceed boundary overhead $\\mathcal{P}_{\\text{boundary}}$ for spawning another subagent? Which worker mode does `.workflow/config.json` configure for routine phases versus `adversarial-critic`?",
+  "keywords": [
+    "subagent topology design",
+    "supervisor vs subagent mode",
+    "adversarial-critic isolation",
+    "workflow config workers mode",
+    "token budget multi-agent",
+    "epistemic context isolation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Synthetic Brooks Law, anti-bureaucracy guidance, and the epistemic boundary criterion. Align with Makeflow AGENTS.md 1.13 where routine phases default to supervisor mode and adversarial-critic defaults to subagent mode while permitting explicitly configured worker subagents.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

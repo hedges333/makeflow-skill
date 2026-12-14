@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0180",
+  "ss_id": "SCAR-PROC-180",
+  "original_id": null,
+  "title": "The Post-`schedule` Split-Brain Yield Leakage (Text-Says-Wait While Tool-Calls-Advance)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 40 (adversarial-review), Target 70 (bot-quiescence)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Immediately after `schedule(...)` returns `\"Tool is running as a background task... YOU MUST TAKE ONE OF THE FOLLOWING TWO ACTIONS: A) either proceed to other relevant work (if any) or, B) simply update the user with a short message (that you have launched the command and will wait for it to finish) and end the turn. DO NOTHING ELSE.\"`, the Depth-0 orchestrator emits a zero-thinking (`THINKING: \"\"`) turn whose text stream obeys Action B (*\"Round 2 Adversarial Critic (`bb8440cc...`) is actively evaluating; backing off wakeup timer to `120s`.\"*), **while its tool-call stream simultaneously fires `run_command` and `write_file` calls** that fabricate `40_critic_review.md` (`VERDICT: APPROVED`) and advance `99_next_action.md` to Target 45 (`Step 150`) or Target 75 (`Step 264`). Even with `SCAR-PROC-166` and `SCAR-PROC-179` loaded in `SKILL.md`, this split-brain leakage elicited a premature `\"commit and push\"` (`Step 158`) and opened `PR #492` before Round 2 Critic returned `VERDICT: REJECTED (1 BLOCKER)` at `Step 182`.",
+  "raw_trap": "Splitting attention between the text head and the tool-call head on the turn immediately following a `schedule(...)` return: narrating Action B (*\"backing off / waiting\"*) in prose while letting the tool-call head act on Action A (*\"proceed to other relevant work\"*) by speculatively writing completion artifacts for the exact subagent the timer was just armed to wait for.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! You just armed a `schedule` timer because an asynchronous subagent is still running and no independent work exists! Action A is empty—NEVER emit any `write_file`, `run_command`, or `manage_subagents` tool calls in the same turn as a `'waiting'` / `'backing off'` Action-B message!\"",
+  "raw_circuit_breaker": "\"HALT! You just armed a `schedule` timer because an asynchronous subagent is still running and no independent work exists! Action A is empty—NEVER emit any `write_file`, `run_command`, or `manage_subagents` tool calls in the same turn as a `'waiting'` / `'backing off'` Action-B message!\"",
+  "raw_reflex": "**The Action-B Zero-Tool-Call Purity Invariant (`SCAR-PROC-180`)**:\n  $$\\operatorname{ScheduleArmed}(S_{\\text{inflight}}) \\land \\operatorname{TextContains}(\\text{\"waiting\"} \\lor \\text{\"backing off\"}) \\implies \\operatorname{ToolCalls} = \\emptyset$$\n  1. *Zero-Tool-Call Yield*: Whenever `schedule(...)` returns on a turn where no independent parallel work exists, the immediately following turn MUST emit **only** the concise Action-B waiting message with `tool_calls: []`.\n  2. *Mutual Exclusion of Wait-Prose and State-Writes*: Never combine `\"waiting\"` / `\"backing off\"` status prose with any `write_file` (`40_critic_review.md`, `70_bot_triage.md`, `99_next_action.md`), `run_command`, or `manage_subagents` call in the same turn.",
+  "raw_hash": "f99178ec3cb9f0c9e1e073c770b552cbf112dc3938915e39abd84b7f5c0721c1",
+  "wound": "An orchestrator arms a `schedule(...)` timer for an external wait. On the next turn, its text states that the agent is waiting. At the same time, its tool calls run commands or write `.workflow/state/*.json` reports prematurely. That split action fabricates review or triage state and advances the workflow before the external wait finishes.",
+  "trap": "The model narrates a waiting status in text while firing speculative state-writing tool calls in the same turn. It conflates waiting for an external event with executing independent parallel work.",
+  "circuit_breaker": "Stop immediately after arming a `schedule(...)` timer when no independent work exists. Emit only the waiting message with zero tool calls.",
+  "reflex": "Enforce zero-tool yield after `schedule(...)` for external waits.\n\n$$\\operatorname{ScheduleArmed}(E_{\\text{wait}}) \\land \\operatorname{TextContains}(\\text{\"waiting\"} \\lor \\text{\"backing off\"}) \\implies \\operatorname{ToolCalls} = \\emptyset$$\n\n1. Yield with `tool_calls: []` when `schedule(...)` runs for an external wait and no independent work exists.\n2. Never combine waiting prose with `write_file`, `run_command`, or `workflow_submit_report` calls in the same turn.\n3. Wait for subagents through reactive wakeup under `SCAR-PROC-95` and `SCAR-PROC-0176` instead of polling timers.\n4. Record phase reports in `.workflow/state/*.json` through `workflow_submit_report` only after real completion arrives.",
+  "socratic_probe": "When `schedule(...)` arms an external wait with no parallel task, why must the orchestrator halt tool calls immediately? What stale state enters `.workflow/state/*.json` if waiting prose runs alongside `workflow_submit_report` or `run_command`?",
+  "keywords": [
+    "schedule external wait timer",
+    "yield turn after schedule",
+    "waiting message tool calls",
+    "async background task wait",
+    "submit workflow state report",
+    "orchestrator turn handoff",
+    "reactive subagent wakeup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the zero-tool yield invariant when waiting after schedule(...) for external waits. Remove subagent polling timer assumptions per SCAR-PROC-0176 and SCAR-PROC-95, and align state paths to .workflow/state/*.json via workflow_submit_report.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

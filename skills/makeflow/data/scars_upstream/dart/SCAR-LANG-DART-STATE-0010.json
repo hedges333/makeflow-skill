@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0010",
+  "ss_id": "SCAR-STATE-10",
+  "original_id": null,
+  "title": "Mutable Third-Party Reference Deduplication & In-Place State Drops (The `SurfaceModel` Version Clock Invariant)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Emitting state updates containing mutated third-party domain objects where state equality (`==`) evaluates object references (`identical(domainModel, other.domainModel)`) causes reactive frameworks (`BlocSignal`, `Bloc`, or state containers) to evaluate states as identical and swallow emissions. The UI remains frozen on stale layouts despite incoming data mutations.",
+  "raw_trap": "The Immutable Third-Party Object Fallacy. Assuming external protocol models (such as `a2ui_core`'s `SurfaceModel`) are immutable value objects or that reference equality is sufficient for reactive state transitions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Monotonic Revision Clock & Deep Value Invariant**:\n$$\\forall S_1, S_2 \\in \\text{SurfaceReady}, \\quad S_1 == S_2 \\iff (S_1.\\text{version} = S_2.\\text{version}) \\land (S_1.\\text{forms} \\stackrel{\\text{deep}}{=} S_2.\\text{forms})$$\n  When wrapping domain models that allow in-place mutation, the outer reactive state envelope MUST maintain an explicit, monotonic integer revision clock (`version`). Any component mutation or structural update must increment `version`, guaranteeing distinct emission and breaking reference equality traps.",
+  "raw_hash": "34494199cc639d2955d8c1f0d379efc49717f791d7148a424cdb57faeea63c29",
+  "wound": "Emitting states that wrap mutated third-party objects causes `==` checks like `identical(domainModel, other.domainModel)` to treat states as equal. Reactive containers like `BlocSignal` or `Bloc` swallow the emission and leave the UI frozen.",
+  "trap": "Developers assume external protocol objects like `SurfaceModel` in `a2ui_core` are immutable value types. They rely on reference equality to trigger reactive state transitions.",
+  "circuit_breaker": null,
+  "reflex": "Track mutations on external mutable objects with a monotonic revision counter.\n$$\\forall S_1, S_2 \\in \\text{SurfaceReady}, \\quad S_1 == S_2 \\iff (S_1.\\text{version} = S_2.\\text{version}) \\land (S_1.\\text{forms} \\stackrel{\\text{deep}}{=} S_2.\\text{forms})$$\nAdd an explicit integer `version` field to any state envelope wrapping a mutable domain model. Increment `version` on every structural update or component mutation so equality detects each emission.",
+  "socratic_probe": "Can this wrapped third-party domain model mutate in place while keeping the same reference? Does the outer state envelope increment a monotonic `version` field?",
+  "keywords": [
+    "wrap third-party model in Bloc state",
+    "emit updated mutable object in Cubit",
+    "implement state equality with version",
+    "store SurfaceModel in BlocSignal state",
+    "compare nested state envelopes in Dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0162",
+  "ss_id": "SCAR-PROC-162",
+  "original_id": null,
+  "title": "The Pre-Merge GraphQL Thread Quiescence Gate (Asynchronous Bot Review Arrival vs. Blind Squash Merge Collision)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 70: bot-quiescence, Target 75: ready-to-land, Target 80: land"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "At Target 80, after human landing gate authorization is granted, an orchestrator calls `gh pr merge <PR> --squash --delete-branch`. GitHub immediately aborts the merge with:\n  ```text\n  GraphQL: Repository rule violations found\n  A conversation must be resolved before this pull request can be merged. (mergePullRequest)\n  ```\n  Even though the agent verified $\\text{unresolvedThreads} \\equiv 0$ during Target 70, automated review bots (e.g. GitHub Copilot, Gemini Code Assist, static analysis review agents) post inline discussion threads asynchronously several minutes after PR creation or during human review latency ($\\tau_{\\text{human}}$). Calling `gh pr merge` blindly without an immediate pre-merge thread quiescence verification crashes the landing step and risks destabilizing automated workflows.",
+  "raw_trap": "*The Target 70 Snapshot Invariant Fallacy*. The orchestrator assumes that because `reviewThreads(first: 100)` returned 0 unresolved threads during Target 70, the PR remains permanently clear for landing at Target 80. Autoregressive agents fail to model the asynchronous latency of external review bots that trigger on push events or review actions and emit comments while the human operator is evaluating the landing decision.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Review bots operate asynchronously and can post new review comments at any moment, especially during human review pauses! **Target 70 quiescence is a transient observation, not a permanent warranty.** The orchestrator is **strictly forbidden** from executing `gh pr merge` without physically verifying in that exact same turn that zero unresolved review threads exist!",
+  "raw_circuit_breaker": "HALT! Review bots operate asynchronously and can post new review comments at any moment, especially during human review pauses! **Target 70 quiescence is a transient observation, not a permanent warranty.** The orchestrator is **strictly forbidden** from executing `gh pr merge` without physically verifying in that exact same turn that zero unresolved review threads exist!",
+  "raw_reflex": "**The Pre-Merge GraphQL Thread Quiescence Gate (`SCAR-PROC-162`)**:\n  $$\\operatorname{Target80Entry}(\\text{PR}) \\implies \\operatorname{GraphQL}(\\texttt{reviewThreads}) \\prec \\operatorname{ExecMerge}(\\texttt{gh pr merge})$$\n  1. *Immediate Pre-Merge Thread Query*: As the very first action upon entering Target 80 (or immediately after receiving human landing approval), query `pullRequest(number: $PR) { reviewThreads(first: 50) { nodes { id isResolved isOutdated comments(first: 5) { nodes { id author { login } body } } } } }`.\n  2. *Automated Triage on Late-Arriving Collision*:\n     - If any unresolved threads appeared ($\\text{unresolvedThreads} > 0$), **do not call `gh pr merge`**.\n     - Inspect thread authors and content. For automated bot review threads, post substantive technical responses via `addPullRequestReviewThreadReply`, batch-resolve them via `resolveReviewThread` mutations, and verify $\\text{unresolvedThreads} \\equiv 0$.\n     - If human reviewer comments appeared, halt and re-enter Target 70 triage.\n  3. *Atomic Squash Merge*: Execute `gh pr merge <PR> --squash --delete-branch` only after confirming:\n     $$\\big(\\text{unresolvedThreads} \\equiv 0\\big) \\;\\land\\; \\big(\\text{mergeable} \\equiv \\text{\"MERGEABLE\"}\\big) \\;\\land\\; \\big(\\text{reviewDecision} \\equiv \\text{\"APPROVED\"}\\big)$$",
+  "raw_hash": "f6dd875853ef128850dd0d3e20c08ea4b5c44c37c61384a1e1c43a6a3489fb62",
+  "wound": "At Target 80 after human landing approval, the orchestrator runs `gh pr merge <PR> --squash --delete-branch` and GitHub rejects the merge with an unresolved conversation rule violation. Review bots or human reviewers posted new inline threads during the human review pause after Target 70 had already finished with zero unresolved threads.",
+  "trap": "Agents treat the Target 70 zero-thread snapshot as permanent. They run `gh pr merge` at Target 80 without re-querying GitHub review threads right before merging, or they auto-resolve late bot threads without human triage.",
+  "circuit_breaker": "Halt before running `gh pr merge` at Target 80.\nVerify zero unresolved review threads in that same turn first.\nNever auto-resolve late-arriving bot or human threads without Target 70 triage.",
+  "reflex": "Query GitHub GraphQL `reviewThreads` as the first Target 80 action before calling `gh pr merge`.\nInspect `isResolved`, `isOutdated`, author login, and comment bodies for every returned thread.\nIf any unresolved bot or human thread exists, stop merging and return to Target 70 triage.\nNever auto-reply or auto-resolve late-arriving threads without completing Target 70 human triage.\nConfirm `mergeable` equals `\"MERGEABLE\"` before merging.\nRequire `reviewDecision` equal to `\"APPROVED\"` when `ci.enablePeerReviews` is enabled or branch protection requires approval.\nRun `gh pr merge <PR> --squash --delete-branch` only after all pre-merge checks pass.",
+  "socratic_probe": "What newly discovered `reviewThreads` condition at Target 80 must halt `gh pr merge` immediately? Where must late-arriving bot or human review threads route before landing resumes? When does Target 80 require `reviewDecision` equal to `APPROVED`?",
+  "keywords": [
+    "merge pull request Target 80",
+    "query GraphQL reviewThreads",
+    "verify PR mergeable status",
+    "check reviewDecision before merge",
+    "run gh pr merge squash",
+    "handle late PR review comments"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the pre-merge GraphQL reviewThreads verification before gh pr merge at Target 80. Route any late-arriving bot or human unresolved thread back to Target 70 triage instead of auto-resolving, and gate reviewDecision APPROVED on ci.enablePeerReviews or branch protection.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

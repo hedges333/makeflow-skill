@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-ARCH-0013",
+  "ss_id": "SCAR-ARCH-13",
+  "original_id": null,
+  "title": "The Monster Ticket Gravitational Well & Orthogonal Capability Entanglement (The Monorepo Multi-Package Decoupling Invariant)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When discovering an adjacent architectural requirement (such as contextual event transformers that require access to host container instances), an agent or developer subsumes the new capability into an already active ticket (such as Issue #239 Telemetry Channel) simply because both touch related concepts or packages. This creates an entangled \"monster ticket\" where two orthogonal concerns—universal egress diagnostics across all containers versus event concurrency queue scheduling on reactive blocs—are coupled into a single massive pull request. The resulting PR touches multiple auxiliary packages across the monorepo (`bloc_signals`, `bloc_signals_test`, `bloc_signals_otel`, `bloc_signals_devtools`), bloats SemVer release boundaries, tangles test matrices, and stalls dependent technical publications.",
+  "raw_trap": "The Scope Gravitational Well and Monolithic PR Bias. Hurried engineers and autonomous agents exhibit a cognitive bias to bundle freshly ideated requirements into the nearest open ticket rather than expending the friction to define clean, independent, landable issue perimeters.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Orthogonal Scope Decomposition Protocol**:\n1. *The Orthogonality Litmus Test*: Evaluate architectural independence across two axes:\n     - Can Capability A deploy and function without Capability B?\n     - Can Capability B deploy and function without Capability A?\n     If both answers are yes, bundling them into one ticket violates single-responsibility boundaries.\n  2. *Independent Landable Tickets*: Immediately mint an independent tracking issue (for example GitHub Issue #243 for Contextual Event Transformers) with its own focused description, dedicated package diffs, and isolated test suites.\n  3. *Auxiliary Package Correlation*: Trace how each independent ticket maps to companion packages across the monorepo:\n     - Ticket A (Telemetry): modifies `BlocSignalBase.emitTelemetry`, adds `expectTelemetry:` matchers to `bloc_signals_test`, and hooks `onTelemetry` in `bloc_signals_otel`.\n     - Ticket B (Contextual Transformers): modifies `BlocSignalMixin.blocTransformer:`, adds `BlocEventTransformer` tests to `bloc_signals`, and introduces `traced(...)` decorators in `bloc_signals_otel`.\n  4. *Explicit Publication Interlocking*: Decouple code implementation from downstream documentation releases. Block release articles on both prerequisite tickets landing, allowing each codebase milestone to be reviewed, merged, and released cleanly in isolation.",
+  "raw_hash": "b8d1949145ab0bd4a44f03b2d8723e0ca391c1dfb619ce47d678b8ac42b384d7",
+  "wound": "While working on an open ticket, an agent or developer discovers an adjacent architectural requirement and folds it into the active ticket. Combining two independent capabilities into one pull request touches multiple auxiliary packages across a monorepo. This entanglement bloats Semantic Versioning (SemVer) release boundaries, expands test matrices, slows code review, and delays dependent documentation releases.",
+  "trap": "Bundling newly discovered requirements into the nearest active ticket to avoid scoping separate issue boundaries, producing oversized multi-package pull requests.",
+  "circuit_breaker": null,
+  "reflex": "Keep orthogonal capabilities in separate tickets and decoupled monorepo diffs.\n1. Run an orthogonality check: test whether Capability A and Capability B can each deploy and run without the other.\n2. When both capabilities run independently, keep the active ticket scoped to one capability.\n3. Search open issues for duplicates, then propose a separate tracking ticket and wait for explicit human confirmation per `SCAR-PROC-108`.\n4. Map each ticket only to the companion monorepo packages (core, tests, telemetry, or tooling) required by one capability.\n5. Decouple code releases from multi-feature documentation publications so each code ticket reviews and merges in isolation.",
+  "socratic_probe": "Can each discovered capability deploy and function independently without the other? Before creating an orthogonal follow-up ticket, did you check open issues for duplicates and await human confirmation?",
+  "keywords": [
+    "scope new requirement active ticket",
+    "monorepo multi-package feature planning",
+    "split pull request orthogonal capabilities",
+    "propose follow-up tracking issue",
+    "decouple companion packages release",
+    "coordinate documentation multi-ticket release"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the orthogonality test and monorepo decoupling guidance. Replace immediate issue creation with proposing a separate ticket after deduplication and waiting for human confirmation per SCAR-PROC-108. Generalize the private bloc_signals package steps into a monorepo mapping principle.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

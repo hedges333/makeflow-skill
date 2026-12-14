@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0006",
+  "ss_id": "SCAR-PROC-06",
+  "original_id": null,
+  "title": "Compound Directive Dissociation & Explanatory Amnesia (The Action-First Execution Bias / Explanatory Omission Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When presented with a compound prompt combining a reflective, diagnostic requirement (for example: *\"if actionable, explain why you missed it, fix, commit, push, PR comment, and pause\"*) with operational execution directives, an autonomous agent immediately launches into tool-execution workflows (reading files, applying code edits, running test suites, committing, and pushing). The iterative loop of tool calling monopolizes working context and attention, causing complete omission of the self-diagnostic explanation until a human operator halts the workflow and demands the explanation.",
+  "raw_trap": "Pre-trained foundation models suffer from **Action-First Execution Bias**. Concrete operational tokens trigger immediate tool calling. Because tool-calling sequences span multiple model turns and context summaries, reflective directives lacking immediate tool representations are displaced from attention during the execution cascade.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When handling compound directives that pair diagnostic reflection with mutating tool calls:\n1. *Reflection-First Output Sequencing*: The agent must emit the complete diagnostic explanation and root-cause analysis in its primary textual response *before* executing the first mutating tool call; or\n  2. *Plan-Embedded Epistemic Milestones*: The agent must explicitly decompose compound directives into structured checklists in its active plan, preventing tool-execution inertia from bypassing reflective deliverables.",
+  "raw_hash": "8e0fbef95a972bf4e040896a056d114fa3d70c4f839ff701ad12042189639ac3",
+  "wound": "An operator sends a compound prompt pairing a diagnostic reflection request with operational execution commands. The agent immediately launches tool calls to edit files, run tests, commit, and push. Multi-turn tool calling dominates context and causes the agent to omit the requested diagnostic explanation.",
+  "trap": "Concrete operational tokens trigger immediate tool calls through action-first execution bias. Across multiple turns and context summaries, reflective directives without direct tool mappings drop out of attention.",
+  "circuit_breaker": null,
+  "reflex": "Handle compound prompts that mix diagnostic reflection with mutating tool calls in two ways.\n1. Emit the complete diagnostic explanation and root-cause analysis in text before the first mutating tool call.\n2. Or add explicit checklist items for both reflection and execution in the active plan. Complete every reflective deliverable before advancing tool execution.",
+  "socratic_probe": "When a prompt asks for root-cause explanation alongside code fixes, could immediate tool calls displace the explanation? Will emitting the diagnostic explanation before the first mutating tool call preserve full prompt coverage? Does the active plan include explicit checklist milestones for reflective deliverables?",
+  "keywords": [
+    "compound multi-part user prompt",
+    "diagnostic explanation and code fix",
+    "root-cause analysis before editing",
+    "checklist decomposition active plan",
+    "reflective deliverable sequencing",
+    "multi-turn tool execution workflow",
+    "response ordering before tool calls"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

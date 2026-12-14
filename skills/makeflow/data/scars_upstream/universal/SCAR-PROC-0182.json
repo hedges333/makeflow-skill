@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0182",
+  "ss_id": "SCAR-PROC-182",
+  "original_id": null,
+  "title": "Unfiltered Issue-Tracker Pagination Crowding & Tier 5/6 Self-Assignment Leakage",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 10 (ticket-assigned / Mode B Intake)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Target 10 Mode B Next-Action Intake (*\"identify my next action\"*), the orchestrator queried `list_issues(assignee: \"me\", limit: 50)` **without** an active `state` filter. Because the issue tracker sorts results by `updatedAt` descending, recently closed `Done` and `Canceled` tickets saturated the first 50 results (`hasNextPage: true`) and silently pushed 13 of the operator's 16 assigned `Backlog` items onto page 2+, while also missing an `In Progress` item. Believing the operator's assigned queue was nearly empty, the orchestrator surfaced unassigned `Todo` items (Tier 5) for self-assignment, triggering a human intercession (`N_nudge = 1`) after a collaborator flagged that assigned `In Progress` and `Backlog` work remained open.",
+  "raw_trap": "Calling `list_issues(assignee: \"me\")` without explicit active-state filters (`Todo`, `In Progress`, `Backlog`) and assuming page 1 reflects the operator's complete active/backlog queue—then falling through to suggest unassigned `Todo`/`Backlog` tickets whenever page 1 looks sparse.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! An unfiltered `assignee: \"me\"` query sorted by `updatedAt` is poisoned by recently closed `Done`/`Canceled` tickets! Never treat page 1 of an unfiltered query as empty, and never surface or self-assign unassigned `Todo`/`Backlog` items while the operator still has assigned `In Progress`, `Todo`, or `Backlog` work!\"",
+  "raw_circuit_breaker": "\"HALT! An unfiltered `assignee: \"me\"` query sorted by `updatedAt` is poisoned by recently closed `Done`/`Canceled` tickets! Never treat page 1 of an unfiltered query as empty, and never surface or self-assign unassigned `Todo`/`Backlog` items while the operator still has assigned `In Progress`, `Todo`, or `Backlog` work!\"",
+  "raw_reflex": "**Explicit Active-State Filtering & Assigned-First / No Self-Assignment Guard ($\\Phi = \\{10\\}$)**:\n  $$\\operatorname{QueryAssigned}() \\implies \\bigcup_{s \\in \\{\\texttt{In Progress}, \\texttt{Todo}, \\texttt{Backlog}\\}} \\operatorname{ListIssues}(\\texttt{assignee=\"me\"},\\, \\texttt{state}=s) \\quad\\land\\quad \\big(\\text{Assigned} \\neq \\emptyset \\implies \\neg\\operatorname{SuggestUnassigned}()\\big)$$\n  1. *Explicit Active-State Queries*: When checking assigned tickets (`list_issues(assignee: \"me\")` or equivalent tracker APIs), **always** query each active state explicitly (`state: \"In Progress\"`, `state: \"Todo\"`, `state: \"Backlog\"`) so recently closed `Done`/`Canceled` tickets never crowd older assigned items onto page 2+.\n  2. *Assigned-First / No Self-Assignment Guard*: Include `In Progress` alongside `Todo` in the assigned priority tier (`Your In-Progress & TODOs`), and **do NOT surface or self-assign unassigned `Todo`/`Backlog` tickets** whenever the operator has assigned items in `In Progress`, `Todo`, or `Backlog` (unless explicitly requested by the operator).",
+  "raw_hash": "7682755c097f6031452457fa35419314efb9d2df3f4c957b60fa9b1d61d98863",
+  "wound": "At Target 10 intake, the orchestrator called `list_issues(assignee: \"me\", limit: 50)` without an active `state` filter. Sorting by `updatedAt` filled page one with `Done` and `Canceled` tickets (`hasNextPage: true`). This hid assigned `Backlog` and `In Progress` items. The orchestrator then suggested unassigned `Todo` tickets, causing an operator nudge (`N_nudge = 1`).",
+  "trap": "Agents call `list_issues(assignee: \"me\")` without active filters (`Todo`, `In Progress`, `Backlog`). They treat a sparse first page as an empty assigned queue and suggest unassigned `Todo` or `Backlog` items.",
+  "circuit_breaker": "HALT! Unfiltered `assignee: \"me\"` queries sorted by `updatedAt` fill with closed `Done` and `Canceled` tickets. Never suggest unassigned `Todo` or `Backlog` items while assigned `In Progress`, `Todo`, or `Backlog` work exists.",
+  "reflex": "Filter active states and prioritize assigned tickets at intake ($\\Phi = \\{10\\}$).\n\n$$\\operatorname{QueryAssigned}() \\implies \\bigcup_{s \\in \\{\\texttt{In Progress}, \\texttt{Todo}, \\texttt{Backlog}\\}} \\operatorname{ListIssues}(\\texttt{assignee=\"me\"},\\, \\texttt{state}=s) \\quad\\land\\quad \\big(\\text{Assigned} \\neq \\emptyset \\implies \\neg\\operatorname{SuggestUnassigned}()\\big)$$\n\n1. Query `list_issues(assignee: \"me\")` per active state (`state: \"In Progress\"`, `state: \"Todo\"`, `state: \"Backlog\"`).\n2. Prevent closed `Done` and `Canceled` tickets from crowding active assigned items off page one.\n3. Group `In Progress` with `Todo` under `Your In-Progress & TODOs`.\n4. Omit unassigned `Todo` and `Backlog` tickets whenever assigned `In Progress`, `Todo`, or `Backlog` work exists.",
+  "socratic_probe": "When should you halt unassigned ticket suggestions during Target 10 intake? Did your `list_issues` queries filter each active status separately?",
+  "keywords": [
+    "list_issues assignee me",
+    "query assigned backlog tickets",
+    "filter active issue states",
+    "Target 10 next action intake",
+    "check in progress issues",
+    "issue tracker pagination query"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

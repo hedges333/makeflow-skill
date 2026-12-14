@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-GOV-0003",
+  "ss_id": "SCAR-GOV-03",
+  "original_id": null,
+  "title": "Fragile Heuristic Rule-Filtering & The Context-Thrifty Review Trap (The Micro-Filtering Fallacy / Unconditional Context Saturation)",
+  "category": "GOV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pull request review bots fail to detect critical architectural regressions because an intermediate heuristic router—relying on manual routing tables, filename regular expressions, or diff substring matching—fails to route relevant skill documents into the review prompt. Cross-cutting invariants (such as state hydration, transactional replay, memory leak boundaries, or error serialization) are silently excluded from the review context whenever the pull request diff lacks the exact keywords registered in the router, blinding the model to subtle domain violations. Furthermore, authoring new repository skills or adding member packages requires brittle manual updates to CI routing scripts, leading to immediate configuration drift and stale review coverage.",
+  "raw_trap": "The Micro-Filtering Fallacy and the Token-Scarcity Illusion. Pre-trained language models and software engineers conditioned on legacy, small-context models ($\\mathcal{W} \\le 8\\text{k}\\text{--}32\\text{k}$ tokens) compulsively construct complex, deterministic filtering heuristics (such as regex topic matching on `git diff` output) to minimize token consumption. They treat context as an ultra-scarce resource requiring brittle micro-routing, even when deployed on modern large-context foundation models (such as `gemini-3.8-flash` featuring a $1{,}000{,}000$ token context window) where the entire repository skill corpus ($\\sim 195\\,\\text{KB}$, or $\\approx 48{,}000$ tokens) occupies less than $5\\%$ of available capacity. The agent writes fragile filtering boilerplate that introduces false negatives, creates maintenance overhead, and saves negligible compute.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Unconditional Whole-Corpus Context Saturation**:\nWhenever the total repository governance corpus (architectural guidelines, domain skills, and testing contracts) fits well within the foundation model's active attention window ($\\kappa_{\\text{corpus}} \\ll \\mathcal{W}_{\\text{context}}$):\n  1. *Eradication of Micro-Filtering*: Reject all manual routing tables, diff keyword regexes, and topic-filtering heuristics in automated review pipelines.\n  2. *Monolithic Filesystem Ingestion*: Dynamically scan the skill directory hierarchy on disk and unconditionally load every active markdown guide alongside `AGENTS.md` into the model's review context on every pull request evaluation.\n  3. *Zero-Configuration Maintenance Invariance*: Ensure that newly authored skill guides or updated domain standards are automatically ingested by CI on subsequent pull requests with zero script alterations, zero configuration maintenance, and zero danger of keyword mismatch.",
+  "raw_hash": "ae4f0e68f25d072e5c687888899f98e44174e3662a29edb16d09748117aca68e",
+  "wound": "Pull request review bots miss architectural regressions when heuristic routers exclude relevant skill documents. Manual routing tables, filename regular expressions, and diff substring matches omit cross-cutting rules whenever diffs lack exact keywords. Adding new skills also requires brittle updates to CI routing scripts, causing configuration drift.",
+  "trap": "Models trained on small context windows ($\\mathcal{W} \\le 8\\text{k}\\text{--}32\\text{k}$ tokens) build fragile regex filters on `git diff` output. Yet large-context models like `gemini-3.8-flash` offer a $1{,}000{,}000$ token window. A $\\sim 195\\,\\text{KB}$ skill corpus ($\\approx 48{,}000$ tokens) uses under $5\\%$ of capacity while micro-filtering adds maintenance cost.",
+  "circuit_breaker": null,
+  "reflex": "When a repository governance corpus fits inside the review model window ($\\kappa_{\\text{corpus}} \\ll \\mathcal{W}_{\\text{context}}$), load the full corpus unconditionally.\n1. Remove manual routing tables, diff keyword regexes, and topic filters from automated CI review pipelines.\n2. Scan active skill directories on disk dynamically during every pull request review.\n3. Load all active markdown guides alongside `AGENTS.md` into the automated review prompt.\n4. Ensure CI ingests newly added skill guides automatically with zero routing script edits.",
+  "socratic_probe": "When building an automated CI review workflow, what percentage of the model context window does the full skill corpus use? If a diff lacks exact routing keywords, which cross-cutting governance guides would a regex router exclude? Can dynamic directory scanning load all active guides alongside `AGENTS.md` without manual router maintenance?",
+  "keywords": [
+    "CI review bot prompt",
+    "automated PR rule loading",
+    "skill corpus ingestion",
+    "GitHub Actions code review",
+    "governance prompt assembly",
+    "load AGENTS.md in CI"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0047",
+  "ss_id": "SCAR-PROC-47",
+  "original_id": null,
+  "title": "The Dual \"What Will Break? / What *Might* Break?\" Invariant & In-Flight Collision Gate (The Backward Compatibility Default)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent refactoring code, upgrading dependencies, or fixing an issue introduces subtle behavioral drift, breaks continuity, or collides with concurrent work—silently changing CLI flag defaults, modifying console output formats, altering exit codes, shifting exception types, mutating public API signatures, or heavily refactoring shared core utilities while other branches or tickets are in-flight. The human supervisor is forced to expend cognitive energy asking two foundational engineering dread questions:\n1. *\"If I push this, what will break?\"* (Deterministic breaking changes: public API contracts, CLI parameters, serialization schemas).\n  2. *\"If I push this, what **might** break?\"* (Probabilistic blast radius: in-flight ticket collisions, concurrent PR branch divergence, semantic merge hazards on shared utilities, timing/concurrency shifts, and downstream package drift).\n  When agents leave these questions unaddressed, human reviewers suffer continuous anxiety, review gates stall, and downstream callers or concurrent PRs suffer severe merge collisions and runtime breakage post-merge.",
+  "raw_trap": "Silent Contract Mutation & In-Flight Collision Myopia. Foundation models evaluate code hermetically within the immediate context window. Because local unit tests pass and types align, the model rationalizes modifying signatures, helper structures, or log lines, completely blind to (a) external consumers relying on strict behavioral continuity, and (b) concurrent in-flight branches touching the same files or shared abstractions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual \"What Will Break? / What Might Break?\" Invariant & Explicit Sovereign Sign-off Gate**:\n$$\\forall \\text{Patch } P, \\quad \\operatorname{BreaksContinuity}(P) \\lor \\operatorname{InFlightCollisionRisk}(P) \\implies \\operatorname{ExplicitHumanSignoff}(\\text{HumanSovereign}, P)$$\n  $$\\neg \\operatorname{BreaksContinuity}(P) \\implies \\operatorname{AffirmativeCertification}(P, \\text{\"Zero Deterministic Breakage\"})$$\n  1. *Strict Backward Compatibility by Default (The Monotonic Engineering Ratchet)*: Every patch across every workflow is strictly non-breaking by default ($\\Delta \\operatorname{Contracts} \\ge 0$). All public API signatures, wire formats, CLI parameters, console output conventions, and runtime error semantics must remain 100% backward compatible with zero regressions.\n  2. *The Dual-Mode Continuity Boundary (Asymmetric Sovereign Authority)*:\n     - *Mode A (Unsupervised / Headless Autonomy)*: When running autonomously (such as headless CI or overnight batch runs), the agent possesses **zero authority** to break contracts. If a task requires breaking changes, the agent must either synthesize a backward-compatible adapter/overload/shim, or fail safe by quarantining the work into a Draft PR labeled `[BREAKING-CHANGE-PROPOSAL]` detailing the blast radius and migration guide without merging. Merging or landing breaking changes autonomously is strictly forbidden.\n     - *Mode B (Human-Supervised Pair Programming)*: When a human sovereign is actively in the loop, breaking changes are permissible *if and only if* the agent proactively discloses the full blast radius upfront at Step 5 and secures explicit sovereign written sign-off before implementation begins. While tickets mandating breaking changes are pre-sanctioned by repository authorities, the rollout strategy (immediate surgical cutover versus a phased `@Deprecated` grace period) is context-dependent and must be explicitly specified in the Step 5 plan.\n  3. *Mandatory Dual \"What Will / What Might Break?\" Plan Audit (Step 5)*: Every implementation plan (Step 5) must contain an explicit **Backward Compatibility & In-Flight Continuity Audit** addressing both dimensions directly:\n     - *Dimension 1 (Deterministic Breakage)*: *\"If I push this, what will break?\"* Must affirmatively certify: *\"NOTHING. 100% backward compatible with zero regressions in public APIs, CLI flags, output formats, wire schemas, or error dynamics.\"* If breaking, code synthesis is **STRICTLY PROHIBITED** without an elevated `[CAUTION: BREAKING CHANGE]` block and explicit human sovereign sign-off.\n     - *Dimension 2 (Probabilistic Blast Radius & In-Flight Overlap)*: *\"If I push this, what **might** break?\"* The agent must explicitly audit in-flight branches, open PRs, and shared core utilities: identify any concurrent tickets touching these files, assess semantic merge hazards (for example methods moved or signatures changed that in-flight tickets might call), and identify timing/concurrency sensitivities.\n  4. *Pillar 4 (Blast Radius) Adversarial Falsification*: During Step 9, the adversarial critic must explicitly probe and attempt to falsify both dimensions: verifying zero contract drift and auditing potential collisions with active repository branches or downstream workspace packages.",
+  "raw_hash": "ad368f3dd15c286e3612bc00b557c863b5cb3e7d59f208c99981f3b4c6d7db7e",
+  "wound": "Refactoring code, upgrading dependencies, or fixing bugs can silently alter CLI flags, output formats, exit codes, exception types, or public APIs. Changing shared utilities can also collide with concurrent in-flight branches. Leaving deterministic breakage and probabilistic blast radius unaddressed stalls review and breaks downstream callers.",
+  "trap": "Agents evaluate patches inside a local context window where unit tests pass and types align. They alter signatures, helpers, or logs without considering external consumers or concurrent branches touching shared files.",
+  "circuit_breaker": null,
+  "reflex": "Enforce backward compatibility by default and audit both deterministic breakage and in-flight collisions.\n\n$$\\forall \\text{Patch } P, \\quad \\operatorname{BreaksContinuity}(P) \\lor \\operatorname{InFlightCollisionRisk}(P) \\implies \\operatorname{ExplicitHumanSignoff}(\\text{HumanSovereign}, P)$$\n\n$$\\neg \\operatorname{BreaksContinuity}(P) \\implies \\operatorname{AffirmativeCertification}(P, \\text{\"Zero Deterministic Breakage\"})$$\n\n1. Keep every patch non-breaking by default ($\\Delta \\operatorname{Contracts} \\ge 0$) across APIs, CLI flags, schemas, outputs, and errors.\n2. In autonomous headless runs, never merge breaking changes.\n3. Add a compatible adapter or quarantine breaking proposals in a Draft PR labeled `[BREAKING-CHANGE-PROPOSAL]`.\n4. In supervised runs, disclose breaking blast radius and rollout strategy (cutover or `@Deprecated` grace period) upfront.\n5. Obtain explicit human sign-off with a `[CAUTION: BREAKING CHANGE]` block before implementing any breaking change.\n6. Certify zero deterministic breakage in the implementation plan when contracts stay intact.\n7. Audit open PRs, in-flight branches, and shared utilities for merge hazards and concurrency shifts.\n8. Probe both deterministic contract drift and in-flight branch overlap during Pillar 4 adversarial review.",
+  "socratic_probe": "Which public APIs, CLI flags, output formats, or wire schemas could change if this patch lands? Which open pull requests or shared utilities risk semantic merge collisions with these file edits?",
+  "keywords": [
+    "backward compatibility audit",
+    "public API signature change",
+    "CLI flag default update",
+    "check open pull requests overlap",
+    "blast radius plan review",
+    "deprecation migration strategy"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

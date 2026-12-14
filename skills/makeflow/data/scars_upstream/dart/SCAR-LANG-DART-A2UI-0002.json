@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-A2UI-0002",
+  "ss_id": "SCAR-A2UI-02",
+  "original_id": null,
+  "title": "Recursive Cycle Traps in Dynamic Component Graphs (The Circular Component Stack Overflow Invariant)",
+  "category": "A2UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker",
+    "a2ui"
+  ],
+  "diagnostic_codes": [
+    "StackOverflowError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Rendering generative or AI-emitted layout component trees without tracking visited component IDs in the active traversal path causes cyclic references (for example Row A $\\to$ Column B $\\to$ Row A) to trigger infinite recursion in Flutter's build pass, crashing the Dart VM with an unrecoverable `StackOverflowError`.",
+  "raw_trap": "The Inherent DAG Assumption. Assuming that external JSON specifications, LLM streaming payloads, or user-authored component catalogs are guaranteed to be acyclic.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Active Build Path Cycle Defense Invariant**:\n$$\\forall c \\in \\text{ComponentTree}, \\quad c \\in \\text{ActiveBuildPath} \\implies \\operatorname{Render}(c) = \\text{SizedBox.shrink}()$$\n  Layout container component builders must maintain an active path traversal set (`Set<String> _activeBuildPath`). Before building a child component, verify `!_activeBuildPath.contains(childId)`. If a cycle is detected, gracefully truncate traversal by returning a non-rendering placeholder (`SizedBox.shrink(key: ValueKey('circular_ref_$id'))`) and logging a diagnostic warning.",
+  "raw_hash": "e0bbb002389b68c65bceca2f3bb9dcef3b837107d0386abcb2c0d8386ede56e4",
+  "wound": "Generative layout engines emit dynamic component trees. A cyclic reference creates a loop between components, such as Row A $\\to$ Column B $\\to$ Row A. The Flutter renderer builds child components without tracking visited identifiers in the active traversal path. This omission triggers infinite recursion during the build pass. The recursion crashes the Dart VM with an unrecoverable `StackOverflowError`.",
+  "trap": "You assume that external component trees are always acyclic. You trust that JSON specifications, language model payloads, and user-authored component catalogs never contain circular references.",
+  "circuit_breaker": null,
+  "reflex": "Prevent circular component rendering with an active path guard.\n$$\\forall c \\in \\text{ComponentTree}, \\quad c \\in \\text{ActiveBuildPath} \\implies \\operatorname{Render}(c) = \\text{SizedBox.shrink}()$$\nLayout container builders must track active paths in `Set<String> _activeBuildPath`. Before building a child component, check `!_activeBuildPath.contains(childId)`. If a cycle occurs, return `SizedBox.shrink(key: ValueKey('circular_ref_$id'))` to stop traversal. Log a diagnostic warning when truncating a cycle.",
+  "socratic_probe": "If external component catalogs contain circular references, will Flutter layout rendering trigger an unrecoverable `StackOverflowError`? To stop infinite recursion, does your layout builder track visited component IDs in `_activeBuildPath`? When a circular reference appears, does the builder return `SizedBox.shrink` and log a warning?",
+  "keywords": [
+    "dynamic widget tree rendering",
+    "Flutter layout component builder",
+    "generative UI component graph",
+    "recursive widget builder",
+    "JSON layout specification",
+    "child component traversal",
+    "A2UI component catalog"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

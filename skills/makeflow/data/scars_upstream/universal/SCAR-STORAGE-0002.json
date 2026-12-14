@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-STORAGE-0002",
+  "ss_id": "SCAR-STORAGE-02",
+  "original_id": null,
+  "title": "The Optimistic In-Memory Cache Desynchronization Trap (State Resurrection on Durable I/O Failure)",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "sqlite",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "PlatformException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In dual-layer storage architectures (where a fast synchronous in-memory cache backs an asynchronous durable storage medium such as disk, Keychain, or SQLite), calling `delete(key)` or `clear()` evicts entries from the in-memory cache *before* awaiting the durable disk deletion. When the underlying durable operation throws an exception (such as `PlatformException`, disk full, permission denied, or secure Keystore locked), the in-memory cache has already discarded the key, deceiving the runtime into assuming deletion succeeded. However, upon application restart, the container re-reads the untouched durable storage and **resurrects the deleted data**, causing critical state desynchronization and privacy/security violations.",
+  "raw_trap": "The Optimistic Cache Mutation Bias. Generative models and human developers routinely update or clear synchronous in-memory collections first (`_cache.remove(key); await _storage.delete(key);` or `_cache.clear(); for (...) await _storage.delete(...)`) for perceived responsiveness or naive line ordering, falsely assuming durable I/O will not fail.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Layer Commit-On-Completion Invariant**:\n$$\\forall k \\in \\operatorname{CacheKeys}, \\quad \\operatorname{MutateMemoryCache}(k) \\text{ strictly succeeds } \\operatorname{Await}(\\operatorname{DurableIO}(k))$$\n  In any hybrid storage system combining memory and durable media, the in-memory cache MUST NOT be mutated (written, updated, or removed) until the underlying durable I/O and serialization operation has completed successfully. In batch operations such as `clear()`, entries must be evicted individually upon confirmed disk deletion, or the entire cache eviction must await atomic disk confirmation. If durable I/O fails, the in-memory cache must reflect durable reality.",
+  "raw_hash": "ed30ac9a700039e72ff0f571e8a1f32487666d12c11fba123a7639b8f6d35c84",
+  "wound": "In dual-layer storage with an in-memory cache over durable disk, Keychain, or SQLite, `delete(key)` or `clear()` evicts memory entries before awaiting disk deletion. If durable I/O throws `PlatformException` or hits a locked store, memory drops the key anyway. After restart, the app reloads the untouched durable record and resurrects deleted data.",
+  "trap": "Developers mutate memory first (`_cache.remove(key); await _storage.delete(key);` or `_cache.clear(); for (...) await _storage.delete(...)`) for perceived speed. They assume durable I/O always succeeds.",
+  "circuit_breaker": null,
+  "reflex": "Commit in-memory cache updates strictly after durable I/O succeeds.\n$$\\forall k \\in \\operatorname{CacheKeys}, \\quad \\operatorname{MutateMemoryCache}(k) \\text{ strictly succeeds } \\operatorname{Await}(\\operatorname{DurableIO}(k))$$\nWait for durable write, update, or delete operations to complete before mutating the in-memory cache. In batch operations like `clear()`, evict each key only after confirmed disk deletion or atomic completion. Keep memory aligned with durable storage whenever I/O fails.",
+  "socratic_probe": "What happens after restart if durable storage throws after in-memory cache eviction? Does awaiting durable I/O before mutating memory keep both layers consistent?",
+  "keywords": [
+    "in-memory cache durable storage sync",
+    "Keychain SQLite cache delete order",
+    "dual-layer cache clear implementation",
+    "write-through persistent cache eviction",
+    "await disk deletion before cache update",
+    "local storage memory mirror consistency",
+    "hybrid cache persistence layer"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

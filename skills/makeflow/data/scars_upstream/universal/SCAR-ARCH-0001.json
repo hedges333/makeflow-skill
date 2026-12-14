@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ARCH-0001",
+  "ss_id": "SCAR-ARCH-01",
+  "original_id": null,
+  "title": "Premature Abstraction & The 3-Point Solution Plane",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Brittle, over-engineered generic frameworks and wrapper hierarchies that collapse or require massive, cascading refactors when new, orthogonal requirements arrive.",
+  "raw_trap": "Abstracting shared logic, creating base classes, or building generic utilities after seeing only one or two concrete implementations, falsely assuming a 1D linear relationship between observed instances.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Implement concrete, explicit logic inline at least three times across distinct call-sites before attempting extraction. Never generalize until three distinct points triangulate the true invariant solution plane.",
+  "raw_hash": "84f6509b940400d25abf14a082d4bf9bf81b9c3f3dc181c18f6acdff9c2dc7b4",
+  "wound": "Over-engineered generic frameworks and wrapper hierarchies collapse when orthogonal requirements arrive. Teams must then run massive cascading refactors across the codebase.",
+  "trap": "You extract shared base classes or generic utilities after seeing only one or two concrete implementations. You assume a simple linear relationship between early instances.",
+  "circuit_breaker": null,
+  "reflex": "Implement concrete logic inline at least three times across distinct call sites before extracting shared abstractions. Wait until three distinct points triangulate the true invariant solution plane.",
+  "socratic_probe": "How many distinct call sites share concrete behavior before extracting a base class or generic utility? What orthogonal requirement could break an early abstraction built from only two examples?",
+  "keywords": [
+    "extract shared helper function",
+    "create common base class",
+    "build reusable generic wrapper",
+    "deduplicate logic across modules",
+    "design shared utility abstraction",
+    "generalize repeated code pattern"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

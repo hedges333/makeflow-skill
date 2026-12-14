@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0010",
+  "ss_id": "SCAR-PUB-10",
+  "original_id": null,
+  "title": "The First-Release Verified Publisher Transfer Barrier (Registry Upload Exit 0 vs. Human Web Portal Ownership Association)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    80
+  ],
+  "workflow_phases": [
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 80: land-and-publish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Following an initial `1.0.0` publication of a newly introduced monorepo package (for example `bloc_signals_genui_jaspr 1.0.0`), the CLI tool (`flutter pub publish` or `dart pub publish`) exits cleanly with code 0 (`Successfully uploaded ... version 1.0.0`). The agent immediately declares publication 100% complete, closes the tracking issue, and triggers downstream static documentation deployments. However, on `pub.dev`, the package remains attributed to an unverified personal developer account instead of the organization's verified publisher domain (`blocsignal.dev`). Verified publisher score badges, package discovery indexing, and documentation aggregators fail to associate the new package with the ecosystem.",
+  "raw_trap": "*The CLI Exit 0 Sufficiency Illusion*. Assuming that because package archive bytes were accepted by the package registry server without error, the package publication lifecycle is finished. Package registries intentionally partition automated CLI upload authorization (governed by OAuth tokens or API credentials) from administrative verified publisher domain transfers (which require explicit web-authenticated domain administration access at `pub.dev/packages/<package>/admin`). The agent treats upload as terminal completion, omitting the mandatory human administrative handoff.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A first-time package publication (`v1.0.0`) is NEVER complete upon CLI upload exit 0! Automated tools CANNOT transfer package ownership to a verified publisher domain! The agent is strictly forbidden from declaring publication complete without prompting for the human portal transfer!",
+  "raw_circuit_breaker": "HALT! A first-time package publication (`v1.0.0`) is NEVER complete upon CLI upload exit 0! Automated tools CANNOT transfer package ownership to a verified publisher domain! The agent is strictly forbidden from declaring publication complete without prompting for the human portal transfer!",
+  "raw_reflex": "**The Verified Publisher Administrative Transfer Gate (`SCAR-PUB-10`)**:\n  $$\\operatorname{InitialRelease}(\\text{Package}, \\text{1.0.0}) \\implies \\operatorname{SurfaceTransferURL}(\\texttt{pub.dev/packages/\\$PKG/admin}) \\prec \\operatorname{DeclarePublishComplete}()$$\n  1. *Detect Initial Release*: When publishing a package for the first time ($v = 1.0.0$ or first registry entry):\n  2. *Surface Explicit Portal Link*: Immediately output the direct administrative transfer URL in sovereign chat:\n     ```markdown\n     👉 Please transfer package ownership to the verified publisher at:\n     https://pub.dev/packages/<package>/admin\n     ```\n  3. *Operator Confirmation Gate*: Pause and await operator confirmation (`\"new package assigned to <domain>!\"`) before closing parent tracking tickets, tagging milestones, or deploying downstream static documentation websites that depend on verified package metadata.",
+  "raw_hash": "e21803acb95732bbaecd8444918fa77c5d38fec812da12fa8c8bdf947ffd5aff",
+  "wound": "After an initial `1.0.0` upload such as `bloc_signals_genui_jaspr 1.0.0`, `flutter pub publish` or `dart pub publish` exits zero with `Successfully uploaded ... version 1.0.0`. The agent declares publication complete, closes tracking issues, and triggers documentation deployments. However, `pub.dev` attributes the package to a personal developer account instead of the verified publisher domain `blocsignal.dev`. Verified badges, discovery indexing, and doc aggregators fail to associate the new package.",
+  "trap": "Agents assume CLI exit 0 finishes package publication. Package registries separate CLI upload tokens from web-authenticated publisher transfers at `pub.dev/packages/<package>/admin`. Treating `v1.0.0` upload as terminal skips the required human administrative handoff.",
+  "circuit_breaker": "HALT! A first-time package upload (`v1.0.0`) is never complete upon CLI exit 0. Automated tools cannot transfer ownership to a verified publisher domain. Prompt for the human portal transfer before declaring publication complete.",
+  "reflex": "Enforce the verified publisher transfer gate (`SCAR-PUB-10`) on initial releases.\n$$\\operatorname{InitialRelease}(\\text{Package}, \\text{1.0.0}) \\implies \\operatorname{SurfaceTransferURL}(\\texttt{pub.dev/packages/\\$PKG/admin}) \\prec \\operatorname{DeclarePublishComplete}()$$\n1. Detect any initial package release ($v = 1.0.0$ or first registry upload).\n2. Present the direct administrative transfer URL in chat.\n```markdown\n     👉 Please transfer package ownership to the verified publisher at:\n     https://pub.dev/packages/<package>/admin\n     ```\n3. Pause until the operator confirms `\"new package assigned to <domain>!\"`. Only then close tracking tickets, tag milestones, or deploy downstream documentation.",
+  "socratic_probe": "When an initial package upload exits zero, will you halt completion until the operator transfers verified publisher ownership? Did you present the pub.dev package admin link before closing tracking tickets or deploying docs?",
+  "keywords": [
+    "first-time dart pub publish",
+    "flutter pub publish version 1.0.0",
+    "transfer pub.dev package verified publisher",
+    "pub.dev package admin portal",
+    "initial package registry release",
+    "confirm verified publisher domain"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-SSR-0001",
+  "ss_id": "SCAR-SSR-01",
+  "original_id": null,
+  "title": "Ephemeral Loopback Port Allocation for Static Site Crawlers & Build Daemons (The Hardcoded Build Port Collision Trap)",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SocketException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "`SocketException: OS Error: Address already in use, errno = 48, address = 127.0.0.1, port = 8081`. Interrupted previous builds, zombie processes, or concurrent test runners leave the default static site generator (SSG) crawler port bound, causing subsequent pre-rendering builds to fail deterministically during site compilation.",
+  "raw_trap": "Hardcoding local loopback ports (for example `8080`, `8081`) in build scripts, static site pre-renderers, or test crawl runners (`jaspr build`, local HTTP daemons), assuming loopback ports are exclusively available.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Ephemeral Loopback Port Allocation Invariant**:\n$$\\operatorname{Port}(\\text{Crawler}) \\sim \\operatorname{KernelBind}(\\text{127.0.0.1}, 0) \\implies \\operatorname{CollisionRisk} = 0$$\n  All local build scripts, static site pre-renderers, and test crawlers must dynamically allocate an ephemeral port from the OS kernel via loopback socket binding (`ServerSocket.bind(InternetAddress.loopbackIPv4, 0)`), extract the assigned ephemeral port, close the server socket, and pass the dynamically allocated port directly to the sub-process command (`--port $buildPort`).",
+  "raw_hash": "f23f9cd01cb9fa8005f33ac76cf3826a3eefe19e6f170d63c14e81daea996b5d",
+  "wound": "Static site builds fail with `SocketException: OS Error: Address already in use, errno = 48, address = 127.0.0.1, port = 8081`. Interrupted builds, orphaned processes, or concurrent test runners keep the default crawler port bound. Subsequent pre-rendering runs fail deterministically during compilation.",
+  "trap": "Developers hardcode local loopback ports like `8080` or `8081` in build scripts, pre-renderers, and `jaspr build` runners. They assume those ports remain exclusively free.",
+  "circuit_breaker": null,
+  "reflex": "Allocate ephemeral loopback ports from the OS kernel.\n$$\\operatorname{Port}(\\text{Crawler}) \\sim \\operatorname{KernelBind}(\\text{127.0.0.1}, 0) \\implies \\operatorname{CollisionRisk} = 0$$\nBind an ephemeral loopback socket with `ServerSocket.bind(InternetAddress.loopbackIPv4, 0)`. Read the assigned port and close the probe socket. Pass the allocated port directly to the child build command with `--port $buildPort`.",
+  "socratic_probe": "What happens to concurrent pre-rendering builds when the crawler binds a fixed loopback port? How can the build script request a free ephemeral port from the kernel?",
+  "keywords": [
+    "static site generator build port",
+    "ephemeral loopback port allocation",
+    "ServerSocket bind port zero",
+    "local HTTP build daemon port",
+    "jaspr build custom port flag",
+    "pre-rendering crawler server startup",
+    "concurrent test server loopback port"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0021",
+  "ss_id": "SCAR-ASYNC-21",
+  "original_id": null,
+  "title": "Subprocess `Process.exitCode` vs. `stdout`/`stderr` Pipe Drain Race & `Utf8Decoder(allowMalformed: true)` Stream Isolation",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGKILL",
+    "FormatException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Truncated Subprocess Diagnostics on Normal Exit*: In `dart:io`, `await proc.exitCode` resolves as soon as the child OS process terminates, **before** Dart's event-loop pipe readers finish draining unread bytes remaining in the OS kernel pipe buffers for `proc.stdout` and `proc.stderr`. Calling `await Future.wait([outSub.cancel(), errSub.cancel()])` immediately after `await proc.exitCode` discards trailing compiler or test-runner output chunks (such as `'Failed to load \"'` or `'Error: Compilation failed'`), misclassifying uncompiled or crashed sandbox runs as behavioral test failures (`SandboxOutcome.trap` instead of `SandboxOutcome.inconclusive`).\n  2. *Unhandled Root-Zone `FormatException` on Malformed Subprocess Bytes*: Decoding `proc.stdout` or `proc.stderr` via `stream.transform(utf8.decoder).listen(...)` without `allowMalformed: true` and an explicit `onError` listener throws an uncaught asynchronous `FormatException` into the root Zone whenever a child process or test emits non-UTF-8 byte sequences.",
+  "raw_trap": "Assuming that because `await proc.exitCode` has completed, all `stdout` and `stderr` events have already been delivered to their `StreamSubscription` listeners, and treating `utf8.decoder` as safe for arbitrary subprocess pipe streams.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! `Process.exitCode` resolves BEFORE OS kernel stdout/stderr pipe buffers finish draining into Dart's event loop! Never call `outSub.cancel()` immediately after `await proc.exitCode` on a normal exit—await `outDone.future` and `errDone.future` (`onDone` completers) first, and always decode subprocess pipes with `const Utf8Decoder(allowMalformed: true)` plus an `onError` callback!\"",
+  "raw_circuit_breaker": "\"HALT! `Process.exitCode` resolves BEFORE OS kernel stdout/stderr pipe buffers finish draining into Dart's event loop! Never call `outSub.cancel()` immediately after `await proc.exitCode` on a normal exit—await `outDone.future` and `errDone.future` (`onDone` completers) first, and always decode subprocess pipes with `const Utf8Decoder(allowMalformed: true)` plus an `onError` callback!\"",
+  "raw_reflex": "**The Subprocess Pipe-Drain & Malformed-Byte Isolation Invariant (`SCAR-ASYNC-21`)**:\n  $$\\operatorname{AwaitSubprocess}(P) \\implies \\operatorname{Decode}(P, \\texttt{allowMalformed: true}) \\land \\big(\\neg\\operatorname{TimedOut}(P) \\implies \\operatorname{Await}(\\texttt{outDone} \\land \\texttt{errDone}) \\prec \\operatorname{Cancel}(\\texttt{outSub}, \\texttt{errSub})\\big)$$\n  1. *Await Stream `onDone` Before Cancelling on Normal Exit*: Attach `Completer<void> outDone` and `errDone` to `onDone` callbacks on `proc.stdout` and `proc.stderr`. When `!timedOut`, await `Future.wait([outDone.future, errDone.future])` (with a bounded drain timeout) after `await proc.exitCode` before cancelling `outSub` and `errSub`; reserve immediate bounded `cancel()` strictly for `timedOut` (`SIGKILL`) exits.\n  2. *Malformed-UTF-8 Immunity*: Transform subprocess output streams with `const Utf8Decoder(allowMalformed: true)` and provide an explicit `onError` handler on `.listen(...)` so invalid byte sequences never escape into the root Zone.\n  3. *Trailing-Buffer Regression Test*: Include a unit test where the child process emits malformed non-UTF-8 bytes followed by thousands of lines of output and a terminal sentinel right before exiting, asserting that the sentinel is captured intact.",
+  "raw_hash": "83b18666e29100305154689a6c9fe782759e6ead8d5d7ed4686e977b1c58ba37",
+  "wound": "1. In `dart:io`, `await proc.exitCode` resolves when the child process exits, before Dart drains unread kernel pipe bytes from `proc.stdout` and `proc.stderr`. Calling `await Future.wait([outSub.cancel(), errSub.cancel()])` right after `await proc.exitCode` drops trailing messages like `'Failed to load \"'` or `'Error: Compilation failed'`, misclassifying `SandboxOutcome.inconclusive` as `SandboxOutcome.trap`.\n2. Decoding `proc.stdout` or `proc.stderr` via `stream.transform(utf8.decoder).listen(...)` without `allowMalformed: true` and `onError` throws uncaught `FormatException` into the root Zone.",
+  "trap": "Agents assume `await proc.exitCode` guarantees all `stdout` and `stderr` chunks reached their `StreamSubscription` listeners. They also assume default `utf8.decoder` handles arbitrary subprocess byte streams safely.",
+  "circuit_breaker": "Stop. `Process.exitCode` resolves before OS `stdout` and `stderr` pipes finish draining. Never call `outSub.cancel()` right after `await proc.exitCode` on normal exit. Await `outDone.future` and `errDone.future` (`onDone`) first, and use `const Utf8Decoder(allowMalformed: true)` with `onError`.",
+  "reflex": "Apply the Subprocess Pipe-Drain and Malformed-Byte Isolation Invariant (`SCAR-ASYNC-21`).\n$$\\operatorname{AwaitSubprocess}(P) \\implies \\operatorname{Decode}(P, \\texttt{allowMalformed: true}) \\land \\big(\\neg\\operatorname{TimedOut}(P) \\implies \\operatorname{Await}(\\texttt{outDone} \\land \\texttt{errDone}) \\prec \\operatorname{Cancel}(\\texttt{outSub}, \\texttt{errSub})\\big)$$\n1. Attach `Completer<void> outDone` and `errDone` to `onDone` on `proc.stdout` and `proc.stderr`. When `!timedOut`, await `Future.wait([outDone.future, errDone.future])` with a bounded drain timeout after `await proc.exitCode` before cancelling `outSub` and `errSub`. Reserve immediate bounded `cancel()` strictly for `timedOut` (`SIGKILL`) exits.\n2. Decode subprocess pipes with `const Utf8Decoder(allowMalformed: true)` and pass an explicit `onError` callback to `.listen(...)`.\n3. Test a child process emitting malformed bytes, heavy output, and a final sentinel before exit.",
+  "socratic_probe": "After `await proc.exitCode` on normal exit, do you await `outDone.future` and `errDone.future` before cancelling pipe subscriptions? Do your subprocess readers use `const Utf8Decoder(allowMalformed: true)` with an `onError` handler? Should you halt if subprocess teardown cancels `stdout` or `stderr` immediately after `Process.exitCode`?",
+  "keywords": [
+    "dart io Process.start stdout stderr drain",
+    "Process.exitCode stream onDone completer",
+    "dart Utf8Decoder allowMalformed subprocess pipe",
+    "dart capture child process stdout stderr",
+    "dart subprocess SIGKILL timeout cancellation",
+    "stream transform utf8 decoder listen onError"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TEST-0012",
+  "ss_id": "SCAR-TEST-12",
+  "original_id": null,
+  "title": "The Unpinned Locale Test Assertion Trap (Locale-Dependent Fixture Confirmation Bias)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Test Design) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 2)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A widget test renders a component configured with multiple supported localizations (`supportedLocales: [en, sv, de]`) and asserts against hardcoded localized string literals (for example `find.text('Open')`), but omits an explicit `locale:` configuration on the test harness `MaterialApp` or `MaterialApp.router`. On developer workstations or continuous integration runners whose ambient operating system or virtual machine locale resolves to a non-English language (such as Swedish or German), the test crashes with an empty finder exception, failing continuous integration despite the application code being entirely correct.",
+  "raw_trap": "Fixture Confirmation Bias & Ambient Environment Bleed. Developers and autonomous agents author test suites in an English-default sandbox. Because the host environment's ambient locale matches the hardcoded string by coincidence, the test passes green locally. The agent fails to recognize that multi-locale test widgets dynamically inspect ambient platform locales unless explicitly constrained by the test harness.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Deterministic Test Locale Pinning Invariant**:\n  $$\\forall T \\in \\text{WidgetTests}, \\quad \\operatorname{AssertsLocalizedLiteral}(T) \\implies \\operatorname{ExplicitPinnedLocale}(\\text{Harness}, \\text{'en'})$$\n  Any test harness asserting against translated string literals (`find.text(...)`) MUST explicitly pin the test harness locale (for example `MaterialApp(locale: const Locale('en'), ...)` or pass an explicit locale provider override) to guarantee deterministic text evaluation across all host environments.",
+  "raw_hash": "abb6416e5c16e3d190e6e6ae990d58971983b34c3e970ed374981c2379d8551e",
+  "wound": "A widget test with multiple `supportedLocales: [en, sv, de]` asserts hardcoded literals like `find.text('Open')` without setting `locale:` on `MaterialApp` or `MaterialApp.router`. On workstations or CI runners with a non-English OS locale, the finder returns empty and breaks CI.",
+  "trap": "Agents author tests in English-default sandboxes where ambient locale matches hardcoded text by coincidence. They miss that multi-locale widgets resolve ambient platform locales unless the test harness pins a locale.",
+  "circuit_breaker": null,
+  "reflex": "Pin an explicit locale in every UI test harness asserting localized text.\n\n$$\\forall T \\in \\text{WidgetTests}, \\quad \\operatorname{AssertsLocalizedLiteral}(T) \\implies \\operatorname{ExplicitPinnedLocale}(\\text{Harness}, \\text{'en'})$$\n\nPin the test harness locale explicitly whenever tests assert translated strings with `find.text(...)`. Set `MaterialApp(locale: const Locale('en'), ...)` or pass an explicit locale provider override.",
+  "socratic_probe": "Which explicit locale setting pins this widget test harness when the host runner uses a non-English OS locale? Would `find.text(...)` assertions stay deterministic if CI ran under Swedish or German system settings?",
+  "keywords": [
+    "flutter widget test localization",
+    "MaterialApp locale test harness",
+    "multi locale ui test assertions",
+    "internationalized widget text finder",
+    "deterministic localized string testing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

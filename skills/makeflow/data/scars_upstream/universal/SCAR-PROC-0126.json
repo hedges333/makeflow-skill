@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-PROC-0126",
+  "ss_id": "SCAR-PROC-126",
+  "original_id": null,
+  "title": "Pre-Commit Subject-Length Verification & Causal Post-Push Timer Sequencing Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 5: commit, Target 6: push, Target 7a.3: triage-commit / triage-push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Pre-Commit Workspace Verification Blindness to `commit-msg` Hook Failure & Premature Parallel Timer Arming (`step_index: 124–138`)*: During Target 7a.3 (`triage-commit` / `triage-push`) on `TICKET-891` (`PR #1229 [Proprietary Internal]`), the Orchestrator drafted a `73`-character commit subject line (`docs(agents): Clarify Firebase Storage download token lifecycle in RIV-20`) in `<scratch>/commit_msg.txt` (`step_index: 124`) and ran the pre-commit workspace verification suite (`prek`, `fvm flutter analyze --fatal-infos`, `dart format`, `shasum -a 256`, `git merge-tree`) without validating the subject length of `<scratch>/commit_msg.txt`. Then at `step_index: 131`, the Orchestrator speculatively batched `schedule(DurationSeconds: 120)` (`task-134`) in the same parallel tool-call turn as `run_command(\"git add ... && git commit -F <scratch>/commit_msg.txt && gh pr edit ... && git push origin HEAD\")`. Because `commitlint` is a `commit-msg` hook that only runs during `git commit`, `git commit` failed with `✖ header must not be longer than 72 characters, current length is 73 [header-max-length]` (`exit 1` at `step_index: 132`), aborting the `set -euo pipefail` pipeline before `git push` executed while leaving the `120s` background timer (`task-134`) running against an unpushed commit (`step_index: 134`), requiring an explicit `manage_task(Action: \"kill\", TaskId: \".../task-134\")` recovery turn (`step_index: 135`).\n   2. *Adjacent-Sentence SDK Verification Blind Spot During Poisoned Skill-Rule Remediation (`SCAR-REVIEW-28` Corollary)*: When remediating a poisoned skill rule under `SCAR-REVIEW-28` (originating from `TICKET-604` on `RIV-20` bullet 2's false `Reference` equality claim in `.agents/skills/riverpod/SKILL.md`), leaving the adjacent sentence in bullet 3 (`\"transient access tokens (token=...) that expire or rotate\"`) unverified against Firebase Storage's actual bearer token lifecycle (`firebaseStorageDownloadTokens`, which are revoked or rotated rather than TTL-expiring) triggered a Round 1 Copilot review cycle (`C-1`, $\\mathcal{I}_{\\text{bot}} = 1$).\n   3. *BSD `awk` Top-Level `pattern { action }` vs. Unbraced `if` Grammar Abort & Live Proof of Clause 2 (`TICKET-888` / `PR #1232 [Proprietary Internal]`, `step_index: 73–81`)*: During Target 5/6 on `TICKET-888`, the Orchestrator extended the 2-rule `awk` pre-check by appending an unbraced 3rd rule (`len=length($0); if (len > 100) { print \"FAIL body line length:\", len; exit 1 }`) at top-level pattern position. Because POSIX / macOS BSD `awk` requires top-level clauses to be `pattern { action }` (whereas `if (...)` is an action statement valid only inside `{ ... }`), BSD `awk` aborted with `exitCode: 2` (`awk: syntax error at source line 1 ... >>> if <<<`). Crucially, because the Orchestrator obeyed Clause 2 (deferring `schedule(DurationSeconds: 120)` until after `git push` returned `exit 0`), this `exit 2` abort produced **zero orphaned timers** (`step_index: 76–81`).",
+  "raw_trap": "(a) **Workspace-Only Pre-Check Blindness to `commit-msg` Hooks**: Assuming that passing `prek` workspace file hooks guarantees `git commit -F <scratch>/commit_msg.txt` will pass, overlooking that `commitlint` validates the commit message file only at commit time; (b) **Improvised Unbraced `if` Statements in Top-Level `awk` Grammar**: Appending ad-hoc `if (len > 100)` statements outside `{ ... }` braces in BSD `awk`; (c) **Speculative Parallel Timer Batching Across Fallible Mutation Hooks**: Invoking `schedule(DurationSeconds: 120)` in the same turn as `git commit && git push`, violating causal sequencing between remote state mutation and remote polling; and (d) **Narrow Single-Bullet Focus During Skill Remediation (`SCAR-REVIEW-28` Corollary)**: Editing bullet $k$ of a skill rule without auditing adjacent sentences in the same rule block for unverified third-party SDK claims.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\operatorname{ArmTimer}(\\text{PR}) \\implies \\Big(\\operatorname{ExitCode}(\\texttt{git push}) == 0 \\;\\land\\; \\operatorname{Length}(\\text{Header}(\\texttt{commit\\_msg.txt})) \\le 72 \\;\\land\\; \\forall i > 2,\\; \\operatorname{Length}(\\text{Line}_i(\\texttt{commit\\_msg.txt})) \\le 100\\Big)$$\n  1. **Deterministic 3-Clause BSD `awk` `pattern { action }` Commit-Message Gate in Target 5 / 7a.3 Pre-Check**: Before invoking `git commit -F <scratch>/commit_msg.txt`, the pre-commit verification command MUST deterministically validate `<scratch>/commit_msg.txt` using pure top-level `pattern { action }` clauses (never unbraced top-level `if` statements):\n     ```bash\n     awk 'NR==1 && length($0) > 72 { print \"FAIL header length:\", length($0); exit 1 } NR==2 && length($0) != 0 { print \"FAIL line 2 must be blank\"; exit 1 } NR>2 && length($0) > 100 { print \"FAIL body line length:\", length($0); exit 1 }' <scratch>/commit_msg.txt\n     ```\n  2. **Causal Post-Push Timer Sequencing Barrier**: Never invoke `schedule` for CI/bot quiescence in the same parallel tool turn as `git commit` or `git push`. Wait for the `run_command` executing `git push` to return `exit 0` and confirm the remote branch `HEAD` SHA before scheduling the polling timer in the next turn.\n  3. **Whole-Rule Adjacent-Sentence SDK Verification (`SCAR-REVIEW-28` Corollary)**: When remediating a false SDK/API claim in a skill or governance rule (`SCAR-REVIEW-28`), audit every sentence in the surrounding rule block against primary SDK documentation so adjacent legacy inaccuracies do not trigger an avoidable bot remediation cycle.",
+  "raw_hash": "648c71482e113e043f6f68c65435f8ded6100e07b280eabfa07a8000ccc46fb8",
+  "wound": "1. Pre-commit checks missed `commit-msg` hooks and orphaned a parallel timer during `step_index: 124–138`. During `triage-commit` and `triage-push` on `TICKET-891` (`PR #1229 [Proprietary Internal]`), the orchestrator wrote a `73`-character subject `docs(agents): Clarify Firebase Storage download token lifecycle in RIV-20` in `<scratch>/commit_msg.txt` at `step_index: 124`. It ran `prek`, `fvm flutter analyze --fatal-infos`, `dart format`, `shasum -a 256`, and `git merge-tree` without checking `<scratch>/commit_msg.txt`. At `step_index: 131`, it batched `schedule(DurationSeconds: 120)` (`task-134`) in the same turn as `run_command(\"git add ... && git commit -F <scratch>/commit_msg.txt && gh pr edit ... && git push origin HEAD\")`. Because `commitlint` runs only as a `commit-msg` hook during `git commit`, `git commit` exited with `✖ header must not be longer than 72 characters, current length is 73 [header-max-length]` and `exit 1` at `step_index: 132`. The `set -euo pipefail` pipeline stopped before `git push` while leaving `120s` timer `task-134` running at `step_index: 134`, requiring `manage_task(Action: \"kill\", TaskId: \".../task-134\")` at `step_index: 135`.\n2. Adjacent-sentence verification was skipped under `SCAR-REVIEW-28`. While fixing `SCAR-REVIEW-28` from `TICKET-604` on `RIV-20` (`Reference` equality in `.agents/skills/riverpod/SKILL.md`), the agent left `\"transient access tokens (token=...) that expire or rotate\"` unverified against `firebaseStorageDownloadTokens`, triggering bot finding `C-1` ($\\mathcal{I}_{\\text{bot}} = 1$).\n3. BSD `awk` rejected top-level `if` instead of `pattern { action }` on `TICKET-888` (`PR #1232 [Proprietary Internal]`, `step_index: 73–81`). On `TICKET-888`, the orchestrator appended unbraced `awk` code `len=length($0); if (len > 100) { print \"FAIL body line length:\", len; exit 1 }`. Because BSD `awk` requires top-level `pattern { action }` and restricts `if (...)` inside `{ ... }`, `awk` aborted with `exitCode: 2` and `awk: syntax error at source line 1 ... >>> if <<<`. Deferring `schedule(DurationSeconds: 120)` until `git push` returned `exit 0` meant `exit 2` created zero orphaned timers during `step_index: 76–81`.",
+  "trap": "Agents make four mistakes here. First, they assume passing `prek` guarantees `git commit -F <scratch>/commit_msg.txt` will pass `commit-msg` checks like `commitlint`. Second, they place unbraced `if` statements like `if (len > 100)` outside `{ ... }` braces at top level in BSD `awk`. Third, they batch `schedule(DurationSeconds: 120)` in the same turn as `git commit && git push`, breaking causal sequencing. Fourth, under `SCAR-REVIEW-28`, they edit bullet $k$ of a skill rule without checking adjacent sentences for unverified SDK claims.",
+  "circuit_breaker": null,
+  "reflex": "Validate commit message line lengths with BSD `awk`, sequence timers after push, and audit whole rule blocks.\n$$\\operatorname{ArmTimer}(\\text{PR}) \\implies \\Big(\\operatorname{ExitCode}(\\texttt{git push}) == 0 \\;\\land\\; \\operatorname{Length}(\\text{Header}(\\texttt{commit\\_msg.txt})) \\le 72 \\;\\land\\; \\forall i > 2,\\; \\operatorname{Length}(\\text{Line}_i(\\texttt{commit\\_msg.txt})) \\le 100\\Big)$$\n1. Run a three-clause BSD `awk` `pattern { action }` check before `git commit -F <scratch>/commit_msg.txt`. Validate `<scratch>/commit_msg.txt` with pure `pattern { action }` clauses and never top-level `if` statements.\n```bash\n     awk 'NR==1 && length($0) > 72 { print \"FAIL header length:\", length($0); exit 1 } NR==2 && length($0) != 0 { print \"FAIL line 2 must be blank\"; exit 1 } NR>2 && length($0) > 100 { print \"FAIL body line length:\", length($0); exit 1 }' <scratch>/commit_msg.txt\n     ```\n2. Never call `schedule` in the same parallel turn as `git commit` or `git push`. Wait for `run_command` running `git push` to return `exit 0` and confirm remote `HEAD` before arming any timer.\n3. Follow the `SCAR-REVIEW-28` whole-rule corollary. When correcting an SDK claim under `SCAR-REVIEW-28`, verify every adjacent sentence in that rule block against primary documentation.",
+  "socratic_probe": "Does your pre-commit awk check verify commit_msg.txt header and body lengths with top-level pattern action clauses? Does git push return exit 0 before the orchestrator schedules a polling timer in a later turn? When updating an SDK rule, did you verify adjacent sentences against official documentation?",
+  "keywords": [
+    "validate commit message length",
+    "commitlint header line limit",
+    "BSD awk pattern action syntax",
+    "sequence schedule timer after git push",
+    "audit adjacent SDK documentation sentences",
+    "pre-commit message verification",
+    "git commit -F scratch file"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

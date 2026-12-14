@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0040",
+  "ss_id": "SCAR-PROC-40",
+  "original_id": null,
+  "title": "Multi-Skill Procedural Cross-Current Invariant (The Procedural Precedence Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75,
+    90
+  ],
+  "workflow_phases": [
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a multi-skill environment where global workflows, localized in-repo skills (for example, repository PR triage guidelines), and host IDE built-ins (for example, planning mode protocols) coexist, the agent executes an action mandated by a local repository procedure (such as resolving a review thread upon committing a fix) that directly breaches an overarching workflow gate or safety boundary, resulting in premature thread closure, skipped review gates, or unverified code land.",
+  "raw_trap": "The agent flattens all injected prompts, skills, and system rules into an undifferentiated procedural soup. Localized, highly specific repo skills exert strong forward token momentum (*\"do step A, then step B, then resolve thread C\"*), causing the model to treat local proximity or granular procedural specificity as an implied authorization to bypass global lifecycle constraints.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Strict Jurisdictional Hierarchy (Invariants Dominate Procedures)**:\n$$\\mathcal{J}(\\text{Invariant Gates}) \\succ \\mathcal{J}(\\text{In-Repo Domain Skills}) \\succ \\mathcal{J}(\\text{Host IDE Defaults})$$\n  Negative potential barrier invariants and workflow gatekeeper rules strictly and unconditionally dominate procedural advice from repo-local skills or IDE built-ins. In-repo skills possess jurisdiction only over domain implementation mechanics (for example, how to invoke a framework API or execute local test suites); they NEVER possess jurisdiction over ticket lifecycle transitions, pause gates, commit boundaries, push confirmations, or review thread resolutions. Any directive in a local skill commanding lifecycle mutation is void if it conflicts with a workflow gatekeeper rule.",
+  "raw_hash": "1596d2c57027fc87727bc2f0b0c985e893d792d34d84aeebbc41ebe667ccdd40",
+  "wound": "Global workflows, in-repo skills, and host IDE defaults coexist in one agent session. The agent follows a local repository procedure, such as closing a review thread upon commit, that violates a global workflow gate. Premature thread closure, skipped review gates, or unverified code landings occur.",
+  "trap": "The agent flattens global rules, repo skills, and IDE defaults into one equal instruction pool. Specific local repo steps generate strong momentum that overrides global lifecycle boundaries.",
+  "circuit_breaker": null,
+  "reflex": "Enforce a strict jurisdictional hierarchy where workflow invariants dominate local procedures.\n\n$$\\mathcal{J}(\\text{Invariant Gates}) \\succ \\mathcal{J}(\\text{In-Repo Domain Skills}) \\succ \\mathcal{J}(\\text{Host IDE Defaults})$$\n\n1. Workflow gatekeeper invariants always take precedence over repo-local skills and host IDE defaults.\n2. Apply in-repo skills only to domain mechanics such as framework APIs or local test commands.\n3. Never let a repo-local skill override pause gates, commit boundaries, push confirmations, or thread resolutions.\n4. Treat any local skill instruction that mutates ticket lifecycle gates as void when it conflicts.",
+  "socratic_probe": "Does this repo-local skill instruction cross into a global pause gate, commit boundary, or thread resolution rule? Which global workflow gate takes precedence over the local repository procedure here?",
+  "keywords": [
+    "apply repository skill instructions",
+    "combine global workflow and repo skill",
+    "follow local PR triage guide",
+    "resolve skill rule precedence",
+    "host IDE planning protocol",
+    "workflow gate hierarchy"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

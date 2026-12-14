@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-DEP-0002",
+  "ss_id": "SCAR-DEP-02",
+  "original_id": null,
+  "title": "Multi-Major Dependency Lower Bounds & Dual Entrypoint Bridging (The Lower-Bound Downgrade Trap / The Unnecessary Major Bump Fallacy)",
+  "category": "DEP",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In package ecosystems like pub.dev, automated scoring runs `dart pub downgrade` followed by `dart analyze`. When an external dependency migrates public types across internal or external export files between major or minor versions (for example `StateNotifier` and `StateController` residing in `package:riverpod/riverpod.dart` in 2.5, but moving to `src/internals.dart` in 3.x), importing only the newer path causes `dart pub downgrade` to fail with undefined class errors, docking 20 pub points. Furthermore, bumping the lower bound to 3.0.0 as a quick fix breaks compatibility for all downstream consumers still operating on 2.x.",
+  "raw_trap": "Reflexively bumping dependency lower bounds in `pubspec.yaml` (for example raising `riverpod: \">=2.5.0 <4.0.0\"` to `\">=3.0.0 <4.0.0\"`) to silence downgrade analysis failures, forcing an unnecessary breaking major release onto downstream users instead of diagnosing entrypoint differences.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Dual Entrypoint Imports*: When bridging wide dependency ranges across major API shifts, import all relevant export entrypoints (for example both `package:riverpod/riverpod.dart` and `package:riverpod/src/internals.dart`) with explicit `hide` clauses for overlapping symbols.\n  2. *Analyzer Multi-Target Tolerance*: Configure `unnecessary_import: ignore` in `analysis_options.yaml` to ensure zero static analysis diagnostics across both `dart pub downgrade` and `dart pub upgrade`.\n  3. *Mandatory Pre-Publish Pana Gate*: Never publish a package based solely on current-SDK green tests. To maintain 160/160 pub points, always execute `pana` locally (`dart pub global run pana` or `pana .`) prior to any `pub.dev` release, verifying that `dart pub downgrade` and pana static analysis pass cleanly before deployment.",
+  "raw_hash": "918e825645ee92693f4a75a12a91e9fbbd0a143f58ac6161113b6564b8247d4c",
+  "wound": "Pub.dev scoring runs `dart pub downgrade` followed by `dart analyze`. Dependencies sometimes move exported types between files across major versions. For example, `StateNotifier` and `StateController` live in `package:riverpod/riverpod.dart` in 2.5 and move to `src/internals.dart` in 3.x. Importing only the newer path breaks `dart pub downgrade` and costs 20 pub points. Raising the lower bound to 3.0.0 breaks downstream consumers still using 2.x.",
+  "trap": "Developers raise lower bounds in `pubspec.yaml`, such as changing `riverpod: \">=2.5.0 <4.0.0\"` to `\">=3.0.0 <4.0.0\"`. That shortcut silences downgrade diagnostics by forcing an unnecessary breaking major release on downstream users.",
+  "circuit_breaker": null,
+  "reflex": "1. Import both export entrypoints when bridging major API moves, such as `package:riverpod/riverpod.dart` and `package:riverpod/src/internals.dart`. Use explicit `hide` clauses for overlapping symbols.\n2. Set `unnecessary_import: ignore` in `analysis_options.yaml` so `dart pub downgrade` and `dart pub upgrade` both analyze cleanly.\n3. Run `pana` locally with `dart pub global run pana` or `pana .` before publishing to `pub.dev`. Confirm `dart pub downgrade` and static analysis pass at full pub points.",
+  "socratic_probe": "Does `dart pub downgrade` resolve every imported symbol across your declared `pubspec.yaml` version range? Can dual entrypoint imports with `hide` preserve backward compatibility instead of raising the lower bound? Have you verified pub points locally with `pana`?",
+  "keywords": [
+    "dart pub downgrade",
+    "pubspec.yaml version constraints",
+    "dart multi-major dependency",
+    "pub.dev pana score",
+    "dart dual entrypoint import",
+    "riverpod version migration",
+    "pre-publish dart package"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

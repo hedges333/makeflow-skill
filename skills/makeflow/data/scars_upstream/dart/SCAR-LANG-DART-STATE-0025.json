@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0025",
+  "ss_id": "SCAR-STATE-25",
+  "original_id": null,
+  "title": "The Post-Disposal Auxiliary Reentrancy and Post-Close Emitted Assertion Trap",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 5 (Planning) / Step 6 (TDD Implementation) / Step 9 (Adversarial Critic Pillar 6 Crash Antibodies)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling auxiliary mutation methods (`undo()`, `redo()`, `clear()`, `reset()`) on disposed state containers trips debug assertions (`Failed assertion: '!_isClosed': Cannot emit new states after calling close()`), corrupts internal history stacks, or causes unhandled asynchronous exceptions when background storage tasks resolve post-disposal.",
+  "raw_trap": "*Disposal Blindness in Auxiliary Entrypoints & Async Gaps*. Foundation models assume auxiliary state mutation entrypoints will only be invoked while the reactive container is active, relying solely on base container `emit()` assertions or trusting that callers will never invoke auxiliary operations post-disposal. Furthermore, when `clear()` involves an asynchronous storage deletion (`await storage.delete(id)`), the container may be disposed while the I/O is in-flight; upon resuming, invoking `super.emit(initialState)` hits a dead container.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Disposal Reentrancy Antibody**:\n  $$\\forall m \\in \\{\\operatorname{undo}, \\operatorname{redo}, \\operatorname{clear}, \\operatorname{reset}\\}, \\quad \\operatorname{isClosed} \\implies \\operatorname{return}$$\n  Every auxiliary state mutation entrypoint and every resumption following an asynchronous gap in a mixin or extension MUST evaluate container liveness before modifying internal history stacks or emitting state snapshots:\n  ```dart\n  if (isClosed) return;\n  ```\n  In asynchronous persistence routines, liveness must be verified both prior to initiating durable storage I/O and immediately following resumption from the `await` boundary before emitting the reset snapshot.",
+  "raw_hash": "b501b603a37ffb1dbc2df456556385af5399ae5a90c79b1d59aac190c57c76ab",
+  "wound": "Calling `undo()`, `redo()`, `clear()`, or `reset()` on a closed state container trips debug assertions. Containers throw `Failed assertion: '!_isClosed': Cannot emit new states after calling close()`, corrupt history stacks, or raise post-disposal async exceptions.",
+  "trap": "Models assume auxiliary entrypoints run only while active and rely solely on base `emit()` assertions. During async `clear()` calls like `await storage.delete(id)`, disposal can occur before `super.emit(initialState)` resumes.",
+  "circuit_breaker": null,
+  "reflex": "Verify container liveness at every auxiliary entrypoint and after every async gap.\n$$\\forall m \\in \\{\\operatorname{undo}, \\operatorname{redo}, \\operatorname{clear}, \\operatorname{reset}\\}, \\quad \\operatorname{isClosed} \\implies \\operatorname{return}$$\nCheck liveness before mutating history stacks or emitting states.\n```dart\n  if (isClosed) return;\n  ```\nIn async persistence methods, check liveness both before starting I/O and immediately after `await` resumes.",
+  "socratic_probe": "If the container closes during `undo()`, `redo()`, `clear()`, or `reset()`, what guards state emission? Did every async resumption recheck `isClosed` before emitting?",
+  "keywords": [
+    "implement Cubit clear or reset method",
+    "delete persisted state in HydratedBloc",
+    "add undo redo mixin in Dart",
+    "guard state emission after await",
+    "handle Cubit close lifecycle"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

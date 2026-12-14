@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0035",
+  "ss_id": "SCAR-REVIEW-35",
+  "original_id": null,
+  "title": "The Slow-Bot Premature Quiescence Trap (Fast Review-Agent Approval + 180s Quiet Window Before Slow Bot Review)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CRITICAL_CORRECTNESS"
+  ],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 70 (Bot Quiescence), Target 75 (Ready to Land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Target 70 was declared quiescent ~6 minutes after push (`180s` after the fast repository review agent approved, with CI green and `0` unresolved threads), and the report stated that slower bots (Copilot / Gemini) had posted nothing. Two minutes later (~9 minutes post-push), Copilot posted a valid `[CRITICAL_CORRECTNESS]` review thread on the pushed commit catching a real same-frame re-entry defect that the fast review agent and three critic rounds had missed.",
+  "raw_trap": "Treating a fast CI/review-agent approval plus a `180s` quiet window since *that* agent's timestamp as proof that all asynchronous external review bots have finished.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! A quiet window anchored only on the fast review bot does **not** establish quiescence for slower asynchronous reviewers (which routinely take 8–10 minutes after a push)!",
+  "raw_circuit_breaker": "HALT! A quiet window anchored only on the fast review bot does **not** establish quiescence for slower asynchronous reviewers (which routinely take 8–10 minutes after a push)!",
+  "raw_reflex": "$$\\operatorname{BotQuiescent}(h, t_{\\text{now}}) \\implies \\operatorname{RequeryThreads}(h) \\land \\big(\\text{HasSlowBotReview}(h) \\lor (t_{\\text{now}} - t_{\\text{push}}(h) \\ge 600\\,\\text{s})\\big)$$\n  1. *Re-Query Before Target 75*: Immediately before presenting Target 75, re-query PR `reviews` and `reviewThreads` on the current head SHA.\n  2. *Slow-Bot Horizon*: Never claim a slower bot posted nothing unless at least ~10 minutes have elapsed since the latest push (or its review on that push has already landed); repeat after every push.",
+  "raw_hash": "d0f020ec9b4269fbef030df5fcbe53bbb5d1ea9e2181b1e7af9e23a1e58d7bf2",
+  "wound": "Target 70 declared quiescence six minutes after push, `180s` after a fast repository review agent approved with `0` unresolved threads. The report claimed slower bots posted nothing. Two minutes later, a slower external bot posted a valid `[CRITICAL_CORRECTNESS]` review thread catching a real re-entry defect missed by earlier checks.",
+  "trap": "Agents treat a fast review-agent approval plus a `180s` quiet window from that bot timestamp as proof that every asynchronous external bot finished.",
+  "circuit_breaker": "Halt before declaring quiescence from a fast review bot quiet window alone. Slower asynchronous review bots routinely take 8 to 10 minutes after a push.",
+  "reflex": "Re-query pull request review threads and wait out the slow-bot horizon before claiming silence.\n$$\\operatorname{BotQuiescent}(h, t_{\\text{now}}) \\implies \\operatorname{RequeryThreads}(h) \\land \\big(\\text{HasSlowBotReview}(h) \\lor (t_{\\text{now}} - t_{\\text{push}}(h) \\ge 600\\,\\text{s})\\big)$$\nRe-query pull request `reviews` and `reviewThreads` on the current head SHA right before presenting Target 75. Never report that a slower bot posted nothing until 10 minutes pass after the latest push or its review lands. Repeat this check after every new push.",
+  "socratic_probe": "When must Target 70 halt instead of declaring quiescence from a fast review bot timestamp? Did you re-query `reviews` and `reviewThreads` after the 10-minute slow-bot horizon before Target 75?",
+  "keywords": [
+    "check pull request bot quiescence",
+    "Target 70 review bot monitoring",
+    "query PR reviews and reviewThreads",
+    "wait for asynchronous code review bots",
+    "pre-Target 75 review verification",
+    "multi-bot review timing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

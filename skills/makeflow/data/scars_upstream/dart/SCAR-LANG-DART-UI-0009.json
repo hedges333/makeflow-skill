@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-UI-0009",
+  "ss_id": "SCAR-UI-09",
+  "original_id": null,
+  "title": "Intermediate Index Decrement Bounce & Eager Ancestor Context Capture in Dynamic Multi-Page Sheets (The WoltModalSheet Pop Cascade Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-page modal sheets (such as `WoltModalSheet`) initialized with a base page collection (for example $[P_0, P_1]$ representing wizard steps or creation forms) that dynamically append satellite detail pages via `pushPage(P_2)`, invoking `popPage()` without explicitly setting the target page index causes the modal controller to evaluate `if (_currentPageIndex == _pages.length) _currentPageIndex--;`. Because the index is decremented from $N$ to $N-1$ upon removing the page from the internal list, `pageIndexNotifier` fires for index 1 before any subsequent navigation to index 0, producing a transient visual bounce or landing the user on an unintended adjacent form (for example displaying a \"New Place\" modal rather than returning to the parent \"New Object\" form). In addition, capturing the modal sheet's `BuildContext` eagerly at the call-site rather than resolving it lazily through a `Builder` widget causes stale context lookups or `Looking up a deactivated widget's ancestor is unsafe` runtime exceptions when the sheet rebuilds.",
+  "raw_trap": "Pre-trained foundation models model modal subpage dismissal after Flutter's standard `Navigator.pop(context)`, assuming that \"popping\" a pushed modal view automatically restores the visual page that initiated the push. Because models do not inspect the internal decrement arithmetic of modal sheet controllers, they call `sheet.popPage()` first and emit direct closures over the outer `modalSheetContext`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Invert Navigation Sequence*: Whenever popping a dynamically pushed page over a multi-page modal stack, always transition to the destination page (`sheet.showPageWithId(...)` or `sheet.showAtIndex(...)`) **before** invoking `sheet.popPage()`. Because the active index is updated prior to page removal ($\\text{currentIndex} \\neq \\text{pages.length}$), no intermediate index decrement or spurious reactive notifier event occurs.\n  2. *Lazy Context Resolution via `Builder`*: Always wrap navigation controls (such as the back button in `leadingNavBarWidget`) in a `Builder` widget so that `WoltModalSheet.of(context)` resolves dynamically against the mounted button's element context rather than capturing an ancestor context eagerly.\n  3. *Decoupled Structural Assertions in Widget Tests*: In widget tests asserting page transitions, decouple verification from localized copy strings by asserting against concrete widget types (`find.byType(...)`) rather than brittle text finders.",
+  "raw_hash": "4e585de465127a72853ea428091e02f8f9c1b4e90f006615b361389f7ec03e5b",
+  "wound": "A multi-page `WoltModalSheet` initialized with base pages $[P_0, P_1]$ can append a detail page with `pushPage(P_2)`. Calling `popPage()` without setting the target index first runs `if (_currentPageIndex == _pages.length) _currentPageIndex--;`. Removing the page decrements the index from $N$ to $N-1$. Then `pageIndexNotifier` emits index 1 before moving to index 0, causing a visual bounce or showing the wrong page. Capturing `BuildContext` eagerly instead of resolving it through `Builder` triggers `Looking up a deactivated widget's ancestor is unsafe` on rebuild.",
+  "trap": "Developers model modal sheet dismissal on Flutter `Navigator.pop(context)`. They expect `sheet.popPage()` to return directly to the initiating page. They do not inspect controller index arithmetic and capture `modalSheetContext` eagerly inside navigation button closures.",
+  "circuit_breaker": null,
+  "reflex": "1. Transition to the target page with `sheet.showPageWithId(...)` or `sheet.showAtIndex(...)` before calling `sheet.popPage()`. Updating the active index first keeps $\\text{currentIndex} \\neq \\text{pages.length}$ and prevents intermediate notifier events.\n2. Wrap navigation controls such as `leadingNavBarWidget` in a `Builder` widget. Resolve `WoltModalSheet.of(context)` from the mounted button context.\n3. Assert page transitions in widget tests with `find.byType(...)` instead of localized text strings.",
+  "socratic_probe": "Which page index does WoltModalSheet emit if sheet.popPage runs before switching the active page? Does your leadingNavBarWidget resolve WoltModalSheet.of(context) inside a Builder widget?",
+  "keywords": [
+    "WoltModalSheet multi-page navigation",
+    "WoltModalSheet pushPage popPage",
+    "showPageWithId modal sheet",
+    "showAtIndex modal sheet",
+    "leadingNavBarWidget Builder context",
+    "Flutter modal sheet back button",
+    "widget test find.byType"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

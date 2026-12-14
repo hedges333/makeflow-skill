@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-STATE-0023",
+  "ss_id": "SCAR-STATE-23",
+  "original_id": null,
+  "title": "The View-Layer Future Smuggling Trap & Strict Reactive Boundary Invariant (`FutureProvider.family` vs `useEffect(Future)`)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Architectural Planning) / Step 5 (Implementation Strategy) / Step 9 (Adversarial Review Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An unresolved asynchronous operation (`Future<T>`) is passed directly as a constructor parameter into a UI widget or modal screen, which then awaits the future inside a local lifecycle hook (for example, `useEffect`) and stores the resolved payload in component state. This breaches the separation of concerns, causes unhandled asynchronous exception escapes when the widget unmounts prior to resolution, creates non-deterministic timing races in widget test harnesses (`pump` vs `pumpAndSettle` microtask interleaving), and requires every test harness to manufacture synthetic mocked futures. When downstream data models migrate from dynamic resolution to pre-computed metadata, every invocation site and test across the application must be refactored.",
+  "raw_trap": "The \"Small Diff\" Seduction & Local Viewpoint Fallacy. Passing a future directly into a widget constructor appears to require the fewest lines of code in the immediate pull request, avoiding the creation of a new provider or domain state class. Autoregressive models naturally select this path because it optimizes for localized diff minimization. The agent fails to see that smuggling asynchrony into presentation components violates the synchronous UI contract and incurs massive collateral debt across test fixtures and caller boundaries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Strict Reactive Model-Boundary Invariant**:\n  $$\\operatorname{WidgetParameter}(x) \\implies x \\notin \\mathcal{T}_{\\text{async}}(\\text{Future}, \\text{Stream})$$\n  $$\\operatorname{ResolveAsync}(T) \\implies \\operatorname{LocateInModelLayer}(\\text{Provider} \\lor \\text{Signal}) \\land \\operatorname{KeyByStableIdentifier}(\\text{Id} \\neq \\text{Future})$$\n  1. *Synchronous Presentation Contract*: UI widgets must remain pure, synchronous observers of state. Widgets consume state synchronously via reactive selectors and consumer widgets (`HookConsumerWidget`), displaying loading, error, and data states deterministically.\n  2. *Model-Layer Asynchrony*: All asynchronous operations and external entity resolutions belong exclusively in the Model layer (for example, a `FutureProvider.autoDispose.family<T, Key>`), keyed on immutable, value-comparable identifiers (such as string paths or entity IDs, never `Future` instances which violate family memoization).\n  3. *Isolated Test Overrides*: Testing widgets observing model-layer providers is performed by supplying clean overrides (`provider.overrideWith(...)`) in the container scope, completely eliminating the need to mock futures or coordinate asynchronous microtasks in widget test files.",
+  "raw_hash": "fd225cb84d7ebdb85572bb7a88d9f1392111124441b9f0e79ca1b30a147fd975",
+  "wound": "Passing an unresolved `Future<T>` into a widget constructor and awaiting it inside `useEffect` violates separation of concerns. Unmounting before resolution lets unhandled async exceptions escape. Widget tests face microtask races between `pump` and `pumpAndSettle` and must fabricate mock futures everywhere. Migrating later to pre-computed data forces refactoring across every caller and test.",
+  "trap": "Passing a future directly into a widget constructor produces a tiny immediate diff and avoids adding a provider. This local shortcut breaks the synchronous presentation contract and spreads async mocking debt across callers and tests.",
+  "circuit_breaker": null,
+  "reflex": "Keep UI widgets synchronous and resolve async work inside the model layer.\n$$\\operatorname{WidgetParameter}(x) \\implies x \\notin \\mathcal{T}_{\\text{async}}(\\text{Future}, \\text{Stream})$$\nResolve asynchronous operations inside providers or signals keyed by stable identifiers.\n$$\\operatorname{ResolveAsync}(T) \\implies \\operatorname{LocateInModelLayer}(\\text{Provider} \\lor \\text{Signal}) \\land \\operatorname{KeyByStableIdentifier}(\\text{Id} \\neq \\text{Future})$$\nObserve state synchronously in consumer widgets like `HookConsumerWidget` to render loading, error, and data states deterministically. Place async fetches in model providers like `FutureProvider.autoDispose.family<T, Key>`. Key families by immutable value identifiers instead of `Future` instances to preserve memoization. Supply test data via `provider.overrideWith(...)` in the container scope.",
+  "socratic_probe": "What lifecycle and test coupling arises when a widget constructor accepts an unresolved Future? How does keying a model-layer FutureProvider by a stable ID keep widget rendering synchronous?",
+  "keywords": [
+    "FutureProvider.family widget data loading",
+    "Riverpod provider widget constructor design",
+    "synchronous UI consumer state observation",
+    "override provider in widget tests",
+    "stable key family provider memoization",
+    "HookConsumerWidget async state display",
+    "model layer entity resolution"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

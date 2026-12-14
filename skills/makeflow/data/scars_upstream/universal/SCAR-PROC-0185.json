@@ -1,0 +1,73 @@
+{
+  "id": "SCAR-PROC-0185",
+  "ss_id": "SCAR-PROC-185",
+  "original_id": null,
+  "title": "Readerboard DAG Template Omission Causing Repeated Parallel-Verification Amnesia (`Target 72`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 00, Target 60, Target 70, Target 72"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Although `SKILL.md` explicitly instructed launching local visual/verification proof (`Target 72`) in parallel immediately after `git push` (`Target 60`), the `99_next_action.md` Mermaid DAG and checklist template in `01_intake_and_mode_b_quiescence.md` omitted `T72` (`T60 --> T70 --> T75`). Because the orchestrator used `99_next_action.md` as its live frontier dashboard, it forgot to launch `Target 72` in parallel on **both** Push #1 and Push #2, requiring two separate operator nudges (`N_landing = 2`) in the same session.",
+  "raw_trap": "Relying on prose instructions read 500+ lines earlier in `SKILL.md` to trigger a parallel branch after `push`, while copying a `99_next_action.md` Mermaid DAG template that draws only a linear `T60 --> T70 --> T75` path.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! What is omitted from the live `99_next_action.md` DAG is forgotten! If `T72` runs in parallel with `T70`, `T72` MUST appear as an explicit parallel node in the `99_next_action.md` template!\"",
+  "raw_circuit_breaker": "\"HALT! What is omitted from the live `99_next_action.md` DAG is forgotten! If `T72` runs in parallel with `T70`, `T72` MUST appear as an explicit parallel node in the `99_next_action.md` template!\"",
+  "raw_reflex": "**Explicit Parallel-Fork Representation in the Live Readerboard DAG ($\\Phi = \\{00, 60, 70, 72\\}$)**:\n  1. *DAG Template Parity*: Include `T72[\"T72: verification-proof\"]` explicitly in `99_next_action.md` (`T60 --> T70 & T72`, `T70 & T72 --> T75`) and in the `- [ ]` target checklist.\n  2. *Push-Time Parallel Fork*: On **every** `git push` (`Target 60` or `Target 70` remediation re-push), activate **both** `T70` (`bot-quiescence`) and `T72` (`verification-proof`) simultaneously—if bots force a subsequent Target 30 fix, invalidate and re-run `T72` on the new `HEAD`.",
+  "raw_hash": "7a2dcb9a1aa444748ec663e9f390c911830d687c4b545448fc1e33b5d2dfe0a9",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": null,
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "Target",
+    "SKILL.md",
+    "git",
+    "push",
+    "next_action.md",
+    "intake_and_mode_b_quiescence.md",
+    "T72",
+    "T60",
+    "T70",
+    "T75",
+    "N_landing",
+    "verification-proof",
+    "bot-quiescence",
+    "HEAD",
+    "SCAR-PROC-0185",
+    "proc",
+    "readerboard",
+    "dag",
+    "template",
+    "omission",
+    "causing",
+    "repeated",
+    "parallel-verification",
+    "amnesia"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

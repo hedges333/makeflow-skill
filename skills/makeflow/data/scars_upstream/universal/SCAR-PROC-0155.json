@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0155",
+  "ss_id": "SCAR-PROC-155",
+  "original_id": null,
+  "title": "The Smalltalk-80 `on:do:` Stack Unwinding & Dynamic Scope Decomposition Barrier (Preserving Verified Sensor Receipts Across In-Flight Requirement Slices)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 45"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a human operator, product architect, or peer reviewer amends an in-flight implementation plan at Target 20 or notes that a proposed ticket's scope is excessively broad (for example, *\"The scope of this looks a bit broad. I'm guessing that the live website demo is a separable piece?\"*), standard conversational coding agents succumb to one of two structural failure modes:\n  1. **Amnesic Wipeout & Redundant Re-archaeology (The Start-Over Trap)**: The agent treats the requirement amendment as a full invalidation of its epistemic state. It blows away verified codebase archaeology, deletes AST inventories, and restarts the entire intake from scratch—spending dozens of minutes and hundreds of thousands of tokens re-querying package dependencies, symbol graphs, and framework constraints that never changed.\n  2. **Defensive Stubbornness or Incomplete Slicing (The Leaky Plan Trap)**: The agent attempts to \"patch\" the plan in natural language while leaving stale scope references, untracked subtasks, and unverified assumptions embedded in tracking cards, test plans, and branch names. Worse, without creating an explicit follow-up issue on the issue tracker, the separated work is dropped or lost from the team's project management system.",
+  "raw_trap": "Treating an in-flight plan amendment as either a catastrophic conversational restart or an informal prose concession, rather than modeling requirement slicing as a formal Smalltalk-80 `on:do:` exception unwinding of the active `thisContext` stack that preserves verified sensor receipts while atomically updating the issue tracker.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never restart archaeology when the underlying codebase AST and dependency receipts remain clean, and never slice an active scope without immediately creating the follow-up issue on the remote issue tracker! Treat human scope amendments as an `on:do:` signal: unwind the activation context back to `#Target20Plan`, record an atomic `scopeDecomposed` method delta in `.changes`, instantiate the downstream child issue on GitHub/Linear, update the active ticket to Phase A, and re-present Target 20 with surgical precision!",
+  "raw_circuit_breaker": "HALT! Never restart archaeology when the underlying codebase AST and dependency receipts remain clean, and never slice an active scope without immediately creating the follow-up issue on the remote issue tracker! Treat human scope amendments as an `on:do:` signal: unwind the activation context back to `#Target20Plan`, record an atomic `scopeDecomposed` method delta in `.changes`, instantiate the downstream child issue on GitHub/Linear, update the active ticket to Phase A, and re-present Target 20 with surgical precision!",
+  "raw_reflex": "**The Smalltalk-80 `on:do:` Stack Unwinding & Dynamic Scope Decomposition Invariant (`SCAR-PROC-155`)**:\n  $$\\text{AmendScope}(T_{\\text{broad}}) \\implies \\operatorname{CreateChildIssue}(T_{\\text{follow-up}}) \\land \\operatorname{NarrowParent}(T_{\\text{current}}) \\land \\operatorname{AppendChunk}(\\texttt{scopeDecomposed}) \\land \\operatorname{PreserveReceipts}(T_{15}) \\land \\operatorname{ReEnter}(T_{20})$$\n  Whenever an operator or reviewer intervenes during Target 20 to separate or narrow the ticket scope:\n  1. **Issue Tracker Surgical Decomposition**:\n     - Immediately invoke the issue tracker API/MCP (`issue_write` / `gh issue create`) to create the follow-up issue (for example, creating Issue #398: *Phase 4B — Live Generative UI playground on blocsignal.dev*).\n     - Update the active issue (for example, retitling Issue #259: *Phase 4A — Jaspr web bindings (bloc_signals_genui_jaspr)*) and cross-link both issues.\n  2. **Smalltalk-80 Method Chunk Delta Recording**:\n     - Append an explicit `#storeString` method chunk (`TicketSession >> scopeDecomposed`) to `changes-$timestamp.changes` documenting the decomposed child issue ID, timestamp, and author stamp.\n  3. **Verified Sensor Receipt Preservation**:\n     - Hold Target 15's `15_archaeology_receipt.md` as pristine. Do NOT re-dispatch archaeology subagents unless the underlying codebase dependencies or touched symbols themselves have been invalidated.\n  4. **Target 20 Re-Draft & Sovereign Presentation**:\n     - Update `state/10_ticket.md`, re-draft `plan.md` to reflect the streamlined scope, update `state/99_next_action.md`, and re-present Target 20 in sovereign chat markdown with clickable links.",
+  "raw_hash": "59fa7f2b3a9a5916f1cbbcef231af6de9004c6da29bc44030f0deb55881299f2",
+  "wound": "During Target 20 plan review, the human operator asks to split a broad ticket into smaller phases. Some agents discard verified Target 15 archaeology receipts and restart codebase scanning from scratch, wasting time and tokens. Other agents patch plan text casually while leaving stale references or silently dropping the separated follow-up work.",
+  "trap": "Agents treat a Target 20 scope reduction as either a total restart or an informal text edit. They either throw away valid Target 15 evidence or create unapproved issues instead of cleanly updating the plan.",
+  "circuit_breaker": "HALT. Never discard valid Target 15 archaeology receipts when the codebase has not changed. Never create follow-up issues autonomously without explicit human confirmation (`SCAR-PROC-108`). Preserve verified receipts and re-present a clean Target 20 plan.",
+  "reflex": "Preserve Target 15 receipts while narrowing Target 20 scope and request human confirmation for follow-up issues.\n$$\\text{AmendScope}(T_{\\text{broad}}) \\implies \\operatorname{ProposeChildIssue}(T_{\\text{follow-up}}) \\land \\operatorname{NarrowPlan}(T_{\\text{current}}) \\land \\operatorname{PreserveReceipts}(T_{15}) \\land \\operatorname{ReEnter}(T_{20})$$\n1. Keep `.workflow/state/15_archaeology_receipt.json` intact unless touched files or dependencies actually changed.\n2. Update `.workflow/state/10_ticket.md` and rewrite `.workflow/state/20_plan.md` to match the narrowed scope.\n3. Search open issues first to check for existing duplicates before proposing a follow-up ticket.\n4. Propose the separated follow-up issue in chat and wait for explicit human confirmation (`SCAR-PROC-108`).\n5. Re-present the narrowed Target 20 plan with file links and stop tool calls for human approval.",
+  "socratic_probe": "When narrowing Target 20 scope, did you halt redundant Target 15 re-scanning and preserve `15_archaeology_receipt.json`? Did you propose the separated follow-up issue for human confirmation per `SCAR-PROC-108` instead of creating issues autonomously?",
+  "keywords": [
+    "Target 20 plan scope amendment",
+    "preserve Target 15 archaeology receipt",
+    "split broad ticket into phases",
+    "update 20_plan.md scope",
+    "propose follow-up GitHub issue",
+    "SCAR-PROC-108 issue confirmation",
+    "narrow implementation plan"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep preserving verified Target 15 archaeology receipts when narrowing Target 20 scope. Require explicit human approval before creating follow-up issues per SCAR-PROC-108 and remove the nonexistent Smalltalk .changes ledger.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

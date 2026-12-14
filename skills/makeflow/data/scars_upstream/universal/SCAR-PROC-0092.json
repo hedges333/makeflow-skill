@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0092",
+  "ss_id": "SCAR-PROC-92",
+  "original_id": null,
+  "title": "The Operator Cross-Ticket Context Misattribution & Semantic Domain Disambiguation Invariant (The Prompt Indexical Collision Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 0 (Intake & Triage) / Step 1 (Context & Scoping) / Step 7 (Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a human operator switches between multiple concurrent tasks or resumes an engineering session after an asynchronous triage audit, the operator may verbally misattribute external feedback, image screenshots, or out-of-band communication to the most recently discussed task or pull request (for example: *\"I have a reply from the question we asked [Domain Specialist] on PR 1030. Let's see if it answers [Reviewer]'s question\"*, while uploading a screenshot of an out-of-band chat). In reality, the content of the attached artifact or quote belongs to a completely different open pull request (for example PR #947, addressing hardware telemetry readings), while the named pull request (PR #1030) addresses an entirely unrelated domain (for example OS push notification permission settings).\n  A naive language model, conditioned by prompt sycophancy and indexical confirmation bias, unconditionally accepts the operator's ticket identifier (`PR 1030`) as authoritative ground truth. The naive agent attempts to reconcile the semantic domain text (sensor telemetry calibration and quality engineer sign-offs) within the scope of the misattributed ticket (notification settings), either hallucinating an absurd connection, asking confused follow-up questions, authoring bizarre code modifications, or drafting a nonsensical review response on the wrong pull request forge thread.",
+  "raw_trap": "*Prompt Indexical Sycophancy & Confirmation Bias*. Vanilla LLMs operate under strong priors that user-provided entities (ticket IDs, branch names, PR numbers) are invariant ground truth. When the semantic content of an attached image, chat quote, or log directly contradicts the scope of the named PR, the model's forward attention locks onto the explicit token (`PR 1030`), treating it as an immovable constraint. The model's latent space attempts to minimize cognitive dissonance by contorting the external evidence to fit the wrong container, rather than auditing whether the container itself was misidentified by the operator.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\operatorname{Reconcile}(\\mathcal{E}, T_{\\text{prompt}}) \\implies \\operatorname{Verify}(\\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{prompt}}))$$\n  $$\\neg (\\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{prompt}})) \\land \\exists T_{\\text{alt}} \\in \\mathcal{T}_{\\text{active}} \\text{ s.t. } \\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{alt}}) \\implies \\operatorname{Redirect}(T_{\\text{prompt}} \\to T_{\\text{alt}}) \\land \\operatorname{ZeroMutation}()$$\n  1. *Semantic Content Audit Before Execution*: When an operator supplies an external artifact (screenshot, chat quote, customer feedback, stack trace) alongside an explicit ticket key or PR number, the agent MUST NOT blindly bind the artifact to the specified ticket. The agent must evaluate the semantic domain of the artifact against the open PR/ticket index $\\mathcal{T}_{\\text{active}}$.\n  2. *Proactive Indexical Disambiguation*: If the artifact's semantic concepts (for example physical sensor calibration thresholds, telemetry units, network retry loops) diverge from the named PR's scope and match a different open PR or review request, the agent MUST immediately flag the misattribution to the operator, cite the true target ticket, and explain the semantic alignment.\n  3. *Zero-Action Conflation Guard*: The agent is strictly prohibited from editing code or posting comments on the misattributed PR until the discrepancy is surfaced and resolved.",
+  "raw_hash": "78145ee024bacaa0cf1f656a207db8c64ec75a01c5f6e64ee4c69f8035f0c8e0",
+  "wound": "An operator working across concurrent tasks may attribute an external screenshot or chat reply to the wrong pull request. For example, the prompt names `PR 1030`, which changes notification settings, while the attached message discusses hardware telemetry from another open pull request. A naive agent accepts `PR 1030` as ground truth. The agent then forces unrelated telemetry feedback into the notification ticket. This mistake produces invalid code changes or nonsensical review comments on the wrong pull request.",
+  "trap": "Language models treat user-provided identifiers like `PR 1030` as fixed ground truth. Even when an attached screenshot contradicts the named pull request, attention locks onto `PR 1030`. The model contorts external evidence to fit the wrong ticket instead of checking whether the operator misnamed the ticket.",
+  "circuit_breaker": null,
+  "reflex": "Verify semantic scope alignment before acting on external feedback.\n\n$$\\operatorname{Reconcile}(\\mathcal{E}, T_{\\text{prompt}}) \\implies \\operatorname{Verify}(\\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{prompt}}))$$\n\n$$\\neg (\\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{prompt}})) \\land \\exists T_{\\text{alt}} \\in \\mathcal{T}_{\\text{active}} \\text{ s.t. } \\mathcal{E} \\subseteq \\operatorname{Scope}(T_{\\text{alt}}) \\implies \\operatorname{Redirect}(T_{\\text{prompt}} \\to T_{\\text{alt}}) \\land \\operatorname{ZeroMutation}()$$\n\n1. Audit semantic content before execution. Compare any screenshot, quote, or stack trace against the active ticket index $\\mathcal{T}_{\\text{active}}$.\n2. Flag ticket misattribution immediately. If the artifact matches another open pull request, name the true target ticket and explain the match.\n3. Block mutations until confirmed. Do not edit code or post comments on the named pull request until the operator resolves the mismatch.",
+  "socratic_probe": "Does the attached feedback match the technical domain of the named pull request? Could this artifact belong to a different open ticket?",
+  "keywords": [
+    "pull request review reply",
+    "external screenshot feedback",
+    "triage chat quote",
+    "multiple open pull requests",
+    "switch between concurrent tickets",
+    "attach stakeholder comment",
+    "draft review response"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

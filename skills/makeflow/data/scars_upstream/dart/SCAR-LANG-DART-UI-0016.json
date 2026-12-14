@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-UI-0016",
+  "ss_id": "SCAR-UI-16",
+  "original_id": null,
+  "title": "Form Input Clobbering under Reactive Streaming (The Focus Race & Cursor Jump Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When streaming state emissions arrive from a reactive controller or state store, updating `_controller.text = newText` inside `didUpdateWidget` or reactive listeners while the user is actively typing clobbers keystrokes, resets cursor selection to index 0, and disrupts active virtual keyboard focus.",
+  "raw_trap": "The Absolute External Source of Truth Fallacy. Believing that because the reactive state store is the canonical single source of truth, the local `TextEditingController` must unconditionally overwrite its contents on every external state emission without regard to user focus.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Active Focus Guard & Selection Preservation Invariant**:\n$$\\forall w \\in \\text{InputWidgets}, \\quad \\text{UpdateTextController}(w) \\iff \\neg \\operatorname{HasFocus}(w) \\lor \\operatorname{TextDiverged}(w, \\text{ExternalState})$$\n  When bridging reactive state stores to text input fields, bind an internal `FocusNode`. Only synchronize external text changes into `TextEditingController.text` when `!_focusNode.hasFocus`. When focused, defer or reconcile external emissions only when external state explicitly supersedes local user input, preserving active typing and cursor selection.",
+  "raw_hash": "889aedce709c1b012b130ac5785d6f497164a1d1eeccd6c19650d1bdaca66c66",
+  "wound": "Updating `_controller.text = newText` inside `didUpdateWidget` or a reactive listener overwrites active user input when state emissions stream into a Flutter form. This overwrite drops keystrokes, resets cursor selection to index 0, and disrupts virtual keyboard focus.",
+  "trap": "Treating the external reactive store as an unconditional source of truth and overwriting `TextEditingController.text` on every state emission regardless of `FocusNode` state.",
+  "circuit_breaker": null,
+  "reflex": "Guard `TextEditingController` synchronization with focus state and explicit external override checks.\n$$\\forall w \\in \\text{InputWidgets}, \\quad \\text{UpdateTextController}(w) \\iff \\big(\\neg \\operatorname{HasFocus}(w) \\land \\operatorname{TextDiverged}(w, \\text{ExternalState})\\big) \\lor \\operatorname{ExternalSupersedes}(w, \\text{ExternalState})$$\n1. Bind an internal `FocusNode` to every reactive Flutter text input widget.\n2. Synchronize `TextEditingController.text` from external state only when `!_focusNode.hasFocus` and the text differs.\n3. While `_focusNode.hasFocus` is true, apply external text only when external state explicitly supersedes local input.\n4. Preserve active typing and cursor selection whenever external stream emissions echo local edits.",
+  "socratic_probe": "What happens to cursor selection when `didUpdateWidget` assigns `TextEditingController.text` while `FocusNode.hasFocus` is true? How does your sync predicate separate unfocused stream updates from explicit external overrides?",
+  "keywords": [
+    "flutter TextEditingController reactive state",
+    "sync TextEditingController didUpdateWidget",
+    "FocusNode hasFocus form input",
+    "preserve cursor selection TextField",
+    "bind stream state flutter form",
+    "update text controller external state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Fix the reflex display math operator from logical OR to logical AND (or explicit ExternalSupersedes) so focused TextEditingController instances do not overwrite active user typing. Scope languages to dart under SCAR-LANG-DART-UI.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

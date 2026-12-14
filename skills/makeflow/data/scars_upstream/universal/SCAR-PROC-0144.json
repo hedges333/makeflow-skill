@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0144",
+  "ss_id": "SCAR-PROC-144",
+  "original_id": null,
+  "title": "Senior Planner Mode 10-Step Architectural Trajectory & Epistemic Decomposition (Belnap Bilattice Status Ledger, Gherkin Behavioral Contract IR, & Step-Back Anti-Collision Matrix)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Target 0 / Regime 1: Senior Planner Mode & Backlog Decomposition"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When autonomous LLM agents are asked to plan a major feature, epic, or multi-package initiative, they suffer from **The Flat Hallucinated Backlog Pathology**:\n  1. The agent rushes directly from reading the user's initial prompt to outputting a naive list of files to edit or 10 shallow tickets.\n  2. Because the agent fails to establish an explicit epistemic status ledger, conflicting assumptions between the prompt, existing code, and domain rules are silently averaged together (*Ex Falso Quodlibet*), resulting in contradictory requirements.\n  3. The emitted tickets lack formal behavioral acceptance criteria, leaving downstream coding agents to guess at edge cases and truth tables.\n  4. Most critically, because the agent skips cross-subsystem collision analysis, the tickets suffer from circular dependencies, conflicting model mutations, namespace collisions, and missing prerequisite infrastructure (such as lack of CI or missing schema migrations), leading to downstream merge deadlocks and rework.",
+  "raw_trap": "**The \"Instant Backlog\" Seduction**: Answering a planning prompt by immediately spitting out a markdown bullet list of proposed tickets (*\"Here is your 5-step plan: 1. Create database, 2. Add API, 3. Build UI...\"*) without interrogating physical bounds, probing architectural forks with the operator, formulating Gherkin behavioral contracts, or auditing for single-processor ownership and dependency closures.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Junior planners hallucinate feature lists; senior planners interrogate invariants, failure modes, physical bounds, and cross-subsystem collisions. A plan is not a list of files to touch; it is a proof of non-collision against the repository's known failure landscape. You must execute all 10 steps of the architectural trajectory before publishing tickets.",
+  "raw_circuit_breaker": "Halt! Junior planners hallucinate feature lists; senior planners interrogate invariants, failure modes, physical bounds, and cross-subsystem collisions. A plan is not a list of files to touch; it is a proof of non-collision against the repository's known failure landscape. You must execute all 10 steps of the architectural trajectory before publishing tickets.",
+  "raw_reflex": "$$\\text{FeaturePrompt} \\xrightarrow{\\text{Step 1--4}} \\text{BelnapLedger}_{\\text{100\\% ESTABLISHED}} \\xrightarrow{\\text{Step 5--6}} \\text{MacroTopology} \\xrightarrow{\\text{Step 7--8}} \\text{Tickets}_{\\text{Gherkin IR}} \\xrightarrow{\\text{Step 9: AntiCollision}} \\text{Backlog}_{\\text{Published}}$$\n  1. *Step 1--2 (Archaeology & Epistemic Ledger)*: Ingest relevant codebase context, previous PRs, and active skills. Initialize the Belnap Four-Valued Epistemic Status Ledger ($\\mathcal{FOUR} = \\{T, B, N, F\\}$). Every technical assumption must be explicitly tagged `ESTABLISHED` $[T]$, `CONTRADICTED` $[B]$, or `UNKNOWN` $[N]$. Never proceed to ticketing while any proposition remains `CONTRADICTED`.\n  2. *Step 3--4 (Constraints & Socratic Forks)*: Surface conflicting specifications as explicit Socratic forks with concrete options (for example decoupled vs integrated hosting, static vs dynamic routing). Resolve all forks with the operator to transition propositions to `ESTABLISHED`.\n  3. *Step 5--6 (Macro Component Topology & Reference Implementations)*: Map the end-to-end data flow and division of labor with a Mermaid diagram. Enforce single-processor ownership and the Edge-Async, Core-Sync Architecture (`SCAR-ARCH-19`). Inspect battle-tested reference implementations in companion repositories before designing bespoke components.\n  4. *Step 7--8 (Proposed Plan & Gherkin Behavioral Contract IR)*: Decompose into discrete tickets where every ticket includes:\n     - Context & Problem Statement (\"The Wound\");\n     - Scope & Physical Coordinates (`SCAR-PROC-82`);\n     - Known Traps to Avoid (referencing canonical scars);\n     - Formal **Gherkin Behavioral Contract IR (`SCAR-PROC-132`)** (`Given` / `When` / `Then` + `Examples:` truth tables).\n  5. *Step 9 (Step-Back Anti-Collision Matrix — Dijkstra Blocker Barrier)*: Audit the proposed ticket set across five canonical dimensions:\n     - *Single-Processor Ownership*: Exactly one subsystem owns each mutation or compilation step.\n     - *Schema Convergence*: All tickets share identical data models and wire schemas.\n     - *Storage & Build Namespace Isolation*: Generated code and build outputs occupy isolated namespaces without root pollution.\n     - *Transitive Dependency Closure*: Strict acyclic topological ordering ($\\text{Ticket A} \\prec \\text{Ticket B} \\prec \\dots$), mandating $\\text{CI}_{\\text{P0}} \\prec \\text{Features}_{\\text{P1}}$ (`SCAR-CI-12`).\n     - *Confidentiality & Branch Hygiene*: Automated negative-regex audits and clear branch strategies.\n  6. *Step 10 (Ticketing Distribution)*: Publish self-contained issue specifications to the ticketing platform (GitHub or Linear) with priority (`P0`..`P3`) and track labels, linking back to the parent initiative.",
+  "raw_hash": "a83c9079d14ce8434e5ba9233f040f34c39897d036e81f47ae31f55241c73805",
+  "wound": "When planning a multi-component feature or initiative, an agent jumps straight from the prompt to a flat file list or shallow ticket backlog. Without an epistemic ledger, conflicting prompt and codebase assumptions blend silently into contradictory requirements. Without behavioral contracts and cross-subsystem collision checks, downstream implementation hits circular dependencies, schema drift, and namespace collisions.",
+  "trap": "Agents answer a planning request with an instant bulleted backlog before checking repository bounds, unresolved forks, data flow, or subsystem ownership. They also file issues autonomously without explicit human confirmation.",
+  "circuit_breaker": "Halt before drafting a flat backlog.\nVerify invariants, subsystem ownership, and non-collision during Target 15 and Target 20 first.\nNever create remote issues without explicit human confirmation (`SCAR-PROC-108`).",
+  "reflex": "Follow Makeflow Target 15 archaeology and Target 20 planning before proposing a multi-part backlog.\nTrack every technical assumption in a Belnap ledger as `ESTABLISHED`, `CONTRADICTED`, or `UNKNOWN`.\nResolve all `CONTRADICTED` assumptions and architectural forks with the user during Target 15 using `ask_question`.\nMap end-to-end component topology and single-processor ownership in `.workflow/state/20_plan.md`.\nAuthor behavioral acceptance contracts according to the configured `planning.bddMode` setting.\nAudit proposed changes for single-processor ownership, shared schema convergence, namespace isolation, and acyclic dependency order.\nPresent any proposed follow-up tickets to the user in chat after checking existing open issues.\nCreate issues only after explicit human confirmation (`SCAR-PROC-108`).",
+  "socratic_probe": "What unresolved assumptions or architectural forks must trigger a halt before writing `.workflow/state/20_plan.md`? Which subsystems share schemas or build namespaces across the proposed topology? How does `planning.bddMode` shape behavioral acceptance contracts for the planned feature?",
+  "keywords": [
+    "plan multi-component feature",
+    "decompose architectural epic",
+    "author Target 20 plan",
+    "configure planning.bddMode scenarios",
+    "map subsystem component topology",
+    "check cross-module dependencies",
+    "propose follow-up GitHub issues"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Belnap epistemic tracking, Socratic forks, topology mapping, and anti-collision checks. Align planning to Makeflow Targets 15 and 20, respect planning.bddMode, and require human confirmation before creating issues per SCAR-PROC-108.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

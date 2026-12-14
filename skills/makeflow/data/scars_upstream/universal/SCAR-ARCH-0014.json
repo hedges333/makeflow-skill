@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ARCH-0014",
+  "ss_id": "SCAR-ARCH-14",
+  "original_id": null,
+  "title": "Parameter Threshold Context Bundling (The Linter Argument Saturation Trap)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Static analysis and linter failures (`number-of-parameters: Function has 7 parameters (threshold is 6)`) triggered when extending internal calculation helpers or spatial algorithms with additional contextual parameters.",
+  "raw_trap": "Scalar Parameter Append Momentum. When an internal helper function requires additional context, the agent naively appends primitive dependencies individually (`point`, `annotations`, `viewport`, `extent`, `size`, `maxCanvasDistance`, `excludedAnnotationId`), tripping hard toolchain thresholds.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Aggregate Context Bundling**:\nWhen an internal method consumes three or more constituent properties belonging to an existing controller or domain configuration aggregate, pass the aggregate entity directly (`required ImageAnnotationController controller`), collapsing parameter cardinality from seven down to five while providing compile-time extensibility for future spatial queries.",
+  "raw_hash": "6bea666f5fb2f214a26fc4e58202014ea1e398003bf6beb1e1df7a9c332acd6e",
+  "wound": "Extending calculation helpers with extra contextual parameters triggers static analyzer failures like `number-of-parameters: Function has 7 parameters (threshold is 6)`.",
+  "trap": "You append primitive arguments individually (`point`, `annotations`, `viewport`, `extent`, `size`, `maxCanvasDistance`, `excludedAnnotationId`) whenever a helper needs more context, tripping parameter-count thresholds.",
+  "circuit_breaker": null,
+  "reflex": "When an internal method reads three or more properties from an existing controller or configuration aggregate, pass the aggregate directly. For example, accept `required ImageAnnotationController controller` to reduce parameter count and allow clean future extensions.",
+  "socratic_probe": "Does the calculation helper accept three or more individual properties from one controller or configuration aggregate? How does passing the aggregate object affect parameter count and future extensibility?",
+  "keywords": [
+    "add parameter to helper function",
+    "pass context object to method",
+    "refactor long function parameter list",
+    "bundle controller properties into aggregate",
+    "configure number-of-parameters linter rule",
+    "extend calculation helper signature"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

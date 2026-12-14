@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-DOC-0011",
+  "ss_id": "SCAR-DOC-11",
+  "original_id": null,
+  "title": "The Orphaned Mirror File & Whole-Repository Identifier Sweep Invariant",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    80
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 80: merge"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When updating an append-only rule taxonomy, numerical ID range, or cross-cutting architectural constant across a repository, the agent updates the primary canonical documentation and known secondary guides, but misses less obvious tertiary mirror files (such as tool-specific AI instruction mirrors in `.github/instructions/`, `.cursorrules`, or IDE assistant prompts). This leaves fragmented, desynchronized rule references that mislead automated review bots and future agent sessions.",
+  "raw_trap": "Checklist-Driven Localized Modification. The agent updates only the files explicitly listed in the ticket prompt or previously flagged by reviewers. In multi-assistant environments where different AI tools consume independent configuration files mirroring the same taxonomic facts, relying on memory or localized checklists guarantees that auxiliary mirrors are orphaned.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Whole-Repository Identifier Sweep Invariant**:\n$$\\forall \\text{ID}_{\\text{old}} \\to \\text{ID}_{\\text{new}}, \\quad \\operatorname{Verify}\\left(\\operatorname{grep}\\left(\\mathcal{R}_{\\text{monorepo}}, \\text{ID}_{\\text{old}}\\right) == \\emptyset\\right)$$\n  Whenever any module's, rule's, or skill's declared identifier, numerical range, or enum tag changes, the agent must execute a literal, repository-wide case-sensitive `grep` across all file extensions (including hidden dot-directories like `.github/`, `.agents/`, and `.cursor/`) before presenting the diff. A taxonomy migration is incomplete until all occurrences of the old identifier in text and markdown configurations evaluate to zero.",
+  "raw_hash": "f3b156fa73a35ff88356f0c50b8af3bae206e9c35239ed9337bcf06637e762b0",
+  "wound": "When updating a rule taxonomy, numerical ID range, or shared constant, agents edit primary documentation and known guides. They miss tertiary mirror files in `.github/instructions/`, `.cursorrules`, or IDE prompts. Desynchronized rule references remain in the repository and mislead review bots and future sessions.",
+  "trap": "Agents update only files named in the ticket prompt or reviewer comments. Multiple AI tools read separate configuration mirrors of the same taxonomy facts. Relying on memory or local checklists leaves auxiliary mirrors outdated.",
+  "circuit_breaker": null,
+  "reflex": "Apply the whole-repository identifier sweep invariant on every taxonomy or identifier rename.\n$$\\forall \\text{ID}_{\\text{old}} \\to \\text{ID}_{\\text{new}}, \\quad \\operatorname{Verify}\\left(\\operatorname{grep}\\left(\\mathcal{R}_{\\text{monorepo}}, \\text{ID}_{\\text{old}}\\right) == \\emptyset\\right)$$\nWhen changing any module, rule, or skill identifier, run a repository-wide case-sensitive `grep`. Search every file extension and hidden directory including `.github/`, `.agents/`, and `.cursor/`. Verify zero occurrences of the old identifier remain in text and configuration files before presenting the diff.",
+  "socratic_probe": "When renaming a rule identifier or numerical range, which hidden configuration mirrors might hold old references? Have you run a case-sensitive repository `grep` across `.github/`, `.agents/`, and `.cursor/` directories? How will you confirm zero old identifiers remain across documentation and assistant configs before presenting the diff?",
+  "keywords": [
+    "rename rule identifier",
+    "update taxonomy range",
+    "sync AI instruction files",
+    "repository-wide grep sweep",
+    "update mirror documentation",
+    "multi-assistant config sync"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

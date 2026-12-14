@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-TOOL-0017",
+  "ss_id": "SCAR-TOOL-17",
+  "original_id": null,
+  "title": "The Lazy-Loaded MCP Tool Schema Guessing Trap (Heuristic Parameter Hallucination vs Schema Introspection & Cross-Client Tool Divergence)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    70,
+    80,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 70: ci-triage",
+    "Target 80: merge",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 00 (Pre-flight Tool Probing), Target 10 (Ticket Intake), Target 70 (Bot Quiescence / Linear Update), Target 80 (Peer Review Handoff), Target 90 (Post-Mortem Consolidation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling a lazily-loaded Model Context Protocol (MCP) tool via `call_mcp_tool` with guessed parameter names, singular-vs-array type mismatches, or REST/Jira legacy keys (for example emitting `linear_get_issue` with `{\"issueId\": \"TICKET-123\"}` instead of `{\"identifier\": \"TICKET-123\"}`, or `linear_search_issues_by_identifier` with `{\"identifier\": \"TICKET-123\"}` instead of `{\"identifiers\": [\"TICKET-123\"]}`) triggers instant runtime MCP error `-32602` (`Invalid params: Missing required parameters`) or `-32603` (`Internal error / Failed to get issue`). In autonomous workflows, this causes avoidable step crashes, breaks pipeline determinism, and risks entering secondary recovery cascades where models guess yet another invalid parameter format. Furthermore, documenting tool names based on one specific host client (such as citing `save_issue` from Claude Code's hosted Linear MCP) misleads agents running under IDE environments (such as Antigravity) that expose granular operation-specific tools (`linear_edit_issue`, `linear_create_issue`, `linear_get_issue`).",
+  "raw_trap": "You just identified a ticket ID (`1, 2, 3, 4`), so your training screams to immediately dispatch `call_mcp_tool` using the ubiquitous parameters entrained across millions of GitHub and Jira web tutorials—`issueId`, `ticketId`, `issue_number`, or a plain string `identifier` (`5, 6, 7, 8`)—assuming every issue tracker connector follows standard REST conventions without consulting the local schema.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP (NOOO!). You have explicit constitutional permission to halt before dispatching `call_mcp_tool`. You do not know this MCP server's exact parameter names, expected types (singular string vs `List<String>`), or required fields. Guessing MCP arguments from training-distribution intuition is a guaranteed `-32602` protocol fault. Halt forward momentum, revoke the immediate call promise, and inspect the schema file first.",
+  "raw_circuit_breaker": "STOP (NOOO!). You have explicit constitutional permission to halt before dispatching `call_mcp_tool`. You do not know this MCP server's exact parameter names, expected types (singular string vs `List<String>`), or required fields. Guessing MCP arguments from training-distribution intuition is a guaranteed `-32602` protocol fault. Halt forward momentum, revoke the immediate call promise, and inspect the schema file first.",
+  "raw_reflex": "Climb $[E, F, G, H]$ instead:\n  * **E (Examine Local Schema File)**: Before calling any unfamiliar or lazily-loaded tool via `call_mcp_tool`, read its authoritative JSON schema file at `/Users/<user>/.gemini/antigravity/mcp/<serverName>/<toolName>.json` (or context schema definition). Verify `required` properties and parameter types.\n  * **F (Format Types Strictly)**: Match the schema's exact data structures—distinguish singular identifiers (`\"identifier\": \"TICKET-XXX\"`) from collection filters (`\"identifiers\": [\"TICKET-XXX\"]`), and object payloads from scalar parameters.\n  * **G (Ground Client Namespace Divergence)**: When authoring shared team documentation or agent skills (`.agents/skills/`), document the canonical logical operation while explicitly distinguishing host-specific MCP connectors (for example noting that hosted Claude Code Linear connectors expose `save_issue` while Antigravity MCP servers register granular tools such as `linear_get_issue`, `linear_edit_issue`, and `linear_create_issue`).\n  * **H (Hermetic Fallback & Verification)**: If an MCP call returns `-32602` or `-32603`, do NOT guess a third variation. Immediately read the `<toolName>.json` schema file directly from disk, align arguments to the schema contract, and resume execution cleanly.",
+  "raw_hash": "325c07d682ab19dec3b808cc0eb8081d3369139be2994c3676b2878fe97a3eb2",
+  "wound": "Calling a lazy-loaded MCP tool via `call_mcp_tool` with guessed arguments causes protocol errors. Passing `{\"issueId\": \"TICKET-123\"}` to `linear_get_issue` instead of `{\"identifier\": \"TICKET-123\"}` returns `-32602` (`Invalid params: Missing required parameters`). Passing `{\"identifier\": \"TICKET-123\"}` to `linear_search_issues_by_identifier` instead of `{\"identifiers\": [\"TICKET-123\"]}` triggers `-32603` (`Internal error / Failed to get issue`). Documenting client-specific names like `save_issue` misleads IDE agents exposing `linear_edit_issue`, `linear_create_issue`, and `linear_get_issue`.",
+  "trap": "After identifying a ticket (`1, 2, 3, 4`), agents invoke `call_mcp_tool` with familiar REST keys (`5, 6, 7, 8`). They guess `issueId`, `ticketId`, `issue_number`, or string `identifier` without reading the local MCP tool schema.",
+  "circuit_breaker": "STOP. Halt before invoking `call_mcp_tool` on any unfamiliar MCP tool. You do not know its exact parameter names, singular versus `List<String>` types, or required fields. Guessing arguments triggers `-32602`. Inspect the local schema file before calling the tool.",
+  "reflex": "Follow steps $[E, F, G, H]$ before invoking lazy-loaded MCP tools.\n1. Read the JSON schema file under your app data directory, such as `/Users/<user>/.gemini/antigravity/mcp/<serverName>/<toolName>.json`, before calling `call_mcp_tool`. Verify every `required` property and parameter type.\n2. Match schema types strictly. Separate singular keys like `\"identifier\": \"TICKET-XXX\"` from arrays like `\"identifiers\": [\"TICKET-XXX\"]`.\n3. Document logical operations clearly in shared `.agents/skills/` guides. Distinguish host tool names like `save_issue` from granular tools like `linear_get_issue`, `linear_edit_issue`, and `linear_create_issue`.\n4. When a call returns `-32602` or `-32603`, read `<toolName>.json` from disk before retrying.",
+  "socratic_probe": "Did you halt before invoking call_mcp_tool to read the local MCP tool JSON schema file? Which exact required keys and scalar versus array types does the schema declare?",
+  "keywords": [
+    "call_mcp_tool argument schema",
+    "lazy-loaded MCP tool JSON",
+    "MCP server tool parameters",
+    "Linear MCP issue query",
+    "agent skill MCP documentation",
+    "MCP tool required fields"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

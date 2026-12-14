@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0147",
+  "ss_id": "SCAR-PROC-147",
+  "original_id": null,
+  "title": "The Ritual Recitation Gambit vs. The Counterfactual Assertion Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NullPointerException"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "20, 30, 31, 35 (Target 20: Reproduction & TDD Plan, Target 30: Implementation & TDD Execution, Target 31: Pin-Drop Boundary, Target 35: Failure Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When confronted with a failing test assertion or compiler diagnostic, both artificial agents and human junior engineers engage in **The Ritual Recitation Gambit**: reciting the failing line number and exception text verbatim as a performative syntactic ritual, only to immediately execute the exact same naive, presumptive patch without revising their underlying causal hypothesis. For example, an agent prompted to \"analyze the failing test\" emits:\n  > *\"I see that `testUserHydration` failed with `NullPointerException` at line 84 because `user` is null. To fix this, I will now add a null check on line 42.\"*\n  The agent satisfies the superficial conversational constraint (it quoted the line and the exception), but learned nothing from reality. It immediately slides back into intent-space (\"what I was trying to do\") and re-attempts the exact patch that physical reality just rejected, inducing an Apology Thrash Spiral.",
+  "raw_trap": "1. *Syntactic Compliance Masquerading as Causal Diagnosis*: Assuming that because the agent or human recited the error message, it has understood the failure mechanism.\n  2. *Intent-Space Regression*: Permitting the agent to explain what it was *trying* to do rather than proving why the system physically behaved as it did.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Reciting an error line is not a diagnosis. Forbid forward edits until the failure is physically isolated by a counterfactual assertion. The model is given explicit permission to drop its sunk cost and declare: *\"My working hypothesis is false; the system is doing something unexpected.\"*",
+  "raw_circuit_breaker": "HALT! Reciting an error line is not a diagnosis. Forbid forward edits until the failure is physically isolated by a counterfactual assertion. The model is given explicit permission to drop its sunk cost and declare: *\"My working hypothesis is false; the system is doing something unexpected.\"*",
+  "raw_reflex": "**The Counterfactual Inversion Invariant (`SCAR-PROC-147`)**:\n  When triaging a failure, the agent is strictly prohibited from proposing or applying a fix until it satisfies the three-part Counterfactual Inversion:\n  1. *The Author Precondition*: State explicitly what invariant the test author assumed to be true when authoring the failing line.\n  2. *The Causal Provenance*: Trace the bad value backwards from the crash site to the exact call site where the invariant was violated (never accept a superficial null check at the crash site).\n  3. *The Minimal Physical Reproduction (Target 20 Barrier)*: Construct a standalone, minimal test harness that produces the exact failure signature in isolation before touching production code. An agent cannot fake a physical test failure; constructing the minimal repro physically breaks the illusion.",
+  "raw_hash": "db467cd2f9de4252cfae0f2c0e936517ccec6289653fc6c20c95b5cb74b30cfe",
+  "wound": "When a test or compiler diagnostic appears, an agent recites the line number and exception message verbatim. The agent then applies the same superficial patch without revising its causal model. For example, the agent adds a defensive null check at the crash site instead of tracing why the value became null. Reality rejects the patch again and starts a repetitive thrash loop.",
+  "trap": "Agents treat reciting an error message as causal diagnosis. They explain what the code intended to do instead of proving why the system produced the unexpected value.",
+  "circuit_breaker": "Halt immediately. Reciting an error line is not a diagnosis. Block all production edits until a counterfactual test isolates the root cause. Drop your prior hypothesis when runtime evidence contradicts your expectation.",
+  "reflex": "Satisfy three counterfactual checks before patching production code.\n\n1. State the exact precondition that the failing test or caller expected to hold.\n2. Trace the invalid value backward from the symptom site to the exact call site that broke the invariant.\n3. During Makeflow Target 30 TDD Red, build a minimal isolated test that reproduces the exact behavior.\n4. Edit production code only after the Target 30 Red test confirms the causal hypothesis.",
+  "socratic_probe": "When must you halt production edits and discard your current hypothesis about the failing test? Which upstream call site actually broke the expected precondition before the Target 30 Red reproduction ran?",
+  "keywords": [
+    "root cause analysis",
+    "tdd red test setup",
+    "trace caller precondition",
+    "minimal test reproduction",
+    "target 30 tdd workflow",
+    "verify test invariant"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Align minimal reproduction barrier with Makeflow Target 30 TDD Red instead of Target 20 Plan and re-namespace from Java to universal SCAR-PROC.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

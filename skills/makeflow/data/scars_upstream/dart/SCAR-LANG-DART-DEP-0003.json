@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-DEP-0003",
+  "ss_id": "SCAR-DEP-03",
+  "original_id": null,
+  "title": "Dependency Manifest Lower-Bound Drift & The Transitive Lockfile Illusion (The Lockfile Satisfaction Fallacy)",
+  "category": "DEP",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Utilizing new APIs, named parameters, methods, or interfaces introduced in a minor or patch dependency version (for example `reevaluateOn:` introduced in `kaisel 1.1.0`) while leaving the dependency constraint in `pubspec.yaml` anchored to an older version (for example `kaisel: ^1.0.0`) creates an invalid semantic contract. When consumers, fresh repository clones, or CI pipelines resolve dependencies under minimum-bound constraints (such as `dart pub downgrade` or environments where an unrelated package holds the dependency at `1.0.x`), the package manager resolves the older version where the new API does not exist, causing fatal compilation breakage (`The named parameter 'reevaluateOn' isn't defined`).",
+  "raw_trap": "Vanilla LLMs observe that the local environment already satisfies compilation because `pubspec.lock` contains the newer resolved version, and local test runners (`dart analyze`, `flutter test`) report green status. The agent minimizes immediate token diffs and conflates local environment resolution with manifest contract validity (*\"Kaisel 1.1.0 is already satisfied by `kaisel: ^1.0.0` in `pubspec.yaml` and resolved in `pubspec.lock`\"*), developing an attentional blind spot toward downstream consumers and clean dependency resolution graphs.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Whenever code consumes an API, parameter, method, or type introduced in dependency version `X.Y.Z`, the package manifest (`pubspec.yaml`) must explicitly enforce a lower-bound constraint of `^X.Y.Z` (or `\">=X.Y.Z <(X+1).0.0\"`). Agents must never cite local lockfile resolution (`pubspec.lock`) to justify omitting manifest lower-bound updates. The manifest contract is an unconditional commitment to all downstream consumers across the entire declared version spectrum.",
+  "raw_hash": "23ad71f5c83f5fac21521cc3f1888988840fd8c1480ca3f362e9e8a805f9e317",
+  "wound": "Code calls a new API such as `reevaluateOn:` introduced in `kaisel 1.1.0` while `pubspec.yaml` stays pinned to `kaisel: ^1.0.0`. Downstream consumers or `dart pub downgrade` resolve `1.0.x` without that parameter. Compilation stops with `The named parameter 'reevaluateOn' isn't defined`.",
+  "trap": "Local `pubspec.lock` resolves the newer package, so `dart analyze` and `flutter test` pass locally. An agent keeps `kaisel: ^1.0.0` in `pubspec.yaml` to shrink diffs. The agent mistakes local lockfile resolution for a valid package manifest contract.",
+  "circuit_breaker": null,
+  "reflex": "When code consumes an API introduced in version `X.Y.Z`, update the `pubspec.yaml` lower bound. Set the constraint to `^X.Y.Z` or `\">=X.Y.Z <(X+1).0.0\"`. Never cite `pubspec.lock` resolution to skip updating `pubspec.yaml`. Keep the manifest contract valid across every declared version.",
+  "socratic_probe": "What happens if downstream builds run `dart pub downgrade` against the lower bound in `pubspec.yaml`? Does `pubspec.yaml` enforce the minimum version for every called API?",
+  "keywords": [
+    "pubspec.yaml version constraint",
+    "dart pub downgrade check",
+    "update package lower bound",
+    "adopt new dependency api",
+    "pubspec.lock versus pubspec.yaml",
+    "dart semantic versioning constraint",
+    "package dependency upgrade"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

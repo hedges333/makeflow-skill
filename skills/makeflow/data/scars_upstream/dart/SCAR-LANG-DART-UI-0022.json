@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-UI-0022",
+  "ss_id": "SCAR-UI-22",
+  "original_id": null,
+  "title": "Intra-Token Non-Breaking Space (`\\u00A0`) Group Binding vs. Inter-Group Soft Delimiters in Narrow Mobile Columns, Comma-vs-Slash Cardinality Disambiguation for Unpaired Multi-Value Options, and Locale-Aware `NumberFormat.decimalPattern` Rendering",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 25 (TDD RED), Target 30 (Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. **Orphaned Unit Symbols and Broken Compound Tokens in Narrow `Expanded` Table Cells**: Rendering compound measurement or zone tokens (such as `\"16.3 mm\"`, `\"26 mm\"`, `\"1 W\"`, `\"0.5 W\"`, or `\"1b + 2b\"`) with regular ASCII spaces (`U+0020`) inside multi-column `Row` / `Expanded` table cells on narrow mobile viewports (`320px–375px`) causes Flutter's line-wrapping layout engine to break lines *inside* a logical token (for example wrapping `\"16.3 mm / 26 mm\"` into `\"16.3\\nmm / 26\\nmm\"` or `\"1b + 2b\"` into `\"1b +\\n2b\"`), destroying tabular readability.\n  2. **False Visual Pairing Between Adjacent Columns When Sharing `' / '` Delimiters**: Using `' / '` as the universal separator for both paired column options (where column $A$'s `\"X1 / X2\"` maps $1\\text{-to-}1$ to column $B$'s `\"Y1 / Y2\"`) and unpaired multi-value options in an adjacent column (where `\"W1 / W2\"` represents independent alternatives not indexed by column $A$) tricks the user into reading a false positional correspondence across columns.\n  3. **Hardcoded Period Decimal Formatting (`toStringAsFixed`) in Localized Numeric Ranges**: Formatting numeric dimensions or multipliers with `.toStringAsFixed(1)` (hardcoding `.` as the decimal separator) violates locale conventions in comma-decimal locales (`de`, `sv`, `fr`) and leaves trailing `.0` noise on integer values (`26.0 mm` instead of `26 mm`).",
+  "raw_trap": "1. **Relying on `softWrap: false` or `TextOverflow.ellipsis` Instead of Typographic Token Binding**: Developers either leave regular ASCII spaces in formatted strings (allowing ugly mid-unit line breaks) or apply `maxLines: 1, overflow: TextOverflow.ellipsis` to table cells, which truncates safety-critical engineering numbers (`\"16.3 mm, 2...\"`) on compact screens.\n  2. **Using `' / '` Uniformly Across All Multi-Option Lists**: Treating every `List<Option>` in a table row as a slash-separated string without distinguishing whether the options are positionally coupled to another column's slash-separated options or represent independent scalar values.\n  3. **Using String Interpolation With Raw `double.toStringAsFixed`**: Writing `'${value.toStringAsFixed(1)} mm'` instead of formatting through an `intl` `NumberFormat.decimalPattern(locale)..maximumFractionDigits = 1`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. **Bind Intra-Token Groups With Non-Breaking Spaces (`\\u00A0`, `U+00A0`) and Separate Inter-Token Groups With Regular Spaces (`' '`, `U+0020`)**:\n     * Inside every indivisible value-plus-unit or compound-zone token, use `\\u00A0` (`'${formattedNumber}\\u00A0mm'`, `'1\\u00A0W'`, `'0.5\\u00A0W'`, `'1b\\u00A0+\\u00A02b'`).\n     * Between distinct options, keep a regular ASCII space after the delimiter (`', '` or `' / '`).\n     * This typographic hierarchy guarantees that Flutter wraps lines **only at option boundaries** (for example `\"16.3\\u00A0mm,\\n26\\u00A0mm\"` or `\"1b\\u00A0+\\u00A02b /\\n1a\\u00A0+\\u00A02a\"`), never stranding `\"mm\"`, `\"W\"`, or `\"+\"` on a new line while preserving full multi-line visibility without ellipsis truncation.\n  2. **Reserve `' / '` Strictly for Positionally Paired Options and Use `', '` for Unpaired Multi-Value Alternatives**: When multiple columns in a row display option lists, reserve `' / '` for columns whose $i$-th elements correspond $1\\text{-to-}1$ (for example Angle `\"45° / 60°\"` paired with Zone `\"1\\u00A0W / 0.5\\u00A0W\"`), and join unpaired multi-value options in adjacent columns with `', '` (`\"16.3\\u00A0mm, 26\\u00A0mm\"`).\n  3. **Format Display Numbers via Locale-Aware `NumberFormat.decimalPattern`**: Always format user-facing decimal measurements using `NumberFormat.decimalPattern(locale)..maximumFractionDigits = 1` (or equivalent locale-aware formatter) so integer values elide trailing zeros (`26\\u00A0mm`) and fractional values respect the active locale's decimal separator (`16.3\\u00A0mm` in `en`, `16,3\\u00A0mm` in `de`/`sv`).",
+  "raw_hash": "f01afd9e72aed2e4e8eabe47355531e3a785a2e438fa0a147862a619014c32bd",
+  "wound": "1. Compound tokens like `\"16.3 mm\"`, `\"26 mm\"`, `\"1 W\"`, `\"0.5 W\"`, or `\"1b + 2b\"` use ASCII space `U+0020`. Inside narrow `Row` and `Expanded` cells (`320px–375px`), `\"16.3 mm / 26 mm\"` wraps into `\"16.3\\nmm / 26\\nmm\"` and `\"1b + 2b\"` wraps into `\"1b +\\n2b\"`.\n2. Using `' / '` for paired columns maps column $A$ `\"X1 / X2\"` $1\\text{-to-}1$ to column $B$ `\"Y1 / Y2\"`. Reusing `' / '` for unpaired options (`\"W1 / W2\"`) implies false pairing with column $A$.\n3. Formatting decimals with `toStringAsFixed` via `.toStringAsFixed(1)` hardcodes `.` in locales like `de`, `sv`, and `fr`. It also adds `.0` noise like `26.0 mm` instead of `26 mm`.",
+  "trap": "1. Developers leave regular spaces or add `softWrap: false` with `TextOverflow.ellipsis` (`maxLines: 1, overflow: TextOverflow.ellipsis`). That truncates engineering values like `\"16.3 mm, 2...\"` on compact screens.\n2. Developers join every `List<Option>` with `' / '` without checking whether options pair positionally with another column.\n3. Developers interpolate `double.toStringAsFixed` as `'${value.toStringAsFixed(1)} mm'` instead of using `intl` `NumberFormat.decimalPattern(locale)..maximumFractionDigits = 1`.",
+  "circuit_breaker": null,
+  "reflex": "1. Bind intra-token groups with non-breaking space `\\u00A0` (`U+00A0`) and separate options with regular space `' '` (`U+0020`). Use `\\u00A0` inside each token: `'${formattedNumber}\\u00A0mm'`, `'1\\u00A0W'`, `'0.5\\u00A0W'`, `'1b\\u00A0+\\u00A02b'`. Keep a regular space after delimiters `', '` or `' / '`. Lines wrap at option boundaries like `\"16.3\\u00A0mm,\\n26\\u00A0mm\"` or `\"1b\\u00A0+\\u00A02b /\\n1a\\u00A0+\\u00A02a\"`, never stranding `\"mm\"`, `\"W\"`, or `\"+\"`.\n2. Use `' / '` only when $i$-th elements correspond $1\\text{-to-}1$ across columns, such as `\"45° / 60°\"` with `\"1\\u00A0W / 0.5\\u00A0W\"`. Join unpaired multi-value options with `', '` such as `\"16.3\\u00A0mm, 26\\u00A0mm\"`.\n3. Format display decimals with `NumberFormat.decimalPattern` via `NumberFormat.decimalPattern(locale)..maximumFractionDigits = 1`. Integers drop trailing zeros (`26\\u00A0mm`), and decimals match the locale (`16.3\\u00A0mm` in `en`, `16,3\\u00A0mm` in `de` and `sv`).",
+  "socratic_probe": "Where will Flutter wrap measurement units inside narrow Expanded table cells on a 320px screen? Do your delimiters separate paired from unpaired options and format decimals via NumberFormat.decimalPattern?",
+  "keywords": [
+    "Flutter narrow table column text wrap",
+    "Dart non-breaking space unit formatting",
+    "NumberFormat.decimalPattern intl",
+    "localized decimal display Flutter",
+    "multi-value table cell delimiter",
+    "Expanded Row mobile layout"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

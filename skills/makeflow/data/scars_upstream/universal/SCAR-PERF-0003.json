@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PERF-0003",
+  "ss_id": "SCAR-PERF-03",
+  "original_id": null,
+  "title": "High-Frequency Gesture Loop Allocation Invariant (The 120Hz Hot-Path Pointer Churn Trap)",
+  "category": "PERF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Severe UI frame drops, micro-stutters, and periodic garbage collector (GC) pauses during high-frequency pointer moves (mouse dragging, stylus drawing, or touch gestures on 60 Hz to 120 Hz displays). Allocating collections or closures inside gesture handlers rapidly saturates generational heap buffers during dragging, causing frame rasterization to exceed the rigid 8.33-millisecond frame budget.",
+  "raw_trap": "The Microsecond Mirage. Utilizing standard collection filtering (for example `annotations.where((a) => a.id != targetId).toList()`) inside pointer event handlers (`onPointerMove`, `PointerMoveEvent`). Because single invocations execute in sub-microseconds, the agent evaluates the code as computationally trivial, ignoring the high temporal frequency of the call site (120 allocations per second during continuous gesture interactions).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Zero Allocation in Gesture Handlers**:\nPointer move and gesture drag routines must perform zero intermediate heap allocations:\n  1. *Scalar Filtering*: Pass exclusion IDs or boundary filters directly into spatial search algorithms (`if (excludedId != null && item.id == excludedId) continue;`) rather than creating intermediate filtered lists.\n  2. *Immutable Structural Views*: When collection passing is required, pass lazy iterables or immutable lists (`IList`) with zero defensive copying.",
+  "raw_hash": "be591dbaa883d9d02845a6b6dfacd0192751e452a139bea2616f4537c5e8debf",
+  "wound": "Allocating collections or closures inside high-frequency pointer handlers saturates generational heap memory during dragging or drawing. On 60 Hz to 120 Hz displays, garbage collection pauses push frame rasterization past the 8.33-millisecond frame budget. Users then experience dropped frames and micro-stutter.",
+  "trap": "Developers run collection filters like `annotations.where((a) => a.id != targetId).toList()` inside `onPointerMove` or `PointerMoveEvent`. Because one call takes sub-microseconds, they overlook 120 allocations per second during continuous pointer gestures.",
+  "circuit_breaker": null,
+  "reflex": "Perform zero intermediate heap allocations inside pointer move and gesture drag routines. Pass scalar exclusion identifiers or boundary filters directly into spatial search loops. Use inline checks like `if (excludedId != null && item.id == excludedId) continue;` instead of building filtered lists. When passing collections, use lazy iterables or immutable views (`IList`) with zero defensive copying.",
+  "socratic_probe": "During 120 Hz dragging in `onPointerMove`, how do intermediate filtered lists affect generational garbage collection pauses? Can passing scalar exclusion identifiers directly into the spatial search loop eliminate heap allocations? When collections cross function boundaries, do lazy iterables or `IList` views avoid defensive copying?",
+  "keywords": [
+    "onPointerMove gesture drag handler",
+    "PointerMoveEvent spatial hit testing",
+    "120Hz display frame budget optimization",
+    "scalar exclusion filter loop",
+    "zero-allocation collection iteration",
+    "immutable IList lazy iterable view",
+    "stylus mouse touch drag performance",
+    "high-frequency pointer event handling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

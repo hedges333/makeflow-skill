@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0006",
+  "ss_id": "SCAR-TYPE-06",
+  "original_id": null,
+  "title": "Universal `.toString()` Coercion in Generic Deserialization Probes & Covariant Nullable Collection Ordering",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FormatException",
+    "TypeError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In generic JSON deserialization ladders (such as `HydratedMixin.fromJson<StateType>(Object? json)`), probing whether a decoded `List` matches `StateType` by mapping elements via `json.map((dynamic e) => e?.toString()).toList()` before checking `String`, `int`, `double`, or `Map` element types silently corrupts non-string JSON payloads. Because `Object.toString()` is total and never throws on any non-null Dart object (`int`, `double`, `bool`, `Map`, `List`), `e?.toString()` unconditionally succeeds and produces a `List<String?>`. Whenever `StateType` is a supertype of `List<String?>` (for example `List<String?>` or `Iterable<String?>`), corrupted or mismatched JSON arrays such as `[1, 2, 3]` or `[{'a': 1}]` are silently coerced into stringified garbage (`['1', '2', '3']` or `['{a: 1}']`) instead of failing the cast, reporting a `FormatException` to `onError`, and falling back to `initialState`.",
+  "raw_trap": "The Total Conversion vs. Partial Type-Cast Fallacy. Autoregressive models conflate type-checking casts (`e as String?`, a partial identity projection that throws `TypeError` on domain mismatch) with string conversion (`e?.toString()`, a total representation mapping across `Object`). Additionally, because Dart generic collections are covariant (`List<T> <: List<T?>`), placing a non-nullable cast probe (`e as String` $\\to$ `List<String>`) *before* its nullable counterpart (`e as String?` $\\to$ `List<String?>`) causes an all-non-null JSON payload (`['a', 'b']`) to return a runtime `List<String>` even when `StateType` is explicitly `List<String?>` (`List<String> is List<String?>` evaluates to `true`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Strict Partial-Cast Deserialization & Covariant Wider-First Probe Invariant**:\n$$\\forall \\tau_i \\in \\operatorname{CastLadder}(\\text{JSON}), \\quad \\operatorname{Dom}(\\tau_i) \\subsetneq \\text{Object?} \\land \\big(\\forall x \\in \\operatorname{Dom}(\\tau_i),\\ \\tau_i(x) \\equiv x\\big)$$\n  $$\\operatorname{ProbeOrder}\\big(\\operatorname{List}\\langle T?\\rangle,\\ \\operatorname{List}\\langle T\\rangle\\big) = \\big\\langle \\texttt{e as } T? \\prec \\texttt{e as } T \\big\\rangle$$\n  1. *Prohibit `.toString()` in Deserialization Probes*: Never use `.toString()` inside a generic type-probing ladder. Always use strict runtime type casts (`e as String?`, `e as String`) or numeric projections (`(e as num).toInt()`, `(e as num).toDouble()`) that throw `TypeError` on non-matching input types so invalid payloads cleanly fail the probe, trigger `FormatException` routing to `onError`, and fall back to `initialState`.\n  2. *Covariant Wider-First Ordering (`List<T?>` $\\prec$ `List<T>`)*: Because `List<T>` is a covariant subtype of `List<T?>` in Dart (`List<T> is List<T?> == true` while `List<T?> is List<T> == false`), always order the nullable element cast (`e as T?` $\\to$ `List<T?>`) immediately *before* the non-nullable element cast (`e as T` $\\to$ `List<T>`). If `StateType` is `List<T?>`, it receives an exact runtime `List<T?>` (even when all initial elements are non-null); if `StateType` is `List<T>`, `List<T?> is List<T>` evaluates to `false` and execution falls through cleanly to the `e as T` probe.",
+  "raw_hash": "315588351aabc455e04fa40614f5d47a6fbd81ff9446bd472970e6bff22828b8",
+  "wound": "Generic JSON deserialization ladders such as `HydratedMixin.fromJson<StateType>(Object? json)` sometimes probe lists via `json.map((dynamic e) => e?.toString()).toList()`. Because `Object.toString()` succeeds on `int`, `double`, `bool`, `Map`, and `List`, `e?.toString()` always yields a `List<String?>`. For `List<String?>` or `Iterable<String?>`, arrays like `[1, 2, 3]` or `[{'a': 1}]` become `['1', '2', '3']` or `['{a: 1}']`. Invalid payloads then bypass `FormatException`, skip `onError`, and never restore `initialState`.",
+  "trap": "Models confuse strict partial casts (`e as String?`, which throw `TypeError`) with total conversion (`e?.toString()`). Dart lists are covariant (`List<T> <: List<T?>`), so `List<String> is List<String?>` evaluates to `true`. Testing `e as String` $\\to$ `List<String>` before `e as String?` $\\to$ `List<String?>` returns runtime `List<String>` even when `StateType` is `List<String?>`.",
+  "circuit_breaker": null,
+  "reflex": "Use strict partial casts in deserialization probes and check nullable collection types before non-nullable types.\n$$\\forall \\tau_i \\in \\operatorname{CastLadder}(\\text{JSON}), \\quad \\operatorname{Dom}(\\tau_i) \\subsetneq \\text{Object?} \\land \\big(\\forall x \\in \\operatorname{Dom}(\\tau_i),\\ \\tau_i(x) \\equiv x\\big)$$\n$$\\operatorname{ProbeOrder}\\big(\\operatorname{List}\\langle T?\\rangle,\\ \\operatorname{List}\\langle T\\rangle\\big) = \\big\\langle \\texttt{e as } T? \\prec \\texttt{e as } T \\big\\rangle$$\n1. Never call `.toString()` inside a generic type-probing ladder.\n2. Use strict casts (`e as String?`, `e as String`) or numeric projections (`(e as num).toInt()`, `(e as num).toDouble()`) that throw `TypeError` on mismatches.\n3. Route invalid payloads through `FormatException` to `onError` and restore `initialState`.\n4. Order `List<T?>` $\\prec$ `List<T>` by probing `e as T?` $\\to$ `List<T?>` before `e as T` $\\to$ `List<T>`.\n5. Because `List<T> is List<T?> == true` and `List<T?> is List<T> == false`, nullable targets receive exact `List<T?>` and non-nullable targets fall through cleanly.",
+  "socratic_probe": "What happens to numeric JSON elements when a deserialization probe maps entries with `e?.toString()` instead of `e as String?`? Because `List<T>` is a subtype of `List<T?>`, did you probe `List<T?>` before `List<T>`?",
+  "keywords": [
+    "generic json list deserialization",
+    "dart covariant list type check",
+    "nullable list fromJson ladder",
+    "strict dart element type cast",
+    "hydrated state json hydration",
+    "dart num toInt toDouble cast"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

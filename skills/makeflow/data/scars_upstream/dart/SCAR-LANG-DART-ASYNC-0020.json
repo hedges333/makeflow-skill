@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0020",
+  "ss_id": "SCAR-ASYNC-20",
+  "original_id": null,
+  "title": "`StreamController` Backpressure Forwarding & Memoized Error-Isolated `onCancel` Bridge",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: Architecture/Plan, Target 30: TDD Implementation, Target 40: Adversarial Critic Review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. Updating upload progress to `1.0` (green checkmark) as soon as local file bytes finish reading into `request.sink`—before `await request.sink.close()` and `await responseFuture` return HTTP `200`/`201`—shows premature completion while the remote upload is still in flight or about to fail.\n  2. Replacing `request.sink.addStream(fileStream)` with a manual `subscription.onData((chunk) => request.sink.add(chunk))` bridge to support early failure cancellation drops downstream `pause`/`resume` backpressure propagation, risking unbounded memory buffering on large files over slow networks.\n  3. Calling `sourceSub.cancel()` independently from both `bridge.onCancel` and an external `cancelPipe` teardown risks double-cancellation or unhandled async errors when `sourceSub.cancel()` rejects.",
+  "raw_trap": "Treating local stream drain as server confirmation, or hand-rolling `source.listen(sink.add)` without `onPause`/`onResume` forwarding and a single memoized `cancelSource()` guard.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Local socket-buffer drain is NOT server confirmation, and `source.listen(sink.add)` without `onPause`/`onResume` destroys HTTP backpressure! Bridge through a `StreamController` that forwards `pause`/`resume` and shares one memoized, error-isolated `cancelSource()`!\"",
+  "raw_circuit_breaker": "\"HALT! Local socket-buffer drain is NOT server confirmation, and `source.listen(sink.add)` without `onPause`/`onResume` destroys HTTP backpressure! Bridge through a `StreamController` that forwards `pause`/`resume` and shares one memoized, error-isolated `cancelSource()`!\"",
+  "raw_reflex": "**The Backpressure-Preserving Stream Bridge & Server-Ack Completion Invariant (`SCAR-ASYNC-20`)**:\n  1. *Decouple Local Byte Drain from Server Confirmation*: Cap local stream progress strictly below `1.0` (for example `math.min(bytesTransferred / len, 0.99)`) and render an explicit awaiting-server-ack state until `response.statusCode == 200 || response.statusCode == 201` is confirmed.\n  2. *Bridge Through `StreamController` with `onPause`/`onResume`*: When wrapping a `file.openRead()` stream for `request.sink.addStream(controller.stream)`, forward `onPause: () => sourceSub.pause()` and `onResume: () => sourceSub.resume()` so slow HTTP consumers throttle disk reads.\n  3. *Memoized, Error-Isolated `cancelSource()`*: Share a single memoized `Future<void> cancelSource()` (guarded by a cached `Future` + `try/catch` or `catchError`) across both `controller.onCancel` and external `cancelPipe()` failure teardown, and verify bounded reads with a stalled-consumer test plus deterministic chunk-gated tests.",
+  "raw_hash": "9f52e5e95ef403494611124d58e59902c89089941458454af48c50d9b5b0b795",
+  "wound": "1. Setting upload progress to `1.0` once local bytes drain into `request.sink` reports premature completion before `await request.sink.close()` and `await responseFuture` return HTTP `200` or `201`.\n2. Replacing `request.sink.addStream(fileStream)` with manual `subscription.onData((chunk) => request.sink.add(chunk))` drops `pause` and `resume` backpressure, causing unbounded memory buffering on slow networks.\n3. Calling `sourceSub.cancel()` separately in `bridge.onCancel` and `cancelPipe` risks double cancellation or unhandled rejections.",
+  "trap": "Agents treat local stream drain as server confirmation. They also hand-roll `source.listen(sink.add)` without `onPause` and `onResume` forwarding or a single memoized `cancelSource()` guard.",
+  "circuit_breaker": "Stop. Local socket drain is not server confirmation, and `source.listen(sink.add)` without `onPause` or `onResume` breaks backpressure. Bridge through a `StreamController` that forwards `pause` and `resume` and shares one memoized `cancelSource()`.",
+  "reflex": "Apply the Backpressure-Preserving Stream Bridge and Server-Ack Completion Invariant (`SCAR-ASYNC-20`).\n1. Cap local upload progress below `1.0`, such as `math.min(bytesTransferred / len, 0.99)`. Show an awaiting-server state until `response.statusCode == 200 || response.statusCode == 201`.\n2. Wrap `file.openRead()` for `request.sink.addStream(controller.stream)` using a `StreamController` with `onPause` and `onResume`. Forward `onPause: () => sourceSub.pause()` and `onResume: () => sourceSub.resume()` to throttle disk reads.\n3. Share one memoized `cancelSource()` (`Future<void> cancelSource()`) guarded by a cached `Future` and `try/catch` or `catchError` across `controller.onCancel` and `cancelPipe()`. Verify bounded reads with a stalled-consumer test and chunk-gated tests.",
+  "socratic_probe": "Does upload progress stay below `1.0` until `response.statusCode` confirms server receipt after `request.sink.close()`? Does your `StreamController` bridge forward `onPause` and `onResume` and share one memoized `cancelSource()`? Should you halt whenever manual `source.listen(sink.add)` skips backpressure forwarding?",
+  "keywords": [
+    "dart StreamController onPause onResume backpressure",
+    "dart http streaming file upload progress",
+    "request.sink.addStream file.openRead dart",
+    "dart upload progress awaiting server acknowledgment",
+    "StreamController onCancel memoized subscription cancel",
+    "dart streamed http request cancellation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

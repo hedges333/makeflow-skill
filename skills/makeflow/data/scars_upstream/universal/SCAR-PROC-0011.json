@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0011",
+  "ss_id": "SCAR-PROC-11",
+  "original_id": null,
+  "title": "Pull Request Description & Verification Plan Drift (The Stale Contract / PR Spec Contradiction Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Target 20: plan"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent modifies code to harden against edge cases, resolve review feedback, or preserve domain invariants, but fails to cross-check the cumulative `git diff origin/main...HEAD` against the explicit Human Verification Test Plan, verification tables, or architectural decisions in the PR description authored in earlier turns. Automated multi-modal review bots (such as GitHub Copilot and Gemini Code Assist) cross-examine the branch diff against the markdown PR body, immediately flagging the behavioral mismatch as a blocking regression (`Changes recommended`), stalling the PR lifecycle, burning human attention, and requiring an extra bot triage round.",
+  "raw_trap": "Pre-push verification tunnel vision (`SCAR-DIFF-02`). The agent confines its pre-push validation strictly to compiler diagnostics, static analysis lints (`flutter analyze`), and unit/widget test suites. The agent treats the PR description as static, ceremonial metadata rather than an active, binding behavioral contract. When an agent changes implementation details (for example changing a legacy draft chip from \"Awaiting Signatures\" to outline \"Draft\", or preserving historical baked-in watermarks in stored bytes rather than re-rendering), it forgets that the existing PR text explicitly promises the opposite behavior (such as \"shows orange Awaiting Signatures chip\", \"carries no watermark\").",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Push PR Specification & Test Plan Synchronization Barrier**:\nBefore any code push or review request, the agent must perform a bidirectional semantic alignment between the cumulative `git diff origin/main...HEAD` and the PR description:\n  1. *Verification Matrix Cross-Audit*: Read every row of the PR's Human Verification Test Plan and verification checklist.\n  2. *Contradiction Detection*: For each stated expectation (visual chip colors, action affordances, data representations, artifact watermarks), verify whether the current branch diff adheres to or contradicts it.\n  3. *Contract Reconciliation*: If the code intentionally alters behavior away from an outdated requirement, the agent must update the PR description and test plan before or simultaneously with pushing code and requesting review. Never leave an open PR description asserting behaviors that the diff explicitly suppresses.",
+  "raw_hash": "d9da2c3a53e354ae5e07d670010e0fdc5a0192339af3b3ee69dd5ba034142d6e",
+  "wound": "An agent modifies code to resolve review feedback or preserve system invariants. The agent does not compare the cumulative `git diff origin/main...HEAD` against the pull request test plan. Automated review bots inspect the branch diff against the pull request body. The bots flag behavioral mismatches as `Changes recommended`. This warning blocks the review lifecycle and wastes engineering time.",
+  "trap": "You focus only on local test runs before you push changes (`SCAR-DIFF-02`). You run unit tests and static analysis tools like `flutter analyze`. You treat the pull request description as static notes instead of a binding behavioral contract. When you change code behavior, you do not update the pull request text to match your changes.",
+  "circuit_breaker": null,
+  "reflex": "Before you push code or request review, compare the cumulative `git diff origin/main...HEAD` with the pull request description. Read every item in the verification plan and test checklist. Make sure that the branch diff matches each stated expectation and visual element. If code changes alter behavior, update the pull request description and test plan before you request review. Do not submit a pull request description that contradicts the code diff.",
+  "socratic_probe": "Does every expectation in the pull request description and verification plan match the cumulative `git diff origin/main...HEAD`? Which behavior changes from review feedback need description updates before pushing?",
+  "keywords": [
+    "update pull request description",
+    "align PR verification test plan",
+    "review git diff before pushing",
+    "sync PR body after review edits",
+    "check PR checklist before review",
+    "prepare pull request summary"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

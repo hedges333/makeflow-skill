@@ -1,0 +1,66 @@
+{
+  "id": "SCAR-PEDAGOGY-0001",
+  "ss_id": "SCAR-PEDAGOGY-01",
+  "original_id": null,
+  "title": "The Low-Code Visual Builder Walled Garden & Passive Course Mirage (Visual Drag-and-Drop / Passive Video Consumption vs The Socratic Apprenticeship Invariant)",
+  "category": "PEDAGOGY",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Aspiring developers and engineering teams confined to low-code visual builders (such as FlutterFlow or block assemblers) or passive 15-part video courses suffer catastrophic cognitive collapse when confronting production software demands: custom state management, immutable collections, asynchronous race conditions, AST-level refactoring, and upstream SDK migrations. Because the underlying code, compiler feedback, and memory topology are obscured, learners hit an impassable ceiling and cannot diagnose runtime stack traces or reason about architectural invariants.",
+  "raw_trap": "The Visual Abstraction & Passive Pedagogy Siren Call. Low-code builders market the illusion of software engineering without code, concealing syntax, memory models, and state graphs behind proprietary canvas widgets. Concurrently, traditional 20-hour video courses foster passive consumption: students watch an instructor type code without adjusting their own internal neural weights, only to be stranded on step 3 when an SDK version bump introduces compiler errors that the obsolete video cannot answer.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Socratic Apprenticeship & Code Invariant Dissection Reflex**:\nPut down low-code visual drag-and-drop tools and abandon passive, linear video courses. Learn software engineering directly at the source code level. When using autonomous coding agents for prototyping or implementation, enforce the **Line-by-Line Socratic Apprenticeship Protocol**:\n  1. *Source-Level Primacy*: Never substitute a visual abstraction for understanding real Abstract Syntax Tree (AST) code structures and language primitives.\n  2. *The Line-by-Line Interrogation Invariant*: For every block of generated code, require the agent to explain every line, every data structure choice (for example `IMap` vs `Map`), and every structural equality assertion (`identical()` vs deep comparison) until the mystery set is empty ($\\Omega_{\\text{mystery}} = \\emptyset$).\n  3. *Active Just-In-Time Learning*: Replace passive video consumption with interactive, in-situ Socratic querying during live problem-solving, internalizing working pattern density directly into the engineer's cognitive neural network.",
+  "raw_hash": "9e9ede726fe566f74492c2c2ddffd6f8496a3fda0783847512f335fdb7dae9fd",
+  "wound": "Developers who rely on low-code visual builders like FlutterFlow or passive video courses fail during production tasks. Production software requires custom state management, immutable collections, asynchronous logic, and SDK updates. Visual builders hide the underlying source code, compiler feedback, and memory layout from the engineer. Engineers cannot debug runtime stack traces or understand architectural invariants when tools hide these internals.",
+  "trap": "Low-code builders promise software development without code. They hide syntax, memory models, and state graphs behind canvas widgets. Long video courses also encourage passive watching instead of active practice. Students watch an instructor write code without building their own mental models. When an SDK update introduces compiler errors, the outdated video cannot help, and the student gets stuck.",
+  "circuit_breaker": "",
+  "reflex": "Stop using low-code visual drag-and-drop tools and passive video courses. Learn software engineering directly from source code. If you use autonomous coding agents for implementation, enforce line-by-line inspection:\n1. Never substitute a visual abstraction for understanding syntax tree structures and language primitives.\n2. Require the agent to explain every line in each generated code block.\n3. Require the agent to explain data structure choices such as `IMap` vs `Map`.\n4. Require the agent to explain equality checks such as `identical()` vs deep comparison.\n5. Continue this inquiry until the mystery set is empty: $\\Omega_{\\text{mystery}} = \\emptyset$.\n6. Replace passive video consumption with interactive querying during problem solving to learn code patterns.",
+  "socratic_probe": "If visual builders hide syntax trees and memory layout, what happens when production code requires custom state management? To prevent runtime traps, did you inspect each line and explain every data structure choice? Can you explain all equality checks and structural invariants until the mystery set is empty: $\\Omega_{\\text{mystery}} = \\emptyset$?",
+  "keywords": [
+    "race condition",
+    "concurrency",
+    "IMap",
+    "Map",
+    "identical",
+    "SCAR-PEDAGOGY-0001",
+    "pedagogy",
+    "low-code",
+    "visual",
+    "builder",
+    "walled",
+    "garden",
+    "passive",
+    "course",
+    "mirage",
+    "drag-and-drop",
+    "video",
+    "consumption",
+    "socratic",
+    "apprenticeship",
+    "invariant"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

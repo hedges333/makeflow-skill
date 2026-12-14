@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DATA-0002",
+  "ss_id": "SCAR-DATA-02",
+  "original_id": null,
+  "title": "Transitive Lineage Walk & Intermediate Ghost Resurrect Trap (Incomplete Tombstone Traversal in Directed Lineages)",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In directed entity lineage graphs where revisions supersede predecessors ($u \\xleftarrow{\\text{supersedes}} v$), deprecating or retiring an intermediate entity state (such as legacy drafts, staging forks, or transient checkpoints) using a shallow single-pass comprehension causes root predecessor entities to evade retirement. In a lineage $r_0 \\xleftarrow{\\text{supersedes}} d_1 \\xleftarrow{\\text{supersedes}} r_2$, if intermediate entity $d_1$ is marked as a legacy draft and skipped during predecessor evaluation, $r_2$ retires $d_1$, but $d_1$'s supersession of root record $r_0$ is never evaluated. Consequently, root entity $r_0$ resurrects as an unretired, live record alongside $r_2$. In domain queries resolving the canonical lineage tip (`supersedableReport`), device clock skew or non-monotonic timestamps can cause the stale root entity $r_0$ to be selected over the true active successor $r_2$, corrupting document revision continuity and producing duplicate live records.",
+  "raw_trap": "Naive single-pass collection comprehensions (`{for (r in reports) if (!r.isLegacyDraft) r.supersedes}`). When domain rules declare that an unfinalized draft cannot finalize or retire predecessor records on its own, pre-trained language models naively exclude drafts from the retirement evaluator entirely. The model fails to recognize that while a draft alone cannot retire a signed predecessor, an active non-draft successor ($r_2$) superseding an intermediate draft ($d_1$) must inherit the full ancestry and transitively retire all historical predecessors up to the root.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Transitive Intermediate Tombstone Traversal Invariant**:\nIn any supersession, parent-pointer, or event-sourced lineage graph containing intermediate ephemeral or deprecated nodes:\n  1. *Transitive While-Loop Traversal*: When retiring predecessors from an active entity $r_{\\text{active}}$, the traversal must continue through intermediate legacy/draft nodes (`while (claimed != null)`), recording all intermediate nodes into the retired set until a non-draft finalized predecessor is retired or a cycle is detected.\n  2. *Asymmetric Retirement Boundary*: An intermediate legacy draft on its own terminates the traversal immediately if its predecessor is a finalized record (`if (report.isLegacyDraft && (predecessor == null || !predecessor.isLegacyDraft)) break;`), ensuring an unfinalized draft never retires a legal record. But a finalized successor superseding the draft walks through the draft to retire the underlying predecessor.\n  3. *Clock-Skew Invariant*: Lineage tip resolution must depend on topological ancestry in the directed acyclic graph ($G_{\\text{lineage}}$), never raw wall-clock timestamps or device clocks.",
+  "raw_hash": "388bd7206484a9b33c314c2849bda717e07e3e352d2f48dd0b72b2a63942b2d8",
+  "wound": "Lineage graphs track revisions that supersede predecessors ($u \\xleftarrow{\\text{supersedes}} v$). Shallow single-pass filters skip intermediate states like drafts or checkpoints. Root predecessor records then evade retirement. Consider a lineage $r_0 \\xleftarrow{\\text{supersedes}} d_1 \\xleftarrow{\\text{supersedes}} r_2$. If code skips draft $d_1$, active record $r_2$ retires $d_1$ alone. The evaluator ignores the supersession from $d_1$ to root record $r_0$. Root record $r_0$ resurrects as a live duplicate beside $r_2$. Lineage tip queries like `supersedableReport` read both records. Clock skew can select stale root $r_0$ over active successor $r_2$. This mistake corrupts revision continuity and duplicates live records.",
+  "trap": "Developers write single-pass collection comprehensions like `{for (r in reports) if (!r.isLegacyDraft) r.supersedes}`. Domain rules state that an unfinalized draft cannot retire predecessors alone. Engineers then exclude drafts from the retirement evaluator completely. A draft alone cannot retire a finalized predecessor. However, an active successor $r_2$ superseding intermediate draft $d_1$ must inherit full ancestry and retire predecessors up to the root.",
+  "circuit_breaker": null,
+  "reflex": "Apply transitive intermediate tombstone traversal across supersession and event-sourced lineage graphs. When retiring predecessors from active entity $r_{\\text{active}}$, walk through intermediate draft nodes. Loop across intermediate nodes with `while (claimed != null)`. Record all intermediate nodes in the retired set until retiring a finalized predecessor or detecting a cycle. Halt draft-only traversal immediately when a draft reaches a finalized predecessor. Apply `if (report.isLegacyDraft && (predecessor == null || !predecessor.isLegacyDraft)) break;` so unfinalized drafts never retire finalized records. Allow finalized successors superseding a draft to walk through that draft and retire underlying predecessors. Resolve lineage tips from topological ancestry in $G_{\\text{lineage}}$. Never resolve lineage tips from wall-clock timestamps or device clocks.",
+  "socratic_probe": "When an active successor supersedes an intermediate draft, how will predecessor traversal retire the root record? If an unfinalized draft points to a finalized record, what boundary stops retirement from crossing? When device clocks skew, how will topological lineage ancestry select the canonical tip?",
+  "keywords": [
+    "directed lineage graph",
+    "document revision history",
+    "entity supersession chain",
+    "draft record retirement",
+    "tombstone traversal loop",
+    "canonical lineage tip",
+    "DAG ancestry resolution"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

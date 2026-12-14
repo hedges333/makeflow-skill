@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-TEST-0029",
+  "ss_id": "SCAR-TEST-29",
+  "original_id": null,
+  "title": "The Red/Green Marginal-Line Test Law (*\"If a Test Isn't Testing a New Line of Code, It's Not Very Useful\"*), Setup-and-Punch Negative Witnesses, & The Getter/Setter Trapdoor Proxy",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd-red, Target 35: tdd-green, Target 40: critic-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Zero-Information Post-Hoc Test Padding*: An agent writes production code first and then writes 15 repetitive unit tests that exercise the exact same happy-path branch ($\\Delta L_k = \\emptyset$), bloating test suite runtime and maintenance cost without testing a single new line or branch of code.\n  2. *Suspiciously Friction-Free Green Runs (\"Yeah... Too Quiet\")*: A complex multi-step test passes on the very first run (`Red_Runs == 0`) because an assertion was tautological, a mock short-circuited the code under test, or an async expectation never awaited the failure.\n  3. *Blind Control-Flow Guessing on Covert State Mutations*: When a test fails or a field mutates \"impossibly\" across a complex lifecycle, the agent guesses 4 consecutive control-flow edits instead of single-stepping the data lineage or interposing a getter/setter trapdoor proxy.",
+  "raw_trap": "Treating unit tests as ceremonial post-hoc documentation rather than a 1-to-1 causal ratchet (`tdd-red` $\\to$ `tdd-green`), celebrating an instant green bar without verifying that the test can fail, and guessing blind fixes when state mutates covertly.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! **\"If a test isn't testing a new line of code, it's not very useful!\"** Every test in `Target 30` MUST fail first (`tdd-red`) and force a new line or branch of production code in `Target 35` (`tdd-green`). If a complex test passes with zero friction, say *\"Yeah... too quiet\"* and prove it can fail! And if state mutates behind your back, stop guessing—single-step the data or swap in a getter/setter detector proxy!",
+  "raw_circuit_breaker": "HALT! **\"If a test isn't testing a new line of code, it's not very useful!\"** Every test in `Target 30` MUST fail first (`tdd-red`) and force a new line or branch of production code in `Target 35` (`tdd-green`). If a complex test passes with zero friction, say *\"Yeah... too quiet\"* and prove it can fail! And if state mutates behind your back, stop guessing—single-step the data or swap in a getter/setter detector proxy!",
+  "raw_reflex": "**The Red/Green Marginal-Line & Active Trapdoor Invariant (`SCAR-TEST-29`, `Theorems 338.8i, 338.8t, 348.c, 348.r, 348.t`)**:\n  $$\\operatorname{Useful}(T_k) \\iff \\exists \\Delta L_k \\in \\Delta_{\\text{Prod}}:\\; \\operatorname{Run}\\big(T_k \\mid \\text{Prod} \\setminus \\Delta L_k\\big) = \\texttt{RED} \\;\\land\\; \\operatorname{Run}\\big(T_k \\mid \\text{Prod} \\cup \\Delta L_k\\big) = \\texttt{GREEN}$$\n  1. *1-to-1 Red/Green Marginal-Line Bijection (`Theorem 348.r`)*: Write every test as **Setup $\\to$ Punchline** (`Theorem 338.8i`) in `Target 30` (`tdd-red`) before writing the corresponding production lines $\\Delta L_k$ in `Target 35` (`tdd-green`). Delete or consolidate any test that does not test a distinct line, branch, or boundary invariant.\n  2. *The `\"Yeah... Too Quiet\"` Mutation Witness (`Theorem 338.8t`)*: Whenever a non-trivial step passes on the first attempt with zero friction (`Red_Runs == 0`), temporarily invert the production guard or assertion to prove the test harness is actually wired to the code under test.\n  3. *Data-Lineage Single-Stepping & Getter/Setter Trapdoor Proxies (`Theorems 348.c, 348.t`)*: When a first hypothesis fails or an object mutates covertly, never guess a second blind edit. Either single-step the data transformations ($d_0 \\to d_1 \\to \\dots \\to d_K$) until you observe the corrupting hop $d_{k^*-1} \\to d_{k^*}$, or **replace the object with a proxy wrapper whose getters and setters capture `StackTrace.current`** at the exact instant of covert mutation.",
+  "raw_hash": "c587fc00146a8eb1f18d9b8b63d61cfbe5f1349e15f90d122a1133a875a977eb",
+  "wound": "Writing production code first and padding repetitive happy-path tests ($\\Delta L_k = \\emptyset$) slows test suites without covering new branches. A complex test that passes on its first run (`Red_Runs == 0`) can hide tautological assertions, short-circuited mocks, or unawaited async checks. Guessing repeated control-flow edits during unexpected state mutation wastes iterations without exposing the mutating caller.",
+  "trap": "Treating unit tests as post-hoc documentation breaks the causal `tdd-red` $\\to$ `tdd-green` ratchet. Accepting an instant green bar without proving failure lets broken assertions pass, while blind edits hide covert state mutations.",
+  "circuit_breaker": "Halt whenever a test fails to exercise a new line or branch of production code. Every `Target 30` test must fail first (`tdd-red`) and drive code in `Target 35` (`tdd-green`). If a complex test passes with zero friction, prove failure first. Trace covert state mutations with a proxy instead of guessing.",
+  "reflex": "Require every test to prove a marginal red-to-green transition (`SCAR-TEST-29`, `Theorems 338.8i, 338.8t, 348.c, 348.r, 348.t`).\n$$\\operatorname{Useful}(T_k) \\iff \\exists \\Delta L_k \\in \\Delta_{\\text{Prod}}:\\; \\operatorname{Run}\\big(T_k \\mid \\text{Prod} \\setminus \\Delta L_k\\big) = \\texttt{RED} \\;\\land\\; \\operatorname{Run}\\big(T_k \\mid \\text{Prod} \\cup \\Delta L_k\\big) = \\texttt{GREEN}$$\nWrite every test as Setup $\\to$ Punchline (`Theorem 338.8i`) in `Target 30` (`tdd-red`) before adding production lines $\\Delta L_k$ in `Target 35` (`tdd-green`, `Theorem 348.r`).\nDelete or consolidate any test that exercises no distinct line, branch, or boundary invariant.\nWhen a non-trivial test passes on attempt one (`Red_Runs == 0`), temporarily invert the production guard (`Theorem 338.8t`).\nConfirm that the test fails when the guard breaks (`\"Yeah... Too Quiet\"` witness).\nIf a first fix hypothesis misses or state mutates covertly, stop guessing edits (`Theorems 348.c, 348.t`).\nSingle-step data hops ($d_0 \\to d_1 \\to \\dots \\to d_K$) until you isolate the corrupting hop $d_{k^*-1} \\to d_{k^*}$.\nAlternatively, wrap the object in a getter and setter proxy that captures `StackTrace.current` at mutation time.",
+  "socratic_probe": "Which new production line or branch forces the `tdd-red` test to fail before implementation? If a non-trivial test passes immediately (`Red_Runs == 0`), how will you prove the assertion can fail? When should blind edits halt in favor of single-stepping data hops or a `StackTrace.current` getter and setter proxy?",
+  "keywords": [
+    "write red green unit tests",
+    "tdd red phase test design",
+    "verify test assertion wiring",
+    "trace object state mutation",
+    "stacktrace getter setter proxy",
+    "minimal vertical test coverage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

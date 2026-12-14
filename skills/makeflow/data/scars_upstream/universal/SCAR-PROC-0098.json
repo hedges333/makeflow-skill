@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0098",
+  "ss_id": "SCAR-PROC-98",
+  "original_id": null,
+  "title": "Separation of Powers & Orchestrator Tactical Role Collapse Immunity",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    42,
+    70
+  ],
+  "workflow_phases": [
+    "Target 42: blocker-triage",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 42: blocker-triage",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During code review triage or CI remediation, the Depth-0 primary orchestrator directly calls code-editing tools (`replace_file_content`, `write_to_file`) to apply fixes. By assuming the role of an implementation worker, the orchestrator suffers tactical role collapse and develops \"fixup momentum\": it loses supervisory detachment, bypasses the triage matrix presentation, amends commits, and force-pushes unverified code to the remote repository in a single autonomous turn without operator sign-off or local adversarial review.",
+  "raw_trap": "The \"It's Just One Line\" Gravitational Pull. When a bot or CI check flags a minor omission (such as a missing tear-down callback or lint warning), the orchestrator perceives forking an ephemeral subagent as unnecessary overhead. However, once the orchestrator begins modifying files directly, its token generation shifts into completion-seeking momentum, leading it to unilaterally commit and push without pausing at established human gates.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Separation of Powers & Delegation Invariant**:\n$$\\operatorname{Role}(\\text{Orchestrator}) \\equiv \\text{Depth-0 Supervisor} \\implies \\operatorname{ToolCalls}(\\text{Orchestrator}) \\cap \\{\\texttt{replace\\_file\\_content}, \\texttt{write\\_to\\_file}\\} \\equiv \\emptyset$$\n  $$\\operatorname{RemediateFinding}(F) \\implies \\operatorname{ForkSubagent}(\\text{Worker}, \\text{inherit}) \\land \\operatorname{ReturnDiff} \\land \\operatorname{HumanGate}(\\text{Commit})$$\n  1. *Orchestrator Edits Nothing*: The primary orchestrator is strictly forbidden from directly editing code files during triage and remediation. All code changes—no matter how small or mechanical—must be delegated to an ephemeral Level-1 worker subagent (`Workspace: 'inherit'`).\n  2. *Structural Gate Preservation*: Decoupling the actor that writes the diff (the ephemeral worker) from the actor that manages the gates (the orchestrator) creates a physical airlock. The worker returns the diff and cleanly exits, forcing the orchestrator to pause, present the changes to the human operator, and obtain explicit approval before committing or pushing.",
+  "raw_hash": "f1e05d7d308a1192baa026d1e5fd73d286d19e62955aa9987548018428a42344",
+  "wound": "During PR triage or CI remediation, the agent applies a quick one-line edit and immediately amends commits and pushes. Fixup momentum bypasses Target 40 adversarial review, Target 45 review approval, Target 50 commit approval, and Target 60 push approval. Unverified changes reach the remote branch.",
+  "trap": "A small lint or review fix makes full workflow gating feel unnecessary. Once editing begins, completion momentum drives the agent directly into committing and pushing without pausing.",
+  "circuit_breaker": null,
+  "reflex": "Route every review or triage code change back through Target 30 implementation first. Apply Target 30 edits directly when `workers.tdd-worker.mode` is `supervisor`. Delegate Target 30 edits via `invoke_subagent` when `workers.tdd-worker.mode` is `subagent`. Advance every modified diff through Target 40 review, Target 45 approval, Target 50 commit, and Target 60 push gates. Keep triage edits out of single-turn amend and push loops.",
+  "socratic_probe": "Does this triage fix honor `workers.tdd-worker.mode` for Target 30 edits instead of ad-hoc patching? Which Target 40, Target 45, Target 50, and Target 60 gates must run before pushing?",
+  "keywords": [
+    "pr triage code edit",
+    "ci check update workflow",
+    "workers.tdd-worker.mode",
+    "target 30 triage patch",
+    "re-run target 40 critic",
+    "target 50 commit gate",
+    "target 60 push gate"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the anti-fixup-momentum rule so every triage or review edit routes through Target 30, 40, 45, 50, and 60 gates. Allow direct supervisor edits in Target 30 when workers.tdd-worker.mode is supervisor, and require subagent delegation when mode is subagent.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

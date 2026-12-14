@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-BASH-SCRIPT-0003",
+  "ss_id": "SCAR-SCRIPT-03",
+  "original_id": null,
+  "title": "Bash 3.2 Nested Command-Substitution `set -e` Suppression, `jq` `max_by` Tie-Breaking Inversion & `jq 1.5+` Compatibility Floor",
+  "category": "SCRIPT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "bash"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 30 (implementation-diff), Target 50 (commit)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Replacing an inline `/usr/bin/python3 -c` JSON parser (killed by macOS AMFI with `exit code 137` in sandboxed agent shells) inside a shell helper (`ios_candidate()`) called via `udid=$(ios_candidate)` under `set -euo pipefail` produced two silent regressions before tests caught them:\n  1. *Bash 3.2 Subshell `set -e` Suppression*: In macOS's default `/bin/bash` (`GNU bash 3.2.57`), invoking `udid=$(ios_candidate)` clears `-e` inside the command substitution subshell. When `devices_json=$(xcrun simctl list devices available --json)` (or `local out=$(...)`) failed with `exit 1`, execution continued straight past the assignment with empty `devices_json`, printing the misleading downstream diagnostic `\"No iPhone simulator matches; set SIM to one listed by \\`xcrun simctl list devices\\`.\"` instead of aborting on the `xcrun` failure.\n  2. *`jq` `max_by` Tie-Breaking Inversion*: Replacing a Python `if version > best[0]` loop with `jq`'s `max_by(.version)` silently inverted tie-breaking semantics—`max_by` returns the **last** matching element on equal keys whereas Python's strict `>` retains the **first**.",
+  "raw_trap": "1. Assuming `set -euo pipefail` at the top of a script propagates into functions called inside `$(...)`, or writing `local x=$(cmd)` (where `local` always exits `0` and masks `cmd`'s exit status).\n  2. Reaching for `jq`'s `max_by(...)` as a drop-in replacement for strict `>` ranking, or using `jq 1.6+`/`1.7+`/`1.8+` builtins (`IN`, `isempty`, `pick`, `abs`, `trim`) that break older `jq 1.5` environments.\n  3. Assuming `.scripts/` + `.pre-commit-config.yaml` map to a `scripts` commitlint scope instead of checking `.github/git-commit-instructions.md` (`hooks`), or bundling repo-wide `jq` instruction edits onto a bugfix branch instead of filing a separate `docs(meta)` ticket.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Whenever a Bash helper is invoked via `var=$(helper)` or uses `local x=$(cmd)`, `set -e` alone will NOT protect nested command substitutions on macOS Bash 3.2! Attach explicit `|| exit 1` guards to every external command and `jq` stage, replace `max_by` with a strict `reduce`, and test failure modes through a `PATH`-shimmed suite wired into pre-commit!",
+  "raw_circuit_breaker": "HALT! Whenever a Bash helper is invoked via `var=$(helper)` or uses `local x=$(cmd)`, `set -e` alone will NOT protect nested command substitutions on macOS Bash 3.2! Attach explicit `|| exit 1` guards to every external command and `jq` stage, replace `max_by` with a strict `reduce`, and test failure modes through a `PATH`-shimmed suite wired into pre-commit!",
+  "raw_reflex": "$$\\operatorname{CalledInSubshell}(f) \\implies \\texttt{local x; x=\\$(cmd) || exit 1} \\;\\land\\; \\operatorname{TieBreakFirst}(A) \\implies \\texttt{reduce ... (null; if . == null or (\\$c.v > .v) then \\$c else . end)}$$\n  1. *Explicit Subshell Failure Guards (`Bash 3.2+`)*: Always declare `local` variables on a separate line and attach explicit `|| exit 1` (or `|| return 1`) guards to every fallible command and `jq` invocation inside helper functions (`devices_json=$(xcrun ...) || exit 1`).\n  2. *First-Match `jq` Ranking & `jq 1.5+` Compatibility Floor*: Preserve first-match tie-breaking with `reduce ... as $cand (null; if . == null or ($cand.version > .version) then $cand else . end)` rather than `max_by`, pass environment strings via `--arg` (never interpolated into the filter), and confine filters to `jq 1.5+` builtins (`to_entries`, `contains`, `split`, `last` / `.[-1]`, `map(tonumber)`, `startswith`, `reduce`, `// empty`, `fromdate` / `fromdateiso8601` for `%Y-%m-%dT%H:%M:%SZ` UTC timestamps). Note that `walk/1` and `isempty/1` are `jq 1.6+`—use `first((exp | false), true)` as the `jq 1.5`-compatible `isempty(exp)` replacement (preserving `false`/`null` stream elements).\n  3. *Hermetic `PATH`-Shimmed Shell Tests, Hook Wiring & Closed Commitlint Scopes*: Pair `.scripts/*.sh` edits with an executable `PATH`-shimmed `*_test.sh` suite wired into `.pre-commit-config.yaml` (`GATE-07`), verify closed commitlint scopes (`hooks` for `.scripts/` + `.pre-commit-config.yaml`) before committing, and isolate repo-wide tooling rules into a dedicated `docs(meta)` follow-up ticket (`PROC-04`).",
+  "raw_hash": "3fe0c6e6b93c6bba9090e9d3ff3bb2857e9a85e1fc5840b3359636f1fc10fc5d",
+  "wound": "In macOS Bash 3.2, invoking a helper function inside `var=$(helper)` clears `set -e` inside the command substitution subshell. Writing `local x=$(cmd)` also masks the command exit status because `local` exits with code zero. Downstream steps continue with an empty string and emit misleading output. Separately, replacing a strict greater-than loop with `jq` `max_by` returns the last equal item instead of the first.",
+  "trap": "Developers assume top-level `set -euo pipefail` propagates into command substitutions and `local` assignments on Bash 3.2. They also assume `jq` `max_by` preserves first-match tie-breaking or that `jq 1.6+` builtins exist on `jq 1.5` hosts.",
+  "circuit_breaker": "Halt immediately when a Bash helper runs inside `var=$(helper)` or uses `local x=$(cmd)`. Top-level `set -e` does not guard nested command substitutions on Bash 3.2. Add explicit exit guards, replace `max_by` with `reduce`, and add `PATH`-shimmed tests.",
+  "reflex": "Guard Bash 3.2 subshells, use `jq 1.5+` `reduce` ranking, and verify helpers with `PATH`-shimmed tests.\n\n1. Declare `local x` on its own line, then run `x=$(cmd) || exit 1` or `|| return 1`.\n2. Attach explicit `|| exit 1` guards to every external command and `jq` stage inside Bash helper functions.\n3. Replace `max_by` with `reduce` using strict `>` comparison to keep first-match tie-breaking.\n4. Pass shell variables to `jq` with `--arg` and restrict filters to `jq 1.5+` builtins.\n5. Replace `jq 1.6+` `isempty(exp)` with `first((exp | false), true)` for `jq 1.5` compatibility.\n6. Test shell helpers with hermetic `PATH`-shimmed test scripts covering non-zero command exits.",
+  "socratic_probe": "When must you halt and add explicit `|| exit 1` guards inside a Bash 3.2 helper function? Does your `jq` ranking preserve first-match ties on `jq 1.5`, and how do `PATH`-shimmed tests verify command exits?",
+  "keywords": [
+    "bash command substitution local",
+    "bash set -euo pipefail helper",
+    "jq reduce ranking filter",
+    "jq 1.5 compatible builtins",
+    "macos bash 3.2 scripting",
+    "shell script path shim tests",
+    "jq arg variable passing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep Bash 3.2 subshell guards, jq 1.5 first-match reduce, and PATH-shimmed tests while removing private repo commitlint scopes and paths, and re-namespace to bash.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

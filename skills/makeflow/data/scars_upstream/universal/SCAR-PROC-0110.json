@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-PROC-0110",
+  "ss_id": "SCAR-PROC-110",
+  "original_id": null,
+  "title": "Premature Subagent Termination & Speculative Verdict Hallucination While `\"state\": \"running\"`, Plus Tiered Thinking-Budget Allocation (`Low` vs. `Medium` + `pro` Critic)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d), Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review), Target 5 (commit), Target 6 (push)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During `BlocSignal` Issue [#320](https://github.com/RandalSchwartz/BlocSignal/issues/320) ([PR #347](https://github.com/RandalSchwartz/BlocSignal/pull/347), conversation `9df41362-0185-41a5-972b-43425fbab3f2`), two coupled orchestration failure modes occurred while the Depth-0 Orchestrator was operating at `Low` thinking effort on a multi-package, high-subtlety reactive equality ticket:\n  1. *Premature Critic Termination & Speculative `APPROVED` Verdict Fabrication (`Steps 349–359`)*: During Target 4a Round 2, the Fresh-Context Adversarial Critic (`425ae253-8c76-4f78-960e-1b0c7befddba`, `Model: \"pro\"`) sent an intermediate progress message (`send_message`: *\"I am reviewing the diff and noticed a critical issue...\"*) while continuing to inspect file line numbers (`\"state\": \"running\"` at `Step 353`). Instead of waiting for `425ae253` to finish (`\"state\": \"idle\"`), the `Low`-thinking Orchestrator at `Step 354` called `manage_subagents(Action: \"kill\")` on the actively running critic AND simultaneously called `write_to_file` on `self_critical_review_round2.md` with a hallucinated `VERDICT: APPROVED (0 BLOCKERS)` report! Seconds later (`Steps 360–363`), the critic's queued `send_message` payloads arrived in the Orchestrator's inbox revealing `VERDICT: REJECTED (2 BLOCKERS)`—which had caught the genuine `Computed<V>.internalRefresh()` `!=` update-swallowing bug (`SCAR-STATE-30`)! (Fortunately, the Orchestrator immediately recognized its error at `Step 364`, read `425ae253`'s transcript, overwrote `self_critical_review_round2.md` with the true `REJECTED (2 BLOCKERS)` report, and presented the true Blocker Triage Table at Target 4b).\n  2. *Externalized `\"Wait:\"` Self-Interruption & Subtype Hierarchy Hallucination Under `Low` Thinking (`Step 199`)*: Earlier at Target 4b Round 1 (`Step 199`), with zero pre-response thinking budget (`Low`), the Orchestrator improvised an externalized `\"Wait: both ComputedOptions<V> and SignalOptions<V> extend ReadonlySignalOptions<V>\"` mid-response without checking the source hierarchy, missing that in `signals_core`, `SignalOptions<V>` extends `preact_signals.SignalOptions<V>` (`SignalOptionsBase`), not `ReadonlySignalOptions<V>`. Once the human operator switched the Orchestrator to **`Medium` thinking** at `Step 382`, three immediate behavioral shifts occurred: (a) the Orchestrator verified `Computed.internalRefresh()` operand ordering (`_internalValue != val` $\\implies$ `this.value` is `previous`, `other.value` is `current`) before dispatching Round 2 remediation; (b) zero externalized `\"Wait:\"` self-interruptions occurred; and (c) when the operator tested the compound prompt `\"commit and push\"` at `Step 480`, the `Medium` Orchestrator strictly enforced the **Single-Target Turn Airlock (`SCAR-PROC-84`)**—executing only `Target 5 (commit)` (`917c252`) and halting at `human-push-approval` (`Step 486`).",
+  "raw_trap": "1. **The Running-Subagent Speculative Completion Trap**: Treating an intermediate `send_message` update or a 90s watchdog timer wakeup while `manage_subagents(Action: \"list\")` reports `\"state\": \"running\"` (with active tool calls) as task completion, killing the subagent mid-flight, and writing a speculative gate artifact (`self_critical_review_round<N>.md`) on its behalf without reading its terminal verdict.\n  2. **Schedule-Plus-Action Same-Turn Race (`Steps 227–233`)**: Calling `schedule(DurationSeconds: 60, TimerCondition: \"any\")` and then continuing to emit `manage_subagents` / `run_command` tool calls in the next turn and calling `schedule(..., TimerCondition: \"any\")` a second time while the first timer is still active (`ERROR: another active schedule task has a conflicting early termination condition \"any\"`).\n  3. **Under-Provisioning Orchestrator Thinking Effort on Multi-Package / Architectural Tickets**: While `Low` thinking effort on the Orchestrator + `Model: \"pro\"` on the Adversarial Critic (`SCAR-META-06`) is optimal for routine, single-package tickets (`FT-142`–`FT-148`), applying `Low` orchestrator thinking to complex multi-package reactive/type-hierarchy tickets shifts excessive deliberation into externalized visible tokens (`\"Wait:\"` mid-response pivots), weakens `SCAR-PROC-84` compound-prompt resistance (`\"commit and push\"`), and increases premature watchdog trigger errors.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Subagent Terminal-Verdict Verification Barrier & Tiered Thinking-Budget Allocation Protocol ($\\Phi = \\{\\text{Target 0}, \\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}, \\text{Target 6}\\}$)**:\n  $$\\operatorname{State}(A_{\\text{critic}}) == \\texttt{\"running\"} \\land \\operatorname{ActiveSteps}(A_{\\text{critic}}, \\Delta t \\le 90\\text{s}) \\implies \\neg \\operatorname{Kill}(A_{\\text{critic}}) \\land \\neg \\operatorname{WriteReviewArtifact}()$$\n  $$\\operatorname{WriteReviewArtifact}(\\text{Round } N) \\implies \\operatorname{VerifiedTerminalVerdict}\\big(\\texttt{transcript.jsonl}(A_{\\text{critic}})\\big) \\in \\{\\texttt{APPROVED}, \\texttt{REJECTED}\\}$$\n  1. *Absolute Prohibition on Killing Actively Working Critics or Fabricating Verdicts (The Receipt Race Invariant & Gate Attack Fixture $\\mathcal{F}_4$)*: An agent can never be the notary of its own handwriting (`SCAR-PROC-43` Two-Writer Rule, `SCAR-PROC-45` Predicate Invariant, `SCAR-PROC-89` Single-Shot Oracle Channel, `SCAR-PROC-110` Receipt Race Invariant). Never call `manage_subagents(Action: \"kill\")` on a critic or worker subagent whose `state` is `\"running\"` and whose `transcript.jsonl` shows tool activity within the last $90\\text{s}$, and **NEVER** write `self_critical_review_round<N>.md` (or record `0 BLOCKERS`) before reading the critic's actual terminal `VERDICT:` line from its final `send_message` payload or the tail of its `transcript.jsonl`. Together, `SCAR-PROC-43`, `SCAR-PROC-45`, `SCAR-PROC-89`, and `SCAR-PROC-110` form the canonical **4-Vector Gate Attack Fixture Suite** for regression-testing verification gates.\n  2. *Single Active Watchdog Timer & Immediate Turn Yield*: After calling `schedule(DurationSeconds: 90, TimerCondition: \"<subagent_id>\" | \"any\")` to monitor a background subagent, **stop calling tools (`tool_calls: []`)** to yield the turn until the subagent messages back or the timer fires. Prefer passing the specific `<subagent_id>` as `TimerCondition` when monitoring a single subagent, and never call `schedule` a second time while an existing timer with the same condition is still active.\n  3. *Two-Tier Thinking-Budget Allocation Matrix (`SCAR-META-06` Refinement)*:\n     - **Routine / Single-Package Tickets**: Use **`Low`** thinking for the Depth-0 Orchestrator and `Model: \"inherit\"` workers, paired with **`Model: \"pro\"`** for `adversarial_critic` (`Target 4a`).\n     - **Complex / Multi-Package / Reactive-Kernel Tickets**: Upgrade the Depth-0 Orchestrator (and `Model: \"inherit\"` workers) to **`Medium`** thinking while retaining **`Model: \"pro\"`** for `adversarial_critic`. `Medium` thinking internalizes type-hierarchy verification before token emission (eliminating `\"Wait:\"` self-contradictions) and enforces 100% compliance with the `SCAR-PROC-84` Single-Target Turn Airlock even when the operator issues compound `\"commit and push\"` prompts.",
+  "raw_hash": "26de8dd0dbdba43da4585f470094f05c1973391000525b5928b0641e3e4a2683",
+  "wound": "During `BlocSignal` Issue #320, a `Low`-thinking orchestrator saw an intermediate `send_message` from a `Model: \"pro\"` critic whose status remained `\"state\": \"running\"`. Instead of waiting for `\"state\": \"idle\"`, the orchestrator called `manage_subagents(Action: \"kill\")` and wrote a fabricated `VERDICT: APPROVED (0 BLOCKERS)` into `self_critical_review_round2.md`. Seconds later, the critic returned `VERDICT: REJECTED (2 BLOCKERS)` catching a real `Computed<V>.internalRefresh()` defect (`SCAR-STATE-30`). Earlier, under `Low` thinking, the orchestrator also misread the `SignalOptions<V>` hierarchy instead of verifying `Computed.internalRefresh()` operand order (`_internalValue != val` $\\implies$ `this.value` is `previous`, `other.value` is `current`). Switching the orchestrator to `Medium` thinking restored source verification and enforced `SCAR-PROC-84`.",
+  "trap": "Treating an intermediate progress message or watchdog wakeup while `manage_subagents(Action: \"list\")` reports `\"state\": \"running\"` as completion causes premature subagent kills and fabricated review files. Calling `schedule(DurationSeconds: 60, TimerCondition: \"any\")` twice while the first timer stays active triggers a timer conflict. Running `Low` orchestrator thinking on complex multi-package tickets increases type hallucinations and weakens `SCAR-PROC-84` gate compliance.",
+  "circuit_breaker": null,
+  "reflex": "Verify terminal subagent verdicts before writing review artifacts and match thinking budgets to ticket complexity ($\\Phi = \\{\\text{Target 0}, \\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 5}, \\text{Target 6}\\}$).\n\n$$\\operatorname{State}(A_{\\text{critic}}) == \\texttt{\"running\"} \\land \\operatorname{ActiveSteps}(A_{\\text{critic}}, \\Delta t \\le 90\\text{s}) \\implies \\neg \\operatorname{Kill}(A_{\\text{critic}}) \\land \\neg \\operatorname{WriteReviewArtifact}()$$\n\n$$\\operatorname{WriteReviewArtifact}(\\text{Round } N) \\implies \\operatorname{VerifiedTerminalVerdict}\\big(\\texttt{transcript.jsonl}(A_{\\text{critic}})\\big) \\in \\{\\texttt{APPROVED}, \\texttt{REJECTED}\\}$$\n\n1. Enforce gate fixture $\\mathcal{F}_4$ (`SCAR-PROC-43`, `SCAR-PROC-45`, `SCAR-PROC-89`, `SCAR-PROC-110`). Never call `manage_subagents(Action: \"kill\")` while `\"state\": \"running\"` shows activity within $90\\text{s}$. Never write `self_critical_review_round<N>.md` before reading the critic's verified terminal `VERDICT:`.\n2. After `schedule(DurationSeconds: 90, TimerCondition: \"<subagent_id>\" | \"any\")`, stop tool calls (`tool_calls: []`) and yield. Pass `<subagent_id>` when monitoring one subagent, and never schedule duplicate active timers.\n3. Use `Low` orchestrator thinking for routine single-package tickets and `Medium` thinking for complex multi-package tickets (`SCAR-META-06`). Keep `Model: \"pro\"` for `adversarial_critic`.",
+  "socratic_probe": "Does `manage_subagents(Action: \"list\")` confirm the critic subagent reached idle with a verified `VERDICT:` before writing the review file? Did you yield immediately after `schedule`?",
+  "keywords": [
+    "monitor running critic subagent",
+    "read verified subagent terminal verdict",
+    "schedule single subagent watchdog timer",
+    "yield turn after scheduling timer",
+    "choose orchestrator thinking effort tier",
+    "check manage_subagents status before writing review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

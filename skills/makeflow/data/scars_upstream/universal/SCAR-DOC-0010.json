@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-DOC-0010",
+  "ss_id": "SCAR-DOC-10",
+  "original_id": null,
+  "title": "The Unannotated Didactic Compromise & The Missing Production Bridge (\"In Real Production, X Would Be Y\")",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Reference applications, SDK tutorials, and example code intentionally simplify architectural boundaries for pedagogical clarity (for example using client-side simulated streaming instead of authenticated server-sent events, in-memory mock repositories instead of secure REST/GraphQL endpoints, hardcoded pricing logic on the client, or raw API keys embedded in client code). Downstream developers and autonomous LLMs consume this reference code as normative production standards, copying insecure patterns, leaky client-side state engines, and missing error envelopes directly into production enterprise deployments.",
+  "raw_trap": "The Epistemic Asymmetry of Didactic Omission. Authors assume readers understand that shortcuts were taken for brevity, failing to realize that LLMs and junior engineers treat canonical examples as literal truth, possessing no latent knowledge of the unstated production architecture.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Annotated Spotlight Pattern & Production Contrast Matrix Invariant**:\n$$\\forall e \\in \\text{ExampleCodebases}, \\quad \\operatorname{ContainsDidacticShortcut}(e) \\implies (\\operatorname{InSituAnnotation}(e) \\land \\operatorname{ProductionContrastMatrix}(\\text{README}))$$\n  Whenever example code simplifies production concerns for pedagogical clarity:\n  1. *In-Situ Code Annotations*: Every intentional shortcut in source code MUST be tagged with an explicit comment: `// [PRODUCTION CONSIDERATION]: In production, replace <Shortcut> with <ProductionArchitecture> because <Security/ReliabilityReason>.`\n  2. *README Production Contrast Matrix*: The example repository's `README.md` MUST include a dedicated \"Production Architecture & Security Considerations\" section featuring a side-by-side contrast table detailing What the Example Does vs. What Production Requires (for example Backend-For-Frontend proxying, server-side authorization, schema validation, and rate limiting).",
+  "raw_hash": "9657f4124dd4d90bbf5971559c41ea2a90e2f49efb3dea96b47418e2cd07db96",
+  "wound": "Sample applications, tutorials, and SDK examples simplify architecture for teaching clarity. Examples often use mock repositories, simulated streaming, client-side pricing, or embedded API keys. Downstream developers and language models copy these examples as production standards. Insecure shortcuts and missing error boundaries then enter enterprise systems.",
+  "trap": "Authors assume readers recognize teaching shortcuts automatically. Junior engineers and language models treat canonical example code as literal truth without inferring unstated production architecture.",
+  "circuit_breaker": null,
+  "reflex": "Apply the annotated spotlight pattern and production contrast matrix to teaching code.\n$$\\forall e \\in \\text{ExampleCodebases}, \\quad \\operatorname{ContainsDidacticShortcut}(e) \\implies (\\operatorname{InSituAnnotation}(e) \\land \\operatorname{ProductionContrastMatrix}(\\text{README}))$$\n1. Tag every teaching shortcut in source code with `// [PRODUCTION CONSIDERATION]: In production, replace <Shortcut> with <ProductionArchitecture> because <Security/ReliabilityReason>.`\n2. Add a production architecture and security section to `README.md`.\n3. Include a contrast table comparing example behavior against production requirements.\n4. Document production controls like backend proxying, server authorization, schema validation, and rate limiting.",
+  "socratic_probe": "When simplifying example code for clarity, which shortcuts could readers copy directly into production systems? Does every intentional shortcut carry an in-situ production consideration comment explaining the real architecture? Does `README.md` contrast example simplifications against production security and reliability requirements?",
+  "keywords": [
+    "write SDK example",
+    "reference application tutorial",
+    "sample code README",
+    "didactic code sample",
+    "production architecture notes",
+    "tutorial security guidance"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

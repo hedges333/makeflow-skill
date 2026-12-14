@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0005",
+  "ss_id": "SCAR-RIV-05",
+  "original_id": null,
+  "title": "`autoDispose` Destruction During Route Transitions (The Temporal UI vs Declarative Query Impedance Trap)",
+  "category": "RIV",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A screen animating out during a 300ms fade, slide, or hero route transition flashes blank, resets to initial state, or throws a \"disposed provider\" exception mid-animation because the underlying state provider was disposed before the visual exit finished.",
+  "raw_trap": "Relying on microtask reference-counted automatic disposal (`autoDispose`) for state that actively backs an animating widget subtree. When navigation pops or switches routes, reference counters drop to zero on the next microtask tick, destroying the state while the route transition is still rendering on screen.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Lifecycle-Anchored Hierarchical State Invariant**:\nTie state container lifetime to widget tree hierarchy and route disposal (`BlocSignalProvider`), not microtask reference counters. State remains frozen and stable during the entire transition overlay until the route is unmounted by the `Navigator`. Never force temporal transitions into pure declarative query functions requiring secondary meta-state management (such as dummy listeners or artificial keep-alive shuffles).",
+  "raw_hash": "f52ebd35fdc871a8d08b1543b42b389535c3285bf2bdde40cb841292dfb3b4e9",
+  "wound": "A screen animating out during a 300ms fade, slide, or hero route transition flashes blank or resets state. It can also throw a disposed provider exception mid-animation because the provider disposed before the exit finished.",
+  "trap": "Developers use microtask reference-counted `autoDispose` for state backing an animating widget subtree. Navigation pops drop references to zero on the next microtask tick while the route transition still renders.",
+  "circuit_breaker": null,
+  "reflex": "Tie state container lifetime to widget tree hierarchy and route disposal (`BlocSignalProvider`), not microtask reference counters. Keep state stable through the transition overlay until `Navigator` unmounts the route. Avoid forcing temporal transitions into declarative query functions with dummy listeners or keep-alive workarounds.",
+  "socratic_probe": "Does an `autoDispose` provider back a screen that animates out during a `Navigator` route transition? Can you anchor container lifetime to widget route unmount via `BlocSignalProvider` instead of microtask reference counting?",
+  "keywords": [
+    "flutter route transition state lifecycle",
+    "riverpod autoDispose navigator pop animation",
+    "BlocSignalProvider route disposal scoping",
+    "flutter hero transition widget state",
+    "screen exit animation provider lifetime",
+    "hierarchical widget state ownership flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PUB-0006",
+  "ss_id": "SCAR-PUB-06",
+  "original_id": null,
+  "title": "Upstream Reactive Core Major-Version Lockout (The Pinned Primitive Monopoly & Anti-Vendoring Invariant)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "a2ui"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Upstream protocol SDKs, UI specification runtimes, or wire-format packages (such as `a2ui_core`) declare narrow, tightly pinned major-version constraints on foundational reactive primitives (for example `dependencies: preact_signals: ^1.9.4`), while modern consumer application frameworks (such as `bloc_signals`) require modern major releases (for example `preact_signals: ^7.0.0`). The SAT solver cannot resolve the disjoint constraint set:\n$$\\mathcal{C}_{\\text{upstream}}(D) \\cap \\mathcal{C}_{\\text{consumer}}(D) = [1.9.4, 2.0.0) \\cap [7.0.0, 8.0.0) = \\emptyset$$\n  Downstream packages cannot be published without solver failures. Under presentation deadlines (for example conference talks or demos), agents face intense pressure to vendor and fork dozens of upstream source files into internal directories (`lib/src/vendor/...`), creating unmaintainable technical debt, namespace collisions, and divergent fork ecosystems.",
+  "raw_trap": "The Pinned Primitive Monopoly and The Siren Call of Vendoring. Protocol libraries treat shared state-bearing reactive primitives as internal implementation details and pin them narrowly to `^X.Y.Z`, unaware that shared primitives act as *infrastructure dependencies* across the host application. When downstream integration deadlocks, agents naively propose copying 30+ upstream source files into internal vendor folders with ad-hoc modifications to hit immediate deployment targets.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Open Reactive Primitive Constraints & Architectural Anti-Vendoring**:\n1. *Open Reactive Primitive Range Invariant*: Foundational protocol SDKs and specification runtimes that consume or expose reactive primitives without breaking API usage across major versions MUST declare open or union version constraints:\n     $$\\text{Constraint}(D_{\\text{primitive}}) \\supseteq \\bigcup_{v \\in \\text{SupportedMajors}} [v_{\\min}, v_{\\max}) \\quad \\text{(for example } \\texttt{\">=1.9.4 <8.0.0\"}\\text{)}$$\n  2. *The Anti-Vendoring Invariant Under Deadline Pressure*: When an agent encounters an upstream dependency lockout, it is **strictly forbidden** from copying, renaming, or vendoring upstream source packages into the repository. Instead, the agent must:\n     - Stage all working code cleanly on a dedicated release branch (for example `chore/prepare-release`).\n     - Coordinate with upstream maintainers by filing an issue or pull request (for example `a2ui-project/a2ui#2643`) to broaden dependency constraints.\n     - Gate public publication until upstream cuts a compatible release, preserving ecosystem integrity over expedient shortcuts.",
+  "raw_hash": "5e5eb299196f30c2b49a4f5e347b41cad2c225eeda3b08081621c060e9ab8b06",
+  "wound": "Upstream protocol SDKs such as `a2ui_core` pin narrow major versions on shared reactive primitives (for example `dependencies: preact_signals: ^1.9.4`). Modern consumers like `bloc_signals` require newer majors (`preact_signals: ^7.0.0`), leaving disjoint constraints.\n\n$$\\mathcal{C}_{\\text{upstream}}(D) \\cap \\mathcal{C}_{\\text{consumer}}(D) = [1.9.4, 2.0.0) \\cap [7.0.0, 8.0.0) = \\emptyset$$\n\nDownstream packages cannot resolve dependencies or publish. Under deadline pressure, agents feel pressured to vendor upstream files into `lib/src/vendor/...`, creating fork debt and namespace collisions.",
+  "trap": "Protocol libraries treat shared reactive primitives as internal details and pin them narrowly to `^X.Y.Z`. When integration blocks downstream apps, agents propose copying upstream source files into local vendor folders to meet deadlines.",
+  "circuit_breaker": null,
+  "reflex": "1. Declare open or union version constraints on shared reactive primitives whose API stays compatible across majors.\n\n$$\\text{Constraint}(D_{\\text{primitive}}) \\supseteq \\bigcup_{v \\in \\text{SupportedMajors}} [v_{\\min}, v_{\\max}) \\quad \\text{(for example } \\texttt{\">=1.9.4 <8.0.0\"}\\text{)}$$\n\n2. Never copy, rename, or vendor upstream source packages into your repository during a dependency lockout.\n3. Stage working code on a dedicated release branch such as `chore/prepare-release`.\n4. File an upstream issue or PR (such as `a2ui-project/a2ui#2643`) to broaden constraints.\n5. Gate public publication until upstream releases a compatible version.",
+  "socratic_probe": "Do your shared reactive primitive constraints allow compatible major versions across consumers? What upstream coordination steps replace vendoring when solver ranges diverge?",
+  "keywords": [
+    "pubspec dependency version constraint",
+    "semver range reactive primitive",
+    "resolve package major version",
+    "upgrade shared dependency sdk",
+    "prepare multi-package release branch",
+    "broaden upstream dependency range"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

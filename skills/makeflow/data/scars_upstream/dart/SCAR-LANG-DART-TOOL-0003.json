@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0003",
+  "ss_id": "SCAR-TOOL-03",
+  "original_id": null,
+  "title": "The Pub-Cache Direct Exploration Trap & Toolchain Bypassing (Filesystem Grepping vs Dedicated MCP Package Tools)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20
+  ],
+  "workflow_phases": [
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight Environment) / Step 4 (Familiarize, Inoculate & Work)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent attempting to research third-party framework internals, plugin signatures, or package classes launches recursive filesystem searches (`find`, `grep`) or dispatches exploration subagents across the local package cache directory (`~/.puro/`, `.pub-cache/`, `node_modules/`). This saturates the agent's context window with thousands of lines of unindexed third-party implementation code, triggers token truncation, risks accidental file mutation within read-only global package caches, and violates repository environment encapsulation.",
+  "raw_trap": "The Raw Filesystem Grepping Reflex & Cache Traversal Fallacy. When encountering an unfamiliar third-party library API, pre-trained models default to brute-force filesystem discovery (`grep -rn \"class Foo\" ~/.pub-cache/`). The model fails to recognize that dependency cache directories are external, ephemeral runtime artifacts managed by language package managers (Puro, FVM, Pub, NPM), and ignores dedicated package intelligence tools (`dart-pubdev-mcp`, Context7) specifically engineered to query package symbols, changelogs, documentation, and source slices cleanly without filesystem pollution.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Package Cache Encapsulation & Dedicated Tool Invariant**:\n  $$\\forall p \\in \\text{Dependencies}, \\quad \\operatorname{Inspect}(p) \\implies \\operatorname{UseDedicatedTool}(\\texttt{dart-pubdev-mcp}, \\texttt{Context7}) \\land \\neg \\operatorname{TraverseFilesystem}(\\texttt{~/.puro}, \\texttt{.pub-cache})$$\n  1. *Strict Traversal Prohibition*: Agents are strictly forbidden from executing recursive filesystem searches, directory listings, or file-reading commands across `~/.puro/`, `.pub-cache/`, or global SDK package caches.\n  2. *Mandatory Dedicated MCP Tooling*: When inspecting external package classes, method signatures, source files, or documentation, the agent must query dedicated package tools (`dart-pubdev-mcp` via `browse_api_symbols`, `grep_package_source`, `get_source_slice`, or `Context7`).\n  3. *Subagent Exploration Bounds*: Any exploratory subagent dispatched to research dependencies must be explicitly instructed to query dedicated MCP tools and strictly prohibited from traversing pub cache paths.",
+  "raw_hash": "f903b5e41aea023511955a6d2d35a15ecacfcc2e6feb697db71c2819349a59b5",
+  "wound": "When researching third-party Dart packages, an agent runs recursive `find` or `grep` sweeps across `~/.puro/`, `.pub-cache/`, or `node_modules/`. These sweeps flood the context window with thousands of lines of unindexed dependency code. The context overflows, truncation drops critical project state, and commands risk touching global package caches.",
+  "trap": "When an external library API is unfamiliar, agents default to recursive shell grepping across local dependency caches. They overlook configured package MCP servers and fail to bound direct read-only lookups.",
+  "circuit_breaker": null,
+  "reflex": "Avoid recursive filesystem sweeps across external dependency caches.\n\n1. Never run recursive `find`, `grep`, or directory walks across `~/.puro/`, `.pub-cache/`, or `node_modules/`.\n2. Query `dart-pubdev-mcp` or `Context7` first when those MCP servers are configured in the workspace.\n3. When package MCP servers are unavailable, run bounded targeted read-only symbol lookups against one known package file.\n4. Give subagents explicit bounds prohibiting recursive traversal of global SDK and package caches.",
+  "socratic_probe": "Are `dart-pubdev-mcp` or `Context7` configured to inspect the third-party Dart package API without scanning `~/.puro/` or `.pub-cache/`? If no package MCP server is available, which single dependency file bounds a read-only symbol lookup?",
+  "keywords": [
+    "inspect dart package source",
+    "pub-cache api lookup",
+    "dart-pubdev-mcp",
+    "context7 package docs",
+    "third-party flutter package signature",
+    "puro sdk dependency lookup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the prohibition on recursive filesystem sweeps across dependency caches (~/.puro/, .pub-cache/, node_modules/). Recommend dart-pubdev-mcp or Context7 only when configured, and permit bounded targeted read-only symbol lookups when external package MCP servers are unavailable.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

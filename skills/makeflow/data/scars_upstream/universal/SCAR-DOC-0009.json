@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-DOC-0009",
+  "ss_id": "SCAR-DOC-09",
+  "original_id": null,
+  "title": "Unregistered Pseudo-ID Collision in Citation Linters (The Pseudo-Taxonomic Labeling Trap)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Labeling non-normative incident retrospectives, candidate vaccines, or section headings with uppercase hyphenated pseudo-IDs (such as `Vaccine: Pre-Branch Sync (SCAR-PROC-28)` or `Token Starvation (DOC-06)`) in documentation causes automated citation linters (such as `.scripts/check_agent_docs.dart`) to fail the build with fatal errors: `error: DEVELOPERS.md: cites unknown rule ID DOC-06` / `error: DEVELOPERS.md: cites unknown rule ID PROC-28`.",
+  "raw_trap": "The Pseudo-Taxonomic Labeling Fallacy. Assuming that automated documentation linters will recognize compound prefixes (`SCAR-...`) or ignore informal parenthetical references, when the linter actually tokenizes text using a simple boundary regular expression (`\\b[A-Z]{2,4}-\\d{2,3}\\b`) and expects every matched token to be pre-registered in the canonical rule index.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Descriptive Prose Demarcation & Citation Index Containment**:\n$$\\operatorname{IdentifierTokens}(\\text{Doc}) \\cap \\operatorname{Regex}(\\text{RuleID}) \\subseteq \\operatorname{RegisteredRuleCatalog}$$\n  Never embed un-minted uppercase hyphenated rule tokens in documentation unless they are officially registered in the canonical rule registry. Non-normative operational vaccines, incident post-mortems, and research references must use descriptive prose titles (for example `Vaccine: Pre-Branch Upstream Synchronization` or `Retrospective: Constitution Token Starvation`) without bracketed pseudo-ID tags that collide with token regexes.",
+  "raw_hash": "829f8bb8d65cb3cd38ec00a494036bc733f65c71cc28636ecfd7411d90163298",
+  "wound": "Labeling retrospectives, notes, or headings with unregistered uppercase hyphenated pseudo-IDs such as `Vaccine: Pre-Branch Sync (SCAR-PROC-28)` or `Token Starvation (DOC-06)` breaks citation linters such as `.scripts/check_agent_docs.dart`. Builds stop with `error: DEVELOPERS.md: cites unknown rule ID DOC-06` and `error: DEVELOPERS.md: cites unknown rule ID PROC-28`.",
+  "trap": "Authors assume documentation linters recognize `SCAR-...` prefixes or skip parenthetical tags. In practice, the linter scans with `\\b[A-Z]{2,4}-\\d{2,3}\\b` and requires every matched token in the canonical rule index.",
+  "circuit_breaker": null,
+  "reflex": "Keep documentation rule-ID tokens inside the registered rule catalog.\n$$\\operatorname{IdentifierTokens}(\\text{Doc}) \\cap \\operatorname{Regex}(\\text{RuleID}) \\subseteq \\operatorname{RegisteredRuleCatalog}$$\nVerify every uppercase hyphenated rule token exists in the canonical registry before writing documentation. Use prose titles like `Vaccine: Pre-Branch Upstream Synchronization` or `Retrospective: Constitution Token Starvation` instead of bracketed pseudo-ID tags.",
+  "socratic_probe": "Could any parenthetical heading label match the citation linter pattern `\\b[A-Z]{2,4}-\\d{2,3}\\b`? Is every cited rule token registered in the canonical catalog?",
+  "keywords": [
+    "write retrospective documentation",
+    "documentation citation linter",
+    "reference rule ids in markdown",
+    "author developer guidelines",
+    "markdown heading naming convention",
+    "check agent docs script",
+    "canonical rule registry reference"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

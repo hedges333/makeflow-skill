@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-AST-0001",
+  "ss_id": "SCAR-AST-01",
+  "original_id": null,
+  "title": "AST Visitor Enclosing Closure Traversal & False-Positive Method Diagnostics (The Callback in Build Fallacy)",
+  "category": "AST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Analyzer lint rules targeting prohibited operations inside Flutter `Widget.build()` methods (such as `avoid_emit_in_build`, which flags direct `emit()` or `add()` mutations during widget building) emit false-positive diagnostics when state mutations occur inside UI event callbacks and closures (for example `onPressed: () => bloc.add(Event())` or `onChanged: (val) => cubit.update(val)`). While synchronous execution directly in the `build()` body causes side effects and triggers Flutter build-phase assertion errors, event callbacks inside closures execute asynchronously upon user interaction outside the build lifecycle. Emitting false-positive diagnostics frustrates developers and breaks CI gates.",
+  "raw_trap": "Inspecting only whether an AST node has an ancestor `MethodDeclaration` named `build` (`node.thisOrAncestorOfType<MethodDeclaration>()`) without checking if the invocation is enclosed within an intervening `FunctionExpression` or callback closure.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "When developing AST visitor lint rules targeting lifecycle methods (for example `build()`), always inspect whether the AST node is contained within an enclosing `FunctionExpression` (`final enclosingClosure = node.thisOrAncestorOfType<FunctionExpression>(); if (enclosingClosure != null) return;`). Ignore invocations inside nested closures unless the lint rule explicitly inspects event callbacks. Guard all custom lint rules with comprehensive AST unit test suites covering both direct method invocations and nested event closures.",
+  "raw_hash": "f34dd5b049a962733498ce4af7477f628d5491e2fccf04f2ccf497e0ae04562a",
+  "wound": "Analyzer lint rules banning state mutations in Flutter `Widget.build()` methods, such as `avoid_emit_in_build`, flag direct `emit()` or `add()` calls. These rules emit false positives when mutations run inside UI event closures like `onPressed: () => bloc.add(Event())` or `onChanged: (val) => cubit.update(val)`. Direct calls in `build()` trigger Flutter build-phase assertion errors. Event closures run asynchronously upon user interaction outside widget building. False diagnostics frustrate developers and break CI gates.",
+  "trap": "The rule checks only `node.thisOrAncestorOfType<MethodDeclaration>()` for a `MethodDeclaration` named `build`. It fails to check whether an intervening `FunctionExpression` closure encloses the call.",
+  "circuit_breaker": null,
+  "reflex": "When writing AST lint rules for lifecycle methods like `build()`, check for an enclosing `FunctionExpression`.\nExit early with `final enclosingClosure = node.thisOrAncestorOfType<FunctionExpression>(); if (enclosingClosure != null) return;`.\nIgnore calls inside nested closures unless the rule specifically inspects event callbacks.\nTest every custom lint rule with AST unit tests covering direct calls and nested event closures.",
+  "socratic_probe": "If an AST rule checks only ancestor `MethodDeclaration` nodes, will callback closures inside `build()` trigger false warnings? Did you short-circuit on enclosing `FunctionExpression` nodes before inspecting `MethodDeclaration`? Do your AST unit tests cover both direct `build()` calls and nested event closures?",
+  "keywords": [
+    "Dart AST visitor lint rule",
+    "Widget build method analysis",
+    "MethodDeclaration ancestor check",
+    "FunctionExpression closure traversal",
+    "custom Flutter analyzer rule",
+    "onPressed callback AST node",
+    "AST lint unit tests"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

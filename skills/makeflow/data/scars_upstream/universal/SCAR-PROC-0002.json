@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0002",
+  "ss_id": "SCAR-PROC-02",
+  "original_id": null,
+  "title": "Workflow Quality Gate Omission & Premature Lifecycle Termination (The Fast-Path Shortcut Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Autonomous agents jumping directly from passing unit tests to PR merging or declaring ticket completion—omitting multi-pillar self-critical reviews, comprehensive workspace CI runs, or post-landing documentation updates—allows un-audited regressions to land, degrades repository documentation, and breaks continuous institutional learning.",
+  "raw_trap": "Assuming that achieving a green test suite is equivalent to ticket completion, succumbing to completion bias and bypassing mandatory quality checkpoints or meta-documentation subagent tasks.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Workflow quality gates (such as the 6-pillar self-critical review before PR submission and the asynchronous meta-document update subagent following PR merge) are unconditional, non-negotiable lifecycle barriers. An agent must never declare a ticket completed or request PR landing without explicitly generating and verifying all required workflow artifacts.",
+  "raw_hash": "9d3b9a910f2c6b2979f21a12c226954f3205475f14581beb483d9107278a960c",
+  "wound": "An agent jumps directly from passing unit tests to pull request landing or declaring a ticket complete. The agent skips Target 40 `adversarial-critic` review, regression verification, and Target 90 closeout steps. Unaudited regressions enter the main branch and project documentation falls behind code changes. Lessons from the ticket never reach `.workflow/history.json`, `CHANGELOG.md`, or the scar registry.",
+  "trap": "Passing unit tests triggers completion bias. The agent equates a green test run with a finished ticket. This shortcut bypasses mandatory Makeflow review gates, regression receipts, and Target 90 knowledge capture.",
+  "circuit_breaker": null,
+  "reflex": "Treat every Makeflow quality gate between unit tests and landing as mandatory.\nRun `make -f .workflow/state/Makefile verify-regression` to seal `.workflow/state/30_regression_receipt.json` before Target 40.\nComplete the Target 40 `adversarial-critic` review and obtain human approval at Target 45.\nAfter landing, execute Target 90 closeout instead of ending the session early.\nRun `scripts/scar_miner.py`, update `.workflow/history.json`, and sync affected documentation and `CHANGELOG.md`.\nWait until every required workflow artifact passes verification before declaring a ticket complete.",
+  "socratic_probe": "After unit tests pass, did `verify-regression` and Target 40 `adversarial-critic` review audit the full diff? Before requesting pull request landing, did every required Makeflow gate artifact pass verification? After landing, did Target 90 run `scripts/scar_miner.py` and sync repository documentation?",
+  "keywords": [
+    "verify-regression",
+    "Target 40 adversarial-critic",
+    "Target 90 closeout",
+    "scripts/scar_miner.py",
+    "pull request landing checklist",
+    "ticket completion gates",
+    "documentation sync",
+    "30_regression_receipt.json"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the mandatory quality-gate barrier between unit tests and PR landing. Replace the nonexistent asynchronous meta-document update subagent and self-critical review with Makeflow Target 40 adversarial-critic review, regression verification, and Target 90 scripts/scar_miner.py and docs sync.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

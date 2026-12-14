@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DIFF-0001",
+  "ss_id": "SCAR-DIFF-01",
+  "original_id": null,
+  "title": "The 1-Line Change Fallacy & Topological Blast Radius",
+  "category": "DIFF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Trivial 1-line diffs (such as changing a default timeout, toggling a boolean parameter, or tweaking a shared type) silently detonating downstream dependencies across the network or database schema.",
+  "raw_trap": "Equating line count with safety (believing a 1-line change carries negligible risk).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "No line change is inherently safe. Every modification must be evaluated against its topological dependency graph, schema migrations, and downstream consumer contracts.",
+  "raw_hash": "2f67ce5000af34550b6a20a309e5f1d4e6df741c8e1d80fd6a9efff60a99ceec",
+  "wound": "Small one-line diffs can break downstream network services and database schemas without warning. Examples include editing a default timeout, toggling a boolean parameter, or changing a shared type.",
+  "trap": "Engineers equate small line counts with safety. They assume a one-line change carries minimal blast radius.",
+  "circuit_breaker": null,
+  "reflex": "Treat every code change as carrying non-trivial blast radius regardless of diff size. Evaluate each edit against the dependency graph, schema migrations, and downstream consumer contracts.",
+  "socratic_probe": "When editing a default timeout, boolean parameter, or shared type, which downstream consumers depend on the modified contract? How will the topological dependency graph and database schema migrations react to the one-line edit?",
+  "keywords": [
+    "small configuration edit",
+    "default timeout change",
+    "boolean flag update",
+    "shared type modification",
+    "downstream consumer impact",
+    "dependency graph check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

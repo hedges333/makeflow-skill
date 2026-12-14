@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0029",
+  "ss_id": "SCAR-PROC-29",
+  "original_id": null,
+  "title": "The 4-Part Metacognitive Bot Review Triage Protocol (The Autonomous Peer Triage Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When automated PR review bots (Copilot, Gemini Code Assist) leave review comments, an autonomous agent reacts with either junior sycophancy (blindly applying bot suggestions without verification, introducing subtle regressions) or defensive denial (arguing pedantically with the bot to protect its initial patch). Alternatively, the agent blindly triggers expensive multi-agent review cycles for trivial 1-line script fixes, burning human attention and compute.",
+  "raw_trap": "Emotional Inertia & Binary Compliance. LLMs either submit completely to external bot authority or attempt to minimize effort by defending their prior output, lacking structured self-reflection on why the defect occurred or whether review gates are proportionally calibrated.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The 4-Part Metacognitive Triage Invariant**:\nEvery automated review comment must be triaged through a structured 4-part protocol prior to code modification:\n  1. *Triage Assessment (`ACCEPT` or `REJECT`)*: Objective evaluation supported by code and line references.\n  2. *Why Did I / The Critic Miss It?*: Honest root-cause self-diagnosis (anchoring bias, legacy inertia, diff-local horizon).\n  3. *Review Barrier Evaluation*: Calibrated blast-radius assessment determining whether compute-heavy adversarial re-review is warranted before pushing.\n  4. *Consolidated Proposed Fix*: Structural refactoring that eliminates redundant loops or unified checks, leaving the codebase cleaner than it was found.",
+  "raw_hash": "fc16f84a2f341c4c03c368698c79250f63642fdf88b9977b9d9f8068a24f6c7a",
+  "wound": "When automated pull request bots like Copilot or Gemini Code Assist comment, agents react with blind sycophancy or defensive denial. Blindly applying bot suggestions introduces regressions, while pedantic arguments protect real flaws. Agents also sometimes launch expensive multi-agent review cycles for trivial one-line script fixes.",
+  "trap": "Models exhibit binary compliance or defensive inertia toward external bot feedback. They lack a structured self-diagnosis step to learn why an issue slipped through and calibrate review effort.",
+  "circuit_breaker": null,
+  "reflex": "Evaluate every automated review comment with the four-part metacognitive triage protocol before editing code.\n1. Issue an objective `ACCEPT` or `REJECT` triage assessment backed by code and line references.\n2. Diagnose why you or the critic missed the issue, such as anchoring bias or narrow diff focus.\n3. Assess blast radius to decide whether a full adversarial re-review is warranted before pushing.\n4. Write a consolidated fix that removes redundant logic and leaves the code cleaner.",
+  "socratic_probe": "What exact code and line evidence supports an `ACCEPT` or `REJECT` verdict for this bot review comment? Why did initial authoring or critic review miss this finding, and what blast radius justifies re-review?",
+  "keywords": [
+    "bot review comment triage",
+    "pull request review response",
+    "automated review evaluation",
+    "triage accept or reject",
+    "review blast radius calibration",
+    "Copilot Gemini review handling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

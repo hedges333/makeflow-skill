@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-UI-0006",
+  "ss_id": "SCAR-UI-06",
+  "original_id": null,
+  "title": "Unconstrained Flex Spans in Compact Form Rows & Dropdown Items (The Dropdown Row Overflow Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In compact horizontal rows or dropdown item builders placing multiple variable-length text widgets side-by-side (for example user name and email in an `EmulatorUserPicker`), placing an unconstrained text widget alongside an `Expanded` widget causes the unconstrained widget to consume its full intrinsic width, causing `RenderFlex` overflow exceptions or crushing sibling widgets to zero width on narrow viewports or long text values.",
+  "raw_trap": "Wrapping only one text item in `Expanded` while leaving sibling text widgets unconstrained, assuming screen widths or text lengths will always remain within typical desktop test bounds.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "In multi-text horizontal rows (dropdown items, list tiles, status headers), all variable-length text spans must be wrapped in `Flexible(child: Text(..., overflow: TextOverflow.ellipsis))` or constrained with explicit max widths, guaranteeing graceful truncation without throwing `RenderFlex` layout overflows on constrained mobile viewports or resized windows.",
+  "raw_hash": "efb9f4c3a0a3e2fdc2a2b472b7ba999b09141f0d495387f899dc1e6dfd292ecf",
+  "wound": "Placing an unconstrained text widget beside an `Expanded` widget in a compact horizontal row such as `EmulatorUserPicker` consumes full intrinsic width. Narrow viewports or long text values trigger `RenderFlex` overflow exceptions or crush sibling text to zero width.",
+  "trap": "Developers wrap only one text widget in `Expanded` and leave sibling text widgets unconstrained, assuming text stays short on desktop screens.",
+  "circuit_breaker": null,
+  "reflex": "Wrap every variable-length text span in horizontal rows, dropdown items, and list tiles with `Flexible(child: Text(..., overflow: TextOverflow.ellipsis))` or explicit max widths. Guarantee clean truncation without `RenderFlex` layout exceptions on narrow mobile viewports.",
+  "socratic_probe": "What happens to sibling Text widgets in a compact Row on a narrow viewport? Does every variable-length Text child use Flexible with ellipsis truncation or explicit width bounds?",
+  "keywords": [
+    "Flutter Row multiple text widgets",
+    "Flutter DropdownMenuItem text layout",
+    "Flutter Flexible TextOverflow ellipsis",
+    "Flutter ListTile horizontal text",
+    "compact form row Flutter layout",
+    "Flutter narrow viewport text truncation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

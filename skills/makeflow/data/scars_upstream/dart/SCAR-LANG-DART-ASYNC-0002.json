@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0002",
+  "ss_id": "SCAR-ASYNC-02",
+  "original_id": null,
+  "title": "Lexical `try/catch` Bypass in Dart `async*` Stream Delegation (The Silent Delegation Trap)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Dart `async*` generator functions, delegating to a child stream via `yield* subStream;` inside a `try/catch` block does not intercept asynchronous error events emitted by `subStream` in the local `catch` clause. The error event bypasses local catch/cleanup logic (such as error logging, metric dispatch, or teardown message filtering) and propagates directly downstream unhandled.",
+  "raw_trap": "Assuming that wrapping `yield* subStream;` in a `try/catch` block will intercept and handle errors emitted by `subStream`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Whenever an `async*` generator function needs to intercept, inspect, transform, filter (for example teardown/shutdown strings), or log errors emitted by a delegated stream before rethrowing or yielding fallbacks, NEVER use `yield*`. ALWAYS consume the stream explicitly with `await for (final item in subStream) { yield item; }` inside the `try` block.",
+  "raw_hash": "f6ab539c47d9b41e763e93fbfdebbd1aaf8cc2b5205a9eb0b1aadd5adf925998",
+  "wound": "In Dart `async*` generator functions, `yield* subStream;` inside a `try/catch` block does not intercept errors from `subStream` in the local `catch` clause. The error event bypasses local logging, metrics, and cleanup logic. The unhandled error propagates directly downstream.",
+  "trap": "Developers assume that wrapping `yield* subStream;` inside a `try/catch` block intercepts errors emitted by `subStream`.",
+  "circuit_breaker": null,
+  "reflex": "If an `async*` generator must intercept, filter, or log child stream errors, never use `yield*`.\nConsume the stream with `await for (final item in subStream) { yield item; }` inside a `try` block.",
+  "socratic_probe": "If a child stream emits an error during `yield*`, will the error bypass your local `catch` clause? To intercept child stream errors cleanly, did you iterate with `await for` inside a `try` block?",
+  "keywords": [
+    "Dart async* stream generator",
+    "yield* subStream forwarding",
+    "async* stream try catch",
+    "await for stream iteration",
+    "Dart delegated stream try catch",
+    "stream generator cleanup",
+    "child stream event transformation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

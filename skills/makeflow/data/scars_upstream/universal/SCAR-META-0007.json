@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-META-0007",
+  "ss_id": "SCAR-META-07",
+  "original_id": null,
+  "title": "The Compact Log Truncation Trap & Flight Recorder Lookup Invariant (The Dual-Tier Episodic Memory Reflex)",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    80
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Session Frontier Resolution / Target 2 (Planning) / Target 3 (TDD Implementation) / Target 8 (Post-Mortem)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In long-horizon autonomous software engineering sessions (300+ execution steps, 250,000+ raw tokens across tool dispatches), earlier architectural plans, Socratic decision forks, and human approval constraints undergo context eviction or working memory degradation in the host LLM harness. When downstream integration tests subsequently fail, the agent encounters an epistemic dilemma: it cannot ascertain whether the failures represent intended behavioral shifts mandated by the approved architectural plan or unintended regressions introduced during implementation.\n  Attempting to ground itself by querying the on-disk session flight recorder (`transcript.jsonl`), the agent collides with the **Compact Log Truncation Trap**: the compact flight recorder truncates large multi-kilobyte assistant turns (replacing multi-thousand-byte segments with `<truncated N bytes>`), excising the exact text of the architectural forks and trade-offs. The agent enters a repetitive exploratory spin—executing multi-step regex, Python, or shell searches for keywords that were silently omitted by the logger—wasting tool cycles, increasing latency, or risking context hallucination.",
+  "raw_trap": "*Compact Log Naivety & The Missing-Token Grep Loop*.\n  Agents assume the compact session log (`transcript.jsonl`) contains complete string representations of all past conversational turns. When searches fail, agents assume the information was never recorded, or they repeatedly mutate search patterns against the same compacted file rather than inspecting the backing store metadata.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**External Memory Grounding, Truncation Field Awareness, and Direct Full-Transcript Slicing**:\n  1. *External Memory Grounding*: Recognize that on-disk session flight recorders are an essential, legitimate external episodic memory tier. When in-context working memory degrades across hundreds of steps, ground decisions against the immutable flight recorder rather than hallucinating past consents or re-prompting the operator.\n  2. *Truncation Field Awareness*: When inspecting `transcript.jsonl`, always check whether `truncated_fields` is present and populated (e.g. `truncated_fields: [\"content\", \"thinking\"]`). If populated, treat the compact log's payload as partial and unsearchable for detailed sections.\n  3. *Direct Full-Transcript Slicing*: When `truncated_fields` is detected, immediately read the exact corresponding line from `transcript_full.jsonl` by index, or execute targeted extraction scripts against `transcript_full.jsonl` to recover the verbatim uncompacted text without entering grep search loops.",
+  "raw_hash": "f488058f257b215e42b76d3ee0d26c930e282d90bb0491f564e3b9f82bbd8955",
+  "wound": "In long engineering sessions, context compaction evicts earlier plans, Socratic decisions, and user approvals. When tests fail later, the agent cannot tell intended behavioral shifts from regressions. Reading the compact log `transcript.jsonl` hits `<truncated N bytes>` placeholders that omit large turns. Repeatedly grepping the compact log wastes tool calls and risks hallucinated context.",
+  "trap": "Agents assume the compact log `transcript.jsonl` stores complete text for every past turn. When searches return no hits, they change search patterns against the same truncated file instead of checking truncation metadata.",
+  "circuit_breaker": null,
+  "reflex": "1. Ground decisions in the on-disk session transcript when working memory compacts instead of guessing past approvals.\n2. Inspect `transcript.jsonl` entries for a populated `truncated_fields` array such as `truncated_fields: [\"content\", \"thinking\"]`. Treat compact entries with `truncated_fields` as partial.\n3. Read the matching line index directly from `transcript_full.jsonl`. Run targeted extraction against `transcript_full.jsonl` to recover verbatim text without repeated grep loops.",
+  "socratic_probe": "When a transcript.jsonl entry contains truncated_fields, how do you recover the exact architectural decision? Which corresponding line in transcript_full.jsonl holds the verbatim uncompacted turn?",
+  "keywords": [
+    "read session transcript.jsonl",
+    "transcript_full.jsonl line lookup",
+    "truncated_fields conversation log",
+    "recover prior plan decision",
+    "long session context history"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

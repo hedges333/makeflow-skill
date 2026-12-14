@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-CI-0020",
+  "ss_id": "SCAR-CI-20",
+  "original_id": null,
+  "title": "`tj-actions/changed-files` `any_changed` Deleted-File Gate Bypass & `micromatch` `!**.md` Nested-Path Glob Trap",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    40,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 40: review",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 15, Target 40, Target 45"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When refactoring a GitHub Actions workflow to always report a required status-check gate (`main-pr gate`) using `tj-actions/changed-files` instead of `on.pull_request.paths-ignore`, two silent failure modes arise:\n  1. Gating the downstream test job on `outputs.<group>_any_changed` (`ACMR`: added, copied, modified, renamed) **excludes deleted files (`D`)**, allowing a PR that only deletes a source file to skip tests and pass the required gate even when remaining files still import the deleted file.\n  2. Translating `paths-ignore: ['**.md']` verbatim into `!**.md` inside `tj-actions/changed-files` fails because `micromatch` does not match `**` across `/` without `/**/` (`!**/*.md`), causing PRs that touch only nested Markdown files (for example `docs/guide.md` or `.agents/skills/.../SKILL.md`) to trigger the full CI test matrix.",
+  "raw_trap": "Assuming `any_changed` means \"any git change including deletions\" and copying GitHub `paths-ignore` glob syntax (`!**.md`) verbatim into `tj-actions/changed-files` `files:` filters without verifying `micromatch` semantics against existing workflows.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Whenever authoring or reviewing a GitHub Actions `tj-actions/changed-files` path filter for a required merge gate, check both output semantics (`any_changed` vs. `any_modified`) and `micromatch` recursive glob syntax (`!**/*.ext` vs. `!**.ext`).",
+  "raw_circuit_breaker": "HALT! Whenever authoring or reviewing a GitHub Actions `tj-actions/changed-files` path filter for a required merge gate, check both output semantics (`any_changed` vs. `any_modified`) and `micromatch` recursive glob syntax (`!**/*.ext` vs. `!**.ext`).",
+  "raw_reflex": "$$\\operatorname{ChangedFilesGate}(\\text{CI}) \\implies \\texttt{outputs.<group>\\_any\\_modified} \\land \\texttt{!**/*.md}$$\n  1. *Include Deletions in Test Gates*: Always use `outputs.<group>_any_modified` (`ACMRD`)—never `any_changed` (`ACMR`)—when deciding whether a test or analyze job can safely be skipped behind a required merge gate.\n  2. *Use `!**/*.<ext>` for Recursive Exclusions*: Always write `!**/*.md` (never `!**.md`) in `tj-actions/changed-files` `files:` blocks so nested documentation PRs skip the test matrix consistently with `paths-ignore`.\n  3. *Cross-Check Sibling Workflows*: Compare new `changed-files` filters against existing repository workflows before approving or merging.",
+  "raw_hash": "004779b04e153be38a678d997c44e7b1d10ad1d138d4c1d8045e4c454bfddc90",
+  "wound": "A GitHub Actions workflow uses `tj-actions/changed-files` instead of `on.pull_request.paths-ignore` to report a required status-check gate (`main-pr gate`). This change causes two silent failures.\n1. Gating tests on `outputs.<group>_any_changed` checks `ACMR` (added, copied, modified, renamed) and excludes deleted files (`D`). A pull request that only deletes a source file skips tests and passes the gate, even when remaining files import it.\n2. Copying `paths-ignore: ['**.md']` as `!**.md` into `tj-actions/changed-files` fails. In `micromatch`, `**` does not match across `/` without `/**/`. You must write `!**/*.md` for nested paths. Otherwise, pull requests touching only nested Markdown files (`docs/guide.md` or `.agents/skills/.../SKILL.md`) trigger the full CI test matrix.",
+  "trap": "You assume `any_changed` includes deleted files. You also copy `paths-ignore` syntax (`!**.md`) directly into `tj-actions/changed-files` `files:` filters. You skip verifying `micromatch` glob rules against existing workflows.",
+  "circuit_breaker": "HALT! When you write or review a `tj-actions/changed-files` filter for a required GitHub Actions merge gate, check two things. First, verify output behavior for `any_changed` and `any_modified`. Second, verify `micromatch` recursive glob syntax for `!**/*.ext` and `!**.ext`.",
+  "reflex": "$$\\operatorname{ChangedFilesGate}(\\text{CI}) \\implies \\texttt{outputs.<group>\\_any\\_modified} \\land \\texttt{!**/*.md}$$\n1. Include deletions in test gates. To skip a test or analyze job safely, use `outputs.<group>_any_modified` (`ACMRD`). Never use `any_changed` (`ACMR`).\n2. Use `!**/*.<ext>` for recursive exclusions. Write `!**/*.md`, never `!**.md`, in `tj-actions/changed-files` `files:` blocks. Nested documentation pull requests then skip the test matrix like `paths-ignore`.\n3. Cross-check sibling workflows. Compare new `changed-files` filters against existing repository workflows before you approve or merge.",
+  "socratic_probe": "Does your `tj-actions/changed-files` gate check `any_modified` so file deletions still run tests? For nested Markdown exclusions, does the `files:` block use `!**/*.md` for `micromatch`? Will you halt review if a merge gate relies on `any_changed` or `!**.md`?",
+  "keywords": [
+    "tj-actions/changed-files workflow filter",
+    "GitHub Actions required status gate",
+    "micromatch recursive Markdown glob",
+    "any_modified vs any_changed output",
+    "replace pull_request paths-ignore",
+    "skip CI on documentation PR",
+    "changed-files files block syntax"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

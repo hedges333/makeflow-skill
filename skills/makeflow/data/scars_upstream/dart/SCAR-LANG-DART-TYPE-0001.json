@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0001",
+  "ss_id": "SCAR-TYPE-01",
+  "original_id": null,
+  "title": "Nominal Assumptions on Typedef Records",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Assuming that a `typedef Point = (int x, int y)` creates an isolated nominal type, leading to silent cross-assignment bugs where `Point` and `Dimensions = (int w, int h)` are freely interchanged by the compiler without error.",
+  "raw_trap": "Relying on Dart `typedef` for domain-level type safety and parameter separation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Domain invariants requiring strict type isolation must be implemented as distinct `extension type` wrappers or nominal class models, never raw `typedef` record aliases.",
+  "raw_hash": "518bcfdd7909d671ac772adf98f8eae09360ed9f849760dd02937b84a04a4a86",
+  "wound": "Developers assume `typedef Point = (int x, int y)` defines a distinct nominal type. Because positional record aliases are structural, Dart interchanges `Point` and `Dimensions = (int w, int h)` with zero compiler diagnostics.",
+  "trap": "Engineers rely on Dart `typedef` record aliases for domain type safety and parameter separation.",
+  "circuit_breaker": null,
+  "reflex": "Use distinct `extension type` wrappers or nominal class models whenever domain invariants require strict type isolation. Never rely on raw `typedef` record aliases to prevent cross-assignment.",
+  "socratic_probe": "If two domain concepts share a positional Dart record shape, can the compiler distinguish their `typedef` aliases? Should the domain value use an `extension type` or nominal class to prevent argument swaps?",
+  "keywords": [
+    "dart typedef record alias",
+    "dart extension type wrapper",
+    "nominal domain type safety",
+    "positional record parameter types",
+    "dart 3 record modeling",
+    "strong domain identifier types"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

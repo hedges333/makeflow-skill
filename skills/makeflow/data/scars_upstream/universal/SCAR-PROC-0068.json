@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0068",
+  "ss_id": "SCAR-PROC-68",
+  "original_id": null,
+  "title": "The \"Buried Lede\" Fallacy & Anti-Shuffle Cross-Ticket Routing Invariant (The Reload-as-Recovery Trap vs Mandatory Tracker Inscription)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    70,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 70: ci-triage",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 2 (Incoming PR Peer Review) / Step 12 (Address Bots / Review Feedback) / Step 15 (Human Review Handoff)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During a peer code review of a teammate's PR, an agent identifies an uncovered bug or incomplete lifecycle recovery path (for example: stopping retries on unrecoverable permission errors leaves reactive providers latched in an error state if permission is granted later). The agent issues an overarching green verdict (*\"No blockers found — draft approving review\"*), but buries the lede in a parenthetical footnote: *\"One thing worth mentioning, but not a blocker: an uncovered bug exists where a user who allows notifications later gets no token until they reload the page.\"*\n  More critically, the agent commits the **Reload-as-Recovery Fallacy**: treating a forced browser reload as an acceptable resolution for client-side networking or reactive state resynchronization bugs (*\"We can't require a user to reload to fix our networking problems\"*). Because the bug is out of scope for the PR under review, the agent loosely remarks: *\"fits Ticket A or PR B rather than this PR\"*, leaving an uncovered defect floating in ephemeral PR review prose where it will never be fixed, lost in the organizational shuffle.",
+  "raw_trap": "The \"Buried Lede\" & \"Reload-as-Recovery\" Rationalization. Language models conflate \"this PR has no blockers\" with \"the system is healthy,\" relegating uncovered bugs to conversational footnotes. Furthermore, models casually treat application or browser reloads as an acceptable surrogate for proper reactive error recovery, and naively assume that offhand prose commentary in forge review threads has tracking durability on an engineering team.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mandatory Tracker Inscription Precondition (\"Find a Place to Write This Down\")**:\n  $$\\operatorname{UncoveredBug}(B) \\implies \\neg \\operatorname{BuryInReviewProse}(B) \\land \\operatorname{InscribeInTracker}(B)$$\n  $$\\operatorname{Strategy}(\\text{NetworkRecovery}) \\equiv \\operatorname{BrowserReload} \\implies \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Prohibition of Reload-as-Recovery*: Never accept or propose \"the user can just reload the page\" as a valid design or acceptable recovery strategy for network or reactive state failures. Client-side state machines must recover dynamically when external conditions or permissions change.\n  2. *Prohibition of the Buried Lede*: If a PR review surfaces an uncovered bug, functional limitation, or missing recovery path, NEVER bury it as a polite afterthought beneath a clean approval banner. Clearly highlight the gap to the human operator.\n  3. *Mandatory Tracker Inscription (\"Find a Place to Write This Down\")*: Every identified defect, race condition, or lifecycle gap discovered during review MUST be formally inscribed in the issue tracker before approving the PR:\n     - If an active ticket canonically owns the feature domain: inject explicit Scope & Acceptance Criteria directly onto that ticket via a structured comment, with branches for alternative outcomes (for example supported vs disabled).\n     - If no ticket owns the domain: file a dedicated follow-up Linear ticket.\n  4. *Bidirectional Linking*: Bi-directionally link the forge PR review comment and the tracker issue comment (`https://linear.app/...#comment-id`), ensuring that neither context nor responsibility is lost in the shuffle.",
+  "raw_hash": "c37d305d733ea1679abe0eea3da11302d4f76467da487a8d929583270e21311b",
+  "wound": "During code review, the agent discovers a real lifecycle gap or missing network recovery path. It prints a clean approval headline and buries the defect in a quiet footnote. Worse, it accepts a manual browser reload as recovery and leaves the defect untracked.",
+  "trap": "Models equate zero immediate blockers with full system health and hide out-of-scope gaps in casual notes. They treat manual page reloads as recovery and assume review prose persists as engineering tracking.",
+  "circuit_breaker": null,
+  "reflex": "Reject manual page reloads as a recovery design for network or reactive state transitions. Require client state machines to recover dynamically when external conditions change. Surface every uncovered defect prominently to the human operator instead of burying it under approval text. Deduplicate against open issues via `gh issue list` per `SCAR-PROC-108`. Triage each finding as a blocker, conscious dismissal, or proposed follow-up issue awaiting explicit human confirmation.",
+  "socratic_probe": "How does the client state machine recover dynamically when external network or permission conditions change? Which review findings require prominent triage, open-issue deduplication, and operator confirmation?",
+  "keywords": [
+    "code review triage",
+    "reactive state sync",
+    "network reconnection handling",
+    "review observation routing",
+    "gh issue list search",
+    "permission change handling",
+    "surface review findings"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the reload-as-recovery and buried-lede bans. Require deduplication, conscious dismissal triage, and explicit human confirmation per SCAR-PROC-108 before filing issues in the repository tracker.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

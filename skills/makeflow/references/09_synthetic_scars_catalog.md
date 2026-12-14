@@ -217,7 +217,8 @@ Makeflow preserves raw upstream phase labels in `ss_targets`. Shift-left target 
 
 ### 4.4 Internal Registry Sync, JSON Authoring, and Maintainer Workflow
 
-Internal `makeflow-skill` maintainers author Makeflow-owned bundled scars (`source = 'makeflow'`) as per-scar JSON source files under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json` (or `skills/makeflow/data/scars/universal/<SCAR-ID>.json`).
+Internal `makeflow-skill` maintainers store Makeflow-owned bundled scars (`source = 'makeflow'`) as per-scar JSON files under `skills/makeflow/data/scars/<lang>/<SCAR-ID>.json`.
+Synced upstream scars (`source = 'upstream'`) live as per-scar JSON files under `skills/makeflow/data/scars_upstream/<lang>/<SCAR-ID>.json` with `_sync_meta.json`.
 Maintainers update `skills/makeflow/data/scars_registry.db` using three deterministic Python CLIs paired with one interactive `agy` session:
 
 ```bash
@@ -227,9 +228,9 @@ make sync-scars
 python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_registry.db
 ```
 
-1. `scripts/build_scars_db.py` (`make build-scars`): Loads `skills/makeflow/data/scars/**/*.json` in sorted order and checks filename and directory parity. Validates prose, probes, keywords, ontology, and SPDX `license` fields. Upserts `source = 'makeflow'` rows via `lib/scars/indexing.py:upsert_scar()` and prunes stale rows. Leaves `source = 'upstream'` rows untouched. Rebuilds `scars_fts`, runs `VACUUM`, and updates `meta.db_size_bytes`. Pass `--check` for read-only drift detection.
-2. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json`, updates changed matched `ss_id` rows in place, preserves overridden custom prose with `vetted = 0` for reconciliation when an overridden scar changes upstream, imports unseen scars deterministically, preserves `source = 'makeflow'` rows, rebuilds `scars_fts`, and prints scar counts.
-3. `scripts/maintain_scars.py`: Provides deterministic `pending`, `query` (`--scars=active|dormant|graduated|all`), `graduate`, `validate`, `save`, and `finalize` subcommands backed by `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, `lib/scars/schema.py`, and atomic SQLite transactions.
+1. `scripts/build_scars_db.py` (`make build-scars`): Loads `skills/makeflow/data/scars/**/*.json` and `skills/makeflow/data/scars_upstream/**/*.json` in sorted order. Validates schema, prose, probes, keywords, ontology, provenance, and directory parity. Compiles `scars_registry.db` from scratch via `lib/scars/indexing.py:upsert_scar()` and restores sync metadata. Rebuilds `scars_fts`, runs `VACUUM`, and updates `meta.db_size_bytes`. Pass `--check` for read-only parity checks across both trees.
+2. `scripts/sync_synthetic_scars.py` (`make sync-scars`): Fetches `https://syntheticscars.org/registry.json` and updates per-scar JSON files under `skills/makeflow/data/scars_upstream/` plus `_sync_meta.json`. Preserves overridden custom prose with `vetted = 0` when an overridden scar changes upstream. Imports unseen scars deterministically, leaves Makeflow JSON untouched, recompiles SQLite, and prints scar counts.
+3. `scripts/maintain_scars.py`: Provides deterministic `pending`, `query` (`--scars=active|dormant|graduated|all`), `graduate`, `validate`, `save`, and `finalize` subcommands backed by `ScarCandidateValidator`, `validate_socratic_probe()`, `validate_keywords()`, and `lib/scars/schema.py`. Writes upstream JSON updates atomically and recompiles SQLite deterministically.
 4. Read `docs/scar-maintenance.md` for the JSON authoring schema, rebase rebuild workflow, and copy-paste interactive `agy` processing, override reconciliation, and vetting prompt.
 
 ### 4.5 Two-Query MCP Playbook

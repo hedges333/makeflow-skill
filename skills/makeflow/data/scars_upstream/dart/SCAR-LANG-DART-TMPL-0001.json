@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-TMPL-0001",
+  "ss_id": "SCAR-TMPL-01",
+  "original_id": null,
+  "title": "Asymmetric Permutations in Conditional Templates & Silent Analysis Masking (The Scaffold Permutation Lint Trap)",
+  "category": "TMPL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In code generation templates (such as Mason bricks, Yeoman scaffolds, or project generators) utilizing conditional directives (for example `{{#dart}}` versus `{{^dart}}`), inserting shared dependencies or configurations into manifest files (such as `pubspec.yaml` `dev_dependencies`) violates alphabetical sorting rules (`sort_pub_dependencies`) in certain permutations while rendering cleanly in others. Because template integration tests execute static analyzers (such as `dart analyze` or `flutter analyze`) without fatal diagnostic flags (`--fatal-infos`), informational linter warnings return an exit code of `0`. As a result, malformed templates silently pass continuous integration, publish to package registries, and generate broken projects for end users upon save.",
+  "raw_trap": "Autoregressive models evaluate template code linearly and prioritize token economy, appending newly added dependencies (for example `mocktail: any`) to the end of a block or outside mutually exclusive target brackets. When the model verifies the template, it either tests only the default configuration permutation or relies on permissive analyzer invocations that swallow non-fatal diagnostics. The model falsely equates a zero exit code with complete stylistic and syntactic compliance.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Per-Permutation Exhaustive Sorting & Fatal Analysis Invariance**:\nWhenever modifying conditional template scaffolds or code generation bricks:\n  1. *Per-Permutation Verification*: Trace and verify every distinct permutation of conditional template variables (for example, isolating Dart-only versus Flutter targets) to ensure all rendered manifests maintain strict alphabetical order across dependencies.\n  2. *Fatal Analysis Gating on Scaffold Tests*: In all integration test suites verifying generated code artifacts, enforce fatal static analysis diagnostics (`dart analyze --fatal-infos` and `flutter analyze --fatal-infos`), transforming any informational lint violation into an immediate test failure before commit.\n  3. *Pre-Publish Verification Gates*: Never permit template or package publishing workflows (such as `mason publish`) to trigger on git push without a mandatory prerequisite test step executing the complete integration test suite under fatal diagnostics.",
+  "raw_hash": "ffe09b3d6081ef7f14ecdb115b7409eb4dc516eb72550756b2f77638e64ef8a8",
+  "wound": "Conditional code generation templates using directives like `{{#dart}}` and `{{^dart}}` can break `sort_pub_dependencies` in `pubspec.yaml` `dev_dependencies` for specific permutations. Template tests that run `dart analyze` or `flutter analyze` without `--fatal-infos` still return exit code `0`. Malformed templates pass continuous integration, publish to registries, and generate projects with lint issues.",
+  "trap": "Models edit template files linearly and append new dependencies like `mocktail: any` at the end of a block. They test only the default variable permutation and treat a zero exit code from permissive analyzers as full compliance.",
+  "circuit_breaker": null,
+  "reflex": "Trace and render every conditional template permutation, including Dart-only and Flutter targets. Verify that every rendered manifest preserves strict alphabetical dependency order. Run `dart analyze --fatal-infos` and `flutter analyze --fatal-infos` inside template integration suites. Require that integration test suite to pass before any `mason publish` or package release workflow runs.",
+  "socratic_probe": "Which conditional permutations of your template variables render `pubspec.yaml` manifests in distinct dependency orders? Does your scaffold test suite run `dart analyze --fatal-infos` on every rendered target before publishing?",
+  "keywords": [
+    "mason brick template",
+    "conditional scaffold generator",
+    "pubspec.yaml dependency sorting",
+    "dart analyze fatal-infos",
+    "flutter analyze scaffold test",
+    "mason publish workflow",
+    "template variable permutations"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

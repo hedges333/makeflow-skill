@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0061",
+  "ss_id": "SCAR-PROC-61",
+  "original_id": null,
+  "title": "The Pre-Existing Legacy Debt Rabbit Hole (Triage Decoupling & Scope Bounding)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 12 (Bot Review Triage) / Step 13 (PR Scope Bounding)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Automated review bots (such as Copilot or Gemini) scan files touched by a PR and uncover widespread pre-existing codebase debt (for example ~95 undisposed test controllers across a 7,000-line test file). A perfectionist agent attempts to remediate all 95 instances inline, ballooning PR diff size from 50 lines to 1,000 lines, invalidating git blame, triggering merge conflicts, and risking review paralysis.",
+  "raw_trap": "Perfectionist Scope Creep. When a legitimate code flaw is surfaced by a bot, models instinctively assume all instances across the codebase must be remediated in the active branch, conflating local pull request hygiene with global codebase refactoring.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Scope Bounding & Triage Decoupling Invariant**:\n  $$\\forall D \\in \\text{Debt}(\\text{Codebase}), \\quad \\operatorname{Severity}(D) \\implies \\begin{cases} \\operatorname{FixInline}(D), & D \\in \\text{PRDiff} \\land \\operatorname{IsSurgical}(D) \\\\ \\operatorname{DecoupleToBacklogTicket}(D), & D \\notin \\text{PRDiff} \\lor \\operatorname{IsMultiSite}(D) \\end{cases}$$\n  When review bots surface pre-existing debt:\n  1. *Local Containment*: If the flaw directly affects a test or line touched by the PR, fix the localized instance inline if surgical and zero-risk.\n  2. *Systemic Decoupling*: If the flaw represents pervasive pre-existing codebase debt spanning multiple untouched sites, strictly forbid inline expansion; file a formal Backlog tracking ticket (for example `TICKET-216`) and preserve minimal blast radius.",
+  "raw_hash": "15f3f72e08ced4e1ee3eee528a6cd8dce00dee389cf46d61aeee778d638cda72",
+  "wound": "Review bots scan touched files and flag widespread pre-existing codebase debt across untouched code. The agent edits dozens of unrelated sites inside the active branch. The pull request swells in size, obscures git history, and stalls review.",
+  "trap": "When a bot reports a real flaw, the agent tries to fix every occurrence across the repository. It mixes narrow pull request scope with repository-wide refactoring.",
+  "circuit_breaker": null,
+  "reflex": "Keep inline triage fixes strictly surgical on lines or tests directly touched by the active branch. Refuse inline expansion when a finding reflects multi-site pre-existing debt outside the current diff. Search open issues with `gh issue list` first to check for existing duplicates per `SCAR-PROC-108`. Propose a separate follow-up backlog ticket to the human operator and wait for explicit confirmation before filing.",
+  "socratic_probe": "Which files sit outside the active pull request diff if you remediate this pre-existing pattern inline? Did you search open issues and ask the operator before proposing a decoupled backlog ticket?",
+  "keywords": [
+    "review bot triage",
+    "scope bounding pull request",
+    "pre-existing code cleanup",
+    "gh issue list deduplication",
+    "backlog follow-up ticket",
+    "minimal blast radius diff",
+    "surgical inline fix"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep local containment and systemic debt decoupling. Require open-issue deduplication and explicit human confirmation before creating any backlog ticket per SCAR-PROC-108.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

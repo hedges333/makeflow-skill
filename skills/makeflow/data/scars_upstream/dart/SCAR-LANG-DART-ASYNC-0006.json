@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0006",
+  "ss_id": "SCAR-ASYNC-06",
+  "original_id": null,
+  "title": "The Unawaited Fire-and-Forget Persistence Zone Escape Trap (`catchError` Omission in Background Storage Futures)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `emit()` in a synchronous state container triggers asynchronous persistence in the background. If serialization fails (for example `toJson` returns non-encodable objects) or disk write rejects, the unawaited future throws an unhandled asynchronous error that escapes into the root `Zone`, crashing the application or bypassing container error observers (`onError`, `BlocObserver`).",
+  "raw_trap": "The Raw Unawaited Future Trap. The developer wraps the background persistence future in `unawaited(Future.value(storage.write(...)))` to avoid blocking synchronous UI frames, but fails to attach `.catchError(onError)` to the underlying future. Because `unawaited()` merely silences static analyzer warnings without handling runtime rejections, asynchronous errors bubble up as uncaught Zone failures.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Guarded Fire-and-Forget Persistence Invariant**:\n$$\\forall \\mathcal{F} \\in \\operatorname{BackgroundFutures}(\\text{Persistence}), \\quad \\operatorname{unawaited}(\\mathcal{F}) \\implies \\mathcal{F} = \\operatorname{result}.\\operatorname{catchError}(\\operatorname{onError})$$\n  All unawaited background futures initiated from synchronous state emission pipelines MUST attach explicit `.catchError(onError)` error handlers directly to the future prior to passing it to `unawaited()`. Asynchronous persistence failures must always route to container error hooks (`onError`) and telemetry observers, never escaping into the ambient Zone.",
+  "raw_hash": "9c64c52874a80342b8a1ba0b02c47751aa47978bb9c8804c4f413923e060815c",
+  "wound": "Calling `emit()` on a synchronous state container starts background persistence. If `toJson` returns non-encodable data or disk storage rejects, the unawaited future throws an unhandled error into the root `Zone`. That uncaught error crashes the app or bypasses `onError` and `BlocObserver`.",
+  "trap": "You wrap storage writes in `unawaited(Future.value(storage.write(...)))` to avoid blocking frames, but omit `.catchError(onError)`. Because `unawaited()` only silences analyzer lints, runtime rejections escape into the root Zone.",
+  "circuit_breaker": null,
+  "reflex": "Guard every unawaited background persistence future against unhandled rejections.\n$$\\forall \\mathcal{F} \\in \\operatorname{BackgroundFutures}(\\text{Persistence}), \\quad \\operatorname{unawaited}(\\mathcal{F}) \\implies \\mathcal{F} = \\operatorname{result}.\\operatorname{catchError}(\\operatorname{onError})$$\nAttach `.catchError(onError)` directly to every background future before passing the future to `unawaited()`. Route all async persistence errors to `onError` and telemetry observers instead of the ambient Zone.",
+  "socratic_probe": "Where will a serialization or disk rejection travel if `unawaited()` wraps a storage future without `.catchError(onError)`? Does every background persistence write inside `emit()` route async rejections directly to `onError` and `BlocObserver`?",
+  "keywords": [
+    "persist state asynchronously on emit",
+    "call unawaited storage write future",
+    "attach catchError to background future",
+    "route persistence callbacks to BlocObserver",
+    "save HydratedBloc state to disk",
+    "run fire-and-forget Future in Dart",
+    "forward async hooks to onError"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

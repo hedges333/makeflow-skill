@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-AST-0002",
+  "ss_id": "SCAR-AST-02",
+  "original_id": null,
+  "title": "Non-Positional Argument Ordering in Constructor AST Quick-Fixes & Transformations (The Leading Named Parameter & Empty Parameter List Trap)",
+  "category": "AST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Automated IDE quick-fixes and Abstract Syntax Tree (AST) refactoring passes that convert positional constructor invocations to named parameter invocations (for example converting `super.positional(...)` to `super(initialState: ...)`) generate broken, uncompilable code when named parameters precede positional parameters in caller invocations (for example `super.positional(limit: limit, initial)` in Dart 2.17+). The quick-fix strips the `.positional` constructor identifier but fails to insert `initialState: `, producing invalid code such as `super(limit: limit, initial);`. Furthermore, when subclasses forward state via super-parameters (`Subclass(super.initialState) : super.positional()`), the AST `SuperConstructorInvocation` possesses an empty argument list (`node.argumentList.arguments.isEmpty`), causing unhandled runtime exceptions (`StateError: Bad state: No element`) or crashes inside the analyzer analysis server plugin when the quick-fix naively accesses `argumentList.arguments.first`.",
+  "raw_trap": "The Positional-First Assumption & The Non-Empty Argument Fallacy. Pre-trained LLMs habitually assume that constructor argument lists follow legacy pre-Dart 2.17 constraints where positional parameters strictly precede all named parameters, and assume that every super-constructor invocation contains explicit arguments. The model writes transformations that inspect only `argumentList.arguments.first` and check `if (firstArg is! NamedExpression)`, assuming that if the first argument is not a `NamedExpression`, it is the target positional argument, and if the first argument *is* a `NamedExpression`, no positional argument exists. When named arguments are placed before positional ones, this logic either skips label insertion entirely while stripping the constructor identifier or erroneously prepends the label to the preceding named argument.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Position-Independent Argument Offset & Safe Guard Invariant**:\nWhen authoring AST visitor transformations or automated IDE quick-fixes that inject named parameter labels into argument lists:\n  1. *Predicate-Based Positional Filtering*: Never index `argumentList.arguments.first`. Always query the argument list using predicate filtering: `final positionalArg = node.argumentList.arguments.where((arg) => arg is! NamedExpression).firstOrNull;`.\n  2. *Exact Character Offset Targeting*: Target `positionalArg.offset` directly for label insertion (`builder.addSimpleInsertion(positionalArg.offset, 'initialState: ');`), preserving existing argument ordering without perturbing leading or trailing named expressions.\n  3. *Empty Argument List & Super-Parameter Safety Guard*: Explicitly guard against empty argument lists: `if (positionalArg == null) return;`. When super-parameters forward state directly through the parameter list, the quick-fix must cleanly abort transformation rather than applying invalid partial text edits.\n  4. *Exhaustive AST Test Matrix*: Guard every constructor rewriting quick-fix with automated unit test suites exercising: (a) single positional argument, (b) positional argument followed by named arguments, (c) leading named arguments preceding the positional argument, and (d) empty argument lists from super-parameter forwarding.",
+  "raw_hash": "3e8cbf7f55983d0ce621db21b0758733d86b802f541066f74a9ec55245acee44",
+  "wound": "AST quick-fixes converting `super.positional(...)` to `super(initialState: ...)` produce invalid code when named arguments precede positional arguments in Dart 2.17+, such as `super.positional(limit: limit, initial)`. The quick-fix strips `.positional` without inserting `initialState: `, emitting broken code like `super(limit: limit, initial);`. Also, super-parameter forwarding like `Subclass(super.initialState) : super.positional()` leaves `SuperConstructorInvocation` with `node.argumentList.arguments.isEmpty` true. Indexing `argumentList.arguments.first` then throws `StateError: Bad state: No element` and crashes the analyzer plugin.",
+  "trap": "Models assume positional arguments always precede named arguments and every super-constructor call has explicit arguments. They inspect `argumentList.arguments.first` and test `if (firstArg is! NamedExpression)`. When named arguments appear first, the quick-fix either skips the label or attaches it to a `NamedExpression`.",
+  "circuit_breaker": null,
+  "reflex": "Use position-independent argument filtering in constructor AST quick-fixes.\n1. Never index `argumentList.arguments.first`.\n2. Filter with `final positionalArg = node.argumentList.arguments.where((arg) => arg is! NamedExpression).firstOrNull;`.\n3. Guard empty argument lists using `if (positionalArg == null) return;`.\n4. Insert at `positionalArg.offset` via `builder.addSimpleInsertion(positionalArg.offset, 'initialState: ');`.\n5. Preserve existing argument ordering without moving named arguments.\n6. Abort cleanly when super-parameters forward state.\n7. Test single positional, trailing named, leading named, and empty super-parameter argument lists.",
+  "socratic_probe": "If callers place named arguments before positional arguments, will `arguments.first` skip the parameter label and break compilation? If a super-parameter forwards state, will an empty argument list throw `StateError` on `arguments.first`? Did you locate the positional argument with `firstOrNull` and insert at `positionalArg.offset`?",
+  "keywords": [
+    "Dart constructor AST quick-fix",
+    "SuperConstructorInvocation argument list",
+    "NamedExpression argument filtering",
+    "positional parameter offset insertion",
+    "super-parameter forwarding AST",
+    "addSimpleInsertion refactoring",
+    "Dart analyzer code transformation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

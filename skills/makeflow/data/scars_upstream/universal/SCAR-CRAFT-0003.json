@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-CRAFT-0003",
+  "ss_id": "SCAR-CRAFT-03",
+  "original_id": null,
+  "title": "Cross-Domain Topological Invariant Transfer (The Surface-Knowledge Competence Mirage vs Scar-Guided Heuristics)",
+  "category": "CRAFT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When engineers or agents enter an unfamiliar or highly specialized technical domain (such as distributed tracing standards, kernel scheduling, or cryptographic wire formats), they suffer from domain intimidation. Overwhelmed by specialized jargon, they accept complex, leaky abstractions from third-party tools or specifications, allowing domain state to be polluted with transport metrics, breaking directional API symmetry, or introducing frame-dropping allocations on hot paths.",
+  "raw_trap": "The Domain Jargon Intimidation Trap. Believing that lack of deep specialized expertise in a niche domain (for example OpenTelemetry semantic conventions) disqualifies one from evaluating structural integrity, thereby abandoning first-principles engineering judgment in favor of complex, naive point-solutions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Topological Invariant Universality**:\nUniversal software engineering scars operate as scale-free, domain-independent topological invariants:\n  1. *Directional Symmetry*: Inputs flow inward (`add`), outputs and technical reports flow outward (`emit`).\n  2. *Hardware Invariance*: True system diagnostics must remain invariant to physical sensor refresh rates and client input polling frequencies.\n  3. *Boundary Separation*: Presentation domain state drives user interfaces; operational telemetry measures transport health out-of-band.\n  4. *Stateless Scheduling*: Schedulers govern timing, never domain state.\n  Human craftsmen and autonomous agents must project these universal invariants into any unfamiliar domain, using scar-developed instincts to steer architecture with high fidelity regardless of surface-level library unfamiliarity.",
+  "raw_hash": "3d801205d3487e1e446d74089d797ca8bc28fda19302acc6e5979403b76e39ae",
+  "wound": "Engineers and agents often feel intimidated when entering an unfamiliar technical domain. Specialized jargon overwhelms them. They accept complex, leaky abstractions from third-party tools or specifications. This habit pollutes domain state with transport metrics and breaks directional API symmetry. It also adds frame-dropping allocations on hot execution paths.",
+  "trap": "Engineers assume that lacking niche expertise disqualifies them from judging structural integrity. For example, unfamiliar OpenTelemetry semantic conventions can cause them to abandon core design rules. They then accept complex point solutions instead of clean architecture.",
+  "circuit_breaker": null,
+  "reflex": "Apply universal software engineering invariants across unfamiliar technical domains.\n1. Directional symmetry sends inputs inward with `add` and outputs outward with `emit`.\n2. Hardware invariance keeps system diagnostics independent of physical sensor refresh rates and client polling frequencies.\n3. Boundary separation drives user interfaces with presentation state and measures transport health out-of-band.\n4. Stateless scheduling uses schedulers only for timing and stores zero domain state inside schedulers.\nUse these universal invariants to guide architecture even when third-party libraries feel unfamiliar.",
+  "socratic_probe": "When integrating an unfamiliar third-party specification, how will transport metrics stay separated from presentation domain state? If client polling frequencies change, will system diagnostics remain invariant to hardware refresh rates? Does the scheduler control timing alone without holding mutable domain state?",
+  "keywords": [
+    "third-party library integration",
+    "unfamiliar domain architecture",
+    "directional API design",
+    "telemetry boundary separation",
+    "stateless scheduler timing",
+    "OpenTelemetry semantic conventions",
+    "hot path allocation budget"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

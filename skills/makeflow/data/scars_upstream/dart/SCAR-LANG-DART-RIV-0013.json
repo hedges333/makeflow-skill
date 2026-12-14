@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0013",
+  "ss_id": "SCAR-RIV-13",
+  "original_id": null,
+  "title": "Unconditional `ref.keepAlive()` in `autoDispose.family` Providers (The Gallery Memory Leak)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive Riverpod state architectures, calling `ref.keepAlive()` unconditionally inside the body of an `autoDispose.family` provider without holding or closing the returned `KeepAliveLink` causes every accessed family parameter to be retained indefinitely in memory. In an image gallery, carousel, or list view displaying dozens to hundreds of captures, scrolling through images permanently retains every loaded document or metadata instance in RAM, destroying the `autoDispose` lifecycle and creating an unbounded memory leak.",
+  "raw_trap": "The Scroll-Cache Optimization Trap. To avoid network re-fetch latency when images are scrolled briefly out of viewport, developers insert `ref.keepAlive()` directly inside the provider body. Because `keepAlive()` permanently cancels disposal unless the returned `KeepAliveLink` is closed, the family map retains every parameter key indefinitely.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Bounded Keep-Alive Links & Synchronous Presence Gating**:\n1. *Never Call Unconditional `keepAlive()` in Family Providers*: In `autoDispose.family` providers, never call bare `ref.keepAlive();`.\n  2. *Bounded Timer-Based Keep-Alive Pattern*: If caching across transient scroll departures is required, bind the link to a finite timer and cancel on provider disposal:\n     ```dart\n     final link = ref.keepAlive();\n     final timer = Timer(const Duration(minutes: 5), () => link.close());\n     ref.onDispose(() => timer.cancel());\n     ```\n  3. *Synchronous Presence Gating Before Async Provider Watch*: Instead of relying on provider caching to suppress redundant network calls, gate provider watches behind synchronous object metadata (such as an entity presence flag in headers). If the marker indicates no auxiliary document exists, callers bypass the async provider entirely, eliminating both network thrashing and unnecessary provider family allocation.",
+  "raw_hash": "7c399cd34a2ac8614c50bc29b1f18194db92674add1c45b8a622cf822ecdaea2",
+  "wound": "Calling bare `ref.keepAlive()` inside an `autoDispose.family` provider without closing the returned `KeepAliveLink` retains every accessed parameter indefinitely. Scrolling through an image gallery, carousel, or list permanently holds every loaded document in RAM and defeats `autoDispose`.",
+  "trap": "Developers insert bare `ref.keepAlive()` to cache scrolled items across brief viewport exits. Because `keepAlive()` cancels disposal until `KeepAliveLink` closes, the family map grows without bound.",
+  "circuit_breaker": null,
+  "reflex": "1. Never call bare `ref.keepAlive();` inside `autoDispose.family` providers.\n2. When brief scroll caching is needed, bind the `KeepAliveLink` to a finite timer and cancel it on disposal.\n```dart\n     final link = ref.keepAlive();\n     final timer = Timer(const Duration(minutes: 5), () => link.close());\n     ref.onDispose(() => timer.cancel());\n     ```\n3. Gate async provider watches behind synchronous metadata presence flags so callers skip watching absent documents altogether.",
+  "socratic_probe": "Does this `autoDispose.family` provider close its `KeepAliveLink` via a bounded `Timer` canceled in `ref.onDispose`? Can callers check a synchronous presence flag before watching the async family provider?",
+  "keywords": [
+    "riverpod autoDispose family KeepAliveLink timer",
+    "flutter image gallery provider caching",
+    "ref.keepAlive link close ref.onDispose",
+    "bounded cache ttl riverpod family",
+    "synchronous metadata gate async provider watch",
+    "flutter list view provider memory management"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

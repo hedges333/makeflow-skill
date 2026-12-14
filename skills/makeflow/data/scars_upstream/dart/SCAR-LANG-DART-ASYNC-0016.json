@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0016",
+  "ss_id": "SCAR-ASYNC-16",
+  "original_id": null,
+  "title": "Unawaited Async Closure Error Escapes & Zone Crash Defense (`try-finally` Without `catch`)",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An unawaited asynchronous closure or Immediately Invoked Function Expression (`() async { ... }()`) executes asynchronously detached from the caller's call stack. While wrapping the asynchronous loop in `try { ... } finally { ... }` ensures that cleanup code in `finally` executes (such as resetting streaming flags or completing a coordination `Completer`), it completely fails to catch or contain exceptions. If an unexpected parsing error, network timeout, or state machine exception occurs inside the `try` block, execution jumps through `finally` and immediately escapes into the root Dart Zone as an unhandled asynchronous error (`Isolate.current.addUnhandledExceptionListener`). This crashes headless worker isolates, aborts continuous integration test harnesses, and bypasses the state container's structured error reporting pipeline (`state.copyWith(parseError: ...)`).",
+  "raw_trap": "Confusing cleanup guarantees with error containment: assuming that because a `try-finally` block executes its `finally` clause upon error, the exception itself is safely handled, forgetting that `finally` propagates unhandled errors upward to the enclosing zone unless an explicit `catch` block intercepts them.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A `try-finally` block does NOT catch exceptions. In an unawaited async closure, an uncaught exception escapes into the root zone and terminates the process or test runner. Every unawaited async closure must explicitly catch exceptions and route them into the state machine.\"",
+  "raw_circuit_breaker": "\"HALT! A `try-finally` block does NOT catch exceptions. In an unawaited async closure, an uncaught exception escapes into the root zone and terminates the process or test runner. Every unawaited async closure must explicitly catch exceptions and route them into the state machine.\"",
+  "raw_reflex": "**The Unawaited Async Closure Containment Invariant**:\n  $$\\forall \\text{AsyncClosure } C \\in \\operatorname{UnawaitedClosures}, \\quad \\operatorname{HasHandler}(C) \\equiv \\operatorname{CatchBlock}(C) \\land \\operatorname{RouteToStateOrCompleter}(C)$$\n  1. *Explicit Exception Catch*: In any unawaited async task or streaming loop, always write `try { ... } on Exception catch (e, st) { ... } finally { ... }` (or `catch (e, st)` if handling non-Exception errors).\n  2. *Route to Error State*: Project the caught exception into the component's reactive state (for example `emit(stateValue.copyWith(parseError: e.toString()));`).\n  3. *Complete Completer with Error*: If the task returns or is monitored by a `Completer<T>`, invoke `completer.completeError(e, st)` inside the catch block rather than allowing `completer.complete()` in `finally` to mask the failure.",
+  "raw_hash": "a3d7c9bc552accf271803137c9bcab2f45153c3d1f803a2763f9c354cf000993",
+  "wound": "An unawaited async closure (`() async { ... }()`) runs detached from the caller stack. Wrapping its body in `try { ... } finally { ... }` runs cleanup like resetting flags or completing a `Completer`, yet never catches exceptions. Any exception inside the `try` block jumps through `finally` into the root Dart Zone (`Isolate.current.addUnhandledExceptionListener`). This crashes worker isolates, aborts CI test runners, and skips structured state updates like `state.copyWith(parseError: ...)`.",
+  "trap": "Agents confuse cleanup guarantees with exception containment. They assume `try-finally` handles errors safely because `finally` runs. Without an explicit `catch` block, `finally` propagates the exception upward into the enclosing root zone.",
+  "circuit_breaker": "Stop. A `try-finally` block does not catch exceptions. Uncaught exceptions in an unawaited async closure escape into the root zone and kill the process. Catch exceptions explicitly and route them into the state machine.",
+  "reflex": "Apply the Unawaited Async Closure Containment Invariant.\n$$\\forall \\text{AsyncClosure } C \\in \\operatorname{UnawaitedClosures}, \\quad \\operatorname{HasHandler}(C) \\equiv \\operatorname{CatchBlock}(C) \\land \\operatorname{RouteToStateOrCompleter}(C)$$\n1. Wrap every unawaited async task or streaming loop in `try { ... } on Exception catch (e, st) { ... } finally { ... }`. Use `catch (e, st)` when non-Exception errors must also be caught.\n2. Project caught exceptions into reactive state, such as `emit(stateValue.copyWith(parseError: e.toString()));`.\n3. When monitored by a `Completer<T>`, call `completer.completeError(e, st)` inside catch instead of masking it with `completer.complete()` in `finally`.",
+  "socratic_probe": "Where does an exception propagate if this unawaited async closure uses `try-finally` without an explicit `catch` block? Does your catch handler project the exception into reactive state or call `completer.completeError(e, st)`? Should you halt whenever an unawaited async closure lacks explicit exception containment?",
+  "keywords": [
+    "dart unawaited async closure try finally",
+    "dart root zone exception handling isolate",
+    "Completer completeError async streaming loop",
+    "dart async IIFE state projection",
+    "dart try catch finally background task",
+    "flutter bloc async stream worker task"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

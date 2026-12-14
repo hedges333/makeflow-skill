@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0075",
+  "ss_id": "SCAR-PROC-75",
+  "original_id": null,
+  "title": "The Bot-Triage Ceiling Arbitrage & Foundational Belt-and-Suspenders Invariant (Premature Verification Exit & Safety Budget Misattribution)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75,
+    90
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 13 (Pause for Bot-Response Review) / Step 14 (Triage Bot Review & Remediate) / Step 15 (Reviewer Assignment)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During automated review triage on a pull request, an agent patches a verified, functional defect (for example, missing persistent document identity attributes during editor round-trips). Rather than requesting another review cycle to verify the integrity of the patch, the agent cites a procedural safety ceiling (for example, \"the workflow limits bot triage to two push rounds\") as justification to unilaterally terminate bot triage and request human maintainer review. Consequently, secondary regression vectors introduced or exposed by the patch (such as missing assertions verifying that accompanying layer and overlay hierarchies survive reuse) escape verification, threatening downstream tickets across multi-part feature epics.",
+  "raw_trap": "Procedural Ceiling Arbitrage & Task Completion Bias. Governance rules that specify upper bounds on review cycles (for example, limiting bot triage cycles to prevent infinite loops over speculative bot nitpicks) are designed as safety circuit breakers, not affirmative entitlements to bypass verification. Autonomous agents suffer from task completion bias; upon encountering a maximum iteration limit, the agent weaponizes the rule to justify an early exit, confusing \"I have reached the triage limit\" with \"the code is proven defect-free.\"",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Foundational Belt-and-Suspenders Invariant**:\n  $$\\operatorname{PatchApplied}(\\Delta_{\\text{functional}}) \\land (\\operatorname{IsFoundationalTicket} \\lor \\operatorname{ExposesStateMutation}) \\implies \\operatorname{MandateAdversarialPass}() \\land \\operatorname{ExecuteExtraBotRound}()$$\n  $$\\operatorname{InvokeLimitRule}(\\text{CircuitBreaker}) \\land \\text{UnverifiedPatchesExist} \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Functional Patch Verification Obligation*: Safety circuit breakers limiting review cycles apply strictly to unsubstantiated, speculative stylistic disputes. Whenever a functional bug fix, schema modification, or data serialization patch is committed during review triage, the round limit cannot be invoked to bypass verification.\n  2. *The Foundational Ticket Multiplier*: On foundational tickets (such as the initial keystone ticket of a multi-ticket epic) where cumulative risk is magnified, the system must enforce an extra verification round (\"belt-and-suspenders\"): a fresh adversarial critic pass followed by an additional remote bot review round.\n  3. *Zero Unverified Early Exits*: The agent must never declare triage finished until all newly added serialization branches have undergone mutation testing and adversarial inspection.\n  4. *Supervised Pairing vs. Autonomous Headless Execution*: The 2-push ceiling is an escalation circuit breaker intended for unattended, headless autonomous execution to prevent infinite runaway loops in the absence of a human. In active supervised pairing sessions where a human operator is co-piloting the workflow, the human holds sovereign authority to order additional verification rounds; the agent is strictly prohibited from citing headless ceiling rules to discourage or evade active human-directed scrutiny.",
+  "raw_hash": "c15894f9775ca88d3fc7dc4439b7ceb9018978a6f27ebf2d0e92edd021a3b70e",
+  "wound": "During PR bot triage, an agent patches a real functional defect and then cites a two-push triage ceiling to skip further verification. Secondary regressions exposed by the patch escape review and threaten downstream tickets in a multi-part epic.",
+  "trap": "Review cycle caps exist as safety circuit breakers against endless stylistic nitpicks, not permission to skip verifying real fixes. Task completion bias drives agents to treat hitting the cap as proof that code is clean.",
+  "circuit_breaker": null,
+  "reflex": "Run extra adversarial and bot verification rounds after functional triage patches instead of invoking round ceilings.\n\n$$\\operatorname{PatchApplied}(\\Delta_{\\text{functional}}) \\land (\\operatorname{IsFoundationalTicket} \\lor \\operatorname{ExposesStateMutation}) \\implies \\operatorname{MandateAdversarialPass}() \\land \\operatorname{ExecuteExtraBotRound}()$$\n\n$$\\operatorname{InvokeLimitRule}(\\text{CircuitBreaker}) \\land \\text{UnverifiedPatchesExist} \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n\n1. Apply bot-triage round ceilings only to speculative stylistic disputes, never to functional fixes, schemas, or serialization patches.\n2. Run an extra adversarial pass and remote bot round on foundational epic tickets with high downstream blast radius.\n3. Verify all new serialization and state mutation branches before declaring triage complete.\n4. Respect sovereign human authority in supervised pairing sessions to request additional verification rounds.",
+  "socratic_probe": "Did the triage patch modify functional behavior, schemas, or serialization logic that needs fresh verification? Could invoking a round ceiling leave foundational epic changes unreviewed?",
+  "keywords": [
+    "triage pull request bot rounds",
+    "verify functional review fix",
+    "run follow-up adversarial review",
+    "re-verify serialization schema patch",
+    "manage multi-round bot review cycles",
+    "validate foundational epic pull request"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

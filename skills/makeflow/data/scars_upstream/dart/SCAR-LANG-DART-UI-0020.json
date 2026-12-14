@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-UI-0020",
+  "ss_id": "SCAR-UI-20",
+  "original_id": null,
+  "title": "The Dialog Pop Context Decoupling Hazard (context.mounted vs messenger.mounted)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Implementation) & Step 6 (Self-Critical Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "User-facing notification snackbars (`ScaffoldMessenger.showSnackBar`) intended to report asynchronous operation errors or upload failures are silently swallowed when a user dismisses a dialog, bottoms-sheet modal, or navigates away before the network request completes.",
+  "raw_trap": "*The False Mounted Guard Local Minimum*. A developer or automated linter correctly recognizes that using a `BuildContext` across an asynchronous gap (`await networkOperation()`) triggers flutter analyzer warnings (`use_build_context_synchronously`). To prevent runtime crashes, the developer captures the root presentation receiver synchronously before the gap:\n  ```dart\n  final messenger = ScaffoldMessenger.of(context);\n  ```\n  However, in the subsequent `catch` block or completion callback, they guard presentation using the ephemeral trigger's context:\n  ```dart\n  } catch (e, st) {\n    if (context.mounted) {\n      messenger.showSnackBar(SnackBar(content: Text(errorMsg)));\n    }\n  }\n  ```\n  Because `context` belongs to the modal dialog or child button widget, closing or popping the modal sets `context.mounted == false`. This completely destroys the decoupling intent: the persistent `ScaffoldMessenger` never receives the notification, silently swallowing failure feedback from the user.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Presentation Receiver Lifecycle Invariant**:\n  $$\\operatorname{NotifyOnAsyncCompletion}(R, C) \\implies \\operatorname{Guard}\\Big(R.\\text{mounted}\\Big) \\quad (\\neg C.\\text{mounted})$$\n  1. *Receiver Mountedness Assertion*: When an ambient service receiver (such as `ScaffoldMessengerState` or `NavigatorState`) is captured prior to an async gap specifically to decouple user notification from the triggering widget's lifecycle, the async callback must guard execution using the receiver's own lifecycle state:\n     ```dart\n     final messenger = ScaffoldMessenger.of(context);\n     try {\n       await performLongRunningOperation();\n     } catch (e, st) {\n       Log.error('Operation failed', e, st);\n       if (messenger.mounted) {\n         messenger.showSnackBar(SnackBar(content: Text(errorMsg)));\n       }\n     }\n     ```\n  2. *Stateful Receiver Decoupling*: If executing inside a long-lived `StatefulWidget`, guard with `if (mounted)` on the enclosing state rather than a transient sub-tree `BuildContext`.",
+  "raw_hash": "69e446b3c1d78a22aec3fb6882ccd1f7f52fea8b882cf30acade73939d78e480",
+  "wound": "Snackbars sent through `ScaffoldMessenger.showSnackBar` disappear when an async request finishes after a user closes a dialog or sheet. The user receives no notification about the completed operation.",
+  "trap": "Using `BuildContext` across `await networkOperation()` triggers `use_build_context_synchronously`. Developers capture the root messenger before the async gap.\n```dart\n  final messenger = ScaffoldMessenger.of(context);\n  ```\nThen in the `catch` block they guard presentation with the ephemeral dialog `context`.\n```dart\n  } catch (e, st) {\n    if (context.mounted) {\n      messenger.showSnackBar(SnackBar(content: Text(errorMsg)));\n    }\n  }\n  ```\nClosing the dialog sets `context.mounted == false` and blocks the persistent `ScaffoldMessenger` from showing the snackbar.",
+  "circuit_breaker": null,
+  "reflex": "Guard decoupled async notifications with the captured receiver mounted state.\n$$\\operatorname{NotifyOnAsyncCompletion}(R, C) \\implies \\operatorname{Guard}\\Big(R.\\text{mounted}\\Big) \\quad (\\neg C.\\text{mounted})$$\n1. Check mountedness on the captured `ScaffoldMessengerState` or `NavigatorState` instead of the ephemeral dialog context.\n```dart\n     final messenger = ScaffoldMessenger.of(context);\n     try {\n       await performLongRunningOperation();\n     } catch (e, st) {\n       Log.error('Operation failed', e, st);\n       if (messenger.mounted) {\n         messenger.showSnackBar(SnackBar(content: Text(errorMsg)));\n       }\n     }\n     ```\n2. Inside a long-lived `StatefulWidget`, check `if (mounted)` on the enclosing state rather than a transient child `BuildContext`.",
+  "socratic_probe": "What happens to context.mounted if the user closes the modal before the async upload finishes? Did you guard ScaffoldMessenger.showSnackBar with messenger.mounted instead of the dialog BuildContext?",
+  "keywords": [
+    "ScaffoldMessenger.of async snackbar",
+    "Flutter dialog async completion notification",
+    "use_build_context_synchronously Flutter",
+    "ScaffoldMessengerState mounted check",
+    "NavigatorState async callback",
+    "modal sheet background operation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

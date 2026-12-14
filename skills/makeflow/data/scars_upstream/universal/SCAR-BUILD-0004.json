@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-BUILD-0004",
+  "ss_id": "SCAR-BUILD-04",
+  "original_id": null,
+  "title": "The Apple Cross-Platform Entitlement Divergence Trap (iOS aps-environment vs macOS com.apple.developer.aps-environment)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) & Step 6 (Implementation) & Step 9 (Adversarial Review - Pillar 3 & 5)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Copying push notification entitlements from an iOS Runner configuration into a macOS Runner configuration (`DebugProfile.entitlements`, `Release.entitlements`) causes push registration on macOS to fail silently at runtime. The Apple Push Notification service (APNs) gateway rejects the token registration request; `getToken()` throws platform exceptions or enters infinite retry loops; and downstream notification watchers fail to initialize. Because the XML syntax is valid, property-list linters (`plutil -lint`) report clean status; because native configuration assets are outside the source language compiler, static analyzers (`dart analyze`) ignore them; and the binary signs locally without compiler errors, allowing dead push capabilities to pass undetected into production builds.",
+  "raw_trap": "The Sibling Platform Copy-Paste Fallacy & Native Linter Blindspot. Developers and autoregressive models assume that parallel Apple target platforms share uniform property-list entitlement keys. iOS uses the short key `aps-environment`, whereas macOS strictly mandates the reverse-domain prefix `com.apple.developer.aps-environment`. Without primary-source verification against platform-specific Apple Developer documentation, the missing prefix remains completely invisible to standard codebase linting hooks.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Platform-Specific Apple Entitlement Schema Invariant**:\n  $$\\forall K \\in \\text{Entitlements}(\\mathcal{P}), \\quad \\operatorname{VerifySchema}(K, \\mathcal{P}) \\land \\neg \\operatorname{CloneFromSibling}(\\mathcal{P}_{\\text{sibling}})$$\n  1. *Authoritative Per-Platform Schema Audit*: Never copy `.entitlements` or `Info.plist` entries across sibling operating system targets. For every capability key introduced, verify the exact key string against Apple's authoritative Developer Entitlements reference for that specific platform (`iOS` vs `macOS`).\n  2. *Runtime Platform Capability Verification*: Because native entitlement definitions cannot be evaluated by unit test doubles, the manual verification plan must mandate a live token retrieval check on the target desktop/mobile platform (`getToken()` returns a valid APNs token on a macOS build).",
+  "raw_hash": "66bd2c444828a8309efa409da4b9bc0c247310d059e2375fcfe1273a491e1f5b",
+  "wound": "Copying iOS push notification entitlements into macOS `DebugProfile.entitlements` or `Release.entitlements` breaks macOS push registration at runtime. APNs rejects registration, `getToken()` throws platform exceptions or retries forever, and notification watchers stall. Because the XML stays valid, `plutil -lint` passes, `dart analyze` ignores native files, and local code signing succeeds.",
+  "trap": "Developers assume Apple target platforms share identical entitlement keys. iOS uses `aps-environment`, while macOS requires the reverse-domain key `com.apple.developer.aps-environment`. Without checking per-platform Apple docs, the missing prefix evades every codebase linter.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Platform-Specific Apple Entitlement Schema Invariant.\n$$\\forall K \\in \\text{Entitlements}(\\mathcal{P}), \\quad \\operatorname{VerifySchema}(K, \\mathcal{P}) \\land \\neg \\operatorname{CloneFromSibling}(\\mathcal{P}_{\\text{sibling}})$$\n1. Never copy `.entitlements` or `Info.plist` entries across sibling Apple targets. Verify every key string against Apple Developer documentation for the exact target (`iOS` versus `macOS`).\n2. Because unit tests cannot verify native entitlements, include a live platform check in the verification plan. Confirm `getToken()` returns a valid APNs token on a live macOS build.",
+  "socratic_probe": "Did you verify each `.entitlements` and `Info.plist` key against Apple documentation for `macOS` rather than copying `iOS` keys? Does your verification plan test live `getToken()` APNs registration on the target platform?",
+  "keywords": [
+    "flutter macos push notification entitlements",
+    "DebugProfile.entitlements Release.entitlements macos",
+    "aps-environment com.apple.developer.aps-environment",
+    "flutter ios macos apns getToken setup",
+    "apple plist entitlements configuration flutter",
+    "plutil lint macos runner entitlements"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

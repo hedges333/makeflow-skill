@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-PROC-0134",
+  "ss_id": "SCAR-PROC-134",
+  "original_id": null,
+  "title": "Content vs. Currency in Makefile DAGs — The Silent No-Op & Same-Second Stamp Trap (\"The Gate Is a Goal, Not a Stamp\")",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    45,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 45: review-approval",
+    "Target 50: commit"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A Makefile-directed pipeline uses a verification step between a producer (`Target 30`) and a downstream consumer (`Target 40` / `Target 55`), checking that the artifact is non-empty and matches a static CRC. Two failure modes bypass the gate and cause the consumer to process stale or unverified state (\"clearing yesterday's ledger\"):\n1. *The Silent No-Op (Content vs. Currency)*: The producer encounters an upstream error or early return and exits `0` without touching its declared output file. Because yesterday's valid output file is still on disk with a valid CRC, a static content check passes (`rc=0`), witnessing *content* rather than *currency*.\n  2. *The Same-Second Stamp Collision*: Even when `force` is placed on the producer, if the verification gate writes a physical `verify.stamp` file on a filesystem or Make runner with 1-second `mtime` resolution (such as GNU Make 3.81 on standard POSIX timestamps) and an empty or failing run executes within the same 1-second tick as a prior passing run, Make sees `verify.stamp` as not older than the artifact, skips the verification recipe entirely (`rc=0`), and leaves the stale ledger standing.",
+  "raw_trap": "Relying on physical `.stamp` files to represent verification gates in fast automated pipelines, and validating artifacts via static content checksums that do not bind the artifact to the specific upstream input snapshot (\"tonight's ingestion tally\") that triggered the run.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Stamp-Free `.PHONY` Verification Goals & Input-Lineage Headers**:\n1. *The Gate Is a Goal, Not a Stamp*: Verification targets in the orchestration DAG must be declared `.PHONY` with **zero physical `.stamp` file** on disk, ensuring the guard recipe executes unconditionally whenever the downstream consumer is requested, independent of filesystem `mtime` granularity.\n  2. *Currency via Input-Lineage Binding*: Every intermediate artifact or receipt must embed a first-line lineage header naming the cryptographic hash and item count of the current upstream input (`#ingest <sha256> rows <n>`), and both the `.PHONY` guard and the consumer must verify that header against the live upstream input hash at consume time.",
+  "raw_hash": "c7d7fe7e9652fc3f644c0b58628ddc4bbeea2850cbb81df46edbb5b0e9a26f79",
+  "wound": "A Makefile pipeline places a verification step between producer `Target 30` and consumer `Target 40` or `Target 55`. Two defects let stale artifacts pass. First, the producer exits `0` early without updating its output file, so a static checksum passes (`rc=0`) against yesterday's file. Second, even with `force` on the producer, writing `verify.stamp` on a filesystem with 1-second `mtime` resolution collides inside the same second. Make treats `verify.stamp` as fresh and skips verification (`rc=0`).",
+  "trap": "Pipeline authors represent verification gates with physical `.stamp` files. They also validate artifacts with static checksums that do not bind the file to the current upstream input snapshot.",
+  "circuit_breaker": null,
+  "reflex": "Use stamp-free `.PHONY` verification goals and input-lineage headers in Makefile DAGs.\n\n1. Declare verification targets as `.PHONY` with zero `.stamp` files on disk. This ensures the guard runs on every consumer request regardless of `mtime` resolution.\n2. Embed a first-line input-lineage header like `#ingest <sha256> rows <n>` in every intermediate artifact.\n3. Verify that header against the live upstream input hash in both the `.PHONY` guard and the downstream consumer.",
+  "socratic_probe": "Is your Makefile verification target declared `.PHONY` without a physical `.stamp` file? Does the consumer verify the artifact lineage hash against live input?",
+  "keywords": [
+    "Makefile PHONY verification target",
+    "Makefile stamp file gate",
+    "verify pipeline artifact currency",
+    "bind artifact to input hash",
+    "Makefile mtime dependency check",
+    "orchestration DAG verification step",
+    "embed sha256 lineage header"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

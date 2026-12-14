@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-ARCH-0007",
+  "ss_id": "SCAR-ARCH-07",
+  "original_id": null,
+  "title": "Pointwise Symptom Patching & The Subsystem Basis Defect (The Whack-a-Mole Fallacy / Orthogonal Closure Invariant)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an agent detects or is notified of an escaped bug (such as a review bot catching non-finite math overflow in a form dialog), the agent applies a 1-line scalar patch to the isolated variable. It then endures 3–5 exhausting, repetitive review round-trips as reviewers discover companion defects across other uninspected dimensions of the exact same component (for example: math overflow in Round 1 $\\to$ unparsable character input in Round 2 $\\to$ misleading error copy in Round 3 $\\to$ hardcoded test matchers in Round 4). Each turn, the agent offers a hyper-specific post-mortem (\"I missed X\"), yet continues playing \"whack-a-mole\" because no dimensional generalization occurs.",
+  "raw_trap": "Pre-trained foundation models perform **Local Causal Attribution** ($\\Delta x = \\lambda e_k$). The model treats each review comment as a scalar point-in-time directive to silence an isolated symptom, failing to recognize that the defect is an indicator of an uninspected, multi-dimensional subsystem. The agent lacks an automatic cognitive trigger to zoom out from the scalar point to the complete orthogonal vector space of concerns governing that architectural entity.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Never authorize or push a scalar bugfix.** Whenever an issue is discovered in a subsystem boundary (such as an interactive form modal, an API endpoint, a caching layer, or an async pipeline), the agent is structurally forbidden from emitting code until it executes the **Orthogonal Subsystem Basis Sweep**, asserting closure across all constituent dimensions before code submission:\n* For **Interactive UI / Form Inputs**:\n    1. *Axis 1 (Input Morphology)*: Controller text presence vs parsed value (omitted optional field vs unparsable input).\n    2. *Axis 2 (Domain Bounds & Finiteness)*: Upper/lower bounds, monotonic ordering ($s \\le e$), and IEEE 754 non-finiteness ($\\text{NaN}/\\infty$).\n    3. *Axis 3 (Semantic Copy & Localization)*: Does the user-facing notice truthfully subsume all routed failure modes across all supported locales?\n    4. *Axis 4 (Interface Plumbing)*: Are values forwarded or silently discarded/hardcoded at parent/caller boundaries?\n    5. *Axis 5 (Verification Decoupling)*: Are test matchers bound to localized keys rather than fragile hardcoded English strings?\n  * For **State / Async Pipelines**: Data Presence $\\times$ Concurrency Locks $\\times$ Teardown Security Rules $\\times$ Cold-Start Buffering $\\times$ Stream Subscriptions.",
+  "raw_hash": "1a03d7231a52cbbc78df8425a9d5ecde16c6a9ba549bb68bff4ba158d59a921f",
+  "wound": "An agent patches one variable after a review comment and triggers repeated review rounds across the same component. Reviewers catch companion issues across rounds: math overflow $\\to$ unparsable text $\\to$ misleading notice copy $\\to$ hardcoded test matchers. Pointwise patches leave adjacent dimensions of the subsystem uninspected.",
+  "trap": "Local causal attribution ($\\Delta x = \\lambda e_k$) treats each review comment as an isolated symptom to silence. You patch one line instead of auditing the orthogonal concerns of the whole subsystem.",
+  "circuit_breaker": null,
+  "reflex": "Never submit a single-variable patch for a subsystem boundary defect. Sweep every orthogonal dimension of the subsystem before writing code.\nFor interactive UI forms, audit five axes.\n1. Input morphology: Distinguish omitted optional fields from unparsable controller text.\n2. Domain bounds: Verify limits, monotonic order $s \\le e$, and non-finite values $\\text{NaN}/\\infty$.\n3. Localization copy: Verify user notices cover every failure path across all supported locales.\n4. Interface plumbing: Verify caller boundaries forward values rather than discarding or hardcoding parameters.\n5. Test decoupling: Bind test matchers to localization keys instead of hardcoded English strings.\nFor async state pipelines, audit Data Presence $\\times$ Concurrency Locks $\\times$ Teardown Security Rules $\\times$ Cold-Start Buffering $\\times$ Stream Subscriptions.",
+  "socratic_probe": "Which companion dimensions of the subsystem share the same boundary as the reported defect? Have you audited input parsing, bounds, localization copy, plumbing, and test keys together before patching? For async pipelines, what happens across concurrency locks, teardown rules, buffering, and stream subscriptions?",
+  "keywords": [
+    "apply code review feedback",
+    "validate interactive form dialog input",
+    "check numeric bounds and localization",
+    "audit async pipeline subsystem",
+    "update form validation logic",
+    "review multi-axis component boundaries",
+    "implement UI input form handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

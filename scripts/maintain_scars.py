@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thin CLI entrypoint for interactive synthetic scar maintenance (GH-357)."""
+"""Thin CLI entrypoint for interactive synthetic scar maintenance over JSON and SQLite (GH-357, GH-507)."""
 
 import os
 import sys

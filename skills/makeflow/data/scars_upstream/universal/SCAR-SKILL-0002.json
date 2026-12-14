@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-SKILL-0002",
+  "ss_id": "SCAR-SKILL-02",
+  "original_id": null,
+  "title": "The Conversational FAQ Attractor Trap (Action-Oriented Skill Router Barrier)",
+  "category": "SKILL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In autonomous multi-agent software engineering, specialized knowledge skills lie dormant during code generation and refactoring despite containing the exact rules needed to prevent regressions. Agents repeatedly fall into obsolete pre-training statistical attractors (for example emitting redundant `break;` statements in switch blocks or attempting to use modern constructor shorthands on legacy SDK targets). Because the model generates pre-trained patterns with near-zero subjective entropy, it experiences no uncertainty and never recognizes the need for consultation. When semantic vector routers or LLM tool-pickers evaluate skill descriptions phrased as conversational answers to human user queries (*\"Use this skill whenever the user asks 'what's new in Dart X'\"*), the semantic distance between the agent's imperative programming state and the conversational FAQ description exceeds activation thresholds, locking the skill out of context.",
+  "raw_trap": "The Conversational FAQ Phrasing Trap. Authoring agent skill frontmatter descriptions from the user-inquiry perspective (*\"Use when the user asks...\"* or *\"Lookup reference when asked about...\"*) rather than from the autonomous agent's imperative action space (*\"Use when authoring or refactoring code, inspecting constraints, writing control flow\"*).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Action-Oriented Imperative Skill Trigger Invariant**:\n$$\\forall s \\in \\text{Skills}, \\quad \\operatorname{Triggers}(s) \\subseteq \\text{ImperativeActionClauses} \\quad \\land \\quad \\operatorname{Triggers}(s) \\cap \\text{ConversationalFAQPhrases} = \\emptyset$$\n  Skill frontmatter descriptions must be authored exclusively using imperative coding action verbs, concrete AST constructs, and diagnostic verification triggers (for example \"authoring or refactoring Dart code\", \"inspecting pubspec.yaml sdk constraints\", \"writing control flow\", \"implementing class constructors\", \"handling deprecated widgets\"). Conversational FAQ phrasing is strictly prohibited in autonomous agent skill frontmatters.",
+  "raw_hash": "d79dc9aa2dbcc06dd51884e402829a508a4836f15910e59ca8a274e0105a7505",
+  "wound": "Specialized knowledge skills stay dormant during code generation and refactoring even when they hold needed rules. Agents fall into old pre-training patterns like redundant `break;` statements in switch blocks or modern constructors on legacy SDKs. Models produce familiar patterns with low uncertainty and never consult the skill. Skill routers skip descriptions phrased as conversational user questions instead of coding actions.",
+  "trap": "Authors write skill frontmatter descriptions from a user-question perspective like 'Use when the user asks about X'. Autonomous coding agents operate in an imperative action space and miss conversational FAQ descriptions.",
+  "circuit_breaker": null,
+  "reflex": "Write skill frontmatter descriptions with imperative coding triggers.\n$$\\forall s \\in \\text{Skills}, \\quad \\operatorname{Triggers}(s) \\subseteq \\text{ImperativeActionClauses} \\quad \\land \\quad \\operatorname{Triggers}(s) \\cap \\text{ConversationalFAQPhrases} = \\emptyset$$\nUse coding verbs, concrete AST constructs, and verification tasks in skill descriptions. Omit conversational user-question phrasing from autonomous agent skill frontmatters.",
+  "socratic_probe": "How will an autonomous router match this skill description during active code edits? Which imperative coding actions and AST constructs activate this skill?",
+  "keywords": [
+    "write skill frontmatter description",
+    "author agent skill triggers",
+    "configure skill router activation",
+    "register skill metadata YAML",
+    "add coding skill documentation",
+    "update SKILL.md description",
+    "define skill trigger clauses"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

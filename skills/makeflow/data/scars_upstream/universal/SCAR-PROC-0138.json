@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0138",
+  "ss_id": "SCAR-PROC-138",
+  "original_id": null,
+  "title": "Supervisory Polling Spin-Lock, Double-Fault Circuit Breaking, & Event-Driven Quiescence",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ConflictError"
+  ],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 30, Target 40, Target 70"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When awaiting long-running asynchronous subagents or background tasks (such as TDD test runs or remote CI bot quiescence), the Depth-0 Orchestrator experiences turn-yielding anxiety. Instead of yielding the turn with zero tool calls (`tool_calls: []`), the agent invokes `manage_subagents(Action: \"list\")` paired with `schedule(...)` in a tight loop. When the runtime rejects the call because a prior timer is still running (`\"another active schedule task has a conflicting early termination condition\"`), the agent ignores the error and immediately fires the same tool calls on the subsequent turn, producing a catastrophic spin-lock (over 100 schedule calls and 32 runtime error collisions in a single session) that consumes tokens, pollutes transcript logs, and exhausts rate limits.",
+  "raw_trap": "Assuming that an operating agent must continuously re-verify or \"touch\" background workers to ensure they are alive, forgetting that the underlying multi-agent host runtime provides reactive, event-driven wakeup.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Universal Post-Schedule Zero-Tool Finality, Double-Fault Circuit Breaker, & Event-Driven Quiescence**:\n  $$\\operatorname{ConflictError}(\\texttt{schedule}) \\ge 2 \\implies \\operatorname{EmergencyBrake}() \\land \\vec{T}_{\\text{calls}} \\equiv \\emptyset$$\n  1. *Universal Post-Schedule Zero-Tool Finality (`SCAR-PROC-118/119/135`)*: When `schedule` or `invoke_subagent` is called, that action is strictly terminal for the turn. The subsequent model continuation MUST output only a concise 1-sentence status message and strictly empty tool calls (`tool_calls: []`).\n  2. *The Double-Fault Circuit Breaker*: If any tool returns a timer conflict or concurrency error twice consecutively, the agent is strictly prohibited from re-attempting that tool call or scheduling further timers. It must halt immediately, emit a single-line waiting notice, and enter quiescent suspension (`tool_calls: []`).\n  3. *Faith in Reactive Interrupts*: Subagent completions, `send_message` deliveries, and watchdog timer expirations are pushed directly into the agent's context as reactive wakeups. Polling loops (`while true: manage_subagents`) are obsolete and forbidden.",
+  "raw_hash": "21b9e2856bf6e7319f6379681209113cd23c9d610f6a09008927d73efacb5eb8",
+  "wound": "While waiting on asynchronous subagents or CI jobs, an orchestrator fails to yield with `tool_calls: []`. Instead, the agent calls `manage_subagents(Action: \"list\")` and `schedule(...)` in a tight loop. When the runtime rejects duplicate timers with `\"another active schedule task has a conflicting early termination condition\"`, the agent retries immediately. This loop triggers dozens of collisions, burns tokens, and exhausts rate limits.",
+  "trap": "Agents assume they must repeatedly poll background workers to verify liveness. They forget that the multi-agent runtime delivers reactive, event-driven wakeups automatically.",
+  "circuit_breaker": null,
+  "reflex": "Yield immediately after launching async work and stop retrying after repeated timer conflicts.\n\n$$\\operatorname{ConflictError}(\\texttt{schedule}) \\ge 2 \\implies \\operatorname{EmergencyBrake}() \\land \\vec{T}_{\\text{calls}} \\equiv \\emptyset$$\n\n1. Treat `schedule` and `invoke_subagent` as terminal actions (`SCAR-PROC-118/119/135`). Output one short status line and `tool_calls: []` on the continuation turn.\n2. Activate the double-fault brake after two consecutive timer conflicts. Stop scheduling timers, print one waiting line, and yield `tool_calls: []`.\n3. Rely on reactive wakeups from `send_message` and timer expiry. Never run polling loops like `while true: manage_subagents`.",
+  "socratic_probe": "Is a timer or background subagent already running in this session? Can you yield with zero tool calls and wait for reactive wakeup?",
+  "keywords": [
+    "wait for background subagent",
+    "schedule polling timer",
+    "yield turn after invoke_subagent",
+    "await reactive wakeup",
+    "check manage_subagents status",
+    "handle schedule tool response",
+    "asynchronous CI waiting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

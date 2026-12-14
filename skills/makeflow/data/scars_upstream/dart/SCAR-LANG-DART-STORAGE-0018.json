@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-STORAGE-0018",
+  "ss_id": "SCAR-STORAGE-18",
+  "original_id": null,
+  "title": "Async Storage Interleaving & Post-Logout State Resurrection (Serialized Storage Mutex & Monotonic Generation Fencing)",
+  "category": "STORAGE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology-verified), Target 20 (approved-plan), Target 30 (implementation-diff), Target 40 (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In persisted or hydrated state containers (`HydratedMixin`) backed by asynchronous storage engines (`FlutterSecureStorage`, `SharedPreferences`, `IndexedDB`, or async disk I/O), firing `unawaited(storage.write(key, payload))` on every state emission while allowing `clear()` or `delete()` to execute concurrently without serialization creates two catastrophic data-integrity hazards:\n  1. **Post-Logout State Resurrection**: When a user triggers `persist(authenticatedState)` followed immediately by `clear()` (logout), the fast `delete` completes first while the slower in-flight `write(authenticatedState)` resolves afterward, silently overwriting storage with stale authenticated state that resurrects on the next app launch.\n  2. **Out-of-Order Write Inversion & Cache Torn Writes**: Two rapid emissions ($S_1 \\to S_2$) race across async platform channels such that $S_1$ finishes writing after $S_2$, leaving stale state on disk; similarly, updating an in-memory storage cache *after* `await backend.write(...)` allows a concurrent `delete` or `clear` to be overwritten when the delayed write resumes.",
+  "raw_trap": "*The \"Fire-and-Forget `unawaited` + `await clear()`\" Illusion*. Autoregressive planners treat `storage.write(...)` as an atomic synchronous side-effect and assume wrapping it in `unawaited(result.catchError(...))` keeps UI state emissions fast without needing mutual exclusion or logical-clock fencing. They also overlook that `clear()` on a `const`-constructible backend (such as `SharedPreferencesHydratedStorage`) cannot hold a mutable `final Mutex` field directly without an `Expando<Mutex>` or external lock table, and that forcing every synchronous memory write through an `async` `Mutex.protect` wrapper breaks synchronous read-after-write guarantees in unit tests unless guarded by a synchronous fast-path.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Never fire un-serialized `unawaited` writes alongside un-fenced `clear()` or `delete()` in an async persistence layer! Every state-container `persist`/`clear` AND every async storage backend (`write`/`delete`/`clear`) MUST serialize mutations through a `Mutex` AND fence stale queued writes with a monotonic generation counter (`_storageGeneration`), preserving a synchronous fast-path when the mutex is uncontended!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Never fire un-serialized `unawaited` writes alongside un-fenced `clear()` or `delete()` in an async persistence layer! Every state-container `persist`/`clear` AND every async storage backend (`write`/`delete`/`clear`) MUST serialize mutations through a `Mutex` AND fence stale queued writes with a monotonic generation counter (`_storageGeneration`), preserving a synchronous fast-path when the mutex is uncontended!\"*",
+  "raw_reflex": "$$\\operatorname{Persist}(S_i) \\prec \\operatorname{Clear}() \\implies \\operatorname{Gen}(S_i) < \\operatorname{Gen}_{\\text{current}} \\implies \\operatorname{AbortWrite}(S_i)$$\n  1. *Dual-Layer Serialization (`Mutex` + `Expando<Mutex>`)*: Serialize `persist` and `clear` at the state container via an instance `Mutex`, and serialize `write`, `delete`, and `clear` inside async storage backends (using `static final Expando<Mutex>` when the backend preserves a `const` constructor).\n  2. *Monotonic Generation Fencing & Synchronous Fast-Path*: Evaluate serialization (`toJson(state)`) synchronously on emission and capture `final targetGen = ++_storageGeneration`. When `!_storageMutex.isLocked` and the backend returns synchronously, complete without an extra microtask hop; otherwise queue inside `_storageMutex.protect(...)` and abort the I/O write if `targetGen != _storageGeneration || isClosed`. Increment `++_storageGeneration` synchronously inside `clear()` before awaiting the mutex so all queued writes are fenced out immediately.\n  3. *Deterministic `Completer` Concurrency Tests*: Verify out-of-order `write(S1)` vs `write(S2)` and slow `write(S1)` vs `clear()` races using `Completer`-controlled mock storage backends, ensuring `S1` never resurrects after `clear()`.",
+  "raw_hash": "813eb89e0352cb3565b37af438ef02edda910dfc96f8d22b2a58ff8be4717a7c",
+  "wound": "In `HydratedMixin` containers backed by async storage (`FlutterSecureStorage`, `SharedPreferences`, `IndexedDB`), calling `unawaited(storage.write(key, payload))` while `clear()` or `delete()` runs concurrently causes two integrity bugs.\n1. When `persist(authenticatedState)` runs right before `clear()` on logout, `delete` finishes first. The slower in-flight `write(authenticatedState)` then completes later and resurrects authenticated state on next launch.\n2. Rapid emissions ($S_1 \\to S_2$) race across platform channels so $S_1$ overwrites $S_2$ on disk. Updating an in-memory cache after `await backend.write(...)` also overwrites concurrent `delete` or `clear` calls.",
+  "trap": "Developers treat `storage.write(...)` as atomic and wrap it in `unawaited(result.catchError(...))` without locks or generation fencing. They overlook that `const` backends like `SharedPreferencesHydratedStorage` need `Expando<Mutex>` for locking. They also break synchronous read-after-write unit tests if uncontended writes always hop through an `async` `Mutex.protect` wrapper.",
+  "circuit_breaker": "Stop. Never fire un-serialized `unawaited` writes alongside un-fenced `clear()` or `delete()` calls. Serialize `persist`, `write`, `delete`, and `clear` through a `Mutex` and fence queued writes with `_storageGeneration`. Preserve a synchronous fast-path when the mutex is uncontended.",
+  "reflex": "Serialize persistence mutations with a `Mutex` and fence queued writes with a monotonic generation counter.\n$$\\operatorname{Persist}(S_i) \\prec \\operatorname{Clear}() \\implies \\operatorname{Gen}(S_i) < \\operatorname{Gen}_{\\text{current}} \\implies \\operatorname{AbortWrite}(S_i)$$\n1. Serialize `persist` and `clear` in the state container using an instance `Mutex`. Serialize `write`, `delete`, and `clear` in async storage backends using `static final Expando<Mutex>` for `const` constructors.\n2. Run `toJson(state)` synchronously on emission and capture `final targetGen = ++_storageGeneration`. When `!_storageMutex.isLocked` and the backend returns synchronously, complete without an extra microtask hop. Otherwise queue inside `_storageMutex.protect(...)` and abort if `targetGen != _storageGeneration || isClosed`. Increment `++_storageGeneration` synchronously inside `clear()` before awaiting the mutex.\n3. Test out-of-order `write(S1)` versus `write(S2)` and slow `write(S1)` versus `clear()` using `Completer`-controlled mock backends.",
+  "socratic_probe": "If `clear()` runs while an earlier `storage.write` future is in flight, how does `_storageGeneration` fence the queued write? Does your uncontended `Mutex` path preserve synchronous writes for memory backends? Should firing un-serialized `unawaited` writes alongside `clear()` trigger an immediate halt?",
+  "keywords": [
+    "HydratedMixin async storage persist clear dart",
+    "FlutterSecureStorage SharedPreferences Mutex serialization",
+    "dart Expando Mutex const storage backend",
+    "monotonic generation counter storage fencing dart",
+    "hydrated state logout clear persistence dart",
+    "Completer mock storage concurrency test dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0017",
+  "ss_id": "SCAR-ASYNC-17",
+  "original_id": null,
+  "title": "Synchronous `Completer` Publication for Re-Entrant Async `close()` & Pre-Checked Effect Self-Disposal",
+  "category": "ASYNC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Two coupled re-entrancy hazards arise when bridging reactive signal lifecycles (`dispose`) with asynchronous state-container teardown (`Future<void> close()`):\n  1. *Deferred `_closeFuture` Assignment*: Writing `return _closeFuture ??= () async { ... }();` or guarding re-entry with `if (_isClosing) return Future<void>.value();` fails when an observer hook (for example `BlocObserver.onClose` or `BlocSignalObserver.onClose`) triggers a synchronous re-entrant `close()` before the async IIFE reaches its first `await`, or causes the second caller to receive an already-completed `Future<void>.value()` while async teardown is still in flight.\n  2. *Active-Stack Effect Self-Disposal*: Registering `createEffect(..., onDispose: () { ... })` against a source container without first checking `if (source.isClosed)`, and without clearing `_disposeEffect = null` before invoking `unawaited(close())` inside `onDispose`, triggers re-entrant self-disposal of the active effect handle while its own disposal callback is still on the call stack.",
+  "raw_trap": "Assuming `??= () async { ... }()` publishes `_closeFuture` before any synchronous observer callback runs, or returning `Future<void>.value()` as a \"safe no-op\" when `_isClosing` is already `true` instead of returning the shared in-flight `Future<void>`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! In Dart, an `async` function does not return its `Future` to the `??=` assignment target until its synchronous body hits the first `await` or `return`. If `super.close()` or an observer hook re-enters `close()` synchronously, `_closeFuture` is still `null`! Publish `Completer<void>.future` synchronously *before* running the teardown body.\"",
+  "raw_circuit_breaker": "\"HALT! In Dart, an `async` function does not return its `Future` to the `??=` assignment target until its synchronous body hits the first `await` or `return`. If `super.close()` or an observer hook re-enters `close()` synchronously, `_closeFuture` is still `null`! Publish `Completer<void>.future` synchronously *before* running the teardown body.\"",
+  "raw_reflex": "**The Synchronous `Completer` Teardown & Pre-Checked Effect Handle Invariant (`SCAR-ASYNC-17`)**:\n  $$\\operatorname{ReEntrant}(\\texttt{close()}) \\implies \\operatorname{SamePendingFuture}(\\texttt{\\_closeFuture}) \\land \\operatorname{SyncPublish}(\\texttt{Completer.future}) \\prec \\operatorname{Teardown}()$$\n  1. *Synchronous `Completer` Publication*: In idempotent `Future<void> close()` methods, allocate `final completer = Completer<void>(); _closeFuture = completer.future;` synchronously on the very first entry before invoking the async teardown body, completing `completer` in a `finally` block so all synchronous and asynchronous re-entrant callers await the exact same in-flight `Future<void>`.\n  2. *Pre-Checked & Null-Cleared Effect Self-Disposal*: Before attaching `createEffect` to a source container, check `if (source.isClosed)` synchronously; inside `onDispose`, clear `_disposeCloseEffect = null;` before calling `unawaited(close())` so `close()` never re-disposes the active effect handle on the same stack.",
+  "raw_hash": "f815c315c24e1544f7d4bdc1ecc20a263b13bb5b5ae6b532e55b4a2047d24917",
+  "wound": "Two re-entrancy hazards appear when bridging signal `dispose` with async `Future<void> close()` teardown.\n1. Writing `return _closeFuture ??= () async { ... }();` fails if `BlocObserver.onClose` or `BlocSignalObserver.onClose` re-enters `close()` before the first `await` assigns `_closeFuture`. Guarding with `if (_isClosing) return Future<void>.value();` resolves `Future<void>.value()` early while teardown is still running.\n2. Attaching `createEffect(..., onDispose: () { ... })` without checking `if (source.isClosed)` or clearing `_disposeEffect = null` inside `onDispose` before `unawaited(close())` re-disposes the active effect.",
+  "trap": "Agents assume `??= () async { ... }()` assigns `_closeFuture` before synchronous observer hooks run. They also return `Future<void>.value()` when `_isClosing` is `true` instead of returning the shared in-flight `Future<void>`.",
+  "circuit_breaker": "Stop. A Dart `async` function delays returning its `Future` to `??=` until its first `await` or `return`. If `super.close()` or an observer re-enters `close()`, `_closeFuture` stays `null`. Publish `Completer<void>.future` synchronously before running teardown.",
+  "reflex": "Apply the Synchronous `Completer` Teardown and Pre-Checked Effect Handle Invariant (`SCAR-ASYNC-17`).\n$$\\operatorname{ReEntrant}(\\texttt{close()}) \\implies \\operatorname{SamePendingFuture}(\\texttt{\\_closeFuture}) \\land \\operatorname{SyncPublish}(\\texttt{Completer.future}) \\prec \\operatorname{Teardown}()$$\n1. In idempotent `Future<void> close()`, allocate `final completer = Completer<void>(); _closeFuture = completer.future;` synchronously on first entry. Complete `completer` in a `finally` block so every re-entrant caller awaits the same `Future<void>`.\n2. Check `if (source.isClosed)` synchronously before attaching `createEffect`. Inside `onDispose`, clear `_disposeCloseEffect = null;` before calling `unawaited(close())` so `close()` never re-disposes the active effect.",
+  "socratic_probe": "What value does `_closeFuture` hold if `BlocObserver.onClose` calls `close()` synchronously before the first `await`? Did you publish `Completer<void>.future` synchronously and clear `_disposeCloseEffect` before calling `unawaited(close())`? Should you halt if `close()` uses `??= () async` or returns `Future<void>.value()` on re-entry?",
+  "keywords": [
+    "dart idempotent async close Completer",
+    "re-entrant Future close BlocObserver onClose",
+    "dart signal createEffect onDispose cleanup",
+    "shared in-flight closeFuture pattern dart",
+    "dart async function synchronous execution order",
+    "state container teardown close dispose bridge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

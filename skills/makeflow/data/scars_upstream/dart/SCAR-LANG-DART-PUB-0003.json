@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0003",
+  "ss_id": "SCAR-PUB-03",
+  "original_id": null,
+  "title": "The Monorepo Dependency Lower-Bound Illusion (The Pana Downgrade Trap / Solver Range Invalidation)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A downstream package in a monorepo consumes a newly added API or symbol from an upstream sibling package while leaving its declared dependency constraint at an older baseline (for example `dependencies: core_pkg: ^1.0.0`). While local monorepo builds and tests pass cleanly because the workspace resolves the sibling from local disk at HEAD (`1.4.0`), external consumers or automated quality analyzers (`pana` executing `dart pub downgrade`) resolve the minimum compatible version (`1.0.0`), crashing at compile time with `undefined_getter: 'value'`.",
+  "raw_trap": "The Monorepo Resolution Illusion. Assuming that because local test suites and static analyzers pass against workspace path checkouts, the package's declared dependency bounds are sufficient for external pub solver resolution in the wild.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Lower-Bound Constraint Invariant**:\nWhenever a package consumes an API, method, getter, or extension introduced in version $X.Y.Z$ of an upstream dependency, its minimum dependency lower bound in `pubspec.yaml` MUST be explicitly updated to `^X.Y.Z` (or `>=X.Y.Z <...`). In multi-package workspaces, release verification must simulate external resolution using `dart pub downgrade` or pana audits before publishing.",
+  "raw_hash": "3297718b2b41cfdd8a8ed7d978a26365d72d86408218fc60ac04c226f0557942",
+  "wound": "A downstream monorepo package uses a new symbol from a sibling package while keeping an old constraint like `dependencies: core_pkg: ^1.0.0`. Local builds pass because the workspace resolves the sibling from disk at `1.4.0`. External users and `pana` running `dart pub downgrade` resolve `1.0.0` and fail compilation with `undefined_getter: 'value'`.",
+  "trap": "Agents assume that green local workspace tests and analyzers validate external pub solver ranges. Local path checkouts hide overly permissive dependency lower bounds.",
+  "circuit_breaker": null,
+  "reflex": "Update dependency lower bounds whenever a package uses a newly added upstream API. If a package uses an API introduced in version $X.Y.Z$, update `pubspec.yaml` to `^X.Y.Z` or `>=X.Y.Z <...`. Before publishing from a multi-package workspace, verify external resolution with `dart pub downgrade` or pana audits.",
+  "socratic_probe": "When a monorepo package calls a newly added sibling API, did you raise the lower bound in pubspec.yaml? Did you run dart pub downgrade or pana to verify resolution against the minimum declared version?",
+  "keywords": [
+    "pubspec.yaml dependency lower bound",
+    "consume sibling package API monorepo",
+    "run dart pub downgrade verification",
+    "pana minimum constraint audit",
+    "update caret version range Dart",
+    "verify external pub solver resolution"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

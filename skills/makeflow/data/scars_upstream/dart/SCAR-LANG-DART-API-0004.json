@@ -1,0 +1,65 @@
+{
+  "id": "SCAR-LANG-DART-API-0004",
+  "ss_id": "SCAR-API-04",
+  "original_id": null,
+  "title": "The Point-Solution Callback Trap & Bespoke Primitive Fixation (The \"Why Is X Special?\" Generalization Reflex)",
+  "category": "API",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "docker",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An edge case or operational deficit arises regarding a single specialized scheduling primitive (for example `droppable` silently dropping high-frequency scroll events during 120 Hz flings). The engineering team or AI agent responds by bolting a bespoke, one-off callback onto the container interface (for example adding `onDropped(bloc, event)` to `BlocSignalObserver`). Soon, sibling primitives demand their own ad-hoc hooks (`onPreempted`, `onQueued`, `onDebounced`, `onRateLimited`, `onRetry`), fracturing observer and transformer interfaces, creating compounding maintenance overhead, and blocking third-party custom transformers from reporting diagnostics.",
+  "raw_trap": "Bespoke Point-Solution Fixation and the Local Symptom Fallacy. Pre-trained language models and software engineers readily fall into the local minimum of addressing only the specific symptom presented in a user prompt or community thread. When prompted with \"should we add `onDropped`?\", the model eagerly constructs an `onDropped` hook, failing to step back and formulate the fundamental generalization question: *\"Why is `droppable` special?\"*",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The \"Why Is X Special?\" Generalization Reflex & Generic Pipeline Telemetry**:\nWhenever a requirement arises to surface runtime events, telemetry, or diagnostic visibility from a concurrency, scheduling, or middleware primitive:\n  1. *Reject Bespoke Callbacks*: Strictly prohibit introducing one-off callbacks (`onDropped`, `onDiscarded`, `onCanceled`) on core observer contracts.\n  2. *Elevate to Pipeline Telemetry*: Generalize the diagnostic requirement into a universal out-of-band telemetry contract:\n     $$\\text{void } \\text{onTelemetry}(\\text{BlocSignalBase}<\\text{dynamic}>\\text{ bloc}, \\text{String name}, \\{\\text{Object? event}, \\text{Map}<\\text{String}, \\text{dynamic}>?\\text{ metadata}\\})$$\n  3. *Universal Transformer Observability*: Standardize built-in scheduling transformers (`droppable`, `restartable`, `sequential`, `debounce`, `throttle`) and user-defined custom transformers to emit structured diagnostic telemetry events without altering event handler signatures or polluting domain state.\n  4. *Out-of-Band Channel Routing*: Ensure pipeline telemetry routes seamlessly to Developer Tools (such as Flutter DevTools timeline badges) and distributed tracing frameworks (such as OpenTelemetry Span Events and metric counters) without incurring widget rebuilds or microtask stalls.",
+  "raw_hash": "681e249a024d3aefa27a81d85928f0c857a2a07be4097bf1b81963e422c45345",
+  "wound": "A scheduling primitive controls event timing. For example, `droppable` silently ignores rapid scroll events during fast gestures. An engineer adds a custom callback like `onDropped(bloc, event)` to `BlocSignalObserver`. Related primitives then require separate hooks like `onPreempted`, `onQueued`, `onDebounced`, `onRateLimited`, and `onRetry`. These custom hooks fracture observer interfaces and stop custom transformers from reporting diagnostics.",
+  "trap": "You address only the single symptom described in a user prompt. When a prompt asks about `onDropped`, you build an `onDropped` hook immediately. You fail to ask why `droppable` is special. You build bespoke point solutions instead of a general contract.",
+  "circuit_breaker": null,
+  "reflex": "Route runtime events from scheduling primitives through generic pipeline telemetry.\n$$\\text{void } \\text{onTelemetry}(\\text{BlocSignalBase}<\\text{dynamic}>\\text{ bloc}, \\text{String name}, \\{\\text{Object? event}, \\text{Map}<\\text{String}, \\text{dynamic}>?\\text{ metadata}\\})$$\nApply this telemetry contract across all scheduling primitives.\n1. Reject one-off observer callbacks such as `onDropped`, `onDiscarded`, and `onCanceled`.\n2. Emit structured diagnostics from `droppable`, `restartable`, `sequential`, `debounce`, and `throttle` transformers.\n3. Allow custom transformers to emit telemetry without changing event handler signatures.\n4. Route telemetry to developer tools and tracing frameworks without rebuilding widgets or stalling microtasks.",
+  "socratic_probe": "If you add a bespoke callback to `BlocSignalObserver`, how will custom scheduling transformers report diagnostics? Can you route all scheduling transformer diagnostics through one generic `onTelemetry` contract instead?",
+  "keywords": [
+    "event transformer observability",
+    "BlocSignalObserver callback",
+    "scheduling primitive telemetry",
+    "droppable event transformer",
+    "custom transformer diagnostics",
+    "Flutter DevTools timeline",
+    "OpenTelemetry span events"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

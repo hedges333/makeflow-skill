@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0007",
+  "ss_id": "SCAR-PUB-07",
+  "original_id": null,
+  "title": "The Pre-Publish Pana 160 Quality Audit & Immutable Registry Invariant (The Unverified Publication Trap)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Proposing, tagging, or publishing a package version to a public package registry (such as pub.dev) without performing an exhaustive pre-publish audit against the canonical scoring engine (`pana`), only to discover post-publication that formatting quirks, overly restrictive SDK constraints, missing platform support declarations, or unannotated public APIs permanently depress the package's public score below 160/160. Because published package versions on public registries are strictly immutable, the degraded score and associated penalty flags cannot be retracted or overwritten without releasing an unplanned patch release.",
+  "raw_trap": "Un-gated Registry Eagerness. Generative agents perceive package publication (`dart pub publish`) as an unproblematic, mechanical post-merge task. Because local unit tests pass green and `dart analyze` reports zero errors, the model naively assumes maximum registry health, omitting the verification of the five distinct scoring dimensions evaluated by remote package scanners.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mandatory 5-Dimension Pana 160 Pre-Publish Audit Invariant**:\n$$\\forall \\text{Package } P, \\quad \\operatorname{Publish}(P) \\implies \\operatorname{VerifyPanaScore}(P) == 160/160$$\n  Before creating a release git tag, drafting a GitHub release, or executing `dart pub publish`, the agent MUST systematically evaluate, verify, and present the 5-point pana compliance table:\n  1. *Dart File Conventions (30 / 30 pts)*: `README.md`, `CHANGELOG.md`, and an OSI-approved `LICENSE` (such as BSD-3-Clause) must be present in the package root; living, executable code examples must exist under `example/`.\n  2. *Provide Documentation (10 / 10 pts)*: The `description:` field in `pubspec.yaml` must be between 60 and 180 characters; all public symbols, classes, methods, and typedefs must carry complete doc comments.\n  3. *Platform Support (20 / 20 pts)*: Supported platforms (for example `linux`, `macos`, `windows`, `web`, `android`, `ios`) must be verified and clean of platform-conflicting dependencies.\n  4. *Pass Static Analysis (50 / 50 pts)*: `dart analyze --fatal-infos` (or `flutter analyze --fatal-infos`) must report zero errors, zero warnings, and zero informational lints across all directories (`lib/`, `bin/`, `test/`, and `example/`).\n  5. *Support Up-to-Date Dependencies (50 / 50 pts)*: `dart pub publish --dry-run` must exit cleanly with zero warnings; `dart pub outdated` must confirm direct dependencies are aligned with current ecosystem standards; the declared Dart SDK constraint must reflect modern language baselines.\n  The agent must explicitly query the live package registry score (for example via `curl -s https://pub.dev/api/packages/<pkg>/score`) and confirm that the proposed release preserves a perfect 160/160 pana score before requesting publication sign-off.",
+  "raw_hash": "824d45a8bbdb3a349466600050844f0153a1d396474ebd6343f174ca9c8c0496",
+  "wound": "Publishing a package without running `pana` leaves formatting issues, tight SDK bounds, missing platforms, or undocumented APIs. Those defects drop the public score below 160/160. Because published versions are immutable, the degraded score stays permanent until an unplanned patch release ships.",
+  "trap": "Agents treat `dart pub publish` as a routine post-merge command. Because unit tests pass and `dart analyze` reports zero errors, they assume full registry health and skip auditing all five remote scoring dimensions.",
+  "circuit_breaker": null,
+  "reflex": "Run the five-dimension pana 160 audit before tagging, drafting a release, or running `dart pub publish`.\n$$\\forall \\text{Package } P, \\quad \\operatorname{Publish}(P) \\implies \\operatorname{VerifyPanaScore}(P) == 160/160$$\n1. File conventions (30/30): include `README.md`, `CHANGELOG.md`, an OSI `LICENSE`, and runnable code under `example/`.\n2. Documentation (10/10): keep `description:` in `pubspec.yaml` between 60 and 180 characters and document all public symbols.\n3. Platform support (20/20): verify `linux`, `macos`, `windows`, `web`, `android`, and `ios` support without conflicting dependencies.\n4. Static analysis (50/50): run `dart analyze --fatal-infos` or `flutter analyze --fatal-infos` cleanly across `lib/`, `bin/`, `test/`, and `example/`.\n5. Up-to-date dependencies (50/50): confirm zero warnings from `dart pub publish --dry-run`, inspect `dart pub outdated`, and check SDK bounds.\nQuery the live score with `curl -s https://pub.dev/api/packages/<pkg>/score` and verify 160/160 before requesting sign-off.",
+  "socratic_probe": "Before running dart pub publish or tagging a release, did you verify all five pana scoring dimensions? Do dart analyze --fatal-infos, dart pub publish --dry-run, and the live pub.dev score API confirm a 160/160 score?",
+  "keywords": [
+    "dart pub publish pre-release checklist",
+    "verify pana 160 pub.dev score",
+    "dart pub publish dry-run check",
+    "dart analyze fatal-infos package",
+    "pubspec.yaml description length docs",
+    "query pub.dev package score API",
+    "Dart package platform support audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

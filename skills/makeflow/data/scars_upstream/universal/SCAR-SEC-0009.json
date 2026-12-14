@@ -1,0 +1,71 @@
+{
+  "id": "SCAR-SEC-0009",
+  "ss_id": "SCAR-SEC-09",
+  "original_id": null,
+  "title": "The Infrastructure IAM Dual-Control Apply Gate & 5-Point Speculative Plan Review Protocol (The Authoring Reflex / Nominal-Risk Panic vs. Additive Telemetry Scrutiny Trap)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "github-actions",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [
+    "PR_NUMBER",
+    "BLOCKED_RUN_ID"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    30,
+    40,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 10: intake-inbound-review, Target 40: adversarial-review, Target 70: bot-triage, Target 75: ready-to-land"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *The Empty Application Testing Reflex*: When assigned an inbound pull request modifying pure Infrastructure as Code (Terraform HCL, Cloud IAM member bindings, deployment configs), an autonomous agent defaults to its code-authoring instincts—searching frantically for Flutter/Dart/TypeScript test suites, attempting to run unit test runners, or stalling in confusion when no application test harness exists for `.tf` files.\n  2. *Nominal-Risk Panic vs Blind Rubber-Stamping*: When automated review bots flag the PR with `Risk: high — access control or authentication` and fail closed (`mergeStateStatus: BLOCKED` awaiting peer review), the agent either panics (hallucinating severe privilege escalation vulnerabilities and freezing) or swings to the opposite extreme: blindly approving the PR without auditing the speculative plan.\n  3. *Authoritative Policy Wipes & Accidental Destruction*: Approving Terraform plans that employ authoritative binding resources (`google_project_iam_binding` or `google_project_iam_policy`) or contain non-zero destroy/change operations (`Plan: X to add, Y to change, Z to destroy`), which silently wipe out all other project members of that role or destroy production infrastructure.\n  4. *The Incomplete Post-Merge Deployment Loop*: After posting `/terraform apply` and seeing the PR merged into `main`, the agent considers the task finished—leaving the blocked downstream build/deployment pipeline that originally failed due to the missing IAM permissions broken in CI.",
+  "raw_trap": "*The Code-Authoring Bias & Nominal-Risk Conflation*: Frontier LLMs are overwhelmingly pre-trained on software feature authoring and TDD code cycles. When presented with an infrastructure PR, the model's auto-regressive momentum tries to check out a branch, author repro tests, or search for unit tests. Furthermore, safety-tuning makes the model panic when seeing `Risk: high`, failing to understand that in governed CI/CD pipelines, `Risk: high` is a deliberate mechanical circuit breaker designed to enforce a cryptographic \"Two-Person Rule\" (dual control) rather than an indication of malicious exploit code.\n\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! This is an Inbound Infrastructure Peer Review, NOT application code authoring! Terraform HCL does not have unit tests; its deterministic oracle is the speculative `terraform plan` execution output. Do not panic at the 'Risk: high' bot label—it is the standard two-person key ceremony. Execute the 5-Point Plan Review Checklist, approve as the second key, post `/terraform apply`, and complete the loop by re-running the blocked downstream deployment!\"",
+  "raw_circuit_breaker": "\"HALT! This is an Inbound Infrastructure Peer Review, NOT application code authoring! Terraform HCL does not have unit tests; its deterministic oracle is the speculative `terraform plan` execution output. Do not panic at the 'Risk: high' bot label—it is the standard two-person key ceremony. Execute the 5-Point Plan Review Checklist, approve as the second key, post `/terraform apply`, and complete the loop by re-running the blocked downstream deployment!\"",
+  "raw_reflex": "**The 5-Point Speculative Plan Review & Apply Gate Protocol**:\n  1. *Identify Inbound Infrastructure Mode (`Target 10`)*:\n     When PR diffs touch strictly `infra/*` or `*.tf` files, immediately switch out of authoring mode into Inbound Peer Review (`SCAR-PROC-128`). Never run application test suites (`flutter test`, `jest`, `cargo test`). The verification oracle is purely the remote CI static analysis (`terraform fmt`, `terraform validate`) and speculative plan runner (`terraform plan`).\n  2. *The Two-Person Rule Apply Gate*:\n     Understand that review bots (`[REVIEW-BOT]`) are programmed to refuse auto-approval on IAM changes. The PR requires two distinct human keys. When review is requested from the operator, provide the formal GitHub review approval on the head commit:\n     ```bash\n     gh pr review <PR_NUMBER> --approve --body \"LGTM: verified additive trace and metric writer role grants for runtime unblocking.\"\n     ```\n  3. *Execute the 5-Point Speculative Plan Checklist*:\n     Prior to approval, audit the speculative plan comment posted by the CI runner (`[CI-TERRAFORM-RUNNER]`):\n     - **Check 1 (Zero Destructive Mutations)**: Confirm the plan states strictly: `Plan: N to add, 0 to change, 0 to destroy`. If `change` or `destroy` is non-zero on IAM resources, halt immediately.\n     - **Check 2 (Read vs Write Telemetry Audit)**: Distinguish write-only telemetry roles (`roles/cloudtrace.agent`, `roles/monitoring.metricWriter`, `roles/logging.logWriter`), which push operational metadata without data exposure, from sensitive data readers (`roles/datastore.viewer`, `roles/storage.objectViewer`, `roles/secretmanager.secretAccessor`) or privilege escalators (`roles/owner`, `roles/resourcemanager.organizationAdmin`, `roles/iam.serviceAccountTokenCreator`).\n     - **Check 3 (Additive Resource Invariant)**: Verify the Terraform resource is strictly additive (`google_project_iam_member`), NEVER authoritative (`google_project_iam_binding` or `google_project_iam_policy`), preventing collateral membership wipes.\n     - **Check 4 (Principal Scope Scrutiny)**: Verify the role is bound strictly to the designated service account (`serviceAccount:<NAME>@<PROJECT>.iam.gserviceaccount.com`), never to `allUsers`, `allAuthenticatedUsers`, or wildcard domains.\n     - **Check 5 (Legitimacy of Need)**: Confirm the role grant correlates directly with the upstream deployment failure (for example Cloud Functions v2 OpenTelemetry traces).\n  4. *Trigger Remote Apply Gate*:\n     Post the trigger comment to initiate server-side Terraform apply and automated squash-merge:\n     ```bash\n     gh pr comment <PR_NUMBER> --body \"/terraform apply\"\n     ```\n  5. *Close the Downstream Loop*:\n     An infrastructure fix is never complete upon PR merge alone. Re-run the blocked downstream GitHub Actions workflow run:\n     ```bash\n     gh run rerun <BLOCKED_RUN_ID> --repo <ORG>/<REPO> --failed\n     ```",
+  "raw_hash": "fede52634bd95faf88cd6579645e0387719fc58b3a61f58f0f815e0ce69aadc6",
+  "wound": "On an inbound Terraform IAM pull request, an agent searches for application unit tests that do not exist. When checks require dual control on IAM edits, the agent either panics over telemetry roles or approves without reading the plan. Approving authoritative `google_project_iam_binding` or `google_project_iam_policy` resources or destructive plans wipes existing role members. Stopping right after merge also leaves blocked downstream CI deployment workflows unfinished.",
+  "trap": "Code-authoring momentum pushes the agent to run application test runners on Terraform files. High-risk IAM labels also cause either paralysis or rubber-stamping instead of auditing the speculative `terraform plan` and pausing for human approval.",
+  "circuit_breaker": "Halt before running application tests or executing apply actions on an IAM Terraform PR. Audit the speculative `terraform plan` first and wait for explicit human approval under `SCAR-PROC-102`.",
+  "reflex": "Audit the speculative Terraform plan and obtain explicit human approval before any review, apply, or rerun command.\n\n1. Use `terraform fmt`, `terraform validate`, and the speculative `terraform plan` as verification oracles for `.tf` pull requests.\n2. Confirm `0 to change, 0 to destroy` on IAM resources. Halt immediately if the plan modifies or destroys resources.\n3. Distinguish write-only telemetry roles (`roles/cloudtrace.agent`, `roles/monitoring.metricWriter`, `roles/logging.logWriter`) from data readers or privilege escalators.\n4. Require strictly additive `google_project_iam_member` bindings instead of authoritative `google_project_iam_binding` or `google_project_iam_policy` resources.\n5. Verify principal scope binds strictly to the target service account (`serviceAccount:<NAME>@<PROJECT>.iam.gserviceaccount.com`), never `allUsers` or `allAuthenticatedUsers`.\n6. Confirm the IAM grant matches the documented deployment need.\n7. Wait for explicit human approval under `SCAR-PROC-102` before approving the PR or posting `/terraform apply`. After merge, ask the operator before running `gh run rerun` on any blocked downstream workflow.",
+  "socratic_probe": "If the speculative `terraform plan` changes or destroys IAM resources, why must approval halt immediately? Does the Terraform diff use additive `google_project_iam_member` bindings scoped strictly to one service account? Has the operator explicitly approved `gh pr review --approve`, `/terraform apply`, or `gh run rerun`?",
+  "keywords": [
+    "review Terraform IAM pull request",
+    "audit speculative terraform plan",
+    "google_project_iam_member role grant",
+    "approve infrastructure PR",
+    "post terraform apply comment",
+    "rerun downstream CI workflow",
+    "service account IAM binding"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Enforce explicit human approval before gh pr review --approve, /terraform apply, or workflow reruns per SCAR-PROC-102, remove private bot coupling, and curate languages to universal.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

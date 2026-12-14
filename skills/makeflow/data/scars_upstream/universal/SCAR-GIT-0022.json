@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-GIT-0022",
+  "ss_id": "SCAR-GIT-22",
+  "original_id": null,
+  "title": "Pre-Commit Working Tree Cleanliness Deadlock & Post-Commit Cleanliness Placement (`git-clean` Phase Inversion)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "9, 10, 11 (Target 40/45: Adversarial Review, Target 50: Commit, Target 60: Push)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Placing a working tree cleanliness assertion (`git-clean`: `@git diff --exit-code`) inside the verification target (`kernel-verified`) that gates adversarial code review before `commit`. Because `approved-review` requires `kernel-verified` and `commit` requires `approved-review`, evaluating `kernel-verified` during the review phase executes `git diff --exit-code`. At this lifecycle stage, code modifications and new test suites exist as uncommitted changes in the working tree. Executing `git-clean` at this juncture fails immediately with `\"Working tree is dirty!\"`. This induces an unresolvable circular deadlock: code cannot be reviewed because the working tree is dirty, and cannot be committed because it cannot pass review.",
+  "raw_trap": "1. *Premature Cleanliness Hygiene*: Assuming that because a dirty tree is dangerous before pushing, it must be prohibited at every intermediate verification step.\n  2. *Phase Inversion*: Failing to distinguish between pre-commit code verification (which inherently examines uncommitted modifications) and post-commit branch isolation (which requires all modifications to be cleanly recorded in commits).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never place `git-clean` in pre-commit review gates. A working tree under active review is fundamentally, legitimately, and necessarily dirty!",
+  "raw_circuit_breaker": "HALT! Never place `git-clean` in pre-commit review gates. A working tree under active review is fundamentally, legitimately, and necessarily dirty!",
+  "raw_reflex": "**Phase-Separated Cleanliness Invariant (`SCAR-GIT-22`)**:\n  1. *Pre-Commit Purity*: Pre-commit review targets (`kernel-verified`) must evaluate pure code correctness and static analysis (`kernel-verified: ci-clean`), without checking working tree diff state.\n  2. *Post-Commit Placement*: Working tree cleanliness (`git-clean`) must be strictly bound post-commit as a prerequisite of `push`:\n     ```makefile\n     push: commit git-clean human-push-approval\n     ```\n     This enforces that the working tree is verified clean immediately after committing and before any remote branch transmission, completely eliminating the pre-commit review deadlock.",
+  "raw_hash": "7e216ceae09500be5ddfdb221933ca2a0152d9fc263322ccf4bd55e9a5d8cc58",
+  "wound": "Putting a cleanliness check (`git-clean`: `@git diff --exit-code`) inside pre-commit review target `kernel-verified` deadlocks the workflow. Target `approved-review` requires `kernel-verified`, and `commit` requires `approved-review`. During pre-commit review, code and tests remain uncommitted in the working tree. Running `git diff --exit-code` fails with `\"Working tree is dirty!\"`, blocking both review and commit.",
+  "trap": "Developers assume every verification step needs a clean working tree because pushing needs a clean tree. They confuse pre-commit code verification of uncommitted diffs with post-commit branch hygiene.",
+  "circuit_breaker": "Halt before adding `git-clean` to pre-commit review gates. A working tree under pre-commit review is legitimately dirty.",
+  "reflex": "Separate pre-commit code checks from post-commit cleanliness checks (`SCAR-GIT-22`). Keep `kernel-verified` focused on code correctness and static checks (`kernel-verified: ci-clean`), without working-tree diff checks. Bind `git-clean` strictly after `commit` as a prerequisite of `push`.\n```makefile\n     push: commit git-clean human-push-approval\n     ```\nVerify the working tree is clean after committing and before pushing to any remote branch.",
+  "socratic_probe": "Should you halt if a pre-commit review gate invokes `git-clean`? Does your Makefile place `git-clean` strictly after `commit` as a prerequisite of `push`?",
+  "keywords": [
+    "makefile workflow targets",
+    "git diff exit-code",
+    "pre-commit review target",
+    "working tree check",
+    "push target prerequisites",
+    "makefile ci-clean target",
+    "post-commit cleanliness"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-WIRE-0001",
+  "ss_id": "SCAR-WIRE-01",
+  "original_id": null,
+  "title": "Unversioned Wire Schemas & The Fragile Parser Trap",
+  "category": "WIRE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Changing serialized JSON keys, altering field types, or making optional parameters required on network payloads or database records, instantly bricking older deployed clients or corrupting persistent storage.",
+  "raw_trap": "Treating serialized wire payloads and database entities as private, mutable internal models.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Wire formats and storage schemas are immortal public contracts. Every payload must be explicitly versioned and adhere strictly to Postel's Robustness Principle: *Be conservative in what you send (emit strictly canonical schemas), be liberal in what you accept (tolerate unknown keys and preserve backward compatibility).*",
+  "raw_hash": "8f4bf8eef2291fc97801036ad5cb8e1b2de059854495fc434af591b2a1e69aeb",
+  "wound": "Changing serialized JSON keys, altering field types, or making optional parameters required breaks deployed clients and corrupts persistent database records.",
+  "trap": "Developers treat serialized wire payloads and persistent database schemas as private, mutable internal models.",
+  "circuit_breaker": null,
+  "reflex": "Treat wire formats and storage schemas as permanent public contracts. Version every serialized payload explicitly. Follow Postel's Robustness Principle by emitting strict canonical schemas while tolerating unknown keys and preserving backward compatibility.",
+  "socratic_probe": "How will older deployed clients parse your updated wire payload or persisted schema? Does your serializer version payloads and tolerate unknown fields during deserialization?",
+  "keywords": [
+    "JSON API payload schema versioning",
+    "backward compatible wire protocol evolution",
+    "database serialized record schema change",
+    "Postel Robustness Principle parser design",
+    "optional to required field migration",
+    "network contract serialization format"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

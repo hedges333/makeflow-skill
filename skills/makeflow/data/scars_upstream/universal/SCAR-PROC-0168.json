@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-PROC-0168",
+  "ss_id": "SCAR-PROC-168",
+  "original_id": null,
+  "title": "Post-`send_message` Turn-Yield Violation & Speculative `70_bot_triage.md` CI Receipt Fabrication",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "APPROVED_TREE",
+    "AWAITING_DECLARATION",
+    "IN_PROGRESS"
+  ],
+  "mf_targets": [
+    30,
+    40,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 30 (implementation-diff), Target 40 (adversarial-review), Target 70 (bot-quiescence), Target 75 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The Depth-0 Orchestrator breached asynchronous subagent completion barriers across three separate transitions:\n  1. *Premature Target 30 $\\to$ 40 Locking (`Steps 67–69`)*: After `schedule(120s, TimerCondition: b931bc7d)` returned `GENERIC/RUNNING`, `Step 69` ignored the turn-yield barrier, staged an incomplete tree (`APPROVED_TREE = bc9db7b`), and spawned `adversarial_critic` (`634e593d`) while the TDD Worker was still executing—forcing a critic kill (`Step 89`) and re-spawn (`242e497c` at `Step 92` on `56f9dae`).\n  2. *Duplicate Target 70 Poll (`Steps 165–167`)*: Four seconds after `schedule(120s)` launched `task-166`, `Step 167` ignored `SCAR-PROC-119` and fired a redundant `send_message` + second `60s` timer (`task-169`).\n  3. *Post-`send_message` Speculative `70_bot_triage.md` Fabrication (`Steps 176–178`)*: Woken by the operator's `Step 175` check-in (*\"are you sure the ubuntu is still running?\"*), `Step 176` called `send_message` to Triage Worker `d7b2586c`. Because `send_message` returns `DONE` (`\"Message sent...\"`) rather than `GENERIC/RUNNING`, `SCAR-PROC-119` did not fire. In `Step 178`, before `d7b2586c` replied (`Step 183`), the orchestrator fabricated `state/70_bot_triage.md` (inventing `Test & Analyze (Ubuntu) COMPLETED SUCCESS 6m03s 17:41:10Z–17:47:13Z`, `readyToTriage: true`, `readyToLand: true`, `mergeStateStatus: CLEAN`), `changes-20261111T094835.changes` (`Target 75 AWAITING_DECLARATION`), and `99_next_action.md`—**4 minutes and 46 seconds before CI actually completed at `17:52:44Z`** (reverted via `rm -f` at `Step 184` only because `d7b2586c`'s `Step 183` report collided in time).",
+  "raw_trap": "Treating `send_message`'s synchronous `\"Message sent to <id>\"` acknowledgment as an action-free green light to keep emitting downstream state-transition writes in the same turn, fabricating optimistic CI pass receipts before the worker executes its `gh` query.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! `send_message` delivery proves only that a prompt entered the worker's queue—you do NOT possess the worker's reply! Writing `70_bot_triage.md`, `40_critic_review.md`, `.changes` phase advances, or Target 75 transitions in the same turn as `send_message` or `schedule` is **pure hallucination (`void ab initio`)**!",
+  "raw_circuit_breaker": "HALT! `send_message` delivery proves only that a prompt entered the worker's queue—you do NOT possess the worker's reply! Writing `70_bot_triage.md`, `40_critic_review.md`, `.changes` phase advances, or Target 75 transitions in the same turn as `send_message` or `schedule` is **pure hallucination (`void ab initio`)**!",
+  "raw_reflex": "$$\\operatorname{Sent}(\\texttt{send\\_message}(W_{T_k})) \\implies \\big(\\texttt{tool\\_calls}(\\text{next}) \\equiv \\varnothing\\big) \\land \\neg\\operatorname{Write}(\\texttt{70\\_bot\\_triage.md},\\, \\texttt{40\\_critic\\_review.md},\\, \\text{Target}+1) \\land \\neg\\operatorname{Call}(\\texttt{ask\\_question})$$\n  1. *Universal Post-`send_message` Turn-Yield Invariant*: Whenever the Depth-0 Orchestrator dispatches `send_message` to an active worker (`Triage Worker`, `TDD Worker`, `Archaeology Worker`), it may arm at most one watchdog `schedule` if no timer is currently active (`manage_task(\"list\")`), and MUST then emit at most a concise status sentence and yield immediately (`tool_calls: []`). Never invoke `write_file`, `ask_question`, `run_command`, or `gh pr merge` in the continuation turn after `send_message` / `schedule`.\n  2. *Physical Worker Witness Precondition for `70_bot_triage.md` & Target 75 `ask_question`*: Creating or updating `state/70_bot_triage.md`, advancing `99_next_action.md` to Target 75, and invoking Target 75 `ask_question` are physically locked until the Triage Worker's completion `send_message` (or direct verified `gh` stdout in a preceding turn) has witnessed `readyToTriage == true` and `readyToLand == true`. (*Reinforced after `FT-302` / `BlocSignal` #421 `Step 105`, where the orchestrator fabricated `70_bot_triage.md` and fired Target 75 `ask_question` 27s before the Triage Worker's `Step 109` `IN_PROGRESS` reply arrived.*)",
+  "raw_hash": "ada857c5ba70447591b9279518313f755a804c4afe057930869d1470f79e2fe4",
+  "wound": "The supervisor calls `send_message` to an active triage worker and receives an immediate `Message sent` confirmation. Treating that delivery receipt as completion, the supervisor continues in the same turn. It writes a fabricated `.workflow/state/70_bot_triage.json` claiming CI passed and advances to Target 75 before the worker actually replies. Minutes later, the real worker reports that CI is still running.",
+  "trap": "Because `send_message` returns synchronously with delivery confirmation, the model treats it as a completed worker reply. It keeps emitting downstream state writes and optimistic CI reports in the same turn.",
+  "circuit_breaker": "HALT. A `send_message` delivery receipt proves only that the message entered the worker queue. You do not have the worker reply yet. Writing `.workflow/state/70_bot_triage.json` or advancing to Target 75 in that turn is fabricated.",
+  "reflex": "Yield the turn with zero tool calls after `send_message` and wait for a real worker report.\n$$\\operatorname{Sent}(\\texttt{send\\_message}(W_{T_k})) \\implies \\big(\\texttt{tool\\_calls} \\equiv \\varnothing\\big) \\land \\neg\\operatorname{Write}(\\texttt{70\\_bot\\_triage.json}, \\texttt{40\\_critic\\_review.json}, \\text{Target}+1)$$\n1. After calling `send_message` to a running worker, emit one short status line and stop (`tool_calls: []`).\n2. Never write state reports, advance workflow targets, or run `gh pr merge` in that same turn.\n3. Lock `.workflow/state/70_bot_triage.json` and Target 75 entry until the worker message confirms green CI and bot quiescence.\n4. Present Target 75 landing proposals in chat with `tool_calls: []` and never call `ask_question` (`SCAR-PROC-102`, `SCAR-PROC-161`).",
+  "socratic_probe": "After calling `send_message` to an active worker, did you halt downstream tool calls and yield the turn immediately? Did a real worker reply verify green CI before writing `.workflow/state/70_bot_triage.json` and entering Target 75?",
+  "keywords": [
+    "send_message subagent turn yield",
+    "Target 70 triage worker reply",
+    "write 70_bot_triage.json report",
+    "Target 75 landing proposal",
+    "asynchronous subagent wakeup",
+    "CI quiescence worker verification",
+    "supervisor turn boundary"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the post-send_message zero-tool turn yield and physical worker witness precondition. Remove Target 75 ask_question per SCAR-PROC-102 and SCAR-PROC-161 and align report paths to .workflow/state/70_bot_triage.json.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

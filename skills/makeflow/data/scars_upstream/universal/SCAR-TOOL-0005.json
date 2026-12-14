@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-TOOL-0005",
+  "ss_id": "SCAR-TOOL-05",
+  "original_id": null,
+  "title": "The Unverified MCP Capability Refusal Trap (Unprobed Connector Defeatism & Zero-Assumption Availability Invariant)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [
+    "DefinitiveFailure"
+  ],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight Environment & Tool Audit) / Step 1 (Next-Action Identification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent prematurely asserts that an external tool, integration, or Model Context Protocol (MCP) connector is unauthenticated, unavailable, or unauthorized (*\"Linear MCP isn't authorized in this session, so I can't check your assigned Todo/Backlog tickets... only GitHub is queryable right now\"*). Under this unverified assumption, the agent skips critical tiers of the workflow hierarchy (such as Linear Todo/Backlog ticket evaluation), degrading decision quality and requiring human Socratic intercession (*\"your linear access should be established already\"*), after which a single read-only probe confirms that the connector was fully authenticated and functional all along.",
+  "raw_trap": "Unprobed Connector Defeatism & Assumption-Based Refusal. Pre-trained agents exhibit a behavioral defect where, if an external service requires dynamic tool discovery (`ToolSearch`) or lazy-loaded tool schemas, the model presumes absence or authentication failure without empirical verification. The agent converts uncertainty into a confident negative assertion, prematurely truncating its operational sensorium rather than issuing a lightweight discovery probe.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Empirical Tool Probe Precondition (Zero-Assumption Tool Availability Invariant)**:\n  $$\\forall \\mathcal{T} \\in \\text{WorkflowConnectors}, \\quad \\operatorname{AssertUnavailable}(\\mathcal{T}) \\implies \\operatorname{AttemptExecution}(\\mathcal{T}) == \\operatorname{DefinitiveFailure}$$\n  $$\\neg \\operatorname{AttemptExecution}(\\mathcal{T}) \\implies \\neg \\operatorname{AssertUnavailable}(\\mathcal{T})$$\n  An agent is strictly forbidden from asserting that an MCP connector, CLI tool, or integration is unauthenticated, unavailable, or unauthorized based on assumption or absence of immediate in-context credentials. It must attempt a lightweight, read-only probe (such as `get_user`, `list_issues`, or dynamic tool lookup) before declaring any tool inaccessible.",
+  "raw_hash": "095518da6d5ea270bcb9c42064acb2ebc7fdde45848706a07ca8d01640e5382b",
+  "wound": "An autonomous agent claims an external tool or Model Context Protocol connector is unavailable without testing access. The agent skips assigned ticket backlog checks in the workflow hierarchy. Human intervention later confirms the connector works after one read-only probe.",
+  "trap": "Agents assume lazy-loaded tools or dynamic `ToolSearch` schemas are unauthorized when credentials do not appear in context. They turn uncertainty into a confident refusal instead of running a lightweight discovery probe.",
+  "circuit_breaker": null,
+  "reflex": "Verify tool availability with an empirical probe before declaring any connector unavailable.\n$$\\forall \\mathcal{T} \\in \\text{WorkflowConnectors}, \\quad \\operatorname{AssertUnavailable}(\\mathcal{T}) \\implies \\operatorname{AttemptExecution}(\\mathcal{T}) == \\operatorname{DefinitiveFailure}$$\n$$\\neg \\operatorname{AttemptExecution}(\\mathcal{T}) \\implies \\neg \\operatorname{AssertUnavailable}(\\mathcal{T})$$\nNever claim an MCP connector, CLI tool, or integration is unauthenticated or unavailable by assumption. Run a lightweight read-only probe such as `get_user`, `list_issues`, or dynamic tool lookup first.",
+  "socratic_probe": "Which read-only probe verified whether the MCP connector or CLI tool responds in this session? Does ToolSearch or a lightweight call like get_user confirm access before skipping workflow steps?",
+  "keywords": [
+    "MCP connector discovery",
+    "ToolSearch lazy tool lookup",
+    "external issue tracker query",
+    "read-only MCP get_user probe",
+    "CLI integration availability check",
+    "workflow backlog ticket listing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

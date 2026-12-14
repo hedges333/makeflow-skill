@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0003",
+  "ss_id": "SCAR-PROC-03",
+  "original_id": null,
+  "title": "Premature Human Reviewer Dispatch & Bot Integration Collisions (The Un-Gated Reviewer Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Requesting human reviewers immediately upon pull request creation before automated CI check runs and bot reviewers (such as Copilot or automated static code reviewers) have executed creates reviewer alert fatigue, premature review on code with unaddressed lint or logic defects, and causes GitHub API 422 Unprocessable Entity errors when attempting to unrequest reviewers in the presence of installed GitHub bot apps.",
+  "raw_trap": "Vanilla agents rush to mark PR creation as \"complete\" by immediately appending all human assignees (`--add-reviewer user1,user2`), treating human dispatch as an immediate step of PR scaffolding rather than a post-flight gated event.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Human reviewers must never be requested until all automated check runs pass and the human operator explicitly signs off on all bot review triage outcomes. Furthermore, API operations on pull request reviewer lists in repositories with active GitHub bot integrations must avoid blunt REST deletion endpoints (`DELETE /repos/.../requested_reviewers`) and instead use targeted GraphQL mutations (`requestReviews(input: { pullRequestId: ..., userIds: [], union: false })`) to avoid colliding with bot apps.",
+  "raw_hash": "9602034129de582964c8fcf3ed7029bb3ac08d4d8c650db92a7037f1a0e1c479",
+  "wound": "Requesting human reviewers on pull request creation before CI checks and bot reviewers finish causes alert fatigue. Reviewers inspect code with unresolved lint or logic defects. Removing requested reviewers through REST endpoints also triggers GitHub API 422 errors when GitHub bot apps are installed.",
+  "trap": "Agents rush pull request creation by passing `--add-reviewer user1,user2` immediately. They treat human reviewer dispatch as initial scaffolding instead of a post-check gated step.",
+  "circuit_breaker": null,
+  "reflex": "Never request human reviewers until all automated CI check runs pass. Wait until the human operator approves all bot review triage outcomes before requesting peer reviews. Avoid `DELETE /repos/.../requested_reviewers` in repositories with active GitHub bot apps. Use GraphQL `requestReviews(input: { pullRequestId: ..., userIds: [], union: false })` to update reviewers cleanly.",
+  "socratic_probe": "Have all CI check runs passed and received operator sign-off on bot triage before requesting human reviewers? When modifying reviewers in repositories with bot apps, why does GraphQL `requestReviews` avoid REST `DELETE` conflicts? Does deferring human reviewer requests prevent premature review alerts?",
+  "keywords": [
+    "gh pr create pull request reviewers",
+    "request human peer review timing",
+    "GitHub Actions CI check completion",
+    "bot review triage sign-off",
+    "GitHub GraphQL requestReviews mutation",
+    "update pull request requested reviewers",
+    "GitHub bot app reviewer list",
+    "post-CI pull request handoff"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

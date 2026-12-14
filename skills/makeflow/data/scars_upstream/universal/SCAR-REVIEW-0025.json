@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-REVIEW-0025",
+  "ss_id": "SCAR-REVIEW-25",
+  "original_id": null,
+  "title": "The Infrastructure Timeout as Soft-Fail vs Hard-Fail Conflation (The Triage Blockade Invariant)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TIMED_OUT"
+  ],
+  "mf_targets": [
+    60,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During post-push PR monitoring (Target 6 / Sub-Step 6.3), remote platform bots or CI check runners time out or are cancelled due to GitHub infrastructure congestion (`conclusion: \"TIMED_OUT\"` or `staleReviewBots`). The agent conflates infrastructure timeouts with hard correctness failures, triggering Branch C halts, freezing execution for operator intervention, or waiting indefinitely for an external bot that will never respond, deadlocking the workflow when other bot critiques and test results are already delivered and actionable.",
+  "raw_trap": "The Uniform Failure Equivalence Trap. Treating all non-green check conclusions (`FAILURE`, `TIMED_OUT`, `CANCELLED`) and missing bot reviews as identical blocking criteria for triage. Agents fail to distinguish the pre-triage state (`readyToTriage`) from the pre-landing state (`readyToLand`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Soft-Fail Triage Decoupling & Landing Barrier Invariant**:\n$$\\operatorname{IsTimeout}(c) \\lor \\operatorname{IsCancelled}(c) \\implies \\operatorname{Classify}(c, \\text{SoftFail})$$\n  $$\\text{readyToTriage} \\implies \\operatorname{IgnoreSoftFails}(\\text{TriagePhase}) \\land \\operatorname{TriageDeliveredFeedback}()$$\n  $$\\text{readyToLand} \\implies \\operatorname{Assert}(\\text{AllChecksGreen}) \\land \\operatorname{RerunFailedOrTimedOut}()$$\n  1. *Soft-Fail Triage Decoupling*: During Target 6.3 and Target 7a triage, treat check timeouts and unresponsive review bots as soft fails. Do NOT stall triage or freeze waiting for dead bots. Proceed immediately to triage all delivered comments and completed checks.\n  2. *Automatic Re-evaluation*: If triage leads to code edits, the subsequent push automatically re-evaluates all checks on the new commit. If triage requires no code changes (e.g. false-positive refutations), re-trigger timed-out checks via `gh run rerun <run_id> --failed`.\n  3. *Uncompromising Landing Gate*: While soft fails are temporarily ignored during triage, they are strictly blocking for landing. `readyToLand` unconditionally asserts zero failures, zero cancellations, zero timeouts, and `mergeStateStatus == \"CLEAN\"`.",
+  "raw_hash": "2275b2e03b53e1ac401a88323ee79e83b515278a5f9cd2b892ec569f3f9e3526",
+  "wound": "During post-push pull request monitoring, GitHub infrastructure congestion causes CI runners or bots to time out (`conclusion: \"TIMED_OUT\"` or `staleReviewBots`). The agent treats infrastructure timeouts as hard correctness failures and halts or waits indefinitely for an unresponsive bot. Workflow progress deadlocks even though other test results and bot comments are ready for triage.",
+  "trap": "Agents treat every non-green check state (`FAILURE`, `TIMED_OUT`, `CANCELLED`) and unresponsive bot as identical triage blockers. They fail to separate pre-triage readiness (`readyToTriage`) from pre-landing readiness (`readyToLand`).",
+  "circuit_breaker": null,
+  "reflex": "Separate soft-fail triage readiness from strict all-green landing readiness.\n$$\\operatorname{IsTimeout}(c) \\lor \\operatorname{IsCancelled}(c) \\implies \\operatorname{Classify}(c, \\text{SoftFail})$$\n$$\\text{readyToTriage} \\implies \\operatorname{IgnoreSoftFails}(\\text{TriagePhase}) \\land \\operatorname{TriageDeliveredFeedback}()$$\n$$\\text{readyToLand} \\implies \\operatorname{Assert}(\\text{AllChecksGreen}) \\land \\operatorname{RerunFailedOrTimedOut}()$$\nClassify check timeouts, cancellations, and unresponsive bots as soft fails during post-push triage. Triage all delivered comments and completed checks right away instead of stalling. Push any required fixes to re-evaluate checks, or run `gh run rerun <run_id> --failed` when no edits are needed. Enforce strict all-green checks and `mergeStateStatus == \"CLEAN\"` at `readyToLand` before merging.",
+  "socratic_probe": "Which completed CI checks and delivered bot comments can you triage right now despite soft-fail runner delays? Are all checks green and `mergeStateStatus` clean before advancing to landing?",
+  "keywords": [
+    "poll GitHub pull request checks",
+    "gh run rerun workflow",
+    "evaluate pull request mergeStateStatus",
+    "post-push CI triage",
+    "check pull request readiness to land",
+    "GitHub Actions check conclusions"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

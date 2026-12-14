@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0008",
+  "ss_id": "SCAR-TOOL-08",
+  "original_id": null,
+  "title": "Project Environment Control-File Erasure & Project-Scoped Restoration Invariant (`puro use <env>` vs Forbidden Global Tampering)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "bash"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight / Environment Verification) / Step 6 (TDD Implementation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Between development sessions or following repository cleanup, a local environment control file, `.puro.json`, or environment symlink is inadvertently wiped. When the agent initiates Step 0 pre-flight checks, invoking repository toolchain wrappers (`fvm flutter` or `puro flutter`) resolves the ambient system default or newer stable SDK (for example Flutter 3.47.5) instead of the project's pinned version (for example Flutter 3.47.2 in `.fvmrc`). Encountering this mismatch, a naive agent attempts destructive global interventions—running forbidden commands like `puro use -g`, reinstalling SDK versions, altering global shell configuration files, or tampering with system PATH variables—which corrupts the host developer's machine state and violates multi-project isolation.",
+  "raw_trap": "The Global Tampering Reflex. When an environment discrepancy occurs locally within a repository checkout, agents instinctively treat it as a missing SDK or machine-wide misconfiguration. They reach for global flags (`-g`) or system-level installer scripts rather than diagnosing whether the local directory has simply lost its association with its designated project environment.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Project-Scoped Environment Restoration Invariant**:\n  $$\\operatorname{Mismatch}(\\operatorname{ResolvedSDK}(), \\operatorname{PinnedSDK}()) \\implies \\operatorname{ExecuteRepoScoped}(\\texttt{puro use <env>}) \\land \\neg \\operatorname{ExecuteGlobal}(\\texttt{puro use -g})$$\n  1. *Diagnosis Before Mutation*: When both `fvm flutter` and `puro flutter` resolve a newer stable release than `.fvmrc` pins, recognize that the project control file or local directory link has been wiped or unlinked; the installed SDKs are intact.\n  2. *Strict Project Scope*: Re-link the repository to its pinned environment using strictly local, project-scoped commands executed from the repository root:\n     ```bash\n     puro use <project-env-name>\n     ```\n  3. *Zero-Tolerance on Global Flags*: Never run `puro use -g`, `fvm global`, or manual PATH overrides. Global toolchain mutation is strictly prohibited in all repository workflows.\n  4. *Pre-Flight Verification*: Re-verify `fvm flutter --version` against `.fvmrc` immediately after running the project-scoped link command before advancing past Step 0.",
+  "raw_hash": "2d253678f7de74f2772e918e351be13147bd41bb41dd979c28ac14d5a14758da",
+  "wound": "Repository cleanup can remove a local `.puro.json` file or environment symlink. Then `fvm flutter` or `puro flutter` resolves the ambient system SDK instead of the version pinned in `.fvmrc`. Naive agents run global commands like `puro use -g` or edit PATH, corrupting host state across projects.",
+  "trap": "Agents misdiagnose a missing local directory link as a missing SDK or machine-wide misconfiguration. They invoke global flags (`-g`) or system installers instead of restoring the local project association.",
+  "circuit_breaker": null,
+  "reflex": "Restore missing project environment links strictly within repository scope.\n$$\\operatorname{Mismatch}(\\operatorname{ResolvedSDK}(), \\operatorname{PinnedSDK}()) \\implies \\operatorname{ExecuteRepoScoped}(\\texttt{puro use <env>}) \\land \\neg \\operatorname{ExecuteGlobal}(\\texttt{puro use -g})$$\n1. When `fvm flutter` and `puro flutter` resolve a newer SDK than `.fvmrc`, diagnose a missing local link first.\n2. Re-link the repository locally from the repository root.\n```bash\n     puro use <project-env-name>\n     ```\n3. Never run `puro use -g`, `fvm global`, or manual PATH overrides.\n4. Verify `fvm flutter --version` matches `.fvmrc` immediately after re-linking.",
+  "socratic_probe": "When `puro flutter` resolves the wrong SDK after cleanup, is the local `.puro.json` link missing while installed SDKs stay intact? How does `puro use <project-env-name>` restore the repository pin without mutating global host configuration?",
+  "keywords": [
+    "puro use project environment",
+    "puro.json environment link",
+    "fvmrc sdk version match",
+    "fvm flutter pre-flight check",
+    "project-scoped flutter sdk",
+    "restore local puro config"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

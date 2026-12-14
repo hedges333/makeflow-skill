@@ -1,0 +1,68 @@
+{
+  "id": "SCAR-PUB-0009",
+  "ss_id": "SCAR-PUB-09",
+  "original_id": null,
+  "title": "Naive Peer Recommendation of Author's Own Tool & The Asymmetric Understatement Attractor (The \"Dennis Ritchie / Have You Tried Unix?\" Reflex)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Derailment of technical discourse, defensive escalation, and loss of community rapport during public engineering announcements. When an author launches a technical article or opens an architectural discussion on a public developer forum (such as Reddit `r/FlutterDev`), a community commenter naively recommends the author's own library to the author (having skimmed the post without checking the author handle or reading the article). If the author or assistant responds with defensive, pedantic credentials (\"Actually, I am the author of this package, as stated in the link...\"), the exchange collapses into awkward defensiveness, argumentative friction, or hostile defensiveness, destroying community rapport.",
+  "raw_trap": "The Pedantic Correction Reflex. Generative models and defensive developers naturally default to exhaustive factual correction, explaining the author's identity, citing package ownership, and scolding the commenter for not reading the link. This violates conversational economy, alienates onlookers, and forfeits the organic humor of third-party discovery.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asymmetric Understatement Protocol (The Single-Word \"Yes.\" Attractor)**:\nWhen encountering a naive peer recommendation of one's own tool or publication:\n  1. *Sublime Brevity*: Never offer pedantic credentials, defensive explanations, or irritated corrections.\n  2. *Minimal Affirmation*: Reply with extreme understatement—a simple, graceful `\"Yes.\"` or light affirmation.\n  3. *Autonomous Discovery*: Allow the commenter and the community to discover the identity match organically (by checking the username, pub.dev package author, or article byline). The resulting realization converts potential awkwardness into high-status humor, mutual respect, gilded awards, and viral community engagement.",
+  "raw_hash": "0a9b8e2e8faff2d0303a892e8b17ef1ebce468461bdff3b2dc942e39be7fde04",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": "",
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "FlutterDev",
+    "Yes",
+    "SCAR-PUB-0009",
+    "pub",
+    "naive",
+    "peer",
+    "recommendation",
+    "author",
+    "own",
+    "tool",
+    "asymmetric",
+    "understatement",
+    "attractor",
+    "dennis",
+    "ritchie",
+    "you",
+    "tried",
+    "unix",
+    "reflex"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

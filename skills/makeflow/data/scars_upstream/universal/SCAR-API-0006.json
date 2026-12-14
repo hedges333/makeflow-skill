@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-API-0006",
+  "ss_id": "SCAR-API-06",
+  "original_id": null,
+  "title": "The API Accretion Trap & Perpetual Maintenance Invariant (\"Every API Enhancement Is a Commitment to Support It Forever\" / Core Invariant Spine vs Compositional Periphery)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A convenience parameter, redundant method overload, or specialized signature variant is added directly to a core class interface (for example adding `blocTransformer:` alongside `transformer:` to `on<E>`) to satisfy an immediate localized feature request or telemetry requirement. Two minor releases later, internal engine mechanics evolve or a new paradigm emerges, but the public symbol cannot be altered, reordered, or removed without fracturing downstream callers, breaking SemVer downgrade guarantees, and generating ecosystem churn. Maintainers are locked into carrying dead compatibility branches, mutual-exclusivity runtime assertions (`assert(transformer == null || blocTransformer == null)`), combinatorial test matrixes, and confusing dual-path documentation in perpetuity.",
+  "raw_trap": "The Zero-Cost Maintenance Fallacy & Point-Solution Core Infiltration. Autonomous agents and hasty engineers operate with zero discount rate on future time: to an agent in an ephemeral context window, adding 10 lines to a public core interface incurs zero forward carrying cost. Agents instinctively answer every new capability request by mutating core class signatures, adding optional flags, or creating parallel method overloads, completely blind to the combinatorial explosion of interaction states ($2^n$) and the irreversible ratchet of Hyrum's Law (\"No is temporary, but yes is forever\").",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The API Diamond Invariant & Compositional Periphery Reflex**:\n1. *The Perpetual Maintenance Audit*: Treat every proposed addition to a public signature as an irreversible, permanent maintenance annuity. Before modifying or expanding a core class interface, the agent must rigorously evaluate the Schwartz Expansion/Preservation Metric: *\"Does this open up more solutions for more problems, or does it restrict us from future expansions?\"*\n  2. *The Core Invariant Spine vs Compositional Periphery*: Keep the core engine interface minimal, orthogonal, and closed to churn (a single canonical ingress, a single canonical egress). Push enhancements, adapters, and specializations to the periphery via higher-order functions, extension methods (for example `.toBlocTransformer()`), and decorators (`traced(...)`), which can be adapted, composed, or deprecated independently without compromising the core engine.\n  3. *Combinatorial Conflict Prohibition*: Never introduce mutually exclusive parameters on a core method that require runtime assertions if the two abstractions can instead be made composable through an adapter or bidirectional conversion extension.\n  4. *The Reversibility Test*: If a capability can be implemented as an out-of-core utility, extension, or composable wrapper, it must never be admitted into the core class interface. Saying \"no\" to core infiltration is temporary; saying \"yes\" commits the framework forever.",
+  "raw_hash": "1c40a1f3f919c36661cf9e1abc844f4b894fc1b2bf0bd61d2bb06ad4b1d77a55",
+  "wound": "Teams add convenience parameters or overloads like `blocTransformer:` next to `transformer:` on `on<E>` for a local request. Later engine changes cannot alter or remove the public symbol without breaking downstream callers and SemVer guarantees. Maintainers must carry dead branches, assertions like `assert(transformer == null || blocTransformer == null)`, larger test matrices, and dual documentation forever.",
+  "trap": "Inside a short session, adding lines to a public core interface feels free. Agents mutate core signatures and add optional flags, creating $2^n$ interaction states and permanent dependencies under Hyrum's Law.",
+  "circuit_breaker": null,
+  "reflex": "1. Treat every public signature addition as a permanent maintenance obligation. Evaluate whether the addition opens future solutions or restricts later evolution.\n2. Keep core engine interfaces minimal and orthogonal with one canonical ingress and egress. Move specializations to the periphery via higher-order functions, extensions like `.toBlocTransformer()`, and decorators like `traced(...)`.\n3. Never add mutually exclusive core parameters with runtime assertions when an adapter composes the two abstractions.\n4. Keep any feature implementable as an external wrapper or extension out of the core interface.",
+  "socratic_probe": "How will adding a parameter to a core class interface constrain future engine changes? Can an external extension method, adapter, or decorator deliver the capability without mutating the core signature?",
+  "keywords": [
+    "add parameter to core method",
+    "extend public class interface",
+    "design adapter or extension method",
+    "compose decorator around core API",
+    "add convenience overload to library",
+    "evaluate public API surface",
+    "introduce feature to core class"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

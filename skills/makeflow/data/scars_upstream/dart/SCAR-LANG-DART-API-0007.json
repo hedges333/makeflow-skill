@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-API-0007",
+  "ss_id": "SCAR-API-07",
+  "original_id": null,
+  "title": "Super-Call Inheritance Severance in Proxy Decorators and Lifecycle Observers",
+  "category": "API",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Adversarial Critic Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Severing the class hierarchy inheritance chain disables any foundational telemetry, metric recording, debugging breadcrumbs, or state machine invariants implemented in the base class (`BlocSignalObserver`). If an ancestor or downstream mixin relies on `super` lifecycle propagation, those subsystems are silently silenced whenever running under the decorator or test proxy.",
+  "raw_trap": "*Class-As-Interface Fallacy in Decorator Spies*. Default LLMs treat the framework base class as a pure interface, viewing the `super` invocation as redundant boilerplate when delegating to an injected parent delegate (`parent?.onEventCompleted(bloc, event)`). Omitting `super` breaks the object-oriented inheritance diamond, silencing base-class logic.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Super-Call Lifecycle Propagation Invariant**:\n  $$\\forall h \\in \\operatorname{LifecycleHooks}, \\quad \\operatorname{super}.h(\\dots) \\text{ must precede or accompany } \\operatorname{delegate}.h(\\dots)$$\n  Any proxy decorator or spy overriding framework lifecycle methods must preserve class inheritance by invoking `super` before or alongside delegation:\n  ```dart\n  @override\n  void onEventCompleted(BlocSignalBase<dynamic> bloc, Object? event) {\n    super.onEventCompleted(bloc, event);\n    parent?.onEventCompleted(bloc, event);\n  }\n  ```",
+  "raw_hash": "f12b0c6ec3688e04956e653d27baf50a2db1bdae9738bcdea579552269fa9269",
+  "wound": "Breaking the class inheritance chain disables telemetry, metrics, debug breadcrumbs, and state machine invariants in the `BlocSignalObserver` base class. If an ancestor or downstream mixin depends on `super` lifecycle calls, the decorator or test proxy silently disables those subsystems.",
+  "trap": "Decorator spies often fall into the class-as-interface fallacy. Default LLMs treat the framework base class as a pure interface when they delegate to `parent?.onEventCompleted(bloc, event)`. They view the `super` call as redundant boilerplate. Omitting `super` breaks the inheritance diamond and silences base-class logic.",
+  "circuit_breaker": null,
+  "reflex": "Follow the super-call lifecycle propagation invariant.\n  $$\\forall h \\in \\operatorname{LifecycleHooks}, \\quad \\operatorname{super}.h(\\dots) \\text{ must precede or accompany } \\operatorname{delegate}.h(\\dots)$$\nIf a proxy decorator or spy overrides a framework lifecycle method, call `super` before or with delegation.\n  ```dart\n  @override\n  void onEventCompleted(BlocSignalBase<dynamic> bloc, Object? event) {\n    super.onEventCompleted(bloc, event);\n    parent?.onEventCompleted(bloc, event);\n  }\n  ```",
+  "socratic_probe": "When a proxy decorator delegates a lifecycle hook, which `BlocSignalObserver` base-class invariants need `super`? Does the override call `super` before or alongside delegation?",
+  "keywords": [
+    "proxy decorator lifecycle override",
+    "observer wrapper delegation",
+    "BlocSignalObserver subclass",
+    "test spy lifecycle hook",
+    "super call in subclass override",
+    "mixin lifecycle propagation",
+    "delegate onEventCompleted"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0003",
+  "ss_id": "SCAR-RIV-03",
+  "original_id": null,
+  "title": "`AsyncLoading` Transient State & False-Logout Cascade in Reactive Riverpod Listeners (The `AsyncValue` Conflation Trap)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [
+    "AsyncError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Evaluating `next.asData?.value ?? false` or `next.valueOrNull ?? false` inside a reactive listener (`ref.listen`) on an asynchronous authentication provider (such as an `AsyncValue<bool>` provider). When the provider recomputes, refreshes tokens, or experiences transient re-evaluation, it emits an intermediate `AsyncLoading` or `AsyncError` state. Because `hasValue` is false, `valueOrNull` evaluates to null, resolving to `false` via the naive null-coalescing operator (`?? false`). The listener misinterprets this transient recomputation as a user sign-out event ($\\text{true} \\to \\text{false}$), spuriously triggering the application's logout cleanup pipeline: wiping local application caches, clearing active sessions, and attempting to delete device tokens from the backend while the user is actively working in the foreground.",
+  "raw_trap": "Pre-trained foundation models treat `AsyncValue<bool>` as a binary state machine, ignoring that `AsyncLoading` represents an active computation rather than data absence. LLMs conflate the intermediate loading state with `false` by defaulting `?? false` on `valueOrNull` or `asData?.value`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Any reactive listener or derivation consuming `AsyncValue` to trigger destructive lifecycle transitions (such as logout, cache clearing, or session termination) must strictly guard against non-data states:\n```dart\n  if (!next.hasValue) return;\n  ```\n  Furthermore, lifecycle state transitions must be derived exclusively by asserting genuine data-to-data transitions ($\\text{previous}.\\text{valueOrNull} == \\text{true} \\land \\text{next}.\\text{valueOrNull} == \\text{false}$).",
+  "raw_hash": "d3e7f6141431882d881172fe7fd498a2ff3bda3c478f2f0d440b49c353cfcf07",
+  "wound": "A `ref.listen` callback evaluates `next.asData?.value ?? false` or `next.valueOrNull ?? false` on an `AsyncValue<bool>` authentication provider. During token refresh or recomputation, the provider emits `AsyncLoading` or `AsyncError` where `hasValue` is false. Then `valueOrNull` is null and `?? false` produces a false sign-out transition ($\\text{true} \\to \\text{false}$). The listener runs logout cleanup, wipes local caches, clears sessions, and deletes backend device tokens mid-session.",
+  "trap": "Models treat `AsyncValue<bool>` as a binary state machine and ignore that `AsyncLoading` means active computation. They default `valueOrNull` or `asData?.value` with `?? false`.",
+  "circuit_breaker": null,
+  "reflex": "Guard any `AsyncValue` listener that triggers logout, cache clearing, or session teardown against non-data states.\n```dart\n  if (!next.hasValue) return;\n  ```\nDerive destructive lifecycle transitions strictly from confirmed data-to-data changes ($\\text{previous}.\\text{valueOrNull} == \\text{true} \\land \\text{next}.\\text{valueOrNull} == \\text{false}$).",
+  "socratic_probe": "What happens in your `ref.listen` callback when `AsyncValue<bool>` emits `AsyncLoading` during token refresh? Does your lifecycle listener guard with `if (!next.hasValue) return;` and verify both previous and next data values?",
+  "keywords": [
+    "riverpod ref.listen AsyncValue bool",
+    "authentication state listener logout cleanup",
+    "AsyncValue hasValue valueOrNull check",
+    "flutter auth provider token refresh",
+    "riverpod AsyncLoading state transition",
+    "reactive session teardown listener dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

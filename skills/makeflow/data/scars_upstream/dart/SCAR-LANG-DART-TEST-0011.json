@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0011",
+  "ss_id": "SCAR-TEST-11",
+  "original_id": null,
+  "title": "The Hollow Test Anti-Pattern & Platform-Conditional Assertion Vacuity (The In-Body Platform Guard vs Native Framework Skip Invariant)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-platform test suites, an edge-case test verifying platform-dependent behavior (such as POSIX file permissions, `chmod`, Unix signals, process control, or OS-specific filesystem semantics) wraps test logic and assertions inside an in-body conditional:\n```dart\n  test('parsePackageFromDir handles unreadable lock files', () async {\n    final tempDir = await Directory.systemTemp.createTemp();\n    try {\n      final lockFile = File(p.join(tempDir.path, 'pubspec.lock'))..writeAsStringSync('...');\n      if (!Platform.isWindows) {\n        await Process.run('chmod', ['000', lockFile.path]);\n      }\n      final pkg = parsePackageFromDir(tempDir, 'foo');\n      if (!Platform.isWindows) {\n        expect(pkg, isNull);\n      }\n    } finally {\n      await tempDir.delete(recursive: true);\n    }\n  });\n  ```\n  On unsupported platforms (such as Windows), the test runner executes the test function without errors. Because the assertion `expect(pkg, isNull)` is guarded by `if (!Platform.isWindows)`, **zero assertions are evaluated**. On Windows, the file remains readable, `parsePackageFromDir` may return an entirely unverified object, yet the test runner logs the test as **PASSED (GREEN)**. This creates a dangerous \"Hollow Test\": a vacuous pass that provides an illusion of cross-platform test coverage, conceals platform regressions and unhandled exceptions, and falsifies test suite telemetry.",
+  "raw_trap": "The In-Body Conditional Bypass Trap. Generative models and developers reflexively handle platform incompatibilities (for example missing `chmod` binary or unsupported permission bits on Windows) by placing `if (!Platform.isWindows)` guards directly inside the test closure around the failing lines. The test exits cleanly with exit code 0, tricking both the developer and CI test reporters into believing the test suite successfully verified the platform.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Native Framework Skip & Zero Hollow Tests Invariant**:\n$$\\forall T \\in \\operatorname{Tests}, \\forall P \\in \\operatorname{Platforms}, \\quad \\neg \\operatorname{Supported}(T, P) \\implies \\operatorname{FrameworkSkip}(T, P) \\land \\neg \\operatorname{HollowExecution}(T)$$\n  1. *Native Framework Skip Mandate*: When a test relies on OS-specific commands, permissions, or system APIs that cannot be exercised on specific platforms, the test MUST be conditionally skipped at the framework level using native declarative skip mechanisms (for example, `test('...', () async { ... }, skip: Platform.isWindows ? 'chmod permission test is POSIX only' : null)` in Dart `package:test`). The test runner must explicitly register and report the test as SKIPPED, preserving telemetry integrity.\n  2. *Zero Hollow Tests*: A test body that executes on any platform must execute meaningful assertions against the system under test. Wrapping assertion statements in `if (Platform.is...)` conditionals within a test body is strictly prohibited. If a test runs, it must assert; if it cannot assert, it must skip.\n  3. *Adversarial Diff Audit (Pillar 3)*: The Step 9 Adversarial Reviewer (Pillar 3: Test Adequacy & Blast Radius) must inspect all test changes for in-body platform conditionals and reject any test where platform branching bypasses assertions.",
+  "raw_hash": "512612b5d5bba5139d6138682e4acab1908b20ed1dc0baf7b4bb5a065177de28",
+  "wound": "A cross-platform test checking OS-specific behavior like POSIX `chmod` permissions wraps setup and assertions inside an in-body platform check.\n```dart\n  test('parsePackageFromDir handles unreadable lock files', () async {\n    final tempDir = await Directory.systemTemp.createTemp();\n    try {\n      final lockFile = File(p.join(tempDir.path, 'pubspec.lock'))..writeAsStringSync('...');\n      if (!Platform.isWindows) {\n        await Process.run('chmod', ['000', lockFile.path]);\n      }\n      final pkg = parsePackageFromDir(tempDir, 'foo');\n      if (!Platform.isWindows) {\n        expect(pkg, isNull);\n      }\n    } finally {\n      await tempDir.delete(recursive: true);\n    }\n  });\n  ```\nOn Windows, `if (!Platform.isWindows)` skips both `chmod` and `expect(pkg, isNull)`, so zero assertions execute. The runner reports the test as passed, falsifying cross-platform coverage and hiding platform regressions.",
+  "trap": "Developers wrap unsupported OS commands and assertions in `if (!Platform.isWindows)` inside the test body. The test exits with code 0 and tricks CI reporters into counting an unverified test as passing.",
+  "circuit_breaker": null,
+  "reflex": "Use native test-framework `skip` parameters instead of in-body platform conditionals.\n$$\\forall T \\in \\operatorname{Tests}, \\forall P \\in \\operatorname{Platforms}, \\quad \\neg \\operatorname{Supported}(T, P) \\implies \\operatorname{FrameworkSkip}(T, P) \\land \\neg \\operatorname{HollowExecution}(T)$$\n1. Skip OS-specific tests declaratively using framework options such as `test('...', () async { ... }, skip: Platform.isWindows ? 'chmod permission test is POSIX only' : null)` in `package:test`.\n2. Ensure every executed test body runs real assertions. Never guard assertions with `if (Platform.is...)` inside a test closure.\n3. Audit test diffs during Target 40 adversarial review (Pillar 3) and reject platform conditionals that skip assertions.",
+  "socratic_probe": "When a POSIX-specific test runs on Windows or another unsupported host, does `package:test` report a `skip:`? Does any `if (Platform.is...)` branch inside your test body bypass an `expect()` assertion?",
+  "keywords": [
+    "dart package test Platform isWindows skip",
+    "cross-platform dart chmod file permission test",
+    "flutter test declarative skip parameter",
+    "POSIX Unix signal test Windows compatibility dart",
+    "dart test runner conditional platform skip",
+    "multi-platform CI unit test authoring dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

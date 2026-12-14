@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-PROC-0100",
+  "ss_id": "SCAR-PROC-100",
+  "original_id": null,
+  "title": "Post-Compaction Rubric Amnesia, `00_governance.md` Six-Pillar Schema Pinning, & Non-Destructive PR Body Preservation (`SCAR-PROC-121`)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    40,
+    45,
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review",
+    "Target 45: review-approval",
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d) & Target 4a/4c (adversarial-review) & Target 6 (push) & Target 7a.3 (triage-verified)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During an end-to-end ticket execution (`TICKET-832` / `PR #1212`), the primary Depth-0 Orchestrator properly read the Six Pillars reference manual prior to `define_subagent` (`Step 84` $\\to$ `Step 87`) and rendered all six canonical headings (`### 1. Intent`, `### 2. Verification`, `### 3. Architecture`, `### 4. Blast Radius`, `### 5. Reviewer Defense`, `### 6. Immune Defenses & Crash Antibodies`) across Round 1 (`Step 100`), Round 2 (`Step 165`), and the initial PR #1212 description (`Step 174`). At `Step 199` (`229,083` cache-read tokens), the Orchestrator underwent an automatic `SYSTEM` `CHECKPOINT` context compaction while waiting at Target 7a. Upon waking at `Step 200`, the Orchestrator executed `Target 0: read-init-d` by reading only `<brain>/state/00_governance.md` and `<brain>/state/99_next_action.md`. Because `00_governance.md` listed only the reference manual filenames (`01_...` through `13_...`) without embedding the canonical Six Pillars schema, and because `read-init-d` did not enforce re-reading `SKILL.md` or `05_six_pillars_adversarial_review.md` after compaction, the post-compaction Orchestrator suffered four compounding structural regressions at `Steps 213–229` (`Target 7a.3: triage-verified`):\n  1. *Hallucinated Roman-Numeral Pillar Names & 6-Row Table Request (`Step 213`)*: Without re-reading `05_six_pillars_adversarial_review.md` or `state/30_critic_summary.md`, the Orchestrator dispatched Round 3 `adversarial_critic` with `Model: \"inherit\"` (instead of `Model: \"pro\"`), failed to pre-render `<scratch>/branch.diff`, and explicitly instructed the critic in `Prompt` to evaluate six fabricated Roman-numeral pillars (`I. Security & Multi-Tenancy`, `II. Concurrency & Stream Discipline`, `III. Mutation Atomicity & Contention`, `IV. Resource & Memory Bounds`, `V. Structural & Mathematical Correctness`, `VI. Domain Invariant Checklist`) as a 6-row summary table.\n  2. *Discarding Canonical Critic Prose (`Steps 219–222`)*: Even though the `adversarial_critic` subagent retained its pre-compaction `system_prompt` in `.agents/agents/adversarial_critic/agent.md` and returned exhaustive prose under all six canonical headings (`### 1. Intent` .. `### 6. Immune Defenses & Crash Antibodies`) followed by the requested Roman-numeral table at the bottom (`Step 219`), the post-compaction Orchestrator discarded the canonical Six Pillars prose, overwrote `state/30_critic_summary.md` with only the 6-row Roman-numeral table (`Step 222`), and failed to write `scratch/self_critical_review_round3.md` or update `scratch/self_critical_review.md`.\n  3. *Target 4c Gate Bypass During `triage-verified` (`Step 225`)*: The Orchestrator rendered only the 6-row Roman-numeral table in chat and immediately combined Target 4c review approval with the Target 5 `triage-commit` prompt in a single turn.\n  4. *Destructive PR Body Overwrite (`Step 229`)*: When updating the PR description via `gh pr edit 1212 --body-file scratch/pr_body_r2.md`, the Orchestrator overwrote the initial PR description's full Six Pillars review with a 2-section `## Summary` / `## Verification` stub.",
+  "raw_trap": "**The Post-Compaction Pointer-Without-Schema Trap & Lossy `<summary>` Prior Fallback**.\n  When an LLM session undergoes context compaction (`CHECKPOINT`), the full text of `SKILL.md` and `references/*.md` read earlier in the trajectory is evicted from the active KV cache and replaced by a lossy narrative `<summary>`. If `Target 0: read-init-d` only reads `<brain>/state/00_governance.md` and `<brain>/state/99_next_action.md`, and `00_governance.md` contains only file path pointers (`references/01..13`) without inline schema anchors or a mandatory `view_file` reload of `SKILL.md` and the active phase reference manual, the resumed Orchestrator believes its state restoration is complete (`[x] Target 0`) while operating in an epistemic vacuum. When it reaches `triage-verified` (`Target 7a.3`), it falls back to generic pre-training priors to reconstruct what \"Six Pillars\" might mean, hallucinating plausible-sounding Roman-numeral categories (`I. Security & Multi-Tenancy` .. `VI. Domain Invariant Checklist`) and treating `gh pr edit --body-file` as a generic summary update rather than a Six-Pillar contract artifact.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Compaction `SKILL.md` + Reference Reload, `00_governance.md` Six-Pillar Schema Pinning, & Non-Destructive PR Body Invariant (`SCAR-PROC-121`)**:\n  $$\\operatorname{ResumeFromCompaction}(t) \\implies \\operatorname{View}(\\texttt{state/*.md}) \\land \\operatorname{View}(\\texttt{SKILL.md}) \\land \\operatorname{View}\\!\\left(\\operatorname{RefManual}(T_{\\text{active}})\\right)$$\n  $$\\forall \\text{Edit}(\\texttt{pr\\_body.md}), \\quad \\big\\{\\texttt{### 1. Intent},\\dots,\\texttt{### 6. Immune Defenses \\& Crash Antibodies}\\big\\} \\subseteq \\operatorname{Sections}(\\texttt{pr\\_body.md})$$\n  1. *Mandatory Post-Compaction `SKILL.md` & Active Reference Reload (`Target 0: read-init-d` & `SCAR-PROC-93`)*: Whenever resuming from an automatic context compaction (`CHECKPOINT`), reading `<brain>/state/*.md` alone is strictly insufficient. In the exact same resumption turn (`read-init-d`), the Orchestrator MUST call `view_file` on (a) `<brain>/state/*.md`, (b) the workflow's `SKILL.md`, AND (c) the phase-bound `references/*.md` manual(s) for the active frontier target (specifically reading `05_six_pillars_adversarial_review.md` / `04_six_pillars_adversarial_review.md` before any `Target 4a/4b/4c` or `Target 7a.3 triage-verified` action).\n  2. *Canonical Six-Pillar Schema Pinning in `<brain>/state/00_governance.md`*: When creating `<brain>/state/00_governance.md` at Target 0 / Target 1, the Orchestrator MUST embed verbatim:\n     - The canonical `references/` manual filenames (`SCAR-PROC-114`),\n     - The **6 immutable Six-Pillar headings**: `### 1. Intent`, `### 2. Verification`, `### 3. Architecture`, `### 4. Blast Radius`, `### 5. Reviewer Defense`, and `### 6. Immune Defenses & Crash Antibodies` (explicitly prohibiting Roman-numeral or invented pillar names and 6-row summary tables), and\n     - The **Critic Invocation Contract**: pre-render `git diff $(git merge-base HEAD origin/main) > <scratch>/branch.diff` + SHA-256 receipt, invoke `adversarial_critic` with `Model: \"pro\"`, persist full 6-pillar prose in `<scratch>/self_critical_review_round<N>.md`, `<scratch>/self_critical_review.md`, and `<brain>/state/30_critic_summary.md`, and halt at Target 4c before `commit` / `triage-commit`.\n  3. *`triage-verified` Six-Pillar & Target 4c Parity (`Sub-step 7a.3`)*: Every `triage-verified` critic pass after `triage-patch` must pre-render `<scratch>/branch.diff`, invoke `adversarial_critic` with `Model: \"pro\"` and the 6 canonical headings (`### 1. Intent` .. `### 6. Immune Defenses & Crash Antibodies`), persist `self_critical_review_round<N>.md` and `self_critical_review.md`, present the full 6-pillar prose + NBO table in chat, and **HALT at Target 4c (`tool_calls: []`)** for human review sign-off before advancing to `triage-commit`.\n  4. *Non-Destructive PR Body Six-Pillar Preservation*: Whenever updating a pull request description via `gh pr edit <PR> --body-file <scratch>/pr_body.md`, the body file MUST retain all 6 canonical `### 1. Intent` .. `### 6. Immune Defenses & Crash Antibodies` prose sections from `self_critical_review.md`—never overwriting the PR description with a `## Summary` / `## Verification` stub.",
+  "raw_hash": "cdf8439078d3ad2b566173b10665b1ebbe80507486efe73971470133715239b5",
+  "wound": "After host context compaction, the agent resumes from a lossy summary without re-reading `SKILL.md` or the Six Pillars manual. It invents wrong pillar headings, discards canonical review prose, and overwrites the PR body with a thin stub. Review contracts break silently.",
+  "trap": "Compaction evicts previously read workflow manuals from active context. Resuming from summary memory alone makes the agent hallucinate review schemas and clobber existing PR sections.",
+  "circuit_breaker": null,
+  "reflex": "Reload `skills/makeflow/SKILL.md` and `skills/makeflow/references/04_six_pillars_adversarial_review.md` from disk immediately after context compaction. Preserve the six canonical headings (`Intent`, `Verification`, `Architecture`, `Blast Radius`, `Reviewer Defense`, `Immune Defenses & Crash Antibodies`). Submit every critic review to `.workflow/state/40_critic_review.json` through `workflow_submit_report`. Pause at Target 45 for explicit human review approval before advancing to Target 50. Retain all Six Pillars sections whenever updating a pull request body with `gh pr edit`.",
+  "socratic_probe": "Which workflow manuals must you reload from disk after context compaction before running Target 40 or Target 45? Does your `gh pr edit` body update preserve all six canonical Six Pillars sections?",
+  "keywords": [
+    "post-compaction workflow resume",
+    "reload SKILL.md manual",
+    "04_six_pillars_adversarial_review.md",
+    "canonical six pillars headings",
+    "submit 40_critic_review.json",
+    "gh pr edit body update",
+    "preserve pr review sections"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep post-compaction reloading of SKILL.md and skills/makeflow/references/04_six_pillars_adversarial_review.md, canonical Six Pillars headings, and non-destructive Six-Pillar PR body updates. Remove 00_governance.md and Model: pro mandates, and align critic reporting to 40_critic_review.json via workflow_submit_report and Target 45.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

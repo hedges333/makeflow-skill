@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0064",
+  "ss_id": "SCAR-PROC-64",
+  "original_id": null,
+  "title": "The Isolated Worktree Verification Invariant for PR Peer Review (Detached Main Merge & Zero-Dirtying Monorepo Harness)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    50,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 50: commit",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 2 (Incoming PR Peer Review) / Step 8 (Local Verification) / Step 15 (Pre-Merge Integration Check)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When reviewing a large pull request (for example 98 files, 4,700-line diff), an agent checks out the PR branch directly in the primary working tree. This destroys uncommitted scratchpad files, invalidates active developer work, or worse, tests the PR branch in isolation against its outdated merge-base without incorporating current `main`. The PR appears green locally, but breaks upon remote merge due to semantic collisions with commits landed on `main`.",
+  "raw_trap": "In-Place Monorepo Checkout & Isolated-Branch Testing. Checking out external branches directly into the developer's main working tree, or evaluating PR branches in isolation without verifying the speculative merge commit against current `origin/main`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Isolated Worktree Review Harness Invariant**:\n  $$\\operatorname{VerifyPR}(P, \\operatorname{main}) \\implies \\operatorname{InIsolatedWorktree}(W_{\\text{scratch}}) \\left[ \\operatorname{Merge}(P, \\operatorname{main}) \\land \\operatorname{RunAnalysis}() \\land \\operatorname{RunTests}() \\right] \\land \\operatorname{PruneWorktree}(W_{\\text{scratch}})$$\n  When conducting local verification of an incoming pull request:\n  1. *Hermetic Scratch Worktree*: Create a temporary detached worktree at a dedicated scratch path:\n     `git worktree add -q --detach $WT origin/main`\n  2. *Worktree Toolchain Synchronization (`SCAR-TOOL-10`)*: Enter the scratch worktree and immediately synchronize local environment control files (for example `puro use <project-env>` or replicate `.puro.json`) and assert that the resolved toolchain (`fvm flutter --version`) strictly matches `.fvmrc` before executing package resolution, analysis, or tests.\n  3. *Speculative Merge Verification*: Merge the PR branch into `origin/main` within the worktree (`git merge -q --no-edit --no-ff pr-$NUM`).\n  4. *Comprehensive Verification Suite*: Execute `pub get`, full static analysis (`fvm flutter analyze --fatal-infos`), and the complete unit test suite (`.scripts/flutter_test.sh`).\n  5. *Atomic Cleanup*: Immediately remove and prune the worktree upon test completion (`git worktree remove --force $WT && git worktree prune`), leaving the primary working tree 100% pristine (see also `SCAR-PROC-128` for Target 10 collaborator-PR mode disambiguation, symlinked `node_modules` worktree bootstrap, and parallel Make-Fork `T15/T30 || T40` peer review execution).",
+  "raw_hash": "430de138c0cc8befcc3327a3c2465ad62ac2e0e6f6ea0aded3f845ae7556fbf0",
+  "wound": "When reviewing a large pull request, an agent checks out the pull request branch directly inside the primary working tree. That checkout overwrites uncommitted scratch files or interrupts active local work. Testing the pull request branch alone also evaluates an outdated merge-base without current `main`. The branch passes locally but breaks upon merge from semantic collisions with recent commits on `main`.",
+  "trap": "Agents check out external pull request branches directly in the main working tree. They also run checks on the isolated pull request branch without testing a speculative merge against current `origin/main`.",
+  "circuit_breaker": null,
+  "reflex": "Verify incoming pull requests inside an isolated scratch worktree merged with `origin/main`.\n\n$$\\operatorname{VerifyPR}(P, \\operatorname{main}) \\implies \\operatorname{InIsolatedWorktree}(W_{\\text{scratch}}) \\left[ \\operatorname{Merge}(P, \\operatorname{main}) \\land \\operatorname{RunAnalysis}() \\land \\operatorname{RunTests}() \\right] \\land \\operatorname{PruneWorktree}(W_{\\text{scratch}})$$\n\n1. Create a detached scratch worktree with `git worktree add -q --detach $WT origin/main`.\n2. Synchronize toolchain files (`puro use <project-env>`, `.puro.json`, `fvm flutter --version` against `.fvmrc`, or symlinked `node_modules`) before running checks (`SCAR-TOOL-10`).\n3. Merge the pull request branch speculatively inside the worktree using `git merge -q --no-edit --no-ff pr-$NUM`.\n4. Run dependency resolution (`pub get`), static analysis (`fvm flutter analyze --fatal-infos`), and the full test suite (`.scripts/flutter_test.sh`).\n5. Clean up immediately with `git worktree remove --force $WT && git worktree prune` (`SCAR-PROC-128`).",
+  "socratic_probe": "Will your peer review run inside a detached `origin/main` scratch worktree merged with the pull request branch? How will you synchronize pinned toolchains and prune the worktree afterward?",
+  "keywords": [
+    "review collaborator pull request locally",
+    "verify PR against origin main",
+    "run tests in detached git worktree",
+    "speculative merge verification for PR",
+    "sync worktree toolchain before tests",
+    "clean up review git worktree"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-NAV-0001",
+  "ss_id": "SCAR-NAV-01",
+  "original_id": null,
+  "title": "Cold-Start Notification Route Race & Authentication Redirect Trampling (The Unsettled Route Buffer Trap)",
+  "category": "NAV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an application is launched via an external intent (cold-start push notification, universal link, or deep link payload), the notification handler receives the payload immediately during startup and pushes the destination route onto the navigator (`router.push(route)`). However, on cold start, the authentication provider is still in `AsyncLoading`. The router's global redirect guard observes an unauthenticated state and forcibly redirects navigation to `/signin`. Once authentication subsequently resolves, `/signin` redirects to the default home screen (`/projects`), permanently trampling and discarding the notification destination. The user taps a specific alert but lands on a generic dashboard.",
+  "raw_trap": "Pre-trained foundation models assume navigation routers are immediately receptive to destination pushes upon instantiation, failing to account for the asynchronous settling time of authentication guards and route redirection matrices during cold boot.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Cold-start navigation and push notification handlers must verify whether authentication has settled before pushing routes. If authentication is pending or unauthenticated, incoming destination routes must be held in a pending buffer (`_pendingRoute`) and executed only after the authentication provider emits a confirmed authenticated state.",
+  "raw_hash": "e6dc8bd4206632264f399d1b5b562f27de313dfc236eec09013e7ab43a632c56",
+  "wound": "A cold-start push notification, universal link, or deep link delivers a destination during app startup. The handler calls `router.push(route)` immediately while the authentication provider stays in `AsyncLoading`. The global redirect guard sees an unauthenticated state and redirects to `/signin`. When authentication finishes, `/signin` redirects to the default `/projects` home screen. This tramples and discards the tapped notification route.",
+  "trap": "Developers assume navigation routers accept immediate destination pushes at startup. They overlook the asynchronous settling time of authentication guards and redirect matrices during cold boot.",
+  "circuit_breaker": null,
+  "reflex": "Verify that authentication has settled before pushing routes in cold-start navigation or notification handlers. If authentication is pending or unauthenticated, store the incoming destination in `_pendingRoute`. Navigate to the buffered destination only after the authentication provider emits a confirmed authenticated state.",
+  "socratic_probe": "During cold start, what happens when a deep link calls `router.push` while authentication remains in `AsyncLoading`? If authentication is unsettled, does the handler buffer the target in `_pendingRoute`? After authentication settles, does the router navigate to `_pendingRoute` instead of the default home route?",
+  "keywords": [
+    "cold-start push notification navigation",
+    "deep link universal link routing",
+    "authentication redirect guard startup",
+    "router.push initial route handling",
+    "pending route buffer after signin",
+    "AsyncLoading auth provider state",
+    "post-login destination redirect",
+    "mobile app launch intent routing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

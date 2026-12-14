@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-SEC-0001",
+  "ss_id": "SCAR-SEC-01",
+  "original_id": null,
+  "title": "OS Sandboxing Stripping & Non-Dart Review Blindspots (The Entitlement Degradation Trap)",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Disabling operating system sandboxing (`com.apple.security.app-sandbox = false`) to bypass local socket or emulator networking restrictions, leaving desktop builds un-sandboxed, creating security vulnerabilities, and triggering automatic App Store rejection. Furthermore, agents exhibit severe review blindspots by focusing exclusively on Dart/Flutter source diffs while neglecting `.entitlements`, `Podfile`, and build scripts during pre-push reviews.",
+  "raw_trap": "Disabling whole-app sandboxing profiles to troubleshoot local network/socket communication rather than provisioning targeted client network entitlements (`com.apple.security.network.client`), and treating non-Dart native files as secondary in code review audits.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Operating system sandboxing must remain strictly enabled (`<true/>`) across both `DebugProfile.entitlements` and `Release.entitlements`. Localhost emulator access must be granted exclusively through explicit `com.apple.security.network.client` entitlements. Pre-push diff reviews (`origin/main...HEAD`) must audit all non-Dart configuration files, scripts, and entitlements with the same rigorous scrutiny applied to application source code (`GATE-07`).",
+  "raw_hash": "42a7f0707b2fd5ca49815cd88b621ff8edd76b091b709b9c34dd6e27c6bc5c84",
+  "wound": "Setting `com.apple.security.app-sandbox = false` to bypass local socket or emulator restrictions leaves desktop builds unsandboxed and triggers App Store rejection. Agents also audit only Dart source diffs and skip `.entitlements`, `Podfile`, and build scripts during pre-push reviews.",
+  "trap": "Developers disable whole-app sandboxing to troubleshoot localhost networking instead of adding `com.apple.security.network.client`. Reviewers treat non-Dart native files as secondary during diff audits.",
+  "circuit_breaker": null,
+  "reflex": "Keep app sandboxing set to `<true/>` in both `DebugProfile.entitlements` and `Release.entitlements`. Grant localhost emulator access strictly through `com.apple.security.network.client`. Audit all non-Dart configs, entitlements, and scripts in `origin/main...HEAD` pre-push reviews (`GATE-07`).",
+  "socratic_probe": "Do both `DebugProfile.entitlements` and `Release.entitlements` keep app sandboxing enabled and use `com.apple.security.network.client` for local networking? Did your `origin/main...HEAD` review inspect `.entitlements`, `Podfile`, and native build scripts?",
+  "keywords": [
+    "flutter macos entitlements app sandbox network",
+    "DebugProfile.entitlements Release.entitlements localhost",
+    "com.apple.security.network.client macos flutter",
+    "flutter desktop emulator local socket access",
+    "pre-push diff review Podfile entitlements",
+    "macos App Store sandbox entitlements flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-TEST-0028",
+  "ss_id": "SCAR-TEST-28",
+  "original_id": null,
+  "title": "Glob-Filtered Monorepo Test Wrapper Vacuous Green Exits (`*_test.dart` vs Directory Paths) & Empty-Root Bundle Crashes (`TEST_BUNDLE=0 TEST_UNITS=\"<app>\"`)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "pytest"
+  ],
+  "diagnostic_codes": [
+    "TEST_BUNDLE",
+    "TEST_UNITS"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "20, 30, 50 (Target 20: Implementation Plan Formulation, Target 30: TDD Implementation, Target 50: Pre-Commit Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-package monorepos utilizing custom shell test wrapper scripts (such as `.scripts/flutter_test.sh`), developers and planning agents routinely assume that passing a package or application directory path as a positional argument (for example, `.scripts/flutter_test.sh apps/portal`) executes all test suites within that directory. However, when the wrapper script filters positional arguments via a filename suffix pattern (`case \"$path\" in *_test.dart) ;; *) continue ;; esac`), any directory argument not ending in `*_test.dart` is silently skipped (`continue`). The loop terminates with zero discovered test units (`unit_count=0`), prints `\"No tests to run.\"`, and exits with status code `0` (`exit 0`). An autonomous agent relying solely on `$? == 0` mistakes this vacuous no-op for a passing test suite (`green_exit == 0`), falsely certifying unexecuted tests. Furthermore, if the agent attempts to scope unit execution via environment variable (`TEST_UNITS=\"apps/portal\" .scripts/flutter_test.sh`) with zero positional arguments (`$# -eq 0`), the wrapper enables test-bundling mode (`TEST_BUNDLE=1` default) while excluding web or platform-specific units from the bundle generator's `$roots` list, invoking the bundler with empty arguments (`dart_sdk .scripts/flutter_test_bundle.dart` $\\to$ `usage: flutter_test_bundle.dart [--clean] <dir> ...`, `exit 1`).",
+  "raw_trap": "1. *The Standard CLI Directory-Argument Assumption*: Standard test runners (`flutter test <dir>`, `dart test <dir>`, `pytest <dir>`, `jest <dir>`) accept either directory paths or file paths interchangeably as positional arguments. Agents entrained on standard CLI ergonomics naturally emit `.scripts/flutter_test.sh apps/portal` in implementation plans (`Target 20`) and TDD verification commands (`Target 30`).\n  2. *Exit-Code-Zero Vacuous Truth Blindness*: When a shell wrapper skips unmatched positional arguments and exits `0` on an empty unit set (`if [ \"$unit_count\" -eq 0 ]; then echo \"No tests to run.\"; exit 0; fi`), a script check that inspects only the process exit code treats zero executed tests as 100% test success.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A process exit code of `0` accompanied by `'No tests to run.'` is a vacuous truth—zero tests were compiled or executed! Never pass a bare directory path as a positional argument to a `*_test.dart`-filtered monorepo test wrapper, and never accept `exit 0` without witnessing a non-zero test execution count (`+N: All tests passed!`).\"",
+  "raw_circuit_breaker": "\"HALT! A process exit code of `0` accompanied by `'No tests to run.'` is a vacuous truth—zero tests were compiled or executed! Never pass a bare directory path as a positional argument to a `*_test.dart`-filtered monorepo test wrapper, and never accept `exit 0` without witnessing a non-zero test execution count (`+N: All tests passed!`).\"",
+  "raw_reflex": "**The Explicit `*_test.dart` Positional Argument & Non-Bundled `TEST_UNITS` Invariant (`SCAR-TEST-28`)**:\n  $$\\operatorname{VerifySuite}(\\mathcal{W}, \\tau) \\iff \\big(\\operatorname{ExitCode}(\\mathcal{W}(\\tau)) = 0\\big) \\land \\big(\\operatorname{ExecutedTests}(\\mathcal{W}(\\tau)) > 0\\big) \\land \\neg\\operatorname{Contains}(\\operatorname{Stdout}, \\texttt{\"No tests to run.\"})$$\n  1. **Explicit `*_test.dart` File Paths for Positional Arguments**: When invoking `.scripts/flutter_test.sh` with positional arguments, EVERY positional argument MUST be an explicit test file path ending in `*_test.dart` (for example, `.scripts/flutter_test.sh apps/portal/test/file_area_test.dart apps/portal/test/navigation_drawer_project_test.dart`), never a bare package or directory path (`apps/portal` or `apps/portal/test`).\n  2. **Non-Bundled `TEST_UNITS` for Whole-Package / Whole-App Suites**: To run the complete test suite of a single workspace package or web application unit without listing every file, pass zero positional arguments and explicitly disable bundle generation when targeting non-bundled units:\n     ```bash\n     TEST_BUNDLE=0 TEST_UNITS=\"apps/portal\" .scripts/flutter_test.sh\n     ```\n  3. **Non-Vacuous Execution Witness Gate**: In Target 20 (`plan.md` verification commands) and Target 30 (`implementation-diff`), verify that stdout contains actual test runner execution output (`All tests passed!`) and zero occurrences of `\"No tests to run.\"`.",
+  "raw_hash": "70a4c2a699ea700cf15c02925090fbdda7c6ab9c91283c5afb908ccadfacfec2",
+  "wound": "Custom shell test wrappers often filter positional arguments by test filename patterns such as `*_test.*`. Passing a bare package or directory path causes the filter loop to skip every argument. The wrapper runs zero tests, prints `\"No tests to run.\"`, and exits with code `0`. Agents checking only `$? == 0` treat this empty run as a passing test suite. Scoped environment runs with bundled test generators can also omit platform units and invoke bundlers with empty arguments.",
+  "trap": "1. Assuming custom shell test wrappers accept bare directory paths just like `pytest`, `jest`, or `dart test`.\n2. Treating exit code `0` as test success without checking stdout for executed test counts.",
+  "circuit_breaker": "HALT! Exit code `0` with `'No tests to run.'` executes zero tests. Pass explicit test files or whole-unit variables to filtered wrappers. Verify a non-zero executed test count before accepting green.",
+  "reflex": "Enforce a non-vacuous test execution witness for every wrapper run.\n$$\\operatorname{VerifySuite}(\\mathcal{W}, \\tau) \\iff \\big(\\operatorname{ExitCode}(\\mathcal{W}(\\tau)) = 0\\big) \\land \\big(\\operatorname{ExecutedTests}(\\mathcal{W}(\\tau)) > 0\\big) \\land \\neg\\operatorname{Contains}(\\operatorname{Stdout}, \\texttt{\"No tests to run.\"})$$\n1. Inspect custom test wrapper argument filters before invoking them in Makeflow Target 20 plans or Target 30 loops.\n2. Pass explicit test file paths matching the wrapper filename glob when supplying positional arguments.\n3. Use the supported package environment variable with bundling disabled when running an entire non-bundled package suite.\n4. Confirm stdout reports at least one executed test and zero `\"No tests to run.\"` lines before recording a pass.",
+  "socratic_probe": "When does a shell test wrapper returning exit code `0` require an immediate halt? Does your wrapper filter positional directory paths before running tests? What stdout count proves the test runner executed your targeted cases?",
+  "keywords": [
+    "custom shell test wrapper",
+    "run directory test suite",
+    "monorepo package test script",
+    "verify test runner output",
+    "targeted unit test command",
+    "test bundle environment variable"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the non-vacuous test execution witness invariant requiring non-zero executed tests and rejecting exit code 0 with No tests to run from glob-filtered test wrappers. Remove private .scripts/flutter_test.sh, .scripts/flutter_test_bundle.dart, and apps/portal mandates, update artifact references to Makeflow Target 20 and Target 30, and set languages to universal.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

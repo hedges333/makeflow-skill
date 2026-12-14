@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0102",
+  "ss_id": "SCAR-PROC-102",
+  "original_id": null,
+  "title": "The Asymmetric Critic Triage Gate Restoration Invariant (\"Some Blockers Aren't, and Some Non-Blockers Are\" — Aligning `SKILL.md` with Target 4b & Target 4c Human Gates)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    42,
+    45
+  ],
+  "workflow_phases": [
+    "Target 42: blocker-triage",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 4b (triaged-blockers) & Target 4c (approved-adversarial-report)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the live observation of Field Test 132 (`BlocSignal` Issue `#317` / PR `#339`, conversation `514a5939-77d9-4b46-b800-e67c8ddfdb7a`), the independent observer noticed a specification discrepancy between `SKILL.md` and `references/04_six_pillars_adversarial_review.md`:\n  - When `SKILL.md` was compressed under the $46,080$-byte ceiling in `SCAR-PROC-99`, `SKILL.md` listed only **4** human approval gates (`human-plan-approval`, `human-commit-approval`, `human-push-approval`, `human-landing-approval`) and instructed the Orchestrator at **Target 4b (`triaged-blockers`)** to automatically fork a Level-1 TDD Worker without pausing, and at **Target 4c (`approved-adversarial-report`)** to immediately chain into `Target 5: commit` pre-commit verification in the same turn (`SCAR-PROC-94`).\n  - Meanwhile, `references/04_six_pillars_adversarial_review.md` (which the Orchestrator read at Step 53 per `SCAR-PROC-100`) retained the strict airlock rules (`SCAR-PROC-89`, `SCAR-REVIEW-24`, `SCAR-REVIEW-12`, `SCAR-PROC-84`) requiring the Orchestrator to **STOP (`tool_calls: []`) and wait for human sign-off at both Target 4b (`triaged-blockers`) and Target 4c (`approved-adversarial-report`)**.\n  When the observer asked the human operator about this split, the operator confirmed that the pauses in the current run felt exactly right and explained why both Target 4b and Target 4c MUST remain explicit human pause gates in `SKILL.md`:\n  > *\"the gates are feeling aboout right in the current run... what other gate would I be getting?\"*\n  > *\"Yeah, I think I'd like that back. Some blockers aren't. And some non-blockers are. :)\"*",
+  "raw_trap": "**The Premature Gate-Collapse Trap (Assuming Critic Verdicts Are Infallible Binary Oracles)**.\n  Compressing `Target 4b` (`triaged-blockers`) and `Target 4c` (`approved-adversarial-report`) into automated pass-through transitions inside `SKILL.md` assumes that the `adversarial_critic`'s binary classification (`BLOCKER` vs. `Non-Blocking Observation`) is 100% aligned with the human architect's judgment:\n  1. **Why Target 4b (`triaged-blockers`) Must Pause (*\"Some blockers aren't\"* — False-Positive Blocker Veto, `SCAR-INV-03`)**: An un-primed critic occasionally flags a **Counterfeit Blocker** (demanding over-engineered boilerplate, misunderstanding an intentional framework trade-off, or requesting an out-of-scope refactor). If the Orchestrator auto-forks a Remediation Worker in a closed loop without pausing at Target 4b, the agent blindly mutates clean code to appease a flawed critique (`Epistemic Scope Reduction`, `SCAR-PROC-89`).\n  2. **Why Target 4c (`approved-adversarial-report`) Must Pause (*\"And some non-blockers are\"* — Sub-Threshold Salience Elevation, `SCAR-REVIEW-12`)**: Conversely, a critic may return `VERDICT: APPROVED (0 BLOCKERS)` while burying a crucial edge-case insight or ergonomic improvement inside its **Non-Blocking Observations** (or across the Six Pillars prose). If the Orchestrator auto-chains Target 4c directly into Target 5 (`commit`) staging, the human operator is deprived of the clean Six-Pillar review airlock to promote a non-blocking observation into a required improvement *before* git staging and commit-message ceremony begin.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Asymmetric Critic Triage Gate Invariant (Unified 6-Gate Architecture Across `SKILL.md` and `references/04_six_pillars_adversarial_review.md`)**:\n  $$\\operatorname{Critic}(\\Delta_r) = \\text{REJECTED} \\implies \\operatorname{PauseAt}(\\text{Target 4b: }\\texttt{human-blocker-triage-approval}) \\quad (\\text{\"Some blockers aren't\"})$$\n  $$\\operatorname{Critic}(\\Delta_r) = \\text{APPROVED} \\implies \\operatorname{PauseAt}(\\text{Target 4c: }\\texttt{human-review-approval}) \\quad (\\text{\"And some non-blockers are\"})$$\n  1. *Restore Target 4b (`human-blocker-triage-approval`) in `SKILL.md`*: When `Target 4a` returns `BLOCKERS > 0`, the Orchestrator persists `self_critical_review_round<N>.md`, presents the structured **Blocker Digest** (manifest, wound/trap, proposed remediation, and whether any blocker is counterfeit per `SCAR-INV-03`) in chat, and **STOPS (`tool_calls: []`)** to await human triage direction before forking the Remediation Engineer subagent.\n  2. *Restore Target 4c (`human-review-approval`) in `SKILL.md`*: When `Target 4a` returns `APPROVED (0 BLOCKERS)`, the Orchestrator persists `self_critical_review_round<N>.md`, presents the Six Pillars summary and the structured **Non-Blocking Observations Matrix (`SCAR-REVIEW-12`)** (`[# | Point | Recommendation (Apply / Skip / Defer)]`), and **STOPS (`tool_calls: []`)** at the Target 4c airlock (`\"Do you approve the Six Pillars review so we can proceed to Target 5 (Commit Message & Diff Presentation)?\"`) before advancing to Target 5 (`commit`).\n  3. *Synchronize the Canonical Human Gate Set*: Both `SKILL.md` and `references/04_six_pillars_adversarial_review.md` must declare the exact same human pause gates (`Target 1` Mode B selection, `Target 2` `human-plan-approval`, `Target 4b` `human-blocker-triage-approval` when rejected, `Target 4c` `human-review-approval` when approved, `Target 5` `human-commit-approval`, `Target 6` `human-push-approval`, and `Target 7b` `human-landing-approval`).",
+  "raw_hash": "3ba913577fb912bb8dd9d8ff6d5cda7eda10691a2713c260843fb3d7f259b78f",
+  "wound": "Compressing `SKILL.md` under the $46,080$-byte ceiling (`SCAR-PROC-99`) dropped human pause gates at `Target 4b` (`triaged-blockers`) and `Target 4c` (`approved-adversarial-report`). `SKILL.md` told the orchestrator to auto-fork remediation on blockers and auto-chain into `Target 5: commit` on approval (`SCAR-PROC-94`). Meanwhile, `references/04_six_pillars_adversarial_review.md` still required pausing (`tool_calls: []`) at both gates (`SCAR-PROC-89`, `SCAR-REVIEW-24`, `SCAR-REVIEW-12`, `SCAR-PROC-84`). The human operator confirmed that both pause gates remain essential because some blockers are false positives and some non-blocking notes matter.",
+  "trap": "Collapsing `Target 4b` and `Target 4c` assumes `adversarial_critic` verdicts are infallible binary oracles. Without pausing at `Target 4b`, the orchestrator mutates clean code to satisfy counterfeit blockers (`SCAR-INV-03`, `SCAR-PROC-89`). Without pausing at `Target 4c`, the orchestrator jumps into `Target 5` staging before the human can promote an important non-blocking observation (`SCAR-REVIEW-12`).",
+  "circuit_breaker": null,
+  "reflex": "Keep both critic triage pause gates synchronized across `SKILL.md` and `references/04_six_pillars_adversarial_review.md`.\n\n$$\\operatorname{Critic}(\\Delta_r) = \\text{REJECTED} \\implies \\operatorname{PauseAt}(\\text{Target 4b: }\\texttt{human-blocker-triage-approval}) \\quad (\\text{\"Some blockers aren't\"})$$\n\n$$\\operatorname{Critic}(\\Delta_r) = \\text{APPROVED} \\implies \\operatorname{PauseAt}(\\text{Target 4c: }\\texttt{human-review-approval}) \\quad (\\text{\"And some non-blockers are\"})$$\n\n1. When `Target 4a` returns `BLOCKERS > 0`, save `self_critical_review_round<N>.md` and print the Blocker Digest in chat. Note any counterfeit blockers (`SCAR-INV-03`) and stop (`tool_calls: []`) at `Target 4b` for human triage.\n2. When `Target 4a` returns `APPROVED (0 BLOCKERS)`, save `self_critical_review_round<N>.md`, print the Six Pillars summary, and list non-blocking observations (`SCAR-REVIEW-12`). Stop (`tool_calls: []`) at `Target 4c` for `human-review-approval` before `Target 5`.\n3. Synchronize identical pause gates in `SKILL.md` and `references/04_six_pillars_adversarial_review.md` (`human-plan-approval`, `human-blocker-triage-approval`, `human-review-approval`, `human-commit-approval`, `human-push-approval`, `human-landing-approval`).",
+  "socratic_probe": "After `adversarial_critic` returns blockers or non-blocking observations, where does the workflow stop (`tool_calls: []`) for human triage? Do `SKILL.md` and `04_six_pillars_adversarial_review.md` define identical pause gates?",
+  "keywords": [
+    "pause after adversarial critic review",
+    "triage critic blockers and non-blocking notes",
+    "sync human pause gates in SKILL.md",
+    "present Six Pillars review for approval",
+    "human-blocker-triage-approval gate",
+    "human-review-approval gate before commit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

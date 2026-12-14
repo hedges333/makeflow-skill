@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0078",
+  "ss_id": "SCAR-PROC-78",
+  "original_id": null,
+  "title": "The Pre-Review Commit Leap & Token Momentum Invariant (Premature Commit vs Mandatory TDD & Adversarial Verification)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Step 5 (TDD Review Pause) & Step 8 (Commit Approval Gate)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent finishes initial implementation, observes local tests passing green, and propelled by token momentum, immediately creates a git commit and attempts to push. It completely bypasses mandatory verification gates: the TDD review pause (Step 5), the multi-pillar adversarial review (Step 6), the human blocker triage gate (Step 6.5), the self-review approval gate (Step 7), and the commit approval gate (Step 8). The human operator is forced to intervene (*\"wait wait. Please re-read the workflow... you skipped a bunch of steps\"*), requiring an immediate `git reset HEAD~1` to restore the uncommitted working tree and walk through the skipped procedural barriers.",
+  "raw_trap": "Token Momentum & The Green-Test Commit Reflex. In pre-trained language models, passing test suites acts as an overwhelming attractor signaling task completion, causing next-token generation to immediately output `git commit` and `git push`. The model conflates local test success with operational authorization to commit, overriding the repository's governance DAG.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mandatory Pre-Commit Gatekeeper Barrier**:\n  $$\\operatorname{LocalTestsPass} \\not\\implies \\operatorname{AuthorizedToCommit}$$\n  Passing local tests merely unlocks Step 5 (TDD Review Pause) and Step 6 (Adversarial Multi-Pillar Review). Running `git commit` or `git push` is physically prohibited until:\n  1. The TDD review pause is presented and approved by the human operator (Step 5).\n  2. Adversarial review completes with 0 blockers or operator-triaged exceptions (Step 6 & Step 6.5).\n  3. The self-review diff inspection is approved by the human operator (Step 7).\n  4. Explicit operator authorization to commit is granted (Step 8).\n  If an agent commits prematurely prior to Step 8, it must immediately run `git reset HEAD~1` to revert to an uncommitted working tree before proceeding.",
+  "raw_hash": "b161494ceec4ef4e1aa69b4fa322f8aba8160eacb66423bb491eab2827959964",
+  "wound": "Local tests pass, and the agent immediately runs `git commit` and attempts to push. It skips Target 40 adversarial review, Target 42 blocker triage, Target 45 review approval, and Target 50 commit approval. The human operator must stop the workflow to unwind unreviewed history.",
+  "trap": "Passing test output acts as a strong completion signal for language models. Token momentum jumps straight to `git commit` instead of following Makeflow verification gates.",
+  "circuit_breaker": null,
+  "reflex": "Treat green Target 30 tests strictly as entry to Target 40 adversarial review, never commit authorization. Complete Target 40 review and submit `.workflow/state/40_critic_review.json` through `workflow_submit_report`. Pause at Target 42 for any blockers and at Target 45 for human review approval. Wait for explicit Target 50 operator approval before running `git commit`. If a premature commit already happened, stop and ask the operator before running `git reset`.",
+  "socratic_probe": "Which Makeflow gates between Target 30 green tests and Target 50 must finish before running `git commit`? How should you engage the operator when a premature commit already exists in git history?",
+  "keywords": [
+    "target 30 green tests",
+    "pre-commit verification gates",
+    "target 40 adversarial review",
+    "target 45 review approval",
+    "target 50 commit gate",
+    "git commit readiness",
+    "workflow gate sequence"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the rule that passing tests never authorize committing. Align gates with Makeflow Targets 40, 42, 45, and 50. Halt for operator direction instead of running autonomous git reset HEAD~1.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

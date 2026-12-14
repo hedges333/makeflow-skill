@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-TEST-0026",
+  "ss_id": "SCAR-TEST-26",
+  "original_id": null,
+  "title": "Declarative Infrastructure & Deployment Manifest Verification (The \"Config Files Exempt From Unit Tests\" Trap & Gherkin IR Bijection)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Deployment manifests (`firebase.json`, `.firebaserc`, Dockerfiles, Kubernetes manifests, routing rewrites, and CDN cache headers) are introduced or modified without companion unit test coverage. When directory paths change (for example `public` pointing to `website/build/www` vs `build/www`), clean URL switches are inverted, or rewrite regexes are corrupted, local test suites and continuous integration pass 100% green because no physical test exercises the declarative configuration. The defect is only discovered post-merge in production when static hosting returns 404 Not Found, SPA subroutes fail to resolve, or routing rewrites collapse into infinite loops.",
+  "raw_trap": "The Declarative Configuration Exemption Trap. Foundation models entrained on public codebases instinctively assume that unit tests belong exclusively to imperative application code (`.dart`, `.ts`, `.py`). When writing TDD suites, the agent compiles test assertions for algorithmic logic and models while omitting declarative configuration files under the naive belief that \"JSON/YAML configs are not executable code\", violating the 1-to-1 Gherkin IR Bijection Invariant (`SCAR-PROC-132`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Declarative deployment manifests define the physical boundary between the compiled artifact and the external universe. A misconfigured routing rewrite or wrong public directory path in `firebase.json` breaks production just as completely as a null pointer exception in application code. I am strictly forbidden from marking implementation or verification complete until every declarative deployment file has a companion unit test asserting its critical structural invariants.\"",
+  "raw_circuit_breaker": "\"HALT! Declarative deployment manifests define the physical boundary between the compiled artifact and the external universe. A misconfigured routing rewrite or wrong public directory path in `firebase.json` breaks production just as completely as a null pointer exception in application code. I am strictly forbidden from marking implementation or verification complete until every declarative deployment file has a companion unit test asserting its critical structural invariants.\"",
+  "raw_reflex": "**The Declarative Deployment Configuration Test Invariant**:\n  $$\\forall M \\in \\operatorname{DeploymentManifests}, \\quad \\exists T \\in \\operatorname{TestSuites} \\mid \\operatorname{Asserts}\\big(T, \\operatorname{ValidateStructure}(M)\\big)$$\n  1. *Identify Manifest Preconditions in Gherkin IR*: During Target 15/20, compile explicit Gherkin scenarios for all configuration manifests, asserting hosting project IDs, public asset directories, clean URL booleans, trailing slash policies, and SPA wildcard rewrites (`** -> /index.html`).\n  2. *Implement Path-Resilient Manifest Test Harnesses*: In Target 30, implement unit tests that locate and parse configuration manifests (using root locator helpers like `_findRepoFile`) and assert that declared public directories physically exist in the repository structure.\n  3. *Enforce 1-to-1 Verification in Code Review*: In Target 40 (Six Pillars Review), the adversarial critic must verify that declarative manifest specifications in `plan.md` exhibit a strict 1-to-1 bijection with physical test assertions before granting approval.",
+  "raw_hash": "f0cca5a3719f99044e6f0fdaa648e26cce74c3e1ce44f29c2bec6c124aca0ea8",
+  "wound": "Deployment manifests like `firebase.json`, `.firebaserc`, Dockerfiles, Kubernetes manifests, routing rewrites, and CDN headers change without companion unit tests. When `public` shifts between `website/build/www` and `build/www` or rewrites break, local tests and CI pass while production hosting returns 404 or loops.",
+  "trap": "Models assume unit tests apply only to imperative source files (`.dart`, `.ts`, `.py`) and skip declarative configs. Omitting config assertions breaks the 1-to-1 Gherkin IR bijection (`SCAR-PROC-132`), even though a wrong `firebase.json` breaks production completely.",
+  "circuit_breaker": "Halt before marking work complete when any deployment manifest lacks companion unit tests. A wrong rewrite or public directory path in `firebase.json` breaks production just like an application crash.",
+  "reflex": "Cover every declarative deployment manifest with companion structural unit tests.\n\n$$\\forall M \\in \\operatorname{DeploymentManifests}, \\quad \\exists T \\in \\operatorname{TestSuites} \\mid \\operatorname{Asserts}\\big(T, \\operatorname{ValidateStructure}(M)\\big)$$\n\n1. Define Target 15 and Target 20 Gherkin scenarios for project IDs, public directories, clean URLs, and SPA rewrites (`** -> /index.html`).\n2. Write Target 30 unit tests using root locators like `_findRepoFile` to parse manifests and assert declared directories exist.\n3. Verify 1-to-1 bijection between declarative manifest specs in `plan.md` and physical test assertions at Target 40.",
+  "socratic_probe": "When must you halt before marking a deployment configuration change complete? Which unit test parses your hosting manifest and verifies that declared public directories and SPA rewrites match the repository layout?",
+  "keywords": [
+    "deployment manifest unit testing",
+    "firebase.json hosting configuration test",
+    "dockerfile kubernetes manifest validation",
+    "spa routing rewrite configuration test",
+    "declarative infrastructure config verification",
+    "gherkin scenario deployment config"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

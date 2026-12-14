@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0027",
+  "ss_id": "SCAR-STATE-27",
+  "original_id": null,
+  "title": "Expando Container Lifecycle Misalignment (Instance Variable vs Global Expando in Element Swaps)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Six Pillars Review: Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In declarative component frameworks (such as Jaspr or Flutter), stateful selector subscriptions are attached to dependent elements via an `Expando`. When `_selectors` is stored as an instance variable on the provider's `InheritedElement` rather than in a global or static scope, swapping or replacing the provider component in the tree instantiates a fresh `Expando`. The dependent child element (which remained mounted) loses access to its existing selector state, while the old `_SelectSubscription` objects held in the old `Expando` leak permanently: their `Finalizer` is bound to the child element (which is still alive and never triggers GC finalization), and their signal `effect()` closures remain strongly referenced by the reactive signal observer graph.",
+  "raw_trap": "False Encapsulation Bias. Developers instinctively avoid static or global variables in favor of instance properties for \"clean object-oriented encapsulation.\" In the case of weak-reference tables (`Expando<T>`), encapsulating the map inside an ephemeral tree node breaks the identity contract when ancestor nodes are rebuilt, severing lifecycle tracking between long-lived children and transient containers.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Persistent Expando Scope Invariant for Element Subscriptions**:\n  $$\\text{Expando for Cross-Element Lifecycles MUST be static/global: } \\operatorname{static final } \\operatorname{Expando}<\\mathcal{S}> \\_selectors = \\operatorname{Expando}()$$\n  Weak-key association tables that map dependent child lifecycles across ancestor node swaps must reside in persistent static scope, ensuring that element identity remains the sole determinant of subscription lifecycle regardless of provider rebuilds or reparenting.",
+  "raw_hash": "2642fc5c5a5b11f737375b5ea957589f741d799f2f661e6f22717110d4146d3b",
+  "wound": "In Flutter or Jaspr, storing a selector `Expando` as `_selectors` on the provider `InheritedElement` breaks on provider replacement. Replacing the provider allocates a new `Expando` while the still-mounted child loses its state. Old `_SelectSubscription` entries in the old `Expando` leak because their `Finalizer` targets the live child while signal `effect()` closures keep references alive.",
+  "trap": "Developers store `Expando<T>` as an instance field for object-oriented encapsulation. Putting weak-reference tables on ephemeral tree nodes severs tracking between long-lived children and replaced providers.",
+  "circuit_breaker": null,
+  "reflex": "Store cross-element Expando tables in persistent static or global scope.\n$$\\text{Expando for Cross-Element Lifecycles MUST be static/global: } \\operatorname{static final } \\operatorname{Expando}<\\mathcal{S}> \\_selectors = \\operatorname{Expando}()$$\nKeep weak-key subscription tables in static scope so child element identity governs lifecycle across provider swaps and reparenting.",
+  "socratic_probe": "When an ancestor replaces the provider `InheritedElement`, what happens to weak-key selector entries? Does a static `Expando` keep child subscription tracking intact across swaps?",
+  "keywords": [
+    "attach subscriptions with Dart Expando",
+    "store element metadata in InheritedElement",
+    "bind Finalizer to Flutter Element",
+    "replace provider in widget tree",
+    "manage selector Expando scope"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

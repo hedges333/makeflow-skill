@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-TEST-0022",
+  "ss_id": "SCAR-TEST-22",
+  "original_id": null,
+  "title": "Traceable Test Naming & Artifact Longevity (The Permanent Issue Key vs Ephemeral Finding ID Invariant)",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) & Step 6 (TDD Implementation) & Step 9 (Adversarial Review - Pillar 3)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Characterization tests and regression suites are authored using ephemeral, local finding numbers (for example, `group('ClassicBlocSignal stream latency (F11)', ...)` or `test('F12 span eviction', ...)`). Months or years later, once the temporary feature branch, local PR, or external audit report is archived, the identifier `F11` carries zero semantic meaning to new contributors, maintenance engineers, or automated bisect tooling. The forensic audit trail linking the test harness back to the originating GitHub issue, discussions, design rationale, and bug triage is severed.",
+  "raw_trap": "*The Local Frame-of-Reference Trap*. Autonomous agents operating on a localized audit document or roadmap (such as an external PAAD characterization report) treat ephemeral finding numbers (`F1`, `F11`, `F12`) as globally durable identifiers. Because the local prompt or task description repeatedly references the finding number, the agent anchors directly onto the finding key and omits the repository's permanent, canonical issue tracker identifier.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Permanent Issue Key & Dual-Traceability Invariant**:\n  $$\\operatorname{TestIdentifier} \\implies \\operatorname{CanonicalIssueKey} \\land \\operatorname{AuditFindingRef}$$\n  1. *Mandatory Canonical Issue Key*: Every test group, characterization harness, or regression test authored to remediate a defect or characterization finding MUST include the permanent repository issue key (for example, `Issue #303`) in its group title or test description.\n  2. *Dual-Traceability Preservation*: When integrating findings from external audits or roadmaps, combine the permanent repository issue key with the audit finding identifier (for example, `(Issue #303: F11)` and `(Issue #303: F12)`). This guarantees immediate traceability in `git blame`, CI test logs, and failure reports across arbitrary future time horizons.",
+  "raw_hash": "a35d23d64f2177bd88c48e89ecf0d264f55b0c2ab710ac8c8a2197e851a23a3d",
+  "wound": "Regression tests use ephemeral local audit IDs like `group('ClassicBlocSignal stream latency (F11)', ...)` or `test('F12 span eviction', ...)`. Once the branch or report is archived, `F11` carries zero meaning and breaks the forensic trail to the permanent GitHub issue.",
+  "trap": "Agents reading a local audit report treat ephemeral finding labels (`F1`, `F11`, `F12`) as durable keys. Because the prompt repeats those labels, the agent omits the repository's permanent issue key.",
+  "circuit_breaker": null,
+  "reflex": "Anchor every defect or audit test name to its permanent repository issue key.\n\n$$\\operatorname{TestIdentifier} \\implies \\operatorname{CanonicalIssueKey} \\land \\operatorname{AuditFindingRef}$$\n\n1. Include the permanent repository issue key (such as `Issue #303`) in every regression test or characterization group title.\n2. Pair the permanent issue key with external audit IDs like `(Issue #303: F11)` and `(Issue #303: F12)` for durable `git blame` traceability.",
+  "socratic_probe": "Will a future maintainer reading `git blame` know which permanent repository issue motivated this regression test? Have you paired any local audit finding label with the canonical issue key in the test title?",
+  "keywords": [
+    "issue linked test naming convention",
+    "link test title to github issue",
+    "characterization test traceability",
+    "audit finding test group naming",
+    "durable test description metadata"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

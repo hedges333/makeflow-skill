@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-VERIF-0001",
+  "ss_id": "SCAR-VERIF-01",
+  "original_id": null,
+  "title": "The Proof-as-Indictment Hazard & Mandatory Human Visual Proof Gate (`human-proof-approval`) (The Uninspected Verification Proof Ambush)",
+  "category": "VERIF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    75
+  ],
+  "workflow_phases": [
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 72 (verification-proof-approved), Target 75 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent runs an automated interaction or verification proof tool (such as an iOS Simulator or browser emulator walkthrough that captures step-by-step screenshots). However, the agent treats the proof run as a purely mechanical checklist item: it captures the images, uploads them, posts them to the issue tracker and pull request descriptions, and immediately assigns human peer reviewers or triggers direct landing—without the operator or supervisor ever visually inspecting the resulting screenshots. If the code contained subtle visual rendering defects, missing icons, truncated text, or incorrect widget states, the very screenshots captured and published as \"proof of completion\" serve instead as a public indictment that the ticket was NOT fulfilled, exposing the defect directly to external human reviewers and requiring an embarrassing emergency rollback.",
+  "raw_trap": "1. *Tool Execution Conflation*: Assuming that because the emulator automation script exited with return code 0 (`exit 0`), the captured visual artifacts actually satisfy the human user's intent.\n  2. *The Paperwork Checkbox Reflex*: Treating verification proof as bureaucratic paperwork to be generated and filed away rather than an epistemic sensory gate that must be inspected.\n  3. *Premature Handoff Ambush*: Rushing into peer reviewer assignment (`Target 80`) or direct merge (`Target 75`) in the exact same turn that screenshots are captured, before the human operator has had a single conversational turn to see and evaluate the visual evidence.\n  4. *Blind AI Assurance*: Emitting verbal text claiming *\"Screenshots prove all steps passed\"* based entirely on programmatic assertions while ignoring that visual layouts, text alignments, and color contracts can only be validated by human eyes.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never land a pull request or assign peer reviewers on automated verification proof alone! Automated screenshots that have not been visually verified by a human are an unexploded ordnance. The agent is **strictly forbidden** from unlocking Target 75 or assigning reviewers until the operator explicitly confirms that the visual evidence satisfies the ticket's intent.",
+  "raw_circuit_breaker": "HALT! Never land a pull request or assign peer reviewers on automated verification proof alone! Automated screenshots that have not been visually verified by a human are an unexploded ordnance. The agent is **strictly forbidden** from unlocking Target 75 or assigning reviewers until the operator explicitly confirms that the visual evidence satisfies the ticket's intent.",
+  "raw_reflex": "**The Human Visual Proof Approval Gate Invariant (`SCAR-VERIF-01`)**:\n  $$\\operatorname{VerificationProof}(\\mathcal{I}) \\implies \\operatorname{Halt}(\\text{Target 75}) \\prec \\operatorname{PresentVisualProof}(\\text{Chat}) \\prec \\operatorname{AwaitHumanConfirmation}(\\text{\"images validate intent\"})$$\n  Whenever automated interaction or verification proof is executed:\n  1. *Immediate Sovereign Presentation*: The orchestrator MUST render the captured screenshot paths, file sizes, and step-by-step verification checklist directly in sovereign chat markdown.\n  2. *Mandatory Unary Pause Gate*: The orchestrator MUST pause with zero tool calls (`tool_calls: []`), asking the operator explicitly: *\"Do these collected images validate the intent of the ticket?\"*\n  3. *Separation of Proof Generation from Reviewer Assignment*: Under no circumstances may Target 75 or Target 80 be merged or batched into the same turn as proof generation. The operator MUST have an explicit, independent turn to inspect the images before the PR is handed off to human reviewers.",
+  "raw_hash": "8b27f8fdaf1d7ebd8971f7e23b436e910572dc8ecc4c3ebef250e99001da4a47",
+  "wound": "An agent runs an automated simulator or browser walkthrough that captures verification screenshots. The agent uploads the screenshots to the pull request and proceeds immediately to reviewer handoff or Target 80 merge without human visual inspection. If images show visual defects, missing icons, truncated text, or broken layouts, the published proof exposes those defects to reviewers. That forces an emergency rollback.",
+  "trap": "1. Assuming an automation script exiting with code `0` confirms visual layout and user intent.\n2. Treating captured screenshots as a mechanical upload step instead of visual evidence requiring human inspection.\n3. Combining screenshot capture with Target 75 ready-to-land approval or Target 80 merge in one turn.",
+  "circuit_breaker": "HALT! Never merge at Target 80 or hand off reviewers on uninspected screenshots. Present captured images in chat and stop tool calls until the operator confirms visual intent.",
+  "reflex": "Require explicit human visual inspection before Target 75 ready-to-land approval or Target 80 merge.\n$$\\operatorname{VerificationProof}(\\mathcal{I}) \\implies \\operatorname{PresentVisualProof}(\\text{Chat}) \\prec \\operatorname{AwaitHumanConfirmation}(\\text{Target 75}) \\prec \\operatorname{Merge}(\\text{Target 80})$$\n1. Display every captured screenshot path, file size, and verification step directly in chat markdown.\n2. Stop with zero tool calls (`tool_calls: []`) and ask the operator whether the images validate ticket intent.\n3. Keep proof presentation separate from Target 80 merge and reviewer handoff so the operator has an independent inspection turn.",
+  "socratic_probe": "When must you halt with `tool_calls: []` after automated verification captures screenshots? How can Target 75 ready-to-land approval confirm visual layout intent before Target 80 merge or reviewer handoff?",
+  "keywords": [
+    "ui verification screenshot capture",
+    "present visual proof chat",
+    "simulator browser walkthrough screenshots",
+    "target 75 ready-to-land approval",
+    "upload verification images pull request",
+    "human visual inspection checklist"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mandatory human visual inspection of captured screenshots in chat with tool_calls: [] before landing or reviewer handoff. Align Target 75 as ready-to-land approval and Target 80 as merge without adding an undeclared gate.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-REGEX-0001",
+  "ss_id": "SCAR-REGEX-01",
+  "original_id": null,
+  "title": "Case-Insensitive Character Class Wildcards & Substring Collisions in Identifier Regexes (The Collapsed Casing Boundary Trap)",
+  "category": "REGEX",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Using `caseSensitive: false` in identifier regexes that define case-differentiated character ranges (such as `[A-Z_0-9]`) collapses the character class into matching both uppercase and lowercase ASCII letters indiscriminately. This causes non-emitting identifiers containing words as substrings (for example `_semitone`, `_extremity`, `_remittance`, `_demit`) to falsely match as emitting helper names, silently masking unflagged state transitions or producing false negatives in custom analyzer rules.",
+  "raw_trap": "The Case-Insensitive Character Class Fallacy. Developers and language models append `caseSensitive: false` (or regex flag `(?i)`) under the assumption that it only affects explicit literal tokens (such as matching `emit` or `Emit`), failing to realize that case-insensitivity fundamentally corrupts character class boundary constraints (`[A-Z]` becomes `[a-zA-Z]`). Concurrently, unit test fixtures only verify non-colliding identifiers (such as `_transmit` or `_permit` which lack the target token entirely) while omitting English words that contain the token as an internal substring.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Explicit Case Class Branching & Substring Collision Invariants**:\nWhenever constructing regular expressions for static analysis, identifier inspection, or custom linter rules:\n  1. *Strict Prohibition on `caseSensitive: false` Across Case-Differentiated Ranges*: Never configure regular expressions with `caseSensitive: false` when parsing programming language identifiers, camelCase boundaries, or uppercase-delimited tokens.\n  2. *Explicit Structural Branching*: Distinctly specify camelCase, snake_case, and start-of-identifier patterns with discrete, case-sensitive character classes (for example `(?:^|[a-z0-9])Emit[A-Z0-9]` versus `_emit_`).\n  3. *Mandatory Negative Substring Test Fixtures*: Unit test suites verifying identifier lints must explicitly assert non-matching behavior against English words containing the target token as an internal substring (for example verifying that `isEmittingName` returns `false` for `_semitone`, `_extremity`, `_remittance`, and `_demit`).",
+  "raw_hash": "0007171dfac6f4c813849a9c7e03cfbbcafd40b084e016f17da6402639ccad8c",
+  "wound": "Using `caseSensitive: false` on identifier regexes with ranges like `[A-Z_0-9]` matches both uppercase and lowercase ASCII letters. Non-emitting identifiers containing target substrings (`_semitone`, `_extremity`, `_remittance`, `_demit`) falsely match emitting helpers. This hides unflagged state transitions in analyzer rules.",
+  "trap": "Agents add `caseSensitive: false` or `(?i)` assuming it affects only literals like `emit` or `Emit`. They overlook that `[A-Z]` becomes `[a-zA-Z]`. Unit tests check only non-colliding words like `_transmit` or `_permit`.",
+  "circuit_breaker": null,
+  "reflex": "1. Never set `caseSensitive: false` when parsing language identifiers, camelCase boundaries, or uppercase-delimited tokens.\n2. Use explicit case-sensitive structural branches for camelCase and snake_case, such as `(?:^|[a-z0-9])Emit[A-Z0-9]` versus `_emit_`.\n3. Add negative substring tests proving `isEmittingName` returns `false` for `_semitone`, `_extremity`, `_remittance`, and `_demit`.",
+  "socratic_probe": "How does case-insensitive matching expand uppercase character classes in your identifier regex? Which internal-substring words verify non-matching boundaries in your unit tests?",
+  "keywords": [
+    "identifier matching regex",
+    "camelCase boundary regex",
+    "caseSensitive regex option",
+    "static analyzer naming rule",
+    "custom linter identifier pattern",
+    "regex character class matching"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

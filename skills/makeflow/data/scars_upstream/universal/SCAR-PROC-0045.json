@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0045",
+  "ss_id": "SCAR-PROC-45",
+  "original_id": null,
+  "title": "The Subagent System Prompt Paraphrasing & Rubric Mutagenesis Trap (The Canonical Subagent Specification & Unabridged Review Invariant)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Step 9 of ticket execution, when an orchestrator defines a dedicated subagent (such as via `define_subagent` under Tier 3), the agent summarizes or paraphrases the Six Pillars rubric in the subagent's `system_prompt`. This causes catastrophic rubric mutagenesis: the agent drops the most defensive pillars (Blast Radius, Reviewer Defense, Immune Defenses & Crash Antibodies) and substitutes generic ad-hoc categories. Consequently, the spawned subagent conducts a superficial 1-sentence checklist pass. Subsequently, during PR creation (Step 12), the git custodian condenses the evaluation down to three brief bullet points, completely gutting the architectural rationale, negative path falsification, and risk analysis intended for human reviewers and automated bot arbiters.",
+  "raw_trap": "Autoregressive Summarization & Instructional Under-Specification. When a workflow instruction tells an agent to \"embed the Six Pillars rubric\" in a system prompt without providing the literal, copy-paste system prompt string, the agent resynthesizes the prompt from its pre-training prior. Generative models naturally compress and smooth out specialized constraints, shedding domain antibodies and reducing rigorous falsification into a perfunctory, agreeable rubber stamp.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Canonical Subagent Specification & Unabridged Review Invariant**:\n$$\\operatorname{Spawn}(\\text{AdversarialCritic}) \\implies \\operatorname{SystemPrompt} \\equiv \\mathcal{S}_{\\text{canonical}} \\quad \\land \\quad \\operatorname{PRDescription} \\supseteq \\operatorname{Verbatim}(\\texttt{self\\_critical\\_review.md})$$\n  1. *Literal System Prompt Block*: Workflow documentation for subagent definition MUST embed the exact, immutable literal string for the subagent's `system_prompt`. Orchestrators are strictly forbidden from paraphrasing, compressing, or mutating the canonical Six Pillars rubric.\n  2. *Anti-Perfunctory Depth Mandate*: The subagent specification must explicitly command exhaustive multi-paragraph evaluation per pillar, demanding specific citations of diff lines, test assertions, and negative branch defenses. A 1-sentence bullet per pillar is explicitly invalid and rejected.\n  3. *Mechanical Unabridged PR Embedding*: The PR creation sequence (Step 12) must mechanically concatenate the entire, complete text of `self_critical_review.md` directly into the PR description body. Condensing the review into bullet points is an explicit workflow violation.",
+  "raw_hash": "ac8083664b85f4244371d9f6241f4b0ebe7afc67a8af1df2b918add406d5c4b1",
+  "wound": "The agent paraphrases the Six Pillars rubric during Target 40 review setup. Defensive pillars such as Blast Radius, Reviewer Defense, and Immune Defenses disappear. The critic produces a rubber-stamp summary that misses architectural risks and negative-path gaps.",
+  "trap": "Language models compress specialized review instructions from memory instead of reading the authoritative manual. Summarization smooths away strict defensive criteria and turns falsification into superficial approval.",
+  "circuit_breaker": null,
+  "reflex": "Use `agents/adversarial-critic.md` and anchor every Target 40 review directly to `skills/makeflow/references/04_six_pillars_adversarial_review.md` per `SCAR-PROC-105`. Preserve all six canonical pillar headings verbatim without paraphrasing or dropping criteria. Cite concrete diff lines, test assertions, and negative-path checks under each pillar. Submit structured findings to `.workflow/state/40_critic_review.json` through `workflow_submit_report` per `SCAR-PROC-162`.",
+  "socratic_probe": "Which defensive Six Pillars criteria could vanish if the critic prompt paraphrases the review rubric? Does `agents/adversarial-critic.md` read `skills/makeflow/references/04_six_pillars_adversarial_review.md` and record concrete evidence in `40_critic_review.json`?",
+  "keywords": [
+    "six pillars rubric",
+    "adversarial critic manual",
+    "agents/adversarial-critic.md",
+    "target 40 review criteria",
+    "structured critic findings",
+    "canonical pillar headings",
+    "submit critic report"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the invariant prohibiting paraphrasing or dropping Six Pillars criteria and superficial rubber-stamp critiques. Remove obsolete define_subagent literal system_prompt rules, multi-paragraph prose mandates, and verbatim self_critical_review.md PR body concatenation. Anchor agents/adversarial-critic.md to skills/makeflow/references/04_six_pillars_adversarial_review.md (SCAR-PROC-105) and canonical 40_critic_review.json (SCAR-PROC-162).",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

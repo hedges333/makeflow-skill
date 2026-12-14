@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0149",
+  "ss_id": "SCAR-PROC-149",
+  "original_id": null,
+  "title": "Topological Prerequisite Reachability & The Orphaned Human Barrier Trap in Declarative Workflow DAGs",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    45,
+    90
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 45: review-approval",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "1, 4, 20, 21 (Target 00: Bootloader, Target 20: Plan Approval, Target 45: Review Approval, Target 90: Mop-up)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a declarative, make-directed workflow (`WORKFLOW.mk`) orchestrating autonomous agents, execution backward-chains from the terminal goal (`make finish`). When an essential human governance gate (such as `approved-plan: human-plan-approval`, requiring `.state/plan-approved.token`) is defined as an isolated target without outgoing dependency edges into downstream review or commit targets, it is completely orphaned from the transitive prerequisite closure of `finish`. When an autonomous agent evaluates its active target frontier by traversing backward from `finish`, the plan gate is invisible in the dependency graph. The agent completely skips human plan approval, self-declaring authorization and writing code without a valid `.state/plan-approved.token`.",
+  "raw_trap": "1. *Isolated Target Declaration*: Writing a target definition (e.g., `approved-plan: human-plan-approval`) and assuming that because it exists in `WORKFLOW.mk`, the agent will execute it, ignoring the backward-chaining DAG topology of make engines.\n  2. *Fan-In Truncation Blindness*: Omitting `approved-plan` from downstream review targets to avoid exceeding prerequisite thresholds, accidentally severing reachability.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never define a governance gate without proving its topological reachability from `finish`. If `approved-plan` is not in the transitive prerequisite closure of `finish`, the make engine will never trigger it.",
+  "raw_circuit_breaker": "HALT! Never define a governance gate without proving its topological reachability from `finish`. If `approved-plan` is not in the transitive prerequisite closure of `finish`, the make engine will never trigger it.",
+  "raw_reflex": "**Topological Prerequisite Reachability & Bounded Fan-In Invariant (`SCAR-PROC-149`)**:\n  1. *Transitive Closure Requirement*: Every human approval barrier (`approved-plan`, `approved-review`, `commit`, `push`, `land`) MUST reside within the direct transitive prerequisite closure of `finish`.\n  2. *Bounded Fan-In Triad Placement*: In `WORKFLOW.mk`, `approved-plan` must be a direct prerequisite of `approved-review`:\n     ```makefile\n     approved-review: approved-plan kernel-verified human-review-approval\n     ```\n     This guarantees that backward-chaining from `finish` halts at `approved-plan` before any review or commit can proceed, while strictly preserving the Bounded Fan-In Triad ($1 \\le |\\text{Prerequisites}| \\le 3$).\n  3. *Automated DAG Reachability Assertions*: Verification test suites for workflow engines and starter kits must parse the Makefile DAG, compute the transitive prerequisite closure of `finish`, and assert reachability of every declared human barrier.",
+  "raw_hash": "8101794d29445675dfb826932ab4fbe162e939297cb2498d2aa23b868f1042c9",
+  "wound": "Declarative Makefile workflows evaluate prerequisites backward from the terminal `finish` target. If a human approval gate lacks an outgoing edge into downstream targets, that gate becomes orphaned from `finish`. An agent evaluating active targets backward from `finish` never sees the orphaned gate and skips human approval.",
+  "trap": "Authors declare a human approval target in `.workflow/state/Makefile` and assume the engine will run the gate simply because the rule exists. Others drop prerequisite edges to trim fan-in lists, accidentally severing topological reachability from `finish`.",
+  "circuit_breaker": "Halt before adding or editing any workflow gate target.\nProve topological reachability from `finish` before accepting the DAG change.\nUnreachable human gates never execute in a backward-chaining Makefile.",
+  "reflex": "Place every human approval barrier inside the transitive prerequisite closure of `finish` in `.workflow/state/Makefile`.\nWire plan, review, commit, push, and landing approval targets so downstream targets depend on them.\nPreserve bounded prerequisite fan-in without severing any human approval chain.\nWrite automated workflow DAG tests that parse `.workflow/state/Makefile` and compute the `finish` closure.\nAssert that every declared human approval gate is reachable from `finish`.",
+  "socratic_probe": "When editing `.workflow/state/Makefile`, what reachability gap must halt the change immediately? Which downstream target links every human approval barrier into the transitive prerequisite closure of `finish`? Which automated DAG test verifies gate reachability?",
+  "keywords": [
+    "edit workflow Makefile DAG",
+    "wire approval gate prerequisites",
+    "verify finish target closure",
+    "test Makefile dependency graph",
+    "add human pause gate",
+    "declarative workflow target graph"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep topological reachability from finish and automated DAG reachability tests for human approval gates. Replace WORKFLOW.mk, kernel-verified, and .state/plan-approved.token with Makeflow .workflow/state/Makefile topology or generic workflow DAG phrasing.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

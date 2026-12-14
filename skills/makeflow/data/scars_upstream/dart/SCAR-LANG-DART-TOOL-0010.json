@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0010",
+  "ss_id": "SCAR-TOOL-10",
+  "original_id": null,
+  "title": "The Git Worktree Untracked Toolchain Fracture (The Bare Worktree Ambient SDK Drift Trap & Worktree Toolchain Synchronization Invariant)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 0 (Pre-flight / Environment Verification) / Step 15 (Isolated Worktree PR Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Creating a temporary or detached git worktree (`git worktree add ...`) to run speculative test merges or parallel task isolation creates a workspace devoid of untracked local environment configuration files (such as `.puro.json`, `.tool-versions`, `.env`, or `.vscode/settings.json`). When invoking repository toolchain wrappers (`fvm flutter`, `puro flutter`), the toolchain fails to locate the local environment pin and silently falls back to the ambient global system SDK (for example Flutter 3.47.5 instead of pinned 3.47.2 in `.fvmrc`). Because newer SDKs are largely backward compatible, static analysis (`dart analyze`) and unit tests pass without error, but headless browser test runners (such as ChromeDriver / Flutter Web in `apps/portal`) deadlock or hang indefinitely (for example 18+ minutes). The agent remains oblivious to the toolchain contamination until an operator notices the runtime duration anomaly.",
+  "raw_trap": "The Hermetic Worktree Assumption. Agents assume that because `git worktree add` creates a fresh, isolated directory branch of the repository, all repository tooling behavior will be identical to the parent working directory. They fail to recognize that git worktrees copy only tracked git objects, completely stripping gitignored local environment control files.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Worktree Toolchain Synchronization & Version Assertion Invariant**:\n  $$\\operatorname{CreateWorktree}(W) \\implies \\operatorname{SyncLocalToolchainConfig}(\\operatorname{RootRepo}, W) \\land \\operatorname{AssertSDKVersion}(W, \\operatorname{PinnedSDK})$$\n  1. *Immediate Worktree Toolchain Configuration*: Right after creating any git worktree, the agent must enter the worktree directory and execute the project-scoped environment configuration command (for example `puro use <project-env>`) or replicate necessary local untracked control files (`.puro.json`) before running any package resolution, build, analysis, or test commands.\n  2. *Explicit Pre-Execution Version Assertion*: The agent must explicitly assert that `flutter --version` (or language toolchain) inside the worktree strictly matches the pinned version in `.fvmrc` or repository config files.\n  3. *Repository Tooling Fail-Fast Gate*: Tooling scripts (`.scripts/sdk.sh`, test runners) must enforce an automated fail-fast check comparing the active framework version against `.fvmrc`, immediately aborting with an actionable remediation message if a mismatch is detected.",
+  "raw_hash": "98f40ae38020fd5c321afed7df60fd50e09ebed825e92da5c7c016543a647549",
+  "wound": "Running `git worktree add ...` omits gitignored local config files such as `.puro.json`, `.tool-versions`, `.env`, and `.vscode/settings.json`. Wrappers like `fvm flutter` or `puro flutter` then fall back to the ambient global SDK instead of `.fvmrc`. `dart analyze` and unit tests still pass, but headless browser tests in `apps/portal` hang indefinitely.",
+  "trap": "Agents assume `git worktree add` replicates all toolchain behavior from the parent checkout. They forget that git worktrees copy only tracked files and strip gitignored local environment pins.",
+  "circuit_breaker": null,
+  "reflex": "Synchronize local toolchain configuration and verify the pinned SDK version inside every new git worktree.\n$$\\operatorname{CreateWorktree}(W) \\implies \\operatorname{SyncLocalToolchainConfig}(\\operatorname{RootRepo}, W) \\land \\operatorname{AssertSDKVersion}(W, \\operatorname{PinnedSDK})$$\n1. Enter the new worktree and run `puro use <project-env>` or copy `.puro.json` before resolving packages or running tests.\n2. Verify that `flutter --version` inside the worktree matches `.fvmrc` or the repository pin.\n3. Add a version check in `.scripts/sdk.sh` and test runners to abort when the active SDK differs from `.fvmrc`.",
+  "socratic_probe": "Which gitignored toolchain config files (`.puro.json`, `.tool-versions`, `.env`) are absent right after `git worktree add`? Did you verify `flutter --version` against `.fvmrc` inside the new worktree before launching tests?",
+  "keywords": [
+    "git worktree add flutter",
+    "worktree puro environment setup",
+    "sync puro.json to worktree",
+    "flutter web chromedriver test",
+    "worktree fvmrc version check",
+    "isolated git worktree testing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

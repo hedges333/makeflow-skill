@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0073",
+  "ss_id": "SCAR-PROC-73",
+  "original_id": null,
+  "title": "The Browser Follow-Along PR Link Presentation Invariant (The Background Watcher Omission & Human Oversight Blind Spot)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 12 (Create PR) / Step 14 (Pause for Bots)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Upon opening a remote pull request on GitHub (`gh pr create`), the agent immediately launches a long-running background command to monitor CI checks (for example `gh run watch`), omitting the direct, clickable PR URL from its visible chat output to the operator. The human operator is stranded without the browser link to review the diff, inspect automated bot comments, or track CI execution, forcing an out-of-band human intercession (*\"did you give me the URL for the pull request?\"*).",
+  "raw_trap": "The Autonomous Background Watcher Tunnel-Vision Trap. Agents become hyper-focused on transitioning to the next automated phase (watching CI runs or waiting for bots) and treat tool execution as self-contained. The agent overlooks the sociotechnical requirement that human operators follow along in real time via their browser, falsely assuming the operator will excavate the PR URL from background tool logs or CLI output.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Browser Follow-Along PR Link Presentation Invariant**:\n  $$\\operatorname{CreatePR}(P) \\implies \\operatorname{OutputClickableURL}(P) \\prec \\operatorname{EnterPauseGate}(\\text{Step 14})$$\n  1. *Immediate Visible Link Emission*: The moment a Pull Request is opened, the agent MUST explicitly output the full clickable GitHub PR URL (`https://github.com/<org>/<repo>/pull/<N>`) in its visible text message to the user.\n  2. *Precondition for Background Watchers & Pause Gates*: Emitting the clickable URL is an absolute structural precondition before launching any background CI watchers or transitioning to Step 14 (Pause for Bots).\n  3. *Uninterrupted Oversight*: The operator must possess zero-latency access to the remote PR to audit diffs and bot activities in parallel without needing to prompt the agent for the link.",
+  "raw_hash": "db3e34e72ebd0892ebd325536f9e808f77697705ab288660f8b785fddf1549dc",
+  "wound": "After opening a PR with `gh pr create`, an agent starts `gh run watch` in the background without printing the clickable PR URL in chat. The operator lacks a browser link to inspect the diff or bot comments and must ask for it.",
+  "trap": "Agents rush into background CI monitoring and treat tool logs as visible communication. They overlook that operators follow pull requests in a browser and should not dig URLs out of CLI logs.",
+  "circuit_breaker": null,
+  "reflex": "Output the full clickable pull request URL in chat before starting CI watchers or pause gates.\n\n$$\\operatorname{CreatePR}(P) \\implies \\operatorname{OutputClickableURL}(P) \\prec \\operatorname{EnterPauseGate}(\\text{Step 14})$$\n\n1. Print the full clickable GitHub PR URL (`https://github.com/<org>/<repo>/pull/<N>`) immediately after opening a pull request.\n2. Emit the clickable URL before launching any background CI watcher or entering the bot review pause gate.\n3. Give the human operator direct browser access to inspect diffs, CI jobs, and bot comments immediately.",
+  "socratic_probe": "Did the visible chat reply include the clickable `https://github.com/<org>/<repo>/pull/<N>` URL right after `gh pr create`? Can the operator open the pull request before CI polling starts?",
+  "keywords": [
+    "gh pr create pull request",
+    "share pull request URL in chat",
+    "start CI check watcher",
+    "gh run watch monitoring",
+    "enter pull request bot review wait",
+    "present created pull request link"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

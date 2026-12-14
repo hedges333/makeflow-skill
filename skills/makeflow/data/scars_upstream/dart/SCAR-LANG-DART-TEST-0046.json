@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0046",
+  "ss_id": "SCAR-TEST-46",
+  "original_id": null,
+  "title": "100% Line Coverage Single-Line Branch & Vacuous Boundary Illusion",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: TDD Implementation, Target 40: Adversarial Critic Review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Two distinct coverage illusions achieved `100.0%` line coverage in Issue #474 while leaving critical safety paths completely unverified:\n  1. *Vacuous Threshold Test*: A regression test for `_parseTimestamp` out-of-range clamping supplied `1 << 62` (`4.61e18`), which is strictly smaller than `_maxDateTimeMicroseconds` (`8.64e18`), and asserted only `controller.history.length == 4`. Because `NaN` and `Infinity` already hit the fallback return line, line coverage hit `100.0%` while both bounds-rejection branches (`micros < -_maxDateTimeMicroseconds` and `micros > _maxDateTimeMicroseconds`) remained completely untested.\n  2. *Single-Line Guard Illusion*: Six single-line early returns (`if (_isDisposed) return;`) recorded `100.0%` line coverage solely from evaluating the `false` branch during normal operation, leaving every post-dispose `true` early return unexercised.",
+  "raw_trap": "Equating `100.0%` line coverage from `dart test --coverage` with branch and boundary completeness, and asserting only collection lengths (`length == N`) instead of the fallback or clamped output values.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! `100%` line coverage is blind to single-line `if (cond) return;` branches and vacuous boundary inputs! Verify that your test inputs actually cross the threshold and that every early-return `true` path is triggered!\"",
+  "raw_circuit_breaker": "\"HALT! `100%` line coverage is blind to single-line `if (cond) return;` branches and vacuous boundary inputs! Verify that your test inputs actually cross the threshold and that every early-return `true` path is triggered!\"",
+  "raw_reflex": "**The Branch & Threshold Verification Invariant (`SCAR-TEST-46`)**:\n  1. *Exercise Both Outcomes of Single-Line Guards*: For every single-line `if (cond) return;` or ternary guard (`x ?? y`), write explicit unit tests triggering both the `true` and `false` outcomes (for example calling async handlers, stream `onError`, and `fetch*` methods *after* `dispose()` with zero post-dispose `notifyListeners()`).\n  2. *Verify Threshold Crossing & Exact Fallback Values*: For every numeric bounds check (`< min` or `> max`), supply concrete inputs strictly beyond both limits (for example `1e25` and `-1e25` against `±8.64e18`) and assert the exact fallback/clamped output value rather than only container length.",
+  "raw_hash": "6fd546daa7223ae2c5a005b7b73dc85f7ede0b7bb9e75a9bb7a38360f8653a11",
+  "wound": "Two coverage illusions produced `100.0%` line coverage while leaving safety paths untested. First, a `_parseTimestamp` test passed `1 << 62` (`4.61e18`), which stays below `_maxDateTimeMicroseconds` (`8.64e18`), and checked only `controller.history.length == 4`. Because `NaN` and `Infinity` already hit the fallback return line, coverage reached `100.0%` while `micros < -_maxDateTimeMicroseconds` and `micros > _maxDateTimeMicroseconds` never ran. Second, six single-line early returns (`if (_isDisposed) return;`) hit `100.0%` line coverage from the `false` path alone while leaving every `true` path untested.",
+  "trap": "Developers equate `100.0%` line coverage from `dart test --coverage` with full branch and boundary verification. They assert only container lengths (`length == N`) instead of exact clamped or fallback outputs.",
+  "circuit_breaker": "Halt before trusting `100%` line coverage on single-line `if (cond) return;` guards or boundary tests. Verify that test inputs cross both thresholds and trigger every `true` early return.",
+  "reflex": "Exercise both `true` and `false` outcomes for every single-line `if (cond) return;` and `x ?? y` guard. Invoke async handlers, stream `onError` callbacks, and `fetch*` methods after `dispose()` and verify zero `notifyListeners()` calls. For every `< min` or `> max` bounds check, pass values strictly beyond both limits (`1e25` and `-1e25` against `±8.64e18`). Assert the exact clamped or fallback output value rather than only collection length.",
+  "socratic_probe": "When `dart test --coverage` reports full line coverage, what halt check confirms single-line `if (cond) return;` branches ran true? Do your boundary test inputs cross both `< min` and `> max` limits and assert exact fallback values?",
+  "keywords": [
+    "dart test coverage report",
+    "single-line early return guard",
+    "numeric bounds clamping test",
+    "post-dispose callback verification",
+    "timestamp range validation",
+    "null coalescing branch test",
+    "fallback output assertion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

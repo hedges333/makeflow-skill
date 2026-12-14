@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-DIR-0002",
+  "ss_id": "SCAR-DIR-02",
+  "original_id": null,
+  "title": "Node.js `fs.Dirent` Directory Symlink Traversal Blind Spot (`dirent.isDirectory()` Silently Omits Symlinks)",
+  "category": "DIR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 30 (TDD Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Node.js automation scripts, build tools, or GitHub Actions workflows (such as PR review bots indexing workflow skills or repository assets), iterating directory contents via `fs.readdirSync(path, { withFileTypes: true })` and filtering candidate directories with `dirent.isDirectory()` silently drops directory symbolic links. In repositories utilizing directory symlinks (for example `workflows/randals-preferred-planning-workflow` symlinked to `workflows/senior-planner-mode`), the automation completely ignores the symlinked directory, failing to index, audit, or review critical assets without raising any error or warning.",
+  "raw_trap": "**The `Dirent.isDirectory()` POSIX Mode Literalism Trap**.\n  Developers and LLMs assume that `dirent.isDirectory()` evaluates whether the entry resolves to a directory. However, Node.js's `fs.Dirent` methods query the raw `lstat(2)` mode of the directory entry without dereferencing symlinks. For a symbolic link pointing to a directory, `dirent.isSymbolicLink()` is `true`, while `dirent.isDirectory()` strictly returns `false`! Naive directory filters `entries.filter(d => d.isDirectory())` silently discard every directory symlink in the tree.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Never rely solely on `dirent.isDirectory()` when traversing filesystem directories that may employ symlinks. Treat symbolic links as first-class directory candidates until dereferenced.",
+  "raw_circuit_breaker": "Halt! Never rely solely on `dirent.isDirectory()` when traversing filesystem directories that may employ symlinks. Treat symbolic links as first-class directory candidates until dereferenced.",
+  "raw_reflex": "$$\\operatorname{IsDirectoryLike}(d) \\iff \\operatorname{isDirectory}(d) \\lor \\operatorname{isSymbolicLink}(d)$$\n  1. *Inclusive Symlink Directory Filtering*: When traversing directory trees using Node.js `withFileTypes: true`, expand the directory filtering predicate:\n     ```javascript\n     const skillDirs = fs.readdirSync(workflowsDir, { withFileTypes: true })\n       .filter(dirent => dirent.isDirectory() || dirent.isSymbolicLink());\n     ```\n     For deep traversal or file reading, verify that `fs.statSync(fullPath).isDirectory()` resolves successfully before recursing.\n  2. *Adversarial Static Review*: During Step 9 (Adversarial Critic Review), explicitly check filesystem traversal logic for symlink blindness whenever repositories maintain symlinked assets or skill directories.",
+  "raw_hash": "06d7e84ec65a64e264d56ef9f844520041f17e38d023f841fabf40631b88b157",
+  "wound": "In Node.js scripts or workflows, reading entries with `fs.readdirSync(path, { withFileTypes: true })` and filtering with `dirent.isDirectory()` drops directory symlinks. For example, a symlinked folder like `workflows/randals-preferred-planning-workflow` pointing to `workflows/senior-planner-mode` is skipped silently. Automation omits symlinked assets without raising any warning or exception.",
+  "trap": "Developers expect `Dirent.isDirectory()` (`dirent.isDirectory()`) to follow symbolic links. Node.js `fs.Dirent` inspects raw `lstat(2)` mode bits without dereferencing symlinks. For a directory symlink, `dirent.isSymbolicLink()` returns `true` while `dirent.isDirectory()` returns `false`. Filters like `entries.filter(d => d.isDirectory())` silently drop every symlinked directory.",
+  "circuit_breaker": "HALT! Never rely only on `dirent.isDirectory()` when scanning directories that may contain symlinks. Treat symbolic links as directory candidates until you dereference them.",
+  "reflex": "Treat both directories and symbolic links as directory candidates before stat verification.\n$$\\operatorname{IsDirectoryLike}(d) \\iff \\operatorname{isDirectory}(d) \\lor \\operatorname{isSymbolicLink}(d)$$\n1. Include symbolic links when filtering `withFileTypes: true` directory entries.\n```javascript\n     const skillDirs = fs.readdirSync(workflowsDir, { withFileTypes: true })\n       .filter(dirent => dirent.isDirectory() || dirent.isSymbolicLink());\n     ```\nVerify `fs.statSync(fullPath).isDirectory()` before recursing or reading files.\n2. During adversarial critic review, inspect directory traversal code for symlink handling.",
+  "socratic_probe": "When must Node.js directory traversal halt relying solely on dirent.isDirectory()? How does your script verify that a symlink target is a valid directory via fs.statSync before recursing?",
+  "keywords": [
+    "Node.js fs.readdirSync withFileTypes",
+    "fs.Dirent isDirectory isSymbolicLink",
+    "Node.js traverse symlink directories",
+    "fs.statSync directory check",
+    "JavaScript filesystem directory scan"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

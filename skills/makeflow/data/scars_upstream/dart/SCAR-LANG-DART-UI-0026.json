@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-UI-0026",
+  "ss_id": "SCAR-UI-26",
+  "original_id": null,
+  "title": "The Asynchronous Rebuild Re-Entry Gap (`onPressed: busy ? null : ...` Without Synchronous Closure Guard & No-Pump Regression Test)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 25 (TDD RED), Target 30 (Implementation), Target 40 (Adversarial Review), Target 72 (Verification Proof)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An async action button guarded only by `onPressed: isBusy.value ? null : () async { isBusy.value = true; try { await action(); } finally { if (context.mounted) isBusy.value = false; } }` still fires its async action **twice** when two pointer events arrive in the same frame before Flutter rebuilds the widget tree. A same-frame double click in Chrome opened two editor routes despite passing unit tests, pumped widget tests, three adversarial critic rounds, and a 150 ms human-speed click check.",
+  "raw_trap": "Relying solely on `onPressed: isBusy.value ? null : ...` (and writing widget tests as `tester.tap()` $\\to$ `tester.pump()` $\\to$ `tester.tap()`). Because `ValueNotifier` / `useState` flips synchronously while `build()` runs on the next frame, the old `onPressed` closure remains live for the remainder of the current frame, and `tester.pump()` hides the window by forcing a rebuild between taps.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Setting `onPressed: isBusy.value ? null : ...` is **visual/accessibility disabling**, NOT a synchronous re-entry guard! Never assume `tester.pump()` between taps models a real browser double-click!",
+  "raw_circuit_breaker": "HALT! Setting `onPressed: isBusy.value ? null : ...` is **visual/accessibility disabling**, NOT a synchronous re-entry guard! Never assume `tester.pump()` between taps models a real browser double-click!",
+  "raw_reflex": "$$\\operatorname{AsyncButtonGuard}(b) \\implies \\big(\\texttt{onPressed: } b.\\text{value ? null : }\\lambda().\\,\\{\\,\\texttt{if (}b.\\texttt{value) return; } b.\\texttt{value = true;}\\dots\\,\\}\\big) \\land \\operatorname{NoPumpTest}(\\text{closure}()^2 \\implies \\text{calls}=1)$$\n  1. *Synchronous Closure Guard*: Always place `if (isBusy.value) return;` as the first statement inside the `onPressed` callback, in addition to passing `isBusy.value ? null : ...`.\n  2. *No-Pump Closure Regression Test*: Capture `tester.widget<IconButton>(...).onPressed!` once and invoke that same closure twice synchronously with **zero** `tester.pump()` between calls, asserting `calls == 1` (and prove RED by removing the inner `if`).\n  3. *Dual-Cadence Browser Proof*: For any double-open guard, verify in a real browser at both `0 ms` (same-frame double click) and `150 ms` (human-speed double click).",
+  "raw_hash": "24aa7ea38d51a8dd8505bca6ac3d00e29836fcda67fdc2e907895262388a09a9",
+  "wound": "An async button guarded only by `onPressed: isBusy.value ? null : () async { isBusy.value = true; try { await action(); } finally { if (context.mounted) isBusy.value = false; } }` still runs twice on same-frame double clicks. Flutter has not rebuilt the widget tree before the second pointer event arrives. This defect escapes pumped widget tests and 150 ms manual click checks.",
+  "trap": "Developers rely only on `onPressed: isBusy.value ? null : ...` and test with `tester.tap()` $\\to$ `tester.pump()` $\\to$ `tester.tap()`. Updating `ValueNotifier` or `useState` runs synchronously, while `build()` runs on the next frame. The previous `onPressed` closure stays active during the current frame, and `tester.pump()` masks that window.",
+  "circuit_breaker": "HALT! Setting `onPressed: isBusy.value ? null : ...` only disables visuals and accessibility, not synchronous re-entry. Never assume `tester.pump()` between taps models a real browser double click.",
+  "reflex": "Combine visual disabling with a synchronous guard inside the callback and a no-pump test.\n$$\\operatorname{AsyncButtonGuard}(b) \\implies \\big(\\texttt{onPressed: } b.\\text{value ? null : }\\lambda().\\,\\{\\,\\texttt{if (}b.\\texttt{value) return; } b.\\texttt{value = true;}\\dots\\,\\}\\big) \\land \\operatorname{NoPumpTest}(\\text{closure}()^2 \\implies \\text{calls}=1)$$\n1. Put `if (isBusy.value) return;` first inside `onPressed` alongside `isBusy.value ? null : ...`.\n2. Capture `tester.widget<IconButton>(...).onPressed!` once and invoke it twice without `tester.pump()`. Assert `calls == 1` and verify behavior without the inner `if`.\n3. Verify double-open guards in a real browser at both `0 ms` and `150 ms`.",
+  "socratic_probe": "When must an async onPressed closure halt a second same-frame call before Flutter rebuilds? Does your widget test invoke the captured onPressed closure twice without tester.pump()?",
+  "keywords": [
+    "Flutter async button onPressed",
+    "ValueNotifier useState busy flag",
+    "IconButton double click handling",
+    "Flutter widget test button callback",
+    "async action button state",
+    "Flutter Web browser click test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

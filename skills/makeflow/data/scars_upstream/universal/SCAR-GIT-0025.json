@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-GIT-0025",
+  "ss_id": "SCAR-GIT-25",
+  "original_id": null,
+  "title": "The Non-Contiguous Fixup Autosquash Conflict Trap",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "11, 12\\ (Target 50: commit / Target 60: push)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "On a multi-commit feature branch, a developer or subagent attempts to incorporate post-rebase fixes cleanly into history by creating a fixup commit targeting the root commit of the branch (`git commit -m \"fixup! <root-commit-msg>\"`), followed by `git rebase -i --autosquash origin/main`. Because subsequent commits on the branch (for example commit 4) also modified or touched adjacent lines in the same test or feature files, Git attempts to apply the fixup directly after commit 1, colliding with the surrounding AST expectations of intervening commits and halting the rebase in synthetic merge conflicts. The agent enters unexpected conflict resolution loops across multiple rebase steps, risking corrupted commits, dropped assertions, or git rebase aborts.",
+  "raw_trap": "1. *Blind Root Fixup*: Assuming a fixup targeting the earliest commit on a branch will automatically merge cleanly, ignoring the fact that later commits on the branch evolved the surrounding code.\n  2. *History Lineage Blindness*: Creating fixups without inspecting `git log -p <target-commit>..HEAD -- <file>` to see which commit actually introduced or touched the modified region.\n  3. *Rebase Halting Panic*: Encountering multiple conflict pauses during `git rebase --continue` and attempting hasty manual edits that desynchronize intermediate commits.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never blindly target a fixup to the first commit on a multi-commit branch without inspecting downstream commits. If later commits touched the same file regions, either target the fixup to the specific downstream commit that established the final AST structure, or squash fixups at the branch tip before re-evaluating history.",
+  "raw_circuit_breaker": "HALT! Never blindly target a fixup to the first commit on a multi-commit branch without inspecting downstream commits. If later commits touched the same file regions, either target the fixup to the specific downstream commit that established the final AST structure, or squash fixups at the branch tip before re-evaluating history.",
+  "raw_reflex": "**The Non-Contiguous Fixup Lineage Invariant (`SCAR-GIT-25`)**:\n  1. *Inspect File Revision Lineage*: Before authoring `fixup! <message>`, run `git log --oneline <target-commit>..HEAD -- <file>` to identify every intervening commit that touched the modified file.\n  2. *Target the Terminal Modifying Commit*: If a later commit modified or renamed the relevant symbols, target the fixup to that specific commit rather than the root commit to ensure clean mathematical application without intermediate collisions.\n  3. *Autosquash Cascade Resolution*: If conflicts occur during `--autosquash` because a fixup was applied to an early commit:\n     - Understand that Git is replaying downstream commits sequentially over the modified ancestor.\n     - At each conflict step, verify the resolved diff against the pre-rebase tip (`git diff HEAD <pre-rebase-branch> -- <file>`) to ensure intermediate resolutions converge exactly onto the verified working tree state.",
+  "raw_hash": "e7d94c88f3545c7abc1f665e80f4883b0773483e7978f1aac8c323cad8951bf3",
+  "wound": "On a multi-commit branch, an agent creates `git commit -m \"fixup! <root-commit-msg>\"` and runs `git rebase -i --autosquash origin/main`. Later commits on the branch also edited adjacent lines in the same files. Applying the fixup directly after commit 1 triggers repeated conflicts across intervening commits during replay. Repeated conflict resolution steps risk corrupted commits, dropped assertions, or aborted rebases.",
+  "trap": "Agents target the earliest branch commit with a fixup without checking later edits to that file. They skip `git log -p <target-commit>..HEAD -- <file>` and make hasty manual edits during `git rebase --continue`.",
+  "circuit_breaker": "Halt before targeting a fixup commit at the branch root without inspecting later commits. Target the modifying downstream commit or squash at branch tip.",
+  "reflex": "Inspect file revision lineage before creating non-contiguous fixup commits (`SCAR-GIT-25`). Run `git log --oneline <target-commit>..HEAD -- <file>` before writing `fixup! <message>` to find intervening commits. Target the fixup to the latest commit that modified or renamed those symbols instead of the root commit. During `--autosquash` conflict replay, remember Git replays later commits sequentially over the changed ancestor. Verify each resolved conflict against the pre-rebase branch with `git diff HEAD <pre-rebase-branch> -- <file>`.",
+  "socratic_probe": "Should you halt before targeting `fixup!` at a root commit without checking intervening history? Which downstream commit last modified the affected lines in `git log --oneline <target-commit>..HEAD`?",
+  "keywords": [
+    "git commit fixup",
+    "git rebase autosquash",
+    "multi-commit branch history",
+    "git log file lineage",
+    "interactive rebase history",
+    "git rebase continue",
+    "squash branch commits"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

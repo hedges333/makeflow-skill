@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-ARCH-0020",
+  "ss_id": "SCAR-ARCH-20",
+  "original_id": null,
+  "title": "The Stale Duplicate Ticket vs. Reviewer-Rejected Architecture Trap (The Intra-Review Trajectory & Design-Pivot Archaeology Invariant)",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    75
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 2: approved-plan, Target 7b: land"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When a standalone follow-up ticket ($I_{\\text{old}}$, for example `TICKET-553`) and a later epic sub-ticket ($I_{\\text{new}}$, for example `TICKET-673`) are independently filed for the same subsystem lifecycle gap, and the later ticket undergoes a mid-PR architectural pivot where a human reviewer explicitly rejects the initial mechanism ($M_{\\text{old}}$, such as a `PreSignOutFirebaseAuth` decorator pruning cloud tokens before sign-out) in favor of an orthogonal mechanism ($M_{\\text{new}}$, such as local device token deletion + server-side sender pruning of unregistered tokens in `TICKET-770`), the older duplicate ticket $I_{\\text{old}}$ often survives in `Backlog` still prescribing $M_{\\text{old}}$. A naive agent that checks only whether $M_{\\text{old}}$ exists in the current `HEAD` working tree concludes that $I_{\\text{old}}$ is \"not yet implemented\" and re-authors the exact 240-line wrapper that the human reviewer explicitly ordered removed (`Groundhog Day Anti-Pattern`).",
+  "raw_trap": "**State-Snapshot Archaeology Blindness ($S_{\\text{HEAD}} \\cap M_{\\text{old}} = \\emptyset \\implies \\text{\"Unimplemented\"}$)**.\n  Autoregressive planners frequently evaluate whether a ticket is already implemented by grepping the current `HEAD` snapshot for the class, method, or control flow proposed in the ticket description. When a human reviewer has redirected a prior PR away from $M_{\\text{old}}$ to $M_{\\text{new}}$, the final squashed commit on `main` contains $M_{\\text{new}}$ rather than $M_{\\text{old}}$. Without inspecting `git log -p` on the target files and the merged PR's pre-squash commit/review history, the agent mistakes **deliberate architectural rejection and supersession** for **unstarted work**.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Intra-Review Trajectory & Reviewer-Pivot Contradiction Invariant**:\n  $$\\operatorname{ImplementedInPR}(M_{\\text{old}}, \\text{PR}_k) \\land \\operatorname{RejectedByReviewer}(M_{\\text{old}} \\mapsto M_{\\text{new}}, \\text{PR}_k) \\implies \\mathcal{E}(f_1(I_{\\text{old}})) = \\texttt{CONTRADICTED}\\;[B] \\;\\land\\; \\operatorname{Recommend}(\\texttt{Plan A})$$\n  1. *Mandatory File-History & PR-Review Trajectory Audit at Target 2*: During Target 2 (`researched-ticket`), whenever the target files (`git log -n 10 --oneline -- <files>` and `git log -n 3 -p -- <files>`) show a recent commit touching the same lifecycle boundary (for example sign-out, auth listeners, or token registration), the `Codebase Archaeologist` MUST inspect the associated merged PR (`gh pr view <PR> --json body,commits,comments,reviews` and `/pulls/<PR>/comments`) to check whether the ticket's proposed mechanism $M_{\\text{old}}$ was already built in an earlier commit of that PR and superseded during review.\n  2. *Belnap `CONTRADICTED` Classification on Reviewer-Superseded Designs*: If git/PR archaeology proves that $I_{\\text{old}}$ is an unclosed duplicate of a merged ticket $I_{\\text{new}}$ whose review explicitly rejected $M_{\\text{old}}$ in favor of $M_{\\text{new}}$ (and/or a companion backend ticket $I_{\\text{companion}}$), record $f_1 = \\texttt{CONTRADICTED}\\;[B]$ in `15_archaeology_receipt.md`, quote the human reviewer's verbatim rationale in `<brain>/plan.md`, and recommend **Plan A (Zero-Edit Contradicted-Premise Fast-Forward `Target 2 -> Target 7b -> Target 8`)**.\n  3. *Read-Only Subagent Tool-Boundary Enforcement*: When dispatching `TypeName: \"research\"` in Target 2, restrict the subagent to read-only file/history inspection and never invoke `linear_search_issues` with a `query` string parameter (`Variable \"$filter\" got invalid value { search: ... }; Field \"search\" is not defined by type \"IssueFilter\"`).",
+  "raw_hash": "0b8755c5fc0c0ad4e9cee884f0266de65daa6ca78f2fce97a8aa7964262f7320",
+  "wound": "Two tickets ($I_{\\text{old}}$ and a later sub-ticket $I_{\\text{new}}$) target the same subsystem lifecycle gap. During review of the later pull request, a human reviewer rejects the initial mechanism $M_{\\text{old}}$. The reviewer selects an alternative mechanism $M_{\\text{new}}$, such as local token cleanup plus server-side pruning. The older duplicate ticket $I_{\\text{old}}$ remains open and still specifies $M_{\\text{old}}$. An agent checks only whether $M_{\\text{old}}$ exists in the current `HEAD` working tree. It treats $I_{\\text{old}}$ as unimplemented and rebuilds the exact wrapper that the reviewer rejected.",
+  "trap": "State-snapshot archaeology checks only `HEAD` for the proposed class or method ($S_{\\text{HEAD}} \\cap M_{\\text{old}} = \\emptyset$). When a reviewer redirects a pull request from $M_{\\text{old}}$ to $M_{\\text{new}}$, the squashed commit on `main` keeps only $M_{\\text{new}}$. Without inspecting `git log -p` on target files and merged pull request reviews, an agent mistakes deliberate rejection for unstarted work.",
+  "circuit_breaker": null,
+  "reflex": "Audit target file history and merged pull request reviews during Target 15 and Target 20.\n$$\\operatorname{ImplementedInPR}(M_{\\text{old}}, \\text{PR}_k) \\land \\operatorname{RejectedByReviewer}(M_{\\text{old}} \\mapsto M_{\\text{new}}, \\text{PR}_k) \\implies \\operatorname{FlagDuplicate}(I_{\\text{old}})$$\n1. Audit target file history during Target 15 with `archaeology-worker`. Run `git log -n 10 --oneline -- <files>` and `git log -n 3 -p -- <files>`.\n2. Inspect recent merged pull requests touching the same lifecycle boundary. Run `gh pr view <PR> --json body,commits,comments,reviews` and check pull request comments.\n3. Check whether an earlier commit built $M_{\\text{old}}$ before review superseded it with $M_{\\text{new}}$.\n4. Record superseded duplicate findings in `.workflow/state/15_archaeology_receipt.json`.\n5. Quote the human reviewer rationale in `.workflow/state/20_plan.md`. Present a zero-edit closure recommendation at Target 20.",
+  "socratic_probe": "What recent commits or merged pull request reviews touched these target files? Could a human reviewer have already rejected this proposed mechanism during an earlier review?",
+  "keywords": [
+    "git log file history",
+    "pull request review history",
+    "target 15 archaeology",
+    "ticket scope verification",
+    "subsystem lifecycle implementation",
+    "duplicate ticket audit",
+    "target 20 implementation plan"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the git history and merged PR review trajectory audit for stale duplicate tickets. Remove obsolete Target 2 -> Target 7b -> Target 8 transitions, TypeName research, and linear_search_issues. Map the check to Makeflow Target 15 archaeology-worker and Target 20 plan reporting.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

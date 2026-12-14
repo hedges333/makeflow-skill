@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-BUILD-0001",
+  "ss_id": "SCAR-BUILD-01",
+  "original_id": null,
+  "title": "Toolchain Desynchronization in Mixed Dart/Flutter Monorepo Publishing (The \"dart pub\" in Mixed Workspace Trap)",
+  "category": "BUILD",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In a Dart workspace containing mixed Dart and Flutter member packages (for example, pure Dart core libraries coexisting with Flutter bindings or Flutter example applications), executing `dart pub publish` or `dart pub publish --dry-run` within a pure Dart package fails during dependency resolution with `Because <flutter_pkg> requires the Flutter SDK, version solving failed. Flutter users should use flutter pub instead of dart pub.`",
+  "raw_trap": "Assuming that because a specific member package is pure Dart and depends only on the Dart SDK in its isolated `pubspec.yaml`, standard `dart pub` commands can be invoked within its directory in a unified monorepo workspace.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "In any monorepo or Dart workspace that contains Flutter packages, plugins, or example applications, all package validation, dependency resolution, and publishing commands must be executed through the unified Flutter toolchain (`flutter pub publish [--dry-run]`), never raw `dart pub`.",
+  "raw_hash": "cbc04481e40f3130bb85b212357161164ebcc97ff55725b7874081dbeefb77f7",
+  "wound": "In a mixed Dart and Flutter workspace, running `dart pub publish` or `dart pub publish --dry-run` inside a pure Dart package fails dependency resolution. The tool exits with `Because <flutter_pkg> requires the Flutter SDK, version solving failed. Flutter users should use flutter pub instead of dart pub.`",
+  "trap": "Because a pure Dart package `pubspec.yaml` lists only the Dart SDK, you assume `dart pub` works inside its directory. The shared monorepo workspace still resolves all Flutter member packages together.",
+  "circuit_breaker": null,
+  "reflex": "In any Dart workspace containing Flutter packages, plugins, or examples, run `flutter pub publish [--dry-run]`.\nNever run raw `dart pub` for validation, resolution, or publishing in mixed workspaces.",
+  "socratic_probe": "If a pure Dart package shares a workspace with Flutter packages, will `dart pub publish` fail version solving? To avoid toolchain mismatches in mixed workspaces, did you execute `flutter pub publish` instead of `dart pub`?",
+  "keywords": [
+    "Dart pub workspace publishing",
+    "mixed Dart Flutter monorepo",
+    "flutter pub publish dry-run",
+    "pure Dart package pubspec",
+    "monorepo dependency resolution",
+    "Flutter toolchain pub command",
+    "pub.dev package validation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

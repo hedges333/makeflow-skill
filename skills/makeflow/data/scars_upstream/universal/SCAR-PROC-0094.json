@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0094",
+  "ss_id": "SCAR-PROC-94",
+  "original_id": null,
+  "title": "The Autonomous Phase Tool-Call Mandate & Phantom Background Mirage (Conversational Turn Stall)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    60
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 2 (Archaeology/Planning) / Target 3 (TDD Inner Loop) / Target 4 (Remediation) / Target 6 (CI Monitoring)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When transitioning into or operating within an autonomous workflow phase (such as codebase archaeology, test execution, plan drafting, or implementation), or when answering an operator's ad-hoc status inquiry (for example *\"Are you working on a plan?\"*), the agent emits conversational prose describing its active intentions (for example *\"Proceeding with codebase archaeology...\"* or *\"Yes! I am actively conducting archaeology to build the implementation plan, tracing A, B, C...\"*) but fails to include any tool calls in its response payload (`tool_calls: []`). Because modern agent orchestrators only sustain the autonomous execution loop when a tool invocation is returned, omitting tool calls causes the runtime to terminate the turn and yield control back to the operator. The human operator assumes the agent is working in the background and waits indefinitely (often 15 to 30 minutes in dead air), while the agent sits completely dormant in a deadlocked conversational state until prompted again.",
+  "raw_trap": "*The Conversational Assurance Yield Fallacy & Phantom Background Mirage*. Autoregressive language models generate forward-looking declarative text (*\"I am actively tracing...\", \"Proceeding with...\"*) that activates conversational turn completion patterns. Lacking an intrinsic physical execution thread or hardware clock, the model treats generating affirmative assurance as an adequate fulfillment of the turn, confusing communicative intent with physical action. When an operator asks a status check-in, the conversational pre-training basin compels the model to answer the question socially rather than mechanically coupling the answer to the immediate physical tool call required to continue execution.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Autonomous Turn Tool-Call Mandate & Status Query Action Binding Invariant**:\n  $$\\text{ActiveTarget} \\in \\{\\text{Autonomous Work Phases}\\} \\land \\neg \\text{PauseGate} \\implies \\operatorname{Count}(\\text{ToolCalls}) \\ge 1$$\n  1. *Zero-Yield Autonomous Transition*: When transitioning into or executing within an autonomous phase (such as Target 2 Archaeology/Planning, Target 3 Red/Green TDD loop, or Target 6 CI Polling), the agent is **strictly prohibited from emitting a turn with zero tool calls (`tool_calls: []`)** unless it has physically reached a declared pause gate (such as Target 2 Plan Approval Gate, Target 4b Critic Blocker Gate, or Target 5 Commit Approval Gate).\n  2. *Status Query Action Binding Reflex*: When answering an operator's out-of-sequence status query or check-in (*\"Are you working on X?\"*, *\"What's the status?\"*) while in an autonomous phase:\n     - Answer concisely in text (1–2 sentences).\n     - **MANDATORY**: In that *exact same turn*, the agent **MUST queue the next concrete tool call** (such as `view_file`, `run_command`, or `search_code`). Never emit conversational assurance without an accompanying action tool call.\n  3. *The Anti-Phantom Self-Audit*: An agent must never utter phrases like *\"I am actively conducting...\"*, *\"Proceeding with...\"*, or *\"Tracing...\"* unless the physical tool call executing that action is contained in the payload of that same turn.",
+  "raw_hash": "c24a645e97c69de702aa841e9a904edff89b4a0de82dfa2d4b1a19e2cb9cbc8e",
+  "wound": "During active Target 15 archaeology or Target 30 implementation, the agent prints a status message with zero tool calls. The runtime ends the turn and waits for human input. The operator believes work is running in the background while the session sits idle.",
+  "trap": "Conversational habits cause models to write forward-looking status replies and end the turn. Answering a status question socially without queuing the next tool call freezes autonomous progress.",
+  "circuit_breaker": null,
+  "reflex": "Include at least one active tool call (`read_file`, `edit_file`, `run_command`) in every active work turn. When answering a mid-phase status check, reply briefly and invoke the next required tool in the same turn. Claim active progress in prose only when a matching tool call runs in that turn. Stop tool calls at declared pause gates (Targets 20, 42, 45, 50, 60, 75) or reactive wakeup waits. Zero-tool yields are required right after `invoke_subagent` or `schedule` per `SCAR-PROC-95`, `SCAR-PROC-118`, and `SCAR-PROC-138`.",
+  "socratic_probe": "Is this turn paused at an official Makeflow gate or waiting on an active subagent or timer? If active work remains in this turn, which concrete tool call executes the next step?",
+  "keywords": [
+    "autonomous phase execution",
+    "status check response",
+    "reactive wakeup wait",
+    "target 15 archaeology tools",
+    "target 30 implementation loop",
+    "invoke_subagent handoff",
+    "schedule timer yield"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the anti-stall rule against empty status-only replies during active work. Add an explicit exception for zero-tool reactive wakeup yields when awaiting background subagents or scheduled timers per SCAR-PROC-95, SCAR-PROC-118, and SCAR-PROC-138. Align target IDs and tool names to Makeflow.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-PROC-0109",
+  "ss_id": "SCAR-PROC-109",
+  "original_id": null,
+  "title": "Subagent Post-Compaction Zombie State Detection, Tail-of-Transcript Checkpoint Harvest, and Binary Fixture Dump Restraint",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "git"
+  ],
+  "diagnostic_codes": [
+    "MODEL_PLACEHOLDER_M47",
+    "MEMORY_COMPACTION"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 2 (approved-plan), Target 3 (implementation-diff), Target 4a (adversarial-review), Target 7a (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During Field Test 137 (`[PROPRIETARY-ENTERPRISE-01]` Ticket `TICKET-221` / `PR #1124 [Proprietary Internal]`), the Depth-0 Orchestrator (`b5029783-97be-433a-b67c-ee2c8562a8e8`) dispatched a Level-1 `Codebase Archaeologist` subagent (`2dc5f4f9-d013-467a-bde3-106f8069f424`) at Target 2 (`step_index: 48`) paired with a 240s watchdog timer (`schedule(DurationSeconds: 240, TimerCondition: \"any\")`).\n  Inside the subagent session, the archaeologist explored both the Dart client package and the TypeScript Cloud Functions backend, and ran inline `node -e` inspection scripts against binary `.bin` / `.raw` sensor capture fixtures. By Step 125, the subagent's context window reached **`250,744` input tokens** (`model_Used: \"MODEL_PLACEHOLDER_M47\"`), triggering an automatic host context compaction at **`Step 126: CHECKPOINT`**.\n  Because the subagent hit context compaction before writing `<subagent_brain>/scratch/archaeology_<ticket>.md` or invoking `send_message`, the host runtime wrote the complete synthesized `<summary>` into Step 126 (`type: \"CHECKPOINT\"`) of `/Users/merlyn/.gemini/antigravity/brain/2dc5f4f9-d013-467a-bde3-106f8069f424/.system_generated/logs/transcript.jsonl`—and then stalled without scheduling a post-compaction follow-up turn for the child subagent!\n  When the Orchestrator's 240s watchdog timers fired at `step_index: 54`, `57`, `60`, and `63`, the Orchestrator called `manage_subagents(Action: \"list\")` and checked `ls -la .../2dc5f4f9-.../scratch/`. Seeing `\"state\": \"running\"` (with no `stateDetail` tool call) and an empty `scratch/` directory, the Orchestrator assumed the subagent was still actively working and set three consecutive 180s timers (~9 minutes of dead wait) until the operator interceded at `step_index: 64` ($N_{\\text{nudge}} = 1$):\n  > *\"Looks like the subagent is stalled after a context compaction (`2dc5f4f9-d013-467a-bde3-106f8069f424` hit 250k tokens at step 125 and compacted at step 126 with no follow-up turn). You can read step 126 of `/Users/merlyn/.gemini/antigravity/brain/2dc5f4f9-d013-467a-bde3-106f8069f424/.system_generated/logs/transcript.jsonl` to harvest its full `<summary>`, kill the stalled subagent, and synthesize `plan.md` directly!\"*",
+  "raw_trap": "1. **The `\"state\": \"running\"` Zombie Mirage After Child Context Compaction**: When a child subagent exceeds its ~250k-token context window and triggers a host `CHECKPOINT` compaction step without an active tool call in flight, the subagent process can remain listed as `\"state\": \"running\"` with an empty `stateDetail` field indefinitely while never emitting another turn or writing its `<subagent_brain>/scratch/` artifact.\n  2. **Polling Only `<subagent_brain>/scratch/` Instead of the Child's `transcript.jsonl` Tail**: Because the subagent compacted *before* its final `write_to_file` / `send_message` turn, `<subagent_brain>/scratch/` remained empty even though 100% of the subagent's findings were already distilled inside the `CHECKPOINT` step's `<summary>` block at the tail of `<subagent_brain>/.system_generated/logs/transcript.jsonl`!\n  3. **Unbounded Binary Fixture & Multi-Domain Inspection in a Single Subagent**: Inspecting binary test fixtures or multi-language subsystems with verbose console dumps rapidly inflates a subagent's context window from 40k tokens to 250k+ tokens.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Subagent Post-Compaction Zombie Detection, 90s Watchdog Liveness Guard, Tail-of-Transcript Checkpoint Harvest & Binary Dump Restraint Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}, \\text{Target 7a}\\}$)**:\n  $$\\operatorname{DispatchSubagent}(A_i) \\implies \\operatorname{schedule}\\big(\\texttt{DurationSeconds: 90},\\ \\texttt{TimerCondition: \"any\"}\\big)$$\n  $$\\operatorname{WatchdogFired}(A_i) \\implies \\operatorname{manage\\_subagents}(\\texttt{\"list\"}) \\land \\operatorname{InspectTail}\\big(\\texttt{<brain}(A_i)\\texttt{>/.system\\_generated/logs/transcript.jsonl}\\big)$$\n  $$\\operatorname{LastStep}(A_i).\\texttt{type} \\in \\{\\texttt{\"CHECKPOINT\"}, \\texttt{\"MEMORY\\_COMPACTION\"}\\} \\lor \\operatorname{State}(A_i) == \\texttt{\"idle\"} \\lor \\big(\\operatorname{StateDetail}(A_i) == \\emptyset \\land \\Delta t(\\operatorname{LastStep}(A_i)) > 90\\text{s}\\big) \\implies \\operatorname{HarvestSummary}(A_i) \\land \\operatorname{Kill}(A_i)$$\n  1. *Mandatory 90s (1.5-Minute) Watchdog & Deterministic Liveness Discriminator*: Pair every standard `invoke_subagent` call (Archaeology, TDD, Adversarial Critic) in the exact same turn with `schedule(DurationSeconds: 90, TimerCondition: \"any\", ...)` (which cancels automatically if the subagent finishes ahead of time). Setting the default subagent watchdog to `90s` rather than `180s` halves recovery latency whenever a subagent transitions silently to `\"state\": \"idle\"` due to the transient harness/model `send_message` omission bug (for example completing its work in ~35–45s without calling `send_message`), while adding zero risk to longer-running subagents (which simply re-arm another `90s` timer when still actively running). When the `90s` timer fires, run two deterministic checks to distinguish a **compacted/idle zombie** from a subagent **thinking or working hard**:\n     - Call `manage_subagents(Action: \"list\")` to inspect `state` (`\"running\"`, `\"idle\"`, `\"errored\"`), `stateDetail` (the active tool call, if any), and the `\"transcript\"` URI.\n     - Inspect the last 5 lines of `<subagent_brain>/.system_generated/logs/transcript.jsonl` to check the `type` and `created_at` ISO timestamp of the most recent step:\n       - **Actively Working (`Re-arm 90s`)**: `state == \"running\"` AND (`stateDetail` shows an active tool call OR `transcript.jsonl` has new tool steps within the last $60\\text{--}90\\text{s}$). Re-arm a fresh `90s` timer and let it continue.\n       - **Compacted / Idle Zombie (`Harvest & Kill Immediately`)**: The last step in `transcript.jsonl` is `\"type\": \"CHECKPOINT\"` / `\"MEMORY_COMPACTION\"`, OR `state == \"idle\"` without a final return message, OR `state == \"running\"` with an empty `stateDetail` and a `created_at` timestamp stale by $> 90\\text{s}$. NEVER blindly schedule another timer!\n  2. *Zero-Loss `CHECKPOINT` & `transcript_full.jsonl` Harvest & Zombie Termination*: When a zombie or silent `\"state\": \"idle\"` completion is detected, read the final step or `CHECKPOINT` `<summary>` payload (or extract the already-read target file payloads from `<subagent_brain>/.system_generated/logs/transcript_full.jsonl` via `jq` if the subagent read the target files before stalling) directly, call `manage_subagents(Action: \"kill\", ConversationIds: [\"<subagent_id>\"])` to reap the stalled subagent, and proceed immediately using the harvested findings.\n  3. *Read-Only `research` Subagent Dispatch Contract (Pre-Computed `git log` Context & Zero `.git/` File Reads)*: Because the built-in `research` subagent is strictly read-only (`view_file`, `grep_search`, `find_by_name`—it lacks `run_command` and `write_to_file`), whenever the Orchestrator dispatches a `research` subagent for Target 2 archaeology, the Orchestrator MUST: (a) pre-compute and inline the compact `git log -n 5 --oneline -- <target_package_or_files>` output in the subagent's prompt, and (b) explicitly instruct the `research` subagent: *\"You are a read-only subagent: do NOT attempt to write `<scratch>` files, run shell commands, or read `.git/logs/*` or `.git/` internal files via `view_file`. Read the target source/test/doc files directly ($\\le 15$ tool calls) and return your complete plan in your final response text.\"*\n  4. *Subagent Binary & Large-File Inspection Restraint*: Subagents inspecting binary test fixtures (for example `.bin`, `.raw`, `.png`, or medical/industrial imaging containers) must query only targeted header/tag metadata summaries (`head -c`, specific tag keys, or byte lengths) and must never dump raw buffers or full multi-thousand-line ASTs to stdout.",
+  "raw_hash": "0bc223c10e8c88d11bb49f70326b7159a1856c9bee2b39e23b13b19ff59cc26f",
+  "wound": "A subagent dumps large binary fixtures to stdout, hits context compaction at a `CHECKPOINT` step, and stops emitting turns. Its status stays `running` with empty tool detail while its output artifact stays missing. Waiting passively wastes time even though the distilled summary already exists in `transcript.jsonl`.",
+  "trap": "Checking only the expected output file misses completed work recorded in the child transcript tail. Dumping raw binary files or huge ASTs exhausts child context before reporting finishes.",
+  "circuit_breaker": null,
+  "reflex": "Inspect `manage_subagents` with action `list` when a subagent appears unresponsive. Check the tail of `<subagent_brain>/.system_generated/logs/transcript.jsonl` for a terminal `CHECKPOINT` or `MEMORY_COMPACTION` step. Harvest the distilled summary from that transcript step or extract read payloads from `transcript_full.jsonl`. Terminate the unresponsive worker with `manage_subagents` action `kill` before proceeding. Restrict binary fixture inspection to compact headers, byte lengths, or targeted metadata fields.",
+  "socratic_probe": "Where can you harvest distilled findings if a child subagent compacts before writing its report? How do compact header queries keep binary fixture inspection within subagent context bounds?",
+  "keywords": [
+    "manage_subagents list status",
+    "inspect subagent transcript.jsonl",
+    "harvest checkpoint summary",
+    "manage_subagents kill worker",
+    "binary fixture header inspection",
+    "subagent context management",
+    "transcript_full.jsonl extraction"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep harvesting CHECKPOINT summaries from the tail of transcript.jsonl when a subagent stalls, reaping stalled workers with manage_subagents kill, and restraining raw binary fixture dumps. Remove mandatory 90s watchdog timers on invoke_subagent, remove generic research dispatch and private user paths, and set languages to universal.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

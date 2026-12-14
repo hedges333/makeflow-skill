@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-REVIEW-0022",
+  "ss_id": "SCAR-REVIEW-22",
+  "original_id": null,
+  "title": "The Adversarial Review Odometer & Iteration Thrash Convergence Brake",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 6 (Adversarial Review) / Step 6.5 (Blocker Triage Intercept)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An orchestrator agent runs repeated rounds of adversarial subagent code reviews (reaching double-digit iterations, such as Round 10–12). Because the agent omits any round numbering or iteration tracking from its output, the human operator has no visibility into whether the system is converging or thrashing in circles (*\"Are we making headway?\"*). Multiple iterations are needlessly spawned by partial-diff misunderstandings (such as evaluating a 1-line working tree diff against ticket requirements) or cascading minor critiques.",
+  "raw_trap": "*Infinite Refinement Thrashing & Missing Iteration Odometers*. Agents treat each adversarial rejection as an isolated local failure, spinning off subsequent review cycles without tracking cumulative convergence metrics. Without an explicit iteration threshold, simulated annealing fails to cool down, and the agent continues running autonomous review loops indefinitely.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Review Odometer & Convergence Brake Invariant**:\n  $$\\operatorname{DispatchReview}(n, m) \\implies \\operatorname{DisplayHeader}(\\texttt{\"### 🛡️ Adversarial Review — Round \"} n \\ \\texttt{\" (Post-Push \\#\"} m \\texttt{\")\"})$$\n  $$n \\ge 4 \\implies \\operatorname{HaltForHumanSteering} \\prec \\operatorname{DispatchReview}(n+1, m)$$\n  1. *Visible Review Odometer*: Every review dispatch and resulting debrief MUST explicitly display the iteration count in its header:\n     `### 🛡️ Adversarial Review — Round N (Post-Push #M)`\n  2. *The Round 4 Convergence Brake*: If adversarial review reaches **Round $\\ge 4$**, the orchestrator is strictly prohibited from autonomously launching Round 5. It MUST halt, present a comprehensive convergence audit to the human operator (detailing all remediated blockers, standing disputes, and the remaining diff), and request explicit human steering before continuing.\n  3. *Full-Branch Diff Invariant*: Verify that the diff supplied to the critic is the complete branch diff (`git diff origin/main...HEAD`), never an uncommitted single-line snippet from the working tree.",
+  "raw_hash": "d9fc4b7777a63486de6dcef509d9b7c52de9cfa22bba922e44fcb6ef82a3abc4",
+  "wound": "An orchestrator runs many adversarial review rounds without displaying a round counter. The operator cannot tell whether the diff is converging or looping. Repeated rounds also happen when the critic inspects a tiny working-tree snippet instead of the full staged Merkle tree diff.",
+  "trap": "The agent treats each review rejection as an isolated event and launches new rounds without tracking cumulative iteration counts. Without a visible round counter and convergence brake, review loops thrash without human steering.",
+  "circuit_breaker": null,
+  "reflex": "Track every review round visibly and halt for convergence steering at Round 4.\n\n$$\\operatorname{DispatchReview}(n, m) \\implies \\operatorname{DisplayHeader}(\\texttt{\"### Adversarial Review: Round \"} n \\ \\texttt{\" (Post-Push \\#\"} m \\texttt{\")\"})$$\n$$n \\ge 4 \\implies \\operatorname{HaltForHumanSteering} \\prec \\operatorname{DispatchReview}(n+1, m)$$\n\n1. Print the round counter header `### Adversarial Review: Round N (Post-Push #M)` on every review dispatch and debrief.\n2. Pause at Target 42 whenever blockers appear so the human operator steers remediation.\n3. Trigger a full convergence audit at Round 4 or higher instead of launching another review round automatically.\n4. List all resolved blockers, open disputes, and remaining diff scope at the Target 42 pause gate.\n5. Verify that Target 40 supplies the full Makeflow Merkle tree diff locked against `.workflow/state/approved_tree.txt`, never a partial snippet.",
+  "socratic_probe": "Which review round number appears in the current Target 40 debrief header? Does the Target 40 critic diff match the full Merkle tree locked in `.workflow/state/approved_tree.txt`?",
+  "keywords": [
+    "Target 40 review round",
+    "track review iteration count",
+    "Merkle tree diff approved_tree.txt",
+    "Target 42 convergence audit",
+    "dispatch adversarial critic review",
+    "multi-round code review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Replace git diff origin/main...HEAD with Makeflow Target 40 Merkle tree diff against approved_tree.txt and align convergence brake with Target 42 pause gates.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

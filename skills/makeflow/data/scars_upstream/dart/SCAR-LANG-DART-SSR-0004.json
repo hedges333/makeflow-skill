@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-SSR-0004",
+  "ss_id": "SCAR-SSR-04",
+  "original_id": null,
+  "title": "Declarative HTML Element Identifier Shadowing in Web Frameworks (The `avoid_types_as_parameter_names` Closure Trap)",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Implementation) & Step 7 (Static Analysis Verification) & Step 9 (Adversarial Review - Pillar 2 Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "```text\n  info - test/components/page_layout_social_test.dart:32:12 - The parameter\n         name 'a' matches a visible type name. Try adding a name for the\n         parameter or changing the parameter name to not match an existing\n         type. - avoid_types_as_parameter_names\n  ```\n  Static analysis halts CI pipelines with fatal informational diagnostics or warnings because an anonymous closure parameter collides with an imported HTML tag builder or type identifier.",
+  "raw_trap": "The Single-Letter HTML Tag Closure Parameter Idiom. In idiomatic functional Dart, developers and language models frequently use single-letter variables for anonymous closure parameters based on element concepts—such as `(a) => a.attributes['href'] == ...` for anchor tags, `(p) => p.text` for paragraph elements, or `(s) => s.contains(...)` for spans. In declarative web frameworks (such as Jaspr, package:html, or web component DSLs), standard HTML tags (`a`, `p`, `s`, `b`, `i`, `q`, `sub`, `table`, `form`, etc.) are imported directly into the lexical scope as top-level builder functions or component types. Consequently, single-letter lambda parameters collide with visible types and functions in scope, immediately triggering the `avoid_types_as_parameter_names` analyzer rule.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Unambiguous Element Identifier Invariant**:\n  $$\\forall e \\in \\operatorname{Closures}(\\mathcal{C}_{\\text{declarative\\_web}}), \\quad \\operatorname{ParamName}(e) \\cap \\operatorname{ExportedHTMLTags} = \\emptyset$$\n  In any file or test suite importing declarative web frameworks or HTML component builders (such as `package:jaspr/jaspr.dart`), closure and lambda parameters must NEVER use single-letter abbreviations that match HTML tags (`a`, `p`, `s`, `b`, `i`, `q`, etc.). Always use explicit, descriptive parameter names (for example `anchor`, `paragraph`, `spanElement`, `element`, `node`, `item`, or `targetLink`).",
+  "raw_hash": "9d2402597c174480729133eb774712f883e2b1fb245f9e8736856a7a85442069",
+  "wound": "Static analysis halts CI with diagnostic output when a closure parameter matches an imported HTML tag type.\n```text\n  info - test/components/page_layout_social_test.dart:32:12 - The parameter\n         name 'a' matches a visible type name. Try adding a name for the\n         parameter or changing the parameter name to not match an existing\n         type. - avoid_types_as_parameter_names\n  ```\nImported web component builders place short tag names directly in lexical scope.",
+  "trap": "Developers often write single-letter closure parameters like `(a) => a.attributes['href'] == ...`, `(p) => p.text`, or `(s) => s.contains(...)`. Declarative web libraries export HTML tags like `a`, `p`, `s`, `b`, `i`, `q`, `sub`, `table`, and `form` into scope. Those parameter names trigger the `avoid_types_as_parameter_names` analyzer rule.",
+  "circuit_breaker": null,
+  "reflex": "Use descriptive non-colliding parameter names in declarative web closures.\n$$\\forall e \\in \\operatorname{Closures}(\\mathcal{C}_{\\text{declarative\\_web}}), \\quad \\operatorname{ParamName}(e) \\cap \\operatorname{ExportedHTMLTags} = \\emptyset$$\nFiles importing `package:jaspr/jaspr.dart` forbid HTML tag names like `a`, `p`, `s`, `b`, `i`, or `q` as lambda parameters. Name closure parameters explicitly as `anchor`, `paragraph`, `spanElement`, `element`, `node`, `item`, or `targetLink`.",
+  "socratic_probe": "Which HTML tag builders does `package:jaspr/jaspr.dart` export into this file scope? Which descriptive names replace single-letter closure parameters here?",
+  "keywords": [
+    "write Jaspr component closures",
+    "filter HTML elements in Dart",
+    "query anchor attributes in test",
+    "import package:jaspr/jaspr.dart",
+    "iterate DOM nodes in Dart",
+    "inspect rendered HTML tags"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

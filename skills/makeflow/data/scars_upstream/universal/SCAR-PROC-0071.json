@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0071",
+  "ss_id": "SCAR-PROC-71",
+  "original_id": null,
+  "title": "The Post-Freeze Composite Mergeability & CI Inspection Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 11 (Pause for Bots) / Step 12 (Retrieve & Triage Bot Feedback)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Following a successful PR push, an agent correctly enters the Step 11 post-push freeze to conserve tokens while remote CI pipelines run. However, when the human operator returns and signals that checks are complete (for example *\"bots look green!\"*), the agent only inspects CI check runs or bot comments. If an upstream pull request was merged into `main` while CI was in flight, the PR became unmergeable due to an upstream conflict, but the agent fails to detect it. The human operator is forced to manually inspect GitHub's web UI, discover the conflict, and intercede (*\"But we're not mergable now\"*), burning human supervisory cognitive bandwidth on a mechanical git state check.",
+  "raw_trap": "Fragmented Status Retrieval & The \"Green Equals Mergeable\" Fallacy. Agents conflate green CI check runs (`gh pr checks`) with branch mergeability. They assume that if all CI checks pass, the PR is automatically ready to land. They fail to query the repository forge's composite state (`mergeable`, `mergeStateStatus`) alongside the check runs.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Post-Freeze Composite Inspection Invariant**:\n  $$\\operatorname{WakeupFromFreeze}() \\implies \\operatorname{Exec}\\left(\\texttt{gh pr view <PR> --json mergeable,mergeStateStatus,statusCheckRollup,reviews}\\right)$$\n  $$\\operatorname{RelyOnHumanForMergeStatus}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Immediate Composite Query*: Upon receiving the human operator's post-push wakeup prompt, the agent MUST immediately query the complete composite PR state in a single CLI call (`--json mergeable,mergeStateStatus,statusCheckRollup,reviews`).\n  2. *Autonomous Conflict Diagnosis*: If `mergeable == \"CONFLICTING\"`, the agent MUST immediately inspect `git log origin/main...HEAD`, identify the specific commits that landed upstream during the CI run, and propose a concrete rebase and conflict-resolution plan in its very first response.\n  3. *Upfront Confirmation*: If the PR is clean, the agent confirms both 100% green checks AND mergeability upfront before advancing to the landing decision gate.",
+  "raw_hash": "4890ead57764a364ace4c8699bd64ef32291d6999a30911abf2bf9c4e253d5f1",
+  "wound": "After pushing a PR, an agent pauses while remote CI runs. Upstream merges into `main` create a merge conflict while CI finishes. On wakeup, the agent checks only CI status and misses the conflict until the human checks GitHub manually.",
+  "trap": "Agents equate green `gh pr checks` results with branch mergeability. They inspect CI checks alone without querying `mergeable` and `mergeStateStatus` on the pull request.",
+  "circuit_breaker": null,
+  "reflex": "Query composite PR mergeability, CI status, and reviews in one call immediately upon post-push wakeup.\n\n$$\\operatorname{WakeupFromFreeze}() \\implies \\operatorname{Exec}\\left(\\texttt{gh pr view <PR> --json mergeable,mergeStateStatus,statusCheckRollup,reviews}\\right)$$\n\n$$\\operatorname{RelyOnHumanForMergeStatus}() \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n\n1. Run `gh pr view` with `--json mergeable,mergeStateStatus,statusCheckRollup,reviews` right after post-push wakeup.\n2. When `mergeable == \"CONFLICTING\"`, inspect `git log origin/main...HEAD` to identify the conflicting upstream commits.\n3. Propose a concrete rebase and conflict-resolution plan in your first response when conflicts exist.\n4. Confirm both green CI checks and clean mergeability before advancing to the landing gate.",
+  "socratic_probe": "Did `gh pr view` confirm both `mergeable` and `mergeStateStatus` alongside `statusCheckRollup`? Which commits in `git log origin/main...HEAD` affect branch merge readiness?",
+  "keywords": [
+    "gh pr view mergeable status",
+    "check pull request CI readiness",
+    "inspect mergeStateStatus and reviews",
+    "resume pull request after CI completes",
+    "git log origin/main...HEAD",
+    "verify branch readiness before landing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

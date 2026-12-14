@@ -242,7 +242,7 @@ Repositories that commit deterministic build outputs (such as `skills/makeflow/d
     "deterministicArtifacts": [
       {
         "path": "skills/makeflow/data/scars_registry.db",
-        "rebuildCmd": "git checkout origin/main -- skills/makeflow/data/scars_registry.db && make build-scars",
+        "rebuildCmd": "make build-scars",
         "verifyCmd": "python3 scripts/build_scars_db.py --check"
       }
     ]

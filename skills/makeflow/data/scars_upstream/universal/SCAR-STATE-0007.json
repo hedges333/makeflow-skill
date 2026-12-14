@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-STATE-0007",
+  "ss_id": "SCAR-STATE-07",
+  "original_id": null,
+  "title": "Hardware Sampling Noise & Metric Leakage in Reactive Domain State (The Leaky Pipeline Invariant)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "High-velocity user input (such as a 120 Hz scroll fling or touch gesture) causes event drops in rate-limited or mutexed scheduling policies (`droppable`). Attempting to surface these occurrences, developers fold mechanical drop counts, throttle metrics, or pipeline status flags directly into domain state models (for example `FeedLoaded(droppedEvents: 12)`). This binds core business domain state to client hardware refresh rates and input device physics (a 120 Hz ProMotion display generating 30 threshold ticks versus a 60 Hz display generating 15, a mouse wheel generating 3, and a precision trackpad generating 50). This hardware variance pollutes domain models, degrades caching semantics, and forces continuous, high-frequency widget re-evaluations during peak rasterization windows. Furthermore, in failure scenarios (such as an in-flight network request failing while the list comes to rest with \"stopped thumb\"), tracking the dropped counter yields zero actionable recovery path, because user-initiated retry affordances re-dispatch the event once the concurrency mutex unlocks regardless of how many prior ticks were dropped.",
+  "raw_trap": "The Metric Leakage Fallacy and State Plumbing Seduction. When developers or language models debate dropped events, they conflate *reactive domain state* ($S_n \\to S_{n+1}$, which drives UI layout and presentation) with *pipeline operational telemetry* (metadata regarding event transport, scheduling, and queue dynamics). Pre-trained models readily hallucinate state properties (`droppedCount`, `isThrottled`) on domain states, polluting domain models and violating the fundamental separation of concerns.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Strict Isolation of Domain State vs Pipeline Telemetry (The Leaky Pipeline Invariant)**:\n1. *Domain State Purity*: Domain state ($S_n \\to S_{n+1}$) must exclusively represent business domain entities and user-actionable presentation data. It must remain strictly invariant to input hardware sampling rates, refresh frequencies, sensor jitter, and scheduling mechanics.\n  2. *Out-of-Band Telemetry Isolation*: Pipeline operational metrics (event drops, preemption flags, queue wait times, rate-limiting counts) belong strictly to the out-of-band diagnostic telemetry channel (`onTelemetry` $\\to$ DevTools / OpenTelemetry), never inside domain state objects.\n  3. *State-Driven Failure Recovery*: UI error handling and recovery affordances must be driven by deterministic state machine transitions (for example rendering an inline retry button on `Status.failure`), never by inspecting transport-layer drop tallies.",
+  "raw_hash": "8f7bbe385fa11e5f45db110933f95efdef7ea2e56003ed4e56c90bda65fadb05",
+  "wound": "High-rate user gestures drop events under rate-limited or `droppable` scheduling policies. Folding drop counts or throttle flags into domain state like `FeedLoaded(droppedEvents: 12)` couples business state to display refresh rates and input hardware. This hardware variance breaks caching and triggers extra UI rebuilds during peak rendering. Drop counts also provide no recovery action when an in-flight request fails, because user retry triggers normally once the mutex unlocks.",
+  "trap": "Developers conflate reactive domain state ($S_n \\to S_{n+1}$) with pipeline operational telemetry. They add `droppedCount` or `isThrottled` fields to domain models, breaking separation of concerns.",
+  "circuit_breaker": null,
+  "reflex": "Keep domain state ($S_n \\to S_{n+1}$) limited to business entities and user-actionable presentation data. Keep domain state invariant to hardware refresh rates, sensor jitter, and scheduling mechanics. Route drop counts, preemption flags, and queue wait times through out-of-band telemetry (`onTelemetry` $\\to$ DevTools or OpenTelemetry). Drive UI recovery from explicit state transitions like rendering a retry control on `Status.failure`.",
+  "socratic_probe": "How does client display refresh rate alter drop counters stored inside domain state? Which out-of-band telemetry channel keeps scheduling metrics separate from UI state?",
+  "keywords": [
+    "rate-limited scroll event state design",
+    "droppable bloc event handler telemetry",
+    "reactive domain state model fields",
+    "out-of-band OpenTelemetry pipeline metrics",
+    "UI retry state machine transitions",
+    "high-frequency gesture input state",
+    "separate telemetry from UI state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

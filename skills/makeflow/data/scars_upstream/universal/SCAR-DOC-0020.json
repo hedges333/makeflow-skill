@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0020",
+  "ss_id": "SCAR-DOC-20",
+  "original_id": null,
+  "title": "Monorepo Static Version String Synchronous Alignment & Automated Pre-Release Grep Invariant",
+  "category": "DOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 20, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When preparing a multi-package version milestone promotion (for example `0.1.2` $\\to$ `1.0.0`), naive implementation plans frequently update only package `pubspec.yaml` and `CHANGELOG.md` files, or assume static version strings exist in sibling README ecosystem tables. When questioned during plan proposal ($N_{\\text{dev}} = 1$), an explicit codebase audit revealed that:\n  1. Monorepo ecosystem tables across package READMEs used dynamic shield badges (`https://img.shields.io/pub/v/<pkg>.svg`), leaving zero static version strings to edit in 11 sibling packages.\n  2. Conversely, living examples (`examples/genui_flight_booking`, `examples/genui_tui_agent`), documentation installation tables (`DocsInstallationPage`), package documentation guides (`DocsPkgGenuiPage`, `DocsPkgGenuiFlutterPage`), and interactive package catalogs (`PackageCatalog.allPackages`) harbored hardcoded static dependency versions (`^0.1.2`, `^0.1.1`) that would cause documentation drift and broken example compilation upon release.",
+  "raw_trap": "Assuming all documentation uses either purely dynamic badges or purely static strings, and failing to execute an exhaustive workspace-wide negative grep (`git grep -n \"0.1\\.\"`) during Target 15 Archaeology before locking the implementation plan.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Automated Pre-Release Workspace Negative Grep & Concentric Version Matrix**:\n  $$\\operatorname{PromoteVersion}(\\text{pkg}, V_{\\text{old}} \\to V_{\\text{new}}) \\implies \\operatorname{Verify}(\\texttt{git grep } V_{\\text{old}} \\equiv \\emptyset) \\land \\operatorname{AuditExamples} \\land \\operatorname{SyncDocCatalog}$$\n  1. *Negative Regex Archaeology*: At Target 15, before authoring `plan.md` for any version bump, execute an exhaustive workspace grep:\n     ```bash\n     git grep -n \"<major>.<minor>\\.\" -- \":!*CHANGELOG.md\" \":!*.git*\"\n     ```\n  2. *Tripartite Alignment Ring*:\n     - **Ring 1 (Package Metadata)**: Package `pubspec.yaml` and `CHANGELOG.md` (`## <version>`).\n     - **Ring 2 (Living Examples)**: Dependency declarations in `examples/*/pubspec.yaml`.\n     - **Ring 3 (Website & Static Docs)**: Installation matrices (`docs_installation.dart`), package guides (`docs_pkg_*.dart`), and dynamic/static catalog entries (`package_catalog.dart`).\n  3. *Zero Static Strings in Ecosystem Tables*: Prefer dynamic SVG badges for intra-monorepo sibling tables; if static snippets are present, ensure they are locked to the promoted release version.",
+  "raw_hash": "f4ade825aaace5d2ee714885b67a20ea314b0f5124dab94647364e074304aa1c",
+  "wound": "When promoting a multi-package release such as `0.1.2` $\\to$ `1.0.0`, plans often update only `pubspec.yaml` and `CHANGELOG.md`. Some plans also assume sibling READMEs hold static version strings. During plan review ($N_{\\text{dev}} = 1$), an audit found dynamic badges (`https://img.shields.io/pub/v/<pkg>.svg`) in sibling README tables. Meanwhile, examples (`examples/genui_flight_booking`, `examples/genui_tui_agent`), `DocsInstallationPage`, `DocsPkgGenuiPage`, `DocsPkgGenuiFlutterPage`, and `PackageCatalog.allPackages` kept hardcoded `^0.1.2` and `^0.1.1` strings that break examples upon release.",
+  "trap": "Authors assume docs use only dynamic badges or only static strings. They skip a full workspace search with `git grep -n \"0.1\\.\"` during archaeology before locking the plan.",
+  "circuit_breaker": null,
+  "reflex": "Run a negative workspace grep and align all three version rings during every release promotion.\n$$\\operatorname{PromoteVersion}(\\text{pkg}, V_{\\text{old}} \\to V_{\\text{new}}) \\implies \\operatorname{Verify}(\\texttt{git grep } V_{\\text{old}} \\equiv \\emptyset) \\land \\operatorname{AuditExamples} \\land \\operatorname{SyncDocCatalog}$$\n1. Run a workspace grep before writing `plan.md` for any version bump.\n```bash\n     git grep -n \"<major>.<minor>\\.\" -- \":!*CHANGELOG.md\" \":!*.git*\"\n     ```\n2. Update package `pubspec.yaml` and `CHANGELOG.md` (`## <version>`).\n3. Update dependency versions in `examples/*/pubspec.yaml`.\n4. Update static version strings in website guides such as `docs_installation.dart`, `docs_pkg_*.dart`, and `package_catalog.dart`.\n5. Prefer dynamic SVG badges in monorepo tables and lock any static snippet to the promoted version.",
+  "socratic_probe": "Did you run a workspace-wide `git grep` for the previous version string before finalizing the release plan? Are example `pubspec.yaml` files and website installation guides aligned with the promoted version? Do sibling ecosystem tables use dynamic pub badges or synchronized version snippets?",
+  "keywords": [
+    "dart package version bump",
+    "monorepo release promotion",
+    "update examples pubspec version",
+    "git grep version strings",
+    "pub.dev shields badge",
+    "sync docs installation version",
+    "pre-release version audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

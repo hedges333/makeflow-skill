@@ -10,7 +10,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | :--- | :--- |
 | `scripts/ast_scrub.py` | AST-Based Exception-Handling Anti-Pattern Scrubber CLI entrypoint (SCAR-ERR-05). |
 | `scripts/audit_transcripts.py` | Thin CLI entrypoint for auditing agy transcript.jsonl scar queries (GH-365). |
-| `scripts/build_scars_db.py` | Thin CLI entrypoint for compiling Makeflow per-scar JSON files into SQLite (GH-477). |
+| `scripts/build_scars_db.py` | Thin CLI entrypoint for compiling Makeflow and upstream per-scar JSON files into SQLite (GH-477, GH-507). |
 | `scripts/changelog.py` | Target 90 Changelog Formatter and Validator CLI entrypoint (GH-228). |
 | `scripts/commit_msg.py` | Commit Message Formatter and Validator CLI entrypoint. |
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |
@@ -18,7 +18,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |
 | `scripts/install_opencode.py` | OpenCode native Makeflow installer CLI wrapper (GH-480, SCAR-ARCH-05). |
 | `scripts/local_tickets.py` | Local Ticket Management CLI entrypoint (GH-124). |
-| `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance (GH-357). |
+| `scripts/maintain_scars.py` | Thin CLI entrypoint for interactive synthetic scar maintenance over JSON and SQLite (GH-357, GH-507). |
 | `scripts/pre_invocation.py` | PreInvocation hook CLI entrypoint for Antigravity (GH-392, SCAR-ARCH-05). |
 | `scripts/pre_tool_guard.py` | PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-05). |
 | `scripts/scar_miner.py` | Thin CLI entrypoint for Target 90 Rapid-Regret Miner SQLite workflows (GH-117, GH-304). |
@@ -26,7 +26,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/signal_trap.py` | POSIX Signal Trapping & Graceful Teardown CLI entrypoint (SCAR-SYS-07). |
 | `scripts/static_check.py` | Pre-flight structural static analysis runner CLI entrypoint (SCAR-TEST-10). |
 | `scripts/stop_guard.py` | Stop hook CLI entrypoint for Antigravity (GH-479, SCAR-ARCH-05). |
-| `scripts/sync_synthetic_scars.py` | Thin CLI entrypoint for upstream synthetic scars synchronization (GH-209). |
+| `scripts/sync_synthetic_scars.py` | Thin CLI entrypoint for syncing upstream synthetic scars into per-scar JSON and SQLite (GH-209, GH-507). |
 | `scripts/tdd_guard.py` | Cryptographic Red-Green TDD Guard CLI entrypoint (SCAR-TEST-12). |
 | `scripts/terminal_title.py` | Dynamic Terminal Title Utility CLI entrypoint (GH-73). |
 | `scripts/workflow_gates.py` | Workflow Gate Validator CLI entrypoint (GH-64, GH-97). |

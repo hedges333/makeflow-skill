@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-DATA-0001",
+  "ss_id": "SCAR-DATA-07",
+  "original_id": null,
+  "title": "LLM Stream Truncation Blind Spot on `finishReason: 'CONTINUATION'` with Non-Empty Partial Text",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SyntaxError",
+    "MAX_TOKENS"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Structured-output LLM callers frequently guard against truncation with `if (reason === 'MAX_TOKENS' || (!text && reason !== 'STOP'))`. When a newer model stops mid-JSON with `finishReason: 'CONTINUATION'` (or another non-`STOP` incomplete reason) while returning non-empty partial `text`, `!text` is `false` and `reason === 'MAX_TOKENS'` is `false`. The guard passes, and downstream `JSON.parse(text)` throws an unhandled `SyntaxError` instead of triggering retry, continuation, or fallback handling.",
+  "raw_trap": "*The `MAX_TOKENS`-Only Truncation Fallacy*. Developers and LLMs assume `MAX_TOKENS` is the sole `finishReason` capable of producing non-empty truncated output, and treat all other non-`STOP` finish reasons as empty-body failures (`!text && reason !== 'STOP'`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Do not gate non-`STOP` `finishReason` checks on `!text`! Newer model runtimes emit `finishReason: 'CONTINUATION'` alongside non-empty partial JSON. Any `finishReason` other than `STOP` must be treated as incomplete/truncated before calling `JSON.parse`!\"",
+  "raw_circuit_breaker": "\"HALT! Do not gate non-`STOP` `finishReason` checks on `!text`! Newer model runtimes emit `finishReason: 'CONTINUATION'` alongside non-empty partial JSON. Any `finishReason` other than `STOP` must be treated as incomplete/truncated before calling `JSON.parse`!\"",
+  "raw_reflex": "$$\\operatorname{IsComplete}(r, t) \\iff r = \\texttt{'STOP'} \\land \\operatorname{NonEmpty}(t)$$\n  1. **Positive Terminal Allowlist**: Treat `finishReason !== 'STOP'` as incomplete/truncated regardless of whether `text` is non-empty (or explicitly include `'CONTINUATION'` alongside `'MAX_TOKENS'` in truncation/retry guards) before attempting `JSON.parse`.\n  2. **Unit Test Coverage**: Include a test fixture with `finishReason: 'CONTINUATION'` and truncated non-empty JSON `text` to verify that the caller triggers continuation/fallback handling rather than crashing in `JSON.parse`.",
+  "raw_hash": "85e4d15d1b5477543a80fd222d993d732e82cf086bf87227400a56e9ec354734",
+  "wound": "Structured-output LLM callers often detect truncation with `if (reason === 'MAX_TOKENS' || (!text && reason !== 'STOP'))`. A newer model can stop mid-JSON with `finishReason: 'CONTINUATION'` or another incomplete non-`STOP` reason and return non-empty partial `text`. In this case, `!text` is `false` and `reason === 'MAX_TOKENS'` is `false`. The guard passes, so `JSON.parse(text)` throws an unhandled `SyntaxError` instead of running retry, continuation, or fallback handling.",
+  "trap": "This trap is the `MAX_TOKENS`-Only Truncation Fallacy. Developers and LLMs assume `MAX_TOKENS` is the only `finishReason` that produces non-empty truncated output. They treat every other non-`STOP` finish reason as an empty-body failure with `!text && reason !== 'STOP'`.",
+  "circuit_breaker": "Halt. Do not gate non-`STOP` `finishReason` checks on `!text`. Newer model runtimes emit `finishReason: 'CONTINUATION'` with non-empty partial JSON. Before you call `JSON.parse`, treat any `finishReason` other than `STOP` as incomplete or truncated.",
+  "reflex": "$$\\operatorname{IsComplete}(r, t) \\iff r = \\texttt{'STOP'} \\land \\operatorname{NonEmpty}(t)$$\n\n1. Before you call `JSON.parse`, treat `finishReason !== 'STOP'` as incomplete or truncated even when `text` is non-empty. You can also include `'CONTINUATION'` with `'MAX_TOKENS'` in truncation or retry guards.\n2. Add a test fixture with `finishReason: 'CONTINUATION'` and truncated non-empty JSON `text`. Make sure that the caller runs continuation or fallback handling instead of crashing in `JSON.parse`.",
+  "socratic_probe": "Before calling `JSON.parse`, what happens when a model returns non-empty partial JSON with `finishReason: 'CONTINUATION'`? Will you halt parsing whenever `finishReason` differs from `STOP` even when `text` is non-empty?",
+  "keywords": [
+    "parse structured JSON LLM output",
+    "check LLM finishReason status",
+    "handle CONTINUATION finishReason response",
+    "JSON.parse streaming model response",
+    "MAX_TOKENS completion guard",
+    "structured output retry continuation",
+    "LLM response completeness check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

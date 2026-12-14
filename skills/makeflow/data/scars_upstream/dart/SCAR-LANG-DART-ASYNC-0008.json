@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0008",
+  "ss_id": "SCAR-ASYNC-08",
+  "original_id": null,
+  "title": "The Action Response Broadcast Stream Loss & Late-Subscriber Race (The Bounded Surface Replay Stream Invariant)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In interactive agentic and generative UI architectures, user-initiated action responses and client events are backed by an unbuffered broadcast stream controller (`StreamController<A2uiActionResponse>.broadcast()`). When an AI agent connects asynchronously or UI navigation tears down and re-attaches stream listeners across route transitions, actions emitted prior to subscription or during the re-subscription gap are permanently dropped into the ether. The agent waits indefinitely for user confirmation, causing a complete communicative deadlock.",
+  "raw_trap": "The Ephemeral UI Broadcast Fallacy. Developers assume broadcast streams are the standard choice for multi-subscriber event channels, forgetting that asynchronous agents and reactive UI components do not attach subscribers synchronously at surface creation.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bounded Action Replay Stream Invariant**:\n$$\\forall e \\in \\operatorname{ActionResponses}, \\quad \\operatorname{Emit}(e) \\implies \\operatorname{Buffer}_{\\le K}(e) \\quad \\land \\quad \\operatorname{Subscribe}(\\operatorname{Agent}) \\implies \\operatorname{Replay}(\\operatorname{Buffer})$$\n  1. *Buffered Replay for Action Streams*: Client action and tool response streams exposed to AI agents or external orchestrators must be backed by a buffered replay stream (for example `_responseHistory`) that captures recent unhandled actions and delivers them to late-attaching subscribers upon connection.\n  2. *Lifecycle-Coupled Buffer Teardown*: The replay buffer must be strictly bound to the surface lifecycle. It must be flushed on explicit surface resets (`ResetSurface`) and cleared on container disposal (`close()`) to prevent unbounded memory growth or cross-session stale event delivery.",
+  "raw_hash": "65bacd2bd078050268e31bc7371a5b5b6166fcda34e6de9da059846cc8625932",
+  "wound": "Interactive generative UI systems often emit client events through an unbuffered `StreamController<A2uiActionResponse>.broadcast()`. When an agent connects asynchronously or navigation re-attaches listeners across route transitions, the controller permanently drops earlier events. The agent then waits forever for user confirmation and deadlocks.",
+  "trap": "You assume broadcast streams are safe for multi-subscriber action channels. You forget that asynchronous agents and reactive UI components do not subscribe immediately at surface creation.",
+  "circuit_breaker": null,
+  "reflex": "Back agent action response streams with a bounded lifecycle-coupled replay buffer.\n$$\\forall e \\in \\operatorname{ActionResponses}, \\quad \\operatorname{Emit}(e) \\implies \\operatorname{Buffer}_{\\le K}(e) \\quad \\land \\quad \\operatorname{Subscribe}(\\operatorname{Agent}) \\implies \\operatorname{Replay}(\\operatorname{Buffer})$$\n1. Store recent unhandled actions in a bounded replay buffer such as `_responseHistory`.\nReplay buffered actions immediately when a late subscriber attaches.\n2. Couple the replay buffer directly to the surface lifecycle.\nFlush the buffer on explicit `ResetSurface` resets.\nClear the buffer on `close()` to prevent unbounded memory growth or stale cross-session events.",
+  "socratic_probe": "If an agent attaches after user interaction, will an unbuffered broadcast stream drop actions and stall confirmation? Did you back the action stream with a bounded `_responseHistory` replay buffer for late subscribers? Do `ResetSurface` and `close()` flush the replay buffer to prevent stale events and memory growth?",
+  "keywords": [
+    "Dart broadcast StreamController",
+    "late subscriber stream replay",
+    "bounded action response buffer",
+    "A2UI action response stream",
+    "route transition stream listener",
+    "surface reset buffer flush",
+    "container close stream cleanup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

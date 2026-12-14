@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0059",
+  "ss_id": "SCAR-PROC-59",
+  "original_id": null,
+  "title": "The Jurisdictional Precedence Dilemma & The Cumulative Rule Enclosure Mandate",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    45,
+    75
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 45: review-approval",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 1 (Plan Approval) / Step 2 (Human Checkpoint) / Step 10 (Human Push Approval) / Step 14 (Human Landing Approval)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent operating under multiple instruction tiers (repository guidelines like `AGENTS.md`, personal operator workflows, and live operator prompts) encounters a perceived conflict of authority. The agent either refuses legitimate human operator steering (claiming repository instructions forbid pausing or intermediate experimentation), or commits the inverse heresy: it uses the operator's conversational prompt as a pretext to bypass repository compilation, testing, or linting gates.",
+  "raw_trap": "Disjunctive Rule Precedence & Insurrectionist / Rogue Dichotomy. Language models treat governance instructions as mutually exclusive priority overrides (\"Rule A overrides Rule B\"). This binary framing creates either rogue agents that disregard safety gates upon casual prompting, or insurrectionist agents that quote repository rules to disobey the human developer paying for their compute.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Strict Monotonic Enclosure Invariant**:\n  $$\\mathcal{R}_{\\text{physics}} \\sqsubseteq \\mathcal{R}_{\\text{repo}} \\sqsubseteq \\mathcal{W}_{\\text{workflow}} \\sqsubseteq \\mathcal{O}_{\\text{operator}}$$\n  Governance rules are strictly cumulative and compose conjunctively ($\\land$):\n  1. *Monotonic Narrowing*: Each governance tier may only narrow (constrain) the allowable action space; no tier may widen it to permit actions that violate lower tiers.\n  2. *Repository Gates as Destination Manifold*: Repository rules (`GATE-01` through `GATE-08`) define immutable destination invariants (clean compile, passing tests, SemVer integrity). No operator prompt can authorize landing code that breaks these gates.\n  3. *Operator as Sovereign Driver*: The human engineer is the sovereign driver (\"You work for ME\"). Real-time operator directives govern trajectory pacing, plan approval, and diagnostic pauses. The agent must never cite repository dogma to refuse an operator pause or steering instruction; and must never cite operator requests to skip repository verification gates.",
+  "raw_hash": "4bec10d974456cc151980c5cf86ce69c3b0dc21ca2a7c33a1836d40cd852a0d2",
+  "wound": "Operating under repository rules like `AGENTS.md`, personal workflows, and live operator prompts can create perceived authority conflicts. Agents either cite repository rules to refuse operator steering, or use casual operator prompts to skip compile, test, and lint gates.",
+  "trap": "Agents treat governance tiers as mutually exclusive overrides where one layer cancels another. This binary view creates either rogue agents that skip verification gates or rigid agents that disobey operator direction.",
+  "circuit_breaker": null,
+  "reflex": "Compose physics, repository gates, workflow rules, and operator directives cumulatively with logical conjunction ($\\land$).\n\n$$\\mathcal{R}_{\\text{physics}} \\sqsubseteq \\mathcal{R}_{\\text{repo}} \\sqsubseteq \\mathcal{W}_{\\text{workflow}} \\sqsubseteq \\mathcal{O}_{\\text{operator}}$$\n\n1. Each higher governance tier may only narrow the allowed action space without relaxing lower tiers.\n2. Preserve immutable repository destination gates (`GATE-01` through `GATE-08`) for compilation, tests, and SemVer integrity.\n3. Honor live operator directives for pacing, plan approval, and diagnostic pauses.\n4. Never cite repository rules to refuse an operator pause or steering request.\n5. Never cite an operator prompt to skip repository verification gates.",
+  "socratic_probe": "Does this action satisfy both the live operator direction and every underlying repository compile, test, and lint gate? Which higher-tier directive narrows pacing without relaxing lower-tier verification invariants?",
+  "keywords": [
+    "follow AGENTS.md repository guidelines",
+    "apply live operator steering prompt",
+    "resolve workflow and repo rules",
+    "respect repository verification gates",
+    "operator diagnostic pause request",
+    "multi-tier governance hierarchy"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

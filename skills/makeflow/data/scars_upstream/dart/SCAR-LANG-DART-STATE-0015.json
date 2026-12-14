@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0015",
+  "ss_id": "SCAR-STATE-15",
+  "original_id": null,
+  "title": "The Non-Listening Imperative Lifecycle Trap in Subtree Container Swaps (`didChangeDependencies` Zombie Subscriptions)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Calling `BlocSignalListener` or `BlocSignalConsumer` within a component or widget subtree that does not rebuild (such as `const` child subtrees) fails to rebind its signal subscriptions when an ancestor container (`BlocSignalProvider` or `.value()` provider) swaps its instance reference. The listener retains an active zombie subscription to the discarded, unmounted, or disposed container, permanently leaking resources and missing all state transitions emitted on the replacement container.",
+  "raw_trap": "The Imperative Observer Non-Listening Fallacy. Developers and language models reason that because a listener executes imperative side-effects rather than rendering UI, passing `listen: true` (or calling `dependOnInheritedWidgetOfExactType`) is an anti-pattern that will trigger wasteful element rebuilds on every state emission. In reality, container inherited widgets (`_BlocSignalProviderInherited`) override `updateShouldNotify` to return `bloc != oldWidget.bloc` (triggering strictly on container instance reference replacement, never on state emissions). Passing `listen: false` breaks the framework lifecycle hook (`didChangeDependencies`), depriving the listener of the notification needed to rebind.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Container Lifecycle Observer Invariant**:\n$$\\forall L \\in \\operatorname{ImperativeListeners}, \\quad \\operatorname{LookupProvider}(L, \\text{context}) \\implies \\operatorname{RegisterInheritedDependency}(\\text{listen: true})$$\n  Imperative container lookups in `didChangeDependencies` and consumer `build` methods MUST always specify `listen: true`. In architectures where state is delivered via fine-grained signals, container `InheritedWidget`/`InheritedComponent` notifications must be reserved exclusively for container instance identity changes ($\\text{oldWidget.bloc} \\neq \\text{newWidget.bloc}$), guaranteeing zero rebuild overhead during regular state updates while ensuring that subtree swaps deterministically rebind all imperative and declarative descendants. Guarded by mandatory cross-framework positive rebind and negative old-instance disconnection tests.",
+  "raw_hash": "2bc958a4ea03f89373a3b4fc55009500f290cc4b7f821570943df1e55a4ce05e",
+  "wound": "Placing `BlocSignalListener` or `BlocSignalConsumer` inside a non-rebuilding `const` subtree prevents rebinding when `BlocSignalProvider` or `.value()` swaps its instance. The listener keeps a subscription to the old disposed container and misses emissions from the replacement container.",
+  "trap": "Developers think `listen: true` or `dependOnInheritedWidgetOfExactType` triggers wasteful rebuilds for imperative listeners. Actually, `_BlocSignalProviderInherited` implements `updateShouldNotify` as `bloc != oldWidget.bloc` so notifications fire only on container swaps. Passing `listen: false` prevents `didChangeDependencies` from firing to rebind.",
+  "circuit_breaker": null,
+  "reflex": "Register inherited container dependencies with listening enabled for imperative observers.\n$$\\forall L \\in \\operatorname{ImperativeListeners}, \\quad \\operatorname{LookupProvider}(L, \\text{context}) \\implies \\operatorname{RegisterInheritedDependency}(\\text{listen: true})$$\nAlways pass `listen: true` during container lookups in `didChangeDependencies` and consumer `build` methods. Reserve `InheritedWidget` and `InheritedComponent` updates for instance swaps ($\\text{oldWidget.bloc} \\neq \\text{newWidget.bloc}$). Test both positive rebinding to the new container and disconnection from the old instance.",
+  "socratic_probe": "When an ancestor swaps the provider instance, will `didChangeDependencies` fire inside a `const` subtree? Does `updateShouldNotify` trigger only on container identity changes?",
+  "keywords": [
+    "subscribe BlocSignalListener in const subtree",
+    "lookup InheritedWidget in didChangeDependencies",
+    "swap BlocSignalProvider value instance",
+    "implement InheritedComponent updateShouldNotify",
+    "rebind imperative listener on provider swap"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

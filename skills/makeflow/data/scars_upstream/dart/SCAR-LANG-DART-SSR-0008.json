@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-SSR-0008",
+  "ss_id": "SCAR-SSR-08",
+  "original_id": null,
+  "title": "Imperative `setState` Virtual DOM Thrashing in Reactive Web Components (Jaspr / Web UI)",
+  "category": "SSR",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "react",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In reactive web component frameworks (such as Jaspr, React, or custom Web Components), binding high-frequency reactive state containers (such as `Bloc`, `Cubit`, or stream observables) to an imperative top-level `setState(() {})` listener inside a `StatefulComponent` causes severe Virtual DOM thrashing. When streaming simulated Server-Sent Events (SSE), WebSocket payloads, or LLM token chunks at 20–50ms intervals, each chunk arrival triggers a full-page virtual DOM diff and re-render. This destroys user input ergonomics: active `<textarea>` and `<input>` elements lose cursor position, selection range, and keyboard focus mid-typing, and unrelated static panels (such as navigation bars, scenario selectors, or code editors) repeatedly re-evaluate declarative trees on every incoming token.",
+  "raw_trap": "Subscribing imperatively in `initState()` via `_sub = cubit.state.subscribe((_) => setState(() {}))` or `_stream.listen((_) => setState(() {}))` as a quick and naive way to ensure the whole page \"sees\" the latest state, assuming the virtual DOM diffing engine will make whole-page rebuilds practically free.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! High-frequency streaming events must never drive top-level `setState(() {})` in a host component. Whole-page re-renders thrash the DOM and reset active input element focus. Rebuild boundaries must be scoped declaratively to the exact leaf subtrees that consume the changing state.\"",
+  "raw_circuit_breaker": "\"HALT! High-frequency streaming events must never drive top-level `setState(() {})` in a host component. Whole-page re-renders thrash the DOM and reset active input element focus. Rebuild boundaries must be scoped declaratively to the exact leaf subtrees that consume the changing state.\"",
+  "raw_reflex": "**The Scoped Declarative Rebuild Invariant**:\n  $$\\forall \\text{StreamEvent } e \\in \\operatorname{HighFrequencyStream}, \\quad \\operatorname{RebuildTarget}(e) \\equiv \\operatorname{LeafSubtree}(e) \\land \\neg \\operatorname{FullPageSetState}()$$\n  1. *Eliminate Page-Level Subscriptions*: Never attach `cubit.state.subscribe((_) => setState(() {}))` in the top-level host page for high-frequency or streaming states.\n  2. *Declarative Component Scoping*: Wrap individual panels in declarative reactive builders (such as `BlocSignalBuilder<B, S>`). Keep interactive form editors and static chrome completely outside the streaming rebuild scope.\n  3. *Selective Predicate Gating (`buildWhen`)*: For panels that display multiple data feeds (such as action dispatch logs alongside surface state badges), attach fine-grained predicates (for example `buildWhen: (prev, curr) => prev.actionLog != curr.actionLog`) so individual list items or badges only rebuild when their specific state partition mutates.",
+  "raw_hash": "3d64ebec175100a247a0aba0b13acfa4ba5d5f06f3db254227b30e2d5f9947c4",
+  "wound": "Binding high-frequency `Bloc`, `Cubit`, or stream containers to top-level `setState(() {})` inside a `StatefulComponent` thrashes the Virtual DOM. Streaming events every 20 to 50 milliseconds trigger full-page diffs on every chunk. Active `<textarea>` and `<input>` fields lose cursor position, selection range, and keyboard focus mid-typing. Unrelated static panels re-evaluate declarative trees on every incoming event.",
+  "trap": "Developers subscribe imperatively in `initState()` via `_sub = cubit.state.subscribe((_) => setState(() {}))` or `_stream.listen((_) => setState(() {}))`. They assume virtual DOM diffing makes top-level `setState(() {})` rebuilds cheap.",
+  "circuit_breaker": "HALT! Never bind high-frequency streaming events to top-level `setState(() {})` in a host component. Whole-page rebuilds thrash the DOM and reset active input focus. Scope rebuild boundaries declaratively to leaf subtrees that consume changing state.",
+  "reflex": "Scope streaming rebuilds strictly to leaf reactive components.\n$$\\forall \\text{StreamEvent } e \\in \\operatorname{HighFrequencyStream}, \\quad \\operatorname{RebuildTarget}(e) \\equiv \\operatorname{LeafSubtree}(e) \\land \\neg \\operatorname{FullPageSetState}()$$\nRemove top-level `cubit.state.subscribe((_) => setState(() {}))` listeners from host pages. Wrap dynamic panels in declarative builders like `BlocSignalBuilder<B, S>`. Keep interactive form inputs and static navigation outside streaming rebuild scopes. Gate multi-feed panels with `buildWhen` predicates such as `buildWhen: (prev, curr) => prev.actionLog != curr.actionLog`.",
+  "socratic_probe": "Does this streaming listener drive top-level `setState(() {})` and require an immediate halt? Which leaf builder and `buildWhen` predicate isolate form inputs?",
+  "keywords": [
+    "stream SSE tokens in Jaspr",
+    "subscribe Cubit in StatefulComponent",
+    "render WebSocket updates in web UI",
+    "update live action log panel",
+    "add buildWhen to BlocSignalBuilder",
+    "scope reactive component rebuilds"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

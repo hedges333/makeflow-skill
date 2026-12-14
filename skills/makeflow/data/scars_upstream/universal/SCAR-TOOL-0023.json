@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-TOOL-0023",
+  "ss_id": "SCAR-TOOL-23",
+  "original_id": null,
+  "title": "Async Subagent Out-of-Workspace `Write` Tool Deadlock Under `stdio` Permission Prompts",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An async background subagent (`Agent`) invoking the `Write` tool on a path outside the git workspace (for example `~/.cache/agent-scars/<slug>/scratch/...`) under `--permission-prompt-tool=stdio` triggers an out-of-workspace permission prompt that cannot be surfaced or cancelled cleanly by the UI STOP button, deadlocking the subagent indefinitely at `0.0%` CPU with no `tool_result`.",
+  "raw_trap": "Instructing Level-1 background subagents (`Codebase Archaeologist`, `Adversarial Critic`, `TDD Engineer`) to save reports or state artifacts into `~/.cache/...` using the `Write` tool, assuming `Write` has the same non-interactive path permissions as `Bash`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never let an async background subagent call `Write` on paths outside the workspace! Route out-of-workspace scratch/state writes through `Bash` (`cat > ...`) or return the report in the subagent handback for the Depth-0 coordinator to persist!\"",
+  "raw_circuit_breaker": "\"HALT! Never let an async background subagent call `Write` on paths outside the workspace! Route out-of-workspace scratch/state writes through `Bash` (`cat > ...`) or return the report in the subagent handback for the Depth-0 coordinator to persist!\"",
+  "raw_reflex": "1. **Keep Subagent `Write` Workspace-Scoped**: In async subagent briefs, restrict `Write`/`Edit` to repository workspace paths, and instruct subagents to either return scratch reports in their handback message or write `~/.cache/...` files via `Bash` (`cat <<'EOF' > ...`).\n  2. **Diagnose Silent Subagent Hangs via Tail Inspection**: If an async subagent goes silent with `0.0%` CPU and an unresponsive STOP button, inspect the tail of its subagent `.jsonl` for an unanswered `tool_use` (`Write` outside workspace) with no matching `tool_result`.",
+  "raw_hash": "6c0dec70ce5c4e6e3cb717544a7576a6e5ac5d33b5dad2ea9fafacf2e6cc6cc5",
+  "wound": "An asynchronous background subagent calls a file write tool (`write_file` or `Write`) on a path outside the active Git workspace under `stdio` permission prompting. The out-of-workspace permission prompt cannot be surfaced or cancelled cleanly by the UI stop control. The subagent hangs indefinitely at `0.0%` CPU with no tool result.",
+  "trap": "Coordinators instruct background subagents (`archaeology-worker`, `adversarial-critic`, `tdd-worker`) to write reports or scratch files into external home-directory cache paths. They assume background subagent file writes have non-interactive permissions outside the workspace.",
+  "circuit_breaker": "HALT! Keep background subagent file writes inside the active workspace. Return reports in subagent handback or persist canonical state through MCP `workflow_submit_report`.",
+  "reflex": "Keep subagent file writes workspace-scoped, persist structured reports through sanctioned channels, and diagnose hangs via transcript logs.\n1. Restrict subagent `write_file` and `edit_file` calls strictly to paths inside the active repository workspace.\n2. Never instruct a background subagent to bypass out-of-workspace file permission prompts with shell redirection.\n3. Return subagent findings in the handback message or persist canonical stage JSON via MCP `workflow_submit_report`.\n4. If a background subagent stalls at `0.0%` CPU, inspect its `.jsonl` transcript tail for an unanswered out-of-workspace write tool call.",
+  "socratic_probe": "Are all file write paths in this subagent brief restricted to the active workspace? If a subagent persists a stage report, should you halt and route the report via handback or workflow_submit_report?",
+  "keywords": [
+    "subagent workspace paths",
+    "workflow_submit_report mcp",
+    "background subagent brief",
+    "subagent handback report",
+    "write_file path scope",
+    "subagent transcript inspection"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep workspace-scoped subagent Write/Edit guidance, handback return, MCP workflow_submit_report persistence, and .jsonl hang diagnosis while removing the instruction to bypass Write permission prompts via Bash cat.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

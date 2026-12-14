@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0020",
+  "ss_id": "SCAR-PROC-20",
+  "original_id": null,
+  "title": "Associative Backlog Incubation & Cross-Ticket Correlative Replay (The Transactional Amnesia Trap vs Epistemic Backlog Gelling)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An architectural idea or speculative requirement that is not ready for immediate execution is filed into an issue tracker or backlog and promptly forgotten. It sits as inert backlog debt. As unrelated tickets are worked across subsequent weeks and months, the engineering team or autonomous agents fail to connect active developments to the parked idea. The feature either dies of neglect or is eventually implemented from scratch in a fragmented, suboptimal shape that repeats resolved mistakes.",
+  "raw_trap": "Transactional Task Tunneling and The Dead Backlog Queue Mirage. Autonomous agents and hurried engineers view backlogs as passive FIFO execution queues rather than living associative memory graphs. They treat each ticket as a siloed, transactional prompt to be dispatched and closed, failing to cross-pollinate active workbench discoveries with incubating backlog proposals.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Associative Backlog Replay Protocol (The \"Gelling\" Invariant)**:\n1. *Backlog as Associative Incubation Pool*: Treat open architectural proposals not as inert debt, but as living conceptual embryos undergoing pre-implementation incubation.\n  2. *Correlative Backlog Auditing (Step 4 Scar & Backlog Consultation)*: When initiating a ticket or exploring architectural changes, query open backlog proposals for correlative synergies: *\"Does an incubating proposal in our backlog gain new clarity, provide structural invariants, or intersect with this domain?\"*\n  3. *The 80/20 Maturation Threshold (The Replay Interface Precedent)*: Promote an incubating proposal to active implementation when its structural foundation is mathematically sound, extensible, and backward-compatible (the 80/20 threshold), rather than waiting for speculative perfection. Subsequent refinements can be delivered in subsequent passes without breaking changes.\n  4. *Human Rollout Bandwidth Gate*: Schedule the execution of major foundational architectural tickets when the human operator has dedicated cognitive bandwidth to oversee deployment, continuous integration verification, and post-deploy ecosystem publicity.",
+  "raw_hash": "75604015ad7b8954896bb6c8665989c1a19a9de06d32fcc3210a2efd1f73c48b",
+  "wound": "Teams file speculative architectural ideas into an issue tracker and promptly forget them as inert backlog debt. Across later weeks and months, engineers and agents work unrelated tickets without connecting new discoveries to parked proposals. Those features either die from neglect or get rebuilt later in fragmented shapes that repeat resolved mistakes.",
+  "trap": "Engineers and agents treat backlogs as passive first-in-first-out execution queues instead of associative memory graphs. They process each ticket as an isolated transaction without cross-pollinating active findings with incubating proposals.",
+  "circuit_breaker": null,
+  "reflex": "Treat the issue backlog as an active associative incubation pool.\n1. Review open architectural proposals as living concepts maturing before implementation.\n2. Query open backlog proposals when starting a ticket or architectural change to spot intersecting invariants.\n3. Promote an incubating proposal when its foundation is sound, extensible, and backward-compatible at the 80/20 threshold.\n4. Deliver later refinements incrementally without breaking changes instead of waiting for perfection.\n5. Schedule major foundational tickets when the human operator has bandwidth to oversee deployment and verification.",
+  "socratic_probe": "Do any open backlog proposals intersect with this ticket domain or gain clarity from this design change? Has this incubating proposal reached a backward-compatible foundation ready for active scheduling?",
+  "keywords": [
+    "backlog proposal review",
+    "associative backlog planning",
+    "architectural ticket promotion",
+    "cross-ticket synergy check",
+    "backward-compatible foundation",
+    "major rollout scheduling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

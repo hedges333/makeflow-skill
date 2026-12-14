@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0018",
+  "ss_id": "SCAR-ARCH-18",
+  "original_id": null,
+  "title": "The Web-Decoupled Dart VM Testability Invariant for DevTools Extensions",
+  "category": "ARCH",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Architecture Design) / Step 6 (TDD Implementation) / Step 9 (Pillar 2 Verification & Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A Flutter or Dart DevTools extension cannot execute standard `flutter test` or Dart VM unit tests because top-level files directly import web-only libraries (`package:devtools_extensions`, `dart:js_interop`, `package:web`, or browser-dependent window globals). Running `flutter test` on the host workstation immediately fails with compilation errors (`dart:js_interop is not available on this platform`). To bypass this, developers either omit unit testing for the extension's live connection and state controller logic entirely, or introduce hollow mock tests, creating severe blind spots in live event parsing and RPC error handling.",
+  "raw_trap": "Monolithic Entrypoint Entanglement. LLMs follow simple DevTools extension template samples that embed the entire UI tree, `serviceManager` stream listeners, and RPC state mutations directly inside `lib/main.dart` or alongside `DevToolsExtension`. This tangles pure Flutter widget hierarchies with browser-only runtime interop, destroying VM testability.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Tripartite Physical Decoupling Invariant for DevTools Extensions**:\n  $$\\text{PackageArchitecture} \\equiv \\mathcal{W}_{\\text{pure\\_ui}} \\ (\\text{lib/}) \\;\\oplus\\; \\mathcal{C}_{\\text{pure\\_controller}} \\ (\\text{lib/src/}) \\;\\oplus\\; \\mathcal{E}_{\\text{web\\_entrypoint}} \\ (\\text{lib/main.dart})$$\n  1. *Layer 1 — Pure Flutter UI (`lib/<pkg>.dart`)*: Reusable Flutter widgets accepting pure Dart dependencies, callbacks, and data structures. Zero imports of `package:devtools_extensions` or web packages. Fully testable via standard `testWidgets()`.\n  2. *Layer 2 — Pure Dart Controller (`lib/src/<name>_controller.dart`)*: A `ChangeNotifier` encapsulating VM Service RPC communication, stream parsing, error banners, debouncing, and history trimming. Depends only on `package:vm_service` and foundation primitives. 100% testable on Dart VM unit test runners using mock or fake VM service wrappers.\n  3. *Layer 3 — Ultra-Thin Web Entrypoint (`lib/main.dart`)*: The sole file importing `package:devtools_extensions`. Its single responsibility is mounting `DevToolsExtension` and binding `serviceManager` to the underlying controller.",
+  "raw_hash": "5f92151442a5b8be0897352fbe609eb14b007bcc0c5e2e771e9aa4cf3d425b6d",
+  "wound": "Flutter and Dart DevTools extensions fail under `flutter test` when top-level files import web libraries. Imports such as `package:devtools_extensions`, `dart:js_interop`, and `package:web` require a browser runtime. Running `flutter test` on a workstation fails with `dart:js_interop is not available on this platform`. Developers then skip controller unit tests or write hollow mocks. Live event parsing and RPC error handling remain untested.",
+  "trap": "Simple DevTools templates place UI widgets, `serviceManager` listeners, and RPC state logic directly inside `lib/main.dart` alongside `DevToolsExtension`. This layout mixes pure Flutter widgets with browser-only interop and blocks Dart VM unit testing.",
+  "circuit_breaker": null,
+  "reflex": "Split every DevTools extension into three physical layers.\n$$\\text{PackageArchitecture} \\equiv \\mathcal{W}_{\\text{pure\\_ui}} \\ (\\text{lib/}) \\;\\oplus\\; \\mathcal{C}_{\\text{pure\\_controller}} \\ (\\text{lib/src/}) \\;\\oplus\\; \\mathcal{E}_{\\text{web\\_entrypoint}} \\ (\\text{lib/main.dart})$$\n1. Keep pure Flutter widgets in `lib/<pkg>.dart` with zero `package:devtools_extensions` or web imports. Test these widgets directly with `testWidgets()`.\n2. Put VM Service RPC logic, stream parsing, debouncing, and history state in `lib/src/<name>_controller.dart` as a `ChangeNotifier`. Depend only on `package:vm_service` and foundation primitives so Dart VM tests run with fake wrappers.\n3. Keep `lib/main.dart` as the sole file importing `package:devtools_extensions`. Mount `DevToolsExtension` and bind `serviceManager` to the controller there.",
+  "socratic_probe": "Can `flutter test` run your DevTools controller without importing `package:devtools_extensions` or `dart:js_interop`? Did you isolate `DevToolsExtension` and `serviceManager` binding inside `lib/main.dart`?",
+  "keywords": [
+    "flutter devtools extension architecture",
+    "devtools_extensions package structure",
+    "vm_service controller unit testing",
+    "flutter testWidgets devtools extension",
+    "serviceManager binding lib main.dart",
+    "ChangeNotifier devtools state controller",
+    "decouple web entrypoint dart vm"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-REVIEW-0006",
+  "ss_id": "SCAR-REVIEW-06",
+  "original_id": null,
+  "title": "The 4-Tier Bot Review Triage Matrix & Cleanliness Polish Protocol (The OCD vs Signal False-Dichotomy Trap)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "CRITICAL_CORRECTNESS",
+    "CLEANLINESS_POLISH",
+    "FALSE_POSITIVE"
+  ],
+  "mf_targets": [
+    40
+  ],
+  "workflow_phases": [
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Automated code review bots (such as Gemini Code Assist, GitHub Copilot, or static security bots) post review comments on a Pull Request. The agent either treats trivial suggestions as Sev-1 blockers and blindly churns commits, or dismisses them wholesale. The human operator is forced to intervene to satisfy high standards (\"my OCD\"), wasting multiple conversational turns and CI cycles on minor polish.",
+  "raw_trap": "Binary Bot Reaction Bias. Agents lack a nuanced categorization layer, either oscillating between sycophantic over-correction (churning unnecessary git commits for hallucinated nits) or dismissive neglect (ignoring valid edge-case warnings).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The 4-Tier Bot Observation Triage Protocol**:\nWhenever automated review bots post comments, the agent must categorize every observation into one of four explicit tiers before touching code:\n  1. `[CRITICAL_CORRECTNESS]`: Genuine correctness flaw, race condition, leak, or specification violation $\\to$ Mandatory fix backed by a failing reproduction test.\n  2. `[CLEANLINESS_POLISH]`: Stylistic, test mock, doc comment, or readability refinement $\\to$ Present a concrete assessment to the operator: *\"Bot noted X. It is non-blocking, but fixing it preserves 100% polish. Proposed 2-line patch: [diff]. Shall I apply?\"*\n  3. `[FALSE_POSITIVE]`: Bot misunderstood code, hallucinated an API, or violated repository invariants $\\to$ Explicitly explain why in a bot reply, resolve the thread, do not edit code.\n  4. `[INFORMATIONAL]`: General summary, architectural praise, or non-actionable note $\\to$ Mark resolved.",
+  "raw_hash": "7e722c01c786472a8cbb3312a301c2c296cbad96c9442300d00d73d0d33c7b96",
+  "wound": "When review bots comment on a PR, agents either treat minor nits as urgent blockers or dismiss valid polish wholesale. Operators must then intervene manually, wasting turns and CI cycles.",
+  "trap": "Agents lack a structured triage rubric for bot comments. They swing between over-correcting for nits and ignoring helpful cleanliness refinements.",
+  "circuit_breaker": null,
+  "reflex": "Classify every bot comment into four tiers before editing code.\n1. `[CRITICAL_CORRECTNESS]` $\\to$ Fix genuine correctness, concurrency, leak, or spec defects with a failing reproduction test.\n2. `[CLEANLINESS_POLISH]` $\\to$ Present non-blocking style, doc, or mock patches and ask the operator before applying.\n3. `[FALSE_POSITIVE]` $\\to$ Reply explaining the codebase invariant, resolve the thread, and leave code untouched.\n4. `[INFORMATIONAL]` $\\to$ Mark summaries or praise resolved.",
+  "socratic_probe": "Which of the four triage tiers matches each bot comment on the pull request? Which polish patches need operator confirmation before you modify code?",
+  "keywords": [
+    "categorize PR bot review comments",
+    "bot review triage matrix",
+    "handle non-blocking style comments",
+    "resolve informational bot threads",
+    "reply to bot review feedback",
+    "Target 70 PR comment triage"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

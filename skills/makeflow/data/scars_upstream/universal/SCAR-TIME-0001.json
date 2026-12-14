@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-TIME-0001",
+  "ss_id": "SCAR-TIME-01",
+  "original_id": null,
+  "title": "Wall-Clock Discontinuity & Non-Monotonic Schedules (The DST Crontab Syndrome)",
+  "category": "TIME",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Scheduled background tasks firing twice or skipping entirely during Daylight Saving Time (DST) transitions (for example, jobs scheduled between 01:00 and 02:00 repeating on fall-back or dropping on spring-forward), leading to duplicate billing or missed backups.",
+  "raw_trap": "Relying on local wall-clock time for interval scheduling, duration measurement, and event sequencing.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "All internal scheduling, durations, and distributed event ordering must operate on monotonic clocks or UTC timestamps; wall-clock time is strictly a localized UI presentation layer.",
+  "raw_hash": "60947f2d88fa989a250809718082e5046b0273b6cd4d6b0c1ea983fa84184b44",
+  "wound": "Scheduled background tasks run twice or skip completely during Daylight Saving Time transitions. Jobs scheduled between 01:00 and 02:00 repeat on fall-back or drop on spring-forward. These clock jumps cause duplicate billing or missed backups.",
+  "trap": "Developers rely on local wall-clock time for interval scheduling, duration measurement, and event sequencing.",
+  "circuit_breaker": null,
+  "reflex": "Use monotonic clocks or UTC timestamps for all internal scheduling, durations, and distributed event ordering. Treat local wall-clock time strictly as a localized UI presentation layer.",
+  "socratic_probe": "How does your scheduler behave during a Daylight Saving Time transition between 01:00 and 02:00? Do your interval timers and event timestamps rely on monotonic clocks or UTC rather than local wall-clock time?",
+  "keywords": [
+    "cron job schedule timezone",
+    "background task interval timer",
+    "UTC timestamp event ordering",
+    "monotonic clock duration measurement",
+    "Daylight Saving Time schedule",
+    "localized time UI formatting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

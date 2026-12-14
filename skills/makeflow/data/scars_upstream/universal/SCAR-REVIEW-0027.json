@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-REVIEW-0027",
+  "ss_id": "SCAR-REVIEW-27",
+  "original_id": null,
+  "title": "Proactive Orchestrator Invocation of the 2-Push Bot Whack-a-Mole Circuit Breaker on Second-Order Round 2 Triage Nitpicks",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "CacheFullException"
+  ],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 7a.2 (all-bots-triaged) & Target 7a.4 (ready-to-land)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In `TICKET-223` (`PR #1215 [Proprietary Internal]`), Push 1 (`7ee2b2b41`) received 10 automated review comments across `github-actions[bot]` (`gemini-review-pr`) and `copilot-pull-request-reviewer` (`C-1`..`C-10`). The Orchestrator accepted and remediated all 7 valid findings (`C-1`..`C-7`), ran a Round 3 `Model: \"pro\"` Adversarial Critic (`VERDICT: APPROVED (0 BLOCKERS)`), and pushed Commit 2 (`3d5a4b601`). When Commit 2 reached 100% CI green and bot quiescence (`step_index: 577`), Copilot marked 5 of its Round 1 threads resolved, and the two bots emitted 4 new Round 2 comments (`C-11`..`C-14`)—every single one targeting the newly added Round 1 remediation lines (`C-11`: suggesting a `= 0` default on `displayPngSizeBytes` which had been converted to `required` in `C-1`; `C-12`: noting that a single $>500\\text{ MiB}$ file bypassed `evictToFit(0)` before throwing `CacheFullException`; `C-13`: noting `_fullAtUnevictableBytes` was global rather than per-project when switching to a project with zero local items; `C-14`: an informational note that UI wiring was in a follow-up ticket). At `step_index: 578`, even though `PushCount == 2`, all CI checks were green, and `SCAR-REVIEW-07` (*Multi-Round Bot Triage Quiescence & Whack-a-Mole Circuit Breaker*) was already in the workflow references, the Orchestrator defaulted to proposing `ACCEPT` on `C-11`, `C-12`, and `C-13` and asking the human operator to authorize a **3rd** `triage-patch` $\\to$ `Round 4 Critic` $\\to$ `triage-commit` $\\to$ `triage-push` cycle. This required a human Socratic intercession ($N_{\\text{landing}} = 1$ at `step_index: 579`: *\"I'm concerned that we're now playing copilot whack-a-mole. How serious are these recent findings?\"*), after which the Orchestrator immediately recognized that all three were non-blocking second-order edge cases, activated the `SCAR-REVIEW-07` 2-push circuit breaker, and presented the Sub-step `7a.4` 7-Criteria Human Review Matrix (`step_index: 580`).",
+  "raw_trap": "**Passive Circuit-Breaker Dormancy & Sycophantic `ACCEPT` Bias on Round 2+ Bot Reviews**:\n  Treating the `SCAR-REVIEW-07` 2-Push Circuit Breaker as a passive rule that is only invoked *after* the human operator complains about bot churn. Because foundation models are RLHF-conditioned to be maximally agreeable toward code-review suggestions, an Orchestrator evaluating Round 2+ bot comments at Sub-step `7a.2` evaluates each comment in isolation (\"Is `C-11` a plausible code improvement? Yes $\\to$ `ACCEPT`\") without conditioning its recommendation on the **push counter (`PushCount >= 2`)** or the **severity class** (production defect vs. second-order nitpick on Round 1 remediation lines). Left unchecked, each remediation diff Perturbation $\\Delta C_k$ gives stateless LLM reviewers fresh `+` lines on which to generate $C^{(k+1)}$ nitpicks, trapping the human operator in an $O(k)$ multi-hour whack-a-mole loop.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Proactive `PushCount >= 2` Second-Order Bot Circuit-Breaker & Immediate `7a.4` Matrix Presentation Invariant (`SCAR-REVIEW-27`)**:\n  $$\\operatorname{PushCount} \\ge 2 \\;\\land\\; \\operatorname{CIGreen}(\\text{SHA}_{\\text{head}}) \\;\\land\\; \\forall c \\in C^{(\\ge 2)} : \\operatorname{Severity}(c) \\notin \\{\\texttt{CRASH},\\, \\texttt{SECURITY},\\, \\texttt{DATA\\_CORRUPTION},\\, \\texttt{CONTRACT\\_BREACH}\\}$$\n  $$\\implies \\operatorname{Recommend}\\!\\big(\\texttt{DECLINE / DEFER (SCAR-REVIEW-07 2-Push Circuit Breaker)}\\big) \\;\\land\\; \\operatorname{EmitUpfront}\\!\\big(\\text{Sub-step 7a.4 7-Criteria Matrix}\\big)$$\n  1. *Mandatory Severity & Push-Counter Conditioning at Sub-step `7a.2`*: Whenever `PushCount >= 2` (that is, Round 1 bot findings have already been patched and pushed in Commit 2+) and all CI workflows are green, the Orchestrator MUST evaluate every new Round 2+ bot comment against a strict **Production Blocker Threshold**: does the comment identify a genuine crash, security vulnerability, data corruption bug, or broken ticket acceptance criterion, or is it a second-order edge case / stylistic preference on lines touched in Round 1?\n  2. *Proactive Circuit-Breaker Recommendation (Zero Default 3rd Push)*: If zero Round 2+ comments cross the Production Blocker Threshold, the Orchestrator MUST NOT propose `ACCEPT` or ask to fork a 3rd `triage-patch` cycle by default. Instead, in that **exact same Sub-step `7a.2` turn**, the Orchestrator MUST:\n     - Classify the non-blocking Round 2+ items as **`DECLINE / DEFER (2-Push Circuit Breaker — SCAR-REVIEW-07 / SCAR-REVIEW-27)`** in the triage table with a clear 1-sentence technical explanation of why each item is non-blocking; and\n     - Immediately include the **Sub-step `7a.4` 7-Criteria Human Review Eligibility Matrix** (`03_human_review_policy.md`) and landing recommendation (`Branch A` vs. `Branch B`) in the same turn so the human operator can approve closing the bot loop and landing/assigning the PR in a single sign-off with $N_{\\text{landing}} = 0$.",
+  "raw_hash": "72e91f2afd9a58297863d733bd7b424481ad24480e4506badb19c1fc3fef9d35",
+  "wound": "Push 1 receives 10 bot comments (`C-1`..`C-10`) from `github-actions[bot]` (`gemini-review-pr`) and `copilot-pull-request-reviewer`. Fixing `C-1`..`C-7`, passing a `Model: \"pro\"` critic (`VERDICT: APPROVED (0 BLOCKERS)`), and pushing Commit 2 yields green CI and four Round 2 comments (`C-11`..`C-14`). All four target Round 1 edits (`displayPngSizeBytes` `required`, $>500\\text{ MiB}$ `evictToFit(0)` `CacheFullException`, `_fullAtUnevictableBytes`, and follow-up UI wiring). Despite `PushCount == 2`, green CI, and `SCAR-REVIEW-07`, the orchestrator proposes `ACCEPT` on `C-11`..`C-13` for a third `triage-patch` $\\to$ `Round 4 Critic` $\\to$ `triage-commit` $\\to$ `triage-push` cycle until operator intercession ($N_{\\text{landing}} = 1$) triggers the 2-push breaker and `7a.4` matrix.",
+  "trap": "Waiting for operator complaints leaves the `SCAR-REVIEW-07` 2-push circuit breaker dormant. Evaluating Round 2+ bot comments at Sub-step `7a.2` in isolation (plausible improvement $\\to$ `ACCEPT`) ignores `PushCount >= 2` and severity. Each remediation diff $\\Delta C_k$ gives stateless review bots fresh lines for $C^{(k+1)}$ nitpicks, creating an $O(k)$ churn loop.",
+  "circuit_breaker": null,
+  "reflex": "Apply the proactive 2-push circuit breaker when `PushCount >= 2` and Round 2+ bot findings are non-blocking (`SCAR-REVIEW-27`).\n$$\\operatorname{PushCount} \\ge 2 \\;\\land\\; \\operatorname{CIGreen}(\\text{SHA}_{\\text{head}}) \\;\\land\\; \\forall c \\in C^{(\\ge 2)} : \\operatorname{Severity}(c) \\notin \\{\\texttt{CRASH},\\, \\texttt{SECURITY},\\, \\texttt{DATA\\_CORRUPTION},\\, \\texttt{CONTRACT\\_BREACH}\\}$$\n$$\\implies \\operatorname{Recommend}\\!\\big(\\texttt{DECLINE / DEFER (SCAR-REVIEW-07 2-Push Circuit Breaker)}\\big) \\;\\land\\; \\operatorname{EmitUpfront}\\!\\big(\\text{Sub-step 7a.4 7-Criteria Matrix}\\big)$$\nAt Sub-step `7a.2`, when `PushCount >= 2` and CI is green, apply a strict production blocker threshold.\nAccept Round 2+ bot findings only for real crashes, security flaws, data corruption, or broken acceptance criteria.\nIf zero findings cross that threshold, do not propose `ACCEPT` or a third `triage-patch` cycle by default.\nIn that same Sub-step `7a.2` turn, mark non-blocking items `DECLINE / DEFER` (`SCAR-REVIEW-07`, `SCAR-REVIEW-27`).\nProvide a one-sentence technical explanation showing why each item is non-blocking.\nPresent the Sub-step `7a.4` 7-criteria review matrix (`03_human_review_policy.md`) and landing choice (`Branch A` vs `Branch B`) immediately.\nThis lets the operator close the bot loop and approve landing in one sign-off ($N_{\\text{landing}} = 0$).",
+  "socratic_probe": "When `PushCount >= 2` and CI is green, which Round 2 bot comments cross the production blocker threshold? If no finding crosses that threshold, how does showing the 7-criteria matrix in the same turn reduce operator churn?",
+  "keywords": [
+    "triage second round bot comments",
+    "evaluate pull request review comments",
+    "pull request landing readiness",
+    "human review eligibility matrix",
+    "decide follow-up commit triage",
+    "close automated review loop"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

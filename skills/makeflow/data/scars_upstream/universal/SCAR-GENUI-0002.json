@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-GENUI-0002",
+  "ss_id": "SCAR-GENUI-02",
+  "original_id": null,
+  "title": "Surface Recreation Collision on Stream Retry (The Rigid Surface Registration Trap) [Local Package Alias: `SCAR-GENUI-4`]",
+  "category": "GENUI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "genui"
+  ],
+  "diagnostic_codes": [
+    "A2uiStateError",
+    "STATE_ERROR"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an LLM stream encounters a mid-generation error, rate limit, or user cancellation, and the user re-prompts or retries the task, the LLM re-transmits a `CreateSurfaceMessage` specifying the same surface identifier (for example `surfaceId: 'discovery_search'`). If the underlying generative UI state machine (`A2uiSurfaceBloc`) rigidly enforces unique surface instantiation by throwing when a surface already exists:\n  ```text\n  A2uiStateError [STATE_ERROR]: Surface discovery_search already exists.\n  at A2uiSurfaceBloc._onMessage(a2ui_surface_bloc.dart)\n  ```\n  the retry attempt crashes fatally, bricking the dynamic UI container precisely when the user attempts recovery.",
+  "raw_trap": "Rigid Unique-Surface Registration Fallacy. Agents design state engines assuming that message streams arrive in perfect, non-repeating lifecycles, asserting that `CreateSurfaceMessage` only occurs once per lifetime of a surface ID rather than anticipating upstream retries, re-prompts, and reconnection events.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Idempotent Surface Recreation Invariant**:\n  $$\\forall m \\in \\text{CreateSurfaceMessage}, \\quad \\operatorname{Exists}(m.\\text{surfaceId}) \\implies \\operatorname{DeleteSurface}(m.\\text{surfaceId}) \\prec \\operatorname{AddSurface}(m.\\text{surfaceId})$$\n  1. *Engine Idempotency under Retries*: Generative UI state engines must treat `CreateSurfaceMessage` as an idempotent reset-and-create operation. If a surface with the incoming `surfaceId` already exists, the state engine MUST cleanly purge/reset previous AST nodes, form models, and active subscriptions before registering the new surface, rather than throwing runtime state assertions.\n  2. *Clean Slate Initialization*: Purging prior state ensures that partial, incomplete, or corrupted component ASTs from the aborted prior stream do not contaminate the new generation.\n  3. *Zero Crash Guarantee*: Re-prompting with identical surface parameters must always succeed cleanly from the perspective of the presentation layer.",
+  "raw_hash": "4101a932a9411c4416bce231b545e112647a8cbdbb2ab0cdac0142915894a8b8",
+  "wound": "After a mid-generation stream interruption or user cancellation, the LLM retries and resends a `CreateSurfaceMessage` with the same `surfaceId: 'discovery_search'`. If a generative UI state machine like `A2uiSurfaceBloc` throws when a surface already exists, retries crash fatally.\n```text\n  A2uiStateError [STATE_ERROR]: Surface discovery_search already exists.\n  at A2uiSurfaceBloc._onMessage(a2ui_surface_bloc.dart)\n  ```\nThe dynamic UI container fails right when the user tries to recover.",
+  "trap": "Agents design surface state machines assuming non-repeating message streams. They assert that `CreateSurfaceMessage` arrives only once per surface ID and ignore retries, re-prompts, and reconnects.",
+  "circuit_breaker": null,
+  "reflex": "Make surface creation idempotent by replacing any existing surface with the same ID.\n$$\\forall m \\in \\text{CreateSurfaceMessage}, \\quad \\operatorname{Exists}(m.\\text{surfaceId}) \\implies \\operatorname{DeleteSurface}(m.\\text{surfaceId}) \\prec \\operatorname{AddSurface}(m.\\text{surfaceId})$$\n1. Handle `CreateSurfaceMessage` as an idempotent reset-and-create operation. Purge existing AST nodes, form models, and subscriptions for an existing `surfaceId` before registering the new surface.\n2. Clear partial state from prior interrupted streams so stale components never mix into the new render.\n3. Ensure re-prompting with the same `surfaceId` succeeds cleanly in the presentation layer.",
+  "socratic_probe": "What happens in your surface registry when an LLM retry sends `CreateSurfaceMessage` for an existing `surfaceId`? Does surface recreation dispose prior component trees, form state, and subscriptions before inserting the new surface? Can repeated user prompts reuse the same surface identifier cleanly?",
+  "keywords": [
+    "a2ui CreateSurfaceMessage",
+    "generative ui surface lifecycle",
+    "idempotent surface registration",
+    "llm stream retry ui",
+    "flutter genui surface state",
+    "dynamic ui surface reset",
+    "re-prompt generative ui"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

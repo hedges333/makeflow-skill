@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0001",
+  "ss_id": "SCAR-TOOL-01",
+  "original_id": null,
+  "title": "The IDE Stale Language Server Diagnostic Mirage (Post-SDK Upgrade LSP Cache Ghosting)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Following an underlying SDK upgrade (for example upgrading Flutter/Dart versions via Puro) or major git branch rebases, software engineers observe persistent diagnostic error markers (for example 21 false compiler errors in the IDE Problems tab) even though command-line build tools and static analyzers (`flutter analyze --fatal-infos`) report zero errors and all unit tests pass. Developers second-guess valid code, stall pull request landing, attempt unnecessary rollbacks, and burn cognitive energy hunting phantom syntax defects.",
+  "raw_trap": "Language Server Protocol (LSP) client-side daemon caching. IDEs maintain persistent language server client daemons that cache in-memory Abstract Syntax Trees (ASTs) and diagnostic arrays across sessions. When an underlying SDK binary or workspace branch changes significantly under the hood, the client's internal diagnostic tables desynchronize from the newly spawned analysis server process. Restarting only the analyzer process or editing local files often fails to clear the client's cached UI problem markers.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The LSP Cache Decoupling & Multi-Source Verification Invariant**:\n1. *CLI Authority Primacy*: The continuous integration and command-line analyzer (`flutter analyze --fatal-infos`) executed from the project root is the ground truth of code health.\n  2. *Direct MCP Analysis Server Probe*: When an IDE diagnostic discrepancy occurs, query the language server directly via Model Context Protocol (MCP) tools (`analyze_files` with the project root) to verify whether the live analysis engine sees the errors or if the UI is displaying ghosts.\n  3. *Full Window Host Reload*: If CLI and MCP confirm 0 issues, instruct the developer to execute `Developer: Reload Window` (`Cmd+Shift+P`), which completely tears down and recreates the IDE language client daemon and purges stale UI diagnostics.",
+  "raw_hash": "8044876fe5bcdf2aeefb658b3ff4a96bbe60cb113a858ed5310c9f9df1013240",
+  "wound": "After an SDK upgrade or major git rebase, the IDE Problems tab keeps showing false compiler diagnostics. Meanwhile, `flutter analyze --fatal-infos` and all unit tests pass cleanly from the command line. Engineers waste time investigating valid code and stall pull request landing.",
+  "trap": "IDE Language Server Protocol daemons cache ASTs and diagnostic arrays across sessions. When the underlying SDK binary or branch changes, the client UI desynchronizes from the new analyzer server. Editing files or restarting only the analyzer often leaves stale UI markers behind.",
+  "circuit_breaker": null,
+  "reflex": "Treat `flutter analyze --fatal-infos` from the project root as the authoritative source of code health. When IDE diagnostics disagree with the CLI, probe the live language server with MCP `analyze_files` at the project root. If CLI and MCP report zero issues, run `Developer: Reload Window` (`Cmd+Shift+P`) to reset the IDE language client.",
+  "socratic_probe": "When IDE diagnostics conflict with `flutter analyze --fatal-infos`, how do you verify whether the language server sees real issues? Could a full `Developer: Reload Window` clear cached LSP markers before you modify working code?",
+  "keywords": [
+    "flutter sdk upgrade",
+    "flutter analyze fatal-infos",
+    "ide problems tab diagnostics",
+    "dart language server lsp",
+    "mcp analyze_files project root",
+    "developer reload window",
+    "post-rebase ide refresh"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

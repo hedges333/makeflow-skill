@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-GIT-0026",
+  "ss_id": "SCAR-GIT-26",
+  "original_id": null,
+  "title": "Parallel-Ticket Worktree Hijack (Checking Out Ticket B Inside Ticket A's Active Worktree)",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "10 (Target 10: ticket-assigned)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An operator starts a session inside an existing ticket's git worktree (for example `worktrees/<repo>/parallel_tickets_ticket_498`) and asks to select or run a *different* ticket in parallel (`\"is there another ticket that can run in parallel with ticket 498\"`). After selecting Ticket B (`#497`), the agent runs `git checkout -b feat/497-... --no-track origin/main` directly inside Ticket A's worktree directory instead of creating a new isolated worktree for Ticket B. Ticket A's active worktree is silently hijacked onto Ticket B's branch, creating branch-ownership confusion during parallel execution and causing `gh pr merge --delete-branch` at Target 80 to fail local branch deletion inside the active worktree.",
+  "raw_trap": "1. *Default-CWD Reflex*: Executing `git checkout -b <branch> --no-track origin/main` blindly in the current working directory without checking whether the current directory is already a dedicated worktree bound to another ticket (`basename $(pwd)` or `git worktree list`).\n  2. *Parallelism Amnesia*: Treating \"cut a clean `--no-track` branch\" as synonymous with `git checkout -b` in-place, forgetting that parallel ticket execution requires filesystem-level worktree isolation (`git worktree add`).\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Before running `git checkout -b` in a worktree, check `git branch --show-current` and `git worktree list`. If the current working directory is a worktree named or branched for a *different* ticket, you MUST NOT hijack it with `git checkout -b`! Create a dedicated sibling worktree (`git worktree add -b <new-branch> ... origin/main`) and operate inside that new worktree instead.",
+  "raw_circuit_breaker": "HALT! Before running `git checkout -b` in a worktree, check `git branch --show-current` and `git worktree list`. If the current working directory is a worktree named or branched for a *different* ticket, you MUST NOT hijack it with `git checkout -b`! Create a dedicated sibling worktree (`git worktree add -b <new-branch> ... origin/main`) and operate inside that new worktree instead.",
+  "raw_reflex": "**The Worktree-Ticket 1-to-1 Isolation Invariant (`SCAR-GIT-26`)**:\n  $$\\operatorname{ActiveWorktree}(W) \\land \\operatorname{Owner}(W) = T_A \\land \\operatorname{Selected}(T_B) \\land (T_B \\neq T_A) \\implies \\operatorname{CreateWorktree}(W_B, T_B) \\land \\neg \\operatorname{CheckoutIn}(W, T_B)$$\n  1. *Inspect Worktree Ownership at Target 10*: Before cutting a branch for a newly selected ticket, inspect `git rev-parse --show-toplevel` and `git branch --show-current`.\n  2. *Preserve Foreign Worktrees*: If the current directory is an existing worktree bound to another ticket (for example `parallel_tickets_ticket_498` or `feat/498-...`), NEVER run `git checkout -b` in-place.\n  3. *Allocate a Dedicated Sibling Worktree*: Create a fresh worktree for the new ticket (`git worktree add -b feat/<ticket>-<slug> --no-track <worktrees-root>/<ticket>-<slug> origin/<default_branch>`) and run all subsequent git, build, and test commands inside the new worktree path.",
+  "raw_hash": "1738e812b4316a57a42c4ba3d408636a987affafb62dce48e94096cd4607152d",
+  "wound": "An operator starts a session inside an active ticket worktree like `worktrees/<repo>/parallel_tickets_ticket_498` and selects ticket `#497` in parallel. The agent runs `git checkout -b feat/497-... --no-track origin/main` inside Ticket A's worktree instead of creating a new worktree. That switches Ticket A's worktree onto Ticket B's branch and causes `gh pr merge --delete-branch` to fail local cleanup later.",
+  "trap": "Agents run `git checkout -b <branch> --no-track origin/main` in the current directory without checking `basename $(pwd)` or `git worktree list`. They treat cutting a `--no-track` branch in place as sufficient instead of isolating parallel work with `git worktree add`.",
+  "circuit_breaker": "Halt before running `git checkout -b` inside a worktree. Check `git branch --show-current` and `git worktree list`. If the directory belongs to another ticket, use `git worktree add -b <new-branch> ... origin/main`.",
+  "reflex": "Enforce one-to-one worktree isolation for parallel tickets (`SCAR-GIT-26`).\n$$\\operatorname{ActiveWorktree}(W) \\land \\operatorname{Owner}(W) = T_A \\land \\operatorname{Selected}(T_B) \\land (T_B \\neq T_A) \\implies \\operatorname{CreateWorktree}(W_B, T_B) \\land \\neg \\operatorname{CheckoutIn}(W, T_B)$$\nAt Target 10, inspect `git rev-parse --show-toplevel` and `git branch --show-current` before creating a branch. If the directory belongs to another ticket (such as `parallel_tickets_ticket_498` or `feat/498-...`), never run `git checkout -b` in place. Create a sibling worktree with `git worktree add -b feat/<ticket>-<slug> --no-track <worktrees-root>/<ticket>-<slug> origin/<default_branch>`. Run all git, build, and test commands for the new ticket inside that new worktree path.",
+  "socratic_probe": "Should you halt before running `git checkout -b` inside a directory owned by another ticket? Does `git worktree list` confirm a dedicated sibling worktree for the new parallel ticket?",
+  "keywords": [
+    "git worktree add",
+    "parallel ticket branches",
+    "git checkout new branch",
+    "git worktree list",
+    "git branch show-current",
+    "sibling git worktree",
+    "multi-ticket workspace setup"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

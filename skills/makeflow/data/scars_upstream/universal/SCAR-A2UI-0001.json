@@ -1,0 +1,66 @@
+{
+  "id": "SCAR-A2UI-0001",
+  "ss_id": "SCAR-A2UI-01",
+  "original_id": null,
+  "title": "Dual-Resolution Dynamic Child Extraction Invariant in Declarative UI Surfaces (The Polymorphic Trigger/Content/Tabs Dynamic Traversal Bypass)",
+  "category": "A2UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "swiftui",
+    "a2ui"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In declarative dynamic UI surfaces (such as A2UI, SwiftUI JSON renderers, or server-driven component graphs), top-level surface root renderers distinguish root components from nested children by scanning component property dictionaries to build a set of all non-root child IDs. If the extraction logic inspects only standard static properties (`children` and `child`) or static AST maps, two catastrophic failures occur:\n1. *Dynamic Evaluation Leak*: Child IDs populated dynamically via runtime expression evaluators or signal binders (`{\"$eval\": ...}`) are missed, causing dynamically bound child components to be classified as root elements and rendered twice (once at the top level of the surface and once inside their intended layout container).\n  2. *Polymorphic Composite Component Leak*: Non-linear container components that nest children under custom semantic slots—such as `Modal` (`trigger`, `entryPointChild`, `content`, `contentChild`) or `Tabs` (`tabs[*]['child']`, `tabItems[*]['child']`)—fail to report their slotted children to the child-ID accumulator. As a result, the modal's dialog content and the tab strip's internal pages leak into the outer surface tree, rendering inline on initial paint before the user ever triggers the modal or selects a tab.",
+  "raw_trap": "Static AST & Single-Child Heuristic Sufficiency. Assuming that traversing static AST maps or inspecting only `props['child']` and `props['children']` is sufficient to establish tree hierarchy in generative or dynamic UI engines.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Resolution Polymorphic Child Extraction Invariant**:\n$$\\text{ChildIDs} = \\bigcup_{c} \\left( \\operatorname{ExtractSlots}(c.\\text{properties}) \\cup \\operatorname{ExtractSlots}(\\operatorname{Binder}(c).\\text{resolvedProps}) \\right)$$\n  where $\\operatorname{ExtractSlots}(P)$ recursively unwraps bindings across all container modalities:\n  $$\\operatorname{ExtractSlots}(P) = \\operatorname{IDs}(P[\\text{'child'}]) \\cup \\operatorname{IDs}(P[\\text{'children'}]) \\cup \\operatorname{IDs}(P[\\text{'trigger'}]) \\cup \\operatorname{IDs}(P[\\text{'content'}]) \\cup \\bigcup_{t \\in P[\\text{'tabs'}]} \\operatorname{IDs}(t[\\text{'child'}])$$\n  In declarative dynamic UI surface renderers, child containment identification MUST traverse both declared AST properties and dynamically evaluated runtime properties (`resolvedProps.value`), and MUST extract child identifiers from all custom semantic container slots (`trigger`, `content`, `tabs[*].child`, and legacy aliases). Any referenced child ID must be recognized and suppressed from root-level rendering.",
+  "raw_hash": "fab6269d0be4ebdfc6137c947cf69aca45c23404e9e28baae1ecc53791f6023a",
+  "wound": "Declarative dynamic UI root renderers scan component properties to separate root components from nested children. Inspecting only static AST properties (`children` and `child`) misses dynamically bound children from runtime evaluators like `{\"$eval\": ...}`. The renderer then classifies bound children as roots and renders them twice. Composite containers with semantic slots also omit nested children from the child-ID set. Examples include `Modal` (`trigger`, `entryPointChild`, `content`, `contentChild`) and `Tabs` (`tabs[*]['child']`, `tabItems[*]['child']`). Modal dialogs and unselected tab pages then render inline on initial paint.",
+  "trap": "Developers assume scanning static AST maps or checking only `props['child']` and `props['children']` establishes complete hierarchy in dynamic UI engines.",
+  "circuit_breaker": null,
+  "reflex": "Compute all nested child identifiers with dual resolution.\n$$\\text{ChildIDs} = \\bigcup_{c} \\left( \\operatorname{ExtractSlots}(c.\\text{properties}) \\cup \\operatorname{ExtractSlots}(\\operatorname{Binder}(c).\\text{resolvedProps}) \\right)$$\nThe helper $\\operatorname{ExtractSlots}(P)$ unwraps child identifiers across every container slot.\n$$\\operatorname{ExtractSlots}(P) = \\operatorname{IDs}(P[\\text{'child'}]) \\cup \\operatorname{IDs}(P[\\text{'children'}]) \\cup \\operatorname{IDs}(P[\\text{'trigger'}]) \\cup \\operatorname{IDs}(P[\\text{'content'}]) \\cup \\bigcup_{t \\in P[\\text{'tabs'}]} \\operatorname{IDs}(t[\\text{'child'}])$$\nTraverse both declared AST properties and dynamically evaluated `resolvedProps.value` maps in surface renderers. Extract child IDs from custom container slots including `trigger`, `content`, `tabs[*].child`, and legacy aliases. Suppress every referenced child identifier from root-level surface rendering.",
+  "socratic_probe": "When runtime expressions populate child IDs in `resolvedProps.value`, how does the surface renderer prevent duplicate root rendering? Does slot extraction traverse custom composite containers like `Modal` (`trigger`, `content`) and `Tabs` (`tabs[*].child`)? Will referenced slotted components stay suppressed from initial root-level paint?",
+  "keywords": [
+    "A2UI declarative surface root renderer",
+    "server-driven UI component tree",
+    "dynamic child ID extraction",
+    "Modal trigger content slot traversal",
+    "Tabs nested child component rendering",
+    "runtime expression resolvedProps binding",
+    "SwiftUI JSON component renderer",
+    "composite UI container hierarchy"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

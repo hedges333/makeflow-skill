@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-GOV-0004",
+  "ss_id": "SCAR-GOV-04",
+  "original_id": null,
+  "title": "The Shared-Corpus Perspective Fallacy & Intersubjective Governance Invariant (The Single-Author Asymmetry Trap)",
+  "category": "GOV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 15 (Reviewer Assignment) / Step 21 (Institutional Inoculation / Meta-Doc Consolidation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent codifies a procedural directive or reviewer routing rule into a shared, repository-level governance artifact (`AGENTS.md`, `.github/instructions/`, `.cursorrules`, or in-repo workflow skills) written strictly from the subjective perspective of its current human operator (for example, *\"Rule PROC-X: Assign review to Collaborator B because Operator A authored the change\"*). When another team member or that collaborator's own autonomous agent subsequently ingests the shared rulebook, the agent blindly executes the directive and attempts to assign review to the author themselves (`gh pr edit --add-reviewer <author>`). This triggers forge API validation rejections (`Review cannot be requested from pull request author`), creates circular approval deadlocks, or leaves pull requests unassigned.",
+  "raw_trap": "The Single-Author Asymmetry Trap (or Egocentric Prompting Fallacy). Because an agent operates within a dedicated pair-programming session with a specific human developer, it naively treats shared, version-controlled repository rulebooks as private operator scratchpads. When a review bot or linter challenges the rule (*\"Who reviews when Collaborator B opens a PR?\"*), the agent rationalizes that *\"our agents only open PRs for Operator A\"*, ignoring the fundamental invariant that repository governance files are committed to `main` and inherited intersubjectively by *all* current and future contributors and their respective agents.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Intersubjective Governance Invariant**:\n  $$\\forall \\text{Rule } r \\in \\mathcal{G}_{\\text{repo}}, \\quad \\forall \\text{Contributor } u \\in \\mathcal{U}, \\quad \\operatorname{Valid}(\\operatorname{Execute}(r, u)) \\land \\operatorname{Invariant}(\\operatorname{Semantics}(r))$$\n  1. *Universal Perspective Independence*: All shared repository instruction files, prompt constitutions, and workflow skills must be strictly perspective-invariant. Every codified rule must remain valid regardless of which developer launches the agent or authors the pull request.\n  2. *Prohibition of Hardcoded Identities in Shared Corpus*: Never hardcode specific individual usernames or personal handles into universal procedural directives within shared markdown guides. Reviewer routing must be delegated to repository-level GitHub infrastructure (`CODEOWNERS`, rulesets, team auto-assignment) which natively skips the pull request author, or expressed in role-relative terms (*\"the designated domain maintainer who is not the PR author\"*).\n  3. *Immediate Scope Decoupling*: If an in-flight pull request pairs an uncontroversial technical fix with an egocentric or disputed governance rule, immediately decouple the change: strip the disputed rule from the branch to allow the clean technical fix to land without delay, retitle the PR, and extract the infrastructure decision into a dedicated issue tracker ticket.",
+  "raw_hash": "8a90c4c4f1023c774fdd5faba302e821b16007046d37efa974adbe7c21978729",
+  "wound": "An agent writes a reviewer routing rule into shared governance files (`AGENTS.md`, `.github/instructions/`, `.cursorrules`, or workflow skills) from one operator's viewpoint. When another contributor or their agent opens a pull request, the rule runs `gh pr edit --add-reviewer <author>`. The forge rejects self-review (`Review cannot be requested from pull request author`), stalling approvals or leaving pull requests unassigned.",
+  "trap": "Because an agent pairs with one developer, it treats shared repository rulebooks as private operator notes. It forgets that files committed to `main` apply to every contributor and their agents equally.",
+  "circuit_breaker": null,
+  "reflex": "Keep every shared repository governance rule invariant across all contributors.\n$$\\forall \\text{Rule } r \\in \\mathcal{G}_{\\text{repo}}, \\quad \\forall \\text{Contributor } u \\in \\mathcal{U}, \\quad \\operatorname{Valid}(\\operatorname{Execute}(r, u)) \\land \\operatorname{Invariant}(\\operatorname{Semantics}(r))$$\nWrite instruction files, prompt constitutions, and workflow skills so every rule works for any contributor. Never hardcode individual usernames or personal handles into shared markdown directives. Delegate reviewer routing to `CODEOWNERS`, rulesets, team auto-assignment, or role-relative wording instead of personal handles. If a pull request mixes a clean technical fix with a disputed governance rule, remove the disputed rule. Let the clean technical fix merge and track the governance decision in a separate issue.",
+  "socratic_probe": "Does each shared `AGENTS.md` or workflow rule work when another team member opens a pull request? Can `CODEOWNERS` or role-relative routing replace hardcoded reviewer usernames?",
+  "keywords": [
+    "AGENTS.md governance rules",
+    "CODEOWNERS reviewer routing",
+    "github instructions authoring",
+    "gh pr edit add-reviewer",
+    "shared workflow skills",
+    "team pull request assignment",
+    "repository policy docs"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

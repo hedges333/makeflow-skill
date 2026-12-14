@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-TYPE-0003",
+  "ss_id": "SCAR-TYPE-03",
+  "original_id": null,
+  "title": "Callback Arity Subtyping Inversion & The Optional Parameter Backward-Compatibility Fallacy (The Callee Arity Trap)",
+  "category": "TYPE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "NoSuchMethodError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An engineer or autonomous agent attempts to add an optional positional parameter `[B? host]` to an existing function callback signature (for example `typedef EventTransformer = FutureOr<void> Function(E, Handler, Emit, [B? host])`) expecting complete backward compatibility with existing closures. At runtime, callers invoke the callback with four arguments against existing three-parameter functions, causing immediate fatal runtime crashes: `NoSuchMethodError: Closure call with mismatched arguments: function '...' Receiver: Closure: (E, Handler, Emit) => void ... Tried calling: ...(1, 2, 3, 4)`. At compile time, existing three-argument functions fail static type checks (`threeArg is TransformerWithOptional` evaluates to `false`) because in sound type systems, function subtyping requires that a callee must accept at least as many arguments as the caller can provide ($F_{3+1} \\le F_3$, not $F_3 \\le F_{3+1}$).",
+  "raw_trap": "The Optional Parameter Subtyping Inversion Fallacy. Naively assuming that because a parameter is declared *optional* `[...]` in the target callback type definition, existing functions with fewer parameters automatically satisfy the subtype relation. Confusing the caller's right to supply optional arguments with the callee's capability to receive them.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Callee Arity Preservation Protocol**:\n1. *Subtyping Contravariance Invariant*: In sound type systems (such as Dart and TypeScript), never expand callback arity in place on an existing public typedef. An existing function expecting $k$ parameters cannot be passed to a consumer that calls it with $k+1$ arguments, even if the $(k+1)$-th parameter is declared optional in the typedef.\n  2. *Immutable Typedef Preservation*: Retain the existing typedef untouched to ensure 100% backward compatibility for downstream consumers and built-in transformer libraries.\n  3. *Dual-Slot Registration Parameterization*: Introduce a distinct, dedicated contextual typedef (for example `BlocEventTransformer<E, S, B>` accepting the host container as its first positional parameter) and a separate named parameter on registration methods (for example `on<E>(handler, {transformer, blocTransformer})`).\n  4. *Mutual Exclusion Assertion*: Enforce compile-time or runtime mutual exclusivity: `assert(transformer == null || blocTransformer == null, 'Cannot specify both transformer and blocTransformer.')`.\n  5. *The Currying Adapter Bridge*: Provide a formal currying adapter (`withBloc<E, S>(contextualTransformer, hostBloc)`) that binds the host instance and projects the four-argument contextual function into the standard three-argument `EventTransformer` contract.",
+  "raw_hash": "bde18bb5fc7de211a511b91f12c0564e03f6e3d1f93cce7b139c0cc025d8d687",
+  "wound": "Adding an optional positional parameter `[B? host]` to an existing public Dart callback `typedef` breaks existing closures. For example, changing `typedef EventTransformer = FutureOr<void> Function(E, Handler, Emit, [B? host])` lets callers pass four arguments to existing three-parameter closures. At compile time, `threeArg is TransformerWithOptional` evaluates to `false`. At runtime, dynamic calls throw `NoSuchMethodError` for mismatched closure arguments. In Dart and other strict-arity sound type systems, a callee must accept at least as many arguments as the caller supplies ($F_{3+1} \\le F_3$, not $F_3 \\le F_{3+1}$).",
+  "trap": "Assuming an optional parameter `[...]` in a callback `typedef` keeps backward compatibility with existing closures that declare fewer parameters. Confusing the caller option to pass an argument with the callee ability to accept one.",
+  "circuit_breaker": null,
+  "reflex": "Preserve existing callback arity in Dart and strict-arity sound type systems.\n1. Keep the existing public `typedef` untouched so existing $k$-parameter closures remain valid subtypes.\n2. Add a separate contextual `typedef` (such as `BlocEventTransformer<E, S, B>`) that explicitly accepts the host parameter.\n3. Add a separate named registration parameter (such as `on<E>(handler, {transformer, blocTransformer})`).\n4. Enforce mutual exclusivity with `assert(transformer == null || blocTransformer == null, 'Cannot specify both transformer and blocTransformer.')`.\n5. Provide a currying adapter (such as `withBloc<E, S>(contextualTransformer, hostBloc)`) that binds the host into the original callback signature.",
+  "socratic_probe": "In Dart, why can an existing three-parameter closure not satisfy a callback `typedef` with an optional fourth parameter? Can a separate contextual `typedef` and currying adapter deliver the host parameter while keeping existing callbacks compatible?",
+  "keywords": [
+    "dart typedef optional parameter",
+    "extend public callback signature dart",
+    "function subtyping arity dart",
+    "backward compatible typedef evolution",
+    "currying adapter contextual callback",
+    "event transformer typedef registration"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Remove the inaccurate TypeScript claim from the callback arity subtyping reflex. Scope the scar to Dart and strict-arity type systems where adding an optional callback parameter breaks existing closures.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

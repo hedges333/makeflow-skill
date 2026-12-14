@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0005",
+  "ss_id": "SCAR-TEST-05",
+  "original_id": null,
+  "title": "Unresolved AST Testing Mirage & Resolution-Dependent False Positives (The `parseString` vs Resolved TypeChecker Trap)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Unit tests for custom analyzer rules pass with 100% green assertions when written using lightweight `parseString` fixtures, but in real developer projects running `custom_lint`, the rule crashes or emits catastrophic false-positive violations against standard base classes, repositories, and unrelated mixins (for example flagging `BaseRepository` or `DiagnosticableTreeMixin` as illegal BLoCs).",
+  "raw_trap": "The Unresolved AST Mirage. In unit test suites using `parseString`, `node.declaredFragment?.element` evaluates to `null`. As a result, branches guarding resolved type checks (`isResolvedBloc`) evaluate to `false` during testing, hiding defective logic where enclosing class booleans are incorrectly applied to inspect arbitrary superclasses and mixin types.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Target Receiver AST Guarding & Resolved Test Matrix**:\n1. *Receiver AST Predicates*: AST visitor inspection logic must evaluate the target clause node itself (`superclass.element` or `_isBlocClassName(superclassName)`), never using an enclosing class classification boolean to infer that an arbitrary superclass or mixin inherits that classification.\n  2. *Resolved AST Testing*: Linter rules that utilize `TypeChecker`, element models, or inheritance queries must include test fixtures evaluated against a fully resolved analysis context, ensuring `declaredFragment` and `element` references are exercised during testing.",
+  "raw_hash": "33adb31148f6db3a1f45a6fcc1cb02fcaf98353b61b12e29758cc8810511bcec",
+  "wound": "Custom analyzer rule tests pass using lightweight `parseString` fixtures. In real projects running `custom_lint`, the rule flags base classes like `BaseRepository` or `DiagnosticableTreeMixin` as illegal BLoCs.",
+  "trap": "Under `parseString`, `node.declaredFragment?.element` evaluates to `null`. Branches guarded by resolved checks like `isResolvedBloc` stay `false` in tests, hiding bugs that apply enclosing class flags to arbitrary superclasses and mixins.",
+  "circuit_breaker": null,
+  "reflex": "Guard receiver AST clauses directly and exercise linter rules against resolved analysis contexts.\n\n1. Inspect the target clause node directly (`superclass.element` or `_isBlocClassName(superclassName)`) instead of reusing an enclosing class boolean on superclasses or mixins.\n2. Test linter rules using `TypeChecker`, element models, or inheritance queries inside a fully resolved analysis context exercising `declaredFragment` and `element`.",
+  "socratic_probe": "Does your custom lint test run against a resolved analysis context where `declaredFragment` and `element` are non-null? Which clause-specific check prevents an enclosing class classification from leaking onto unrelated superclasses or mixins?",
+  "keywords": [
+    "dart custom_lint analyzer rule testing",
+    "dart analyzer TypeChecker unit test",
+    "resolved analysis context ast test",
+    "dart lint rule superclass mixin check",
+    "parseString dart analyzer test fixture"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

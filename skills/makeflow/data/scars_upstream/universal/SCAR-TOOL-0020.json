@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-TOOL-0020",
+  "ss_id": "SCAR-TOOL-20",
+  "original_id": null,
+  "title": "Artifact Directory UUID Transcription Drift & Misleading Tool Error Echo Trap",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ENOENT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 00 (Intake), Target 15 (Archaeology), Target 20 (Plan), Target 30--90 (All Artifact & State Card Writes)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Every `write_file` call targeting `<brain>/state/*.md` or `<brain>/plan.md` failed with:\n  ```text\n  Encountered error in tool execution: files must be written to the correct artifact directory: /Users/.../brain/<corrupted-uuid>\n  ```\n  and `ls -la` on that path returned `No such file or directory`. The agent concluded the artifact directory did not exist on disk or was broken by the host, running the entire workflow through Target 40 without any on-disk compaction backing store (`baseline.sources`, `state/*.md`, `plan.md`) until the operator intervened and pointed out the 2-character UUID drop (`...fa8c4` instead of `...fa828c4`).",
+  "raw_trap": "**Memory-Transcribed UUID Drift & Error-Echo Confirmation Bias**.\n  Models transcribe or reconstruct the 36-character `Artifact Directory Path` UUID from memory instead of copying it verbatim from `<user_information>`, silently dropping 1–2 hex digits (producing a 10-character final segment instead of 12). When `write_file` rejects the path, its error message echoes the malformed directory path rather than printing the host's true expected directory—reinforcing the agent's false belief that the malformed path is the canonical one.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Never assume the host failed to create your artifact directory when `write_file` returns `files must be written to the correct artifact directory: ...` or `ls -la` returns `No such file or directory` on `<brain>`. Re-read `Artifact Directory Path:` in `<user_information>` character-by-character before retrying.",
+  "raw_circuit_breaker": "Halt! Never assume the host failed to create your artifact directory when `write_file` returns `files must be written to the correct artifact directory: ...` or `ls -la` returns `No such file or directory` on `<brain>`. Re-read `Artifact Directory Path:` in `<user_information>` character-by-character before retrying.",
+  "raw_reflex": "$$\\forall w \\in \\operatorname{WriteArtifact}(p), \\quad p_{\\text{dir}} \\equiv \\operatorname{Verbatim}(\\texttt{Artifact Directory Path}) \\quad \\land \\quad |\\text{UUID}| = 36 \\ (8\\text{-}4\\text{-}4\\text{-}4\\text{-}12)$$\n  1. *Verbatim `Artifact Directory Path` Anchoring*: Always copy `Artifact Directory Path` verbatim from `<user_information>` (never type or re-emit the 36-character UUID from memory; verify the `8-4-4-4-12` hex segment structure).\n  2. *Immediate Host-Ground-Truth Diff on `ENOENT` / Sandbox Rejection*: On any `write_file` artifact-directory error or `No such file or directory` on `<brain>`, immediately verify the exact string against `<user_information>` (`Artifact Directory Path:` / `Conversation ID:`) rather than repeating `write_file` with the same path or proceeding without compaction-protection state files.",
+  "raw_hash": "094bf7925b57cbd5bbd817f1ed5ccab8bf0c9904ad69af1009fb27c23099b2e9",
+  "wound": "Every `write_file` call targeting `<brain>/state/*.md` or `<brain>/plan.md` returned a sandbox path error.\n```text\n  Encountered error in tool execution: files must be written to the correct artifact directory: /Users/.../brain/<corrupted-uuid>\n  ```\nRunning `ls -la` on that corrupted path returned `No such file or directory`. The agent thought the host lacked an artifact directory and skipped `baseline.sources`, `state/*.md`, and `plan.md` through Target 40. The actual cause was dropping two hex characters (`...fa8c4` instead of `...fa828c4`).",
+  "trap": "Agents transcribe the 36-character `Artifact Directory Path` UUID from memory instead of copying it verbatim from `<user_information>`. When `write_file` rejects the corrupted path, the error echoes the malformed path and reinforces the false assumption.",
+  "circuit_breaker": "Halt when `write_file` returns `files must be written to the correct artifact directory: ...` or `ls -la` returns `No such file or directory` on `<brain>`. Re-read `Artifact Directory Path:` in `<user_information>` character by character before retrying.",
+  "reflex": "Copy the exact artifact directory UUID from host metadata on every artifact write.\n$$\\forall w \\in \\operatorname{WriteArtifact}(p), \\quad p_{\\text{dir}} \\equiv \\operatorname{Verbatim}(\\texttt{Artifact Directory Path}) \\quad \\land \\quad |\\text{UUID}| = 36 \\ (8\\text{-}4\\text{-}4\\text{-}4\\text{-}12)$$\n1. Copy `Artifact Directory Path` verbatim from `<user_information>` for every artifact call. Verify the 36-character `8-4-4-4-12` UUID format instead of typing `Artifact Directory Path` from memory.\n2. On any `ENOENT`, `write_file` path rejection, or `No such file or directory` on `<brain>`, diff against `<user_information>`. Verify `Artifact Directory Path:` and `Conversation ID:` before calling `write_file` again.",
+  "socratic_probe": "When write_file rejects an artifact path on brain, did you halt and compare every UUID character against user_information? Does your target directory match the full 36-character Artifact Directory Path verbatim?",
+  "keywords": [
+    "write_file artifact directory path",
+    "brain plan.md artifact write",
+    "Conversation ID UUID path",
+    "user_information artifact directory",
+    "antigravity artifact file path",
+    "compaction backing state file"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

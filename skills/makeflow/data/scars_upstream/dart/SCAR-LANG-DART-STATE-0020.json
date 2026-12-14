@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0020",
+  "ss_id": "SCAR-STATE-20",
+  "original_id": null,
+  "title": "Live Map Key Exposure & Concurrent Iteration Mutation (The Live Iterable View Trap in Registry State Containers)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "ConcurrentModificationError",
+    "UnsupportedError"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Pillar 1 Intent, Pillar 5 Reviewer Defense, & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Exposing internal dictionary keys or collection views directly via `Iterable<K> get registeredTypes => _map.keys;` returns a live iterable view over the private mutable state `Map<K, V> _map`. When caller code iterates over the exposed collection and concurrently registers new components, dynamically unregisters handlers, or prunes entries within the loop body (for example during dynamic component autoloading, dependency discovery, or hierarchical catalog expansion), the runtime throws:\n  ```text\n  ConcurrentModificationError (Concurrent modification during iteration: Instance of '_CompactKeysIterable<String>'.)\n  ```\n  In plugin architectures and generative UI client trees, this corrupts component registration loops, aborts widget hydration, and crashes the application runtime.",
+  "raw_trap": "The Leaky Lazy Iterable Heuristic. LLMs and developers assume returning `Iterable<T>` is idiomatic, zero-allocation, lightweight, and safe because `Iterable` does not expose mutators (`.add()` or `.remove()`). They fail to recognize that in languages like Dart, `_map.keys` is not a snapshot; it is a live, lazy cursor directly linked to the underlying hash table's internal modification count (`_modCount`). Any structural mutation of the host container invalidates the active iterator mid-traversal.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Defensive Snapshot Isolation Invariant**:\n  $$\\forall K \\in \\operatorname{ExposedKeys}(\\mathcal{C}), \\quad K \\equiv \\operatorname{List.unmodifiable}(\\_map.\\operatorname{keys}) \\lor K \\equiv \\operatorname{Set.unmodifiable}(\\_map.\\operatorname{keys})$$\n  1. *Immutable Point-in-Time Snapshot*: Any registry, catalog, or state container exposing its internal keys or values MUST return an unmodifiable snapshot (`List<K>.unmodifiable(_map.keys)` or `Set<K>.unmodifiable(_map.keys)`) rather than a live iterable view. The allocation overhead is strictly proportional to the number of registered types and guarantees decoupling iteration lifetime from collection mutation lifetime.\n  2. *Defensive Verification in Tests*: TDD verification must explicitly prove both sides of the invariant:\n     - Verify that casting the collection and calling mutation methods yields `UnsupportedError` (`expect(() => (catalog.registeredTypes as List<String>).add('X'), throwsUnsupportedError)`).\n     - Verify immunity against `ConcurrentModificationError` by actively mutating the container inside a loop over the exposed collection (`for (final type in catalog.registeredTypes) { catalog.register('Dynamic_$type', ...); }`).\n  3. *$O(1)$ Pruning Complexity in Compositional Peripheries*: When implementing complementary subtraction or filtering methods (such as `copyWithout(Iterable<K> keysToRemove)`), convert the parameter to a `Set` upfront (`final removalSet = keysToRemove.toSet(); _builders.removeWhere((key, _) => removalSet.contains(key));`), preventing $O(N \\times M)$ worst-case iteration overhead.",
+  "raw_hash": "8be7a4b0b8b45fc47ac31dbc0af8381e3bc124d07fc169b8744bf939300cadee",
+  "wound": "Exposing internal keys via `Iterable<K> get registeredTypes => _map.keys;` returns a live view over private `Map<K, V> _map`. Mutating the registry while iterating throws a concurrent modification exception.\n```text\n  ConcurrentModificationError (Concurrent modification during iteration: Instance of '_CompactKeysIterable<String>'.)\n  ```\nThis aborts dynamic component autoloading and widget hydration loops.",
+  "trap": "Developers assume returning `Iterable<T>` is safe because `Iterable` hides `.add()` and `.remove()`. In Dart, `_map.keys` is a live cursor tied to `_modCount` that invalidates on any map mutation.",
+  "circuit_breaker": null,
+  "reflex": "Return immutable snapshots instead of live key iterables.\n$$\\forall K \\in \\operatorname{ExposedKeys}(\\mathcal{C}), \\quad K \\equiv \\operatorname{List.unmodifiable}(\\_map.\\operatorname{keys}) \\lor K \\equiv \\operatorname{Set.unmodifiable}(\\_map.\\operatorname{keys})$$\nExpose registry keys via `List<K>.unmodifiable(_map.keys)` or `Set<K>.unmodifiable(_map.keys)` to decouple iteration from mutation. Assert `UnsupportedError` with `expect(() => (catalog.registeredTypes as List<String>).add('X'), throwsUnsupportedError)`. Prove `ConcurrentModificationError` immunity via `for (final type in catalog.registeredTypes) { catalog.register('Dynamic_$type', ...); }`. In `copyWithout(Iterable<K> keysToRemove)`, convert keys to a `Set` for $O(1)$ lookup instead of $O(N \\times M)$ scans. Use `final removalSet = keysToRemove.toSet(); _builders.removeWhere((key, _) => removalSet.contains(key));`.",
+  "socratic_probe": "If a caller mutates the registry while iterating exposed keys, what happens? Does `copyWithout` convert `keysToRemove` into a `Set` before pruning?",
+  "keywords": [
+    "expose Map keys from Dart registry",
+    "return unmodifiable collection getter",
+    "iterate component catalog in Dart",
+    "implement copyWithout map pruning",
+    "register dynamic builders during traversal"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

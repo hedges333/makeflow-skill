@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-UI-0019",
+  "ss_id": "SCAR-UI-19",
+  "original_id": null,
+  "title": "The Global Active-Pointer Monopolization Trap in Multi-Surface Presentation Containers (Concurrent Targeted Rendering vs Single-Active Viewport Thrashing)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "ConcurrentModificationError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Planning) / Step 6 (TDD Implementation) / Step 9 (Pillar 1 Requirements & Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-surface or multi-view applications (such as split-screen panes, tabbed wizards, dashboards, or inspector sidebars driven by a Generative UI engine), a state container manages a collection of distinct active surfaces (for example `surf_onboarding`, `surf_budget`, `surf_summary`) but only exposes a single global active surface pointer (`_activeSurfaceId`). Attempting to display multiple surfaces simultaneously in split panes (for example two `A2uiSurfaceView` widgets in a `Row`) causes the views to fight over the single active pointer. Navigating or streaming to one surface mutates the global pointer and hijacks or blanks out orthogonal views, causing catastrophic visual thrashing, state clobbering, and impossible concurrent rendering.",
+  "raw_trap": "The Monolithic Active-Viewport Fallacy. Agents assume a 1:1 mapping between a state container and a rendered viewport, omitting explicit target entity identifiers on presentation widgets and query methods on the underlying state container.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Multi-Surface Targeted Rendering & Non-Mutating Query Invariant**:\n  $$\\operatorname{Render}(\\text{View}, s_{\\text{target}}) \\implies \\operatorname{TargetedQuery}(\\text{Container}, s_{\\text{target}}) \\quad \\land \\quad \\neg \\operatorname{Mutates}(\\text{GlobalActivePointer})$$\n  1. *Optional Target Entity Binding*: Presentation view widgets (`A2uiSurfaceView`) must accept an optional targeted identifier parameter (`final String? surfaceId`). When `surfaceId` is supplied, the widget renders components exclusively for that target entity, bypassing the global active pointer.\n  2. *Non-Mutating State Inspection*: The state container must provide non-mutating query methods (for example `SurfaceReady? getSurfaceReady(String surfaceId)`) to allow presentation widgets to inspect and render snapshots of non-active surfaces without altering the global active pointer.\n  3. *Isolated Entity Lifecycle Routing*: Streaming, submitting, and error states must be partitioned by entity identifier (`state.surfaceId == surfaceId`), ensuring that background loading spinners or error banners only affect the targeted surface view rather than broadcasting globally across the entire UI.\n  4. *Unmodifiable Collection Enumeration*: The container must expose registered entities as an unmodifiable collection snapshot (`List<String> get availableSurfaceIds => List.unmodifiable(...)`) to enable dynamic surface discovery and multi-tab rendering without `ConcurrentModificationError` (`SCAR-STATE-20`).",
+  "raw_hash": "ba7ddc1d8a729b783a539964b82aaa41b638c817c41a35189b9d9e170ca7f46f",
+  "wound": "A multi-surface container managing surfaces like `surf_onboarding`, `surf_budget`, and `surf_summary` exposes only one global pointer (`_activeSurfaceId`). Rendering two `A2uiSurfaceView` widgets inside a `Row` makes them compete for `_activeSurfaceId`. Updating one surface hijacks or blanks sibling panes.",
+  "trap": "Developers assume one state container maps to one viewport. They omit target surface IDs on view widgets and omit non-mutating lookup methods on the container.",
+  "circuit_breaker": null,
+  "reflex": "Render multi-surface views through targeted non-mutating queries instead of mutating a global active pointer.\n$$\\operatorname{Render}(\\text{View}, s_{\\text{target}}) \\implies \\operatorname{TargetedQuery}(\\text{Container}, s_{\\text{target}}) \\quad \\land \\quad \\neg \\operatorname{Mutates}(\\text{GlobalActivePointer})$$\n1. Add an optional target parameter like `final String? surfaceId` to `A2uiSurfaceView` so views read `surfaceId` directly.\n2. Expose non-mutating queries like `SurfaceReady? getSurfaceReady(String surfaceId)` on the state container.\n3. Scope loading and status routing by `state.surfaceId == surfaceId`.\n4. Return an unmodifiable snapshot (`List<String> get availableSurfaceIds => List.unmodifiable(...)`) to prevent `ConcurrentModificationError` (`SCAR-STATE-20`).",
+  "socratic_probe": "When two A2uiSurfaceView panes render in a Row, does each pane query its own surfaceId without mutating activeSurfaceId? Are loading states scoped per surfaceId and availableSurfaceIds exposed as an unmodifiable list?",
+  "keywords": [
+    "Flutter multi-surface split pane",
+    "A2uiSurfaceView targeted surfaceId",
+    "non-mutating state container query",
+    "List.unmodifiable surface IDs",
+    "multi-pane dashboard state routing",
+    "concurrent Flutter view rendering"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-SSR-0007",
+  "ss_id": "SCAR-SSR-07",
+  "original_id": null,
+  "title": "Static Route Trailing Slash Normalization & Firebase 301 Canonical Redirect Loops",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Static site generators emitting `<link rel=\"canonical\">` and `<meta property=\"og:url\">` tags perform raw string concatenation using unnormalized route paths. If a route is defined without a leading slash (for example `registry`), the canonical URL becomes malformed (`https://syntheticscars.orgregistry`). Conversely, if a deep route contains a trailing slash (`https://syntheticscars.org/registry/`) while the static hosting provider enforces `\"trailingSlash\": false` (such as Firebase Hosting or Cloudflare Pages), search engine bots following the canonical URL are immediately redirected via 301 Moved Permanently back to the un-slashed URL. Search crawlers flag canonical redirects as configuration errors, leading to de-indexing, degraded SEO ranking, and duplicate content penalties.",
+  "raw_trap": "Assuming that route strings from pure models or catalog lists are already normalized, or naively trusting that hosting redirects will transparently paper over canonical URL mismatches without SEO ranking penalties.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A canonical URL must represent the canonical 200 OK terminus of an HTTP request, never a 301 redirect. Concatenating raw route strings into SEO tags without deterministic normalization invites URL corruption and redirect loops against hosting providers.\"",
+  "raw_circuit_breaker": "\"HALT! A canonical URL must represent the canonical 200 OK terminus of an HTTP request, never a 301 redirect. Concatenating raw route strings into SEO tags without deterministic normalization invites URL corruption and redirect loops against hosting providers.\"",
+  "raw_reflex": "**The Canonical Route Normalization Invariant**:\n  $$\\operatorname{NormalizeRoute}(r) = \\begin{cases} '/' & \\text{if } r \\in \\{',', '/'\\} \\\\ '/' + \\operatorname{StripSlashes}(r) & \\text{otherwise} \\end{cases}$$\n  1. *Deterministic Route Normalization*: Before injecting route paths into canonical URL tags or Open Graph metadata, normalize every route: ensure exactly one leading slash, and strip all trailing slashes (except for the bare root `'/'`).\n  2. *Hosting Policy Parity*: Verify that the canonical URL normalization matches the hosting provider's trailing slash configuration identically (for example `\"trailingSlash\": false` in `firebase.json`).\n  3. *Physical Test Assertion*: Include test assertions asserting that routes passed with or without leading/trailing slashes produce identical, normalized canonical URLs.",
+  "raw_hash": "3e6011699f0a39cbbc1706b4f2df5a0004a4e04d8594670dbbfc766882cf9d6b",
+  "wound": "Static site generators build `<link rel=\"canonical\">` and `<meta property=\"og:url\">` tags by concatenating unnormalized route strings. A route without a leading slash such as `registry` creates a malformed URL like `https://syntheticscars.orgregistry`. A trailing slash such as `https://syntheticscars.org/registry/` under `\"trailingSlash\": false` hosting triggers a 301 redirect. Search crawlers penalize canonical redirects with de-indexing, lower ranking, and duplicate content warnings.",
+  "trap": "The agent assumes route strings from models or catalogs are already normalized. It also assumes hosting redirects hide canonical URL mismatches without hurting SEO.",
+  "circuit_breaker": "Halt before concatenating raw route strings into canonical SEO tags. Every canonical URL must resolve directly to 200 OK instead of triggering a 301 redirect.",
+  "reflex": "Normalize every route path before generating canonical URL or Open Graph tags.\n\n$$\\operatorname{NormalizeRoute}(r) = \\begin{cases} '/' & \\text{if } r \\in \\{'', '/'\\} \\\\ '/' + \\operatorname{StripSlashes}(r) & \\text{otherwise} \\end{cases}$$\n\n1. Ensure every normalized route starts with one leading slash.\n2. Strip all trailing slashes from non-root routes while keeping `'/'` for root.\n3. Match route normalization strictly to hosting configuration such as `\"trailingSlash\": false` in `firebase.json`.\n4. Add tests proving that routes with or without leading and trailing slashes produce identical canonical URLs.",
+  "socratic_probe": "If a route string lacks normalization before `<link rel=\"canonical\">` generation, why must tag emission halt? Does `NormalizeRoute` match the `\"trailingSlash\": false` policy in `firebase.json` for root and nested paths?",
+  "keywords": [
+    "generate canonical link tag",
+    "build og:url metadata",
+    "normalize static site routes",
+    "configure firebase.json trailingSlash",
+    "static site SEO URLs",
+    "strip trailing slash route",
+    "canonical URL unit test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Fix upstream NormalizeRoute display math typo from comma ',' to empty string '' for root route normalization.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

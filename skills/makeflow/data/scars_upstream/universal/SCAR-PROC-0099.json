@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-PROC-0099",
+  "ss_id": "SCAR-PROC-99",
+  "original_id": null,
+  "title": "The Single-Page `SKILL.md` Hardware Ceiling Invariant & Phase-Bound JIT Reference Loading (≤ 40 KB$)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    40,
+    80
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 40: review",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 0 (read-init-d) & Target 4a (adversarial-review) & Target 8 (finish)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During an end-to-end ticket execution (`BlocSignal` Issue `#315` / PR `#335`), the primary orchestrator followed every rule in the top-of-file Makefile DAG (`Lines 1–200` of `SKILL.md`) with 100% mechanical fidelity, yet suffered two structural omissions later in the lifecycle:\n  1. At **Target 4a (`adversarial-review`)**, instead of registering the canonical Tier-3 `adversarial_critic` via `define_subagent` with the verbatim **Six Pillars** (*1. Intent, 2. Verification, 3. Architecture, 4. Blast Radius, 5. Reviewer Defense, 6. Immune Defenses & Crash Antibodies*), the orchestrator invoked `TypeName: \"self\"` with an improvised 5-point tautological checklist that rubber-stamped a flawed implementation (`APPROVED (0 BLOCKERS)`).\n  2. At **Target 8 (`finish`)**, the orchestrator ran `pristine-workbench` (`git checkout main && git pull --ff-only && rm -rf state`), but skipped `git branch -D` (`SCAR-PROC-50`), `mine_deflections.dart`, `field-test-reporter`, in-repo tracking issue creation, and the `### 📋 Institutional Inoculation & Meta-Doc Audit Gate` block—explicitly admitting after a human nudge: *\"Good catch—I had only read the first 92 KB of SKILL.md earlier and missed lines 927–993 for Target 8 (finish).\"*",
+  "raw_trap": "**The 46,080-Byte `view_file` Pagination Cliff & Early-Satisfaction Horizon**.\n  Host file-reading tools (such as Antigravity's `view_file`) enforce a hard physical truncation boundary of **46,080 bytes** and **800 lines** per call. When an operational workflow `SKILL.md` grows into a monolithic 227,739-byte (`1,250`-line) manual, reading the complete file requires 5 sequential paginated `view_file(ContentOffset: ...)` calls. Once an autonomous orchestrator reads the first 1–2 pages (`46 KB`–`92 KB`) and sees the top-level Makefile DAG plus Target 1–3 instructions, it experiences *early epistemic satisfaction* and stops paging to begin executing Target 1. Every procedural requirement, subagent registration schema, or terminal checklist located beyond the $46,080$-byte single-call horizon is rendered invisible unless explicitly duplicated in the top-of-file Makefile DAG. Conversely, naively moving instructions to external `references/*.md` files with passive bottom-of-file markdown links also fails, because an LLM will not click a passive reference link for a task it believes it already knows how to perform.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Single-Page `SKILL.md` Hardware Ceiling Invariant & Phase-Bound JIT Reference Loading**:\n  $$\\operatorname{Bytes}(\\texttt{SKILL.md}) \\le 40,000 \\ (\\text{and } \\operatorname{Lines}(\\texttt{SKILL.md}) \\le 750) < \\mathcal{B}_{\\text{view\\_file}} = 46,080\\text{ bytes}$$\n  $$\\forall r \\in \\texttt{references/*.md}, \\quad \\operatorname{Bytes}(r) \\le 40,000 \\ \\lor \\ \\text{IndexedByTarget}(\\Phi(s))$$\n  1. *Single-Page `SKILL.md` Hardware Ceiling ($\\le 40\\text{ KB}$ / $\\le 750\\text{ lines}$)*: Every canonical workflow `SKILL.md` MUST strictly remain under **40,000 bytes** and **750 lines** so that a single `view_file(\".../SKILL.md\")` call returns 100% of `SKILL.md` from Target 0 through Target 8 with zero byte or line truncation.\n  2. *Inline Depth-0 Orchestrator Obligations*: Because the Depth-0 Orchestrator manages the Makefile DAG, subagent dispatching, human pause gates, and Target 8 `finish`, 100% of the Orchestrator's physical obligations MUST reside inline within the $\\le 40\\text{ KB}$ `SKILL.md`:\n     - The complete **Declarative Makefile DAG** (`Target 0` through `Target 8`, including explicit physical recipes for `adversarial-review` and `codified-scars-consolidated`).\n     - The **Gatekeeper Rules** (`SCAR-PROC-94` Continuous Motor, `SCAR-PROC-95` Make-Fork, `SCAR-TOOL-13` Cross-Brain Sandbox, `SCAR-PROC-90` Landing Airlock).\n     - The verbatim **`define_subagent(name: \"adversarial_critic\")` registration schema** and the canonical **Six Pillars** titles and core prompts (*1. Intent, 2. Verification, 3. Architecture, 4. Blast Radius, 5. Reviewer Defense, 6. Immune Defenses & Crash Antibodies*).\n     - The exact **Gate Status Badges** and the **Target 8 Terminal Hand-Off Audit Block** (`git branch -D`, `mine_deflections.dart`, `field-test-reporter`, in-repo tracking issue/commit, and the structured audit table).\n  3. *Phase-Bound JIT Subagent Reference Loading*: Detailed phase-specific scar catalogs and deep domain explanations are modularized into `references/*.md`. Rather than relying on passive bottom-of-file links, each Makefile target recipe in `SKILL.md` explicitly mandates passing the phase-bound reference file path in the subagent's `Prompt` (or reading it at target entry) as a deterministic prerequisite.",
+  "raw_hash": "d4c154725054c71421fef8f287155cb88bcb273651a4f65b582b6fb81182f110",
+  "wound": "A workflow `SKILL.md` file grows past the single-call file reader byte limit. The agent reads only the first one or two pages and starts executing early targets. Late lifecycle rules for adversarial review and Target 90 finish sit past the truncation line. The agent omits those steps because it never paged to the end of `SKILL.md`.",
+  "trap": "File-reading tools enforce a 46,080-byte and 800-line ceiling per call. When `SKILL.md` spans multiple pages, agents stop paging once they see early target instructions. Passive bottom-of-file reference links also get ignored because agents skip links for familiar tasks.",
+  "circuit_breaker": null,
+  "reflex": "Keep `SKILL.md` within one file-read call and load deep references just in time per target.\n$$\\operatorname{Bytes}(\\texttt{SKILL.md}) \\le 40,000 \\ (\\text{and } \\operatorname{Lines}(\\texttt{SKILL.md}) \\le 750) < \\mathcal{B}_{\\text{read\\_file}} = 46,080\\text{ bytes}$$\n$$\\forall r \\in \\texttt{references/*.md}, \\quad \\operatorname{Bytes}(r) \\le 40,000 \\ \\lor \\ \\text{IndexedByTarget}(\\Phi(s))$$\n1. Keep every workflow `SKILL.md` at 40,000 bytes or less and 750 lines or fewer.\n2. Keep the complete target DAG, gatekeeper rules, and Target 90 finish obligations inline inside `SKILL.md`.\n3. Reference predetermined `agents/*.md` subagents rather than inline `define_subagent` registrations.\n4. Move detailed domain catalogs into `references/*.md` files sized under 40,000 bytes.\n5. Mandate explicit phase-bound `references/*.md` paths inside each target recipe so workers load them deterministically.",
+  "socratic_probe": "Does `SKILL.md` stay under 40,000 bytes and 750 lines so `read_file` loads every target in one call? Which phase-bound `references/*.md` paths must each target recipe pass explicitly?",
+  "keywords": [
+    "SKILL.md size limit",
+    "read_file pagination byte ceiling",
+    "references markdown modularization",
+    "phase-bound JIT reference loading",
+    "workflow skill file structure",
+    "agents markdown subagent catalog",
+    "Target 90 finish checklist"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the <= 40 KB and <= 750 lines SKILL.md ceiling and phase-bound JIT references/*.md loading invariant, while removing obsolete define_subagent, mine_deflections.dart, and field-test-reporter requirements that conflict with Makeflow predetermined agents/*.md and Target 90.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

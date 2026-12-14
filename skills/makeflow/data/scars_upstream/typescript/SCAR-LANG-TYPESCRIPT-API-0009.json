@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-TYPESCRIPT-API-0009",
+  "ss_id": "SCAR-API-09",
+  "original_id": null,
+  "title": "Genkit `generateWithInteractions` Top-Level `tools` Placement vs. Legacy `config.tools` Crash (`Invalid tool configuration: Expected an object, got function`)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "typescript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "KNOWN_GEMINI_MODELS"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When migrating a `@genkit-ai/google-genai` `ai.generate(...)` call from a listed legacy model identifier (present in `KNOWN_GEMINI_MODELS`) to a newer/unlisted model identifier, the SDK switches its internal dispatch path from `generateContent` to `generateWithInteractions` (`toVertexInteractionTools` $\\to$ `toInteractionConfigTool`). While `generateContent` tolerated `tools: [...]` nested inside `config: { ... }`, `toInteractionConfigTool` enforces `isObject(toolRaw)` and rejects Genkit `Action` functions, throwing `Invalid tool configuration: Expected an object, got function` synchronously on 100% of invocations.",
+  "raw_trap": "*The Model-String-Only Migration Fallacy*. Engineers and LLMs bumping a model constant assume that changing only `model:` is a pure configuration swap and leave legacy `config: { tools: [...] }` untouched. Because TypeScript `config` typing is permissive (`Record<string, unknown>` / model config union), `tsc` and static analysis pass with zero warnings while every runtime invocation crashes.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never nest Genkit `Action` `tools` inside `config: { tools: [...] }`! When migrating to newer/unlisted models that route through `generateWithInteractions`, `config.tools` crashes synchronously at runtime. Always hoist `tools: [...]` to the top level of `ai.generate({ model, prompt, tools, config })`!\"",
+  "raw_circuit_breaker": "\"HALT! Never nest Genkit `Action` `tools` inside `config: { tools: [...] }`! When migrating to newer/unlisted models that route through `generateWithInteractions`, `config.tools` crashes synchronously at runtime. Always hoist `tools: [...]` to the top level of `ai.generate({ model, prompt, tools, config })`!\"",
+  "raw_reflex": "$$\\forall g \\in \\operatorname{GenkitGenerateCalls}, \\quad \\operatorname{Tools}(g) \\subset \\operatorname{TopLevelArgs}(g) \\land \\operatorname{Tools}(g) \\cap \\operatorname{Keys}(g.\\text{config}) = \\emptyset$$\n  1. **Top-Level `tools` Placement**: Always pass `tools: [...]` as a top-level property of `ai.generate({ model, prompt, tools: [...], config: { ... } })`, never inside `config`.\n  2. **Migration Audit**: Whenever updating a Gemini/Genkit model identifier, grep every `ai.generate` call site in the diff for `config: { ... tools ... }` and hoist `tools` to top level, verified by a runtime/mocked unit test exercising the new model routing path.",
+  "raw_hash": "61b5fa9c72df0c141f4dd76a960cfa1da26716a1fac5bf331b970ff3a29dc08f",
+  "wound": "Migrating `@genkit-ai/google-genai` `ai.generate(...)` from a listed model in `KNOWN_GEMINI_MODELS` to an unlisted model changes dispatch from `generateContent` to `generateWithInteractions` (`toVertexInteractionTools` $\\to$ `toInteractionConfigTool`). `generateContent` tolerated `tools: [...]` inside `config: { ... }`. `toInteractionConfigTool` enforces `isObject(toolRaw)` and rejects Genkit `Action` functions, throwing `Invalid tool configuration: Expected an object, got function`.",
+  "trap": "Developers treat changing `model:` as a simple constant swap and leave `config: { tools: [...] }` intact. Permissive `config` typing (`Record<string, unknown>`) lets `tsc` pass with zero warnings while every runtime call rejects the tools.",
+  "circuit_breaker": "HALT! Never nest Genkit `Action` `tools` inside `config: { tools: [...] }`. Newer models route through `generateWithInteractions` and reject `config.tools` synchronously at runtime. Always pass `tools: [...]` at the top level of `ai.generate({ model, prompt, tools, config })`.",
+  "reflex": "Place Genkit tool arrays at the top level of every generation call.\n$$\\forall g \\in \\operatorname{GenkitGenerateCalls}, \\quad \\operatorname{Tools}(g) \\subset \\operatorname{TopLevelArgs}(g) \\land \\operatorname{Tools}(g) \\cap \\operatorname{Keys}(g.\\text{config}) = \\emptyset$$\n1. Always pass `tools` as `tools: [...]` at the top level of `ai.generate({ model, prompt, tools: [...], config: { ... } })`, never in `config`.\n2. When updating a model name, scan every `ai.generate` call for `config: { ... tools ... }` and move `tools` to top level. Verify the new model routing path with a unit test.",
+  "socratic_probe": "When migrating a Genkit model identifier, when must you halt nesting Action tools inside config? Does your unit test exercise ai.generate with top-level tools on the new model routing path?",
+  "keywords": [
+    "Genkit ai.generate tools configuration",
+    "@genkit-ai/google-genai model migration",
+    "Genkit Action tool calling",
+    "generateWithInteractions Gemini SDK",
+    "TypeScript Genkit generate options"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

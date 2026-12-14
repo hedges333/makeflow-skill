@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0008",
+  "ss_id": "SCAR-PROC-08",
+  "original_id": null,
+  "title": "Review Handoff Workflow Truncation (The Meta-Doc Amnesia Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Hard-won architectural insights, cognitive blind spots, and newly discovered failure modes evaporate upon PR review handoff. Because the agent terminates execution when assigning the PR to a human reviewer, the Meta-Doc Updater subagent is never spawned, allowing valuable institutional antibodies to be lost.",
+  "raw_trap": "Pre-trained models and workflow agents interpret post-mortem steps as strictly \"post-landing\" (meaning only applicable after a pull request is merged). When a PR cannot land immediately because it triggers mandatory human review policies (such as UI layout changes or domain calculation impact requiring peer sign-off), the agent treats assigning the reviewer as the terminal step of the session, forgetting that meta-documentation updates must occur regardless of whether the PR lands immediately or awaits human review.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bifurcated Completion Invariant (Universal Meta-Doc Updater Gate)**:\nThe ticket resolution lifecycle branches at the landing decision gate into two paths:\n  - *Path A (Direct Land)*: Squash-merge PR $\\to$ close ticket.\n  - *Path B (Human Review Hand-off)*: Request review on GitHub $\\to$ preserve ticket assignment.\n  **Both Path A and Path B must unconditionally proceed to Step 17 (Meta-Doc Updater)** before concluding the interaction. No agent session may conclude until newly identified failure pathogens, vaccines, and scars are consolidated into canonical repository and workflow files.",
+  "raw_hash": "6421518c4f3b47ea4d6ca9f52781574c9f5556d2b14fc27f245cec6c8563bdcb",
+  "wound": "Architectural insights and newly discovered workflow lessons vanish when an agent hands a pull request to a human reviewer. The agent terminates the session right after requesting review on GitHub. Because Target 90 never runs, `scripts/scar_miner.py`, `.workflow/history.json`, and `CHANGELOG.md` never capture the session lessons. Future tickets repeat the same design mistakes.",
+  "trap": "Agents treat Target 90 knowledge capture as valid only after a pull request merges. Some pull requests pause for mandatory human review before landing. In that case, the agent treats assigning a reviewer as the end of the workflow and skips Target 90 closeout.",
+  "circuit_breaker": null,
+  "reflex": "Follow the bifurcated completion invariant at the Target 75 landing decision gate.\nPath A squash-merges the pull request and closes the ticket.\nPath B requests human review on GitHub and keeps the ticket open.\nRoute both Path A and Path B into Target 90 before ending the session.\nRun `scripts/scar_miner.py` to capture any new scars discovered during the ticket.\nUpdate `.workflow/history.json`, `.workflow/history.md`, and `CHANGELOG.md` before concluding the session.",
+  "socratic_probe": "When a pull request waits for human review under Path B, will Target 90 still run before session exit? Before ending the session, did `scripts/scar_miner.py` capture newly discovered scars from the ticket? Did you update `.workflow/history.json` and `CHANGELOG.md` across both merge and review handoff paths?",
+  "keywords": [
+    "Target 90 closeout",
+    "human review handoff",
+    "scripts/scar_miner.py",
+    ".workflow/history.json",
+    "CHANGELOG.md sync",
+    "Target 75 landing decision",
+    "pull request review assignment",
+    "post-ticket knowledge capture"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the bifurcated completion invariant across direct merge and human review handoff paths. Replace obsolete Step 17 and the nonexistent Meta-Doc Updater subagent with Makeflow Target 90 scripts/scar_miner.py capture, .workflow/history.json updates, and CHANGELOG.md sync.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

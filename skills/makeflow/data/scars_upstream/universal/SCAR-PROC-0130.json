@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0130",
+  "ss_id": "SCAR-PROC-130",
+  "original_id": null,
+  "title": "Canonical In-Repo Rule Citation Invariant — Zero Internal `SCAR-*` Identifier Leakage in Public Forge Descriptions, Comments, Commits, or Tickets",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During PR remediation and verification on a collaborative enterprise monorepo (`PR #1234` / `TICKET-482`), the operating agent appended a \"Governance & Scar Citations\" section to the pull request description citing internal Synthetic Scar registry identifiers (`SCAR-PROC-83`, `SCAR-PROC-106`, `SCAR-TEST-22`, `SCAR-UI-19`). External repository maintainers and human collaborators do not have access to the operator's private local `Scars` research repository or personal agent skill files; consequently, internal `SCAR-*` identifiers in PR descriptions, inline review replies, commit messages, or issue trackers read as opaque, unresolvable jargon that obscures the engineering rationale and leaks private operator tooling metadata into shared team infrastructure.",
+  "raw_trap": "Because the agent's system prompt and workflow skills continuously reference `SCAR-*` identifiers to enforce internal Dijkstra Barrier Invariants during planning, subagent critique, and post-mortem verification, the model's autoregressive attention treats `SCAR-*` tokens as authoritative citations suitable for external human communication. When summarizing why a test router was explicitly disposed or why a catch handler stripped raw exception strings, the model reflexively copies internal `SCAR-*` tags into `gh pr edit --body`, `gh api .../comments`, or `git commit -m`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Enforce a strict **Internal-to-External Citation Boundary ($\\partial\\Omega_{\\text{Forge}}$)** across all public and shared forge artifacts (GitHub PR descriptions, PR review comments, issue comments, commit messages, and Linear/Jira tickets):\n1. **Zero `SCAR-*` Identifiers in Shared Artifacts**: Never write `SCAR-PROC-*`, `SCAR-TEST-*`, `SCAR-UI-*`, or any other internal scar identifier into a pull request title, body, review reply, commit message, or issue tracker comment.\n  2. **Translate to Canonical In-Repo Rules or Plain Engineering Prose**: Always ground external justifications in the target repository's own committed documentation (for example, `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/*.mdc`, or `.agents/skills/*/SKILL.md`) or state the technical invariant directly in self-contained software engineering terms (for example, *\"Explicitly dispose the `GoRouter` instance via `addTearDown(router.dispose)` to prevent leaked route listeners across widget tests\"* rather than *\"Per `SCAR-TEST-22`, dispose router\"*).\n  3. **Pre-Flight Regex Audit Before Forge Mutation**: Before executing `gh pr create`, `gh pr edit`, `gh pr comment`, `gh api .../comments`, `git commit`, or `linear_create_issue` / `linear_create_comment`, scan the outbound payload for `/\\bSCAR-[A-Z]+-\\d+\\b/`. If any match exists, strip the identifier and rewrite the clause using canonical in-repo documentation or plain technical prose.\n  * **Workflow Phase Binding**: $\\Phi(\\text{SCAR-PROC-130}) \\in \\{\\text{Target } 60, \\text{Target } 70, \\text{Target } 90\\}$ (Local Commit, Push & PR Creation, Bot/Human Triage & Verification Proof, and Final Landing & Post-Mortem).",
+  "raw_hash": "c6dcd20c0c36d6f584008d8e270f9eea3debd1f0de489f6b322faa15b1dddc89",
+  "wound": "During pull request work on a shared repository (`PR #1234`, `TICKET-482`), an agent appended internal scar tags like `SCAR-PROC-83`, `SCAR-PROC-106`, `SCAR-TEST-22`, and `SCAR-UI-19` to the description. External collaborators lack access to the local `Scars` catalog. Internal `SCAR-*` identifiers read as opaque jargon and expose private tooling metadata in shared repositories.",
+  "trap": "Because workflow instructions cite `SCAR-*` identifiers constantly, the model treats `SCAR-*` tags as valid external citations. When summarizing fixes, the model copies internal `SCAR-*` tags into `gh pr edit --body`, `gh api .../comments`, and `git commit -m`.",
+  "circuit_breaker": null,
+  "reflex": "Enforce an internal-to-external citation boundary $\\partial\\Omega_{\\text{Forge}}$ on all shared forge artifacts.\n\n1. Omit `SCAR-*` identifiers from shared artifacts. Never write `SCAR-PROC-*`, `SCAR-TEST-*`, or `SCAR-UI-*` in pull request text, review comments, commits, or tickets.\n2. Cite committed repository documentation like `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/*.mdc`, or `.agents/skills/*/SKILL.md`. Otherwise explain the engineering reason in plain prose.\n3. Explain fixes directly instead of citing `SCAR-TEST-22`. For example, state that `addTearDown(router.dispose)` disposes `GoRouter` cleanly.\n4. Scan outbound text for `/\\bSCAR-[A-Z]+-\\d+\\b/` before `gh pr create`, `gh pr edit`, `gh pr comment`, or `gh api .../comments`. Also scan before `git commit`, `linear_create_issue`, or `linear_create_comment`.\n5. Strip any matching identifier and rewrite the explanation in plain engineering prose.\n6. Apply this check across $\\Phi(\\text{SCAR-PROC-130}) \\in \\{\\text{Target } 60, \\text{Target } 70, \\text{Target } 90\\}$.",
+  "socratic_probe": "Does your commit message or pull request comment contain any internal scar identifier? Can external reviewers understand every rationale from repository docs or plain prose?",
+  "keywords": [
+    "write pull request description",
+    "draft git commit message",
+    "post PR review comment",
+    "gh pr create body",
+    "gh pr edit body",
+    "create issue tracker comment",
+    "cite repository rules"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

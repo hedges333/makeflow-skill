@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-UI-0002",
+  "ss_id": "SCAR-UI-02",
+  "original_id": null,
+  "title": "Conflation of UI Interaction Capability Gates with Domain Acceptance Evaluators (The Inspector Lockout Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Conflating UI interaction capability gates (whether an operator is permitted to cycle an interactive control to a rejected or defective state) with automated domain acceptance evaluators (whether flaw severity algorithmically mandates failure). Tightening a UI capability getter (such as `canMarkDefective`) to require an automated defect (`indication.hasError`) locks the UI component into a 2-way toggle (`undone <-> OK`), stripping human agency and preventing an inspector from manually rejecting an item containing acceptable flaws.",
+  "raw_trap": "Assuming that a provider or getter calculating UI button enablement should mirror automated domain acceptance calculations, leading models to replace presence checks (`indications.isNotEmpty`) with defect severity filters (`indications.any((i) => i.hasError)`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Decouple UI interaction capability flags from automated domain acceptance calculators. Interaction capability gates must check only for the presence of recorded items (`indications?.isNotEmpty ?? false`), allowing human operators to exercise manual judgment or rejection on acceptable items without corrupting automated severity evaluators (`_deriveIsOK`).",
+  "raw_hash": "f78e9d039759bc26d677aa4210bd693ae88b95733f98682c8d795bbb88cc0b5c",
+  "wound": "Conflating UI interaction capability gates with automated domain acceptance evaluators strips human operator agency. Tightening `canMarkDefective` to require an automated defect (`indication.hasError`) locks the control into a two-way toggle (`undone <-> OK`). Inspectors can no longer manually reject items with acceptable flaws.",
+  "trap": "Developers assume UI button enablement getters should mirror automated acceptance checks. They replace simple presence checks (`indications.isNotEmpty`) with severity filters (`indications.any((i) => i.hasError)`).",
+  "circuit_breaker": null,
+  "reflex": "Decouple UI interaction capability flags from automated domain acceptance evaluators. Check only item presence such as `indications?.isNotEmpty ?? false` in interaction gates. Preserve manual operator rejection without altering automated severity logic such as `_deriveIsOK`.",
+  "socratic_probe": "Does your UI action enablement check depend only on item presence rather than automated severity rules? Can a human inspector still override or reject an item that passes automated domain evaluation?",
+  "keywords": [
+    "UI button enablement gate",
+    "manual inspector rejection control",
+    "domain acceptance evaluator logic",
+    "three-way status toggle UI",
+    "operator manual override workflow",
+    "UI capability flag provider"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

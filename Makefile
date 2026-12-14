@@ -43,8 +43,8 @@ help:
 	@echo "  make test-mcp           - Test Model Context Protocol (MCP) server over stdio"
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
-	@echo "  make sync-scars         - Sync public synthetic scars registry into bundled package database"
-	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json into scars_registry.db"
+	@echo "  make sync-scars         - Sync public synthetic scars registry into upstream JSON and bundled SQLite"
+	@echo "  make build-scars        - Validate and compile skills/makeflow/data/scars/**/*.json and scars_upstream/**/*.json into scars_registry.db"
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
 	@echo "  make test-compat-cwd    - Test arbitrary CWD subprocess timeout (GH-62)"
 	@echo "  make test-opencode      - Test native OpenCode plugin, guards, adapters, and installer (GH-480)"
@@ -170,17 +170,17 @@ test-sync-scars:
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_sync_synthetic_scars.py tests/test_scar_maintenance.py, fix failing tests, and re-run make test-sync-scars."
 
 sync-scars:
-	@echo "Syncing public synthetic scars registry into bundled package database..."
+	@echo "Syncing public synthetic scars registry into upstream JSON and bundled package database..."
 	@mkdir -p "$(REPO_ROOT)/skills/makeflow/data"
-	@$(PYTHON) "$(SCRIPTS_DIR)/sync_synthetic_scars.py" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db"
+	@$(PYTHON) "$(SCRIPTS_DIR)/sync_synthetic_scars.py" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db" --upstream-dir "$(REPO_ROOT)/skills/makeflow/data/scars_upstream" --scars-dir "$(REPO_ROOT)/skills/makeflow/data/scars"
 
 build-scars:
-	@echo "Compiling Makeflow JSON scars into bundled package database..."
+	@echo "Compiling Makeflow and upstream JSON scars into bundled package database..."
 	@mkdir -p "$(REPO_ROOT)/skills/makeflow/data"
-	@$(PYTHON) "$(SCRIPTS_DIR)/build_scars_db.py" --scars-dir "$(REPO_ROOT)/skills/makeflow/data/scars" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(PYTHON) "$(SCRIPTS_DIR)/build_scars_db.py" --scars-dir "$(REPO_ROOT)/skills/makeflow/data/scars" --upstream-dir "$(REPO_ROOT)/skills/makeflow/data/scars_upstream" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id ARCH-05 \
 		--code BUILD_SCARS_FAILED \
-		--trigger "scripts/build_scars_db.py failed to validate or compile Makeflow JSON scars." \
+		--trigger "scripts/build_scars_db.py failed to validate or compile Makeflow and upstream JSON scars." \
 		--rejected "Shipping invalid scar JSON files or a drifted skills/makeflow/data/scars_registry.db." \
 		--reflex "Fix the reported JSON validation errors and re-run make build-scars."
 

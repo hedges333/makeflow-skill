@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-TOOL-0019",
+  "ss_id": "SCAR-TOOL-19",
+  "original_id": null,
+  "title": "Security Exporter Hardcoded Self-Tripping Preamble Trap & Single Source of Truth Delegation",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 30 (TDD Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing the repository's public export tool (`dart tools/export_public_scars.dart`) aborted with exit code 1:\n  ```text\n  === Scar Registry Classification Audit ===\n  Total Scars parsed: 546\n    Public (Open Source):             115\n    Public (Universal Systems Reflex): 409\n    Private (Proprietary Domain):     22\n  Total Public Exported:              524\n  Total Private Retained:             22\n\n  ❌ SAFETY FAILURE: Forbidden proprietary terms found in public export!\n    Match \"forbidden_keyword\" at index 197: ...dustrial scars (such as proprietary inspection logic and client telemetry) > are ...\n  ```\n  The security audit halted publication of the public catalog because an explanatory note embedded directly in the exporter script's preamble contained a forbidden keyword, tripping its own negative regex check.",
+  "raw_trap": "**The Self-Tripping Documentation Preamble Trap & Divergent Exporter Sprawl**.\n  Engineers authoring security, sanitization, or export utilities embed descriptive commentary in the generated output explaining *why* certain categories of data were redacted (for example *\"Proprietary industrial scars such as domain inspection logic have been redacted\"*). When the post-generation security audit scans the compiled output with negative regexes ($\\mathcal{R}_{\\text{forbidden}}$), it flags the tool's own explanatory preamble as a data breach! Additionally, maintaining dual standalone export scripts (`tools/export_public_scars.dart` vs `tools/bundle_scars.dart`) results in split logic where one script is updated while the other accumulates stale, breaking assumptions.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! An automated exporter must never embed the exact forbidden strings it is designed to redact into its generated outputs or string literals. Eliminate duplicate script definitions by delegating to a single authoritative bundler.",
+  "raw_circuit_breaker": "Halt! An automated exporter must never embed the exact forbidden strings it is designed to redact into its generated outputs or string literals. Eliminate duplicate script definitions by delegating to a single authoritative bundler.",
+  "raw_reflex": "$$\\forall s \\in \\text{ExportSource}, \\quad \\operatorname{Matches}(s, \\mathcal{R}_{\\text{forbidden}}) \\equiv \\emptyset \\quad \\land \\quad \\operatorname{SingleSourceOfTruth}(\\text{Exporters})$$\n  1. *Negative Regex Hygiene in Templates*: When authoring preambles or notices in files that undergo automated safety or confidentiality regex scanning, describe redacted categories using generalized, non-forbidden vocabulary (for example *\"Proprietary industrial domain logic is retained in local storage\"* rather than listing specific modalities).\n  2. *Single Authoritative Bundler Engine*: Never duplicate bundling or regex scanning logic across separate scripts. Export scripts must serve as thin command-line entrypoints that delegate directly to the canonical compiler (for example `bundleScars()` in `bundle_scars.dart`), ensuring 100% behavioral parity between local exports and master CI runs.",
+  "raw_hash": "876db26f4e2a1f23335da9679dd816f581bb66fe2d0306148e5f91fdff929680",
+  "wound": "Running `dart tools/export_public_scars.dart` exited with code 1 during its own safety scan.\n```text\n  === Scar Registry Classification Audit ===\n  Total Scars parsed: 546\n    Public (Open Source):             115\n    Public (Universal Systems Reflex): 409\n    Private (Proprietary Domain):     22\n  Total Public Exported:              524\n  Total Private Retained:             22\n\n  ❌ SAFETY FAILURE: Forbidden proprietary terms found in public export!\n    Match \"forbidden_keyword\" at index 197: ...dustrial scars (such as proprietary inspection logic and client telemetry) > are ...\n  ```\nAn explanatory preamble embedded in the exporter script contained a forbidden keyword and tripped its own negative regex check.",
+  "trap": "Engineers write redaction notices that name the exact forbidden terms they exclude. Post-generation security audits scanning with negative regexes ($\\mathcal{R}_{\\text{forbidden}}$) then flag the preamble itself. Maintaining duplicate scripts like `tools/export_public_scars.dart` and `tools/bundle_scars.dart` also lets logic diverge.",
+  "circuit_breaker": "Halt before embedding forbidden terms inside exporter preambles or notices. Remove duplicate export scripts and delegate to one authoritative bundler.",
+  "reflex": "Keep exported preambles free of forbidden terms and centralize export logic in one bundler.\n$$\\forall s \\in \\text{ExportSource}, \\quad \\operatorname{Matches}(s, \\mathcal{R}_{\\text{forbidden}}) \\equiv \\emptyset \\quad \\land \\quad \\operatorname{SingleSourceOfTruth}(\\text{Exporters})$$\n1. Describe redacted categories in templates using neutral phrasing that never matches negative security regexes.\n2. Keep export CLIs as thin entrypoints that call one canonical bundler function (such as `bundleScars()` in `bundle_scars.dart`).",
+  "socratic_probe": "Before writing a redaction notice in an exporter template, what halt check prevents embedding terms matched by negative audit regexes? Do all export CLI wrappers delegate to one canonical bundler module instead of duplicating scan logic?",
+  "keywords": [
+    "public catalog export script",
+    "redaction notice template wording",
+    "negative regex content audit",
+    "single source bundler module",
+    "thin cli export entrypoint",
+    "sanitized output generation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

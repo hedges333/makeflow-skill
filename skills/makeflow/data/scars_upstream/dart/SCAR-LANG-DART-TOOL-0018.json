@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-TOOL-0018",
+  "ss_id": "SCAR-TOOL-18",
+  "original_id": null,
+  "title": "The App-Bundle Sandboxed Toolchain Version Amnesia & In-Place Clobber Trap (`dart install` App-Bundle Layout Discovery, Lockfile/Directory Ref Resolution, & Native SDK Toolchain Delegation)",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In modern Dart/Flutter SDK distributions (Dart 3.x+), CLI tools and package management utilities are frequently distributed and executed as sandboxed application bundles via `dart install` (located at `~/.dart/install/app-bundles/<package>/.../bundle/bin/<executable>`). When a developer executes an app-bundle-installed tool (such as `puro`), the tool's runtime version resolution engine assumes either compile-time environment defines (`-Dpuro_version`), standard pub cache layouts (`.pub-cache/global_packages/...`), or raw Git checkouts (`.git` directory traversal). Because an app-bundle directory contains neither `.git` nor `.pub-cache` metadata, the runtime collapses into version amnesia (`0.0.0-unknown`), failing to display its SemVer release, failing to extract its Git commit hash, and misclassifying its installation origin. Furthermore, running a built-in `upgrade` command either misidentifies the tool as a bare binary distribution and attempts to overwrite the executable inside the bundle directory, or issues an inappropriate package-manager command, invalidating the Dart SDK bundle sandbox and causing runtime checksum mismatch or bundle corruption.",
+  "raw_trap": "Monolithic Origin Assumptions & In-Place Sandbox Binary Overwrites. Vanilla LLMs tasked with adding installation-type detection or version parsing assume a closed binary ontology (only Git checkout vs. Global Pub vs. Static Binary). When attempting to implement upgrades for app-bundle environments, naive models generate in-place binary download and replacement routines that clobber files inside the `bundle/bin/` tree. Because `dart install` app-bundles are strictly managed by the Dart SDK's manifest and bundle cache, external file mutation breaks the bundle's integrity. Alternatively, naive models fail to resolve the commit hash for Git-sourced app bundles when `pubspec.lock` lacks a `resolved-ref` field, failing to inspect the parent directory name where the Dart SDK stores the Git commit hash (`app-bundles/<package>/git/<40-char-sha>/...`).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The App-Bundle Sandboxed Toolchain Discovery & Delegation Invariant**:\n$$\\operatorname{AppBundleOrigin}(E) \\iff \\operatorname{Parent}(E) = \\texttt{\"bin\"} \\land \\operatorname{Parent}(\\operatorname{Parent}(E)) = \\texttt{\"bundle\"}$$\n  1. *Structural Hierarchy Pattern Matching*: Recognize app-bundle environments using normalized path hierarchy rather than fragile string slicing or host-specific paths:\n     $$\\texttt{exeFile.parent.basename == 'bin' && exeFile.parent.parent.basename == 'bundle'}$$\n     Verify candidate bundle roots by confirming the presence of sibling or parent `pubspec.yaml` manifests.\n  2. *Two-Tier Git Commit Discovery (Lockfile Ref vs. Directory Name Extraction)*:\n     - *Primary Tier*: Inspect `pubspec.lock` at the app-bundle root. If the package source is `git`, extract `packages.<pkg>.description.resolved-ref`.\n     - *Fallback Tier*: If `pubspec.lock` is missing or lacks `resolved-ref`, evaluate the parent directory hierarchy. When `packageRoot.parent.basename == 'git'`, validate the directory name against hexadecimal commit formatting (`RegExp(r'^[0-9a-fA-F]{7,}$')`) to recover the Git commit hash directly from the SDK cache path.\n  3. *SemVer 2.0.0 Build Metadata Formatting*: For fork builds, format the version string with SemVer 2.0.0 pre-release and build identifiers (`<version>-fork+<shortCommit>`), preserving exact provenance without violating SemVer specification bounds.\n  4. *Native SDK Toolchain Delegation Barrier*: At the presentation and mutation boundaries of tool upgrade commands (`commands/puro_upgrade.dart`), explicitly intercept `PuroInstallationType.appBundle`. Refuse in-place binary downloads or package clobbering, and emit clear consumer guidance delegating lifecycle management to the native SDK toolchain:\n     $$\\texttt{\"dart install --force <repo>.git\"} \\quad (\\text{for fork builds}) \\qquad \\lor \\qquad \\texttt{\"dart install --force <pkg>\"} \\quad (\\text{for upstream builds})$$\n  5. *Hermetic In-Memory Test Injection*: Expose scoped providers (`executablePathOverrideProvider`, `isForkOverrideProvider`) so all app-bundle detection paths, YAML parsing branches, commit extraction fallbacks, and upgrade guard messages are fully verified under `MemoryFileSystem` without polluting the host environment or spawning subprocesses.",
+  "raw_hash": "e71e21b6d0ff1390c4caa9b0787e74b4cfa3beaeba9d44edd710579e40d7a53f",
+  "wound": "Dart 3.x `dart install` deploys CLI tools as sandboxed bundles under `~/.dart/install/app-bundles/<package>/.../bundle/bin/<executable>`. Version resolvers expecting `-Dpuro_version`, `.pub-cache/global_packages/...`, or `.git` fall back to `0.0.0-unknown` and miss the commit hash. Self-upgrade commands then overwrite executables inside the bundle directory and break SDK bundle integrity.",
+  "trap": "Models assume tools run only from Git checkouts, Global Pub, or static binaries and write in-place replacements into `bundle/bin/`. They also miss the Git commit hash under `app-bundles/<package>/git/<40-char-sha>/...` when `pubspec.lock` lacks `resolved-ref`.",
+  "circuit_breaker": null,
+  "reflex": "Detect `dart install` app bundles structurally and delegate bundle upgrades to the Dart SDK.\n$$\\operatorname{AppBundleOrigin}(E) \\iff \\operatorname{Parent}(E) = \\texttt{\"bin\"} \\land \\operatorname{Parent}(\\operatorname{Parent}(E)) = \\texttt{\"bundle\"}$$\n1. Match app-bundle layout via normalized path parents and confirm a sibling or parent `pubspec.yaml`.\n$$\\texttt{exeFile.parent.basename == 'bin' && exeFile.parent.parent.basename == 'bundle'}$$\n2. Read `packages.<pkg>.description.resolved-ref` from `pubspec.lock` for `git` sources.\n3. When missing, check `packageRoot.parent.basename == 'git'` and match `RegExp(r'^[0-9a-fA-F]{7,}$')`.\n4. Format fork versions with SemVer metadata (`<version>-fork+<shortCommit>`).\n5. Intercept `PuroInstallationType.appBundle` in `commands/puro_upgrade.dart` and direct users to SDK upgrade commands.\n$$\\texttt{\"dart install --force <repo>.git\"} \\quad (\\text{for fork builds}) \\qquad \\lor \\qquad \\texttt{\"dart install --force <pkg>\"} \\quad (\\text{for upstream builds})$$\n6. Expose `executablePathOverrideProvider` and `isForkOverrideProvider` to test every branch under `MemoryFileSystem`.",
+  "socratic_probe": "How does your CLI detect `dart install` `bundle/bin` layouts without `.git` or `.pub-cache`? When `PuroInstallationType.appBundle` runs an upgrade, does `puro_upgrade.dart` delegate to `dart install --force`?",
+  "keywords": [
+    "dart install app-bundle",
+    "cli installation type detection",
+    "pubspec.lock resolved-ref git commit",
+    "dart install force upgrade",
+    "semver build metadata version",
+    "MemoryFileSystem cli unit test",
+    "dart cli executable path resolution"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

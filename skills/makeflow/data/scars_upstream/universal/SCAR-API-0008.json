@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-API-0008",
+  "ss_id": "SCAR-API-08",
+  "original_id": null,
+  "title": "Docstring-Algorithm Divergence & The Buzzword Eviction Trap (Stated LRU vs Implemented FIFO Eviction)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) & Step 6 (TDD Implementation) & Step 9 (Adversarial Review - Pillar 1 & 3)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A configuration parameter, public API docstring, or telemetry observer promises \"LRU (least-recently-used) eviction\" (for example, bounded cache limits in telemetry span collectors), but the implementation uses `_activeSpans.keys.first` on a standard `LinkedHashMap`. In Dart, `LinkedHashMap` preserves strict insertion order and does not reorder keys upon read/access operations. Thus, the implementation executes strict FIFO (oldest inserted) eviction, completely diverging from the documented contract. When an engineer or LLM attempts to \"fix\" the implementation to match the docstring by introducing access re-insertion on every lookup, they inject unnecessary object churn, allocation, and hash map re-linking into high-throughput telemetry hot paths.",
+  "raw_trap": "*The Buzzword Specification Trap*. Developers and LLMs frequently use \"LRU\" as a generic, hand-waving buzzword for \"any bounded cache eviction mechanism\" without implementing the access-order mutation semantics of a true LRU cache. When the divergence is surfaced during audit, naive agents reflexively over-engineer the hot path by adding mutable touch tracking rather than evaluating whether simple, deterministic FIFO eviction is superior for the domain.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Docstring-Algorithm Parity & Hot-Path Eviction Simplicity Invariant**:\n  1. *Specification-Code Parity*: Public docstrings and API documentation MUST state the exact algorithmic eviction strategy implemented (for example, \"oldest-span (FIFO) eviction\" rather than \"LRU\"). Never use \"LRU\" loosely when order-of-insertion (FIFO) is used.\n  2. *Hot-Path Simplicity Preservation*: In high-throughput telemetry observers and telemetry collectors, prefer simple, predictable FIFO eviction (`map.keys.first`) over mutable access-tracking LRU mechanics unless temporal access recency is a strict, domain-mandated operational requirement.\n  3. *Empirical Verification*: Characterization tests must explicitly assert eviction order under overflow conditions, validating that the oldest inserted entity is evicted when capacity is reached.",
+  "raw_hash": "ba89fa54ae99978afe5d37b87dc06e816517809470586e24348ae8ef0a86086c",
+  "wound": "A docstring or config parameter promises LRU (least-recently-used) eviction for a bounded telemetry cache while the code removes `_activeSpans.keys.first` from a Dart `LinkedHashMap`. Dart `LinkedHashMap` keeps strict insertion order and does not reorder keys on reads, so actual behavior is FIFO eviction. Adding key re-insertion on every lookup to match the docstring injects allocation and hash map churn into high-throughput telemetry hot paths.",
+  "trap": "Developers often write LRU as casual shorthand for any bounded cache eviction policy. When an audit surfaces the FIFO mismatch, agents reflexively add mutable touch tracking to hot paths instead of checking whether FIFO fits the domain better.",
+  "circuit_breaker": null,
+  "reflex": "Document the exact implemented eviction algorithm in public docstrings and API references.\nState oldest-inserted (FIFO) eviction instead of LRU whenever insertion order governs eviction.\nIn high-throughput telemetry observers and collectors, prefer predictable FIFO eviction (`map.keys.first`) over mutable LRU tracking.\nIntroduce access-order tracking only when temporal access recency is a strict domain requirement.\nWrite characterization tests that overflow capacity and assert the exact evicted entry order.",
+  "socratic_probe": "Does your Dart `LinkedHashMap` docstring accurately state FIFO insertion-order eviction instead of LRU access-order eviction? In a telemetry hot path, does the domain require access-order tracking or is `map.keys.first` FIFO eviction better?",
+  "keywords": [
+    "dart LinkedHashMap eviction",
+    "bounded cache capacity limit",
+    "telemetry span collector cache",
+    "document cache eviction policy",
+    "fifo vs lru map eviction",
+    "map keys first dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

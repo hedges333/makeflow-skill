@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-DART-UI-0008",
+  "ss_id": "SCAR-UI-08",
+  "original_id": null,
+  "title": "Decentralized Documentation Routing & Non-Exhaustive Navigation Switches (The Empty Table of Contents Sidebar Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Registering new documentation pages or views in a centralized registry (such as `DocsRegistry`) without mapping their heading anchors and source file paths in decentralized consumer switch expressions (such as `_getHeadingsForSection` and `_getSourcePathForSection` in `docs_content.dart`) causes silent UI degradation in production. The content body renders correctly, but the Table of Contents (TOC) navigation sidebar renders completely blank and GitHub repository source links fail or point to 404 targets without raising runtime exceptions or failing standard compilation.",
+  "raw_trap": "Architectural designs where routing declarations are decoupled from auxiliary navigation renderers without compile-time exhaustiveness enforcement. Vanilla LLMs add new page declarations to the central registry, verify that the route resolves visually, and assume navigation chrome is generated automatically, developing an attentional blind spot toward decoupled string-matching switches in UI layout components.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Automated Exhaustive Invariant Testing*: In systems where navigation dispatch is decoupled from page registry declarations, enforce an automated regression test (such as `docs_registry_test.dart`) that iterates across every registered section identifier ($S \\in \\mathcal{S}_{\\text{registry}}$) and asserts that TOC heading anchors are non-empty ($\\text{headings}(S) \\neq \\emptyset$) and source file paths resolve to valid physical assets.\n  2. *Exhaustive Pattern Matching Dispatch*: Prefer sealed route classes or enum descriptors that enforce compile-time exhaustive pattern matching across all sidebar, breadcrumb, and source-link generators whenever a new section is introduced.",
+  "raw_hash": "cf518e47b156dcc980ba4a69aeaa6ca9d7f6a047ae7bd5dbe85b956ea1052711",
+  "wound": "Registering a new documentation page in a central registry like `DocsRegistry` without updating consumer switches degrades the UI silently. Switches like `_getHeadingsForSection` and `_getSourcePathForSection` in `docs_content.dart` miss the new section. The content body renders, but the table of contents sidebar renders blank. Repository source links also break with 404 targets while compilation passes.",
+  "trap": "Decoupled routing registries lack compile-time exhaustiveness checks across secondary navigation widgets. Developers register a new route and verify that the page content renders. They assume sidebar headings and source links update automatically and miss string-matching switches in layout widgets.",
+  "circuit_breaker": null,
+  "reflex": "1. Add an exhaustive regression test such as `docs_registry_test.dart`. Iterate over every registered section identifier ($S \\in \\mathcal{S}_{\\text{registry}}$). Assert that heading anchors are non-empty ($\\text{headings}(S) \\neq \\emptyset$) and source paths resolve to real files.\n2. Use sealed route classes or enum descriptors for navigation dispatch. Let the compiler enforce exhaustive handling across sidebar, breadcrumb, and source-link builders.",
+  "socratic_probe": "When you register a new section in DocsRegistry, which switch expressions generate sidebar headings and source links? Does a sealed route type or exhaustive test verify every registered section?",
+  "keywords": [
+    "DocsRegistry page registration",
+    "documentation sidebar table of contents",
+    "Dart sealed route class",
+    "enum navigation dispatch",
+    "Flutter docs layout switch",
+    "heading anchor generation",
+    "source file link mapping"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

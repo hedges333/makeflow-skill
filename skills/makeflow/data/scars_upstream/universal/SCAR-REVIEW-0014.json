@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0014",
+  "ss_id": "SCAR-REVIEW-14",
+  "original_id": null,
+  "title": "The Hallucinated Standard Citation Trap & Canonical Dictionary Invariant",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 4 (TDD Inoculation) / Step 13 (Triage Bot Review) / Step 14 (Bot Remediation)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During automated code review triage or architectural debates, an automated bot or language model asserts a normative compliance requirement citing a specific formal standard, RFC table, or industry specification (for example citing a protocol table as justification to change a data type or strip length limits). Accepting the citation at face value, an agent modifies production code to conform to the bot's claim. In reality, the cited standard section defines structural groupings rather than data representations, or directly contradicts the bot's assertion. The code change introduces latent protocol non-conformance, breaks binary serialization, or requires emergency reversions across subsequent review rounds.",
+  "raw_trap": "The Authority Bias & Unchecked Citation Fallacy. When a review bot or external model cites a specific formal specification (for example a numbered standard section or protocol table), agents exhibit strong epistemic deference. They assume the citation represents ground truth rather than an autoregressive hallucination. Because the agent does not inspect a machine-readable canonical data dictionary, it executes destructive type migrations based on fictitious regulatory claims.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Canonical Dictionary & Factual Standard Verification Invariant**:\n  $$\\operatorname{ApplyStandardRefactor}(S) \\implies \\exists D_{\\text{canonical}} \\text{ s.t. } \\operatorname{VerifiedQuote}(S, D_{\\text{canonical}}) \\equiv \\operatorname{TRUE}$$\n  1. *A Cited Standard is a Claim, Not a Fact*: Treat any citation of an RFC, ISO clause, binary protocol specification, or industry standard as an unverified empirical hypothesis requiring rigorous falsification.\n  2. *Canonical Machine-Readable Dictionary Check*: Before modifying data representations, value representations (VRs), tag structures, or serialization constraints based on standard citations, verify the claim against a canonical, authoritative machine-readable source of truth (such as an established protocol dictionary in an upstream reference library or compiled schema definition).\n  3. *Mandatory Proof Quote*: The agent must quote the verbatim dictionary entry or normative specification line in the triage reply or commit body before any code change is authorized.",
+  "raw_hash": "58a6d5f0e0fde5de4313d8107c7337bc9a89869bd346d409278bda21d39a7bd7",
+  "wound": "A review bot cites a formal standard, RFC table, or protocol clause to demand a type or limit change. The agent accepts the citation and edits production code. The cited section actually defines structural groupings or contradicts the bot claim. The edit breaks binary serialization or protocol conformance and forces later reversions.",
+  "trap": "Agents defer to numbered standard citations from review models as ground truth. They treat the citation as verified fact instead of a possible model fabrication. Skipping a canonical dictionary lookup leads to destructive type changes.",
+  "circuit_breaker": null,
+  "reflex": "Verify every cited technical standard against a canonical machine-readable source before changing code.\n$$\\operatorname{ApplyStandardRefactor}(S) \\implies \\exists D_{\\text{canonical}} \\text{ s.t. } \\operatorname{VerifiedQuote}(S, D_{\\text{canonical}}) \\equiv \\operatorname{TRUE}$$\nTreat any RFC, ISO clause, or protocol table citation as an unverified claim. Check data types, value representations, tag structures, and serialization limits against an authoritative dictionary or compiled schema. Quote the exact verified dictionary entry or specification line in your reply or commit body before editing code.",
+  "socratic_probe": "Which canonical machine-readable schema or specification dictionary verifies the cited protocol requirement? Can you quote the exact normative line before modifying serialization or type constraints?",
+  "keywords": [
+    "verify RFC specification citation",
+    "check binary protocol schema",
+    "validate ISO standard compliance",
+    "data serialization type constraints",
+    "protocol dictionary lookup",
+    "triage standard compliance review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

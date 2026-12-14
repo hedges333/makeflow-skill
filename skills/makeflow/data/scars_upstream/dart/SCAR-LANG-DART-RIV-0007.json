@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0007",
+  "ss_id": "SCAR-RIV-07",
+  "original_id": null,
+  "title": "Riverpod Lifecycle Gateway vs. Sub-Field Projection Boundary (The ProviderException Boxing & Identity Projection Trap)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [
+    "ProviderException",
+    "StateError",
+    "NotSignedInException"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Consuming asynchronous dependencies via `await ref.watch(provider.selectAsync(f))` on repository factory providers, authentication streams, or lifecycle gateways causes upstream runtime exceptions (for example `StateError: auth-failed` or `NotSignedInException`) to be intercepted and boxed inside Riverpod's internal `ProviderException: An error occurred while evaluating the provider: StateError: auth-failed`. Downstream callers attempting to catch specific domain exceptions fail to match typed catch blocks (`on NotSignedInException catch (...)`), resulting in unhandled fatal errors, zone test crashes, and broken circuit breakers. Simultaneously, wrapping full-object dependencies in identity projections `selectAsync((e) => e)` introduces redundant closure allocations with zero rebuild optimization because Riverpod already performs source-level `==` value equality checks.",
+  "raw_trap": "The Universal Selector Fallacy. Naively believing that `selectAsync` should be applied universally across all asynchronous provider reads to avoid \"stale stream reads\" or maximize reactivity, without recognizing that `selectAsync` transforms error propagation semantics by encapsulating upstream failures inside framework exception wrappers.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reactive Gateway Demarcation Contract**:\n$$\\forall p \\in \\text{AsyncProviders}, \\quad \\operatorname{ConsumerBinding}(p) = \\begin{cases} \n  \\text{await ref.watch}(p\\text{.future}) & \\text{if } p \\in \\text{LifecycleGateways} \\lor \\text{WholeEntity} \\\\ \n  \\text{await ref.watch}(p\\text{.selectAsync}(\\pi)) & \\text{if } \\pi \\text{ is a proper sub-field projection } (\\pi \\neq \\operatorname{id}) \n  \\end{cases}$$\n  Repository factories, authentication gateways, and initialization entrypoints that require transparent error handling MUST consume dependencies via `await ref.watch(p.future)` to guarantee unwrapped, direct exception propagation. Reserve `selectAsync` strictly for narrow, proper sub-field projections where updates to unselected properties must not trigger downstream rebuilds. Never use identity projections $\\pi = \\operatorname{id}$.",
+  "raw_hash": "4977c13ea74b382b417cceeeb5530bb2c0a0aa71bda6fdd32469e300074e402a",
+  "wound": "Reading async lifecycle gateways or auth streams via `await ref.watch(provider.selectAsync(f))` boxes upstream exceptions like `StateError: auth-failed` or `NotSignedInException` inside Riverpod's `ProviderException`. Downstream `on NotSignedInException catch (...)` blocks then miss the typed exception and cause unhandled crashes. Wrapping full objects in `selectAsync((e) => e)` also allocates redundant closures without reducing rebuilds.",
+  "trap": "Developers apply `selectAsync` to every async provider read to maximize reactivity. They miss that `selectAsync` wraps upstream exceptions in framework exception boxes.",
+  "circuit_breaker": null,
+  "reflex": "Enforce the Reactive Gateway Demarcation Contract.\n$$\\forall p \\in \\text{AsyncProviders}, \\quad \\operatorname{ConsumerBinding}(p) = \\begin{cases} \n  \\text{await ref.watch}(p\\text{.future}) & \\text{if } p \\in \\text{LifecycleGateways} \\lor \\text{WholeEntity} \\\\ \n  \\text{await ref.watch}(p\\text{.selectAsync}(\\pi)) & \\text{if } \\pi \\text{ is a proper sub-field projection } (\\pi \\neq \\operatorname{id}) \n  \\end{cases}$$\nUse `await ref.watch(p.future)` in repository factories, auth gateways, and initialization entrypoints to keep exception propagation unwrapped. Reserve `selectAsync` for narrow sub-field projections only. Never write identity projections $\\pi = \\operatorname{id}$.",
+  "socratic_probe": "Do callers of this async Riverpod provider catch typed domain exceptions like `NotSignedInException`? Should this consumer watch `p.future` for direct propagation instead of `selectAsync` or an identity selector?",
+  "keywords": [
+    "riverpod ref.watch selectAsync vs future",
+    "async provider repository factory dependency",
+    "typed exception handling riverpod provider",
+    "riverpod sub-field projection selectAsync",
+    "flutter auth gateway provider watch",
+    "riverpod AsyncNotifier watch future dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

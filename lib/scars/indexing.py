@@ -245,27 +245,45 @@ def upsert_scar(
   if not title:
     raise ValueError("Scar record must include a non-empty 'title'.")
 
-  wound = str(record.get("wound") or "").strip()
-  trap = str(record.get("trap") or "").strip()
-  circuit_breaker = str(record.get("circuit_breaker") or "").strip()
-  reflex = str(record.get("reflex") or "").strip()
-  socratic_probe = str(record.get("socratic_probe") or "").strip()
+  source = str(record.get("source") or "local").strip().lower()
+  preserve_null_prose = source == "upstream"
+
+  def _prose_val(key: str) -> Optional[str]:
+    raw_v = record.get(key)
+    if raw_v is None and preserve_null_prose:
+      return None
+    return str(raw_v or "").strip()
+
+  wound = _prose_val("wound")
+  trap = _prose_val("trap")
+  circuit_breaker = _prose_val("circuit_breaker")
+  reflex = _prose_val("reflex")
+  socratic_probe = _prose_val("socratic_probe")
   applies_when = str(record.get("applies_when") or "").strip()
 
   domain = normalize_domain_category(
       str(record.get("category") or ""),
       scar_id=scar_id,
       title=title,
-      wound=wound,
-      trap=trap,
-      reflex=reflex,
+      wound=wound or str(record.get("raw_wound") or ""),
+      trap=trap or str(record.get("raw_trap") or ""),
+      reflex=reflex or str(record.get("raw_reflex") or ""),
   )
   category_slug = (
       str(record.get("category_slug") or domain.lower()).strip().lower()
   )
-  source = str(record.get("source") or "local").strip().lower()
-  visibility = str(record.get("visibility") or source).strip()
-  graduation_status = str(record.get("graduation_status") or source).strip()
+  raw_visibility = record.get("visibility")
+  visibility = (
+      str(raw_visibility).strip()
+      if raw_visibility is not None and (str(raw_visibility).strip() or preserve_null_prose)
+      else source
+  )
+  raw_grad_status = record.get("graduation_status")
+  graduation_status = (
+      str(raw_grad_status).strip()
+      if raw_grad_status is not None and (str(raw_grad_status).strip() or preserve_null_prose)
+      else source
+  )
   lifecycle = normalize_lifecycle(record.get("lifecycle"))
   raw_enforced = (
       record.get("enforced_by")
@@ -285,6 +303,16 @@ def upsert_scar(
   insert_active = 1 if explicit_active is None else explicit_active
   insert_vetted = 0 if explicit_vetted is None else explicit_vetted
   insert_override = 0 if explicit_override is None else explicit_override
+  raw_override_notes = record.get("override_notes")
+  if raw_override_notes is not None and not isinstance(raw_override_notes, str):
+    raise ValueError(
+        f"Scar field 'override_notes' must be a string or null, got {type(raw_override_notes).__name__}."
+    )
+  override_notes = (
+      raw_override_notes.strip()
+      if isinstance(raw_override_notes, str) and raw_override_notes.strip()
+      else None
+  )
 
   raw_license = record.get("license")
   raw_ref_source = (
@@ -351,20 +379,24 @@ def upsert_scar(
   )
 
   raw_wound = str(
-      record.get("raw_wound") if record.get("raw_wound") is not None else wound
+      record.get("raw_wound")
+      if record.get("raw_wound") is not None
+      else (wound or "")
   )
   raw_trap = str(
-      record.get("raw_trap") if record.get("raw_trap") is not None else trap
+      record.get("raw_trap")
+      if record.get("raw_trap") is not None
+      else (trap or "")
   )
   raw_cb = str(
       record.get("raw_circuit_breaker")
       if record.get("raw_circuit_breaker") is not None
-      else circuit_breaker
+      else (circuit_breaker or "")
   )
   raw_reflex = str(
       record.get("raw_reflex")
       if record.get("raw_reflex") is not None
-      else reflex
+      else (reflex or "")
   )
   raw_hash = compute_raw_fields_hash(raw_wound, raw_trap, raw_cb, raw_reflex)
 
@@ -402,9 +434,9 @@ def upsert_scar(
         else "vetted = scars.vetted"
     )
     override_update_sql = (
-        "override = excluded.override, override_notes = NULL"
+        "override = excluded.override, override_notes = excluded.override_notes"
         if explicit_override is not None
-        else "override = scars.override"
+        else "override = scars.override, override_notes = scars.override_notes"
     )
 
     cur.execute(
@@ -415,8 +447,8 @@ def upsert_scar(
             raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash,
             wound, trap, circuit_breaker, reflex, socratic_probe,
             source, original_id, keywords, languages, active, vetted, override,
-            lifecycle, enforced_by, license, reference_source, reference_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            override_notes, lifecycle, enforced_by, license, reference_source, reference_url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             ss_id = excluded.ss_id,
             title = excluded.title,
@@ -478,6 +510,7 @@ def upsert_scar(
             insert_active,
             insert_vetted,
             insert_override,
+            override_notes if insert_override == 1 else None,
             lifecycle,
             enforced_by,
             license_val,

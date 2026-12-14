@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-ASYNC-0009",
+  "ss_id": "SCAR-ASYNC-09",
+  "original_id": null,
+  "title": "The Bounded Offline Mutation Invariant & Unbounded Network Lifecycle Deadlock (Offline Sign-Out Hang)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SocketException",
+    "TimeoutException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Async Invariant Contract) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In mobile and desktop applications utilizing client databases with offline persistence enabled (such as Firestore with `persistenceEnabled: true`), remote write operations (`set()`, `update()`, `delete()`) return `Future`s that resolve only upon acknowledgement from the remote backend server. When an agent places a remote mutation inside a user lifecycle transition hook (such as pre-sign-out push token pruning or session teardown), awaiting this write while offline causes the `Future` to hang indefinitely. Because the authentication flow awaits the pre-cleanup hook before delegating to `FirebaseAuth.signOut()`, tapping \"Sign out\" while offline freezes the user interface indefinitely. Real sign-out is never executed, local token revocation is blocked, and the application enters an unrecoverable UI deadlock.",
+  "raw_trap": "The Implicit Offline Exception Fallacy & Cache Resolution Confusion. Developers and autonomous agents conflate local client cache mutations with future completion. They assume that either local persistence guarantees immediate resolution of the returned `Future`, or that lack of connectivity throws an immediate network exception (`SocketException`). In reality, SDK write futures deliberately track server-side persistence. Awaiting remote mutations during critical user lifecycle terminations without an explicit timeout bound converts transient network drops into permanent application hangs.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Bounded Offline Mutation Invariant**:\n  $$\\forall m \\in \\text{LifecycleMutations}, \\quad \\operatorname{Execute}(m) \\implies \\operatorname{Timeout}(m, \\tau \\le 5\\text{s}) \\land \\operatorname{CatchFallback}(m, \\operatorname{LogNonFatal} \\land \\operatorname{ProceedTeardown})$$\n  $$\\operatorname{AwaitLifecycleTeardown} \\implies \\operatorname{Finally}(\\operatorname{LocalTokenRevocation} \\land \\operatorname{DelegateSignOut})$$\n  Any remote database, network, or cloud mutation executed as a prerequisite to a user lifecycle transition (pre-sign-out cleanup, logout, account switching, or app backgrounding) MUST:\n  1. Be bounded by an explicit, finite timeout ($\\tau \\le 5\\text{s}$, for example `.timeout(const Duration(seconds: 5))`).\n  2. Trap `TimeoutException` and network errors inside an error handling block that logs non-fatally without rethrowing.\n  3. Guarantee that local session teardown (local SDK token deletion, cache invalidation, and delegate authentication sign-out) executes unconditionally.",
+  "raw_hash": "47fb28b4b74555297cb2365549aa7294944bea50e239a22f78510e2413aed1fa",
+  "wound": "Client databases such as Firestore with `persistenceEnabled: true` store offline data on mobile and desktop devices. Their remote write calls (`set()`, `update()`, `delete()`) return a `Future`. Each `Future` resolves only after the remote backend server confirms the write. An agent might put a remote write inside a lifecycle hook, such as push token cleanup before sign-out. If the device is offline, awaiting that write makes the `Future` hang forever. Because the authentication flow waits for cleanup before calling `FirebaseAuth.signOut()`, tapping \"Sign out\" offline freezes the user interface. The app never runs real sign-out, blocks local token removal, and enters an unrecoverable user interface deadlock.",
+  "trap": "Developers and agents fall into the Implicit Offline Exception Fallacy and Cache Resolution Confusion. They confuse local client cache writes with `Future` completion. They assume local storage resolves the `Future` right away, or assume offline state throws an immediate `SocketException`. In reality, SDK (software development kit) write futures wait for server storage by design. Awaiting remote writes during lifecycle endings without a timeout turns brief network drops into permanent app hangs.",
+  "circuit_breaker": null,
+  "reflex": "Follow the Bounded Offline Mutation Invariant.\n\n$$\\forall m \\in \\text{LifecycleMutations}, \\quad \\operatorname{Execute}(m) \\implies \\operatorname{Timeout}(m, \\tau \\le 5\\text{s}) \\land \\operatorname{CatchFallback}(m, \\operatorname{LogNonFatal} \\land \\operatorname{ProceedTeardown})$$\n$$\\operatorname{AwaitLifecycleTeardown} \\implies \\operatorname{Finally}(\\operatorname{LocalTokenRevocation} \\land \\operatorname{DelegateSignOut})$$\n\nIf a remote database, network, or cloud write runs before a user lifecycle change, follow these rules. User lifecycle changes include pre-sign-out cleanup, logout, account switching, and app backgrounding.\n\n1. Bound the write with a finite timeout ($\\tau \\le 5\\text{s}$), such as `.timeout(const Duration(seconds: 5))`.\n2. Catch `TimeoutException` and network errors in an error block. Log each error as non-fatal without rethrowing it.\n3. Run local session teardown unconditionally. Delete local SDK tokens, clear the cache, and call delegate authentication sign-out.",
+  "socratic_probe": "What happens when a user triggers sign-out offline while a Firestore write `Future` awaits server acknowledgement? Have you bounded the remote write with a finite timeout so local teardown and `FirebaseAuth.signOut()` run unconditionally?",
+  "keywords": [
+    "Firestore offline persistence write",
+    "pre-sign-out remote cleanup",
+    "FirebaseAuth.signOut async hook",
+    "lifecycle teardown network bound",
+    "await Future during logout",
+    "local session teardown sequence",
+    "offline-first mobile sign out"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

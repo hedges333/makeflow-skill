@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0004",
+  "ss_id": "SCAR-STATE-04",
+  "original_id": null,
+  "title": "Multi-Tier State Ownership & Ephemeral Shadowing (The Three-Tier State Bricolage Trap / The Ownership-Lifetime-Scope Triad)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In interactive UI components featuring optimistic updates (such as drag-and-drop reorderable lists or inline editors), mutated list items flicker, jump unpredictably, or snap back to stale positions. Asynchronous background stream events collide with local optimistic overrides, and automated widget tests suffer from flakiness or timing-dependent assertion failures.",
+  "raw_trap": "Pre-trained foundation models treat heterogeneous copies of state as interchangeable variables. When adding optimistic responsiveness to a UI backed by remote database streams (such as Cloud Firestore) and reactive service notifiers (such as Riverpod notifiers), the model naively introduces local widget state (`useState` in Flutter Hooks or `useState` in React) without establishing formal data properties:\n1. *Ownership*: Which layer holds canonical write authority at timestamp $t$?\n  2. *Lifetime*: How long does the optimistic override persist before reconciling with backend storage?\n  3. *Scope / Visibility*: Is the interaction state isolated to the widget or shared across service notifiers?\n  Lacking these boundaries, incoming stream snapshots emitted during in-flight network operations trigger reactive hooks (`useEffect`), overwriting the local optimistic buffer with stale remote data before the transaction completes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Before authoring optimistic mutations across multi-tier state architectures, explicitly assert the **Data Property Triad**:\n1. *Ownership & Exclusivity*: While an optimistic operation is in flight, the local state buffer holds exclusive write ownership. Background stream synchronization must be gated, deferred, or filtered until backend confirmation is received.\n  2. *Lifetime & Interaction Serialization*: The optimistic lifetime must be bound to an explicit concurrency lock (for example `final isReordering = useState(false);` and sequential promise queue `reorderQueue = reorderQueue.then(...)`). Interactive touch and drag listeners must be disabled (`enabled: !isReordering.value`) while an operation is pending to prevent reentrant collisions.\n  3. *Scope Consolidation*: Avoid scattering state across hooks, notifiers, and database streams. Prefer unified reactive state primitives (such as `CubitSignal` or `BlocSignal`) where collection data and interaction lifecycle states (such as an observable `isStable` flag) reside within a single coherent observable model, rendering the UI widget as a simple declarative observer.",
+  "raw_hash": "37f8ed330bbdfce5af7f11ee4b4617821779f922838ab0752a2c5a204fedf36d",
+  "wound": "Optimistic UI components like drag-and-drop lists or inline editors flicker and snap back to old positions. Background stream snapshots collide with local optimistic overrides and make widget tests timing-dependent.",
+  "trap": "Models treat remote streams, service notifiers, and local `useState` variables in Flutter Hooks or React as interchangeable copies. They add local `useState` overrides without defining ownership at time $t$, override lifetime, or visibility scope. In-flight remote snapshots then trigger `useEffect` and overwrite the local buffer with old data.",
+  "circuit_breaker": null,
+  "reflex": "Define ownership, lifetime, and scope before coding optimistic UI mutations. Grant the local buffer exclusive write ownership while an optimistic write is in flight. Gate or defer background stream synchronization until backend confirmation arrives. Bind optimistic lifetime to a lock like `final isReordering = useState(false);` and queue `reorderQueue = reorderQueue.then(...)`. Disable drag listeners with `enabled: !isReordering.value` during pending mutations. Consolidate collection data and lifecycle flags like `isStable` inside one observable model like `CubitSignal` or `BlocSignal`.",
+  "socratic_probe": "Which layer owns write authority while this optimistic mutation is in flight? How does this component serialize concurrent drags and gate incoming stream snapshots?",
+  "keywords": [
+    "implement optimistic UI update",
+    "build reorderable list with Firestore",
+    "combine Riverpod stream and useState",
+    "serialize async drag reorder queue",
+    "sync optimistic state in Flutter Hooks",
+    "track in-flight mutation state"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

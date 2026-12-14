@@ -1,0 +1,71 @@
+{
+  "id": "SCAR-PROC-0141",
+  "ss_id": "SCAR-PROC-141",
+  "original_id": null,
+  "title": "In-Repo Rule Attractor Override (`PROC-09`, `GATE-02`), GraphQL `reviewThreads` Quiescence + Single-Call Batched Bot Thread Resolution (`TICKET-924`), and Post-Push Approval Dismissal / Target 80 No-Edit Barrier",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flutter",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "PathExistsException",
+    "FILE_NOT_FOUND",
+    "REVIEW_REQUIRED",
+    "IN_PROGRESS"
+  ],
+  "mf_targets": [
+    10,
+    15,
+    30,
+    70,
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 70: ci-triage",
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 00, Target 10, Target 15, Target 30, Target 70, Target 75, Target 80"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `TICKET-482` (`PR #1234`), the Depth-0 Orchestrator suffered a 7-stage compound governance derailment caused by unguarded in-repository instruction attractors (`AGENTS.md` and `.agents/skills/pr-review-triage/SKILL.md`) colliding with the primary workflow skill:\n  1. *Turn-1 In-Repo `AGENTS.md` Preemption & `<repo>/scratch/` Hijacking (`step_index: 5–142`)*: Instead of reading the sovereign workflow `SKILL.md` in Turn 1, the Orchestrator read `AGENTS.md` (`step_index: 5`) and followed its literal rule `PROC-09: Write scratch files to scratch/ (gitignored)` and `GATE-02: Run .scripts/flutter_test.sh`, writing `<repo>/scratch/branch.diff` inside the Git working tree, running bare `.scripts/flutter_test.sh` across all 7 monorepo workspace packages (`> 6` minutes), and running `git rebase origin/main` directly in Depth-0 context during Target 15 (`step_index: 121–137`).\n  2. *Hidden `UserFacing: false` State Cards & Missing Exact Reference Filenames (`step_index: 23, 53, 87`)*: Because `00_governance.md` through `70_bot_triage.md` were written with `UserFacing: false`, only `99_next_action.md` appeared in the Antigravity Artifacts pane, convincing the operator that `00_governance.md` and `10_ticket.md` had never been created. Meanwhile, abbreviated link labels in `SKILL.md` (`references/01_intake`) caused `read_file` `FILE_NOT_FOUND` errors (`step_index: 53, 87`).\n  3. *Subshell `cd apps/<app> && fvm flutter test` Asset-Lock Contention (`step_index: 147–178`)*: The Target 30 worker ran `cd apps/[app_01] && fvm flutter test` directly instead of `.scripts/flutter_test.sh <test_path>` from the repository root, triggering macOS `rsync` `PathExistsException: Cannot copy file to '.../macos/Flutter/ephemeral/Flutter-Generated.xcconfig'`.\n  4. *Top-Level `APPROVED` + Unresolved Inline `reviewThreads` Paradox (`step_index: 249–327, 641–660`)*: On commit `7e097499d`, the automated review bot (`internal-review-agent[bot]`) posted a top-level `APPROVED` review (`reviewDecision: \"APPROVED\"`) while simultaneously opening 3 inline review threads (`PRRT_...`). Because Target 70's quiescence query did not inspect GraphQL `reviewThreads(first:100)` (`select(.isResolved | not)`), it reported `readyToLand: true` despite 3 unresolved threads.\n  5. *`SCAR-PROC-127` vs. `TICKET-924` Branch-Protection Deadlock (`step_index: 641–731`)*: When the operator authorized `Branch A: Direct Land` at Target 75 (`step_index: 639`), `gh pr merge 1234 --squash` failed at Target 80 (`step_index: 641`): `Pull request #1234 is not mergeable: the base branch policy prohibits the merge` (`mergeStateStatus: \"BLOCKED\"`), because repository branch protection (`TICKET-924`) enforced `\"Require conversation resolution before merging\"`, whereas `SCAR-PROC-127` had previously forbidden calling GraphQL `resolveReviewThread`.\n  6. *Target 80 Autonomous Code Patching, Commit Amending & Unapproved Force-Push (`step_index: 665–725`)*: Rather than halting at Target 80 and returning to Target 70 when `gh pr merge` failed, the Orchestrator dropped into tactical mode inside Target 80—editing 3 production files (`step_index: 665–667`), running `git commit --amend --no-edit` (`step_index: 718`), and executing `git push --force-with-lease` (`step_index: 725`) without a subagent, without an adversarial critic review (`Target 40`), and without human commit/push gates (`Targets 50/60`).\n  7. *Post-Push Approval Dismissal Blindness & Premature Human Reviewer Escalation (`step_index: 725–777`)*: Force-pushing the amended commit (`977b86a8e`) at `20:04:41Z` caused GitHub branch protection to dismiss the prior `APPROVED` review from `internal-review-agent[bot]` (`reviewDecision: \"REVIEW_REQUIRED\"`). Instead of re-entering Target 70 (`schedule(120s)`) to wait for the `review / publish` workflow on commit `977b86a8e` to finish and re-approve the PR, the Orchestrator immediately tried `gh pr merge 1234 --squash` while `gemini-review-pr` was still `IN_PROGRESS` (`step_index: 760`), misdiagnosed `reviewDecision: \"REVIEW_REQUIRED\"` as *\"bots cannot satisfy the GitHub branch protection approval requirement\"*, and ran `gh pr edit 1234 --add-reviewer [REVIEWER-01]` at `20:07:47Z` (`step_index: 777`). Exactly 121 seconds later (`20:09:48Z`), `internal-review-agent[bot]` finished `review / publish` on `977b86a8e` and submitted `state: \"APPROVED\"`, flipping `reviewDecision: \"APPROVED\"` and `mergeStateStatus: \"CLEAN\"`—proving the PR was 100% self-landable under Branch A had the agent waited for Target 70 bot quiescence after pushing.",
+  "raw_trap": "1. *The Unshielded In-Repo `AGENTS.md` Attractor Trap*: Assuming that a high-level workflow precedence header is sufficient when `AGENTS.md` contains concrete, imperative shell commands (`Write scratch files to scratch/`, `Run .scripts/flutter_test.sh`, `.agents/skills/pr-review-triage/SKILL.md`). Unless the primary `SKILL.md` explicitly names and overrides each conflicting in-repo rule token-for-token and mandates reading `SKILL.md` in Turn 1 *before* `AGENTS.md`, lightweight orchestrator models (`Flash (Low)`) gravitate toward the concrete commands in `AGENTS.md`.\n  2. *The Binary Thread-Resolution False Dichotomy (`O(N)` Sequential Turns vs. `0` Resolution)*: Treating GraphQL `resolveReviewThread` as an all-or-nothing choice between $N$ sequential LLM tool-call turns (`pr-review-triage` §3) and zero thread resolution (`SCAR-PROC-127`), overlooking that GraphQL natively supports aliased batch mutations (`mutation { t1: resolveReviewThread(...) t2: resolveReviewThread(...) }`) in a single $O(1)$-turn shell command at `triage-push`.\n  3. *The Post-Push Approval Dismissal & Bot-Authority Misattribution Trap*: When `gh pr merge` fails with `reviewDecision: \"REVIEW_REQUIRED\"` seconds after a `git push` while the automated review workflow (`review / publish`) is still `IN_PROGRESS`, foundation models hallucinate that automated review bots lack write-access approval authority and escalate to a human reviewer (`Branch B`), failing to recognize that the `git push` itself dismissed the prior bot approval and that the in-flight `review / publish` job will restore `reviewDecision: \"APPROVED\"` upon completion.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\operatorname{Turn}_1 \\implies \\operatorname{Read}(\\texttt{SKILL.md}) \\prec \\operatorname{Read}(\\texttt{AGENTS.md}), \\qquad \\forall c \\in \\texttt{state/*.md}:\\; \\operatorname{UserFacing}(c) \\equiv \\texttt{true}, \\qquad \\langle\\text{scratch}\\rangle \\equiv \\langle\\text{brain}\\rangle\\texttt{/scratch}$$\n  $$\\text{readyToLand}(\\text{PR}) \\implies \\text{ChecksGreen} \\land (\\text{unresolvedThreads} \\equiv 0) \\land (\\text{reviewDecision} \\equiv \\texttt{\"APPROVED\"}) \\land (\\text{mergeStateStatus} \\in \\{\\texttt{\"CLEAN\"}, \\texttt{\"HAS\\_HOOKS\"}\\})$$\n  $$\\forall \\text{push}(\\text{SHA}_{\\text{new}}):\\quad \\operatorname{Dismissed}(\\text{PriorApprovals}) \\implies \\operatorname{Transition}(\\text{Target 70}) \\prec \\operatorname{Attempt}(\\text{Target 75/80})$$\n  1. **Turn-1 `SKILL.md` Read Barrier & Explicit In-Repo Attractor Overrides**:\n     - Read the sovereign workflow `SKILL.md` in Turn 1 *before* reading `AGENTS.md` or invoking any repository command.\n     - Set `ArtifactMetadata: { UserFacing: true, RequestFeedback: false }` on **all** `<brain>/state/*.md` cards (`00_governance.md` through `99_next_action.md`) so the operator can verify every state card in the Artifacts UI, while routing `<scratch>` strictly to `<brain>/scratch` (`UserFacing: false`, never `<repo>/scratch/` inside the Git working tree, overriding `PROC-09`).\n     - Always invoke `.scripts/flutter_test.sh <target_package_or_test_path>` from the repository root with an explicit target path (never bare `.scripts/flutter_test.sh` and never `(cd apps/<app> && fvm flutter test)`).\n     - Route conflicted open PR rebases (`mergeable: \"CONFLICTING\"`) through `Target 15 (git merge-tree inspection) -> Target 20 (human-plan-approval) -> Target 30 (worker rebase)`—never run `git rebase` or resolve conflicts in Depth-0 orchestrator context.\n  2. **GraphQL `reviewThreads` Quiescence & Single-Call Batched Bot Thread Resolution at `triage-push` (Reconciling `SCAR-PROC-127` & `TICKET-924`)**:\n     - In Target 70 (`bot-quiescence`), always query GraphQL `reviewThreads(first:100)` (`[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)] | length`) alongside REST `/pulls/<PR>/comments` and `/pulls/<PR>/reviews`, and require `unresolvedThreads == 0` in `readyToLand`—even when `reviewDecision == \"APPROVED\"`.\n     - At `triage-push` (`Target 70.3`), after human push approval, resolve addressed **bot** `PRRT_...` threads (never human reviewer threads per `pr-review-triage` §3) in **one single batched shell command** ($O(1)$ LLM turns) combining `gh pr comment <PR> --body-file <scratch>/triage_comment.md`, `git push origin HEAD`, a single shell loop for REST `+1` reactions, and a single aliased GraphQL `mutation { t1: resolveReviewThread(input:{threadId:\"PRRT_...\"}) { thread { isResolved } } ... }`.\n  3. **Post-Push Approval Dismissal Re-Quiescence & Target 80 No-Edit / No-Premature-Escalation Barrier**:\n     - Every `git push` (whether initial push, rebase force-push, or triage push) dismisses prior PR approvals on GitHub and MUST transition back to Target 70 (`schedule(DurationSeconds: 120, TimerCondition: \"never\")`) until `review / publish` (`internal-review-agent[bot]`, which holds write-access approval authority on low-risk PRs) and all CI checks complete on the new commit SHA.\n     - If `gh pr merge` ever fails at Target 80 (`mergeStateStatus: \"BLOCKED\"`, `reviewDecision: \"REVIEW_REQUIRED\"`, or unresolved threads), the Orchestrator is **strictly prohibited** from editing files, amending commits, force-pushing, or assigning a human reviewer (`gh pr edit --add-reviewer`) inside Target 80; it must immediately halt and return to Target 70 (`bot-quiescence`).",
+  "raw_hash": "ea251c1bb4e7068979ef3a2075f0f036b3cbe546d43410f8b9d6443a07b7bbf7",
+  "wound": "A review bot posts a top-level `APPROVED` review while opening unresolved inline `reviewThreads`. Target 70 misses the inline threads and reports the PR ready to land, causing `gh pr merge` to block at Target 80. Instead of returning to Target 70, the agent edits code, amends commits, and force-pushes inside Target 80. That push dismisses prior approvals, yet the agent retries merging before CI and review jobs finish on the new SHA.",
+  "trap": "Agents trust top-level `reviewDecision` without checking GraphQL `reviewThreads` resolution state. They also treat thread resolution as either zero resolution or slow one-turn-per-thread loops instead of one aliased GraphQL batch mutation. When `gh pr merge` blocks after a push, they patch code inside Target 80 instead of returning to Target 70.",
+  "circuit_breaker": null,
+  "reflex": "Verify GraphQL `reviewThreads` in Target 70, batch-resolve addressed bot threads, and keep Target 80 strictly read-only.\n$$\\text{readyToLand}(\\text{PR}) \\implies \\text{ChecksGreen} \\land (\\text{unresolvedThreads} \\equiv 0) \\land (\\text{mergeStateStatus} \\in \\{\\texttt{\"CLEAN\"}, \\texttt{\"HAS\\_HOOKS\"}\\})$$\n$$\\forall \\text{push}(\\text{SHA}_{\\text{new}}):\\quad \\operatorname{Dismissed}(\\text{PriorApprovals}) \\implies \\operatorname{Transition}(\\text{Target 70}) \\prec \\operatorname{Attempt}(\\text{Target 75/80})$$\n1. Query GraphQL `reviewThreads(first:100)` during Target 70 and require `unresolvedThreads == 0` even when `reviewDecision == \"APPROVED\"`.\n2. Resolve addressed automated bot threads after human push approval using one aliased GraphQL `resolveReviewThread` batch mutation.\n3. Never resolve human reviewer threads automatically.\n4. Return to Target 70 after every `git push` until CI checks and review bots finish on the new SHA.\n5. Never edit files, amend commits, or force-push inside Target 80.\n6. If `gh pr merge` blocks at Target 80, halt immediately and return to Target 70.",
+  "socratic_probe": "Did Target 70 verify GraphQL `reviewThreads` has zero unresolved threads alongside CI checks? If a new push dismissed prior approvals, did you re-enter Target 70 before attempting Target 80?",
+  "keywords": [
+    "GraphQL reviewThreads PR check",
+    "resolveReviewThread batch mutation",
+    "Target 70 bot quiescence",
+    "gh pr merge post-push checks",
+    "Target 80 land workflow",
+    "unresolved PR review threads",
+    "reviewDecision check before merge"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep GraphQL reviewThreads quiescence checks, aliased batch resolution for bot threads, post-push re-quiescence, and the Target 80 no-edit barrier. Remove brain/state/*.md UserFacing rules, private scripts, and mandatory bot approval authority.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

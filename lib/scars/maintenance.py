@@ -1,8 +1,8 @@
-"""Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394).
+"""Deterministic CLI library for interactive synthetic scar maintenance and local telemetry (GH-357, GH-378, GH-391, GH-394, GH-507).
 
 Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
-subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_registry.db``
-and user-local ``scar_telemetry.db``:
+subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
+``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
 - ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
@@ -43,14 +43,23 @@ import json
 import os
 import sqlite3
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
-import urllib.parse
 
 from lib.base_script import BaseScript, ScriptArgumentParser
+from lib.scars.builder import (
+    DEFAULT_SCARS_JSON_DIR,
+    build_scars_db,
+    compile_scar_record,
+    format_canonical_scar_json,
+    load_scar_json_files,
+    validate_scar_json_record,
+    write_makeflow_scar_json,
+)
 from lib.scars.candidate import (
     ScarCandidateValidator,
     validate_keywords,
     validate_socratic_probe,
 )
+from lib.scars.metadata import extract_scar_metadata
 from lib.scars.ontology import (
     DOMAIN_CATEGORY_ONTOLOGY,
     HELPER_LANGUAGES,
@@ -81,6 +90,7 @@ from lib.scars.db import (
     select_scars_needing_reconciliation,
     select_unvetted_complete_scars,
     update_db_size_meta,
+    upsert_scar,
     validate_lifecycle_enforcement,
     validate_provenance_fields,
 )
@@ -92,6 +102,15 @@ from lib.scars.telemetry import (
     collect_known_scars_by_tier,
     compute_repo_fingerprint,
     resolve_telemetry_db_path,
+)
+from lib.scars.upstream_json import (
+    DEFAULT_UPSTREAM_SCARS_JSON_DIR,
+    compile_upstream_scar_record,
+    format_canonical_upstream_scar_json,
+    load_upstream_scar_json_files,
+    readonly_sqlite_uri,
+    validate_upstream_scar_json_record,
+    write_upstream_scar_json,
 )
 
 IMMUTABLE_UPSTREAM_COLUMNS: Tuple[str, ...] = (
@@ -745,6 +764,8 @@ class MaintainScarsScript(BaseScript):
     super().__init__()
     self.command: str = ""
     self.db_path: str = ""
+    self.upstream_dir: Optional[str] = None
+    self.scars_dir: Optional[str] = None
     self.input_path: Optional[str] = None
     self.mode: str = "all"
     self.limit: Optional[int] = None
@@ -788,6 +809,24 @@ class MaintainScarsScript(BaseScript):
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    def _add_json_dir_args(subparser: argparse.ArgumentParser) -> None:
+      subparser.add_argument(
+          "--upstream-dir",
+          default=None,
+          help=(
+              "Optional directory containing upstream per-scar JSON files "
+              "(defaults to skills/makeflow/data/scars_upstream when targeting the bundled DB)."
+          ),
+      )
+      subparser.add_argument(
+          "--scars-dir",
+          default=None,
+          help=(
+              "Optional directory containing Makeflow per-scar JSON files "
+              "(defaults to skills/makeflow/data/scars when targeting the bundled DB)."
+          ),
+      )
+
     pending_p = subparsers.add_parser(
         "pending",
         help="Emit pending processing, override reconciliation, and unvetted scars as JSON.",
@@ -797,6 +836,7 @@ class MaintainScarsScript(BaseScript):
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
+    _add_json_dir_args(pending_p)
     pending_p.add_argument(
         "--mode",
         choices=("all", "reconcile", "unprocessed", "unvetted"),
@@ -824,10 +864,11 @@ class MaintainScarsScript(BaseScript):
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
+    _add_json_dir_args(validate_p)
 
     save_p = subparsers.add_parser(
         "save",
-        help="Validate and atomically save candidate JSON records into SQLite.",
+        help="Validate and atomically save candidate JSON records into JSON source files and SQLite.",
     )
     save_p.add_argument(
         "--input",
@@ -839,6 +880,7 @@ class MaintainScarsScript(BaseScript):
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
+    _add_json_dir_args(save_p)
     save_p.add_argument(
         "--no-vacuum",
         action="store_true",
@@ -855,6 +897,7 @@ class MaintainScarsScript(BaseScript):
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
+    _add_json_dir_args(finalize_p)
 
     query_p = subparsers.add_parser(
         "query",
@@ -904,6 +947,7 @@ class MaintainScarsScript(BaseScript):
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
+    _add_json_dir_args(grad_p)
     grad_p.add_argument(
         "--id",
         dest="scar_id",
@@ -989,6 +1033,39 @@ class MaintainScarsScript(BaseScript):
         if self.command not in ("soak", "stats")
         else (self.raw_db_path or "")
     )
+    bundled_db = resolve_scars_db_path(db_path=None)
+    targeting_bundled = bool(self.db_path) and os.path.realpath(
+        self.db_path
+    ) == os.path.realpath(bundled_db)
+    raw_up_dir = getattr(parsed, "upstream_dir", None)
+    raw_mf_dir = getattr(parsed, "scars_dir", None)
+    if self.command in ("pending", "validate", "save", "graduate", "finalize"):
+      if raw_up_dir is not None:
+        cleaned_up = str(raw_up_dir).strip()
+        self.upstream_dir = (
+            os.path.abspath(os.path.expanduser(cleaned_up))
+            if cleaned_up
+            else None
+        )
+      elif targeting_bundled and os.path.isdir(DEFAULT_UPSTREAM_SCARS_JSON_DIR):
+        self.upstream_dir = os.path.abspath(DEFAULT_UPSTREAM_SCARS_JSON_DIR)
+      else:
+        self.upstream_dir = None
+
+      if raw_mf_dir is not None:
+        cleaned_mf = str(raw_mf_dir).strip()
+        self.scars_dir = (
+            os.path.abspath(os.path.expanduser(cleaned_mf))
+            if cleaned_mf
+            else None
+        )
+      elif self.upstream_dir is not None and targeting_bundled:
+        self.scars_dir = os.path.abspath(DEFAULT_SCARS_JSON_DIR)
+      else:
+        self.scars_dir = None
+    else:
+      self.upstream_dir = None
+      self.scars_dir = None
     self.input_path = getattr(parsed, "input", None)
     self.mode = getattr(parsed, "mode", "all")
     self.limit = getattr(parsed, "limit", None)
@@ -1388,13 +1465,547 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
     return 0
 
-  def run(self) -> int:
-    """Execute the requested maintainer subcommand against SQLite.
+  def _load_json_backed_memory_db(
+      self,
+  ) -> Tuple[
+      Optional[sqlite3.Connection],
+      Dict[str, Tuple[str, Dict[str, Any]]],
+      Dict[str, Tuple[str, Dict[str, Any]]],
+      List[str],
+  ]:
+    """Load Makeflow and upstream JSON source trees into an in-memory SQLite DB."""
+    assert self.upstream_dir is not None
+    up_loaded, errors = load_upstream_scar_json_files(
+        self.upstream_dir, allow_empty=True
+    )
+    mf_loaded: List[Tuple[str, Dict[str, Any]]] = []
+    if self.scars_dir is not None:
+      mf_loaded, mf_errors = load_scar_json_files(self.scars_dir)
+      errors.extend(mf_errors)
+    if errors:
+      return None, {}, {}, errors
 
-    Opens the SQLite file in read-only URI mode for ``pending``,
-    ``validate``, and ``query`` so inspection and validation never mutate
-    the database. Routes ``soak`` and ``stats`` to user-local
-    ``scar_telemetry.db`` independently of ``scars_registry.db``.
+    up_by_id: Dict[str, Tuple[str, Dict[str, Any]]] = {
+        str(rec["id"]).strip(): (rel, format_canonical_upstream_scar_json(rec))
+        for rel, rec in up_loaded
+    }
+    mf_by_id: Dict[str, Tuple[str, Dict[str, Any]]] = {
+        str(rec["id"]).strip(): (rel, dict(rec)) for rel, rec in mf_loaded
+    }
+
+    mem_conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(mem_conn)
+      cur = mem_conn.cursor()
+      cur.execute("BEGIN TRANSACTION")
+      for _, rec in mf_loaded:
+        upsert_scar(
+            ":memory:",
+            compile_scar_record(rec),
+            conn=mem_conn,
+            rebuild_fts=False,
+            commit=False,
+        )
+      for _, rec in up_loaded:
+        upsert_scar(
+            ":memory:",
+            compile_upstream_scar_record(rec),
+            conn=mem_conn,
+            rebuild_fts=False,
+            commit=False,
+        )
+      mem_conn.commit()
+    except Exception:
+      mem_conn.close()
+      raise
+    return mem_conn, up_by_id, mf_by_id, []
+
+  def _compile_json_changes_to_db(
+      self,
+      *,
+      updated_upstream: Optional[List[Dict[str, Any]]] = None,
+      removed_ids: Optional[Sequence[str]] = None,
+      vacuum: bool = True,
+  ) -> int:
+    """Rebuild SQLite deterministically from JSON trees and return db_size_bytes."""
+    assert self.upstream_dir is not None
+    if self.scars_dir is not None:
+      res = build_scars_db(
+          self.db_path,
+          self.scars_dir,
+          upstream_dir=self.upstream_dir,
+          vacuum=vacuum,
+          allow_empty_upstream=True,
+      )
+      return res.db_size_bytes
+
+    parent_dir = os.path.dirname(os.path.abspath(self.db_path))
+    if parent_dir:
+      os.makedirs(parent_dir, exist_ok=True)
+    conn = sqlite3.connect(self.db_path)
+    try:
+      has_fts5 = init_scars_db_schema(conn)
+      cur = conn.cursor()
+      cur.execute("BEGIN TRANSACTION")
+      if removed_ids:
+        for old_id in removed_ids:
+          cur.execute("DELETE FROM scars WHERE id = ?", (old_id,))
+      records_to_upsert = updated_upstream
+      if records_to_upsert is None:
+        up_loaded, up_errs = load_upstream_scar_json_files(
+            self.upstream_dir, allow_empty=True
+        )
+        if up_errs:
+          raise ValueError("\n".join(up_errs))
+        records_to_upsert = [rec for _, rec in up_loaded]
+      for rec in sorted(records_to_upsert, key=lambda r: str(r["id"])):
+        upsert_scar(
+            self.db_path,
+            compile_upstream_scar_record(rec),
+            conn=conn,
+            rebuild_fts=False,
+            commit=False,
+        )
+      if has_fts5:
+        populate_scars_fts(cur)
+      cur.execute("SELECT COUNT(*) FROM scars")
+      total_count = int(cur.fetchone()[0])
+      cur.execute(
+          "INSERT OR REPLACE INTO meta (key, value) VALUES ('total_scars', ?)",
+          (str(total_count),),
+      )
+      conn.commit()
+      if vacuum:
+        conn.execute("VACUUM")
+      return update_db_size_meta(conn, self.db_path)
+    except Exception:
+      conn.rollback()
+      raise
+    finally:
+      conn.close()
+
+  def _handle_json_pending(self) -> int:
+    """Run ``pending`` read-only against JSON source files."""
+    mem_conn, _, _, errs = self._load_json_backed_memory_db()
+    if errs or mem_conn is None:
+      self.stderr.write("Error: " + "\n".join(errs) + "\n")
+      return 1
+    try:
+      return self._handle_pending(mem_conn.cursor())
+    finally:
+      mem_conn.close()
+
+  def _handle_json_validate(self) -> int:
+    """Run ``validate`` read-only against JSON source files."""
+    mem_conn, _, _, errs = self._load_json_backed_memory_db()
+    if errs or mem_conn is None:
+      self.stderr.write("Error: " + "\n".join(errs) + "\n")
+      return 1
+    try:
+      return self._handle_validate(mem_conn.cursor())
+    finally:
+      mem_conn.close()
+
+  def _handle_json_save(self) -> int:
+    """Validate candidates, write updated JSON source files atomically, and rebuild SQLite."""
+    assert self.upstream_dir is not None
+    mem_conn, up_by_id, mf_by_id, load_errs = self._load_json_backed_memory_db()
+    if load_errs or mem_conn is None:
+      self.stderr.write("Error: " + "\n".join(load_errs) + "\n")
+      return 1
+    try:
+      updates, errors, checked = self._validate_from_input(mem_conn.cursor())
+    finally:
+      mem_conn.close()
+
+    if errors or not updates:
+      result = {
+          "valid": False,
+          "checked": checked,
+          "saved": [],
+          "renamed": {},
+          "count": 0,
+          "errors": errors,
+      }
+      self.stdout.write(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+      return 1
+
+    reserved_ids: Set[str] = set(up_by_id.keys()) | set(mf_by_id.keys())
+    if self.scars_dir is None and os.path.isfile(self.db_path):
+      ro_conn = sqlite3.connect(readonly_sqlite_uri(self.db_path), uri=True)
+      try:
+        ro_cur = ro_conn.cursor()
+        ro_cur.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='scars'"
+        )
+        if ro_cur.fetchone() is not None:
+          ro_cur.execute("SELECT id FROM scars WHERE id IS NOT NULL")
+          for (row_id,) in ro_cur.fetchall():
+            if row_id and str(row_id).strip():
+              reserved_ids.add(str(row_id).strip())
+      finally:
+        ro_conn.close()
+    saved_ids: List[str] = []
+    renamed_map: Dict[str, str] = {}
+    up_writes: List[Tuple[str, Dict[str, Any]]] = []
+    mf_writes: List[Tuple[str, Dict[str, Any]]] = []
+    post_errors: List[str] = []
+
+    for upd in updates:
+      scar_id = upd["id"]
+      if scar_id in up_by_id:
+        old_rel, existing = up_by_id[scar_id]
+        updated = dict(existing)
+        if upd["ignore_only"]:
+          updated.update({
+              "active": 0,
+              "vetted": 1,
+              "override": 0,
+              "override_notes": None,
+              "lifecycle": upd["lifecycle"],
+              "enforced_by": upd["enforced_by"],
+          })
+          final_id = scar_id
+        else:
+          final_id = scar_id
+          updated.update({
+              "wound": upd["wound"],
+              "trap": upd["trap"],
+              "circuit_breaker": upd["circuit_breaker"],
+              "reflex": upd["reflex"],
+              "socratic_probe": upd["socratic_probe"],
+              "active": upd["active"],
+              "vetted": upd["vetted"],
+              "override": upd["override"],
+              "override_notes": upd["override_notes"],
+              "lifecycle": upd["lifecycle"],
+              "enforced_by": upd["enforced_by"],
+              "license": upd["license"],
+              "reference_source": upd["reference_source"],
+              "reference_url": upd["reference_url"],
+          })
+          if upd["keywords"] is not None:
+            updated["keywords"] = list(upd["keywords"])
+          if upd["languages"] is not None:
+            updated["languages"] = list(upd["languages"])
+          if upd["rename_requested"]:
+            target_domain = upd["target_domain"]
+            eff_langs = upd["effective_languages"]
+            primary_lang = select_primary_language(
+                eff_langs, domain=target_domain
+            )
+            desired_prefix = (
+                f"SCAR-LANG-{primary_lang.upper()}-{target_domain}"
+                if primary_lang
+                else f"SCAR-{target_domain}"
+            )
+            if extract_id_namespace_prefix(scar_id) != desired_prefix:
+              final_id = compute_canonical_scar_id(
+                  raw_id=scar_id,
+                  domain=target_domain,
+                  languages=eff_langs,
+                  reserved_ids=reserved_ids,
+              )
+              renamed_map[scar_id] = final_id
+              updated["id"] = final_id
+            updated["category"] = target_domain
+
+          meta = extract_scar_metadata({
+              "id": updated["id"],
+              "original_id": updated.get("original_id"),
+              "title": updated["title"],
+              "category": updated["category"],
+              "category_slug": updated["category"].lower(),
+              "workflow_phases": updated.get("workflow_phases") or [],
+              "ss_targets": updated.get("ss_targets") or [],
+              "applies_when": updated.get("applies_when") or "",
+              "raw_wound": updated.get("raw_wound") or "",
+              "raw_trap": updated.get("raw_trap") or "",
+              "raw_circuit_breaker": updated.get("raw_circuit_breaker") or "",
+              "raw_reflex": updated.get("raw_reflex") or "",
+              "wound": updated.get("wound"),
+              "trap": updated.get("trap"),
+              "circuit_breaker": updated.get("circuit_breaker"),
+              "reflex": updated.get("reflex"),
+              "socratic_probe": updated.get("socratic_probe"),
+              "keywords": updated.get("keywords") or [],
+              "languages": updated.get("languages") or [],
+          })
+          updated["keywords"] = meta["keywords"]
+          updated["languages"] = meta["languages"]
+          updated["frameworks"] = meta["frameworks"]
+          updated["diagnostic_codes"] = meta["diagnostic_codes"]
+          updated["workflow_phases"] = meta["workflow_phases"]
+          updated["mf_targets"] = meta["mf_targets"]
+
+        canonical = format_canonical_upstream_scar_json(updated)
+        val_errs = validate_upstream_scar_json_record(canonical)
+        if val_errs:
+          post_errors.extend(val_errs)
+          continue
+        up_writes.append((old_rel, canonical))
+        saved_ids.append(final_id)
+      elif scar_id in mf_by_id and self.scars_dir is not None:
+        old_rel, existing_mf = mf_by_id[scar_id]
+        updated_mf = dict(existing_mf)
+        final_id = scar_id
+        if upd["ignore_only"]:
+          updated_mf.update({
+              "active": 0,
+              "vetted": 1,
+              "lifecycle": upd["lifecycle"],
+              "enforced_by": upd["enforced_by"],
+          })
+        else:
+          updated_mf.update({
+              "wound": upd["wound"],
+              "trap": upd["trap"],
+              "circuit_breaker": upd["circuit_breaker"] or "",
+              "reflex": upd["reflex"],
+              "socratic_probe": upd["socratic_probe"],
+              "active": upd["active"],
+              "vetted": upd["vetted"],
+              "lifecycle": upd["lifecycle"],
+              "enforced_by": upd["enforced_by"],
+              "license": upd["license"],
+              "reference_source": upd["reference_source"],
+              "reference_url": upd["reference_url"],
+          })
+          if upd["keywords"] is not None:
+            updated_mf["keywords"] = list(upd["keywords"])
+          if upd["languages"] is not None:
+            updated_mf["languages"] = list(upd["languages"])
+          if upd["rename_requested"]:
+            target_domain = upd["target_domain"]
+            eff_langs = upd["effective_languages"]
+            primary_lang = select_primary_language(
+                eff_langs, domain=target_domain
+            )
+            desired_prefix = (
+                f"SCAR-LANG-{primary_lang.upper()}-{target_domain}"
+                if primary_lang
+                else f"SCAR-{target_domain}"
+            )
+            if extract_id_namespace_prefix(scar_id) != desired_prefix:
+              final_id = compute_canonical_scar_id(
+                  raw_id=scar_id,
+                  domain=target_domain,
+                  languages=eff_langs,
+                  reserved_ids=reserved_ids,
+              )
+              renamed_map[scar_id] = final_id
+              updated_mf["id"] = final_id
+            updated_mf["category"] = target_domain
+            mf_meta = extract_scar_metadata({
+                "id": updated_mf["id"],
+                "original_id": updated_mf.get("original_id"),
+                "title": updated_mf["title"],
+                "category": updated_mf["category"],
+                "category_slug": updated_mf["category"].lower(),
+                "workflow_phases": updated_mf.get("workflow_phases") or [],
+                "ss_targets": updated_mf.get("ss_targets"),
+                "applies_when": updated_mf.get("applies_when") or "",
+                "raw_wound": updated_mf.get("wound") or "",
+                "raw_trap": updated_mf.get("trap") or "",
+                "raw_circuit_breaker": updated_mf.get("circuit_breaker") or "",
+                "raw_reflex": updated_mf.get("reflex") or "",
+                "wound": updated_mf.get("wound"),
+                "trap": updated_mf.get("trap"),
+                "circuit_breaker": updated_mf.get("circuit_breaker"),
+                "reflex": updated_mf.get("reflex"),
+                "socratic_probe": updated_mf.get("socratic_probe"),
+                "keywords": updated_mf.get("keywords") or [],
+                "languages": updated_mf.get("languages") or [],
+            })
+            updated_mf["keywords"] = mf_meta["keywords"]
+            updated_mf["languages"] = mf_meta["languages"]
+            updated_mf["frameworks"] = mf_meta["frameworks"]
+            updated_mf["diagnostic_codes"] = mf_meta["diagnostic_codes"]
+            updated_mf["workflow_phases"] = mf_meta["workflow_phases"]
+            updated_mf["mf_targets"] = mf_meta["mf_targets"]
+        formatted_mf = format_canonical_scar_json(updated_mf)
+        mf_errs = validate_scar_json_record(formatted_mf)
+        if mf_errs:
+          post_errors.extend(mf_errs)
+          continue
+        mf_writes.append((old_rel, formatted_mf))
+        saved_ids.append(final_id)
+      else:
+        post_errors.append(
+            f"Scar '{scar_id}' does not exist in JSON source trees."
+        )
+
+    if post_errors:
+      result = {
+          "valid": False,
+          "checked": checked,
+          "saved": [],
+          "renamed": {},
+          "count": 0,
+          "errors": post_errors,
+      }
+      self.stdout.write(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+      return 1
+
+    try:
+      for old_rel, canonical in up_writes:
+        new_rel = write_upstream_scar_json(self.upstream_dir, canonical)
+        if old_rel != new_rel:
+          old_abs = os.path.join(self.upstream_dir, *old_rel.split("/"))
+          if os.path.isfile(old_abs):
+            os.unlink(old_abs)
+      if self.scars_dir is not None:
+        for old_rel, formatted_mf in mf_writes:
+          written_rel = write_makeflow_scar_json(self.scars_dir, formatted_mf)
+          if old_rel != written_rel:
+            old_abs = os.path.join(self.scars_dir, *old_rel.split("/"))
+            if os.path.isfile(old_abs):
+              os.unlink(old_abs)
+      db_size = self._compile_json_changes_to_db(
+          updated_upstream=[rec for _, rec in up_writes]
+          if self.scars_dir is None
+          else None,
+          removed_ids=list(renamed_map.keys()),
+          vacuum=not self.no_vacuum,
+      )
+    except Exception as exc:  # pylint: disable=broad-except
+      self.stderr.write(f"Error: Failed to save scar records: {exc}\n")
+      return 1
+
+    payload = {
+        "valid": True,
+        "db_path": self.db_path,
+        "saved": saved_ids,
+        "renamed": renamed_map,
+        "count": len(saved_ids),
+        "db_size_bytes": db_size,
+    }
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _handle_json_graduate(self) -> int:
+    """Graduate one scar in its JSON source file and rebuild SQLite deterministically."""
+    assert self.upstream_dir is not None
+    scar_id = str(self.grad_scar_id or "").strip()
+    mem_conn, up_by_id, mf_by_id, load_errs = self._load_json_backed_memory_db()
+    if mem_conn is not None:
+      mem_conn.close()
+    if load_errs:
+      self.stderr.write("Error: " + "\n".join(load_errs) + "\n")
+      return 1
+
+    if scar_id not in up_by_id and scar_id not in mf_by_id:
+      self.stderr.write(
+          f"Error: Scar '{scar_id}' does not exist in JSON source trees.\n"
+      )
+      return 1
+
+    errs = validate_lifecycle_enforcement(
+        LIFECYCLE_GRADUATED, self.enforced_by, scar_id=scar_id
+    )
+    if errs:
+      self.stderr.write("Error: " + "; ".join(errs) + "\n")
+      return 1
+    norm_enforced = normalize_enforced_by(self.enforced_by)
+
+    metrics = (self.d_cost, self.n_runs, self.c_cost)
+    assessment = None
+    if any(m is not None for m in metrics):
+      if any(m is None for m in metrics):
+        self.stderr.write(
+            "Error: Provide all three --d-cost, --n-runs, and --c-cost flags together.\n"
+        )
+        return 1
+      try:
+        assessment = evaluate_graduation_crossover(
+            self.d_cost, self.n_runs, self.c_cost
+        ).to_dict()
+      except ValueError as exc:
+        self.stderr.write(f"Error: {exc}\n")
+        return 1
+
+    updated_up: Optional[List[Dict[str, Any]]] = None
+    formatted_mf_grad: Optional[Dict[str, Any]] = None
+    if scar_id in up_by_id:
+      _, existing = up_by_id[scar_id]
+      updated = dict(existing)
+      updated["lifecycle"] = LIFECYCLE_GRADUATED
+      updated["enforced_by"] = norm_enforced
+      updated["vetted"] = 1
+      canonical = format_canonical_upstream_scar_json(updated)
+      val_errs = validate_upstream_scar_json_record(canonical)
+      if val_errs:
+        self.stderr.write("Error: " + "; ".join(val_errs) + "\n")
+        return 1
+      updated_up = [canonical]
+    elif self.scars_dir is not None:
+      _, existing_mf = mf_by_id[scar_id]
+      updated_mf = dict(existing_mf)
+      updated_mf["lifecycle"] = LIFECYCLE_GRADUATED
+      updated_mf["enforced_by"] = norm_enforced
+      updated_mf["vetted"] = 1
+      formatted_mf_grad = format_canonical_scar_json(updated_mf)
+      val_errs = validate_scar_json_record(formatted_mf_grad)
+      if val_errs:
+        self.stderr.write("Error: " + "; ".join(val_errs) + "\n")
+        return 1
+
+    try:
+      if updated_up is not None:
+        write_upstream_scar_json(self.upstream_dir, updated_up[0])
+      elif formatted_mf_grad is not None and self.scars_dir is not None:
+        write_makeflow_scar_json(self.scars_dir, formatted_mf_grad)
+
+      db_size = self._compile_json_changes_to_db(
+          updated_upstream=updated_up if self.scars_dir is None else None,
+          vacuum=not self.no_vacuum,
+      )
+    except Exception as exc:  # pylint: disable=broad-except
+      self.stderr.write(f"Error: Failed to graduate scar '{scar_id}': {exc}\n")
+      return 1
+
+    payload: Dict[str, Any] = {
+        "id": scar_id,
+        "db_path": self.db_path,
+        "lifecycle": LIFECYCLE_GRADUATED,
+        "enforced_by": norm_enforced,
+        "graduation_prompt": build_graduation_prompt(scar_id),
+        "db_size_bytes": db_size,
+    }
+    if assessment is not None:
+      payload["assessment"] = assessment
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _handle_json_finalize(self) -> int:
+    """Compile SQLite deterministically from JSON, vacuum, and print status counts."""
+    try:
+      db_size = self._compile_json_changes_to_db(vacuum=True)
+    except Exception as exc:  # pylint: disable=broad-except
+      self.stderr.write(f"Error: Failed to finalize scars database: {exc}\n")
+      return 1
+
+    ro_uri = readonly_sqlite_uri(self.db_path)
+    conn = sqlite3.connect(ro_uri, uri=True)
+    try:
+      counts = count_scar_pipeline_status(conn.cursor())
+    finally:
+      conn.close()
+    payload = {
+        "db_path": self.db_path,
+        "db_size_bytes": db_size,
+        "counts": counts,
+    }
+    self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def run(self) -> int:
+    """Execute the requested maintainer subcommand against JSON source trees or SQLite.
+
+    Opens SQLite strictly read-only for ``pending``, ``validate``, and ``query``.
+    When ``upstream_dir`` is active, reads and writes per-scar JSON source files
+    and rebuilds SQLite deterministically. Routes ``soak`` and ``stats`` to
+    user-local ``scar_telemetry.db`` independently of ``scars_registry.db``.
 
     Returns:
       Process exit code (0 on success, 1 on missing DB or validation/IO error).
@@ -1404,6 +2015,23 @@ class MaintainScarsScript(BaseScript):
     if self.command == "stats":
       return self._handle_stats()
 
+    if self.upstream_dir is not None and self.command in (
+        "pending",
+        "validate",
+        "save",
+        "graduate",
+        "finalize",
+    ):
+      if self.command == "pending":
+        return self._handle_json_pending()
+      if self.command == "validate":
+        return self._handle_json_validate()
+      if self.command == "save":
+        return self._handle_json_save()
+      if self.command == "graduate":
+        return self._handle_json_graduate()
+      return self._handle_json_finalize()
+
     if not os.path.isfile(self.db_path):
       self.stderr.write(
           f"Error: Scars database not found at '{self.db_path}'.\n"
@@ -1411,7 +2039,7 @@ class MaintainScarsScript(BaseScript):
       return 1
 
     if self.command in ("pending", "validate", "query"):
-      ro_uri = f"file:{urllib.parse.quote(self.db_path, safe='/')}?mode=ro"
+      ro_uri = readonly_sqlite_uri(self.db_path)
       try:
         self.conn = sqlite3.connect(ro_uri, uri=True)
         cur = self.conn.cursor()

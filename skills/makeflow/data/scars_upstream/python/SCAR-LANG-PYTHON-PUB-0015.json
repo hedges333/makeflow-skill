@@ -1,0 +1,67 @@
+{
+  "id": "SCAR-LANG-PYTHON-PUB-0015",
+  "ss_id": "SCAR-PUB-15",
+  "original_id": null,
+  "title": "Ephemeral Conversational Promises in Public Replies (The Unrecorded Public Commitment Trap / The Flores Committed Speech Invariant)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    45
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 45: review-approval"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When drafting a public comment reply, peer-review response, or social media post in the human operator's voice (for example on DEV.to, Reddit, Hacker News, or GitHub Discussions), the agent writes a forward-looking commitment—promising to add a section to the formal paper, adopt a reviewer's metric, tighten a script invariant, or publish a follow-up benchmark (\"I am folding this into the paper\", \"We will add this check to `governance_seal.py`\"). Because the promise exists only as prose inside an ephemeral chat session and a pasted forum comment, when the conversation window closes or compacts, the commitment vanishes from the project's operational state. The human author is left with an unfulfilled public promise on the open web with zero durable backing store in the repository.",
+  "raw_trap": "Treating drafted public replies as pure constative prose generation rather than Fernando Flores's *Committed Speech Acts* (specifically, a *Promise* with Conditions of Satisfaction that obligates the speaker beyond the boundary of the current LLM context window).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Committed Speech Issue-Binding Protocol**:\n1. *Pre-Delivery Promise Audit*: Before delivering any public comment reply or article draft written in the operator's voice, scan the draft for any explicit or implied commitment (promises to update the paper, add a citation, modify a script, run a benchmark, or address a flaw in a future installment).\n  2. *Immediate Issue Creation / Specification Update*: In the **exact same turn** (or immediately upon confirmation), record the commitment in a durable GitHub issue on the canonical repository—either by creating a dedicated tracking issue or appending the exact specification and attribution to an existing open issue.\n  3. *Explicit Citation in Audit*: Never consider a publicity reply complete if it utters a public promise without a corresponding durable ticket receipt.",
+  "raw_hash": "ae3f872be169ed28cfdc4a1a04a2649bf9f5678c3950ee4144485ef63eeaaa5c",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": "",
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "governance_seal.py",
+    "SCAR-LANG-PYTHON-PUB-0015",
+    "pub",
+    "ephemeral",
+    "conversational",
+    "promises",
+    "public",
+    "replies",
+    "unrecorded",
+    "commitment",
+    "trap",
+    "flores",
+    "committed",
+    "speech",
+    "invariant"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

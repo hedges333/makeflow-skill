@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0011",
+  "ss_id": "SCAR-ARCH-11",
+  "original_id": null,
+  "title": "Symmetrical Container Abstraction & Asymmetric Feature Telemetry Defect (The Self-Cancelling Turn Signal Invariant / The Container-Specific Observability Gap vs Mixin Polymorphism)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Architectural fragmentation, code duplication, and artificial complexity where developers either introduce unnecessary boilerplate by wrapping lightweight Cubits in heavy Blocs solely to gain pipeline observability, or duplicate diagnostic logging across disparate containers within the same application feature.",
+  "raw_trap": "Concrete Leaf Anchoring. Engineers and language models anchor diagnostic and telemetry capabilities to concrete leaf implementations (such as specific event transformers or `BlocSignal<Event, State>`), creating an artificial capability asymmetry where Cubits are left without a first-class, non-state operational telemetry channel.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Universal Root Abstraction & Composable Feature Telemetry Invariance (The Self-Cancelling Turn Signal Invariant)**:\nJust as early automotive engineers treated turn indicators as isolated manual switches until someone recognized that straightening the steering wheel is an ambient mechanical property of completing any turn—making self-cancelling indicators a universal, effortless baseline across every vehicle—ambient operational observability cannot be locked away as a bespoke luxury feature of specialized event-driven leaf containers. If all containers execute operations, out-of-band operational telemetry must be an invisible, effortless baseline property of the root abstraction.\n  1. *Universal Base-Class Placement*: Operational telemetry (`emitTelemetry` and `onTelemetry`) must be anchored at the root abstract contract (`BlocSignalBase<StateType>`) and implemented concretely in `CubitSignalMixin`, ensuring 100% backward-compatible, zero-boilerplate telemetry parity across all Blocs, Cubits, and controllers.\n  2. *Composable Mixin Diagnostics (`mixin on BlocSignalBase<StateType>`)*: Domain and infrastructure telemetry must be encapsulated within targeted Dart mixins constrained to `BlocSignalBase<StateType>`. This unlocks:\n     - *Cross-Cutting Diagnostics*: Reusable infrastructure mixins (for example `CacheDiagnosticsMixin`, `NetworkRetryTelemetryMixin`) that plug into any container across the application.\n     - *Symmetrical Feature Telemetry*: Single feature-scoped mixins (for example `CheckoutTelemetryMixin<StateType> on BlocSignalBase<StateType>`) shared symmetrically across all Blocs and Cubits within a domain module, establishing a unified diagnostic taxonomy without polluting domain state models.\n     - *Transparent Upstream Enrichment*: Overriding `@mustCallSuper void onTelemetry(...)` within feature mixins to automatically inject contextual metadata (such as `'feature': 'checkout'`, `'component': runtimeType.toString()`) before calling `super.onTelemetry`, transparently enriching both custom business events and built-in transformer decisions without modifying transformer code.",
+  "raw_hash": "1f755298ff50b8a92679e312fe63b962188d06d0d421cfa5dbdf0d38c6382b3a",
+  "wound": "Architectural fragmentation and boilerplate grow when state containers lack shared observability. Developers wrap lightweight Cubits in heavy Blocs solely to gain pipeline telemetry. Alternatively, developers duplicate diagnostic logging across separate containers in the same feature.",
+  "trap": "You anchor telemetry methods to concrete leaf classes such as specific event transformers or `BlocSignal<Event, State>`. This placement creates a capability gap where Cubits lack an operational telemetry channel outside state emissions.",
+  "circuit_breaker": null,
+  "reflex": "Place operational telemetry on the root container abstraction.\n1. Declare `emitTelemetry` and `onTelemetry` on `BlocSignalBase<StateType>`.\nImplement these methods concretely in `CubitSignalMixin` for parity across all Blocs, Cubits, and controllers.\n2. Encapsulate telemetry inside mixins constrained by `mixin on BlocSignalBase<StateType>`.\nBuild reusable infrastructure mixins such as `CacheDiagnosticsMixin` and `NetworkRetryTelemetryMixin`.\nShare feature mixins like `CheckoutTelemetryMixin<StateType> on BlocSignalBase<StateType>` across Blocs and Cubits.\n3. Override `@mustCallSuper void onTelemetry(...)` in feature mixins to inject contextual metadata.\nAttach fields like `'feature': 'checkout'` and `'component': runtimeType.toString()` before calling `super.onTelemetry`.",
+  "socratic_probe": "If telemetry lives only on leaf `BlocSignal` classes, how will lightweight Cubits emit operational diagnostics? Did you anchor `emitTelemetry` and `onTelemetry` on `BlocSignalBase` for symmetrical container parity? Can feature mixins on `BlocSignalBase` inject shared metadata without modifying domain state or transformers?",
+  "keywords": [
+    "Dart mixin polymorphism",
+    "BlocSignalBase root abstraction",
+    "CubitSignalMixin telemetry",
+    "cross-cutting diagnostic mixin",
+    "feature telemetry enrichment",
+    "mustCallSuper onTelemetry override",
+    "shared Cubit Bloc observability"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-GEOM-0001",
+  "ss_id": "SCAR-GEOM-01",
+  "original_id": null,
+  "title": "The Offset Geometry & Degenerate Coordinate Scale Inversion Trap (Output State vs Input Displacement & Synthetic Scale Masking)",
+  "category": "GEOM",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Interactive canvas gestures suffer from two fatal failure modes: (1) A single click or micro-drag on an offset handle creates a corrupt, zero-length annotation (`start == end`) because a distance guard (`dist >= 8.0`) measures from the shape anchor rather than the handle click coordinate; (2) Snapping and hit-testing fail completely on real-world high-resolution images (such as $4000 \\times 3000$ imagery requiring sub-2.4-pixel tapping accuracy) because coordinate math divides only by `viewport.scale` while omitting `fitScale`.",
+  "raw_trap": "(1) Output-State Evaluation vs. Input Displacement: The agent measures the resulting entity's length rather than the user's input pointer displacement vector ($\\Delta \\mathbf{p} = \\|\\mathbf{p}_{\\text{current}} - \\mathbf{p}_{\\text{down}}\\|$). (2) Degenerate Test Fixture Collapse: Test environments configure an extent of $100 \\times 100$ on a $100 \\times 100$ canvas ($1:1$ scale) with zero rotation, collapsing the transformation tensor into an identity matrix where scaling inversions and trigonometric bugs are mathematically invisible.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Displacement-Gated Interaction & Multiscale Matrix Verification**:\n1. *Input Displacement Gating*: Micro-drag and gesture cancellation guards must evaluate input pointer displacement from the down coordinate ($\\|\\mathbf{p}_{\\text{current}} - \\mathbf{p}_{\\text{down}}\\| \\ge \\text{threshold}$), never the distance from a displaced shape anchor.\n  2. *Total Scale Transformation*: Coordinate conversions between logical canvas pixels and image pixels must incorporate the full composite transform:\n     $$\\text{scale}_{\\text{total}} = \\text{fitScale} \\times \\text{viewport.scale}, \\quad \\text{where } \\text{fitScale} = \\min\\left(\\frac{\\text{size.width}}{\\text{extent.width}}, \\frac{\\text{size.height}}{\\text{extent.height}}\\right)$$\n  3. *Non-Degenerate Test Fixtures*: Test suites verifying spatial interactions must assert behavior under non-unitary scale factors ($\\text{extent} \\neq \\text{canvasSize}$, for example $2000 \\times 1500$ on $800 \\times 600$) and non-zero rotation angles ($\\theta \\neq 0$).",
+  "raw_hash": "d9650b3460df3796065da6ec1db9f474d0f6759e2949c4309c562349a31c16a9",
+  "wound": "Interactive canvas gestures exhibit two severe defects. First, clicking an offset handle creates a zero-length annotation (`start == end`) because `dist >= 8.0` measures from the shape anchor instead of the handle down coordinate. Second, snapping and hit-testing miss on high-resolution $4000 \\times 3000$ images because coordinate math divides by `viewport.scale` without `fitScale`.",
+  "trap": "Code measures resulting entity length instead of the pointer displacement vector $\\Delta \\mathbf{p} = \\|\\mathbf{p}_{\\text{current}} - \\mathbf{p}_{\\text{down}}\\|$. Test fixtures also place a $100 \\times 100$ extent on a $100 \\times 100$ canvas at $1:1$ scale with zero rotation. That identity matrix hides scaling inversions and trigonometric bugs.",
+  "circuit_breaker": null,
+  "reflex": "1. Gate micro-drag gestures by pointer displacement from the down coordinate ($\\|\\mathbf{p}_{\\text{current}} - \\mathbf{p}_{\\text{down}}\\| \\ge \\text{threshold}$). Never measure from a displaced shape anchor.\n2. Compute canvas-to-image coordinate conversions using the full composite scale transform.\n$$\\text{scale}_{\\text{total}} = \\text{fitScale} \\times \\text{viewport.scale}, \\quad \\text{where } \\text{fitScale} = \\min\\left(\\frac{\\text{size.width}}{\\text{extent.width}}, \\frac{\\text{size.height}}{\\text{extent.height}}\\right)$$\n3. Test spatial interactions with non-unitary scales ($\\text{extent} \\neq \\text{canvasSize}$), such as $2000 \\times 1500$ on $800 \\times 600$.\n4. Verify spatial transformation tests with non-zero rotation angles ($\\theta \\neq 0$).",
+  "socratic_probe": "When dragging an offset handle, does the cancellation threshold measure pointer displacement from the down point or shape anchor? During canvas-to-image hit-testing, how does coordinate conversion combine `fitScale` and `viewport.scale`? Do spatial test fixtures use non-unitary aspect scales and non-zero rotation angles?",
+  "keywords": [
+    "canvas gesture hit-testing",
+    "pointer drag threshold",
+    "viewport scale coordinate transform",
+    "image fitScale calculation",
+    "interactive annotation handle",
+    "spatial transform test fixture"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

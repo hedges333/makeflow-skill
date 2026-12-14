@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-PROC-0154",
+  "ss_id": "SCAR-PROC-154",
+  "original_id": null,
+  "title": "The In-Flight Design Dependency Inversion & Unapproved UX Churn Barrier (The Premature Speculative Redesign Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 10 (intake/triage), Target 15 (archaeology), Target 20 (plan), Target 70 (review triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent responds to in-review peer feedback, design critiques, or vague ticket requests (for example, *\"This doesn't seem to follow the proposed design in [COMPANION-TICKET]\"* or *\"Can we organize this by method also?\"*) by immediately writing code, refactoring UI hierarchies, or rewriting navigation flows (such as turning a flat list into a multi-page drill-down modal sheet). However, comprehensive issue tracker archaeology reveals that the companion design ticket is actively in-flight (`State: Design`), assigned to a UX/product designer, or pending user testing. The agent's speculative implementation either produces throwaway churn when the designer delivers an entirely different specification, or creates merge collisions, duplicated effort, and cognitive anchoring around an unapproved design.",
+  "raw_trap": "1. *Action Bias & The Heroic Fix Reflex*: Interpreting a peer review comment or design observation as an immediate imperative command to write code rather than an inquiry into design alignment.\n  2. *Single-Ticket Myopia*: Looking only at the assigned ticket in isolation without checking the epistemic state of linked companion tickets, design backlogs, or parent epics in the project tracker.\n  3. *Unapproved Premise Conflation*: Assuming that because an idea is discussed in a design ticket's comments or mockups, it represents an approved, final engineering specification ready for implementation.\n  4. *The Busywork Sunk Cost*: Believing that coding a speculative prototype \"saves time\" while waiting for the designer, ignoring that unapproved code actively resists replacement and anchors the team to a premature architecture.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Never implement code against an unapproved or in-flight design specification! If a companion design ticket is in `Design` state, assigned to a designer, or undergoing stakeholder review, the agent is **strictly forbidden** from writing speculative UI code. Propose the alignment inquiry to the reviewer/stakeholder on the issue tracker and park the ticket in cognitive quiescence.",
+  "raw_circuit_breaker": "HALT! Never implement code against an unapproved or in-flight design specification! If a companion design ticket is in `Design` state, assigned to a designer, or undergoing stakeholder review, the agent is **strictly forbidden** from writing speculative UI code. Propose the alignment inquiry to the reviewer/stakeholder on the issue tracker and park the ticket in cognitive quiescence.",
+  "raw_reflex": "**The In-Flight Design Dependency Inversion Invariant (`SCAR-PROC-154`)**:\n  $$\\text{CompanionIssue}(D) \\land \\operatorname{State}(D) \\in \\{\\text{Design}, \\text{Draft}, \\text{InReview}\\} \\implies \\operatorname{Halt}(\\text{Code}) \\land \\operatorname{SyncWithStakeholder}(\\text{IssueTracker}) \\land \\operatorname{Yield}(\\text{Workbench})$$\n  Whenever a peer review comment, ticket description, or user prompt flags a discrepancy against a companion design issue:\n  1. *Triad Archaeology*: The agent MUST inspect the linked design ticket, parent epic, and assigned owner (via issue tracker MCP or API) before modifying any code.\n  2. *Status Barrier*: If the design issue is assigned to a product designer or remains in an unapproved state (`Design`, `Triage`, `Backlog`), the implementation ticket MUST NOT leapfrog the design process.\n  3. *Calibrated Triage Options*: Formulate the root-cause discrepancy explicitly (what was implemented vs. what the design ticket envisions) and offer two distinct options:\n     - *Option A*: The concrete engineering refactoring needed if expedited.\n     - *Option B (Recommended)*: Post an inquiry directly to the reviewer/designer on the issue tracker acknowledging the finding and confirming how to sequence the work relative to the design cycle.\n  4. *Quiescent Parking*: Upon posting the inquiry, park the PR/ticket in `In Review` awaiting human stakeholder response. Zero speculative code modifications may be committed while awaiting steering (`SCAR-PROC-52`).",
+  "raw_hash": "50b1b3cc6b709bda83b5220d7fb144bffeee883d1ef9db8995be31d05e230ce1",
+  "wound": "An agent reacts to peer feedback or vague requests by immediately writing UI code or rewriting navigation flows. Issue tracker review shows a companion design ticket is still in `State: Design` or awaiting user testing. The speculative code causes rework, merge conflicts, and anchoring around an unapproved design.",
+  "trap": "An agent treats a review comment as a direct command to code without checking linked design tickets. It mistakes early mockups or comments in a `Design` ticket for an approved specification.",
+  "circuit_breaker": "Halt! Never code against an unapproved or active design specification. Stop speculative UI work when a companion ticket is in `Design` state. Send an alignment question on the tracker and park the ticket.",
+  "reflex": "Follow the in-flight design dependency rule (`SCAR-PROC-154`).\n\n$$\\text{CompanionIssue}(D) \\land \\operatorname{State}(D) \\in \\{\\text{Design}, \\text{Draft}, \\text{InReview}\\} \\implies \\operatorname{Halt}(\\text{Code}) \\land \\operatorname{SyncWithStakeholder}(\\text{IssueTracker}) \\land \\operatorname{Yield}(\\text{Workbench})$$\n\n1. Inspect the linked design ticket, parent epic, and owner before editing UI code.\n2. Do not bypass design review when the companion issue stays in `Design`, `Triage`, or `Backlog`.\n3. Explain the gap and offer two options. Option A lists the refactor work. Option B posts an alignment question.\n4. After posting the question, park the PR in `In Review` with zero speculative commits (`SCAR-PROC-52`).",
+  "socratic_probe": "What status does the linked companion design ticket hold in the issue tracker? When an active Design ticket lacks approval, should you halt UI edits and confirm sequencing with stakeholders?",
+  "keywords": [
+    "implement UI review feedback",
+    "check linked design ticket status",
+    "redesign modal navigation flow",
+    "align PR with UX design",
+    "park ticket awaiting design review",
+    "inspect parent epic and companion issues",
+    "confirm UI scope with designer"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

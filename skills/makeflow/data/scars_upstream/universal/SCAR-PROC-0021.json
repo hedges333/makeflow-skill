@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0021",
+  "ss_id": "SCAR-PROC-21",
+  "original_id": null,
+  "title": "Ephemeral Scratch File Workspace Isolation (The In-Tree Working Tree Clutter Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Dirty git trees, untracked file bleed, and accidental staging of temporary diagnostics when autonomous agents generate scratch verification scripts, debug logs, or commit templates inside `<project_root>/scratch/`.",
+  "raw_trap": "The Local Directory Assumption. Agents assume that because a project `.gitignore` includes `scratch/`, writing diagnostic scripts to the project root is acceptable, failing to realize that multi-agent subtasks and git pre-flight hooks require completely pristine working tree directories.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Out-of-Tree Diagnostic Storage**:\nAll agent-generated diagnostic scripts, temporary reproduction files, intermediate PR bodies, and ephemeral experiments must be housed strictly within the agent's out-of-tree runtime storage (`<appDataDir>/brain/<conversation_id>/scratch/`). The repository working tree must remain reserved solely for tracked source code.",
+  "raw_hash": "e4deed5bcadb15ddf34df9ce85918d0130e142fad05543c1a8d162693335462c",
+  "wound": "Autonomous agents write scratch verification scripts, debug logs, and commit templates inside `<project_root>/scratch/`. Those files dirty git working trees, leak untracked files into the repository, and risk accidental staging into commits.",
+  "trap": "Agents assume writing diagnostic scripts to the project root is safe because `.gitignore` lists `scratch/`. They overlook that multi-agent subtasks and git pre-flight hooks require a completely clean repository working tree.",
+  "circuit_breaker": null,
+  "reflex": "Store all ephemeral agent scratch files strictly outside the repository working tree.\n1. Write diagnostic scripts, temporary reproductions, draft PR bodies, and experiments inside `<appDataDir>/brain/<conversation_id>/scratch/`.\n2. Keep the repository working tree reserved solely for tracked project source files.",
+  "socratic_probe": "Where are temporary diagnostic scripts and draft pull request bodies written during this session? Will keeping scratch files in `<appDataDir>/brain/<conversation_id>/scratch/` preserve a clean repository working tree?",
+  "keywords": [
+    "temporary diagnostic script",
+    "scratch file directory",
+    "reproduction script storage",
+    "draft pull request body",
+    "clean git working tree",
+    "out-of-tree scratch workspace"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

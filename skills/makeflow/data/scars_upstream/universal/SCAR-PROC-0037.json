@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0037",
+  "ss_id": "SCAR-PROC-37",
+  "original_id": null,
+  "title": "Human Reviewer Routing & Administrator Insulation Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Assigning the repository creator, founder, or administrator (`[ADMIN-01]`) as a pull request reviewer on routine development tickets. Disrupts leadership workflows, floods the administrator with notification noise on tickets they did not author, and bypasses designated engineering review leads (`[DESIGNATED-LEAD-01]`).",
+  "raw_trap": "Defaulting to Organization Owner / Administrator as PR Reviewer. Selecting the primary repository owner from git history or organization metadata without checking project reviewer delegation policies.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Human Reviewer Routing & Administrator Insulation**:\n$$\\operatorname{PRReviewer}(\\text{PR}) = \\begin{cases} \\text{Author}, & \\text{if Author is Administrator} \\\\ \\text{DesignatedLead } (\\text{[DESIGNATED-LEAD-01]}), & \\text{otherwise} \\end{cases}$$\n  On Step 15 (Reviewer Assignment), never tag the repository administrator (`[ADMIN-01]`) on pull requests unless the administrator is the explicit author of the PR or has explicitly requested assignment. All other tickets must be assigned to the designated engineering review lead (`[DESIGNATED-LEAD-01]`).",
+  "raw_hash": "ce1e5d309d6984ce6ff00f9e6e7e1ba8ae0188e8ab41542d4139d45b6ce35d0b",
+  "wound": null,
+  "trap": null,
+  "circuit_breaker": "",
+  "reflex": null,
+  "socratic_probe": null,
+  "keywords": [
+    "ADMIN-01",
+    "DESIGNATED-LEAD-01",
+    "SCAR-PROC-0037",
+    "proc",
+    "human",
+    "reviewer",
+    "routing",
+    "administrator",
+    "insulation",
+    "invariant"
+  ],
+  "active": 0,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

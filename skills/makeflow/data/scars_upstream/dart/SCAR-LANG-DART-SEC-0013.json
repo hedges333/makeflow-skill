@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-SEC-0013",
+  "ss_id": "SCAR-SEC-13",
+  "original_id": null,
+  "title": "URL Hostname Parser Differentials (Octal/Hex/Integer/Percent-Encoded/IDNA IPv4 & IPv6-Embedded SSRF Screening)",
+  "category": "SEC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: approved-plan, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Delegating Server-Side Request Forgery (SSRF) host screening to `Uri.parseIPv4Address` or naive dotted-quad checks leaves three parser-differential bypasses between Dart's `Uri.tryParse` and browser WHATWG URL / `inet_aton` / OS resolvers:\n  1. *Non-Canonical IPv4 Notations*: Octal (`0177.0.0.1`), shorthand (`127.1`), 32-bit integer (`2130706433`), and hex (`0x7f.0.0.1`, `0x7f000001`) hostnames fail strict 4-octet parsing and fall through as \"public DNS names\" even though downstream HTTP clients and browsers resolve them to loopback or private networks.\n  2. *Percent-Encoded & IDNA-Confusable Hosts*: `Uri.tryParse` accepts non-IPv6 hosts containing percent-encoded characters (`%6cocalhost`, `127%2e0%2e0%2e1`) or non-ASCII/IDNA confusable characters, which bypass string equality (`localhost`) and final-label numeric/hex regexes while downstream WHATWG URL parsers normalize them back to blocked addresses.\n  3. *Transitional IPv6-Embedded IPv4 & Vacuous Catch Coverage*: IPv4-compatible (`::w.x.y.z`), NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), SIIT (`::ffff:0:0:0/96`), 6to4 (`2002::/16`), and Teredo (`2001::/32`) embeddings—as well as leading-zero octets inside IPv6 literals (`[::ffff:010.0.0.1]`)—can smuggle blocked IPv4 targets past naive `::ffff:0:0/96` checks, while malformed literals like `[::ffff:0177.0.0.1]` are rejected upstream by `Uri.tryParse`, leaving embedded-IPv4 guards vacuously tested.",
+  "raw_trap": "Checking only `Uri.tryParseIPv4Address` + `127.0.0.1` / `169.254.0.0/16` + `::ffff:0:0/96` and assuming any host rejected by `Uri.parseIPv4Address` is a safe public DNS domain.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! A hostname that fails strict 4-octet IPv4 parsing is NOT guaranteed to be a public DNS domain—WHATWG URL and `inet_aton` resolvers interpret octal, hex, integer, shorthand, percent-encoded, and IDNA-confusable labels as IP addresses! Enforce strict ICANN ASCII DNS invariants and screen every transitional IPv6 embedding!\"",
+  "raw_circuit_breaker": "\"HALT! A hostname that fails strict 4-octet IPv4 parsing is NOT guaranteed to be a public DNS domain—WHATWG URL and `inet_aton` resolvers interpret octal, hex, integer, shorthand, percent-encoded, and IDNA-confusable labels as IP addresses! Enforce strict ICANN ASCII DNS invariants and screen every transitional IPv6 embedding!\"",
+  "raw_reflex": "**The Strict Hostname & Parser-Differential SSRF Screening Invariant (`SCAR-SEC-13`)**:\n  1. *Strict 4-Octet Decimal IPv4*: Parse IPv4 strictly as 4 dot-separated decimal labels (`0..255`) with zero leading zeros (except `'0'`), and reject any non-IPv6 host whose final dot-separated label is purely decimal (`^[0-9]+$`) or `0x`-prefixed hex (`^0x[0-9a-f]+$`).\n  2. *ASCII/Percent-Encoding Rejection for Non-IPv6 Hosts*: Strip trailing dots via an $O(K)$ backward scan, reject any non-IPv6 host containing `%` (or non-ASCII/IDNA-confusable characters outside Punycode `xn--` ASCII `[a-z0-9-.]`), and apply `customValidator` strictly *after* all built-in scheme and network gates pass.\n  3. *Unified IPv6 Transitional Screening & Non-Vacuous Tests*: Screen `fc00::/7`, `fe80::/10` (stripping `%zone`), `::/96`, `::ffff:0:0/96`, `::ffff:0:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `2002::/16`, `2001::/32`, and special-use IPv4 (`0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `198.18.0.0/15`, `224.0.0.0/4`, `240.0.0.0/4`), and verify embedded leading-zero octets with inputs that pass `Uri.tryParse` (such as `[::ffff:010.0.0.1]`).",
+  "raw_hash": "156fb7ed93827223e775cec39e955b4500d760604c293c3724851169d0f73c22",
+  "wound": "Using `Uri.parseIPv4Address` or basic dotted-quad checks for SSRF screening leaves parser differentials between Dart's `Uri.tryParse` and WHATWG URL, `inet_aton`, and OS resolvers.\n1. Octal (`0177.0.0.1`), shorthand (`127.1`), integer (`2130706433`), and hex (`0x7f.0.0.1`, `0x7f000001`) hosts skip strict 4-octet checks and pass as public DNS names.\n2. `Uri.tryParse` accepts percent-encoded (`%6cocalhost`, `127%2e0%2e0%2e1`) and non-ASCII IDNA hosts that bypass `localhost` string checks.\n3. Transitional IPv6 embeddings (`::w.x.y.z`, `64:ff9b::/96`, `64:ff9b:1::/48`, `::ffff:0:0:0/96`, `2002::/16`, `2001::/32`) and leading zeros (`[::ffff:010.0.0.1]`) evade `::ffff:0:0/96` checks, while `Uri.tryParse` rejects `[::ffff:0177.0.0.1]` upstream.",
+  "trap": "Developers check only `Uri.tryParseIPv4Address`, `127.0.0.1`, `169.254.0.0/16`, and `::ffff:0:0/96`. They assume any host rejected by `Uri.parseIPv4Address` is a safe public DNS domain.",
+  "circuit_breaker": "Halt. A host rejected by strict 4-octet IPv4 parsing can still resolve as an IP under WHATWG URL or `inet_aton`. Enforce strict ASCII DNS labels and screen every transitional IPv6 embedding.",
+  "reflex": "Apply the Strict Hostname and Parser-Differential SSRF Screening Invariant (`SCAR-SEC-13`).\n1. Parse IPv4 as 4 decimal octets (`0..255`) with zero leading zeros except `'0'`. Reject non-IPv6 hosts whose final label matches `^[0-9]+$` or `^0x[0-9a-f]+$`.\n2. Strip trailing dots in $O(K)$ backward scan. Reject non-IPv6 hosts with `%` or characters outside Punycode `xn--` ASCII `[a-z0-9-.]`, and run `customValidator` strictly after built-in gates.\n3. Screen IPv6 ranges `fc00::/7`, `fe80::/10` (strip `%zone`), `::/96`, `::ffff:0:0/96`, `::ffff:0:0:0/96`, `64:ff9b::/96`, `64:ff9b:1::/48`, `2002::/16`, and `2001::/32`. Screen special IPv4 ranges `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `198.18.0.0/15`, `224.0.0.0/4`, and `240.0.0.0/4`. Test embedded leading zeros with `Uri.tryParse`-accepted inputs like `[::ffff:010.0.0.1]`.",
+  "socratic_probe": "Does your Dart URL host validator reject percent-encoded, non-ASCII, octal, hex, and numeric-final-label hostnames after `Uri.tryParse`? Do your tests verify transitional IPv6 CIDRs with inputs accepted by `Uri.tryParse`? Would treating `Uri.parseIPv4Address` misses as public DNS trigger an immediate halt?",
+  "keywords": [
+    "dart Uri.tryParse URL hostname validation",
+    "dart SSRF private IP address filter",
+    "IPv4 IPv6 CIDR range validation dart",
+    "Uri.parseIPv4Address HTTP client host check",
+    "punycode ASCII DNS hostname allowlist dart",
+    "IPv6 NAT64 6to4 Teredo address screening"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

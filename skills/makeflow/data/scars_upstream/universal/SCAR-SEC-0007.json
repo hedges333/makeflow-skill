@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-SEC-0007",
+  "ss_id": "SCAR-SEC-07",
+  "original_id": null,
+  "title": "Subresource Integrity (SRI) Hash Pinning & Perimeter Defense-in-Depth HTTP Headers",
+  "category": "SEC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15, Target 30, Target 40"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Static web applications and documentation portals load external third-party CDN scripts and stylesheets (such as KaTeX math typography, Google Fonts, or polyfills) using bare `<script src=\"...\">` and `<link rel=\"stylesheet\">` tags without cryptographic Subresource Integrity (SRI) attributes, while web hosting configurations omit baseline HTTP security response headers. If the upstream CDN is compromised, subjected to DNS poisoning, or altered by an adversary, malicious JavaScript executes within the client browser origin with full access to cookies, local storage, and DOM state. Simultaneously, missing defensive HTTP headers leave the application vulnerable to MIME-confusion attacks, iframe clickjacking, and cross-origin referrer data leakage.",
+  "raw_trap": "**The Trusted CDN Domain Fallacy**: Relying on trusted CDN domain reputation (such as `cdn.jsdelivr.net` or `cdnjs.cloudflare.com`) and standard HTTPS transport encryption, assuming that transport encryption guarantees payload integrity. HTTPS verifies that the connection terminates at the expected domain, but offers zero protection against upstream repository compromises, compromised CDN infrastructure, or account takeovers.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Never include external third-party CDN assets without cryptographic hash verification! Transport encryption is not payload verification. Every external script and stylesheet must be pinned with Subresource Integrity hashes, and the web perimeter must enforce defensive HTTP headers.\"",
+  "raw_circuit_breaker": "\"HALT! Never include external third-party CDN assets without cryptographic hash verification! Transport encryption is not payload verification. Every external script and stylesheet must be pinned with Subresource Integrity hashes, and the web perimeter must enforce defensive HTTP headers.\"",
+  "raw_reflex": "**Cryptographic Asset Pinning & Defensive Perimeter Invariant**:\n  1. *Subresource Integrity (SRI) Attributes*:\n     Every external `<link>` and `<script>` tag referencing a third-party CDN must declare an explicit, official cryptographic hash (preferring `sha384-` or `sha512-`) and `crossorigin=\"anonymous\"`:\n     ```html\n     <link rel=\"stylesheet\"\n           href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\"\n           integrity=\"sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66U8qyl+\"\n           crossorigin=\"anonymous\">\n     <script defer\n             src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\"\n             integrity=\"sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3TX450G3\"\n             crossorigin=\"anonymous\"></script>\n     ```\n  2. *Defensive HTTP Headers*:\n     At the cloud hosting layer (such as `firebase.json` under `hosting.headers` for `\"source\": \"**\"`), enforce baseline defense-in-depth security response headers:\n     - `X-Content-Type-Options: nosniff`: Prevents browsers from MIME-sniffing away from declared content types.\n     - `X-Frame-Options: DENY`: Prevents framing and clickjacking attacks.\n     - `Referrer-Policy: strict-origin-when-cross-origin`: Restricts referrer headers to origin only on cross-origin navigations.\n     - `Permissions-Policy: camera=(), microphone=(), geolocation=()`: Explicitly disables sensitive hardware browser features not utilized by the application.\n  3. *Automated Unit Test Verification*:\n     Every SRI attribute and hosting header configuration must be verified by automated unit tests (for example in `test/tool/build_static_test.dart`) that parse the HTML template and hosting configuration file to guarantee permanent regression immunity.",
+  "raw_hash": "cf0e113fc8fa6482dd986f9a3168e3bc3be0b909a6bde76f327a45006c129a8b",
+  "wound": "Static web apps load third-party CDN scripts and stylesheets with bare `<script src=\"...\">` and `<link rel=\"stylesheet\">` tags lacking Subresource Integrity hashes. Hosting configs also omit baseline HTTP security headers. A compromised CDN or DNS hijack runs hostile JavaScript inside the browser origin with access to cookies, storage, and DOM state. Missing response headers expose the site to MIME sniffing, clickjacking, and cross-origin referrer leakage.",
+  "trap": "Developers trust reputable CDN domains like `cdn.jsdelivr.net` or `cdnjs.cloudflare.com` over HTTPS. Transport encryption confirms the domain identity but offers zero protection against upstream payload tampering.",
+  "circuit_breaker": "Halt! Pin every third-party CDN script and stylesheet with a cryptographic Subresource Integrity hash. Enforce baseline defensive HTTP headers at the hosting perimeter.",
+  "reflex": "Add explicit `sha384-` or `sha512-` integrity hashes and `crossorigin=\"anonymous\"` to every third-party `<link>` and `<script>` tag.\n```html\n     <link rel=\"stylesheet\"\n           href=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css\"\n           integrity=\"sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66U8qyl+\"\n           crossorigin=\"anonymous\">\n     <script defer\n             src=\"https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js\"\n             integrity=\"sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3TX450G3\"\n             crossorigin=\"anonymous\"></script>\n     ```\nConfigure baseline security headers in `firebase.json` under `hosting.headers` for `\"source\": \"**\"`. Set `X-Content-Type-Options: nosniff` to block MIME sniffing. Set `X-Frame-Options: DENY` to block framing. Set `Referrer-Policy: strict-origin-when-cross-origin` to limit cross-origin referrers. Set `Permissions-Policy: camera=(), microphone=(), geolocation=()` to disable unused hardware APIs. Add unit tests like `test/tool/build_static_test.dart` to verify SRI attributes and hosting headers.",
+  "socratic_probe": "When must template authoring halt for external CDN scripts or stylesheets? What payload tampering remains possible over HTTPS without Subresource Integrity hashes? Which automated tests verify SRI attributes and hosting headers?",
+  "keywords": [
+    "third-party CDN script integrity hash",
+    "Subresource Integrity link script tags",
+    "static hosting HTTP security headers",
+    "firebase.json hosting headers configuration",
+    "crossorigin anonymous CDN stylesheet",
+    "Permissions-Policy Referrer-Policy response headers",
+    "HTML template CDN asset pinning"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

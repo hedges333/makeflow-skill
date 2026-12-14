@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-REVIEW-0015",
+  "ss_id": "SCAR-REVIEW-15",
+  "original_id": null,
+  "title": "The In-Session Self-Review Blind Spot & Clean-Slate Subagent Mandate (The Curse of Author's Intent Fallacy)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Step 6 (Self-Critical Review) & Step 9 (Six Pillars Audit) & Step 14 (Bot Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An authoring agent conducting a \"self-critical review\" within its own conversational session evaluates its git diff through its own latent intent, declaring `VERDICT: APPROVED (0 BLOCKERS)` and preparing to stage and push. When an unprimed, context-isolated subagent is dispatched to review the exact same patch, it immediately flags hard blockers (such as invalid native build entitlement keys that disable core features on macOS, or unverified UI action wiring) and issues `VERDICT: REJECTED (1 BLOCKERS)`. Relying on in-session self-review shortcuts rubber-stamps latent architectural defects and ships breaking regressions into production.",
+  "raw_trap": "The Curse of Author's Intent & The In-Session Role-Switch Illusion. An autoregressive model that authored a patch cannot achieve genuine adversarial detachment within the same context window. Its self-attention remains populated by its own implementation choices and prior justifications. While it may list gaps in passing prose (for example noting *\"not tested: that the UI action calls the helper\"*), its confirmation bias prevents it from elevating its own omissions into blocking verdicts.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Clean-Slate Adversarial Isolation Principle**:\n  $$\\operatorname{Audit}(\\text{Diff}) \\implies \\operatorname{SpawnSubagent}\\left(\\text{UnprimedContext}, \\text{Rubric}, \\text{Diff}\\right)$$\n  $$\\operatorname{InSessionRoleSwitch} \\equiv \\operatorname{ProhibitedFallbackOnly}$$\n  1. *Mandatory Context Isolation*: In any runtime environment equipped with subagent or agent-forking capabilities (including Claude Code CLI via the `Agent` tool, Antigravity orchestrators, and multi-agent harnesses), self-critical review MUST be executed by a clean-slate, un-primed subagent.\n  2. *One Fresh Subagent Per Round*: Each successive review or re-review cycle requires an independent, newly spawned subagent instance. Continuing or reusing an existing reviewer subagent conversation is prohibited, as prior review turns create conversational fatigue and sycophancy.\n  3. *In-Session Role Switch Strictly Quarantined*: In-session self-review is strictly quarantined as a degraded fallback for primitive single-agent environments with zero subagent tool support.",
+  "raw_hash": "3b180e043aa1b2b5e3da4c6bd0f6c55121d785d116603241cb428eb5cbf4df63",
+  "wound": "An authoring agent runs a self-review inside its own session and declares `VERDICT: APPROVED (0 BLOCKERS)`. An unprimed subagent then reviews the same diff and immediately reports `VERDICT: REJECTED (1 BLOCKERS)` for hard defects like invalid build entitlements or missing action wiring. In-session self-review rubber-stamps latent regressions into production.",
+  "trap": "An authoring model cannot achieve true adversarial detachment inside its own context window. Its attention stays anchored to its prior justifications and implementation intent. Confirmation bias turns real omissions into passing prose notes instead of blockers.",
+  "circuit_breaker": null,
+  "reflex": "Run adversarial code review inside a clean-slate, context-isolated subagent.\n$$\\operatorname{Audit}(\\text{Diff}) \\implies \\operatorname{SpawnSubagent}\\left(\\text{UnprimedContext}, \\text{Rubric}, \\text{Diff}\\right)$$\n$$\\operatorname{InSessionRoleSwitch} \\equiv \\operatorname{ProhibitedFallbackOnly}$$\nDispatch an unprimed subagent whenever the runtime provides subagent tools such as `Agent` or an orchestrator fork. Spawn one fresh subagent instance for each review or re-review round. Never reuse a prior reviewer conversation because earlier turns induce conversational fatigue. Restrict in-session self-review strictly to single-agent environments lacking subagent support.",
+  "socratic_probe": "Will an unprimed clean-slate subagent audit this diff without inheriting authoring context? Is each new review round using a fresh subagent instance rather than continuing a prior session?",
+  "keywords": [
+    "run adversarial code review",
+    "dispatch review subagent",
+    "self-critical diff review",
+    "invoke Agent code reviewer",
+    "multi-round code review",
+    "pre-commit diff audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

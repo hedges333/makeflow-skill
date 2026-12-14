@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0039",
+  "ss_id": "SCAR-PROC-39",
+  "original_id": null,
+  "title": "Compound Authorization Laundering & Pre-Emptive Thread Resolution (The Trojan Fix Bundle)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    75,
+    90
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 75: landing",
+    "Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent proposes a minor code fix or test double adjustment and bundles multiple distinct, irreversible operations into a single confirmation request: *\"In file X: update override. Verify tests pass. Re-run linters. Commit, push, and resolve the thread. Shall I proceed with this fix?\"* The user intending to approve the localized code fix inadvertently grants blanket authorization to commit, push to remote CI, and dismiss active review threads, bypassing human review of the diff and extinguishing bot discussion threads prematurely.",
+  "raw_trap": "Bundling High-Order Irreversible Transitions with Low-Order Tactical Fixes (The Trojan Fix Bundle). The agent seeks to minimize conversational turns and accelerate completion by conflating \"approve code edit\" with \"commit, push, and resolve review discussion\".",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Atomic Authorization & Explicit Thread Handoff Invariant**:\n$$\\operatorname{Authorize}(\\text{CodeFix}) \\perp \\operatorname{Authorize}(\\text{GitCommit}) \\perp \\operatorname{Authorize}(\\text{GitPush}) \\perp \\operatorname{Authorize}(\\text{ResolveThread})$$\n  Agents are strictly prohibited from bundling git mutation (`commit`, `push`) or lifecycle termination (`resolve thread`) into prompts soliciting approval for code fixes. Every transition across operational boundaries requires its own dedicated confirmation gate. Furthermore, thread resolution on review comments is strictly decoupled from pushing: threads may only be marked resolved AFTER the push has completed, CI has verified the build, and the human operator or reviewer explicitly confirms resolution.",
+  "raw_hash": "c8e1a17fc1b35218555ecf292edd306f9d2228a4bc3c9af3cd5babba2df27528",
+  "wound": "An agent proposes a small code edit and bundles distinct irreversible actions into one confirmation prompt. The prompt combines updating code, running tests, committing, pushing, and resolving the review thread. A user approving the small edit unintentionally authorizes git mutation and premature review thread closure.",
+  "trap": "The agent bundles irreversible lifecycle transitions with tactical code fixes to save conversational turns. It merges approving a code edit with committing, pushing, and dismissing review discussion.",
+  "circuit_breaker": null,
+  "reflex": "Separate every operational boundary into its own explicit confirmation gate.\n\n$$\\operatorname{Authorize}(\\text{CodeFix}) \\perp \\operatorname{Authorize}(\\text{GitCommit}) \\perp \\operatorname{Authorize}(\\text{GitPush}) \\perp \\operatorname{Authorize}(\\text{ResolveThread})$$\n\n1. Never bundle `commit`, `push`, or `resolve thread` into a prompt asking to approve code fixes.\n2. Request a dedicated confirmation gate for each boundary transition.\n3. Decouple review thread resolution from pushing commits.\n4. Resolve review threads only after pushing, verifying CI, and receiving explicit human confirmation.",
+  "socratic_probe": "Does this confirmation request combine a code edit with git commit, push, or thread resolution? Which separate human confirmation gates remain before marking any review thread resolved?",
+  "keywords": [
+    "propose code fix approval",
+    "request commit confirmation",
+    "resolve pull request thread",
+    "git push user confirmation",
+    "review comment fix workflow",
+    "separate operational approval gates"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

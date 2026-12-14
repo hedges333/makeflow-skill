@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-SCRIPT-0001",
+  "ss_id": "SCAR-SCRIPT-01",
+  "original_id": null,
+  "title": "Silent Fallbacks & Phantom Tenant Routing in Developer Automation Scripts (The Silent Fallback Seeder Trap)",
+  "category": "SCRIPT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "DEFAULT_BUCKET"
+  ],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Developer automation and seeding scripts (such as Node.js/MJS emulator startup scripts) silently falling back to hardcoded default values (such as an unrelated tenant storage bucket or non-existent default email) when an entity lookup fails, masking missing data, polluting unrelated storage buckets, and corrupting multi-tenant isolation in local development environments.",
+  "raw_trap": "Writing silent fallback logic (`bucket = foundBucket || DEFAULT_BUCKET`) in administrative and seed scripts to prevent script termination, rather than failing fast when referenced seed entities do not exist.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Automation and seed scripts must fail fast with descriptive, actionable error diagnostics whenever referenced accounts or tenant entities are missing from datasets, rather than silently falling back to unrelated defaults or phantom configurations.",
+  "raw_hash": "01e028afb8f5f1738f53e08e569b059cb31f14c384b63f737ae16f629e2336a9",
+  "wound": "Automation and seed scripts, such as local emulator startup scripts, sometimes fall back to hardcoded defaults when entity lookups miss. Falling back to an unrelated tenant bucket or dummy email hides missing seed data. It pollutes unrelated buckets and breaks local multi-tenant isolation.",
+  "trap": "Developers write silent fallback expressions like `bucket = foundBucket || DEFAULT_BUCKET` to keep seed scripts running. They avoid script termination instead of rejecting missing referenced entities.",
+  "circuit_breaker": null,
+  "reflex": "Make automation and seed scripts stop immediately when referenced accounts or tenant entities are missing. Print clear, actionable diagnostics instead of falling back to unrelated defaults or phantom configurations.",
+  "socratic_probe": "What happens to tenant isolation if your seed script falls back to a default bucket when a lookup misses? Does your automation script exit with actionable diagnostics on missing seed entities?",
+  "keywords": [
+    "database seed script setup",
+    "local emulator startup script",
+    "multi-tenant storage bucket seeding",
+    "developer automation entity lookup",
+    "seed data configuration script"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

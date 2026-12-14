@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-STORAGE-0006",
+  "ss_id": "SCAR-STORAGE-06",
+  "original_id": null,
+  "title": "Two-Phase Idempotency Commit Marker Ordering, Return-Boolean vs. Exception Rollback Asymmetry (`Promise.allSettled`), and Extracted-Code Rule Inheritance",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "InvalidCaptureException",
+    "MissingMetadataException",
+    "UnsupportedModalityException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 3 (TDD Implementation), Target 4a (Critic Pillar 6 Crash Defense), Target 7a.2 (Bot Triage)\\."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-object cloud storage pipelines (`TICKET-222` / `PR #1214 [Proprietary Internal]`, session `e74f384e-e9b8-4a52-9ce8-2269f5fee5b2`), four universal distributed storage and review traps surfaced across two automated bot review rounds ($\\mathcal{I}_{\\text{bot}} = 2$) and multi-round `Model: \"pro\"` adversarial critique:\n  1. *Idempotency Marker Race Inside `Promise.all` & Resource-vs-Protocol Critic Anchoring*: When an event-driven cloud function uses a sidecar file (`<name>.json`) as its state-machine completion and retry-idempotency marker (`const [exists] = await markerFile.exists(); if (exists) return;`), placing the marker upload inside the same `await Promise.all([primaryUpload, rendition1Upload, rendition2Upload, markerUpload])` batch as the data artifacts allows `markerUpload` to succeed while a sibling artifact upload rejects. On cloud function retry, the idempotency guard sees `<name>.json` and exits early, permanently stranding the object graph in a partial state. Notably, Round 1 `Model: \"pro\"` Critic `5a58066e` inspected that exact `Promise.all` line (`NBO-1`) but evaluated it solely through the lens of *memory footprint* (noting stream buffers consume negligible RAM compared to raster image transforms) rather than *crash-recovery state-machine semantics*.\n  2. *Nullable Schema & Silent Early-Return Guard Bypass*: Retaining legacy `.nullable()` buffer fields on a Zod/schema type while helper `uploadArtifact(buf)` starts with a silent no-op guard (`if (!buf) return;`) allows `Promise.all` to resolve `undefined` for a missing artifact and still write the completion marker `<name>.json`.\n  3. *Return-Boolean (`store.move`) vs. Throwing (`store.setMetadata` / `store.remove`) Rollback Asymmetry & `Promise.allSettled` Silent Rejection Masking*: Storage wrapper methods often exhibit mixed error-signaling contracts: `store.move(src, dst)` catches `404`/`412` and returns `Promise<boolean>`, whereas `store.setMetadata(dst, meta)` and `store.remove(dst)` return `Promise<void>` and **throw** on transient storage errors. Calling `await store.setMetadata(...)` outside a `try / catch` rollback block allows an exception to escape after initial files have already moved to `destination`, and executing rollback deletions sequentially (`for (const f of moved) await store.remove(f)`) aborts the remaining cleanup if the first `store.remove` rejects. Furthermore, when codifying this rollback rule in `backend/AGENTS.md` (`BE-37` in `TICKET-888` / `PR #1232 [Proprietary Internal]`, session `c49e9b22-3b4a-450e-b41c-00658df14ee7`), `copilot-pull-request-reviewer` (`B-2`, `#4252101484`) flagged that pairing the deterministic verb *\"deletes every object\"* with `await Promise.allSettled([...])` before rethrowing conceals a semantic contradiction: because `Promise.allSettled` resolves to `{ status: 'fulfilled' | 'rejected' }[]` without throwing when individual deletions fail, awaiting `Promise.allSettled` and immediately rethrowing without logging or surfacing rejected cleanup descriptors silently masks rollback failures, leaving orphaned destination objects that collide with `requireAbsentDestination` (`Destination files already exist`) on retry.\n  4. *Legacy Line-Movement Rule Inheritance*: Extracting an existing code block from a controller into a service helper brings unmodified legacy statements (such as `log(\"Final metadata:\", rawMetadataMap)`) into the `+` lines of the pull request diff, where automated review bots enforce current repository hygiene rules (for example structured count-only logging over payload logging).",
+  "raw_trap": "1. *Flat `Promise.all` Fan-Out Across Data Payloads and Commit Markers*: Treating all output files of a cloud trigger as symmetric peers in a single `Promise.all([...])` fan-out without distinguishing *data payloads* from the *state-machine commit marker* read by the function's idempotency guard.\n  2. *Resource-Only `Promise.all` Critique*: Evaluating `Promise.all` in code review exclusively for memory/CPU concurrency while overlooking partial-failure durability when one element is a state-machine commit marker.\n  3. *Uniform Error-Contract Assumption & Uninspected `Promise.allSettled` Rollback*: Assuming sibling methods on the same storage adapter (`store.move`, `store.setMetadata`, `store.remove`) share the same error-signaling convention (`return false` vs. `throw`), awaiting compensating rollback deletions sequentially without `Promise.allSettled`, or treating `await Promise.allSettled([...])` as guaranteed deletion without inspecting and logging `{ status: 'rejected' }` entries before rethrowing.\n  4. *Verbatim Copy-Paste During Helper Extraction*: Moving legacy lines verbatim into a newly extracted function without auditing the moved lines against current `AGENTS.md` logging and schema invariants.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Two-Phase Storage Commit Marker, Observable `Promise.allSettled` Compensating Rollback, & Extracted-Block Audit Invariant (`SCAR-STORAGE-06` / `BE-36` & `BE-37`)**:\n  $$\\operatorname{IdempotencyGuard}(M) \\implies \\operatorname{AwaitAll}\\!\\big(\\{A_1, \\dots, A_k\\}\\big) \\prec \\operatorname{Write}(M) \\;\\land\\; \\forall i,\\; A_i \\neq \\texttt{null}$$\n  $$\\operatorname{Compensate}(D_{\\text{moved}}) \\equiv \\text{let } R = \\operatorname{Promise.allSettled}\\!\\big(\\{\\operatorname{Remove}(d) \\mid d \\in D_{\\text{moved}}\\}\\big) \\text{ in } \\operatorname{LogRejected}\\!\\big(\\{r \\in R \\mid r.\\texttt{status} == \\texttt{\"rejected\"}\\}\\big)$$\n  1. *Two-Phase Commit Marker Ordering & Non-Retriable Terminal Validation (`BE-36`)*: Whenever a storage object $M$ (such as `<name>.json` or `_complete.json`) is queried as an idempotency or completion marker (`if (await exists(M)) return;`), evaluate trigger keys via positive prefix + suffix matching (`startsWith(...) && endsWith('_complete.json')`), validate non-null schemas for all data buffers upfront, and `await Promise.all([dataArtifact1, ..., dataArtifactK])` (plus any Firestore batch commits) to completion **strictly before** initiating the write of $M$. Never place $M$ inside the same `Promise.all` as the artifacts it certifies, and never delete $M$ inside `catch` blocks when throwing non-retriable terminal validation errors (`InvalidCaptureException`, `MissingMetadataException`, `UnsupportedModalityException`), so at-least-once Cloud Storage deliveries short-circuit idempotently on `processed == true`.\n  2. *Pillar 6 `Promise.all` Durability Audit*: During Target 4a Adversarial Review (Pillar 6), whenever `Promise.all` or `Future.wait` writes multiple storage objects or database records, the Critic MUST audit not only memory concurrency but **partial-failure retry idempotency**: *\"If element $i$ succeeds and element $j$ rejects, what happens when the trigger retries?\"*\n  3. *Exception-Safe Rollback Envelope & Observable `Promise.allSettled` Cleanup (`BE-37`)*: In multi-object move/metadata workflows without native atomic multi-object transactions (`requireAbsentDestination`), move the authoritative source trigger object last, wrap all post-move `setMetadata` and secondary move calls in `try { ... } catch (err) { ...; throw err; }`, and inside the `catch` block **attempt** to delete every object already placed at the destination via `await Promise.allSettled([...])`, **inspect and log or surface any `status === 'rejected'` cleanup descriptors**, and then rethrow.\n  4. *Extracted-Block Hygiene Audit*: Whenever refactoring or extracting legacy lines into a new helper brings those lines into the PR diff (`+`), audit every moved line against current repository rules (such as non-nullable schemas and structured count-only logging) before committing.",
+  "raw_hash": "1264e63d146475757a57a9d214dd12511421c5e5f7d1e84b17ad77170bbe1428",
+  "wound": "Four distributed storage issues arise in multi-object pipelines. First, placing a completion marker like `<name>.json` inside the same `Promise.all` batch as data uploads lets the marker succeed while a sibling artifact rejects. On retry, the idempotency guard reads `<name>.json` and exits early, leaving partial storage state. Second, nullable buffer schemas paired with silent no-op guards (`if (!buf) return;`) let `Promise.all` resolve `undefined` and still write the marker. Third, storage wrappers often mix error contracts where `store.move` returns `Promise<boolean>` while `store.setMetadata` and `store.remove` throw. Calling `setMetadata` outside a rollback `try / catch`, running sequential `remove` calls, or awaiting `Promise.allSettled` without logging rejected cleanups leaves orphaned destination files. Fourth, moving legacy lines into a new helper brings payload logging statements into the diff under current hygiene rules.",
+  "trap": "1. Placing data payloads and the state-machine commit marker in one flat `Promise.all` batch.\n2. Reviewing `Promise.all` only for memory footprint while missing partial-failure retry semantics.\n3. Assuming sibling storage methods share one error contract or treating `Promise.allSettled` as guaranteed deletion without inspecting rejected entries.\n4. Copying legacy lines verbatim into extracted helpers without auditing them against current logging and schema rules.",
+  "circuit_breaker": null,
+  "reflex": "Follow this two-phase storage commit and rollback protocol.\n$$\\operatorname{IdempotencyGuard}(M) \\implies \\operatorname{AwaitAll}\\!\\big(\\{A_1, \\dots, A_k\\}\\big) \\prec \\operatorname{Write}(M) \\;\\land\\; \\forall i,\\; A_i \\neq \\texttt{null}$$\n$$\\operatorname{Compensate}(D_{\\text{moved}}) \\equiv \\text{let } R = \\operatorname{Promise.allSettled}\\!\\big(\\{\\operatorname{Remove}(d) \\mid d \\in D_{\\text{moved}}\\}\\big) \\text{ in } \\operatorname{LogRejected}\\!\\big(\\{r \\in R \\mid r.\\texttt{status} == \\texttt{\"rejected\"}\\}\\big)$$\n1. Validate non-null schemas for all data buffers upfront. Match trigger keys by positive prefix and suffix.\n2. Await `Promise.all` for all data artifacts and database commits strictly before writing the marker file $M$.\n3. Keep the marker file $M$ outside the artifact `Promise.all` batch. Retain $M$ on non-retriable terminal validation exceptions.\n4. In Makeflow Target 40 Pillar 6 review, audit `Promise.all` and `Future.wait` writes for partial-failure retry idempotency.\n5. Move the authoritative trigger object last. Wrap secondary moves and `setMetadata` calls in `try / catch`.\n6. Inside `catch`, run `await Promise.allSettled` on cleanup deletions. Inspect and log every `status === 'rejected'` entry before rethrowing.\n7. Audit every legacy line moved into an extracted helper against current schema and count-only logging rules.",
+  "socratic_probe": "What happens on retry when a completion marker writes inside `Promise.all` before sibling uploads finish? How does `Promise.allSettled` cleanup surface rejected `store.remove` deletions before rethrowing? Did you audit moved helper lines against current schema and logging rules?",
+  "keywords": [
+    "cloud storage multi-object upload",
+    "Promise.all batch file upload",
+    "idempotency completion marker file",
+    "Promise.allSettled storage cleanup",
+    "storage wrapper move setMetadata",
+    "extract helper function refactor",
+    "async file upload retry guard"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the two-phase commit marker ordering after Promise.all, Pillar 6 retry-idempotency review, observable Promise.allSettled rollback logging, and extracted-code hygiene audit. Remove proprietary ticket, PR, and session IDs, private BE-36/BE-37 and capture exception names, and update Target 4a to Makeflow Target 40.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

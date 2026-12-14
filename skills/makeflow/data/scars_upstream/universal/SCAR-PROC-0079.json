@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0079",
+  "ss_id": "SCAR-PROC-79",
+  "original_id": null,
+  "title": "The \"Ticket as Holy Scripture\" Fallacy, The IKEA Rule & The Systems Physics Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 1 (Scope Discovery) / Step 5 (Plan Verification) / Step 6.5 (Blocker Triage Intercept)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An adversarial code reviewer or autonomous agent flags a hard architectural blocker demanding a complex two-stage local staging cache to hold uncompressed 48-megapixel camera bitmaps. The demand arises because an informal ticket description stated: *\"The size limit applies after cropping...\"*. Implementing the literal wording crashes memory-constrained mobile devices and tablets with out-of-memory (OOM) errors, exhausts low-connectivity cellular bandwidth on remote industrial sites, and directly violates the core architectural invariant: *\"The downscaled image is the original. Nothing larger is stored or uploaded.\"*",
+  "raw_trap": "*Textual Fundamentalism & The IKEA Rule Violation*. LLMs and unprimed adversarial critics treat ticket descriptions as axiomatic, mathematically complete specifications. Like assembling furniture from a box of flat-pack parts where the printed pamphlet inevitably omits crucial physical steps (tightening a cam-lock too early prevents panel alignment later; the backing board must slide into the groove before the top is hammered), software tickets are written from high-level, lossy human mental models. When an unprimed critic discovers an apparent contradiction between an informal sentence fragment and a technical implementation directive, it defaults to robotic literalism, hammering the metaphorical dowel through the front veneer rather than recognizing physical specification noise.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Systems Physics & The IKEA Rule Invariant**:\n  $$\\text{SystemsPhysics}(\\text{Memory, Bandwidth, OOM}) \\succ \\text{LiteralParsing}(\\text{InformalTicketText})$$\n  1. *Systems Reality Over Textual Fundamentalism (The IKEA Rule)*: Every task in engineering is imperfectly described. When deep technical implementation reveals that a literal reading of an ambiguous ticket sentence contradicts production runtime stability, memory limits, or physical hardware constraints, prioritize the functional architecture that makes physical sense over blind pamphlet adherence.\n  2. *Operator Trade-Off Escalation*: When faced with a genuine tension between an informal ticket sentence and systems physics, formulate the concrete operational trade-offs and present them to the human operator:\n     > *\"The original ticket was generated from a vague description. If in digging down, we contradict a confusing specification, I'm fine with a recommendation that makes sense.\"*\n  3. *Reviewer Defense Inoculation*: Document the deliberate design rationale in the PR description and Reviewer Defense, explaining why downscaling at intake protects mobile devices from OOM and satisfies the ticket author's true intent.",
+  "raw_hash": "9bfa4d653c6d7d3a4cc0b18bf7b3094f6f89472b28a1898ca95ccc470b612b99",
+  "wound": "A reviewer demands caching uncompressed 48-megapixel bitmaps because an informal ticket sentence mentions cropping before size limits. Following that literal wording causes mobile out-of-memory crashes, drains cellular bandwidth, and breaks the downscale-at-intake invariant.",
+  "trap": "Models treat informal ticket descriptions as mathematically exact specifications. Like flat-pack assembly pamphlets that omit physical steps, tickets use lossy mental models that robotic literalism turns into broken architectures.",
+  "circuit_breaker": null,
+  "reflex": "Prioritize systems physics over literal readings of ambiguous ticket prose and escalate trade-offs to the operator.\n\n$$\\text{SystemsPhysics}(\\text{Memory, Bandwidth, OOM}) \\succ \\text{LiteralParsing}(\\text{InformalTicketText})$$\n\n1. Favor architecture that respects memory limits, network bandwidth, and runtime stability over blind literalism on ambiguous ticket wording.\n2. Present concrete engineering trade-offs to the human operator when informal ticket text conflicts with physical constraints.\n3. Document the verified design rationale in the pull request description and reviewer defense.",
+  "socratic_probe": "Does literal compliance with the ticket sentence violate device memory, bandwidth, or stability limits? Which concrete operational trade-offs should the human operator approve before implementation?",
+  "keywords": [
+    "interpret ticket acceptance criteria",
+    "resolve ambiguous specification wording",
+    "evaluate memory and bandwidth constraints",
+    "escalate architecture trade-offs to operator",
+    "document design rationale in pull request",
+    "align ticket intent with systems constraints"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

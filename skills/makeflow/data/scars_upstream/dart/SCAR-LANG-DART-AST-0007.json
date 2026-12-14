@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-AST-0007",
+  "ss_id": "SCAR-AST-07",
+  "original_id": null,
+  "title": "Cascade Receiver Disambiguation (`MethodInvocation.realTarget` vs. `target`) and Bounded Intra-Switch Labeled `ContinueStatement` Hop Resolution in AST Control-Flow Analyzers",
+  "category": "AST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Extending the `AvoidMultipleSynchronousEmits` static analysis rule (`bloc_signals_lint/lib/src/rules/avoid_multiple_synchronous_emits.dart`) to inspect `MixinDeclaration`, `ExpressionFunctionBody` (`=>`), and `ContinueStatement` exposed two structural control-flow and receiver-resolution bugs caught across Round 1 and Round 2 of the `Model: \"pro\"` Adversarial Critic:\n1. *Cascade Receiver Blindness (`MethodInvocation.target == null` inside `CascadeExpression` — Round 1 `BLOCKER-1`)*: In `_isEmitOrHelper(MethodInvocation node)`, receiver classification checked `final target = node.target; final isThisOrImplicit = target == null || target is ThisExpression;`. In Dart's `package:analyzer` AST, for every cascade section inside a `CascadeExpression` (such as `other..emit(1)..emit(2)`), `MethodInvocation.target` is **unconditionally `null`** because there is no explicit receiver token immediately preceding `..emit()`, while `MethodInvocation.realTarget` resolves to the enclosing `CascadeExpression.target` (`other`). Consequently, any method or arrow function executing a cascade on a foreign collaborator (`void relay(CubitSignal<int> other) => other..emit(1)..emit(2);`) was falsely flagged as a multiple synchronous emission on `this`.\n  2. *Unlabeled Loop Assumption on `ContinueStatement` vs. Intra-Switch Labeled `continue caseLabel;` Jumps (Round 2 `BLOCKER-1`)*: In Round 1, `ContinueStatement` was modeled strictly as an unconditional loop continuation (`path..isTerminated = true..isContinued = true;`), while `SwitchStatement` only cleared `path.isBroken`. However, Dart permits labeled intra-switch jumps (`continue sharedCase;`) targeting another `SwitchMember` bearing a matching `Label` inside the same `SwitchStatement`. Under the Round 1 implementation: (a) an execution path that emitted once in `case 1:` and executed `continue sharedCase;` never traversed `sharedCase:`'s statements (creating a **false negative** when `sharedCase:` emitted a second time synchronously); and (b) because `SwitchStatement` only reset `isBroken` and left `isContinued = true` and `isTerminated = true` on paths exiting the switch, any `continue caseLabel;` inside a `switch` permanently terminated the execution path after the `switch` (blinding the analyzer to subsequent `emit()` calls after the `switch`, or tricking an enclosing `for`/`while` loop into treating an intra-switch jump as a loop-level `continue`).",
+  "raw_trap": "The Syntactic `node.target` Equivalence Fallacy and the C-Style Loop-Only `continue` Assumption. Pre-trained language models assume `MethodInvocation.target == null` uniquely identifies an unqualified implicit-`this` call, overlooking Dart's cascade AST representation where `node.target` is `null` and `node.realTarget` holds the root cascade receiver; and assume `continue` statements only target enclosing loops (`for`, `while`, `do`), forgetting Dart's first-class labeled intra-switch `continue label;` control-flow graph edges.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The `realTarget` Cascade Projection & Bounded $K$-Hop Switch Continuation Fixed-Point Invariant**:\n$$\\operatorname{IsImplicitOrThis}(m) \\iff \\operatorname{realTarget}(m) = \\texttt{null} \\;\\lor\\; \\operatorname{realTarget}(m) \\in \\texttt{ThisExpression}$$\n  $$\\mathcal{T}_{\\text{switch}}\\big(P, \\{M_i\\}_{i=1}^K\\big) = \\operatorname{Fix}_{\\le K}\\!\\left(\\lambda S.\\! \\bigcup_{p \\in S} \\begin{cases} \\operatorname{Exec}\\big(M_{\\ell(p)},\\, p[\\texttt{isTerm}\\gets\\bot, \\texttt{isCont}\\gets\\bot, \\ell\\gets\\bot]\\big) & \\text{if } p.\\texttt{isCont} \\land \\ell(p) \\in \\operatorname{Dom}(M) \\\\ \\{p\\} & \\text{otherwise} \\end{cases}\\right)$$\n  1. *Cascade-Aware Receiver Inspection (`node.realTarget`)*: Whenever an AST visitor or lint rule checks whether a `MethodInvocation` or `PropertyAccess` targets implicit/explicit `this` versus an external receiver, always inspect `node.realTarget` (`final target = node.realTarget; final isThisOrImplicit = target == null || target is ThisExpression;`) rather than `node.target`.\n  2. *Label-Carrying `_PathState` Continuation State*: In AST control-flow path analyzers, track both `bool isContinued` and `String? continueLabel = stmt.label?.name` on `_PathState` (preserving both fields across `clone()`), and clear both (`isContinued = false`, `continueLabel = null`, `isTerminated = false`) when continuing at a loop boundary.\n  3. *Bounded Intra-Switch Labeled `continue` Resolution*: When simulating `SwitchStatement`, index all labeled switch members (`final labeledMembers = <String, SwitchMember>{}` mapping `label.label.name` to `member`). For each member branch, iteratively transition any path with `p.isContinued && p.continueLabel != null && labeledMembers.containsKey(p.continueLabel)` by clearing `isTerminated`, `isContinued`, and `continueLabel` and executing the target `SwitchMember`'s statements, bounded by `var remainingHops = stmt.members.length;` (`\\le K` hops) so cyclic `continue` labels in malformed code under live IDE editing can never induce an infinite analyzer loop. Unlabeled `continue;` or outer-loop labeled `continue outerLoop;` statements (`!labeledMembers.containsKey(p.continueLabel)`) remain `isContinued = true` and `isTerminated = true` so they propagate intact past post-switch statements to the enclosing loop.",
+  "raw_hash": "b5c0b4a3eb5919b56fb255e476d16bab9bebb0d69a2c59306779b15c64a5bda1",
+  "wound": "Extending `AvoidMultipleSynchronousEmits` (`bloc_signals_lint/lib/src/rules/avoid_multiple_synchronous_emits.dart`) to `MixinDeclaration`, `ExpressionFunctionBody` (`=>`), and `ContinueStatement` exposed two `BLOCKER-1` bugs caught by the `Model: \"pro\"` critic. First, inside `package:analyzer`, every cascade section like `..emit()` in `CascadeExpression` (`other..emit(1)..emit(2)`) sets `MethodInvocation.target` (`MethodInvocation.target == null`) to `null` while `MethodInvocation.realTarget` holds `CascadeExpression.target` (`other`). Checking `final target = node.target; final isThisOrImplicit = target == null || target is ThisExpression;` in `_isEmitOrHelper(MethodInvocation node)` falsely flagged `void relay(CubitSignal<int> other) => other..emit(1)..emit(2);` as calls on `this`. Second, modeling `ContinueStatement` via `path..isTerminated = true..isContinued = true;` while `SwitchStatement` cleared only `path.isBroken` ignored Dart labeled `continue` jumps (`continue sharedCase;` and `continue caseLabel;`) to a `SwitchMember` `Label`. Emitting in `case 1:` and jumping to `sharedCase:` skipped `sharedCase:` emissions. Leaving `isContinued = true` and `isTerminated = true` (resetting only `isBroken`) after `switch` also blinded post-switch `emit()` checks and confused enclosing `for` or `while` loops.",
+  "trap": "Models assume `MethodInvocation.target == null` uniquely means an implicit `this` call, missing that Dart cascades set `node.target` to `null` and store the root receiver in `node.realTarget`. They also assume `continue` targets only `for`, `while`, or `do` loops, overlooking Dart labeled intra-switch `continue label;` jumps.",
+  "circuit_breaker": null,
+  "reflex": "Use `realTarget` (`node.realTarget`) for cascades and bounded $K$-hop resolution for labeled `continue` jumps.\n$$\\operatorname{IsImplicitOrThis}(m) \\iff \\operatorname{realTarget}(m) = \\texttt{null} \\;\\lor\\; \\operatorname{realTarget}(m) \\in \\texttt{ThisExpression}$$\n$$\\mathcal{T}_{\\text{switch}}\\big(P, \\{M_i\\}_{i=1}^K\\big) = \\operatorname{Fix}_{\\le K}\\!\\left(\\lambda S.\\! \\bigcup_{p \\in S} \\begin{cases} \\operatorname{Exec}\\big(M_{\\ell(p)},\\, p[\\texttt{isTerm}\\gets\\bot, \\texttt{isCont}\\gets\\bot, \\ell\\gets\\bot]\\big) & \\text{if } p.\\texttt{isCont} \\land \\ell(p) \\in \\operatorname{Dom}(M) \\\\ \\{p\\} & \\text{otherwise} \\end{cases}\\right)$$\n1. Inspect `node.realTarget` instead of `node.target` on `MethodInvocation` and `PropertyAccess` nodes.\nCheck `this` via `final target = node.realTarget; final isThisOrImplicit = target == null || target is ThisExpression;`.\n2. Track `bool isContinued` and `String? continueLabel = stmt.label?.name` on `_PathState` across `clone()`.\nAt loop boundaries, reset `isContinued = false`, `continueLabel = null`, and `isTerminated = false`.\n3. In `SwitchStatement`, index labeled members in `final labeledMembers = <String, SwitchMember>{}` mapping `label.label.name` to `member`.\nWhen `p.isContinued && p.continueLabel != null && labeledMembers.containsKey(p.continueLabel)` holds, clear `isTerminated`, `isContinued`, and `continueLabel`.\nExecute the target `SwitchMember` statements within `var remainingHops = stmt.members.length;` (`\\le K` hops) to prevent cyclic hangs.\nKeep `isContinued = true` and `isTerminated = true` for `continue;` or `continue outerLoop;` when `!labeledMembers.containsKey(p.continueLabel)`.",
+  "socratic_probe": "If an AST visitor inspects `node.target` instead of `node.realTarget`, will cascade calls falsely match `this`? If a `SwitchStatement` runs `continue label;`, will loop-only handling miss target cases and truncate paths? Did you inspect `node.realTarget` and bound intra-switch `continue` jumps to `stmt.members.length` hops?",
+  "keywords": [
+    "Dart CascadeExpression realTarget",
+    "MethodInvocation target vs realTarget",
+    "Dart labeled switch continue",
+    "SwitchStatement control-flow analysis",
+    "ContinueStatement AST visitor",
+    "implicit this receiver check",
+    "Dart analyzer path simulation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

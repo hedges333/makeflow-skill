@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-DOC-0019",
+  "ss_id": "SCAR-DOC-19",
+  "original_id": null,
+  "title": "Reactive Container Faking vs. Mocking Dual-Surface Contract, `mocktail` Non-Nullable `registerFallbackValue` Registration, and Backing Signal Teardown Parity in Documentation Snippets",
+  "category": "DOC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 2 (ttapproved-plan), Target 3 (ttimplementation-diff), Target 4a (ttadversarial-review — Pillar 2 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When documenting how to stub or mock a signal-backed reactive state container (`BlocSignalBase<S>`, `CubitSignal<S>`, `BlocSignal<E, S>`) in Flutter widget and golden tests (`BlocSignal` Issue `#313` / PR `#366`), three interconnected failure modes arise across user test suites and initial documentation drafts:\n  1. *The Classic `package:bloc` Getter Type Mismatch*: Developers migrating from `package:bloc` write `when(() => mockCubit.state).thenReturn(MyLoadedState())`, which fails to compile (`The argument type 'MyLoadedState' can't be assigned to the parameter type 'ReadonlySignal<MyState>'`) because `BlocSignalBase<S>.state` returns the reactive `ReadonlySignal<S>` container primitive while `.value` (and `.stateValue`) returns the synchronous snapshot `S`.\n  2. *The `mocktail` Non-Nullable `any()` Fallback Crash (`BLOCKER-1`)*: Because `BlocSignalBuilder` and `BlocSignalListener` subscribe inside reactive effects to `bloc.state.value` and gate rebuilds via `bloc.equals(previous, current)`, a `mocktail` `Mock` class (`class MockUserCubit extends Mock implements UserCubit`) must stub `when(() => mockCubit.equals(any(), any()))`. In `BlocSignalBase<S>`, `bool equals(S previous, S current)` takes non-nullable `S`. When the initial Target 3 documentation snippet instructed users to write `when(() => mockCubit.equals(any(), any())).thenAnswer((inv) => inv.positionalArguments[0] == inv.positionalArguments[1])` without registering a fallback value in `setUpAll`, `mocktail`'s `any()` matcher threw an immediate runtime `StateError` (`Bad state: No fallback value was provided for type 'UserState'`).\n  3. *The Backing `signal<S>()` Teardown Leak (`BLOCKER-2`)*: In the same initial `mocktail` snippet, the test created a standalone writable `final stateSignal = signal<UserState>(const UserInitial());` and stubbed `when(() => mockCubit.close()).thenAnswer((_) async {});` as a no-op without calling `stateSignal.dispose()` or registering `addTearDown(mockCubit.close)`, leaking the backing signal and any attached reactive graph nodes across tests.",
+  "raw_trap": "The Static Syntax Check Sufficiency & Partial Mock Stubbing Fallacy. When authoring testing documentation across Concentric Documentation Rings (`README.md`, `///` doc comments, `website/` interactive guides, and bundled AI skills), an AST syntax parser (`parseString` in `docs_code_snippets_syntax_test.dart`) verifies only that a code snippet is *syntactically valid Dart*. It does not catch runtime `mocktail` matcher preconditions (`registerFallbackValue` for non-nullable generic parameter types) or asymmetric resource teardown (remembering `addTearDown(fakeCubit.close)` in the `Fake` snippet while leaving `when(() => mockCubit.close()).thenAnswer((_) async {})` disconnected from `stateSignal.dispose()` and `addTearDown` in the `Mock` snippet).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Reactive Test-Double Dual-Surface, `registerFallbackValue` Completeness, & Backing Signal Teardown Invariant**:\n  $$\\forall \\text{DocSnippet}(M \\text{ implements } \\text{BlocSignalBase}\\langle S\\rangle),\\quad \\operatorname{UsesMocktail}(M) \\implies \\operatorname{HasSetUpAll}\\big(\\texttt{registerFallbackValue}(s_0 \\in S)\\big) \\land \\Big(\\texttt{mock.close()} \\implies \\texttt{stateSignal.dispose()}\\Big) \\land \\operatorname{HasTearDown}(\\texttt{mock.close})$$\n  1. *Lead with Lightweight Subclass Fakes Over Reflection Mocks (Target 2 & Target 3)*: Because `CubitSignal<S>` and `BlocSignal<E, S>` are streamless and 100% synchronous (allocating zero `StreamController`s or microtask queues), always recommend a lightweight subclass fake (`class FakeMyCubit extends CubitSignal<MyState> implements MyCubit` with `@override dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);` and `void emitState(MyState s) => emit(s);`, or direct constructor seeding `MyCubit(initialState: ...)`) as the primary idiomatic pattern for widget and golden tests, reserving `mocktail` strictly for call-interaction verification (`verify(() => ...).called(1)`).\n  2. *Complete 4-Member Reactive Mock Contract + `registerFallbackValue` (Target 3)*: Whenever documenting or writing a `mocktail` mock of `BlocSignalBase<S>`, explicitly explain the dual surface (`state` $\\to$ `ReadonlySignal<S>` vs. `value`/`stateValue` $\\to$ `S`) and include:\n     - `setUpAll(() => registerFallbackValue(const MyInitialState()));` whenever `any()` is passed to `equals(S, S)` or any method taking a non-nullable custom type;\n     - A backing writable `final stateSignal = signal<MyState>(const MyInitialState());` wired to `state`, `value`, `stateValue`, and `equals(any(), any())`;\n     - Explicit lifecycle teardown wiring `when(() => mockCubit.close()).thenAnswer((_) async => stateSignal.dispose());` paired with `addTearDown(mockCubit.close);`.\n  3. *Pillar 2 & Pillar 6 Critic Audit of Test-Double Snippets (Target 4a)*: During Six-Pillar Adversarial Review (`Pillar 2: Verification` and `Pillar 6: Immune Defenses & Crash Antibodies`), audit all documented `mocktail` / `mockito` test snippets for non-nullable `any()` fallback registration and symmetrical `addTearDown` + backing-signal disposal parity (`SCAR-DOC-07`, `SCAR-DOC-19`).",
+  "raw_hash": "43fd0f6e76e6a801c37cd31821a37702b69383da0526ce8950d4a0d49a404779",
+  "wound": "Three defects appear when documenting mocks for signal-backed containers (`BlocSignalBase<S>`, `CubitSignal<S>`, `BlocSignal<E, S>`) in Flutter tests (`BlocSignal` Issue `#313` / PR `#366`).\n1. Developers migrating from `package:bloc` write `when(() => mockCubit.state).thenReturn(MyLoadedState())`. That code fails to compile with `The argument type 'MyLoadedState' can't be assigned to the parameter type 'ReadonlySignal<MyState>'`. The getter `BlocSignalBase<S>.state` returns `ReadonlySignal<S>`, whereas `.value` and `.stateValue` return the synchronous snapshot `S`.\n2. `BlocSignalBuilder` and `BlocSignalListener` read `bloc.state.value` and gate rebuilds with `bloc.equals(previous, current)`. A `mocktail` `Mock` (`class MockUserCubit extends Mock implements UserCubit`) must stub `when(() => mockCubit.equals(any(), any()))`. In `BlocSignalBase<S>`, `bool equals(S previous, S current)` accepts non-nullable `S`. Writing `when(() => mockCubit.equals(any(), any())).thenAnswer((inv) => inv.positionalArguments[0] == inv.positionalArguments[1])` without `setUpAll` registration causes a `BLOCKER-1` crash. The `any()` matcher throws `StateError` with `Bad state: No fallback value was provided for type 'UserState'`.\n3. The same `mocktail` snippet creates `final stateSignal = signal<UserState>(const UserInitial());` and stubs `when(() => mockCubit.close()).thenAnswer((_) async {});`. Omitting `stateSignal.dispose()` and `addTearDown(mockCubit.close)` causes a `BLOCKER-2` leak of the backing `signal<S>()` across tests.",
+  "trap": "Syntax checks alone cannot verify runtime mock contracts in documentation. Across `README.md`, `///` doc comments, `website/` guides, and bundled skills, `parseString` in `docs_code_snippets_syntax_test.dart` checks syntax only. It misses `mocktail` preconditions like `registerFallbackValue` for non-nullable types. It also misses teardown asymmetry when `Fake` snippets call `addTearDown(fakeCubit.close)` while `Mock` snippets leave `when(() => mockCubit.close()).thenAnswer((_) async {})` disconnected from `stateSignal.dispose()` and `addTearDown`.",
+  "circuit_breaker": null,
+  "reflex": "Apply the reactive test-double contract, `registerFallbackValue` registration, and backing signal teardown in every documentation snippet.\n$$\\forall \\text{DocSnippet}(M \\text{ implements } \\text{BlocSignalBase}\\langle S\\rangle),\\quad \\operatorname{UsesMocktail}(M) \\implies \\operatorname{HasSetUpAll}\\big(\\texttt{registerFallbackValue}(s_0 \\in S)\\big) \\land \\Big(\\texttt{mock.close()} \\implies \\texttt{stateSignal.dispose()}\\Big) \\land \\operatorname{HasTearDown}(\\texttt{mock.close})$$\n1. Lead with lightweight subclass fakes over reflection mocks because `CubitSignal<S>` and `BlocSignal<E, S>` use zero `StreamController` instances.\n2. Recommend `class FakeMyCubit extends CubitSignal<MyState> implements MyCubit` with `@override dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);` and `void emitState(MyState s) => emit(s);`.\n3. Suggest constructor seeding `MyCubit(initialState: ...)` for state setup and reserve `mocktail` for call checks like `verify(() => ...).called(1)`.\n4. When documenting a `mocktail` mock of `BlocSignalBase<S>`, explain the dual surface: `state` $\\to$ `ReadonlySignal<S>` and `value`/`stateValue` $\\to$ `S`.\n5. Add `setUpAll(() => registerFallbackValue(const MyInitialState()));` whenever `any()` matches `equals(S, S)` or another non-nullable custom type.\n6. Wire `final stateSignal = signal<MyState>(const MyInitialState());` to `state`, `value`, `stateValue`, and `equals(any(), any())`.\n7. Wire disposal with `when(() => mockCubit.close()).thenAnswer((_) async => stateSignal.dispose());` and register `addTearDown(mockCubit.close);`.\n8. Audit documented `mocktail` and `mockito` snippets during adversarial review for fallback registration and `addTearDown` disposal parity (`SCAR-DOC-07`, `SCAR-DOC-19`).",
+  "socratic_probe": "Can this Flutter test use a lightweight CubitSignal subclass fake instead of mocktail? Did you register fallback values in setUpAll for every non-nullable any() matcher? Does mock close dispose the backing signal inside addTearDown?",
+  "keywords": [
+    "mocktail widget testing",
+    "flutter golden test fake",
+    "cubit signal test double",
+    "registerFallbackValue setUpAll",
+    "mocktail any matcher",
+    "backing signal addTearDown",
+    "dart testing documentation snippets"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

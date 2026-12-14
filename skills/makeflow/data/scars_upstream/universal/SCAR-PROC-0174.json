@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-PROC-0174",
+  "ss_id": "SCAR-PROC-174",
+  "original_id": null,
+  "title": "Premature Gate Promotion & Memento Desync Before Critic Verdict Receipt",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SYSTEM_MESSAGE"
+  ],
+  "mf_targets": [
+    40,
+    42,
+    45
+  ],
+  "workflow_phases": [
+    "Target 40: review",
+    "Target 42: blocker-triage",
+    "Target 45: review-approval"
+  ],
+  "ss_targets": [
+    "Target 40, Target 42, Target 45"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "The orchestrator emits a `Target 45` (`APPROVED (0 BLOCKERS)`) review presentation, collects operator sign-off, writes `state/45_review_approved.md`, and dispatches an NBO polish fix *before* the active Round 3 `Adversarial Code Reviewer` subagent has returned its `VERDICT:`. Two minutes later, the critic subagent delivers `REJECTED (3 BLOCKERS)`, forcing an awkward walk-back and leaving a stale `45_review_approved.md` file in `state/` for the remainder of the run.",
+  "raw_trap": "*Optimistic Verdict Synthesis*: Mistaking a local test pass or a watchdog timer wakeup for the fresh-context critic's completion, and synthesizing `VERDICT: APPROVED` prose from the orchestrator's own belief that the diff is clean.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  STOP! You are the Depth-0 Make Orchestrator, NEVER the Adversarial Critic! You CANNOT declare `Target 45` or emit `VERDICT: APPROVED` until a `SYSTEM_MESSAGE` from the **currently active** `Adversarial Code Reviewer` subagent ID has arrived with an explicit `VERDICT: APPROVED` receipt!",
+  "raw_circuit_breaker": "STOP! You are the Depth-0 Make Orchestrator, NEVER the Adversarial Critic! You CANNOT declare `Target 45` or emit `VERDICT: APPROVED` until a `SYSTEM_MESSAGE` from the **currently active** `Adversarial Code Reviewer` subagent ID has arrived with an explicit `VERDICT: APPROVED` receipt!",
+  "raw_reflex": "**The Receipt-Gated Critic Promotion Invariant (`SCAR-PROC-174`)**:\n  $$\\operatorname{Promote}(T_{40} \\to T_{45}) \\iff \\exists\\,\\text{Receipt}(s_{\\text{critic}}^{\\text{current}}): \\texttt{VERDICT:\\ APPROVED} \\land \\neg\\operatorname{Dirty}(T_{30})$$\n  1. *Receipt-Gated Promotion*: Never emit `Target 45` approval prose or write `45_review_approved.md` without quoting the exact `conversationId` and `VERDICT:` of the current round's critic subagent message.\n  2. *Invalidation on Dirty Rewind*: Whenever `T30` is dirtied (for example, applying an NBO or fixing blockers) or a late `REJECTED` verdict arrives, immediately overwrite any stale `45_review_approved.md` (`Status: INVALIDATED — Reverted to Target 40`) and append a `changes-*.changes` delta chunk for the new round.",
+  "raw_hash": "6306e18a7fd273ca18cab53ebdace26a7587162b26ce0b45fe5a62276ab3bebe",
+  "wound": "The orchestrator presents Target 45 as approved, collects user sign-off, and writes `.workflow/state/45_review_approved.md` before the current review round finishes. Later, the review returns blockers, forcing a walk-back while a stale `.workflow/state/45_review_approved.md` remains on disk after Target 30 edits.",
+  "trap": "Agents mistake passing local tests or an intermediate wakeup for an approved critic verdict. After Target 30 remediation edits modify the branch, they also leave a stale `.workflow/state/45_review_approved.md` artifact standing on disk.",
+  "circuit_breaker": "Halt before promoting Target 40 to Target 45 without a finished critic receipt.\nNever declare approval while the current review round is unfinished.\nInvalidate `.workflow/state/45_review_approved.md` whenever Target 30 edits dirty the tree.",
+  "reflex": "Respect the configured `workers.adversarial-critic.mode` (`subagent` or `supervisor`) for every Target 40 review round.\nRequire a valid `.workflow/state/40_critic_review.json` with an approved verdict before promoting to Target 45.\nIn `subagent` mode, wait for `adversarial-critic` completion and quote its `conversationId` and verdict.\nIn `supervisor` mode, finish the Six Pillars checklist and submit `.workflow/state/40_critic_review.json` via `workflow_submit_report`.\nWhenever Target 30 edits apply fixes or NBO changes, invalidate prior `.workflow/state/45_review_approved.md` before Target 40.",
+  "socratic_probe": "What missing canonical receipt in `.workflow/state/40_critic_review.json` must halt promotion from Target 40 to Target 45? How does `workers.adversarial-critic.mode` change verdict collection before Target 45? When Target 30 modifies files, how will you handle `.workflow/state/45_review_approved.md`?",
+  "keywords": [
+    "promote Target 40 to Target 45",
+    "verify 40_critic_review.json verdict",
+    "update 45_review_approved.md state",
+    "re-run review after Target 30",
+    "check workers.adversarial-critic.mode",
+    "record critic conversationId receipt"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep receipt-gated T40 to T45 promotion and invalidating stale .workflow/state/45_review_approved.md when T30 changes. Remove nonexistent changes-*.changes chunks, reference canonical .workflow/state/40_critic_review.json, and respect configured workers.adversarial-critic.mode.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-META-0006",
+  "ss_id": "SCAR-META-06",
+  "original_id": null,
+  "title": "The Unconstrained Deliberation & Overthinking Trap (The Lean Reasoning Budget Invariant)",
+  "category": "META",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 1 (Session Initialization & Operator Advisory) & Step 6 (Adversarial Subagent Dispatch)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Configuring coding agents with massive, unconstrained thinking budgets (such as 10k to 32k internal reasoning tokens) causes severe operational degradation:\n  1. *Self-Justification Loops*: The model spends thousands of reasoning tokens rationalizing why an edge case or missing invariant \"probably isn't an issue in practice,\" rather than spending 50 tokens running a tool or checking documentation.\n  2. *The Overarchitecture Attractor*: Extended deliberation biases models toward synthesizing speculative multi-layered abstractions when a surgical, localized fix was all the physical invariant demanded.\n  3. *Cognitive Sunk Cost*: The agent builds elaborate internal mental models, generating resistance and pushback when an adversarial reviewer or human operator catches a flaw.",
+  "raw_trap": "The \"Unconstrained Reasoning Guarantees Correctness\" Fallacy. The industry assumes that maximizing test-time compute via unbounded internal chain-of-thought unconditionally improves code reliability. In reality, reliability is an architectural property of the **constraint topology** (declarative DAGs, compiler gates, synthetic scars). In a well-constrained environment, excessive internal deliberation dilutes attentional salience, inflates execution latency, and breeds epistemic complacency.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Lean Reasoning Budget Invariant & Subagent Parameter Governance**:\n  $$\\operatorname{PrimaryAgent}(\\mathcal{M}) \\implies \\operatorname{AdviseOperator}(\\text{LeanReasoningBudget}) \\quad \\land \\quad \\operatorname{DispatchSubagent}(\\mathcal{S}) \\implies \\operatorname{ConfigureTier}(\\mathcal{S}, \\text{ModelBudget})$$\n  1. *Operator Launch Advisory*: Because host execution harnesses control the primary agent's thinking budget from outside the context window, workflows must document this as a primary launch advisory: operators achieve higher compliance, speed, and reliability by launching authoring sessions with lean reasoning budgets (such as `claude --effort low` with Opus 5.5).\n  2. *Subagent Tool Parameter Governance*: Where subagent dispatch tools expose model and effort parameters (such as `invoke_subagent` with `Model: \"pro\"` or Claude Code's `Agent` tool), the workflow mechanically controls the subagent's configuration, allocating deep reasoning compute to isolated adversarial critics while keeping authoring loops lean.\n  3. *Spend Compute on Ground Truth*: Compute must be spent interacting with external reality (compilers, static analyzers, test runners, git history, and authoritative specs) rather than unanchored internal monologues.\n  4. *The Structural Substitution Theorem & Empirical Low-Effort Validation*: As the density and phase-specificity of codified Synthetic Scars ($\\Phi(\\mathcal{S})$) and Declarative Makefile DAGs ($\\mathcal{G}_{\\text{DAG}}$) increase, the inference-time thinking budget required for zero-defect ticket resolution decreases monotonically—validated empirically across seven consecutive production tickets (`FT-142` through `FT-148`) resolved end-to-end at **Low** thinking effort with a $0.0\\%$ repeat regression rate, four consecutive $N_{\\text{nudge}} = 0$ landings (`FT-145` through `FT-148`), and direct empirical confirmation of Asymmetric Compute Allocation in `FT-148` (where the isolated `Model: \"pro\"` `adversarial_critic` at Target 4a caught `BLOCKER-1` on an `ExpressionFunctionBody` `async =>` modifier drop missed by the `Low`-effort worker before commit or push).",
+  "raw_hash": "234478515d92700e8470ac8ee2068934ab51448d826aa47ceac2694ff51dddff",
+  "wound": "Configuring coding agents with massive unconstrained thinking budgets of 10k to 32k tokens degrades engineering execution. Models spend thousands of tokens rationalizing away edge cases instead of running tools or reading documentation. Extended deliberation pushes models toward speculative multi-layered abstractions when a localized fix satisfies the invariant. Elaborate internal mental models also create cognitive sunk cost and resistance when reviewers or operators identify flaws.",
+  "trap": "Teams assume that maximizing unbounded internal chain-of-thought compute automatically increases code reliability. In reality, reliability comes from constraint topologies like declarative DAGs, compiler gates, and synthetic scars. Inside a constrained workflow, excessive internal deliberation dilutes attention, adds latency, and encourages complacency.",
+  "circuit_breaker": null,
+  "reflex": "Allocate lean reasoning budgets to primary authoring loops and deep compute to isolated adversarial critics.\n\n$$\\operatorname{PrimaryAgent}(\\mathcal{M}) \\implies \\operatorname{AdviseOperator}(\\text{LeanReasoningBudget}) \\quad \\land \\quad \\operatorname{DispatchSubagent}(\\mathcal{S}) \\implies \\operatorname{ConfigureTier}(\\mathcal{S}, \\text{ModelBudget})$$\n\n1. Advise operators to start authoring sessions with lean thinking budgets such as `claude --effort low`.\n2. Configure subagent model parameters via `invoke_subagent` with `Model: \"pro\"` or the `Agent` tool for isolated adversarial review.\n3. Spend compute on compilers, static analyzers, test runners, git history, and specs instead of internal monologues.\n4. Increase phase-specific scars ($\\Phi(\\mathcal{S})$) and declarative DAG gates ($\\mathcal{G}_{\\text{DAG}}$) to reduce authoring effort.\n5. Tickets `FT-142` through `FT-148` achieved $0.0\\%$ repeat regressions at `Low` effort with four $N_{\\text{nudge}} = 0$ landings (`FT-145` through `FT-148`).\n6. In `FT-148`, a `Model: \"pro\"` `adversarial_critic` caught `BLOCKER-1` on an `ExpressionFunctionBody` `async =>` drop before commit.",
+  "socratic_probe": "Which external ground-truth checks like compilers or tests can replace internal deliberation right now? Does this task need an isolated deep-reasoning critic while keeping the primary authoring loop lean?",
+  "keywords": [
+    "agent thinking budget",
+    "subagent model tier selection",
+    "adversarial critic compute",
+    "lean reasoning workflow",
+    "declarative DAG constraints",
+    "coding agent effort setting",
+    "compiler and test verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

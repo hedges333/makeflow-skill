@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0017",
+  "ss_id": "SCAR-RIV-17",
+  "original_id": null,
+  "title": "The Riverpod `AsyncValue` Error-First Evaluation Invariant (Background Refresh Spinner Masking Error Diagnostics and Retry UI)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In Riverpod widget `build()` methods or imperative `AsyncValue` handling, branching on `async.isLoading` before `async.hasError` (such as `if (async.isLoading && !async.hasValue) return const LoadingSkeleton(); if (async.hasError && !async.hasValue) return const ErrorBanner();`) causes severe UI flicker and diagnostic blackouts. When a provider encounters a transient failure (network timeout, authentication failure, storage lookup error) and the operator triggers a retry or background refresh, Riverpod marks the provider as `isLoading == true` while preserving the existing `hasError == true` status. If loading is evaluated first, the user's actionable error diagnostics and manual retry controls are immediately wiped from the screen and replaced by an un-cancellable loading spinner or skeleton. If the background retry also fails or hangs, the user remains trapped behind an infinite loading spinner without any indication of what failed or how to recover.",
+  "raw_trap": "**The Disjoint-Enum Assumption Trap**: Naively assuming that `AsyncValue` states (`loading`, `error`, `data`) behave like mutually exclusive enum variants. Generative models and developers naturally write `if (async.isLoading) ... else if (async.hasError) ... else ...`, entrained by standard imperative web patterns where loading always represents the initial clean slate. They fail to realize that in reactive architectures, loading is a concurrent state flag that frequently co-exists with error and data states during background refresh cycles.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Riverpod's `AsyncValue` is NOT a disjoint enum! During a background retry or refresh, `isLoading` and `hasError` are BOTH true simultaneously! If I check `isLoading` before `hasError`, I am actively masking the user's error banner, destroying retry affordances, and flashing confusing layout skeletons!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Riverpod's `AsyncValue` is NOT a disjoint enum! During a background retry or refresh, `isLoading` and `hasError` are BOTH true simultaneously! If I check `isLoading` before `hasError`, I am actively masking the user's error banner, destroying retry affordances, and flashing confusing layout skeletons!\"*",
+  "raw_reflex": "$$\\operatorname{AsyncBranch}(A) \\implies \\begin{cases} \\text{ErrorUI}(A.\\operatorname{error}) & \\text{if } A.\\operatorname{hasError} \\land \\neg A.\\operatorname{hasValue} \\\\ \\text{LoadingUI} & \\text{if } A.\\operatorname{isLoading} \\land \\neg A.\\operatorname{hasValue} \\\\ \\text{DataUI}(A.\\operatorname{requireValue}) & \\text{otherwise} \\end{cases}$$\n  1. **Error-First Precedence (`RIV-04`)**: In any custom `AsyncValue` dispatch ladder where cached/previous values are not displayed during error states, always evaluate `hasError && !hasValue` strictly *before* evaluating `isLoading && !hasValue`:\n     ```dart\n     if (asyncValue.hasError && !asyncValue.hasValue) {\n       return ErrorBanner(\n         message: 'Failed to load data',\n         onRetry: () => ref.invalidate(myProvider),\n       );\n     }\n     if (asyncValue.isLoading && !asyncValue.hasValue) {\n       return const LoadingSkeleton();\n     }\n     ```\n  2. **Dedicated Concurrent-State Widget Tests**: In widget test harnesses, never test only isolated single-flag states (`hasError: true, isLoading: false` or `isLoading: true, hasError: false`). Always include an explicit test case where **both** `hasError` and `isLoading` are true (with `hasValue == false`), asserting that the error banner continues to be displayed with absolute precedence over the loading spinner during the in-flight retry.",
+  "raw_hash": "389825d5141920845bbd3e6dc920a55194231cc87e661d4f256bb5e732a3be50",
+  "wound": "Checking `async.isLoading` before `async.hasError` inside `build()` (like `if (async.isLoading && !async.hasValue) return const LoadingSkeleton(); if (async.hasError && !async.hasValue) return const ErrorBanner();`) hides diagnostics during retries. When a retry or background refresh starts after an error, Riverpod sets both `isLoading == true` and `hasError == true`. Evaluating loading first replaces actionable error details and retry controls with an un-cancellable spinner.",
+  "trap": "Developers assume `AsyncValue` states (`loading`, `error`, `data`) are mutually exclusive enum variants. They write `if (async.isLoading) ... else if (async.hasError) ... else ...` and miss that loading co-exists with error during background refreshes.",
+  "circuit_breaker": "Halt. Riverpod `AsyncValue` is not a disjoint enum, and `isLoading` and `hasError` are both true during retries. Check `hasError` before `isLoading` so retries never hide diagnostics or retry buttons.",
+  "reflex": "Apply Error-First Precedence (`RIV-04`) in every custom `AsyncValue` dispatch ladder.\n$$\\operatorname{AsyncBranch}(A) \\implies \\begin{cases} \\text{ErrorUI}(A.\\operatorname{error}) & \\text{if } A.\\operatorname{hasError} \\land \\neg A.\\operatorname{hasValue} \\\\ \\text{LoadingUI} & \\text{if } A.\\operatorname{isLoading} \\land \\neg A.\\operatorname{hasValue} \\\\ \\text{DataUI}(A.\\operatorname{requireValue}) & \\text{otherwise} \\end{cases}$$\n1. Evaluate `hasError && !hasValue` strictly before `isLoading && !hasValue` when cached values are absent.\n```dart\n     if (asyncValue.hasError && !asyncValue.hasValue) {\n       return ErrorBanner(\n         message: 'Failed to load data',\n         onRetry: () => ref.invalidate(myProvider),\n       );\n     }\n     if (asyncValue.isLoading && !asyncValue.hasValue) {\n       return const LoadingSkeleton();\n     }\n     ```\n2. Add a widget test where `hasError` and `isLoading` are both true with `hasValue == false`. Assert that the diagnostic banner stays visible over the loading skeleton.",
+  "socratic_probe": "In your `AsyncValue` widget branch, do you evaluate `hasError && !hasValue` strictly before `isLoading && !hasValue`? Does your widget test cover concurrent `isLoading` and `hasError` during retry? Would checking `isLoading` first trigger an immediate halt?",
+  "keywords": [
+    "riverpod AsyncValue build branch order",
+    "flutter AsyncValue isLoading retry banner",
+    "riverpod background refresh UI state widget",
+    "flutter widget test AsyncValue retry state",
+    "riverpod ref.invalidate retry button UI",
+    "AsyncValue hasValue requireValue widget dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -4,20 +4,21 @@
 
 [Back to API Reference](../../index.md)
 
-Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378).
+Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378, GH-507).
 
-Fetches https://syntheticscars.org/registry.json, runs a lossless one-time
-4-field raw_hash backfill, updates matched ss_id rows in place while preserving
-renamed Makeflow IDs, canonical domain categories, and curated languages,
-imports unmatched ss_id rows in deterministic ascending order, leaves
-Makeflow-owned rows untouched, rebuilds FTS5, updates meta.db_size_bytes, and
-prints explicit pipeline status counts.
+Fetches https://syntheticscars.org/registry.json, updates matched ss_id records
+in place while preserving renamed Makeflow IDs, canonical domain categories,
+curated languages, and overridden prose, imports unmatched ss_id records in
+deterministic ascending order, leaves Makeflow-owned rows untouched, writes
+upstream per-scar JSON source files and ``_sync_meta.json`` when JSON source
+directories are active, rebuilds SQLite and FTS5 deterministically, and prints
+explicit pipeline status counts.
 
 ## Classes
 
 ### `class SyncSyntheticScarsScript(BaseScript)`
 
-Template Method CLI syncing upstream syntheticscars.org rows into SQLite.
+Template Method CLI syncing upstream syntheticscars.org records into JSON and SQLite.
 
 #### `SyncSyntheticScarsScript.__init__(self) -> None`
 
@@ -25,18 +26,18 @@ Initialize SyncSyntheticScarsScript with default registry URL and DB state.
 
 #### `SyncSyntheticScarsScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 
-Parse CLI arguments accepting only optional ``--db-path``.
+Parse CLI arguments accepting ``--db-path``, ``--upstream-dir``, and ``--scars-dir``.
 
 Args:
   args: Optional CLI argument list.
 
 #### `SyncSyntheticScarsScript.setup(self) -> None`
 
-Ensure the parent directory for the SQLite database exists.
+Ensure parent directories for the SQLite database and upstream JSON exist.
 
 #### `SyncSyntheticScarsScript.run(self) -> int`
 
-Fetch upstream registry JSON, reconcile SQLite rows, and print status counts.
+Fetch upstream registry JSON, reconcile records, and print status counts.
 
 Returns:
   Process exit code (0 on success, 1 on network/parse/database error).

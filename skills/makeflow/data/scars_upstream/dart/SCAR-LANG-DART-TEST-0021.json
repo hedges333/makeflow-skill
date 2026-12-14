@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-TEST-0021",
+  "ss_id": "SCAR-TEST-21",
+  "original_id": null,
+  "title": "Counterfeit Quiescence Coverage (Asserting Zero Rebuild Without Verifying Live Post-Quiescence Reactivity)",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Six Pillars Review: Verification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A characterization test asserts that an optimization successfully prevents spurious rebuilds (for example, verifying that bumping an ancestor container does not rebuild a selecting child: `expect(builds, ['select:0'])`). The test passes green. However, the implementation inadvertently severed the underlying reactive subscription during the ancestor bump. The test vacuously passes because it only asserted the negative condition (quiescence / no rebuild) and failed to trigger a subsequent state mutation to prove that the reactive subscription remains alive and functioning.",
+  "raw_trap": "*Negative Verification Illusion (`SCAR-TEST-11` Variant)*. When writing tests for \"nothing should happen\" (no spurious rebuild, no duplicate emission, no re-execution), asserting that an event counter did not increment satisfies the assertion even if the entire listener subsystem is dead or disconnected.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Two-Phase Quiescence & Reactivity Verification Invariant**:\n  $$\\operatorname{TestQuiescence}(\\mathcal{S}) \\implies \\operatorname{AssertNoSpuriousEvent}(\\mathcal{S}) \\land \\operatorname{MutateState}(\\mathcal{S}) \\land \\operatorname{AssertReactiveEvent}(\\mathcal{S})$$\n  Every test verifying quiescence, debouncing, or spurious rebuild suppression MUST conclude with an active state mutation verifying that the reactive pathway remains connected and functional:\n  ```dart\n  // Phase 1: Assert quiescence (no spurious rebuild on bump)\n  HostState.current!.bump();\n  await tester.pump();\n  expect(builds, ['select:0']);\n\n  // Phase 2: Assert live reactivity remains intact (not pruned or severed)\n  cubit.increment();\n  await tester.pump();\n  expect(builds, ['select:0', 'select:1']);\n  ```\n  A quiescence test that omits Phase 2 is counterfeit.",
+  "raw_hash": "ae503042efc969725b7b9638fd8adf7ef4dbf75c4ce1e2d3755afb04799cf3aa",
+  "wound": "A widget test asserts that an ancestor bump does not rebuild a selecting child (`expect(builds, ['select:0'])`). The assertion passes even if the implementation severed the reactive subscription during the bump, because no follow-up state change proved the subscription stayed alive.",
+  "trap": "Testing only that nothing happened (`SCAR-TEST-11` variant) passes even when the listener subsystem is disconnected or dead.",
+  "circuit_breaker": null,
+  "reflex": "Follow every quiescence assertion with a live state mutation that proves reactivity still works.\n$$\\operatorname{TestQuiescence}(\\mathcal{S}) \\implies \\operatorname{AssertNoSpuriousEvent}(\\mathcal{S}) \\land \\operatorname{MutateState}(\\mathcal{S}) \\land \\operatorname{AssertReactiveEvent}(\\mathcal{S})$$\n1. Assert zero spurious rebuilds in Phase 1, then mutate the observed state and assert the expected rebuild in Phase 2.\n```dart\n  // Phase 1: Assert quiescence (no spurious rebuild on bump)\n  HostState.current!.bump();\n  await tester.pump();\n  expect(builds, ['select:0']);\n\n  // Phase 2: Assert live reactivity remains intact (not pruned or severed)\n  cubit.increment();\n  await tester.pump();\n  expect(builds, ['select:0', 'select:1']);\n  ```\n2. Treat any quiescence or debounce test without Phase 2 live-mutation verification as incomplete.",
+  "socratic_probe": "After asserting zero rebuilds during an unrelated update, does your test mutate watched state to confirm live reactivity? How does your quiescence test distinguish intentional rebuild suppression from a severed subscription?",
+  "keywords": [
+    "flutter widget test rebuild count verification",
+    "selector quiescence test live state update",
+    "dart reactive subscription widget test assertion",
+    "debounce throttle test follow-up emission dart",
+    "flutter selector rebuild optimization testing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

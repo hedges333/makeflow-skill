@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-INTEROP-0001",
+  "ss_id": "SCAR-INTEROP-01",
+  "original_id": null,
+  "title": "Asymmetric Unidirectional Interoperability Adapters & The Read-Only Half-Bridge Trap",
+  "category": "INTEROP",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Designing state interoperability bridges that only project state emissions in one direction (for example adapting Riverpod providers into `BlocSignal` for reading only, or exposing `BlocSignal` to Riverpod without mutation handles) fragments application architecture. Consuming components in the foreign framework cannot dispatch events or invoke mutations without maintaining bifurcated, out-of-band controller handles, leading to broken lifecycle bindings, duplicate dependency injection graphs, and architectural drift.",
+  "raw_trap": "Assuming that bridging state observation (streams and signals) is sufficient for framework interoperability, treating write handles, action dispatchers, and state mutation methods as out-of-scope secondary concerns.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Interoperability bridges between reactive state frameworks must maintain strict, bidirectional read-and-mutate symmetry:\n1. *Upstream-to-Downstream*: When adapting an external container into a local reactive signal, expose the typed upstream mutation handle (for example `RiverpodNotifierBlocSignal<NotifierT, T>.notifier`) alongside synchronous reactive state reads.\n  2. *Downstream-to-Upstream*: When projecting a local state container into an external framework provider, expose typed mutation and dispatch handles (for example `BlocSignalNotifier<B, T>.cubit` and `.bloc`) on the framework's notifier handle (`ref.read(provider.notifier)`).",
+  "raw_hash": "99811c9bb5b0a64252951c168d17c10801605487f478685a58eadb27da2f41ee",
+  "wound": "Unidirectional state bridges project updates one way, such as exposing Riverpod to `BlocSignal` for reads only or omitting mutation handles. Foreign framework components then maintain separate out-of-band controllers to dispatch events. This split breaks lifecycle bindings, duplicates dependency graphs, and fragments architecture.",
+  "trap": "Developers assume bridging reactive state reads via streams and signals suffices for framework interoperability. They treat write handles, action dispatchers, and mutation methods as secondary concerns.",
+  "circuit_breaker": null,
+  "reflex": "Maintain bidirectional read-and-mutate symmetry in state framework interoperability bridges.\n1. When adapting an external container into a local signal, expose the typed upstream mutation handle.\nFor example, expose `RiverpodNotifierBlocSignal<NotifierT, T>.notifier` alongside synchronous reactive state reads.\n2. When projecting a local container into an external provider, expose typed mutation and dispatch handles.\nFor example, expose `BlocSignalNotifier<B, T>.cubit` and `.bloc` on `ref.read(provider.notifier)`.",
+  "socratic_probe": "How will foreign framework components trigger mutations or dispatch events through the interoperability adapter? Does the adapter expose typed write handles alongside reactive state reads?",
+  "keywords": [
+    "riverpod bloc interop adapter",
+    "bridge reactive state frameworks",
+    "expose notifier mutation handle",
+    "BlocSignal riverpod integration",
+    "bidirectional state adapter dart",
+    "ref.read provider.notifier cubit",
+    "framework state synchronization dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

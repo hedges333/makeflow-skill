@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-STORAGE-0004",
+  "ss_id": "SCAR-STORAGE-04",
+  "original_id": null,
+  "title": "Multi-Asset Non-Atomic Object Store Move & Rollback Cascade Incomplete Traversal",
+  "category": "STORAGE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In distributed cloud object storage (such as Google Cloud Storage, AWS S3, or Azure Blob) where multi-object operations lack native ACID transaction guarantees, moving a logical entity comprising multiple distinct files (for example a primary binary capture, parsed JSON metadata, preview image, and sidecar annotation) experiences partial I/O failure on an intermediate move. The system attempts error recovery but only rolls back the primary asset, leaving orphaned auxiliary files in the destination container and causing filename increment collisions or ghost records upon retry.",
+  "raw_trap": "The Partial Rollback Mirage. When developers extend an existing multi-file move pipeline with an additional asset (such as a newly added annotation sidecar object), they insert the move operation before the existing steps or between them, but fail to update all downstream error recovery paths. If step 1 (sidecar) succeeds, step 2 (primary binary) succeeds, but step 3 (metadata JSON) or step 4 (preview image) fails, naive catch blocks rollback only step 2 to its source, leaving step 1 permanently orphaned in the destination directory.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The LIFO Transactional Compensation Stack Invariant**:\n$$\\forall a_i \\in \\text{AssetBundle}, \\quad \\operatorname{Move}(a_i) \\implies \\operatorname{PushRollbackStack}(\\operatorname{Compensate}(a_i))$$\n  $$\\operatorname{Failure}(a_k) \\implies \\forall c \\in \\operatorname{Stack}.\\operatorname{popAll}(), \\quad \\operatorname{Await}(c)$$\n  1. *Explicit Compensation Stack*: Any multi-object storage relocation pipeline MUST record successful moves onto an explicit Last-In-First-Out (LIFO) compensation stack containing the exact reverse operations (`move(destPath, srcPath)` or `delete(destPath)`).\n  2. *Exhaustive Catch & Unwind*: In the event of any exception during any phase of the multi-file relocation, the error handler MUST unwind the compensation stack in reverse order, awaiting every rollback operation before rethrowing or surfacing failure to callers.\n  3. *All-Path Rollback Unit Testing*: Mock tests for multi-asset relocation MUST explicitly simulate network failures at each discrete step $k \\in \\{1, \\dots, N\\}$ in the relocation sequence, asserting that zero orphaned files remain at the destination path across all failure permutations.",
+  "raw_hash": "e71bef4b6838b3e4c2527e4c576c55df95c8b1d36d36feb7e10f4d8234fc6a92",
+  "wound": "Cloud object storage lacks native multi-object ACID transactions. When an intermediate move fails across a binary capture, metadata JSON, preview image, and sidecar annotation, partial recovery rolls back only the primary asset. Orphaned auxiliary files remain in the destination and cause filename collisions or ghost records on retry.",
+  "trap": "When developers add a new sidecar asset to an existing multi-file move pipeline, they forget to update every error recovery path. If step 1 and step 2 succeed while step 3 or step 4 fails, naive catch blocks roll back only step 2. Step 1 stays permanently orphaned in the destination directory.",
+  "circuit_breaker": null,
+  "reflex": "Track every moved object on a LIFO compensation stack and unwind all completed steps on exception.\n\n$$\\forall a_i \\in \\text{AssetBundle}, \\quad \\operatorname{Move}(a_i) \\implies \\operatorname{PushRollbackStack}(\\operatorname{Compensate}(a_i))$$\n\n$$\\operatorname{Failure}(a_k) \\implies \\forall c \\in \\operatorname{Stack}.\\operatorname{popAll}(), \\quad \\operatorname{Await}(c)$$\n\n1. Push exact reverse operations (`move(destPath, srcPath)` or `delete(destPath)`) onto an explicit LIFO stack after each object move.\n2. Unwind the compensation stack in reverse order inside the catch handler and await every rollback before rethrowing.\n3. Test simulated network faults at every step $k \\in \\{1, \\dots, N\\}$ and assert zero remaining destination files.",
+  "socratic_probe": "When your multi-object relocation adds a sidecar asset, how does the catch handler reverse every completed move? Which mock test simulates an I/O interruption at each step of the object move sequence?",
+  "keywords": [
+    "multi object cloud storage move",
+    "s3 gcs multi file relocation",
+    "sidecar asset bundle transfer",
+    "object storage compensation stack",
+    "lifo rollback cloud storage pipeline",
+    "distributed object move transaction"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

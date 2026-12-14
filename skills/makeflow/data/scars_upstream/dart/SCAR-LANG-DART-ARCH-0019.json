@@ -1,0 +1,63 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0019",
+  "ss_id": "SCAR-ARCH-19",
+  "original_id": null,
+  "title": "Async-in-the-Middle & The VGV Paradigm Leakage Trap (The Edge-Async / Core-Sync Architectural Invariant)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 3 (Branch) / Step 4 (Familiarize & Plan) / Step 9 (Pillar 3 Architecture)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent designs state handling or event transitions by introducing asynchronous stream transformers (`switchMap`, `exhaustMap`), `Future`-returning handlers, or `async*` generators into the core state controller, or introduces `await` calls inside core presentation layers. This creates \"async-in-the-middle\": the synchronous reactivity and glitch-free guarantees of reactive signals are severed, causing race conditions, out-of-order state transitions, state tearing, frame drops, and latency during rapid user interactions.",
+  "raw_trap": "The VGV / Classical BLoC Pre-Training Attractor Basin. Because classical `package:bloc` and Very Good Ventures (`flutter_bloc`) codebases dominate LLM pre-training distributions by orders of magnitude, models suffer from severe paradigm leakage. They instinctively synthesize stream-mediated asynchronous event processing pipelines inside signal-driven state containers, treating signals merely as downstream observers of an async stream pipeline rather than the synchronous computational backbone itself.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Edge-Async / Core-Sync Architectural Invariant**:\n  $$\\text{Async(Edges/IO/LLM/Network)} \\longrightarrow \\Big[ \\text{Boundary Adapter} \\Big] \\longrightarrow \\text{Synchronous Core (Signals / 0ms Consistency)}$$\n  $$\\forall s \\in \\text{CoreStateTransitions}, \\quad \\Delta t_{\\text{eval}}(s) = 0\\,\\text{ms} \\land \\neg \\operatorname{UsesAsyncTransformers}(s)$$\n  1. *Strict Topological Quarantine*: All asynchronous operations (network I/O, LLM stream tokens, tool execution, database persistence, HTTP timeouts) are quarantined strictly to the application periphery (external agents, repository boundaries, edge adapters).\n  2. *Instantaneous Core Transitions*: The moment an external edge resolves an outcome (success, failure, cancellation), it dispatches a discrete, immediate event to the state container. Core handlers execute synchronously in frame 0, reading in-memory state models and updating signals with zero scheduling hops and zero microtask latency.\n  3. *Unidirectional Intent*: UI presentation layers dispatch events without awaiting futures. The UI never touches `Future`, `HttpClient`, or async generators during state transitions.",
+  "raw_hash": "1d19eed3f94572d8530838986825510f83ff959ce58f04e4f4670f69dff35b98",
+  "wound": "Core state controllers break synchronous reactivity when they use async stream transformers like `switchMap` or `exhaustMap`. Adding `Future` handlers, `async*` generators, or `await` inside core presentation layers introduces async-in-the-middle behavior. State transitions then arrive out of order and cause state tearing, frame drops, and interaction latency.",
+  "trap": "Classical `package:bloc` and `flutter_bloc` examples dominate training data. Agents copy stream-mediated async event pipelines into signal-driven state containers. They treat reactive signals as passive stream observers instead of the synchronous state core.",
+  "circuit_breaker": null,
+  "reflex": "Keep asynchronous I/O at application edges and keep core signal transitions synchronous.\n$$\\text{Async(Edges/IO/LLM/Network)} \\longrightarrow \\Big[ \\text{Boundary Adapter} \\Big] \\longrightarrow \\text{Synchronous Core (Signals / 0ms Consistency)}$$\n$$\\forall s \\in \\text{CoreStateTransitions}, \\quad \\Delta t_{\\text{eval}}(s) = 0\\,\\text{ms} \\land \\neg \\operatorname{UsesAsyncTransformers}(s)$$\n1. Quarantine network I/O, LLM streams, tool execution, database writes, and timeouts to edge adapters and repositories.\n2. Dispatch discrete events to the state container once an edge finishes. Execute core handlers synchronously in frame zero with zero microtask latency.\n3. Dispatch UI intents without awaiting futures. Keep `Future`, `HttpClient`, and async generators out of UI state transitions.",
+  "socratic_probe": "Does your signal state controller run transitions synchronously without `switchMap`, `async*`, or `await` in the core? Where do edge adapters quarantine network and `HttpClient` work before dispatching discrete state events?",
+  "keywords": [
+    "flutter reactive signals state architecture",
+    "bloc signal event handler design",
+    "synchronous core state transitions dart",
+    "edge adapter repository boundary flutter",
+    "signal state container event dispatch",
+    "flutter_bloc to signals migration",
+    "unidirectional ui intent dispatch"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0004",
+  "ss_id": "SCAR-PROC-04",
+  "original_id": null,
+  "title": "Cross-Project Skill Contamination & Workflow Precedence Inversion (The Shared-Skill Leakage / Workflow Shadowing Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Modifying shared global workflow skills with client-specific rules, ticket numbers, or proprietary names leaks confidentiality to other projects and external collaborators sharing the skill. Concurrently, having competing or overlapping workflow skills active simultaneously causes agent confusion, divergent execution sequences, and gate violations.",
+  "raw_trap": "Pre-trained foundation models update whatever workflow document they hold in active memory or context, failing to maintain hermetic boundaries between global user configurations and project-scoped configurations. When asked to record learnings, agents inject project-specific rules into global files or fail to declare explicit supersession relationships.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. *Hermetic Workflow Shadowing*: Project-specific workflow skills must declare an explicit supersession clause that completely shadows generic baseline workflows within that project boundary.\n  2. *Zero Confidentiality Leakage in Shared Skills*: Shared or global skills must contain zero client-specific names, ticket prefixes, or proprietary invariants; they must define generic extension points and automatic deferral clauses.\n  3. *Isolated Subagent Meta-Documentation Updating*: Meta-documentation updates must be delegated to a dedicated Meta-Doc Updater subagent running in an isolated worktree after branch landing, preventing branch pollution and cross-project contamination.",
+  "raw_hash": "08f867bc8546d0e2e2992cc41442e9d0c6a9b4d3e2c1baf38571c1ecfeab1b15",
+  "wound": "Adding client-specific names, ticket prefixes, or proprietary rules into a shared global skill leaks confidential details to other projects. Running overlapping global and project workflow skills without clear precedence also creates conflicting instructions and skipped gates.",
+  "trap": "Agents edit whichever workflow file sits in active context without separating global shared skills from project-local rules. They inject private project conventions into shared files or leave workflow precedence ambiguous.",
+  "circuit_breaker": null,
+  "reflex": "Keep project-local rules separate from shared global skills and route updates through Makeflow two-tier capture.\n\n1. Declare an explicit precedence rule when a project-specific skill overrides a generic baseline workflow.\n2. Keep shared global skills free of client names, private ticket prefixes, and proprietary project paths.\n3. Capture project-local or user-wide scars at Target 90 via `scripts/scar_miner.py` instead of editing shared files on `main`.\n4. Implement core shared skill updates on a dedicated feature branch through the standard Makeflow workflow.",
+  "socratic_probe": "Does any client name, ticket prefix, or project path belong in project-local scars instead of shared skills? Does the project workflow declare clear precedence over shared global skills?",
+  "keywords": [
+    "project-local workflow skill",
+    "shared skill precedence",
+    "two-tier scar database",
+    "target 90 scar_miner.py",
+    "global vs project agent rules",
+    "feature branch skill update"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep hermetic project skill precedence and zero confidential leakage in shared skills. Replace the non-existent Meta-Doc Updater subagent requirement with Makeflow Target 90 scripts/scar_miner.py two-tier scar capture and feature-branch core updates.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

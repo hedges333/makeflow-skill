@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-LANG-DART-ARCH-0010",
+  "ss_id": "SCAR-ARCH-10",
+  "original_id": null,
+  "title": "The Untyped Backdoor Bus Hazard & Pseudo-Event State Corruption (The Stringy Event Trap vs Egress-Only Observability Invariant)",
+  "category": "ARCH",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Developers (or naive autoregressive models) treat an operational telemetry channel as a convenient, untyped backdoor event bus within simpler state containers (such as Cubits). Rather than defining strongly typed, sealed event classes in a `BlocSignal<Event, State>`, developers emit arbitrary string identifiers (`emitTelemetry('SubmitCheckout', metadata: {'cart_id': id})`) or attempt to wire reactive listeners to telemetry inside the UI layer to trigger navigation, snackbars, or state mutations. This rapidly degrades deterministic, compile-time verified finite state machines into un-audited, high-cardinality \"string soup\", destroying compile-time type safety, exhaustive pattern matching, time-travel debugging, and test replayability.",
+  "raw_trap": "The \"Backdoor Bus\" Convenience Trap. Because setting up an operational telemetry hook (`emitTelemetry`) is syntactically lightweight, engineers under delivery pressure rationalize using it as a bypass around formal event-driven architectures (\"every enterprise needs this backdoor bus\"), conflating out-of-band operational diagnostic egress with in-band reactive business logic ingress.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Egress-Only Pipeline & Static Analyzer Gating Invariant**:\n1. *Egress-Only Sink Invariance ($\\mathcal{T}_{\\text{out}} \\cap \\mathcal{S}_{\\text{UI}} = \\emptyset$)*: Telemetry methods must return `void` and must never expose a reactive signal, stream, or listenable interface to the presentation layer. Telemetry flows strictly unidirectional and outward from the container to external diagnostic observers (`BlocSignalObserver` $\\to$ Flutter DevTools, OpenTelemetry, APM dashboards, structured loggers). Flutter widgets cannot subscribe, bind, or rebuild in response to telemetry.\n  2. *Compiler-Level Analyzer Enforcement (`bloc_signals_lint`)*:\n     - `avoid_pseudo_events_in_telemetry`: Prohibit emitting strings representing user actions, button taps, or lifecycle commands in Cubits; emit a diagnostic warning directing the developer to model business intent as reified classes in a `BlocSignal<Event, State>`.\n     - `avoid_primitive_event_types`: Prohibit primitive types (`BlocSignal<String, State>`) to eliminate string-based event architectures.\n     - `prefer_telemetry_constants`: Prohibit raw string literals in `emitTelemetry`; mandate typed catalog constants or enumerations to prevent typos and schema drift.\n  3. *Invocation and Interception Symmetry*: Expose `@protected void emitTelemetry(...)` as the caller method for container internals, delegating to `@protected @mustCallSuper void onTelemetry(...)` for framework and mixin interception.",
+  "raw_hash": "89a1f622754f0ccd1ae351e74157f66bf0eb6f1bb12e702ef89c44da1defbbc9",
+  "wound": "Telemetry records operational diagnostics. Developers sometimes abuse telemetry as an untyped event bus inside Cubits. They emit arbitrary strings like `emitTelemetry('SubmitCheckout', metadata: {'cart_id': id})` instead of typed classes in `BlocSignal<Event, State>`. They also wire UI listeners to telemetry to trigger navigation or state updates. This pattern breaks compile-time type safety, exhaustive pattern matching, time-travel debugging, and test replay.",
+  "trap": "Because `emitTelemetry` is concise, engineers under deadline pressure use it to bypass formal event systems. They conflate out-of-band diagnostic output with in-band business logic input.",
+  "circuit_breaker": null,
+  "reflex": "Enforce egress-only telemetry and static analyzer rules.\n1. Keep telemetry sink methods egress-only ($\\mathcal{T}_{\\text{out}} \\cap \\mathcal{S}_{\\text{UI}} = \\emptyset$) returning `void`.\nNever expose reactive signals or streams from telemetry to Flutter widgets.\nRoute telemetry strictly outward (`BlocSignalObserver` $\\to$ Flutter DevTools, OpenTelemetry, APM dashboards, and loggers).\n2. Enforce three `bloc_signals_lint` rules.\nRun `avoid_pseudo_events_in_telemetry` so Cubits move user actions into typed `BlocSignal<Event, State>` classes.\nRun `avoid_primitive_event_types` to ban `BlocSignal<String, State>`.\nRun `prefer_telemetry_constants` to ban raw string literals in `emitTelemetry`.\n3. Pair `@protected void emitTelemetry(...)` with `@protected @mustCallSuper void onTelemetry(...)` for framework interception.",
+  "socratic_probe": "If Cubits emit user action strings via `emitTelemetry`, how will compile-time type safety and test replay survive? If Flutter widgets subscribe to telemetry, what happens to deterministic state transitions? Does `emitTelemetry` return `void` while typed `BlocSignal<Event, State>` classes model all business actions?",
+  "keywords": [
+    "Cubit diagnostic telemetry",
+    "BlocSignal typed events",
+    "egress-only observability",
+    "telemetry constant catalog",
+    "BlocSignalObserver logging",
+    "Flutter DevTools tracing",
+    "onTelemetry interception"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

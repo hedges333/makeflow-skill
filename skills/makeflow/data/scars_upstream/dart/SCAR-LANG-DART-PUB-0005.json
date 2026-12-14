@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-PUB-0005",
+  "ss_id": "SCAR-PUB-05",
+  "original_id": null,
+  "title": "The Workspace Dependency Override Publishing Illusion (The Local Monorepo Mirage / Solver Override Leakage)",
+  "category": "PUB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "SolveFailure"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Staging or publishing a monorepo package to pub.dev fails verification with fatal version solving errors (`SolveFailure: Version solving failed`). Remote package scoring engines (such as `pana`) collapse scores from 160/160 down to 30/160 points due to unresolvable dependency conflicts across published versions:\n```text\n  Because pkg_a depends on reactive_lib ^7.0.0 and protocol_sdk depends on reactive_lib ^1.9.4,\n  pkg_a is incompatible with protocol_sdk.\n  ```\n  While local monorepo builds (`dart test`, workspace scripts) run 100% green without warning, external users and registry scorecards encounter hard solver failures upon dependency resolution.",
+  "raw_trap": "The Local Monorepo Mirage. Assuming that green workspace tests guarantee external publishability. In Dart 3.5+ workspaces, root `dependency_overrides` force all workspace packages to resolve against local or bleeding-edge dependency trees, masking fatal upstream and transitive version incompatibilities. Developers and agents assume that because internal tests pass, the package is ready for distribution, overlooking that pub.dev strictly prohibits publishing with non-dev `dependency_overrides` and that `pana` runs in a hermetic container without workspace overrides.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Override-Free Distribution Invariant**:\nPrior to declaring any monorepo package ready for publication or staging releases, the package MUST be verified in an isolated environment completely stripped of all workspace `dependency_overrides`:\n  $$\\forall P \\in \\text{PublishablePackages}, \\quad \\operatorname{Resolve}\\big(P \\setminus \\text{dependency\\_overrides}\\big) \\neq \\emptyset \\quad \\wedge \\quad \\operatorname{PanaScore}(P) = 160/160$$\n  Release verification must execute `pana --project-root . <pkg_dir>` or `dart pub outdated` in a clean temporary directory. If dependency resolution fails without overrides, the package is strictly unpublishable. The release must be halted, and dependencies must be resolved upstream or lower/upper bounds expanded.",
+  "raw_hash": "ec720702959b3b49391b9da0b3e32bf345b48792f4aef77f08f187fca62ca8d2",
+  "wound": "Staging or publishing a monorepo package to pub.dev fails with `SolveFailure: Version solving failed`. Remote scoring engines like `pana` drop scores from 160/160 to 30/160 due to unresolvable constraints across published versions.\n```text\n  Because pkg_a depends on reactive_lib ^7.0.0 and protocol_sdk depends on reactive_lib ^1.9.4,\n  pkg_a is incompatible with protocol_sdk.\n  ```\nLocal workspace builds and `dart test` pass without warnings while external consumers hit hard version-solving failures.",
+  "trap": "Agents assume green workspace tests prove external publishability. In Dart 3.5+ workspaces, root `dependency_overrides` force local resolution and hide transitive version conflicts. Agents forget that pub.dev rejects non-dev `dependency_overrides` and `pana` runs hermetically without workspace overrides.",
+  "circuit_breaker": null,
+  "reflex": "Verify every publishable monorepo package in an isolated environment stripped of all workspace `dependency_overrides`.\n$$\\forall P \\in \\text{PublishablePackages}, \\quad \\operatorname{Resolve}\\big(P \\setminus \\text{dependency\\_overrides}\\big) \\neq \\emptyset \\quad \\wedge \\quad \\operatorname{PanaScore}(P) = 160/160$$\nRun `pana --project-root . <pkg_dir>` or `dart pub outdated` inside a clean temporary directory before staging releases. If resolution fails without overrides, halt the release. Fix upstream conflicts or expand version bounds before publishing.",
+  "socratic_probe": "Did you test package resolution in an isolated directory stripped of workspace dependency_overrides before publishing? Do pana and dart pub outdated confirm that external consumers can resolve every declared dependency range?",
+  "keywords": [
+    "publish Dart workspace package",
+    "verify package without dependency_overrides",
+    "run pana project-root check",
+    "run dart pub outdated isolated directory",
+    "Dart 3.5 workspace release check",
+    "check external pub.dev solver compatibility"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

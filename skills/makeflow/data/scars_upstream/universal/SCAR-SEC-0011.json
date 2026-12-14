@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-SEC-0011",
+  "ss_id": "SCAR-SEC-11",
+  "original_id": null,
+  "title": "CommonMark Shortcut & Blockquote-Nested Reference Image Sanitization Bypass & Untrusted PR Worktree Skill Loading",
+  "category": "SEC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [
+    "GITHUB_SHA"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Untrusted PR Worktree Prompt Injection*: CI review workflows (such as `gemini-code-review.yml`) that load `AGENTS.md` or skill files from the checked-out PR worktree (`fs.readFileSync`) allow a malicious fork PR to rewrite the AI reviewer's system instructions.\n  2. *Markdown Reference-Image Tracking-Pixel Evasion*: Stripping inline images (`![alt](url)`) and explicit reference images (`![alt][ref]`) while guarding shortcut images with `/!\\[[^\\]]*\\](?!\\s*[\\[(])/g` and definitions with `/^\\s*\\[[^\\]]+\\]:\\s*\\S+.*$/gm` fails under GitHub's CommonMark (`cmark-gfm`) renderer: `![tracker] (note)` evades the `\\s*` negative lookahead, and `> [tracker]: https://evil.com/pixel.png` evades `^\\s*` inside blockquotes, rendering a live tracking `<img>` request.",
+  "raw_trap": "Assuming negative lookaheads `(?!\\s*[\\[(])` accurately mirror CommonMark image parsing, assuming reference definitions only appear at top-level indentation (`^\\s*`), and reading repo instruction files from the local checkout directory without verifying whether the PR head is untrusted.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! CommonMark allows reference definitions inside blockquotes (`> [id]: url`) and shortcut images followed by whitespace (`![id] (note)`). Never trust lookahead exclusions or PR-worktree `fs.readFileSync` for reviewer instructions!\"",
+  "raw_circuit_breaker": "\"HALT! CommonMark allows reference definitions inside blockquotes (`> [id]: url`) and shortcut images followed by whitespace (`![id] (note)`). Never trust lookahead exclusions or PR-worktree `fs.readFileSync` for reviewer instructions!\"",
+  "raw_reflex": "**The Trusted Base-Ref & Unconditional Markdown Image Stripping Invariant (`SCAR-SEC-11`)**:\n  1. *Trusted Base-Ref Instruction Loading*: In PR-triggered CI workflows, read `AGENTS.md` and skill files exclusively from `trustedRef` (`'origin/' + prBaseRef`, falling back to `GITHUB_SHA` only on manual `workflow_dispatch`) using shell-free `execFileSync('git', ['ls-tree' | 'show', ...])` instead of `fs.readFileSync`.\n  2. *Unconditional Image & Blockquote Definition Stripping*: After stripping inline and full-reference `![...]` patterns, unconditionally strip any remaining `/!\\[[^\\]]*\\]/g` (no `\\s*` lookahead exemption) AND strip blockquote/indented reference definitions via `/^[\\s>]*\\[[^\\]]+\\]:\\s*\\S+.*$/gm`.\n  3. *Targeted XML Delimiter Escaping*: Escape `</?untrusted_pr_...>` delimiters on every untrusted PR input (`prTitle`, `prBody`, `truncatedDiff`) before XML tag wrapping, and verify all call sites in workflow tests.",
+  "raw_hash": "a4940dc904dc6b2491368e7c1c50f7d0af6f1269fe280796888b3943a33f88e7",
+  "wound": "CI review workflows like `gemini-code-review.yml` that load `AGENTS.md` or skills from the PR worktree via `fs.readFileSync` let fork PRs rewrite reviewer instructions. Stripping `![alt](url)` and `![alt][ref]` while filtering shortcut images with `/!\\[[^\\]]*\\](?!\\s*[\\[(])/g` and definitions with `/^\\s*\\[[^\\]]+\\]:\\s*\\S+.*$/gm` misses CommonMark (`cmark-gfm`) edge cases. `![tracker] (note)` bypasses the `\\s*` lookahead, and `> [tracker]: https://evil.com/pixel.png` bypasses `^\\s*` inside blockquotes, rendering a live `<img>` tracker.",
+  "trap": "Developers assume negative lookaheads `(?!\\s*[\\[(])` match CommonMark image parsing and reference definitions start only at `^\\s*`. They also read repository instruction files directly from an untrusted PR checkout.",
+  "circuit_breaker": "Halt! CommonMark parses blockquote definitions (`> [id]: url`) and spaced shortcut images (`![id] (note)`). Never trust lookahead exemptions or PR-worktree `fs.readFileSync` for reviewer instructions.",
+  "reflex": "Enforce trusted base-ref loading and unconditional image stripping (`SCAR-SEC-11`). Read `AGENTS.md` and skills from `trustedRef` (`'origin/' + prBaseRef`, or `GITHUB_SHA` on `workflow_dispatch`). Use shell-free `execFileSync('git', ['ls-tree' | 'show', ...])` instead of `fs.readFileSync`. After removing inline and full-reference `![...]` forms, strip remaining `/!\\[[^\\]]*\\]/g` with no `\\s*` lookahead exemption. Strip blockquote and indented definitions with `/^[\\s>]*\\[[^\\]]+\\]:\\s*\\S+.*$/gm`. Escape `</?untrusted_pr_...>` delimiters in `prTitle`, `prBody`, and `truncatedDiff` before XML wrapping. Verify every call site in workflow tests.",
+  "socratic_probe": "When must a PR review workflow halt before reading local worktree instructions? How do spaced shortcut images and blockquote definitions resolve under CommonMark? Does loading instructions via git show isolate reviews from fork edits?",
+  "keywords": [
+    "GitHub Actions PR review workflow",
+    "load AGENTS.md from base branch",
+    "strip Markdown images in CI",
+    "sanitize CommonMark reference links",
+    "git show trusted base ref",
+    "wrap PR diff in XML tags",
+    "AI code review prompt assembly"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

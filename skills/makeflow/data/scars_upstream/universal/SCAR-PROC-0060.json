@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0060",
+  "ss_id": "SCAR-PROC-60",
+  "original_id": null,
+  "title": "The Collaborative Review \"Thinking-Out-Loud\" Triage Dilemma (Review Retraction & Wave Recognition)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 1 (Ticket Analysis) / Step 2 (Workbench Triage) / Step 12 (Reviewer Feedback Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent reviewing pull request feedback treats exploratory, stream-of-consciousness reviewer musings as binding requirements, reverting working code or introducing unnecessary churn to satisfy initial suggestions that the reviewer explicitly waived in an edit or postscript.",
+  "raw_trap": "Uniform Literalism & Temporal Blindness. LLMs parse reviewer comments with flat, uniform literalism. When a collaborator writes: *\"1. Do X... Edit: Actually X is fine since you usually start from Y. We can leave it as is. Edit 2: But Z is broken.\"*, a naive agent attempts to address both X and Z, or enters confused debate over why earlier commits failed to implement X, violating reviewer intent.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dialectical Review Triage Invariant**:\n  $$\\forall R \\in \\text{ReviewComments}, \\quad \\operatorname{ExtractActionable}(R) = \\operatorname{Filter}(\\operatorname{TemporalChronology}(R), \\lambda c. \\neg \\operatorname{IsWaived}(c))$$\n  Review feedback must be evaluated dialectically across its full temporal progression:\n  1. *Edit & Postscript Precedence*: Subsequent edits, self-corrections, and explicit waivers (*\"we can leave it as is\"*) strictly supersede earlier exploratory impressions.\n  2. *Net Invariant Extraction*: The agent must distill only the net actionable invariant (unwaived defect reports) before drafting implementation plans or altering code.\n  3. *Historical Archaeology*: When reviewing comments, consult recent commit logs to understand what prior rounds already resolved.",
+  "raw_hash": "bf86a80bff334b9acee2d6517322ca1faf26179c64bbfab37938ee76de9f9efe",
+  "wound": "When processing pull request feedback, an agent treats exploratory reviewer remarks as mandatory change requests. The agent reverts working code or adds churn to satisfy early suggestions that the reviewer explicitly waived in a later edit.",
+  "trap": "Agents parse review comments with flat literalism instead of reading chronological edits. When a reviewer edits a comment to waive item X while keeping item Z, a literal agent still alters X.",
+  "circuit_breaker": null,
+  "reflex": "Evaluate review comments chronologically and extract only unwaived actionable requirements.\n\n$$\\forall R \\in \\text{ReviewComments}, \\quad \\operatorname{ExtractActionable}(R) = \\operatorname{Filter}(\\operatorname{TemporalChronology}(R), \\lambda c. \\neg \\operatorname{IsWaived}(c))$$\n\n1. Treat later edits, self-corrections, and explicit waivers as superseding earlier exploratory remarks.\n2. Distill only the net unwaived defects before drafting plans or editing code.\n3. Consult recent commit logs to confirm what earlier review rounds already addressed.",
+  "socratic_probe": "Did the reviewer edit, retract, or explicitly waive any earlier remark in later comments? Which net actionable requests remain unaddressed after checking recent commits and chronological replies?",
+  "keywords": [
+    "read pull request review comments",
+    "parse edited reviewer feedback",
+    "extract actionable PR feedback",
+    "review comment triage workflow",
+    "check commit log during PR review",
+    "collaborator review discussion"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

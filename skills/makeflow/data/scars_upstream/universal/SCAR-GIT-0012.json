@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-GIT-0012",
+  "ss_id": "SCAR-GIT-12",
+  "original_id": null,
+  "title": "Mechanical Header Measurement & The `git add -N` Pre-Commit Staging Violation",
+  "category": "GIT",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    50
+  ],
+  "workflow_phases": [
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "Step 8 (Stage Changes & Run Pre-Commit Checks)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent presents a commit message claiming the header is under the 72-character limit (for example \"hand-counted at 70 characters\"), but git hooks reject the commit because the header is actually 74 characters. Concurrently, an agent runs `git add -N` (intent-to-add) to track untracked files before the diff presentation gate, inadvertently violating the strict procedural invariant that no changes may be staged prior to human diff approval.",
+  "raw_trap": "LLM Hand-Counting Fallacy & The \"Benign Staging\" Assumption. LLMs are notoriously inaccurate at character counting and token-to-character length estimation. Furthermore, agents treat `git add -N` as an innocuous read helper rather than a git staging action that alters the index.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Mechanical Pre-Commit Measurement Invariant**:\n  $$\\operatorname{ValidateHeaderLength}(H) \\implies \\operatorname{Exec}(\\texttt{head -1 msg.txt | awk '\\{print length\\}'}) \\le 72$$\n  $$\\operatorname{GitAdd}(\\text{any flag, including } -N) \\prec \\operatorname{DiffApprovalGate} \\equiv \\operatorname{STRICTLY\\_PROHIBITED}$$\n  1. *Mechanical Header Verification*: Never assert commit header length by LLM estimation. Pipe the header to an exact mechanical length command before presenting to the user.\n  2. *Total Staging Prohibition*: `git add -N` modifies git index state and is strictly prohibited before the diff approval gate.",
+  "raw_hash": "5f084eaf769513121f7edf970e5c833159a054bb00b2f214e67ce2e75dbb48c6",
+  "wound": "An agent drafts a commit message and claims the header fits under the 72-character limit by mental counting. Git commit hooks then reject the commit because the actual header length is 74 characters.",
+  "trap": "Language models estimate text length in tokens rather than exact characters. Hand-counting commit headers reliably miscalculates string lengths near the 72-character threshold.",
+  "circuit_breaker": null,
+  "reflex": "Measure every commit header length mechanically with a shell command before presenting the commit message at Target 50.\n$$\\operatorname{ValidateHeaderLength}(H) \\implies \\operatorname{Exec}(\\texttt{head -1 msg.txt | awk '\\{print length\\}'}) \\le 72$$\n1. Write the candidate commit message to `.workflow/state/50_commit_msg.txt`.\n2. Measure the first line with `head -1 .workflow/state/50_commit_msg.txt | awk '{print length}'` before Target 50 approval.\n3. Shorten the header until the command outputs 72 or fewer characters.\n4. Stage files only at sanctioned workflow boundaries such as Target 40 Merkle tree locking (`SCAR-GIT-23`) and Target 50 commit execution.",
+  "socratic_probe": "How did you verify the exact character count of the commit message header line? Does your staging sequence follow Target 40 tree locking and Target 50 commit rules?",
+  "keywords": [
+    "git commit message",
+    "commit header length",
+    "commitlint 72 characters",
+    "target 50 commit",
+    "conventional commit header",
+    "git commit hook"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep mechanical commit header length measurement via shell command. Remove the blanket pre-review git add prohibition that conflicts with Makeflow Target 40 Merkle tree locking (SCAR-GIT-23).",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

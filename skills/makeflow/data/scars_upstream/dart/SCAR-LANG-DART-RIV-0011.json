@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0011",
+  "ss_id": "SCAR-RIV-11",
+  "original_id": null,
+  "title": "The Riverpod 3 Notifier Encapsulation Invariant (`avoid_public_notifier_properties` vs Concurrency Barrier Exposure)",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 4 (Plan Approval) / Step 6 (TDD Implementation) / Step 7 (Local Static Analysis)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An internal reentrancy guard, lock, or concurrency flag is defined inside a Riverpod `AsyncNotifier` (such as `bool _isRequestingPermission = false;`) and exposed via a public getter (`bool get isRequestingPermission => _isRequestingPermission;`) for caller inspection or testing. While the code compiles and passes local unit tests, remote continuous integration fails on static analysis with fatal lint violations:\n  $$\\text{avoid\\_public\\_notifier\\_properties: Notifiers should not have public properties/getters. Instead, all their public API should be exposed through their state.}$$\n  The unhandled lint breaks the CI matrix, requires an emergency triage commit, and creates review thrash across automated review bots.",
+  "raw_trap": "The OOP Public Field Exposure Reflex. Pre-training data is saturated with standard object-oriented class design where internal boolean flags are routinely surfaced via public read-only getters (`bool get isBusy => _isBusy;`). Autoregressive models instinctively emit these accessors on notifier classes, failing to internalize Riverpod 3's strict architectural invariant: notifiers are reactive state machines whose *only* public data contract is the reactive `state` itself.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pure State Encapsulation & Private Concurrency Barrier Invariant**:\n  $$\\forall P \\in \\text{NotifierProperties}, \\quad P \\in \\text{PublicAPI} \\iff (P \\equiv \\text{state}) \\lor (P \\in \\text{Methods})$$\n  1. *Strict Barrier Privacy*: All concurrency locks, reentrancy guards, subscription handles, and lifecycle listeners inside a Riverpod `Notifier` or `AsyncNotifier` must remain strictly private (prefixed with `_`).\n  2. *State-Carried Observability*: If downstream widgets or callers must observe whether an operation is in-flight, that status must be reflected directly in the notifier's `state` (for example via `AsyncLoading`, a status flag in a domain model, or a distinct sealed substate), never as an out-of-band property on the notifier instance.\n  3. *Local Pre-Commit Lint Parity*: Always run workspace static analysis with fatal lints (`fvm flutter analyze --fatal-infos`) locally before staging, catching framework-specific linter rules prior to pushing.",
+  "raw_hash": "33999f50c0a645d0382b54ea0337b405a49503e0412f31416f939dbfb6cbf591",
+  "wound": "Exposing an internal concurrency flag like `bool _isRequestingPermission = false;` through a public getter `bool get isRequestingPermission => _isRequestingPermission;` on an `AsyncNotifier` passes unit tests but fails CI static analysis.\n$$\\text{avoid\\_public\\_notifier\\_properties: Notifiers should not have public properties/getters. Instead, all their public API should be exposed through their state.}$$\nThat lint failure breaks CI and causes unnecessary triage commits.",
+  "trap": "Standard OOP habits prompt models to expose internal flags through public getters like `bool get isBusy => _isBusy;`. Models forget that Riverpod 3 notifiers expose public data solely through `state`.",
+  "circuit_breaker": null,
+  "reflex": "Apply the Pure State Encapsulation and Private Concurrency Barrier Invariant.\n$$\\forall P \\in \\text{NotifierProperties}, \\quad P \\in \\text{PublicAPI} \\iff (P \\equiv \\text{state}) \\lor (P \\in \\text{Methods})$$\n1. Keep concurrency locks, reentrancy guards, subscription handles, and listeners strictly private with a `_` prefix inside `Notifier` and `AsyncNotifier`.\n2. Expose observable in-flight status through `state` using `AsyncLoading`, a model field, or a sealed substate.\n3. Run `fvm flutter analyze --fatal-infos` locally before staging commits.",
+  "socratic_probe": "Are all concurrency flags and guards on this Riverpod `Notifier` strictly private with a `_` prefix? If callers need in-flight status, can you model that status inside `state` and verify with `flutter analyze --fatal-infos`?",
+  "keywords": [
+    "riverpod 3 AsyncNotifier concurrency guard",
+    "avoid_public_notifier_properties flutter analyze",
+    "notifier in-flight status AsyncLoading state",
+    "riverpod notifier public api encapsulation",
+    "fvm flutter analyze fatal-infos local",
+    "private reentrancy flag dart notifier"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-OTEL-0002",
+  "ss_id": "SCAR-OTEL-02",
+  "original_id": null,
+  "title": "The Transformer Wrapper Dropped-Event Span Leak (The Concurrency Lifecycle Omission & Dropped Event Tracing Trap)",
+  "category": "OTEL",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In OpenTelemetry distributed tracing wrappers for event transformers (`tracedBloc`), event handler execution is wrapped with deferred completion logic to accommodate asynchronous or unawaited timers:\n```dart\n  if (result is Future) {\n    return result.then((_) {\n      endSpanOk();\n    }).catchError((error, stackTrace) {\n      endSpanError(error, stackTrace);\n      Error.throwWithStackTrace(error, stackTrace);\n    });\n  }\n  if (handlerInvoked) {\n    endSpanOk();\n  }\n  ```\n  When concurrency transformers (such as `droppable()`) drop incoming events due to active handler saturation, the transformer returns synchronously without invoking `handler`. Because `result is Future` evaluates to `false` and `handlerInvoked` evaluates to `false`, `endSpanOk()` is completely skipped. The open span remains unended in memory indefinitely, causing severe memory leaks, trace buffer exhaustion, and ghost telemetry under high-throughput event streams.",
+  "raw_trap": "The Happy / Deferred Path Dichotomy Trap. Developers and generative models anchor on the binary choice between synchronous immediate execution and deferred `Future` completion. They omit the third, non-invoked operational lane in reactive concurrency: deliberate event dropping, debouncing, or task preemption where the transformer returns without executing the handler at all.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Transformer Dropped-Event Span Finality Invariant**:\n$$\\forall e \\in \\operatorname{Events}, \\quad \\operatorname{Trace}(e) \\implies \\operatorname{End}(\\operatorname{Span}(e)) \\text{ across all branches: } \\{\\text{Executed}, \\text{Deferred}, \\text{Dropped}, \\text{Thrown}\\}$$\n  1. *Complete Execution Branch Accounting*: Distributed tracing wrappers around event transformers MUST account for all four execution outcomes. If a transformer finishes synchronously without invoking the handler (`handlerInvoked == false`), the span MUST be ended immediately with deliberate contention status (`StatusCode.ok` with `'bloc.contention': true` or event dropped telemetry).\n  2. *Zero-Leak Concurrency Test Suite*: Any tracing or metering transformer wrapper must be verified by isolated unit tests asserting that active span registries are completely empty after processing dropped, preempted, and zero-emit event streams.",
+  "raw_hash": "e2cbc4749372e1382df63c2e44ea1c30c762c5b6e6bf8849c6c7c038d69f036d",
+  "wound": "An event transformer controls how a system processes events. Developers wrap event handlers in `tracedBloc` with deferred completion logic for asynchronous timers.\n```dart\n  if (result is Future) {\n    return result.then((_) {\n      endSpanOk();\n    }).catchError((error, stackTrace) {\n      endSpanError(error, stackTrace);\n      Error.throwWithStackTrace(error, stackTrace);\n    });\n  }\n  if (handlerInvoked) {\n    endSpanOk();\n  }\n  ```\nConcurrency transformers such as `droppable()` drop incoming events when handlers saturate. The transformer returns synchronously without invoking `handler`. Because `result is Future` is `false` and `handlerInvoked` is `false`, the wrapper skips `endSpanOk()`. The open span stays in memory. This causes memory leaks, trace buffer exhaustion, and ghost telemetry under high-throughput streams.",
+  "trap": "Developers anchor on a binary choice between immediate execution and deferred `Future` completion. They omit the non-invoked path in reactive concurrency. In this path, the transformer drops, debounces, or preempts events without running the handler.",
+  "circuit_breaker": null,
+  "reflex": "Enforce span finality across every execution branch.\n$$\\forall e \\in \\operatorname{Events}, \\quad \\operatorname{Trace}(e) \\implies \\operatorname{End}(\\operatorname{Span}(e)) \\text{ across all branches: } \\{\\text{Executed}, \\text{Deferred}, \\text{Dropped}, \\text{Thrown}\\}$$\nAccount for all four execution outcomes in distributed tracing transformer wrappers. If a transformer finishes synchronously with `handlerInvoked == false`, end the span immediately. Set the span status to `StatusCode.ok` with `'bloc.contention': true`. Verify tracing transformer wrappers with isolated unit tests. Assert that active span registries stay empty after dropped, preempted, or zero-emit event streams.",
+  "socratic_probe": "When a concurrency transformer drops an event before handler execution, how does the tracing wrapper close the open span? If `handlerInvoked` stays false, will setting contention status prevent unbounded trace buffer growth? Do unit tests assert empty active span registries after dropped or preempted event streams?",
+  "keywords": [
+    "OpenTelemetry event transformer tracing",
+    "Dart BLoC span wrapper",
+    "tracedBloc handler lifecycle",
+    "droppable concurrency transformer telemetry",
+    "deferred Future span completion",
+    "endSpanOk span finality",
+    "bloc contention span attribute",
+    "active span registry unit test"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-DOC-0007",
+  "ss_id": "SCAR-DOC-07",
+  "original_id": null,
+  "title": "Architectural Fidelity in Documentation Code Snippets (The Didactic Reactive Anti-Pattern Trap / Invariant Leak in Tutorial Samples)",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Developers or AI assistants copying code samples from official framework documentation, READMEs, or showcase sites introduce critical architectural flaws—such as instantiating reactive signals (`computed()` or `effect()`) inside transient UI render loops (`Component.build()` or `Widget.build()`)—causing runaway memory leaks, orphaned graph nodes, and recomputation cascades.",
+  "raw_trap": "The Didactic Simplification Fallacy. Sacrificing lifecycle correctness and architectural discipline for brevity in documentation examples (for example creating an inline `computed(() => ...)` inside a `StatelessComponent.build()` method to save five lines of example boilerplate).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Code Snippet Invariant Parity**:\nAll code examples authored in public documentation, website guides, READMEs, and AI assistant skills MUST strictly uphold production framework invariants. When demonstrating derived reactive signals in UI components, examples must explicitly bind them to long-lived lifecycle containers (such as `StatefulComponent` / `StatefulWidget` with `late final` field initialization or dedicated controller classes), never allocating reactive nodes within transient build closures.",
+  "raw_hash": "09963ce7f2ff826a2bf587947847ed3ea9680c7ae2b8993f72bd6ebb6cebe60e",
+  "wound": "Developers and AI assistants copy code snippets from docs, READMEs, or showcase sites directly into production apps. Snippets that create `computed()` or `effect()` inside `Component.build()` or `Widget.build()` cause runaway memory growth, orphaned signal nodes, and recomputation cascades.",
+  "trap": "Authors sacrifice lifecycle discipline for snippet brevity. For example, an author places an inline `computed(() => ...)` inside `StatelessComponent.build()` to save five lines of example code.",
+  "circuit_breaker": null,
+  "reflex": "Uphold production framework invariants in every README, guide, website snippet, and agent skill example. Bind derived signals in UI examples to `StatefulComponent` or `StatefulWidget` with `late final` fields or controller classes. Never allocate reactive nodes inside transient build closures.",
+  "socratic_probe": "What happens if developers copy a documentation snippet directly into a rebuild-heavy UI tree? Does the example bind `computed()` or `effect()` to a long-lived lifecycle container?",
+  "keywords": [
+    "write flutter documentation examples",
+    "readme code snippet reactive signals",
+    "computed signal in StatefulWidget",
+    "effect lifecycle in Component.build",
+    "tutorial example architecture",
+    "jaspr reactive signal example",
+    "documentation code sample review"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

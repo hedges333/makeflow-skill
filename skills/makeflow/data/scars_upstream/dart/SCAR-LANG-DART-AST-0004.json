@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-AST-0004",
+  "ss_id": "SCAR-AST-04",
+  "original_id": null,
+  "title": "AST Constructor Initialization Lint Hazards (Factory Context & Generative Redirection Paradoxes)",
+  "category": "AST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Static analyzer lint rules enforcing mandatory constructor initialization (such as requiring classes adopting state mixins to call an initialization method in their constructors) create unsolvable diagnostic paradoxes when they visit all constructors indiscriminately:\n1. *Factory Context Absurdity*: Standard factory constructors (`factory Foo() { ... }`) have no `this` context in Dart; demanding that a factory call an instance method produces a static compile-time error (`Error: 'this' cannot be used in a factory constructor`).\n  2. *Generative Redirection Grammar Violation*: Redirecting generative constructors (`Foo(x) : this._(x);`) cannot possess a body under Dart grammar (`ConstructorDeclaration.body` must be empty); demanding that an initialization call be placed in the body requires adding a block body, which triggers an immediate syntax error.\n  Furthermore, anchoring the diagnostic to `ClassDeclaration.name` prevents automated IDE quick-fixes from targeting the specific constructor, causing quick-fixes to fail on unnamed or overloaded constructors.",
+  "raw_trap": "Indiscriminate Constructor Visiting & Class-Level Diagnostic Anchoring. Pre-trained models write loops over `classDecl.members.whereType<ConstructorDeclaration>()` checking only `ctor.redirectedConstructor == null` (which only skips factory redirects), assuming all other constructors can legally contain instance method calls in their bodies. They anchor the lint to the class name rather than the constructor token.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Unconditional Factory/Redirect Filtering & Constructor Token Anchoring**:\n1. *Unconditional Factory and Generative Redirect Filtering*: In constructor traversal loops, unconditionally skip both factory constructors (`if (ctor.factoryKeyword != null) continue;`) and redirecting generative constructors (`if (ctor.initializers.any((i) => i is RedirectingConstructorInvocation)) continue;`).\n  2. *Constructor Token Anchoring*: Anchor the lint diagnostic directly to the constructor identifier token (`ctor.name ?? ctor.returnType.beginToken`), allowing automated quick-fixes to target the exact constructor.\n  3. *Default Constructor Synthesis*: If a class declares zero constructors, synthesize a missing default constructor (`ClassName() { initMixin(initialState: TODO); }`) without corrupting adjacent class member tokens.\n  4. *Exhaustive AST Unit Tests*: Guard every constructor-targeting lint with unit test suites covering generative, named, unnamed, block factory, redirecting factory, and redirecting generative constructors.",
+  "raw_hash": "9f58972ccb85fb32ac25640405a2b99081e253c8165963d01c8248d54637fb8d",
+  "wound": "Constructor initialization lint rules create unsolvable errors when visiting every constructor indiscriminately. Factory constructors like `factory Foo() { ... }` lack a `this` context and fail with `Error: 'this' cannot be used in a factory constructor`. Redirecting generative constructors like `Foo(x) : this._(x);` require an empty `ConstructorDeclaration.body` under Dart grammar. Adding a body causes a syntax error. Anchoring diagnostics to `ClassDeclaration.name` also breaks quick-fixes on unnamed or overloaded constructors.",
+  "trap": "Models iterate `classDecl.members.whereType<ConstructorDeclaration>()` and check only `ctor.redirectedConstructor == null`, which skips only factory redirects. They assume other constructors can run instance calls and anchor diagnostics to the class name instead of the constructor token.",
+  "circuit_breaker": null,
+  "reflex": "Filter factory and redirecting generative constructors during AST traversal.\nSkip factory constructors with `if (ctor.factoryKeyword != null) continue;`.\nSkip redirecting generative constructors with `if (ctor.initializers.any((i) => i is RedirectingConstructorInvocation)) continue;`.\nAnchor diagnostics to the constructor token `ctor.name ?? ctor.returnType.beginToken`.\nIf a class declares zero constructors, synthesize `ClassName() { initMixin(initialState: TODO); }` cleanly.\nWrite AST unit tests covering generative, named, unnamed, block factory, redirecting factory, and redirecting generative constructors.",
+  "socratic_probe": "If a lint rule demands instance calls inside factory or redirecting constructors, will Dart reject the code? If diagnostics anchor to `ClassDeclaration.name`, will quick-fixes fail on unnamed or overloaded constructors? Did you skip factory and redirecting constructors and anchor diagnostics to constructor tokens?",
+  "keywords": [
+    "Dart ConstructorDeclaration AST lint",
+    "factory constructor AST check",
+    "RedirectingConstructorInvocation traversal",
+    "constructor token diagnostic anchor",
+    "default constructor quick-fix synthesis",
+    "mixin initialization lint rule",
+    "Dart analyzer constructor inspection"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

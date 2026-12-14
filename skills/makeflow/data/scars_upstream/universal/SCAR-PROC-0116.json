@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0116",
+  "ss_id": "SCAR-PROC-116",
+  "original_id": null,
+  "title": "Multi-Line Shell Exit-Code Masking (`zsh` Without `set -euo pipefail`) and Directory-Scoped `dart format` Omission",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    50
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit"
+  ],
+  "ss_targets": [
+    "3, 5 (Target 3: Red-Green-Refactor TDD & Target 5: Pre-Commit Verification & Human Commit Gate)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `RandalSchwartz/BlocSignal` [Issue #330](https://github.com/RandalSchwartz/BlocSignal/issues/330) ([PR #359](https://github.com/RandalSchwartz/BlocSignal/pull/359), [Conversation 330](conversation://fbf0be58-fa96-4275-8c4d-5d805e02f735)), two newly edited test files (`website/test/docs_registry_test.dart` and `website/test/pub_api_registry_test.dart`) escaped both Target 3 (`implementation-diff`) and Target 5 (`commit`) local formatting verification and broke remote Ubuntu CI (`Run 38073176865`, `Verify Code Formatting`), requiring a second commit and push cycle (`19717e8`) and prompting the operator's Socratic etiology probe at `Step 151` (*\"also, why wasn't that caught before the first commit or push?\"*):\n1. *Target 3 Directory-Scoped Formatting Omission (`Step 31` of TDD Worker `2cebe02b`)*: After adding regression tests in `website/test/docs_registry_test.dart` and `website/test/pub_api_registry_test.dart`, the TDD Worker executed a directory-scoped format command (`dart format website/lib/ website/tool/`), which printed `Formatted 5 files (0 changed)` while completely omitting `website/test/`.\n  2. *Target 5 Multi-Line `zsh` Exit-Code Masking (`Steps 107–110`)*: During Target 5 pre-commit verification (`Step 107`), the Orchestrator invoked a 4-line newline-separated `zsh` command without `set -euo pipefail` or `&&`:\n     ```zsh\n     dart format --output=none --set-exit-if-changed .\n     dart analyze --fatal-infos --fatal-warnings\n     git add -N . && git diff $(git merge-base HEAD origin/main) | shasum -a 256\n     git status --short --branch\n     ```\n     At `Step 110`, line 1 (`dart format --output=none --set-exit-if-changed .`) printed `Changed website/test/docs_registry_test.dart`, `Changed website/test/pub_api_registry_test.dart`, `Formatted 388 files (2 changed) in 1.09 seconds.` and exited with non-zero code `1` (without modifying files on disk because `--output=none` is a dry-run check). However, because `zsh` executes newline-separated commands without `errexit` (`set -e`) by default, execution continued through lines 2, 3, and 4, and line 4 (`git status --short --branch`) exited with code `0`—causing the `run_command` tool wrapper to report `The command exited with code 0.` and masking the formatting failure.",
+  "raw_trap": "1. *Subdirectory-Scoped Formatting in Target 3*: Passing explicit subdirectories (`website/lib/ website/tool/`) to `dart format` instead of formatting the entire workspace or package root (`dart format .`), leaving modified `test/` or `example/` files unformatted.\n  2. *Last-Command Exit Projection in Multi-Line Shell Scripts*: In POSIX and `zsh` shells without `set -e`, a newline-separated command sequence $\\mathcal{B} = (c_1; c_2; \\dots; c_N)$ returns only the exit status of the final command ($\\operatorname{exit}(\\mathcal{B}) = \\operatorname{exit}(c_N)$). Placing a read-only status command (`git status`) at the end of a multi-line verification block overwrites any non-zero exit code from earlier verification gates (`dart format`, `dart analyze`).\n  3. *Dry-Run Summary Misreading*: Misinterpreting `Formatted N files (M changed)` under `--output=none --set-exit-if-changed` as an in-place formatting completion rather than a failed dry-run check when $M > 0$.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Strict Shell Conjunction (`set -euo pipefail`) & Unscoped Workspace Format Gate Invariant**:\n$$\\forall \\mathcal{B} = (c_1, \\dots, c_N) \\in \\text{Verify}_{T_3, T_5}, \\qquad \\operatorname{Prepend}(\\texttt{set -euo pipefail}) \\implies \\left(\\operatorname{exit}(\\mathcal{B}) = 0 \\iff \\bigwedge_{i=1}^{N} \\big(\\operatorname{exit}(c_i) = 0\\big)\\right)$$\n  1. *Unscoped Target 3 Formatting*: Target 3 TDD Workers MUST execute unscoped `dart format .` (or `dart format <package_root>/` covering `lib/`, `bin/`, `tool/`, `example/`, and `test/`) before returning completion.\n  2. *Mandatory `set -euo pipefail` or `&&` Chaining at Target 3 and Target 5*: Every multi-command verification script in `run_command` MUST begin with `set -euo pipefail` (or chain every command with `&&`) so any non-zero exit code immediately aborts execution and propagates to the tool runner.\n  3. *Zero-Changed Dry-Run Assertion*: When running `dart format --output=none --set-exit-if-changed .`, explicitly verify both that the command exits `0` and that stdout reports `(0 changed)` before staging and committing.",
+  "raw_hash": "71d40b35a2d8f7db8a62b39f7e42954dc53f2a4378f13e447c15c3026e512686",
+  "wound": "Two new test files (`website/test/docs_registry_test.dart`, `website/test/pub_api_registry_test.dart`) bypassed local formatting checks and failed remote Ubuntu CI. At Target 3, the TDD worker ran directory-scoped `dart format website/lib/ website/tool/` and missed `website/test/`. At Target 5, the orchestrator ran a four-line `zsh` block without `set -euo pipefail` or `&&`.\n\n```zsh\n     dart format --output=none --set-exit-if-changed .\n     dart analyze --fatal-infos --fatal-warnings\n     git add -N . && git diff $(git merge-base HEAD origin/main) | shasum -a 256\n     git status --short --branch\n     ```\n\nLine 1 exited `1` with two changed files, but `zsh` continued running and line 4 (`git status --short --branch`) exited `0`, hiding the failure.",
+  "trap": "Formatting explicit subdirectories (`website/lib/ website/tool/`) instead of the workspace root (`dart format .`) skips modified `test/` and `example/` files. Without `set -e`, a multi-line shell block $\\mathcal{B} = (c_1; c_2; \\dots; c_N)$ returns only the final exit code ($\\operatorname{exit}(\\mathcal{B}) = \\operatorname{exit}(c_N)$). Ending with `git status` hides earlier failures, and agents misread `Formatted N files (M changed)` with $M > 0$ under `--output=none --set-exit-if-changed` as formatted.",
+  "circuit_breaker": null,
+  "reflex": "Prepend `set -euo pipefail` to multi-line verification commands and run unscoped workspace formatting.\n\n$$\\forall \\mathcal{B} = (c_1, \\dots, c_N) \\in \\text{Verify}_{T_3, T_5}, \\qquad \\operatorname{Prepend}(\\texttt{set -euo pipefail}) \\implies \\left(\\operatorname{exit}(\\mathcal{B}) = 0 \\iff \\bigwedge_{i=1}^{N} \\big(\\operatorname{exit}(c_i) = 0\\big)\\right)$$\n\n1. Run unscoped `dart format .` or `dart format <package_root>/` across `lib/`, `bin/`, `tool/`, `example/`, and `test/` before finishing Target 3.\n2. Start every multi-command `run_command` verification script with `set -euo pipefail` or chain every command with `&&`.\n3. When running `dart format --output=none --set-exit-if-changed .`, confirm both exit code `0` and `(0 changed)` before staging or committing.",
+  "socratic_probe": "Does your multi-command verification script start with `set -euo pipefail` or `&&` so earlier non-zero exits halt immediately? Did formatting cover `test/` and `example/` at the workspace root?",
+  "keywords": [
+    "run pre-commit format and analyze checks",
+    "chain multi-line verification commands in shell",
+    "format entire workspace including test directory",
+    "verify dart format dry run output",
+    "use set -euo pipefail in run_command",
+    "check formatting before git commit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

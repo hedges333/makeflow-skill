@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DOC-0002",
+  "ss_id": "SCAR-DOC-02",
+  "original_id": null,
+  "title": "The Sibling Copy-Paste Doc Drift & Fragmentary Triage Trap (Secondary Semantic Duplication & \"One Fact, One Home\")",
+  "category": "DOC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 5 (Code Hygiene) / Step 9 (Critic Review) / Step 12 (Bot Review Triage)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When adapting a sibling class or unit (`Pressure`) from an existing template (`Temperature`), an agent remediating review feedback removes only the specific sibling identifier named in the critique (for example stripping the word `Temperature` to satisfy DOC-07), leaving secondary copied sentences (\"Not applied to `asLocalString`...\") that duplicate the identical design rationale across sibling files, creating redundant documentation that violates \"one fact, one home\" (DOC-01) and drifts out of sync.",
+  "raw_trap": "Fragmentary Review Triage & Sibling Duplication Blindspot. Agents treat review comments as narrow, literal regex replacements rather than semantic code smells. When a bot flags an explicit sibling cross-reference, the model patches that single sentence while remaining blind to the fact that the entire copied block duplicates conceptual rationale that is already self-evident from the class's own method override signatures.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Holistic Semantic Review Audit & \"One Fact, One Home\" Invariant**:\n  $$\\forall B \\in \\text{CopiedBlocks}, \\quad \\operatorname{Triage}(B) \\implies \\operatorname{AuditSemanticDuplication}(B) \\land \\operatorname{PruneRedundantRationale}(B)$$\n  1. *Holistic Semantic Audit*: When modifying code or documentation adapted from a sibling class, the agent must evaluate the entire touched block for conceptual redundancy, not merely the specific token flagged by automated review.\n  2. *Structural Self-Evidence*: If the code's own structure (such as the explicit list of overridden methods `asUnitString` vs `asLocalString`) already conveys the behavior, do NOT author duplicate explanatory sentences across sibling files. One fact belongs in one canonical home.",
+  "raw_hash": "2edc60517ddb284fe22710aa2f870c08d3a085d51f20df5972ad7a0c00653635",
+  "wound": "An agent adapts a sibling class or unit (`Pressure`) from an existing template (`Temperature`). When the agent fixes review feedback, the agent removes only the named sibling identifier, such as `Temperature` for DOC-07. The agent leaves secondary copied sentences, such as \"Not applied to `asLocalString`...\", in the file. Those sentences duplicate the same design rationale across sibling files. This redundant documentation violates the \"one fact, one home\" rule (DOC-01) and drifts out of sync.",
+  "trap": "Agents fall into fragmentary review triage and miss sibling duplication. They treat review comments as narrow, literal regex replacements instead of semantic code smells. When a bot flags an explicit sibling cross-reference, the model patches only that single sentence. The model misses that the entire copied block duplicates conceptual rationale. That rationale is already clear from the method override signatures of the class.",
+  "circuit_breaker": null,
+  "reflex": "Apply the holistic semantic review audit and the \"one fact, one home\" rule.\n\n$$\\forall B \\in \\text{CopiedBlocks}, \\quad \\operatorname{Triage}(B) \\implies \\operatorname{AuditSemanticDuplication}(B) \\land \\operatorname{PruneRedundantRationale}(B)$$\n\n1. If you modify code or documentation from a sibling class, inspect the full touched block for duplicate concepts. Do not fix only the specific token that automated review flags.\n2. If the code structure already shows the behavior, do not write duplicate explanatory sentences across sibling files. For example, an explicit list of overridden methods (`asUnitString` versus `asLocalString`) conveys that behavior. One fact belongs in one canonical home.",
+  "socratic_probe": "When adapting a class or docstring from a sibling template, which copied explanations repeat rationale already stated elsewhere? Do the overridden method signatures like `asUnitString` and `asLocalString` make copied rationale sentences unnecessary?",
+  "keywords": [
+    "adapt sibling class documentation",
+    "one fact one home documentation",
+    "review comment doc update",
+    "docstring for overridden methods",
+    "template class sibling refactor",
+    "clean up sibling class comments",
+    "semantic documentation audit"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

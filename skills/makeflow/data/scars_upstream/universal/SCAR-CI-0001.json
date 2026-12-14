@@ -1,0 +1,64 @@
+{
+  "id": "SCAR-CI-0001",
+  "ss_id": "SCAR-CI-01",
+  "original_id": null,
+  "title": "The Unrehearsed CI Gate Trap (The Gatekeeper Suicide & Local Pre-Push Calibration Invariant)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    50,
+    60
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 60: push"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Introducing or tightening automated verification gates in continuous integration pipelines (such as adding `dart pub downgrade && dart analyze --fatal-infos`, enforcing strict coverage percentage floors, or adding aggressive linting checks in `.github/workflows/*.yml`) causes the pull request pipeline to immediately explode on remote runners upon the very first push. The failure triggers expensive multi-agent remediation cycles, runner queue latency, polluted git commit histories, and human intercession because the existing, supposedly healthy repository baseline does not conform to the newly enforced gate.",
+  "raw_trap": "The Prospective Enforcement Illusion & Remote Oracle Fallacy. Developers and generative agents assume that because a proposed verification gate is conceptually sound and desirable, the existing codebase already satisfies it. Furthermore, agents treat remote CI as an asynchronous test discovery oracle (\"push and pray\"), authoring workflow YAML modifications in isolation without running the exact sequence locally against the current repository state to establish a verified zero-defect baseline and benchmark execution latency.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The CI Gate Rehearsal & Baseline Calibration Invariant**:\n$$\\forall G \\in \\mathcal{G}_{\\text{CI}}, \\quad \\operatorname{Commit}(G) \\implies \\operatorname{LocalRehearse}(G, \\mathcal{S}_{\\text{current}}) == \\operatorname{Clean}(0 \\text{ defects}) \\land \\Delta t_{\\text{exec}} \\le \\tau_{\\text{budget}}$$\n  1. *Mandatory Pre-Push Rehearsal*: Never introduce, modify, or tighten a CI workflow gate without first executing the exact command sequence locally against the current repository tree. Every newly introduced gate must be proven clean locally with zero errors and zero warnings before committing workflow files.\n  2. *Deterministic Predictability (The Parity Invariant)*: No gate shall be committed to CI that cannot be deterministically predicted and evaluated locally prior to `git push`. If a gate cannot be run or predicted locally, it must either be made executable locally, refactored into a deterministic invariant, or decoupled into an asynchronous non-blocking advisory signal.\n  3. *Latency & Resource Benchmarking*: Before adding any automated check to CI, the agent must benchmark its local execution time and CPU overhead. If the added latency exceeds allowable workflow thresholds, the step must be optimized or cached before remote deployment.",
+  "raw_hash": "7a4b0ebd031911cc5cbdcf8324a1aa2baae33f7c16d27906b3ec91957b1e7d93",
+  "wound": "Adding or tightening CI gates in `.github/workflows/*.yml`, such as `dart pub downgrade && dart analyze --fatal-infos`, coverage floors, or strict linting, breaks pull requests on the first push. Because the existing repository baseline violates the new gate, remote runners fail and trigger slow remediation cycles and git history churn.",
+  "trap": "Developers and agents assume the current repository already satisfies a desirable CI gate. They treat remote CI as a test discovery oracle and push workflow YAML edits without rehearsing the exact command sequence or timing locally.",
+  "circuit_breaker": null,
+  "reflex": "Rehearse and benchmark every CI gate locally before committing workflow changes.\n$$\\forall G \\in \\mathcal{G}_{\\text{CI}}, \\quad \\operatorname{Commit}(G) \\implies \\operatorname{LocalRehearse}(G, \\mathcal{S}_{\\text{current}}) == \\operatorname{Clean}(0 \\text{ defects}) \\land \\Delta t_{\\text{exec}} \\le \\tau_{\\text{budget}}$$\n1. Execute the exact CI command sequence locally against the current repository tree.\nProve zero errors and zero warnings before committing workflow files.\n2. Confirm every blocking gate can run deterministically locally before `git push`.\nIf a check cannot run locally, make it a non-blocking advisory signal.\n3. Benchmark local execution time and CPU overhead before deploying to CI.\nOptimize or cache any step that exceeds workflow latency limits.",
+  "socratic_probe": "If you tighten a CI workflow gate without rehearsing locally, will the existing baseline break remote builds? Did you execute the exact CI command sequence locally and verify zero defects before `git push`? Did you benchmark local command duration so the new CI gate stays within pipeline time budgets?",
+  "keywords": [
+    "GitHub Actions workflow check",
+    "CI verification gate setup",
+    "local pre-push CI rehearsal",
+    "workflow YAML quality check",
+    "CI coverage threshold configuration",
+    "pipeline execution time benchmark",
+    "continuous integration lint step"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

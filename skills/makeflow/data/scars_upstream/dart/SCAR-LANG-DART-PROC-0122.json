@@ -1,0 +1,65 @@
+{
+  "id": "SCAR-LANG-DART-PROC-0122",
+  "ss_id": "SCAR-PROC-122",
+  "original_id": null,
+  "title": "Target 7a.4 Upfront Human-Review Policy Evaluation Matrix (`03_human_review_policy.md`), `gh --jq` vs. Pipe-to-`jq --arg` Grammar Partitioning, and Branch-Scoped Monorepo `dart format` Verification",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "bash"
+  ],
+  "frameworks": [
+    "flutter",
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "COPILOT_STATUS"
+  ],
+  "mf_targets": [
+    30,
+    50,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 50: commit",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 30, Target 50, Target 70, Target 75\\."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During execution of `TICKET-831` (`PR #1213 [Proprietary Internal]`, session `3d601603-a363-42ce-aa64-bf6eac2d785e`, implementing the 3-way merged `AGENTS.md` byte-ceiling gate in `.scripts/check_agent_docs.dart` to close the neocortical loop on `SCAR-CI-08` from `TICKET-753`), three distinct procedural and CLI boundaries were exposed:\n  1. *Embedded `gh --jq` Flag Arity Crash (`step_index: 159–161`, `exitCode: 1`)*: In Target 7a.1, the workflow reference manual instructed the agent to run `gh pr view <PR> --json commits,latestReviews,reviewRequests,statusCheckRollup,mergeStateStatus --jq --arg copilotStatus \"$COPILOT_STATUS\" '...'` (or `--argjson`). When executed, the GitHub CLI aborted immediately with `accepts at most 1 arg(s), received 4` (`exitCode: 1`) because `gh --jq <expression>` embeds `gojq` as a single string-valued option flag on `gh` rather than invoking the external `jq` binary, rejecting standalone `jq` flags such as `--arg` and `--argjson`.\n  2. *Unscoped `dart format .` Failure on Unbootstrapped Standalone `example/` Packages & Legacy `.scripts/` (`step_index: 125–131`, `exitCode: 1`)*: In Target 5, running unscoped `fvm dart format --output=none --set-exit-if-changed .` across the monorepo root failed with `Formatted 2289 files (1958 changed)` (`exitCode: 1`) and `Could not find package \"path\" in \"<REPO>_ROOT/packages/...\"` because standalone `packages/*/example` directories (excluded from the root pub workspace per `REPO-02`) lacked local `.dart_tool/package_config.json` files for SDK language-version resolution, while untouched legacy files in `.scripts/` had pre-existing formatting drift outside the PR's scope.\n  3. *Target 7a.4 Bare Branch Menu & Boilerplate Meta-Ticket Reviewer Ambiguity (`step_index: 165–169`)*: Once all CI checks and review bots settled 100% green at Target 7a.4 (`ready-to-land`), the Orchestrator halted and asked the operator to choose between **Branch A (Direct Land)** and **Branch B (Assign `[REVIEWER-01]` on GitHub)**, noting only that the ticket description contained `Designated Reviewer on PR: [REVIEWER-01]`—without reading `references/03_human_review_policy.md` or evaluating the 7 mandatory human review criteria upfront. This forced a Socratic intercession at `step_index: 166` (*\"you have the criteria for requiring a human reviewer?\"*) to verify that `0/7` criteria applied and that `Designated Reviewer on PR: [REVIEWER-01]` was boilerplate copied from the Target 8 meta-ticket template. Furthermore, at Target 8 (`step_index: 181`), the Orchestrator self-reported `NO` human intercessions, illustrating the `SCAR-META-02` self-reporting blind spot whenever an operator asks a Socratic policy question.",
+  "raw_trap": "1. *Conflating Embedded `gh --jq` with Standalone `jq` CLI Grammar*: Assuming that because `gh --jq` evaluates `jq` filter expressions, it also accepts `jq` command-line flags (`--arg`, `--argjson`, `-e`, `-r`) inline before the filter string.\n  2. *Assuming Monorepo Root `dart format .` Matches Pre-Commit Hook Scope in Multi-Workspace Repos*: Applying a single-workspace `dart format .` rule blindly in a polyglot monorepo containing excluded `packages/*/example` sub-projects and legacy `.scripts/` utilities, instead of scoping format verification to branch-modified `.dart` files (`git diff --name-only origin/main -- '*.dart'`) plus `prek`'s staged-file hook semantics.\n  3. *Delegating Policy Evaluation to the Human Operator at Target 7a.4*: Treating the Target 7a.4 landing airlock as a passive multiple-choice prompt (*\"Do you want Branch A or Branch B?\"*) and treating boilerplate `Designated Reviewer on PR: [REVIEWER-01]` strings in auto-generated Target 8 meta-tickets as overriding the repository's objective human-review criteria in `03_human_review_policy.md`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pipe-to-`jq` Parameterization Invariant, Branch-Scoped Monorepo Format Gate, & Upfront Target 7a.4 Policy Matrix (`SCAR-PROC-122`)**:\n  $$\\operatorname{ParameterizedJq}(\\texttt{gh}, \\vec{v}) \\implies \\texttt{gh ... --json } F \\;\\big|\\; \\texttt{jq --arg } k\\; v\\; \\texttt{'...'}$$\n  $$\\operatorname{EnterTarget7a4}(\\Delta_{\\text{PR}}) \\implies \\operatorname{Read}(\\texttt{03\\_human\\_review\\_policy.md}) \\land \\operatorname{EmitCriteriaMatrix}_{1..7}(\\Delta_{\\text{PR}}) \\land \\operatorname{EmitRecommendation}(\\text{Branch A} \\lor \\text{Branch B})$$\n  1. *Grammar Partition Between `gh --jq` and `| jq --arg`*: Use `gh ... --jq '<expr>'` **strictly** for parameterless single-string filter expressions. Whenever a query binds shell variables via `--arg` or `--argjson` (or uses `-e` exit-status assertions), **always pipe** `gh ... --json <fields>` into the standalone `jq` binary (`gh pr view <PR> --json ... | jq --arg copilotStatus \"$COPILOT_STATUS\" '...'`).\n  2. *Merge-Base-Scoped `.dart` Format Verification in Polyglot Monorepos (`FT-197` / `PR #1212` `step_index: 95–100`)*: In repositories containing excluded `packages/*/example` sub-packages or unformatted legacy directories where unscoped `dart format .` fails on untouched files, and where open PR branches are intentionally left unrebased against `origin/main` (`SCAR-GIT-18`), never use two-dot `git diff --name-only origin/main -- \"*.dart\"` (which includes all `.dart` files modified or deleted on `origin/main` since the branch point and fails with `No file or directory found`). Always scope format verification in Target 30 and Target 50 against the three-dot merge-base via `zsh -c 'set -euo pipefail; FILES=$(git diff --name-only $(git merge-base HEAD origin/main) -- \"*.dart\"); if [ -n \"$FILES\" ]; then echo \"$FILES\" | xargs fvm dart format --output=none --set-exit-if-changed; fi'` alongside `prek` hooks and root `fvm flutter analyze --fatal-infos`.\n  3. *Mandatory Upfront 7-Criteria Human Review Matrix at Target 75 (`ready-to-land`)*: Before halting at Sub-step 75, the Orchestrator MUST evaluate the PR diff $\\Delta_{\\text{PR}}$ against all 7 criteria in `references/03_human_review_policy.md` (1. UI/visual changes, 2. New/breaking entities, 3. New workspace package, 4. Major core business logic, 5. Domain specification/calculation impact, 6. Firebase Cloud Functions, 7. Business-inference AI prompts) and include a compact **Human Review Eligibility Matrix (`0/7` vs. `k/7` triggered)** plus an explicit recommendation (**`RECOMMENDED: Branch A (Direct Land)`** when `0/7` criteria apply, or **`RECOMMENDED: Branch B (Assign [REVIEWER-01])`** when $\\ge 1$ criterion applies, or Dual-Key review when modifying shared governance/rule files). If a ticket generated from the Target 90 meta-ticket template contains boilerplate `Designated Reviewer on PR: [REVIEWER-01]` text but touches only CI/test scripts with `0/7` criteria triggered, explicitly note the boilerplate origin and recommend **Branch A (Direct Land)**.",
+  "raw_hash": "4486f6ca70c3359f39f9071ee80fdd7928dad95f8761739cef253d325a1e236b",
+  "wound": "Two CLI boundary issues break pull request verification in Dart monorepos. First, passing `--arg` or `--argjson` after `gh pr view --jq` aborts because `gh --jq` embeds `gojq` as one string flag. Second, running unscoped `dart format --output=none --set-exit-if-changed .` scans excluded `example/` packages and untouched legacy directories. That command reports unrelated files or missing package configurations outside the branch scope.",
+  "trap": "Agents assume `gh --jq` accepts all flags supported by the standalone `jq` binary. They also apply single-package `dart format .` across multi-workspace Dart monorepos. Using two-dot `git diff origin/main` also pulls in files changed on `origin/main` since the branch point.",
+  "circuit_breaker": null,
+  "reflex": "Separate parameterless `gh --jq` queries from piped `jq` filters and scope Dart format checks to the merge-base.\n$$\\operatorname{ParameterizedJq}(\\texttt{gh}, \\vec{v}) \\implies \\texttt{gh ... --json } F \\;\\big|\\; \\texttt{jq --arg } k\\; v\\; \\texttt{'...'}$$\n1. Use `gh ... --jq '<expr>'` only for parameterless single-string filter expressions.\n2. Pipe `gh ... --json <fields>` into standalone `jq` whenever using `--arg`, `--argjson`, `-e`, or `-r`.\n3. Compute branch-modified Dart files from `git merge-base HEAD origin/main` instead of two-dot `origin/main`.\n4. Run `dart format --output=none --set-exit-if-changed` only on existing Dart files modified since that merge-base.\n5. Keep root analyzer checks such as `flutter analyze` or `dart analyze` alongside scoped formatting.",
+  "socratic_probe": "Does your `gh` query pass `--arg` or `-e` flags that require piping `gh --json` into standalone `jq`? Does your `dart format` check scope strictly to files changed since `git merge-base HEAD origin/main`?",
+  "keywords": [
+    "gh pr view json jq arg",
+    "pipe gh json to jq",
+    "dart format monorepo scope",
+    "git merge-base dart files",
+    "dart format set-exit-if-changed",
+    "monorepo example package format",
+    "flutter analyze branch check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep the gh --jq versus pipe-to-jq parameterization rule and merge-base-scoped dart format check. Remove the nonexistent proprietary 03_human_review_policy.md matrix and REVIEWER-01 assignment rule.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

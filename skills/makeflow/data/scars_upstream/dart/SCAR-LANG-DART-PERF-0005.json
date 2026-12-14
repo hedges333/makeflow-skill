@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-PERF-0005",
+  "ss_id": "SCAR-PERF-05",
+  "original_id": null,
+  "title": "Heavy Synchronous Deserialization in Reactive Build Contexts (The Pure Parsing & `useMemoized` Invariant)",
+  "category": "PERF",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Executing heavy JSON deserialization (`jsonDecode(rawJson)`) or complex object graph parsing synchronously inside a Flutter widget's `build()` method or reactive signal getter on every frame. Triggers severe frame-rate drops, UI stutter, and GC allocation spikes during animations or scrolling list interactions.",
+  "raw_trap": "Ephemeral Inline Parsing. Assuming that parsing small JSON strings or annotation payloads inline during the presentation pass has negligible cost, ignoring that `build()` executes at 60Hz/120Hz on every frame invalidation or scroll event.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Build Purity & Presentation-Boundary Memoization Invariant**:\n$$\\forall p \\in \\text{Deserializers}, \\quad \\operatorname{Caller}(p) \\in \\text{Widget.build} \\implies p \\subseteq \\operatorname{useMemoized} \\lor p \\subseteq \\operatorname{AsyncDataLayer}$$\n  Heavy string parsing, JSON decoding, or graphic document generation MUST NEVER execute unmemoized inside a widget `build()` body. If decoding occurs at the presentation layer, it must be memoized using Flutter hooks (`useMemoized(() => parse(raw), [raw])`) or cached in reactive state objects (`Computed`). The parse function itself must be a pure, allocation-minimal mathematical transformation returning optionals (`T?`) with zero build-time side effects (no logging, no network telemetry).",
+  "raw_hash": "b7abee0ce3a77a5031120a2c69e5a705149ede463790007c93330c114fad7f80",
+  "wound": "Running heavy JSON deserialization (`jsonDecode(rawJson)`) or complex object parsing synchronously inside a Flutter widget `build()` method runs every frame. This causes frame drops, interface stutter, and garbage collection spikes during animations or scrolling.",
+  "trap": "Developers assume parsing small JSON strings inline during presentation costs little. They overlook that `build()` executes at 60Hz or 120Hz on every frame invalidation or scroll event.",
+  "circuit_breaker": null,
+  "reflex": "Enforce build purity and presentation-boundary memoization for deserializers.\n$$\\forall p \\in \\text{Deserializers}, \\quad \\operatorname{Caller}(p) \\in \\text{Widget.build} \\implies p \\subseteq \\operatorname{useMemoized} \\lor p \\subseteq \\operatorname{AsyncDataLayer}$$\nNever run unmemoized heavy parsing, JSON decoding, or document generation inside a widget `build()` body. Memoize presentation-layer decoding with `useMemoized(() => parse(raw), [raw])` or cache results in `Computed`. Keep the parse function pure with minimal allocations and optional `T?` returns. Exclude build-time side effects such as logging or network telemetry from the parse function.",
+  "socratic_probe": "When a Flutter widget rebuilds during scrolling, will synchronous `jsonDecode` inside `build()` exceed the frame budget? Can `useMemoized` or `Computed` cache parsed models across rebuilds when raw input stays unchanged? Is the parse function pure with zero logging or network side effects?",
+  "keywords": [
+    "Flutter widget build JSON decoding",
+    "Dart jsonDecode presentation layer",
+    "Flutter hooks useMemoized parsing",
+    "reactive Computed cached deserialization",
+    "pure parse function Dart widget",
+    "Flutter scroll animation performance",
+    "widget build side-effect isolation"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

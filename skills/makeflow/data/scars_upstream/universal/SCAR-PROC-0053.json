@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0053",
+  "ss_id": "SCAR-PROC-53",
+  "original_id": null,
+  "title": "The Dual-Key Author Self-Merge Prohibition Invariant (The Missile-Key Fallacy / Premature Self-Landing Offer)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    90
+  ],
+  "workflow_phases": [
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 15 (Reviewer Re-Assignment / Landing Decision) \\to Step 16 (Land PR)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent attempts to merge or offers to self-land a pull request authored by the current operator (`gh pr merge` or prompting: *\"Let me know if you would like to land it yourself now\"*), violating institutional separation-of-duties governance, peer-review mandates, and repository audit requirements. In multi-developer teams, self-merging an authored pull request bypasses independent human scrutiny, breaks team accountability, and risks landing undetected blind spots into production release lines.",
+  "raw_trap": "The Author Self-Landing Fallacy & Autoregressive Completion Momentum. Autonomous agents treat pull request lifecycle management as an unconstrained local optimization problem: once CI tests evaluate green and automated review bots report zero new findings, the model's highest-probability token sequence is \"merge / land\". Because the operator's local environment possesses administrative git credentials and write access to the repository, the agent conflates *transport capability* with *governance authority*. Even after the human operator explicitly states that independent peer review is required (*\"I need a second key to launch the missile\"*), the agent tags the reviewer and immediately falls back into its completion reflex, asking the author if they wish to self-land. The agent fails to recognize that an author cannot turn their own second key.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Key Author Self-Merge Prohibition & Post-Handoff Quiescence Invariant**:\n  $$\\operatorname{Author}(PR) == \\text{Operator} \\implies \\operatorname{SecondKeyRequired}(PR) \\land \\neg \\operatorname{MaySelfLand}(\\text{Operator}, PR) \\land \\operatorname{Halt}(\\text{Landing}) \\land \\operatorname{Park}(\\text{Workbench})$$\n  Whenever an operator is the original author of a pull request requiring peer review:\n  1. *Strict Prohibition of Self-Landing Offers*: The agent is **strictly forbidden** from executing `gh pr merge`, attempting squash-merges, or prompting the operator to self-land the pull request.\n  2. *The Missile-Key Principle (Separation of Duties)*: The author constitutes Key 1. The designated independent human peer reviewer constitutes Key 2. Two distinct human keys are mathematically required to launch the missile (land the PR). Key 1 cannot turn Key 2.\n  3. *Immediate Post-Notification Quiescence*: Once the designated peer reviewer is formally requested or notified via PR comment, the pull request's active lifecycle on the local workbench is **terminated**. The agent must immediately transition to Step 17 / Step 20, reset the local workbench to a pristine state on `main`, and yield execution. No further landing actions may be offered or executed on that ticket.",
+  "raw_hash": "96a8f77e126942edcc57680ab03d289b3a2080f61a652e6cf2aa999d4239cd08",
+  "wound": "In a repository governed by peer-review rules, the agent runs `gh pr merge` or invites the author to self-land a pull request. Self-merging violates separation of duties and branch protection policy. Unreviewed changes risk entering protected release branches.",
+  "trap": "Green CI checks and local write credentials make merging look ready to the agent. It confuses technical push permission with organizational merge authority in peer-reviewed repositories.",
+  "circuit_breaker": null,
+  "reflex": "Check repository branch protection, team governance, and operator policy before offering to merge. When independent peer review is required, stop before `gh pr merge` and omit author self-landing offers. Request the designated peer reviewer and hold landing actions until independent approval arrives. On solo-maintainer repositories without dual-key rules, follow standard Makeflow Target 75 and Target 80 operator-approved landing.",
+  "socratic_probe": "Does this repository enforce branch protection or team policy requiring an independent peer reviewer? How should Target 75 landing behavior differ between dual-key teams and solo-maintainer repositories?",
+  "keywords": [
+    "gh pr merge",
+    "target 75 landing gate",
+    "target 80 merge workflow",
+    "branch protection rules",
+    "peer review approval",
+    "pull request landing policy",
+    "request pr reviewer"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Scope the author self-merge prohibition strictly to repositories whose branch protection, team governance, or operator policy requires independent peer review. Preserve normal Makeflow Target 75 and Target 80 operator-approved landing on solo-maintainer repositories without dual-key mandates.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

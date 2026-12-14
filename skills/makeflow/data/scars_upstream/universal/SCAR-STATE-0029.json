@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-STATE-0029",
+  "ss_id": "SCAR-STATE-29",
+  "original_id": null,
+  "title": "Dynamic History Capacity Trimming & Transactional Single-Pass Filtered Undo/Redo Traversal",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "bloc"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    ""
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "First, in bounded undo/redo history stacks (such as `_ChangeStack<T>` backing `ReplayCubit` and `ReplayBloc`), exposing `int? limit;` as a mutable public field rather than a capacity-enforcing setter allows callers to lower `limit` at runtime (for example from unbounded or `10` down to `2` or `0`) while leaving all previously recorded changes resident in `_history`. Compounding this, if `add()` evicts old history using a single `if (_history.length >= limit!) _history.removeFirst();` check rather than a `while` loop, lowering `limit` leaves excess stale entries in memory that are only drained one entry per subsequent state emission, and `redo()` moving an entry from `_redos` back into `_history` after a runtime `limit` reduction can silently push `_history.length` past `limit`. Second, implementing filtered history traversal (`shouldReplay`) via a recursive check-pop-push-recurse pattern—where `undo()` checks `if (canUndo)` (`_history.any(...)`, an $O(N)$ scan), pops `_history.removeLast()`, unconditionally pushes it to `_redos.addFirst(change)`, and recursively invokes `undo()` whenever `!_shouldReplay(change._oldValue)`—induces $O(N^2)$ predicate evaluations across deep non-replayable sequences and destructively mutates `_history` and `_redos` before confirming a valid target exists. Conversely, a naive attempt to fix this by discarding skipped intermediate changes permanently destroys the **Dynamic Predicate Re-Evaluation Contract**, where a stateful or dynamic `shouldReplay` predicate changes between `undo()` and `redo()` and expects previously skipped intermediate transitions to remain available in the opposite stack.",
+  "raw_trap": "Treating collection capacity limits as passive guards checked only on single-item insertion (`if (length >= limit)`), and implementing filtered stack traversal either via destructive recursion with repeated `.any()` scans ($O(N^2)$) or by discarding skipped intermediate states when traversing between undo and redo queues.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "1. **Active Setter Trimming & Zero-Capacity Clear**: Never expose a collection capacity bound as a raw mutable field. Implement an explicit getter and nullable setter (`int? get limit` / `set limit(int? limit)`) that immediately invokes a loop-based `_trimHistory()` helper (`while (_limit != null && _history.length > _limit!) _history.removeFirst();`) whenever a positive limit is assigned, and immediately calls `clear()` (wiping both `_history` and `_redos`) whenever `limit != null && limit <= 0`. Enforce `_trimHistory()` both on new insertions (`add()`) and whenever `redo()` shifts an entry back into `_history` after a runtime capacity reduction.\n  2. **Transactional Single-Pass $O(N)$ Traversal with Ephemeral Rollback Staging**: Never re-run `.any()` on each recursive step or destructively transfer entries before confirming a target exists, and never drop skipped intermediate entries that a dynamic `shouldReplay` predicate may later accept. Traverse `_history` (for `undo()`) or `_redos` (for `redo()`) in a single iterative `while` loop that stages non-matching entries into an ephemeral `final skipped = <_Change<T>>[]` list. If a matching target change is found, commit all `skipped` entries and the target change to the opposite stack in chronological order, trim `_history` if needed, and execute the target change. If the source stack is exhausted without finding a replayable state, roll back all `skipped` entries onto the source stack in reverse order (`for (var i = skipped.length - 1; i >= 0; i--)`), leaving both stacks completely unmutated in $O(N)$ time.",
+  "raw_hash": "9f48708209e84f13589ad5eaedfb1148b446ca233add94b275d716f584c265d8",
+  "wound": "Bounded history stacks like `_ChangeStack<T>` back `ReplayCubit` and `ReplayBloc`. Exposing `int? limit;` as a mutable field leaves stale entries in `_history` when callers lower `limit` from `10` to `2` or `0`. If `add()` uses `if (_history.length >= limit!) _history.removeFirst();` instead of `while`, excess entries drain only one per emission. Calling `redo()` from `_redos` can also push `_history.length` past `limit`. Meanwhile, recursive filtered `undo()` with `shouldReplay` calls `if (canUndo)` (`_history.any(...)`, an $O(N)$ scan), pops `_history.removeLast()`, pushes to `_redos.addFirst(change)`, and recurses on `!_shouldReplay(change._oldValue)`. This causes $O(N^2)$ predicate scans and mutates both stacks before confirming a target exists. Discarding skipped entries instead breaks dynamic predicates that later expect those entries during redo.",
+  "trap": "Developers check capacity bounds only with single-item `if (length >= limit)` guards on insert. They write filtered traversal with recursive `.any()` scans ($O(N^2)$) or discard skipped intermediate states.",
+  "circuit_breaker": null,
+  "reflex": "Replace raw mutable capacity fields with `int? get limit` and `set limit(int? limit)`. Invoke `_trimHistory()` (`while (_limit != null && _history.length > _limit!) _history.removeFirst();`) whenever assigning a positive limit. Call `clear()` on both `_history` and `_redos` whenever `limit != null && limit <= 0`. Run `_trimHistory()` inside both `add()` and `redo()`. Avoid recursive `.any()` scans and keep skipped entries available for dynamic `shouldReplay` predicates. Traverse `_history` in `undo()` or `_redos` in `redo()` with one $O(N)$ `while` loop. Stage non-matching items in `final skipped = <_Change<T>>[]`. On match, move `skipped` and the target to the opposite stack, trim `_history`, and apply the change. If no target matches, restore `skipped` onto the source stack via `for (var i = skipped.length - 1; i >= 0; i--)` in $O(N)$ time.",
+  "socratic_probe": "What stays in the history stack when callers lower the capacity limit at runtime? How does single-pass staging avoid quadratic predicate scans during filtered undo? How does rollback preserve skipped entries if no target state matches?",
+  "keywords": [
+    "ReplayCubit ReplayBloc history limit",
+    "bounded undo redo stack implementation",
+    "dynamic limit setter history trimming",
+    "filtered undo redo shouldReplay predicate",
+    "single-pass undo stack traversal",
+    "ephemeral staging undo rollback",
+    "change stack capacity enforcement"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-CI-0013",
+  "ss_id": "SCAR-CI-13",
+  "original_id": null,
+  "title": "GitHub Actions Issue Comment Permission Trap on Pull Requests (`issues: write` Required for `issues.createComment`)",
+  "category": "CI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "HttpError",
+    "GITHUB_TOKEN"
+  ],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 30 (TDD Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In GitHub Actions workflows triggering on `pull_request` events (such as automated code review bots or comment generators using Octokit `@actions/github-script`), calling `await github.rest.issues.createComment({ owner, repo, issue_number, body })` on an active Pull Request immediately crashes with an HTTP 403 Forbidden error:\n  ```text\n  HttpError: Resource not accessible by integration\n  ```\n  The workflow fails, leaving zero feedback on the pull request, even though the workflow yaml explicitly declared `permissions: pull-requests: write`.",
+  "raw_trap": "**The Event-Permission Semantic Conflation**.\n  Developers and LLMs assume that because the workflow is triggered by `on: pull_request` and comments on a pull request thread, granting `pull-requests: write` is sufficient. However, in GitHub's underlying REST API architecture, every Pull Request inherits from Issue, and conversation comments on a PR's main discussion feed are routed through the Issues REST endpoint (`POST /repos/{owner}/{repo}/issues/{issue_number}/comments`). The GitHub Actions `GITHUB_TOKEN` evaluates permissions against the REST endpoint prefix (`/repos/{owner}/{repo}/issues/*`), which strictly requires `issues: write`. Without `issues: write`, the token lacks access to create the comment.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  Halt! Do not assume `pull-requests: write` covers comments on a pull request. Inspect the exact Octokit / REST endpoint invoked: if the script calls `github.rest.issues.createComment(...)`, the workflow token MUST explicitly possess `issues: write`.",
+  "raw_circuit_breaker": "Halt! Do not assume `pull-requests: write` covers comments on a pull request. Inspect the exact Octokit / REST endpoint invoked: if the script calls `github.rest.issues.createComment(...)`, the workflow token MUST explicitly possess `issues: write`.",
+  "raw_reflex": "$$\\operatorname{Calls}(\\texttt{issues.createComment}) \\implies \\operatorname{Permissions}(\\texttt{issues: write} \\land \\texttt{pull-requests: write})$$\n  1. *Dual-Permission Declaration*: Whenever a GitHub Actions workflow utilizes Octokit's `issues.*` API to comment on or label pull requests, explicitly grant both permissions in the workflow or job `permissions:` stanza:\n     ```yaml\n     permissions:\n       contents: read\n       pull-requests: write\n       issues: write\n     ```\n  2. *Adversarial Verification Gate*: During Step 9 (Pillar 6 / Adversarial Review), verify all Octokit call sites against the declared workflow permissions to ensure no mismatch between `pull-requests:` vs. `issues:` scopes exists before opening PRs.",
+  "raw_hash": "81ea6ef6d2739b31e3af5c219a3e16329bd06943dbcb63e9e8e6b3f6ac79483c",
+  "wound": "Automated review bots in GitHub Actions run on `pull_request` events using Octokit `@actions/github-script`. Calling `await github.rest.issues.createComment({ owner, repo, issue_number, body })` on a pull request crashes with an HTTP 403 Forbidden error.\n```text\n  HttpError: Resource not accessible by integration\n  ```\nThe workflow fails and posts no feedback, even when the YAML declares `permissions: pull-requests: write`.",
+  "trap": "**The Event-Permission Semantic Conflation.** Developers assume `pull-requests: write` covers comments when `on: pull_request` triggers a workflow. In the GitHub REST API, every pull request inherits from an issue. Calls to `github.rest.issues.createComment(...)` route through the Issues REST endpoint (`POST /repos/{owner}/{repo}/issues/{issue_number}/comments`). The `GITHUB_TOKEN` checks permissions against the `/repos/{owner}/{repo}/issues/*` endpoint prefix. That prefix requires `issues: write`, so the token fails without it.",
+  "circuit_breaker": "Halt! Do not assume `pull-requests: write` covers comments on a pull request. Inspect the exact Octokit or REST endpoint that the script calls. If the script calls `github.rest.issues.createComment(...)`, grant `issues: write` to the workflow token.",
+  "reflex": "$$\\operatorname{Calls}(\\texttt{issues.createComment}) \\implies \\operatorname{Permissions}(\\texttt{issues: write} \\land \\texttt{pull-requests: write})$$\n\n1. *Dual-Permission Declaration*. If a workflow calls the Octokit `issues.*` API, declare both scopes in the `permissions:` stanza.\n     ```yaml\n     permissions:\n       contents: read\n       pull-requests: write\n       issues: write\n     ```\n2. *Adversarial Verification Gate*. During Pillar 6 adversarial review, check all Octokit call sites against workflow permissions. Confirm `pull-requests:` and `issues:` scopes match before opening a PR.",
+  "socratic_probe": "Which REST endpoint prefix does `github.rest.issues.createComment` invoke under `GITHUB_TOKEN`? Before opening the pull request, will you halt if the workflow grants `pull-requests: write` without `issues: write`?",
+  "keywords": [
+    "GitHub Actions PR comment bot",
+    "github.rest.issues.createComment permission",
+    "actions/github-script workflow permissions",
+    "GITHUB_TOKEN pull-requests write",
+    "Octokit issues write scope",
+    "post comment on pull_request event",
+    "GitHub Actions YAML permissions stanza"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

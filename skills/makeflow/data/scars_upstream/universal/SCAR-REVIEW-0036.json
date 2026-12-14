@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-REVIEW-0036",
+  "ss_id": "SCAR-REVIEW-36",
+  "original_id": null,
+  "title": "Any `.github/workflows/` Edit Elevates Automated Review Risk to High",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 60: push",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "Target 60, Target 70, Target 75"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A PR declared `Risk: low` for a stand-alone seed script, but also added three paths to a CI path filter in `.github/workflows/90-main-pr.yml`. The repository's automated review bot (`repo-review-agent`) evaluated Criterion 3 (*how the code is built, released, or deployed*) and required the `Risk` line to be updated to `Risk: high` and handed off to a human reviewer (Branch B).",
+  "raw_trap": "Classifying a PR's risk purely by the primary application feature (\"just a seed script\") while ignoring a 3-line `.github/workflows/` path-filter addition in the same diff.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Does the diff touch `.github/workflows/`? Even a 1-line path-filter edit changes how code is built, released, or deployed—declare `Risk: high` up front and route to Branch B (human review)!\"",
+  "raw_circuit_breaker": "\"HALT! Does the diff touch `.github/workflows/`? Even a 1-line path-filter edit changes how code is built, released, or deployed—declare `Risk: high` up front and route to Branch B (human review)!\"",
+  "raw_reflex": "1. Whenever a PR diff touches `.github/workflows/`, declare `Risk: high — how the code is built, released or deployed` in the PR body up front and expect Branch B (human reviewer sign-off) regardless of the remaining 7-criteria count.\n  2. When the primary feature would otherwise qualify for low-risk direct landing, consider splitting a CI path-filter change into its own small PR.",
+  "raw_hash": "a67784b5e6b05cb51b75a3a7951022b95b308ed84867f842b9855a7e8ac6de6e",
+  "wound": "A pull request for a small application script also modifies path filters inside `.github/workflows/`. The PR description classifies the entire change as low risk based on the script alone. Reviewers and CI governance checks then flag the PR because any workflow or pipeline edit changes how code builds, tests, or deploys.",
+  "trap": "The author rates PR risk from the primary feature change and overlooks a small `.github/workflows/` or CI pipeline diff. Bundling pipeline changes into a low-risk PR adds surprise review delays and hides deployment impact.",
+  "circuit_breaker": "Halt before marking a PR as low risk if the diff touches `.github/workflows/` or CI pipeline files. Highlight the pipeline change as high-risk build and deploy scope.",
+  "reflex": "Treat every `.github/workflows/` and CI pipeline edit as high-risk build and deployment scope.\n\n1. Audit the PR file list for any `.github/workflows/` or CI pipeline configuration change before describing PR risk.\n2. Highlight pipeline and workflow edits explicitly as high-risk build, release, or deployment scope in the PR summary.\n3. Expect thorough human review whenever a diff changes CI triggers, path filters, or deployment steps.\n4. Split small CI pipeline edits into a dedicated PR when the main feature is low risk.",
+  "socratic_probe": "When a PR diff touches `.github/workflows/` or CI pipeline files, why must low-risk classification halt immediately? Should the `.github/workflows/` edit ship in its own focused PR separate from application code?",
+  "keywords": [
+    "edit github workflows file",
+    "update CI path filter",
+    "classify pull request risk",
+    "split CI pipeline PR",
+    "modify GitHub Actions workflow",
+    "PR build deploy scope"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Generalize to treat any .github/workflows/ or CI pipeline edit as high-risk build/deploy scope worth highlighting explicitly and splitting from low-risk feature PRs, removing private repo-review-agent, 90-main-pr.yml, Risk: high header, and Branch B specifics.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-STATE-0008",
+  "ss_id": "SCAR-STATE-08",
+  "original_id": null,
+  "title": "The Loose Reactive Sidecar Fallacy & Containerless Reactivity (The \"Bolt-On\" Telemetry / Signal Pathology)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "docker",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Integrating external reactive state primitives or standalone telemetry libraries as loose, uncoordinated sidecars (for example sprinkling raw signal variables or ad-hoc OpenTelemetry/Sentry clients into random widgets and services). Without a unified container architecture, systems succumb to three chronic failure modes: (1) *The Missing Perimeter*: Raw signals lack container lifecycles, producing memory leaks, dangling subscriptions, and zombie listeners across route unmounts; (2) *The Observability Vacuum*: Reactive mutations execute in the dark with zero unified instrumentation for performance profiling or distributed tracing; (3) *The State Contamination Anti-Pattern*: Developers pollute domain presentation models with transport flags and diagnostic counters just to pass operational metrics to UI widgets.",
+  "raw_trap": "The Loose Utility Illusion. Assuming that modern reactivity or enterprise observability can be achieved by bolting standalone utility libraries onto an existing application, rather than recognizing that reactive state and diagnostic egress require an integrated architectural container perimeter.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Integrated Container Perimeter Invariant**:\n1. *Container-Bound Reactive Lifecycle*: All reactive state nodes, computed projections, and event handlers must be anchored to an authoritative container lifecycle (`BlocSignalBase`) with deterministic child teardown and automated disposal on view unmount.\n  2. *The Diagnostic Triad*: The container must provide three first-class, symmetrical egress channels directly on its public interface:\n     - `emit(StateType state)`: Pure domain presentation state consumed by reactive UI selectors.\n     - `emitError(Object error, [StackTrace? stackTrace])`: Failure boundaries and domain exceptions.\n     - `emitTelemetry(String name, {Object? event, Map<String, dynamic>? metadata})`: Operational physics, latency metrics, and contention indicators.\n  3. *Out-of-Band Observability Delivery*: Telemetry must bypass the UI render tree entirely, routing directly to `BlocSignalObserver` and distributed tracing adapters (`bloc_signals_otel`, `bloc_signals_devtools`) to guarantee that operational monitoring never triggers widget rebuild thrashing.",
+  "raw_hash": "81b4cd07924e86a8381eb70f052a502dafeec8151b8de6c3ccf58b67127e6b8f",
+  "wound": "Adding raw reactive signals or ad-hoc telemetry clients directly inside random widgets and services breaks lifecycle boundaries. Unowned signals outlive route unmounts and leave dangling subscriptions and zombie listeners. State changes also run without consistent tracing. Developers often pollute UI state models with transport flags and diagnostic counters that trigger unneeded UI rebuilds.",
+  "trap": "The agent bolts standalone signal variables or telemetry clients onto views instead of anchoring state and diagnostics to a managed container lifecycle.",
+  "circuit_breaker": null,
+  "reflex": "Anchor reactive state and telemetry to a managed container perimeter with explicit teardown.\n\n1. Bind every reactive state node, computed projection, and listener to a container lifecycle that disposes on unmount.\n2. Separate domain UI state, failure reporting, and operational telemetry into distinct container output channels.\n3. Keep transport flags and diagnostic counters out of presentation state models consumed by UI selectors.\n4. Route latency metrics and tracing events out of band to an observer or tracing adapter.\n5. Verify that emitting telemetry never triggers UI widget rebuilds.",
+  "socratic_probe": "Which container lifecycle owns disposal for reactive signals and listeners when a view unmounts? How do operational telemetry events reach tracing adapters without mutating UI presentation state or triggering rebuilds?",
+  "keywords": [
+    "reactive state container lifecycle",
+    "dispose signal subscriptions unmount",
+    "separate telemetry from UI state",
+    "instrument state management tracing",
+    "out-of-band telemetry observer",
+    "reactive state architecture"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Generalize container-bound reactive lifecycle and out-of-band telemetry guidance without mandating proprietary BlocSignalBase or bloc_signals packages.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

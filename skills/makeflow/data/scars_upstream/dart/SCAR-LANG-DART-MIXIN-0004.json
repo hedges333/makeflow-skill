@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-MIXIN-0004",
+  "ss_id": "SCAR-MIXIN-04",
+  "original_id": null,
+  "title": "`HydratedMixin` + `ReplayMixin` Sibling Coordination Hooks (`onReset` / `runWithoutHistory`) & Reactive `canUndo` / `canRedo`",
+  "category": "MIXIN",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (archaeology-verified), Target 20 (approved-plan), Target 30 (implementation-diff), Target 40 (adversarial-review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Composing `HydratedMixin` and `ReplayMixin` across sibling packages (`bloc_signals_hydrate` and `bloc_signals_replay`) without shared lifecycle hooks caused three coupled runtime and reactivity failures:\n  1. **Cold-Boot History Pollution (`ReplayCubit with HydratedMixin`)**: During constructor `hydrate()`, `HydratedMixin` called `super.emit(restored)`. When `HydratedMixin` sat downstream of `ReplayMixin`, `super.emit` entered `ReplayMixin.emit(restored)` while `_isReplaying == false`, pushing `initialState` onto `_changeStack` so `canUndo == true` immediately on startup and `undo()` reverted to `initialState` while overwriting persisted storage.\n  2. **Post-Logout Sensitive State Resurrection (`clear()`)**: Calling `await cubit.clear()` in `HydratedMixin` called `super.emit(initialState)` after `storage.delete()`. In `HydratedCubitSignal with ReplayMixin`, `super.emit(initialState)` bypassed `ReplayMixin` completely, leaving pre-logout sensitive snapshots in `_changeStack`; in `ReplayCubit with HydratedMixin`, `super.emit(initialState)` pushed `preLogout -> initialState` onto `_history` (or short-circuited on `equals` when already at `initialState` with active `_redos`), allowing `undo()`/`redo()` to resurrect wiped state.\n  3. **Non-Reactive `canUndo` / `canRedo`**: Reading plain `ListQueue` state in `canUndo` and `canRedo` performed zero signal reads, so `context.select((c) => c.canUndo)`, `Watch`, and `computed(() => c.canUndo)` never tracked dependencies or rebuilt when undo/redo availability changed.",
+  "raw_trap": "*Zone-Based Suppression & Stub-Mixin Testing*. Autoregressive planners either try to couple sibling packages (`bloc_signals_hydrate` $\\leftrightarrow$ `bloc_signals_replay`), use a shared `Zone` token for `runWithoutHistory` (which silently leaks suppression into unrelated sibling containers mutated inside reactive `effect()`s or observer callbacks), or call `this.emit(initialState)` inside `clear()` (which re-persists `initialState` right after `storage.delete()`). Meanwhile, unit tests using fake `_PersistenceTrackingMixin` stubs mask real `HydratedMixin` `hydrate()` and `clear()` composition bugs.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  *\"NOOO! Never couple sibling feature packages directly, never use `Zone` tokens for per-container history suppression, and never expose non-reactive `ListQueue` getters as UI-observable state! Route sibling coordination through `@protected` per-instance hooks on the shared base class (`BlocSignalBase` / `CubitSignalMixin`), and back `canUndo`/`canRedo` with `Computed<bool>` over an internal `Signal<int>` revision updated inside `batch()`!\"*",
+  "raw_circuit_breaker": "*\"NOOO! Never couple sibling feature packages directly, never use `Zone` tokens for per-container history suppression, and never expose non-reactive `ListQueue` getters as UI-observable state! Route sibling coordination through `@protected` per-instance hooks on the shared base class (`BlocSignalBase` / `CubitSignalMixin`), and back `canUndo`/`canRedo` with `Computed<bool>` over an internal `Signal<int>` revision updated inside `batch()`!\"*",
+  "raw_reflex": "$$\\operatorname{Clear}() \\implies \\operatorname{DeleteStorage}() \\prec \\operatorname{batch}\\Big(\\operatorname{onReset}() \\prec \\operatorname{runWithoutHistory}\\big(\\operatorname{super.emit}(\\text{initialState})\\big)\\Big)$$\n  1. **Per-Instance `@protected` Base Hooks (`bloc_signals`)**: Expose `@protected void onReset() {}`, `@protected bool get isHistorySuppressed`, and `@protected void runWithoutHistory(void Function() action)` backed by a per-instance `_historySuppressionDepth` counter (`try/finally` decremented) on `BlocSignalBase` / `CubitSignalMixin`.\n  2. **Hydration Suppression & Atomic Reset (`bloc_signals_hydrate` + `bloc_signals_replay`)**: Wrap `super.emit(restored)` inside `runWithoutHistory(...)` in `HydratedMixin.hydrate()`; in `HydratedMixin.clear()`, after `await _storageMutex.protect(...)` and `if (isClosed) return;`, execute `batch(() { onReset(); runWithoutHistory(() => super.emit(initialState)); })`. In `ReplayMixin`, gate history recording on `!_isReplaying && !isHistorySuppressed` and override `onReset()` to run `clearHistory(); super.onReset();`.\n  3. **Synchronous Reactive Availability (`Computed<bool>` + `batch()`)**: Track `_ChangeStack` mutations via an internal `Signal<int> _revision` (`autoDispose: false`) incremented before invoking `change.undo()`, `change.execute()`, or `super.emit()`, derive `Computed<bool>` for `canUndo`/`canRedo` (`canUndoSignal`/`canRedoSignal`, `autoDispose: false` so post-`close()` reads return `false` safely), and wrap `emit()`, `undo()`, `redo()`, and `clearHistory()` in `batch()`.\n  4. **Real Cross-Package Composition Tests**: Test real `HydratedMixin` + `MemoryHydratedStorage` + `ReplayMixin`/`ReplayBlocMixin` in both `with`-clause orders (`Order A` and `Order B`), covering cold-boot hydration, `clear()` after mutations, `clear()` when `stateValue == initialState` with active `_redos`, and Flutter `context.select` widget rebuilds.",
+  "raw_hash": "996f08d070bd673909121bb21c9613429838f17e76328ebd083ce025d8880a02",
+  "wound": "Composing `HydratedMixin` and `ReplayMixin` across sibling packages without shared base hooks caused three defects. First, `HydratedMixin.hydrate()` called `super.emit(restored)` into upstream `ReplayMixin.emit`, pushing `initialState` onto `_changeStack` at startup. Second, `HydratedMixin.clear()` called `super.emit(initialState)` after `storage.delete()`, either skipping `ReplayMixin` or recording pre-logout state so `undo()` and `redo()` restored wiped data. Third, reading plain `ListQueue` fields in `canUndo` and `canRedo` bypassed signal tracking, so `context.select`, `Watch`, and `computed` never rebuilt.",
+  "trap": "Planners try to couple `bloc_signals_hydrate` $\\leftrightarrow$ `bloc_signals_replay` directly or suppress history with a shared `Zone` token. A shared `Zone` spreads suppression into unrelated sibling containers mutated inside `effect()` callbacks. Calling `this.emit(initialState)` inside `clear()` re-persists `initialState` right after `storage.delete()`. Stub mixins like `_PersistenceTrackingMixin` hide real `HydratedMixin` composition defects.",
+  "circuit_breaker": "Stop direct coupling between sibling packages, `Zone`-based history suppression, and non-reactive `ListQueue` getters. Route coordination through `@protected` per-instance hooks on `BlocSignalBase` or `CubitSignalMixin`. Back `canUndo` and `canRedo` with `Computed<bool>` over an internal `Signal<int>` revision inside `batch()`.",
+  "reflex": "Coordinate reset and history suppression through per-instance base hooks and reactive revision signals.\n\n$$\\operatorname{Clear}() \\implies \\operatorname{DeleteStorage}() \\prec \\operatorname{batch}\\Big(\\operatorname{onReset}() \\prec \\operatorname{runWithoutHistory}\\big(\\operatorname{super.emit}(\\text{initialState})\\big)\\Big)$$\n\n1. Add `@protected` `onReset()`, `isHistorySuppressed`, and `runWithoutHistory` backed by a per-instance `_historySuppressionDepth` counter in `try/finally` on `BlocSignalBase` and `CubitSignalMixin`.\n2. Wrap `super.emit(restored)` in `runWithoutHistory` inside `HydratedMixin.hydrate()`. In `HydratedMixin.clear()`, run `onReset()` and `runWithoutHistory(() => super.emit(initialState))` inside `batch()` after `_storageMutex.protect`.\n3. Gate `ReplayMixin` recording on `!_isReplaying && !isHistorySuppressed` and override `onReset()` to call `clearHistory()` and `super.onReset()`.\n4. Track `_ChangeStack` mutations with `Signal<int> _revision` (`autoDispose: false`) and expose `Computed<bool>` for `canUndo` and `canRedo` inside `batch()`.\n5. Test real `HydratedMixin`, `MemoryHydratedStorage`, and `ReplayMixin` in both mixin orders, including `hydrate()`, `clear()`, and `context.select` rebuilds.",
+  "socratic_probe": "What halt condition stops sibling mixin coupling or `Zone` suppression during `HydratedMixin.clear()`? How do `onReset()`, `runWithoutHistory`, and `Signal<int>` keep `ReplayMixin` history and `canUndo` synchronized?",
+  "keywords": [
+    "coordinate HydratedMixin and ReplayMixin",
+    "clear persisted state and undo history",
+    "suppress history during cold boot hydration",
+    "reactive canUndo and canRedo signals",
+    "protected lifecycle hooks on BlocSignalBase",
+    "batch state reset with storage delete",
+    "cross-package Dart mixin tests"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

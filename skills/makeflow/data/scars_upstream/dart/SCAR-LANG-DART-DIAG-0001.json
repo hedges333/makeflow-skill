@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-DIAG-0001",
+  "ss_id": "SCAR-DIAG-01",
+  "original_id": null,
+  "title": "The Stateful Assert Debug/Release Split-Brain Trap (Silent Production Drop)",
+  "category": "DIAG",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A global storage accessor or service locator contains an assertion designed to provide a convenient fallback during testing:\n```dart\n  static HydratedStorage? get storage {\n    if (_storage == null) {\n      assert(() {\n        _storage = MemoryHydratedStorage();\n        return true;\n      }());\n    }\n    return _storage;\n  }\n  ```\n  In debug mode and during unit tests, `assert()` executes, mutating `_storage` and allowing tests to pass effortlessly without setup boilerplate. In production release builds (`flutter run --release` or `dart compile exe`), the compiler completely strips `assert` blocks. As a result, `_storage` remains `null`, and the container silently drops all state hydration and persistence without logging an error, creating catastrophic, silent production data loss that is completely invisible during development.",
+  "raw_trap": "The \"Zero-Boilerplate Test Fallback\" Trap. Developers use closures inside `assert()` to lazily instantiate mock or in-memory dependencies so tests do not require explicit initialization, failing to recognize that side-effects inside `assert` create divergent execution semantics between debug and release binaries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Zero-Mutation Assert Invariant (Debug/Release Parity)**:\n$$\\forall A \\in \\operatorname{AssertStatements}, \\quad \\operatorname{SideEffects}(A) = \\emptyset \\land \\operatorname{State}(\\text{Release}) \\equiv \\operatorname{State}(\\text{Debug})$$\n  Assertions must be strictly side-effect-free boolean predicates. Never mutate state, assign variables, or lazily initialize dependencies inside `assert()`. Unconfigured global dependencies must produce identical, deterministic behavior in both debug and release builds: either explicitly throwing actionable diagnostics (`StateError`) or requiring explicit configuration.",
+  "raw_hash": "40e2c25d200777becea54f5dcdaea2345664320293261b10953d6c719216aedd",
+  "wound": "A global storage accessor initializes a fallback inside an assertion.\n```dart\n  static HydratedStorage? get storage {\n    if (_storage == null) {\n      assert(() {\n        _storage = MemoryHydratedStorage();\n        return true;\n      }());\n    }\n    return _storage;\n  }\n  ```\nIn debug runs and unit tests, `assert()` sets `_storage` so tests pass. Release builds (`flutter run --release` or `dart compile exe`) strip `assert` blocks, leaving `_storage` as `null` and silently dropping persistence.",
+  "trap": "Developers put lazy mock initialization inside `assert()` closures to avoid test setup boilerplate. They overlook that side effects inside `assert` create divergent execution between debug and release binaries.",
+  "circuit_breaker": null,
+  "reflex": "Keep every assertion strictly side-effect-free for debug and release parity.\n$$\\forall A \\in \\operatorname{AssertStatements}, \\quad \\operatorname{SideEffects}(A) = \\emptyset \\land \\operatorname{State}(\\text{Release}) \\equiv \\operatorname{State}(\\text{Debug})$$\nWrite `assert()` statements strictly as pure boolean predicates. Never mutate state, assign variables, or initialize dependencies inside `assert()`. Throw `StateError` or require explicit setup so unconfigured dependencies behave identically across debug and release builds.",
+  "socratic_probe": "What value does the storage accessor return after `flutter run --release` strips `assert()` blocks? Would explicit setup or a `StateError` preserve debug and release parity?",
+  "keywords": [
+    "dart assert statement usage",
+    "flutter release mode behavior",
+    "global service locator storage",
+    "hydrated storage initialization",
+    "test fallback setup dart",
+    "dart compile exe release",
+    "debug release build parity"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

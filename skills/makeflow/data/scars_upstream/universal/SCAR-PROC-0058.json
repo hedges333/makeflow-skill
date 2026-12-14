@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-PROC-0058",
+  "ss_id": "SCAR-PROC-58",
+  "original_id": null,
+  "title": "The Multi-Round Bot Triage Convergence & Causal Attribution Mandate",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    70
+  ],
+  "workflow_phases": [
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 12 (Retrieve & Triage Bot Feedback)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In bot-assisted review regimes (Gemini Code Assist, Copilot), agents either oscillate infinitely by attempting to fix every trivial bot suggestion (including out-of-scope feature requests like web service workers or App Store background modes), or dismiss bot feedback defensively without causal explanation. This leads to review churn, scope creep, or repeat CI breaks. Furthermore, agents repeat the exact failure when they do not analyze *why* the initial TDD and static analysis passes missed the defect.",
+  "raw_trap": "Uncalibrated Bot Churn & Surface Fix Reflex. Agents treat bot review comments either as absolute commands (expanding PR scope to address unrelated platform gaps) or as nuisance noise. They fail to decouple inline fixes from follow-up backlog tickets, and fail to distinguish newly introduced defects from stale GitHub discussion threads.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Gated Bot Triage & Causal Attribution Invariant**:\n  $$\\forall B \\in \\text{BotComments}, \\quad \\operatorname{Triage}(B) \\implies \\operatorname{EvaluateSeverity}(B) \\land \\operatorname{Classify}(\\text{InlineFix} \\lor \\text{FollowUpTicket} \\lor \\text{StaleAnchor}) \\land \\operatorname{ExplainRootCause}(\\text{WhyMissed})$$\n  During bot triage:\n  1. *Inline vs. Follow-up Decoupling*: Defects directly affecting the ticket's scoped diff must be fixed inline; new architectural features or platform extensions (for example web service workers, background execution modes) must be decoupled into formal follow-up backlog tickets.\n  2. *Stale Discussion Filtering*: Verify whether flagged lines were already resolved in prior commits before treating them as regressions.\n  3. *Mandatory Causal Attribution*: The agent must explicitly state *why* the defect was missed in earlier phases (fixture confirmation bias, testing writes without checking subsequent reads, or assuming old timing invariants) before writing remediation code.",
+  "raw_hash": "96497d599ce86ef010e20ff1345ad099988514bc3e5c4638ef09ca6d11b2be82",
+  "wound": "During bot-assisted code review, agents either chase every out-of-scope bot suggestion or dismiss bot feedback defensively. Chasing unrelated suggestions causes scope creep and review churn, while skipping root-cause analysis repeats the same defects across future commits.",
+  "trap": "Agents treat automated review comments either as absolute commands or as irrelevant distractions. They fail to separate in-scope fixes from follow-up backlog items and ignore whether flagged lines were already resolved.",
+  "circuit_breaker": null,
+  "reflex": "Classify every bot review comment by scope and state the root cause before editing.\n\n$$\\forall B \\in \\text{BotComments}, \\quad \\operatorname{Triage}(B) \\implies \\operatorname{EvaluateSeverity}(B) \\land \\operatorname{Classify}(\\text{InlineFix} \\lor \\text{FollowUpTicket} \\lor \\text{StaleAnchor}) \\land \\operatorname{ExplainRootCause}(\\text{WhyMissed})$$\n\n1. Fix defects directly inside the ticket diff inline.\n2. Decouple out-of-scope features or platform extensions into separate follow-up backlog tickets.\n3. Check commit history to filter out stale discussion threads on lines already resolved.\n4. State why earlier TDD or static analysis missed the defect before writing remediation code.",
+  "socratic_probe": "Does each bot review comment belong in this ticket diff, a separate follow-up ticket, or already-resolved history? Why did earlier local tests and static analysis miss this defect before writing the fix?",
+  "keywords": [
+    "triage automated PR bot comments",
+    "evaluate Copilot review suggestions",
+    "classify Gemini Code Assist feedback",
+    "separate inline fix from follow-up ticket",
+    "bot review remediation workflow",
+    "analyze review comment scope"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

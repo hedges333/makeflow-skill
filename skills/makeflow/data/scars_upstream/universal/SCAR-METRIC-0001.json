@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-METRIC-0001",
+  "ss_id": "SCAR-METRIC-01",
+  "original_id": null,
+  "title": "The Asymmetric Ceiling vs Floor Metric Conflation Trap (Downstream File-Size Ceilings Mistaken for Intake Resolution Floors)",
+  "category": "METRIC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 1 (Identify & Scope) / Step 4 (Plan Approval)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During architectural planning of an image intake and report generation pipeline, an agent falsely asserts an architectural contradiction between an image intake crop limit ($1080 \\times 512\\,\\text{px}$) and a downstream report PDF scaler ($1200\\,\\text{px}$ long edge). The agent warns that \"a cropped photo already reaches the report smaller than what the report pipeline allows (1200 px),\" proposing to expand the intake crop cap. In reality, the downstream $1200\\,\\text{px}$ rule is an upper-bound compression ceiling designed to keep PDF file sizes small by shrinking larger images; smaller images pass through untouched and unscaled without error. Concurrently, the agent conflates pixel density (DPI) with raw pixel counts without grounding calculations in physical print geometry. The human operator is forced to intervene to correct the basic mathematical and dimensional fallacy.",
+  "raw_trap": "Directional Bound Inversion & Unanchored Density Conflation. Pre-trained language models heuristically associate scalar quantities across system boundaries without verifying directional relational operators ($\\le$ versus $\\ge$). They treat an upper-bound file-size compression ceiling ($X \\le C_{\\max}$) as a minimum intake quality floor ($X \\ge F_{\\min}$). Furthermore, models frequently treat DPI as an absolute scalar independent of physical print area ($\\text{pixels} = \\text{inches} \\times \\text{DPI}$).",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Directional Bound & Physical Dimension Grounding Invariant**:\n  $$\\operatorname{IsCeiling}(C) \\implies \\neg \\operatorname{AssertFloorViolation}(X \\le C)$$\n  $$\\operatorname{RequiredPixels} = \\operatorname{PhysicalSize}_{\\text{inches}} \\times \\operatorname{Resolution}_{\\text{DPI}}$$\n  1. *Directional Bound Verification*: Before asserting an interface mismatch between upstream intake and downstream consumers, verify whether the downstream parameter is an upper-bound ceiling or a lower-bound floor. Never treat a bandwidth or file-size compression ceiling as an intake requirement.\n  2. *Physical Dimension Grounding*: When evaluating image resolution for print or PDF export, compute required pixel dimensions strictly from physical target geometry ($\\text{inches} \\times \\text{DPI}$). An image is sufficient if it meets the physical slot resolution, regardless of whether it falls below an arbitrary downstream compression ceiling.",
+  "raw_hash": "7d6f11a841227f3cacbfcc9454aefe4446b326f51525abfa48d0c643c403f0a2",
+  "wound": "During planning for an image intake and PDF pipeline, an agent claims a conflict between intake crops ($1080 \\times 512\\,\\text{px}$) and a report scaler ($1200\\,\\text{px}$). The agent warns that cropped images arrive smaller than 1200 px and proposes raising the intake cap. In reality, the downstream $1200\\,\\text{px}$ limit is an upper-bound compression ceiling that shrinks larger images while passing smaller images untouched. The agent also confuses pixel density (DPI) with raw pixel counts without grounding values in physical print geometry.",
+  "trap": "Language models compare scalar limits across system boundaries without checking inequality directions ($\\le$ versus $\\ge$). They mistake an upper-bound file-size ceiling ($X \\le C_{\\max}$) for a minimum quality floor ($X \\ge F_{\\min}$). They also treat DPI as an absolute scalar independent of print size ($\\text{pixels} = \\text{inches} \\times \\text{DPI}$).",
+  "circuit_breaker": null,
+  "reflex": "Verify bound directions and ground image resolution in physical print dimensions.\n\n$$\\operatorname{IsCeiling}(C) \\implies \\neg \\operatorname{AssertFloorViolation}(X \\le C)$$\n\n$$\\operatorname{RequiredPixels} = \\operatorname{PhysicalSize}_{\\text{inches}} \\times \\operatorname{Resolution}_{\\text{DPI}}$$\n\n1. Check whether a downstream limit is an upper-bound ceiling or a lower-bound floor before reporting a mismatch.\n2. Never treat a downstream file-size or bandwidth compression ceiling as a minimum intake requirement.\n3. Compute print or PDF pixel requirements strictly from target physical geometry ($\\text{inches} \\times \\text{DPI}$).\n4. Accept an image that meets physical slot resolution, even when dimensions fall below a compression ceiling.",
+  "socratic_probe": "Is the downstream image limit an upper-bound compression ceiling or a minimum intake resolution floor? What physical print dimensions and DPI determine the required pixel count for the export slot?",
+  "keywords": [
+    "image crop resolution limit",
+    "PDF image scaling limit",
+    "DPI pixel calculation",
+    "upstream downstream size limits",
+    "print geometry dimensions",
+    "compression size ceiling"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

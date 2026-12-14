@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-COLLAB-0001",
+  "ss_id": "SCAR-COLLAB-01",
+  "original_id": null,
+  "title": "Cognitive Exhaustion Echo Chamber & The Diplomatic Alignment Invariant (The Frustrated Review Deadlock Trap)",
+  "category": "COLLAB",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Pull requests become deadlocked in multi-day argumentative stalls when human developers experience cognitive exhaustion from framework subtleties, contradictory bot critiques, or repetitive reviewer requests. An autonomous agent tasked with assisting the developer either escalates conflict by blindly echoing emotional grievances (alienating human reviewers and causing PR rejection) or passively erases the developer's valid technical critique (yielding superficial, brittle code that leaves architectural debt unaddressed).",
+  "raw_trap": "The polarization trap in human-agent collaboration. When an exhausted developer expresses frustration with upstream framework complexities (for example venting about endless negative constraints or quoting upstream author concessions) and drafts an aggressive review comment, vanilla LLMs typically fall into one of two failure modes:\n1. *Syndicated Echo Chamber*: The model uncritically amplifies the human's frustration, drafting antagonistic comments that debate reviewers rather than addressing actionable gating requirements.\n  2. *Subservient Erasure*: The model discards the developer's core architectural insight entirely, submitting to whatever the reviewer or bot requested without defending essential system invariants.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Epistemic Diplomatic Bridge Invariant**:\nWhen mediating collaborative code review under developer cognitive fatigue:\n  1. *Validation & Invariant Extraction*: The agent must parse the developer's input to extract the underlying mathematical, architectural, or framework invariant driving the frustration (for example caching discrepancies or cognitive friction).\n  2. *Authentic Voice Preservation*: Preserve the developer's authentic perspective, architectural observations, and relevant evidence (such as upstream documentation or author concessions) to ensure honest technical communication.\n  3. *Actionable Gate Decoupling*: Separate emotional grievance from formal PR gating criteria. The agent must pair the preserved technical commentary with clear, surgical, and non-contentious code or documentation adjustments that directly satisfy the peer reviewer's actionable questions, transforming an adversarial deadlock into a collaborative, forward-moving pull request landing.",
+  "raw_hash": "5f43677ed892f3280f45d292a810c58a808b1d9aaaf23de9d76ee7626694aa03",
+  "wound": "Pull requests stall for days when fatigued developers argue with reviewers or bots. Assisting agents either echo angry comments and alienate reviewers, or erase valid technical points and ship brittle code.",
+  "trap": "Under developer frustration, agents amplify antagonism into combative replies or surrender completely and abandon essential architectural invariants.",
+  "circuit_breaker": null,
+  "reflex": "Mediate code reviews under fatigue with three steps.\n1. Extract the concrete architectural, mathematical, or framework invariant driving the developer concern.\n2. Preserve the developer technical observations and supporting evidence such as upstream documentation.\n3. Separate emotional grievance from formal PR gating criteria. Pair clear technical context with focused code or documentation edits that answer reviewer questions.",
+  "socratic_probe": "Which core architectural invariant and concrete evidence underlie the developer review concern? How can your pull request response satisfy reviewer gating questions without amplifying anger or abandoning essential invariants?",
+  "keywords": [
+    "draft pull request review reply",
+    "respond to peer reviewer comment",
+    "mediate code review technical discussion",
+    "address PR gating review criteria",
+    "summarize developer architectural evidence",
+    "reconcile reviewer feedback on PR"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

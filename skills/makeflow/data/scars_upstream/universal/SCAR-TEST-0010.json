@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-TEST-0010",
+  "ss_id": "SCAR-TEST-10",
+  "original_id": null,
+  "title": "The Synthetic Test Double Mirage & Frankenstein Mock Trap (The Real Framework Class & Swallowed Duck-Typing Prohibition Invariant)",
+  "category": "TEST",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "riverpod",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "NoSuchMethodError",
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In multi-framework interoperability adapters (such as `bloc_signals_riverpod`), production code attempts dynamic duck-typing (`(obj as dynamic).onDispose(...)`, `(obj as dynamic).container`) wrapped in permissive empty catch blocks (`catch (_) {}`). A handwritten test double (`MockWidgetRef implements WidgetRef`) is crafted in the unit test suite implementing BOTH methods (`container` and `onDispose`). The unit test suite runs, passes 100% green with 100% line coverage, asserting that `adapter.isClosed` is true upon triggering the mock's callback. In production, real framework instances (such as `WidgetRef` across `flutter_riverpod` 2.x and 3.x) do NOT expose `onDispose` (and in 2.x have private fields), causing dynamic dispatch to throw `NoSuchMethodError`. The production empty catch block silently swallows the error, the lifecycle listener is NEVER registered, and stream subscriptions and state containers leak indefinitely in production—completely invisible to unit test suites and CI.",
+  "raw_trap": "The Synthetic Test Double Mirage (\"I need to test this dynamic duck-typing fallback, so I'll write a mock class implementing both duck-typed methods\"). Autoregressive models and developers construct test doubles that synthesize an idealized Frankenstein interface combining capabilities from different classes or hypothetical APIs that no real concrete runtime class in the target framework actually possesses. When paired with empty catch blocks (`catch (_) {}`) in production duck-typing, the mock creates a 100% green test illusion that actively shields a catastrophic production resource leak from detection.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Real Framework Runtime Class & Swallowed Duck-Typing Prohibition Invariant**:\n$$\\forall o \\in \\operatorname{InteropBoundary}, \\quad \\operatorname{DuckType}(o) \\implies \\neg(\\operatorname{SwallowSilentExceptions}(o)) \\land \\operatorname{VerifyAgainstRealFrameworkClasses}(o)$$\n  1. *Prohibition of Empty Catch Swallowing*: Interoperability adapters bridging multiple frameworks or dynamic targets must never silently swallow dynamic invocation exceptions (`catch (_) {}`). Any unsupported object type must fail fast with an informative, descriptive error (for example `ArgumentError`).\n  2. *Prohibition of Frankenstein Test Doubles*: Unit and integration tests for framework adapters must never construct synthetic test doubles that fabricate methods absent from the target framework's actual public API. If a target class (such as `WidgetRef`) is claimed to be supported, tests must execute against the real framework class (or official framework test harness, such as `ConsumerWidget` or `ProviderContainer`). If the framework class lacks required lifecycle hooks, it must be rejected at compile-time or explicit runtime boundary.",
+  "raw_hash": "56b78a5d838481d9fdf15df6f0d6913e532a1acd140c7e62c1797fc7cb1e37f7",
+  "wound": "Interop adapters like `bloc_signals_riverpod` use dynamic duck-typing (`(obj as dynamic).onDispose(...)`, `(obj as dynamic).container`) inside empty catch blocks (`catch (_) {}`), while tests build `MockWidgetRef implements WidgetRef` exposing both `container` and `onDispose`. Tests pass with `adapter.isClosed` true, but real `flutter_riverpod` 2.x and 3.x `WidgetRef` instances lack `onDispose` and throw `NoSuchMethodError`. The empty catch swallows the error, skips listener registration, and leaks subscriptions indefinitely in production.",
+  "trap": "Agents write synthetic test doubles that combine hypothetical methods no real framework class exposes. Paired with empty `catch (_) {}` blocks in dynamic duck-typing, these synthetic mocks produce green tests that mask production resource leaks.",
+  "circuit_breaker": null,
+  "reflex": "Reject silent dynamic catch blocks and test framework adapters against real runtime classes.\n\n$$\\forall o \\in \\operatorname{InteropBoundary}, \\quad \\operatorname{DuckType}(o) \\implies \\neg(\\operatorname{SwallowSilentExceptions}(o)) \\land \\operatorname{VerifyAgainstRealFrameworkClasses}(o)$$\n\n1. Never swallow dynamic invocation errors in empty `catch (_) {}` blocks. Fail fast with descriptive errors such as `ArgumentError` on unsupported objects.\n2. Never build synthetic test doubles with methods absent from real framework APIs. Test `WidgetRef` adapters with real harnesses like `ConsumerWidget` or `ProviderContainer`.",
+  "socratic_probe": "Does your framework adapter test execute against real framework classes like `ConsumerWidget` or `ProviderContainer` instead of a handwritten mock? What descriptive error fires when an unsupported object crosses your dynamic interoperability boundary?",
+  "keywords": [
+    "framework interoperability adapter testing",
+    "riverpod WidgetRef lifecycle binding",
+    "ProviderContainer ConsumerWidget integration test",
+    "dynamic adapter boundary validation",
+    "framework test harness verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

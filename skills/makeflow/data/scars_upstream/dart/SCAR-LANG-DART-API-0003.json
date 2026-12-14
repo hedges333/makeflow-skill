@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-LANG-DART-API-0003",
+  "ss_id": "SCAR-API-03",
+  "original_id": null,
+  "title": "Sub-Optimal Collection Mutation Branches vs Native Atomic Primitives (The `contains ? remove : add` vs `.toggle()` Fallacy)",
+  "category": "API",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Writing multi-line ternary branch expressions to add or remove items from collections:\n```dart\n  final nextTags = stateValue.selectedTags.contains(tag)\n      ? stateValue.selectedTags.remove(tag)\n      : stateValue.selectedTags.add(tag);\n  ```\n  introduces redundant state reads, duplicate set/map lookups, and visual noise into reactive event handlers.",
+  "raw_trap": "The Generic Standard Library Local Minimum. Autoregressive models default to naive search-and-branch sequences (`contains ? remove : add`) because standard language runtime libraries (such as `dart:core` `Set` or `java.util.Set`) lack a functional toggling method. The model fails to recognize that specialized immutable data structures (such as `package:fast_immutable_collections`'s `ISet` and `IList`) provide first-class atomic primitives.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Specialized Collection API Optimization Invariant**:\nWhen operating on specialized immutable collections (`ISet`, `IList`, `IMap`), audit the package's native API before synthesizing manual conditional branching. Always prefer atomic, declarative library primitives (for example `tags.toggle(item)`) over composite search-and-mutate sequences.",
+  "raw_hash": "e4fbafdf014a30ea1c27cf0b3b67a88e7e78ad53c911ca84f23e62a7726cad61",
+  "wound": "Multi-line ternary branches add or remove items from immutable collections.\n```dart\n  final nextTags = stateValue.selectedTags.contains(tag)\n      ? stateValue.selectedTags.remove(tag)\n      : stateValue.selectedTags.add(tag);\n  ```\nThat manual branching adds redundant state reads, duplicate lookups, and visual noise in reactive event handlers.",
+  "trap": "Standard runtime libraries like `dart:core` `Set` and `java.util.Set` lack a toggle method. You default to `contains ? remove : add` branches and overlook native atomic primitives on `ISet` and `IList` in `package:fast_immutable_collections`.",
+  "circuit_breaker": null,
+  "reflex": "Audit the native API of specialized immutable collections like `ISet`, `IList`, and `IMap` before writing manual branches. Prefer atomic library primitives like `tags.toggle(item)` over composite search-and-mutate expressions.",
+  "socratic_probe": "Does `ISet`, `IList`, or `IMap` expose an atomic method such as `tags.toggle(item)` for the state update? What redundant lookups disappear when native collection primitives replace a `contains ? remove : add` branch?",
+  "keywords": [
+    "toggle item in immutable set",
+    "update ISet selected tags",
+    "fast_immutable_collections ISet IList",
+    "add or remove collection element",
+    "update immutable collection in handler",
+    "IMap ISet native collection API"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

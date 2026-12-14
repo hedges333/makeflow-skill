@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-REVIEW-0011",
+  "ss_id": "SCAR-REVIEW-11",
+  "original_id": null,
+  "title": "The Non-Blocking Peer Review Calibration Invariant (Decoupling Code Hygiene Observations from Approval Barriers)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    30,
+    70
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 30: tdd",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Step 2 (PR Peer Review) / Step 6 (Adversarial Review) / Step 12 (Review Calibration)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent conducting a peer review of a teammate's pull request discovers valid technical observations, dormant edge-case bugs (such as explicit-null fixture fallbacks), or follow-up refactoring opportunities. If the agent posts these findings without calibrated severity framing, the author misinterprets them as blocking change requests, causing development halts, unnecessary code churn, and delivery friction on clean PRs.",
+  "raw_trap": "The Uncalibrated Reviewer Dilemma & Blocker Inflation. High-capability LLMs treat all discovered anomalies with equal urgency. Because the model identifies four non-critical code hygiene opportunities, it posts them as unweighted critiques, failing to signal that the core architectural PR is sound and ready for production merge.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Non-Blocking Review Severity Calibration Invariant**:\n  $$\\operatorname{ReviewState}(\\text{PR}) = \\begin{cases} \\text{CHANGES\\_REQUESTED}, & \\exists f \\in \\text{Findings s.t. } \\operatorname{Severity}(f) = \\text{Blocker} \\\\ \\text{APPROVED}, & \\forall f \\in \\text{Findings}, \\operatorname{Severity}(f) \\le \\text{NonBlocking} \\end{cases}$$\n  1. *Binary Blocker Partitioning*: Review findings must be strictly partitioned into **Blockers** (soundness defects, data corruption, broken tests, security regressions) vs **Non-Blocking Observations** (latent traps, stylistic comments, future follow-up tickets).\n  2. *Explicit Non-Blocking Preamble*: When submitting an approving review containing non-blocking observations, the review body MUST lead with an unambiguous, prominent declaration:\n     > *\"Approving. I found N things worth mentioning, listed below, but none of them blocks. Merge as-is, or pick up any of them at your discretion.\"*\n  3. *Autonomous Trust & Author Discretion*: Leave the decision to address non-blocking suggestions, file backlog tickets, or merge immediately to the PR author's sovereign engineering judgment.",
+  "raw_hash": "6198dd70c62e3d81eb142c8adb6b60afbd36bb8a49fc368984c1d452b31d4c43",
+  "wound": "An agent reviews a teammate pull request and finds valid code hygiene suggestions or dormant edge cases. The agent posts these notes without clear severity labels. The pull request author treats every comment as a required change. Clean pull requests stall with needless churn and delivery friction.",
+  "trap": "Language models assign equal urgency to every observation they find. Posting unweighted hygiene comments hides the fact that the core pull request is ready to merge.",
+  "circuit_breaker": null,
+  "reflex": "Calibrate pull request review status strictly by finding severity.\n$$\\operatorname{ReviewState}(\\text{PR}) = \\begin{cases} \\text{CHANGES\\_REQUESTED}, & \\exists f \\in \\text{Findings s.t. } \\operatorname{Severity}(f) = \\text{Blocker} \\\\ \\text{APPROVED}, & \\forall f \\in \\text{Findings}, \\operatorname{Severity}(f) \\le \\text{NonBlocking} \\end{cases}$$\nPartition findings strictly into Blockers and Non-Blocking Observations. Reserve Blockers for soundness defects, data corruption, broken tests, or security regressions. Lead every approving review that includes optional notes with a clear non-blocking preamble. State explicitly that the pull request is approved and that none of the listed notes block merging. Leave optional cleanups and backlog tickets to the author.",
+  "socratic_probe": "Which findings in this peer review represent true correctness or security barriers versus optional hygiene notes? Does the approving review preamble clearly let the author merge as-is?",
+  "keywords": [
+    "peer review pull request",
+    "approve pull request with comments",
+    "classify code review severity",
+    "non-blocking review feedback",
+    "write pull request review preamble",
+    "teammate code review guidelines",
+    "code hygiene suggestions"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-ASYNC-0005",
+  "ss_id": "SCAR-ASYNC-05",
+  "original_id": null,
+  "title": "Synchronous Fast-Paths in Event Transformers & Microtask Deferral Traps (The Closure `async` Keyword & Same-Frame Reentrancy Omission Trap)",
+  "category": "ASYNC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Marking higher-order event transformer closures `async` (such as `return (event, handler, emit) async { ... }`) when wrapping event handlers forces immediate allocation of a `Future` and defers execution across an asynchronous microtask boundary upon `await`. In concurrency policies like `droppable` or `restartable`, this async gap delays clearing or resetting reentrancy flags (`isProcessing = false`), causing back-to-back synchronous events emitted in the exact same frame to be erroneously dropped or interleaved.",
+  "raw_trap": "Synthetic Microtask Injection & Indiscriminate `async/await` Convenience. Writing transformer wrappers with `async/await` syntax unconditionally for developer convenience, operating under the naive assumption that modern Dart runtimes optimize away microtask scheduling when the underlying handler completes synchronously.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Synchronous Fast-Path Invariant in Higher-Order Concurrency Transformers**:\n1. *Prohibition of Blanket `async` Closures*: In event transformers and concurrency decorators, never mark outer or inner forwarding closures `async`.\n  2. *Dynamic Return Type Inspection*: Inspect the handler's return type dynamically:\n     ```dart\n     final result = handler(event, emit);\n     if (result is Future) {\n       return result.whenComplete(() => isProcessing = false);\n     }\n     isProcessing = false;\n     ```\n  3. *Immediate In-Frame Execution*: Execute synchronous completions immediately inline so reentrancy flags clear in the exact same call stack, preserving frame-level determinism and streamless execution speed.\n  4. *Same-Frame Reentrancy Assertions*: Guard concurrency transformers with unit tests asserting immediate back-to-back synchronous event processing within the same frame.",
+  "raw_hash": "948d7b7b60ec6bcf3edbf76e76dc3c3ea08b021a9ea519ea830fe64d7f84b28e",
+  "wound": "Marking event transformer closures `async`, such as `return (event, handler, emit) async { ... }`, allocates a `Future` immediately. Upon `await`, the Dart runtime defers work across a microtask boundary. In `droppable` or `restartable` policies, this delay postpones clearing reentrancy flags like `isProcessing = false`. Back-to-back synchronous events in the same frame are then dropped or interleaved.",
+  "trap": "You mark transformer wrappers with `async/await` for convenience. You assume the Dart runtime avoids microtask scheduling when handlers complete synchronously.",
+  "circuit_breaker": null,
+  "reflex": "Preserve synchronous fast-paths in higher-order concurrency transformers.\n1. Never mark outer or inner forwarding closures `async` in event transformers.\n2. Inspect the handler return type dynamically at runtime.\n```dart\n     final result = handler(event, emit);\n     if (result is Future) {\n       return result.whenComplete(() => isProcessing = false);\n     }\n     isProcessing = false;\n     ```\n3. Clear reentrancy flags inline when handlers finish synchronously in the same call stack.\n4. Add unit tests verifying immediate back-to-back synchronous event processing in one frame.",
+  "socratic_probe": "If a transformer closure uses `async`, will microtask deferral delay `isProcessing` resets and drop same-frame events? Did you inspect `result is Future` dynamically without marking forwarding closures `async`? When handlers finish synchronously, does your code clear reentrancy flags inline in the same call stack?",
+  "keywords": [
+    "Dart synchronous FutureOr fast-path",
+    "event transformer concurrency wrapper",
+    "droppable restartable event handler",
+    "same-frame event dispatch",
+    "result is Future check",
+    "whenComplete reentrancy flag",
+    "higher-order Dart closure"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

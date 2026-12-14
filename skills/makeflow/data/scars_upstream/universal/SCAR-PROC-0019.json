@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-PROC-0019",
+  "ss_id": "SCAR-PROC-19",
+  "original_id": null,
+  "title": "Asynchronous Consensus Evaporation & The Single-Source Reclamation Invariant (The Discussion-to-Issue Reclamation Protocol)",
+  "category": "PROC",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Deep architectural breakthroughs, semantic conventions, and normalization formulas hashed out during external or sidecar discussions (social media, blog comment threads, Slack/Discord chats, or sidecar agent sessions) evaporate once the immediate conversation ends. Months later, when the implementation ticket is finally picked up, the engineer or agent works from the original, unrefined ticket description, resurrecting the exact naive antipatterns that the debate had successfully solved. Alternatively, the agent creates dozens of fragmented, dangling sub-tickets that clutter the backlog and lose context.",
+  "raw_trap": "The Consensus Evaporation Fallacy. Assuming that verbal or threaded agreement in an external discussion forum constitutes permanent institutional memory, or prematurely creating disconnected separate tickets that fragment the epistemic context.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Single-Source Reclamation Invariant**:\n1. *Immediate In-Band Reclamation*: Whenever an asynchronous discussion, peer review thread, or external critique yields concrete refinements to an open feature, the agent must immediately synthesize those findings and post them as an authoritative implementation note directly to the primary tracking issue (for example GitHub Issue #239).\n  2. *Strict Scope Governance*: If the refinement directly specifies how existing in-scope deliverables (such as adapter packages `bloc_signals_otel` and `bloc_signals_devtools`) interpret incoming data, do not spawn a separate ticket. Anchor the refinements directly to the existing ticket.\n  3. *Triad of Recorded Invariants*: The reclamation note must explicitly document:\n     - Downstream Semantic Conventions (for example span attributes and normalization formulas),\n     - Profiler and UI Presentation Rules (for example coalescing and windowing), and\n     - Preserved Boundary Invariants (for example transformer zero-dependency purity).",
+  "raw_hash": "500459da4f1c2800682991c166e04b50ac9ee30f3f0b14e2fd6e0b34c75d4a44",
+  "wound": "Architectural decisions, semantic conventions, and normalization formulas agreed in external chats, forums, or sidecar sessions vanish after the conversation ends. Months later, engineers or agents pick up the original unrefined ticket description and reintroduce solved antipatterns. Alternatively, agents spawn dozens of fragmented sub-tickets that clutter the backlog and scatter context.",
+  "trap": "Teams assume external threaded discussions become permanent project memory. Alternatively, agents split every refinement into disconnected new tickets that fragment design context.",
+  "circuit_breaker": null,
+  "reflex": "Reclaim external discussion consensus directly into the primary tracking issue.\n1. Synthesize concrete refinements from external chats or reviews and post an authoritative note on the primary issue.\n2. Anchor refinements for in-scope packages like `bloc_signals_otel` and `bloc_signals_devtools` onto the existing ticket instead of splitting tickets.\n3. Record downstream semantic conventions like span attributes and normalization formulas in the issue note.\n4. Record profiler and UI presentation rules like coalescing and windowing.\n5. Record preserved boundary invariants like zero-dependency transformer purity.",
+  "socratic_probe": "Which active tracking issue should record the semantic conventions and formulas agreed in this discussion? Does this refinement belong as a note on the existing ticket rather than a separate ticket?",
+  "keywords": [
+    "record discussion decisions",
+    "update tracking issue notes",
+    "consolidate design consensus",
+    "semantic conventions documentation",
+    "issue scope management",
+    "peer review synthesis"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

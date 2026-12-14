@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0032",
+  "ss_id": "SCAR-PROC-32",
+  "original_id": null,
+  "title": "Meta-Doc Opportunistic Code Alignment & The Bot Attentional Cascade (The Trojan Scope Expansion / Surgical Retreat Reflex)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Tacking opportunistic production code changes onto a documentation or rule-codification pull request (`docs(...)`) to bring existing call-sites into compliance with a newly stated rule triggers a **Review Bot Attentional Cascade**. Automated review bots (such as Copilot or static analysis bots) expand their attentional scope from documentation text to full AST code auditing across the touched files and repositories. The bots begin flagging pre-existing violations, stylistic discrepancies, and unrelated test gaps, rapidly inflating a 5-minute documentation fix into an unreviewable, high-regression \"clean up the whole repo\" crusade that stalls the landing of critical repository invariants.",
+  "raw_trap": "The Opportunistic Code Alignment Fallacy. Believing that because a meta-documentation change defines an updated engineering standard, the PR should immediately fix all existing code violations in the same commit, failing to recognize that mixing declarative governance with executable modifications invites unbounded review cascades.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Meta-Doc Surgical Invariance & Surgical Retreat Reflex**:\n$$\\text{PR}_{\\text{meta-doc}} \\cap \\text{ProductionCode} = \\emptyset$$\n  Meta-documentation and repository rulebook PRs must remain strictly declarative. If existing codebase call-sites violate the newly codified rule, the agent MUST keep the documentation PR surgical, document the standard, and file a dedicated follow-up engineering ticket (for example `TICKET-602`) to track the code migration separately.\n  If an accidental code modification is introduced and triggers a bot review cascade, the agent MUST immediately execute the **Surgical Retreat Reflex**: revert the code changes via `git checkout` / `git restore`, return the PR strictly to its declarative documentation scope, and allow the meta-doc to land cleanly.",
+  "raw_hash": "e3ea0b06cae71cde44ca777929a6d508581cebccada8acc667e8551e21962456",
+  "wound": "Adding opportunistic production code edits to a documentation or rule-codification pull request (`docs(...)`) expands automated bot review scope. Review bots shift from reading prose to auditing full ASTs across touched files and repositories. Bots flag pre-existing style issues and test gaps, turning a five-minute doc update into a stalled repository cleanup crusade.",
+  "trap": "Developers assume a pull request that defines a new engineering rule should immediately fix every existing code violation. Mixing declarative governance with executable code edits invites unbounded bot review cascades.",
+  "circuit_breaker": null,
+  "reflex": "Keep meta-documentation and rulebook pull requests strictly declarative with zero production code edits.\n\n$$\\text{PR}_{\\text{meta-doc}} \\cap \\text{ProductionCode} = \\emptyset$$\n\n1. Document the updated standard in the declarative pull request without modifying production code callsites.\n2. Track existing code migrations in a separate follow-up engineering ticket such as `TICKET-602`.\n3. If accidental code edits trigger a review cascade, revert them via `git checkout` or `git restore`.\n4. Return the pull request strictly to its declarative documentation scope so it lands cleanly.",
+  "socratic_probe": "Does this `docs(...)` pull request modify any production code files outside its declarative scope? Should existing code callsite migrations be tracked in a separate engineering ticket instead of bundled here?",
+  "keywords": [
+    "documentation pull request scope",
+    "rule codification PR",
+    "meta-documentation commit",
+    "separate code migration ticket",
+    "declarative governance update",
+    "docs commit boundary"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

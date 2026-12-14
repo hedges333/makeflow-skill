@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-TEST-0044",
+  "ss_id": "SCAR-TEST-44",
+  "original_id": null,
+  "title": "Phase-Separated Flakiness Discrimination vs. The Excuse Loop",
+  "category": "TEST",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    70,
+    75
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 70: ci-triage",
+    "Target 75: landing"
+  ],
+  "ss_targets": [
+    "31, 35, 70, 75 (Target 31: Pin-Drop Boundary, Target 35: Failure Triage, Target 70: CI Review & Checks, Target 75: Landing Gate)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When an agent encounters a repeated test failure during local development (such as an async timeout or deadlock), it attempts to rationalize the failure as transient environmental noise (*\"The test failed again, but the runner might be slow or contended today—let me tweak this line once more\"*). By granting itself permission to blame the execution environment for local test rejections, the agent breaks the Pin-Drop Rule (`SCAR-PROC-83`), turns a clean physical circuit breaker into an unmaintainable excuse heuristic, and descends into an unrestricted retry loop.",
+  "raw_trap": "1. *The Epistemic Loophole of \"Environmental Jitter\"*: Allowing the model to speculate about system contention, CPU load, or network hiccups during local test execution.\n  2. *Sensor Dilution*: Attempting to make local test runner sensors \"load-aware,\" which gives autoregressive weights an escape hatch to bypass strict red-to-green verification.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! The local sensor is deaf to excuses. If an identical bytecode or assertion failure occurs twice across consecutive edits, it is deterministic physical rejection. If the test is non-deterministic, the test itself is a compromised instrument. Level the wings and quarantine the sensor.",
+  "raw_circuit_breaker": "HALT! The local sensor is deaf to excuses. If an identical bytecode or assertion failure occurs twice across consecutive edits, it is deterministic physical rejection. If the test is non-deterministic, the test itself is a compromised instrument. Level the wings and quarantine the sensor.",
+  "raw_reflex": "**The Phase-Separated Flake Discrimination Invariant (`SCAR-TEST-44`)**:\n  1. *Local Pin-Drop Sensor (Zero Excuse Tolerance)*: In the local development loop, repeated identical stack traces are treated strictly as deterministic code defects. If a test exhibits non-deterministic flakiness locally, the agent halts and quarantines the test suite—it NEVER uses suspected flakiness as justification for a third consecutive unverified edit.\n  2. *Remote CI Triage Protocol (Target 891 Single Retry)*: On shared, contended CI runners, environmental flakes are handled strictly out-of-process via an idempotent rerun protocol: execute `gh run rerun --failed` once on the *identical commit SHA* with zero code changes. If the rerun passes on the identical SHA, the environmental flake is logged to the audit ledger and execution proceeds. If it fails a second time on the identical SHA, it is classified as reproducible under CI load and halted for human review.",
+  "raw_hash": "c52c1e5af1318c526687e2db528e08a364b50c1b7bfd839d7ca982e57be47929",
+  "wound": "When a local test repeatedly rejects across consecutive edits, an agent may rationalize the output as environmental noise or runner contention. Blaming host load for local rejections weakens red-to-green verification. The agent then enters an unverified retry loop instead of isolating the root cause or quarantining the non-deterministic test.",
+  "trap": "1. Speculating about local CPU load, contention, or timing jitter to excuse repeated local test rejections.\n2. Adding load-aware heuristics to local verification that bypass deterministic red-to-green checks.",
+  "circuit_breaker": "HALT! Local test verification accepts zero environmental excuses. Two consecutive identical local rejections indicate a real defect or broken test instrument. Stop editing and quarantine any non-deterministic local test.",
+  "reflex": "Separate local test verification from remote CI flake handling.\n1. Treat repeated identical local test stack traces as deterministic defects in code or test setup.\n2. Halt and quarantine a non-deterministic local test instead of making unverified edits under a flakiness assumption.\n3. During Makeflow Target 70 CI triage, run `gh run rerun --failed` once on the identical commit SHA with zero code changes.\n4. If the identical SHA passes on rerun, record the CI environmental flake and continue triage.\n5. If the identical SHA rejects again, classify the failure as reproducible under CI load. Halt for human review.",
+  "socratic_probe": "When must local test verification halt instead of blaming host load? How can you distinguish a deterministic local defect from a shared CI runner flake? In Makeflow Target 70, what single rerun rule verifies whether a CI check is reproducible?",
+  "keywords": [
+    "local test verification loop",
+    "rerun ci workflow jobs",
+    "gh run rerun command",
+    "remote ci check triage",
+    "quarantine intermittent test suite",
+    "deterministic unit test run"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep phase-separated local versus remote CI flakiness discrimination and local non-deterministic test quarantine. Remove the incorrect SCAR-PROC-83 Pin-Drop Rule citation and non-existent Target 891 reference, and align remote CI flake reruns with Makeflow Target 70 triage.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

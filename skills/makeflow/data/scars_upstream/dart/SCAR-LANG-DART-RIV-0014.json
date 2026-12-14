@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0014",
+  "ss_id": "SCAR-RIV-14",
+  "original_id": null,
+  "title": "Pre-Captured `ScaffoldMessengerState` / `AppLocalizations` Linter Masking & Mandatory Outer `if (context.mounted)` Post-`await` Enclosure",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter",
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 3: implementation-diff, Target 4a: adversarial-review (Pillar 3 & Pillar 6), Target 7a: ready-to-land"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Static Analyzer Blindness (`use_build_context_synchronously`) to Pre-Captured Context Handles & `WidgetRef.read`*: Dart's `use_build_context_synchronously` lint tracks lexical uses of the `BuildContext` variable across `await` boundaries. When a widget callback pre-captures `final messenger = ScaffoldMessenger.of(context);` and `final local = AppLocalizations.of(context);` before `await notifier.create(...)`, calling `notifier.onCreated(result, messenger, local)` or `ref.read(someProvider.notifier).set(...)` after `await` without checking `if (context.mounted)` passes `flutter analyze --fatal-infos` with zero warnings—even though the modal route may have been dismissed while the asynchronous `create(...)` future was in flight.\n  2. *Post-Unmount `SnackBar` Emission & Invalidated `WidgetRef` State Mutation*: As proven by the Target 7a.3 Red-phase widget test (`'does not show snackbar when modal is unmounted before create completes'`, `red_exit = 1` at child `step_index: 247`), if a user dismisses a creation modal while `notifier.create(...)` is suspended on a `Completer` and the future subsequently settles, executing `notifier.onCreated(result, messenger, local)` outside `if (context.mounted)` still displays a phantom `SnackBar` on the parent `ScaffoldMessengerState` and mutates `ref.read(...)` on an unmounted `WidgetRef`.",
+  "raw_trap": "**The Narrow `Navigator.pop`-Only `context.mounted` Guard Trap**: Assuming that because `messenger` and `local` were captured before `await` (so the Dart analyzer does not require `context.mounted` for `notifier.onCreated(result, messenger, local)`), only the final `if (!result.hasError && result.hasValue && context.mounted) { Navigator.of(context).pop(result.value); }` statement needs a `context.mounted` check—leaving `notifier.onCreated(...)` and post-`await` `ref.read(...)` calls unguarded one line above `if (context.mounted)`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\forall \\text{async modal/widget callback } f:\\quad \\text{after }\\texttt{await } op() \\implies \\texttt{if (!context.mounted) return;} \\;\\lor\\; \\texttt{if (context.mounted) \\{ notifier.onCreated(...); ref.read(...); Navigator.pop(...); \\}}$$\n  1. **Single Outer `if (context.mounted)` Post-`await` Enclosure**: After any `await` gap in a widget or modal callback, enclose **all** UI feedback calls (`notifier.onCreated(result, messenger, local)`, `messenger.showSnackBar(...)`), **all** `ref.read(...)` / provider state mutations, and **all** route navigation calls (`Navigator.pop`, `context.pop`) inside a single outer `if (context.mounted) { ... }` block (or guard immediately with `if (!context.mounted) return;` after resetting local non-widget `ValueNotifier` loading flags such as `isLoading.value = false;`).\n  2. **In-Flight Unmount Widget Test Assertion**: When testing asynchronous modal submission callbacks, include a `Completer`-controlled unmount test that pops the modal while the repository future is in flight, completes the future, pumps a frame, and asserts `expect(find.byType(SnackBar), findsNothing)`.",
+  "raw_hash": "53d96ae8d091a99c4997d88765ba642b85562dd3756d3bde6f65a75ef6952dac",
+  "wound": "1. Dart's `use_build_context_synchronously` lint tracks only lexical `BuildContext` uses across `await`. Pre-capturing `final messenger = ScaffoldMessenger.of(context);` and `final local = AppLocalizations.of(context);` before `await notifier.create(...)` hides unguarded `notifier.onCreated(result, messenger, local)` and `ref.read(someProvider.notifier).set(...)` calls from `flutter analyze --fatal-infos`.\n2. Widget test `'does not show snackbar when modal is unmounted before create completes'` (`red_exit = 1`, `step_index: 247`) exposed this hazard. Dismissing a modal during a `Completer`-suspended `notifier.create(...)` still shows a phantom `SnackBar` on `ScaffoldMessengerState` and mutates an unmounted `WidgetRef`.",
+  "trap": "Developers assume pre-captured `messenger` and `local` handles skip `context.mounted` checks. They guard only `if (!result.hasError && result.hasValue && context.mounted) { Navigator.of(context).pop(result.value); }` while leaving `notifier.onCreated(...)` and `ref.read(...)` unguarded above it.",
+  "circuit_breaker": null,
+  "reflex": "Enclose all post-await UI feedback, provider mutations, and navigation inside one outer `context.mounted` guard.\n$$\\forall \\text{async modal/widget callback } f:\\quad \\text{after }\\texttt{await } op() \\implies \\texttt{if (!context.mounted) return;} \\;\\lor\\; \\texttt{if (context.mounted) \\{ notifier.onCreated(...); ref.read(...); Navigator.pop(...); \\}}$$\n1. After `await`, wrap `notifier.onCreated(result, messenger, local)`, `messenger.showSnackBar(...)`, `ref.read(...)`, `Navigator.pop`, and `context.pop` inside one outer `if (context.mounted) { ... }` block. Alternatively, reset non-widget `ValueNotifier` flags like `isLoading.value = false;` and return immediately via `if (!context.mounted) return;`.\n2. Add a `Completer`-controlled unmount widget test that pops the modal mid-flight and asserts `expect(find.byType(SnackBar), findsNothing)`.",
+  "socratic_probe": "After `await` in this modal callback, are `messenger.showSnackBar(...)`, `ref.read(...)`, and `Navigator.pop` all inside one `if (context.mounted)` block? Does a `Completer` widget test verify zero `SnackBar` emissions when the modal unmounts before completion?",
+  "keywords": [
+    "flutter modal submit context.mounted await",
+    "ScaffoldMessenger.of context pre-capture snackbar",
+    "AppLocalizations.of context async widget callback",
+    "use_build_context_synchronously WidgetRef.read flutter",
+    "flutter Completer modal unmount widget test",
+    "Navigator.pop context.pop async callback guard"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

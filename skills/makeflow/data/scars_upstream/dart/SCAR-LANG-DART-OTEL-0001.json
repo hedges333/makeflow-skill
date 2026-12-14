@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-LANG-DART-OTEL-0001",
+  "ss_id": "SCAR-OTEL-01",
+  "original_id": null,
+  "title": "OpenTelemetry Span Contention Leaks in Concurrency Transformers (The Operational Contention Lifecycle Omission Trap)",
+  "category": "OTEL",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "opentelemetry"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In asynchronous concurrency event transformers (`droppable`, `restartable`), events that are discarded due to in-flight saturation or preempted by newer events never trigger a state transition (`onTransition`) and never emit an error (`onError`). An OpenTelemetry observer that relies solely on `onTransition` or `onError` to finish active spans leaves dropped and preempted event spans open in `_activeSpans` indefinitely, causing memory leaks and failing to export real-time contention spans to telemetry collectors.",
+  "raw_trap": "The Binary Lifecycle Fallacy. Assuming that every event dispatched via `add(event)` must eventually terminate in either state transition (success) or exception (failure), completely omitting the third operational lifecycle lane: deliberate framework contention and shedding.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Contention Span Completion Invariant**:\nIn distributed tracing observers, listen to operational telemetry events (`BlocTelemetryKeys.eventDropped` and `BlocTelemetryKeys.taskPreempted`) in `onTelemetry`. When contention occurs:\n  1. Retrieve and remove the active span from `_activeSpans`.\n  2. Set the span attribute `'bloc.contention': true`.\n  3. Mark the span status as `StatusCode.ok` (operational contention is deliberate flow control, not an application error).\n  4. Explicitly invoke `span.end()`, ensuring immediate export and zero memory accumulation.",
+  "raw_hash": "36eae38e036e6b227e41d986392f15e7258dc633fca7e2b7698552ed094b6de0",
+  "wound": "In concurrency transformers such as `droppable` and `restartable`, discarded or preempted events never trigger `onTransition` or `onError`. OpenTelemetry observers that finish spans only in `onTransition` or `onError` leave those spans open in `_activeSpans` indefinitely, retaining memory and preventing span export.",
+  "trap": "Developers assume every event passed to `add(event)` terminates either in a state transition or an error. This binary assumption overlooks the third operational lane: deliberate contention and event shedding.",
+  "circuit_breaker": null,
+  "reflex": "Listen to `BlocTelemetryKeys.eventDropped` and `BlocTelemetryKeys.taskPreempted` inside `onTelemetry` in tracing observers.\n1. Retrieve and remove the active span from `_activeSpans`.\n2. Set the span attribute `'bloc.contention': true`.\n3. Set span status to `StatusCode.ok` because shedding is deliberate flow control.\n4. Call `span.end()` immediately to export the span and free memory.",
+  "socratic_probe": "Which lifecycle callback closes an OpenTelemetry span in `_activeSpans` when `droppable` or `restartable` sheds an event? Does `onTelemetry` mark `StatusCode.ok` and invoke `span.end()`?",
+  "keywords": [
+    "opentelemetry dart bloc observer",
+    "droppable restartable event tracing",
+    "manage active opentelemetry spans",
+    "onTelemetry span lifecycle",
+    "span.end StatusCode.ok opentelemetry",
+    "concurrency transformer observability",
+    "export distributed tracing spans"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

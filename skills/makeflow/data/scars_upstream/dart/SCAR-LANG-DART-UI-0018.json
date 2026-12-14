@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-UI-0018",
+  "ss_id": "SCAR-UI-18",
+  "original_id": null,
+  "title": "Unawaited Modal Lifecycle & Secondary Pointer Reentrancy in Reactive Canvases (The Floating Picker Pointer Leak)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 4 (Async Invariant Contract) / Step 6 (TDD Implementation) / Step 9 (Adversarial Review - Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Triggering an asynchronous modal, contextual overlay, or pop-up menu (such as `unawaited(showMenu(...))`) directly from a pointer drag-release handler without an active reentrancy guard flag. If the user initiates a secondary drag or taps another interactive canvas handle while the menu is open, the underlying canvas receives pointer events concurrently, causing duplicate draft annotations, overlapping gesture recognizers, and corrupted canvas state machines.",
+  "raw_trap": "Fire-and-Forget Overlay Spawning. LLMs routinely launch asynchronous UI overlays without awaiting their completion or managing active lifecycle state, failing to anticipate that the user's pointing device remains active on the background canvas while the overlay is mounted.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Modal Lifecycle Reentrancy Guard Invariant**:\n  $$\\operatorname{SpawnOverlay}(\\text{AsyncMenu}) \\implies \\operatorname{SetGuard}(\\text{isMenuOpen} = \\text{true}) \\land \\operatorname{BlockCanvasPointers} \\land \\operatorname{Finally}(\\text{isMenuOpen} = \\text{false})$$\n  Any canvas-anchored modal, contextual menu, or overlay triggered asynchronously must:\n  1. Set an explicit reentrancy guard flag (for example `_isConnectorPickerActive = true`).\n  2. Block secondary pointer interactions and hit tests on underlying canvas elements while the flag is active.\n  3. Clear the flag inside a `finally` block upon menu dismissal or selection completion.",
+  "raw_hash": "5f6ed9582a2d062caac046c251d986c42a274a2ae84ec60c3a440644d6a733f2",
+  "wound": "Calling an asynchronous menu such as `unawaited(showMenu(...))` from a pointer drag-release handler without a reentrancy guard leaves the canvas active. Starting a second drag or tap while the menu stays open dispatches concurrent pointer events and corrupts canvas state.",
+  "trap": "Developers launch asynchronous overlays fire-and-forget without tracking modal lifecycle state, overlooking that pointer events continue reaching the background canvas.",
+  "circuit_breaker": null,
+  "reflex": "Guard every canvas-anchored asynchronous menu or overlay with an explicit reentrancy flag.\n$$\\operatorname{SpawnOverlay}(\\text{AsyncMenu}) \\implies \\operatorname{SetGuard}(\\text{isMenuOpen} = \\text{true}) \\land \\operatorname{BlockCanvasPointers} \\land \\operatorname{Finally}(\\text{isMenuOpen} = \\text{false})$$\n1. Set a guard flag such as `_isConnectorPickerActive = true` before opening the menu.\n2. Block secondary canvas pointer interactions and hit tests while the flag is active.\n3. Clear the flag inside a `finally` block when the menu closes.",
+  "socratic_probe": "What happens if a user starts another drag on the canvas while showMenu remains open? Does a try-finally reentrancy guard block background canvas hit tests until the menu dismisses?",
+  "keywords": [
+    "Flutter showMenu canvas pointer",
+    "interactive canvas context menu",
+    "Flutter drag release popup menu",
+    "canvas hit test modal guard",
+    "Flutter asynchronous overlay lifecycle",
+    "reactive canvas gesture handler"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,62 @@
+{
+  "id": "SCAR-LANG-DART-DATA-0004",
+  "ss_id": "SCAR-DATA-04",
+  "original_id": null,
+  "title": "The Pre-Dart 3 Gravitational Well & Defensive Runtime Casting Fallacy (Brittle `as Map` Casting vs Declarative Pattern Matching Deserialization)",
+  "category": "DATA",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Deserializers, schema parsers, and hydration layers written with pre-Dart 3 runtime type casts (`json['items'] as Map<String, dynamic>? ?? {}`, `v as Map<String, dynamic>`, `m['price'] as num`) create fragile boilerplate that throws unhandled `TypeError` exceptions on schema divergence, masks missing fields with empty fallbacks, and obscures structural intent beneath defensive null-checks and type gymnastics.",
+  "raw_trap": "The Pre-Dart 3 Gravitational Well. Millions of public repositories and pre-2023 training examples pull autoregressive language models toward manual index lookups and runtime type casts (`as Map<String, dynamic>`). The model's local energy minimum defaults to the legacy idiom, ignoring modern Dart 3 pattern matching, destructuring, and object patterns unless an explicit barrier potential repels the older token distribution.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The First-Class Pattern Matching Deserialization Invariant**:\nIn Dart 3+, never use manual casting (`as Map`, `as String`, `as num`) or nested null-coalescing maps for JSON deserialization or structured payload ingestion. Always accept `dynamic` (or `Object?`) and destructure using declarative `case` patterns at the top level:\n  ```dart\n  @override\n  ShoppingCartState? fromJson(dynamic data) {\n    if (data case {'items': final Map<String, dynamic> rawItems}) {\n      final restoredItems = <String, CartItem>{};\n      for (final MapEntry(:key, :value) in rawItems.entries) {\n        if (value case {\n          'id': final String id,\n          'title': final String title,\n          'price': final num price,\n          'quantity': final int quantity,\n        }) {\n          restoredItems[key] = CartItem(\n            id: id,\n            title: title,\n            price: price.toDouble(),\n            quantity: quantity,\n          );\n        }\n      }\n      return ShoppingCartState(items: restoredItems.lock);\n    }\n    return null;\n  }\n  ```\n  This achieves structural shape validation, type narrowing, null safety, and destructuring in a single crash-proof atomic expression.",
+  "raw_hash": "a301b58be6bf7a0f66bf522172b76ef74f252b90bbba4bf0682112ab09565e4f",
+  "wound": "Deserializers written with pre-Dart 3 runtime casts such as `json['items'] as Map<String, dynamic>? ?? {}`, `v as Map<String, dynamic>`, and `m['price'] as num` create brittle boilerplate. Schema divergence throws unhandled `TypeError` exceptions, masks absent fields with empty fallbacks, and hides structural intent.",
+  "trap": "Older Dart repositories pull language models toward manual index lookups and runtime `as Map<String, dynamic>` casts. Without explicit guidance, models default to legacy casts instead of Dart 3 pattern matching and destructuring.",
+  "circuit_breaker": null,
+  "reflex": "Use Dart 3 declarative pattern matching for JSON deserialization instead of `as Map`, `as String`, or `as num` casts. Accept `dynamic` or `Object?` and destructure payloads with top-level `case` patterns.\n```dart\n  @override\n  ShoppingCartState? fromJson(dynamic data) {\n    if (data case {'items': final Map<String, dynamic> rawItems}) {\n      final restoredItems = <String, CartItem>{};\n      for (final MapEntry(:key, :value) in rawItems.entries) {\n        if (value case {\n          'id': final String id,\n          'title': final String title,\n          'price': final num price,\n          'quantity': final int quantity,\n        }) {\n          restoredItems[key] = CartItem(\n            id: id,\n            title: title,\n            price: price.toDouble(),\n            quantity: quantity,\n          );\n        }\n      }\n      return ShoppingCartState(items: restoredItems.lock);\n    }\n    return null;\n  }\n  ```\nDeclarative `case` patterns validate shape, narrow types, handle nulls, and destructure fields atomically.",
+  "socratic_probe": "How does `fromJson` respond if incoming JSON payload types differ from expected map fields? Can top-level Dart 3 `case` patterns replace manual `as` casts?",
+  "keywords": [
+    "dart 3 json deserialization",
+    "dart pattern matching fromJson",
+    "destructure dynamic json payload",
+    "dart map pattern matching",
+    "hydrated state fromJson dart",
+    "json schema hydration dart",
+    "Object dynamic json parsing"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

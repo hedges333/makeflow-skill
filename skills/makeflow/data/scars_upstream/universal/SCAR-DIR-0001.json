@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-DIR-0001",
+  "ss_id": "SCAR-DIR-01",
+  "original_id": null,
+  "title": "Speculative Directory Hierarchy & Singleton Folders",
+  "category": "DIR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Deep, empty, or single-child directory trees that create excessive navigation friction, obscure project layout, and encourage premature architectural compartmentalization.",
+  "raw_trap": "Creating empty folders or single-item folders in anticipation of speculative future files.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Never create empty folders or folders with only a single item. Only create a subfolder when grouping two or more closely related items that are distinct from the surrounding context. Modern tools and VCS handle file restructuring cleanly when needed.",
+  "raw_hash": "b8c8cc44dbc29bbed4d495b4c9a83aaaf6713656061d55962491546d0ba33bde",
+  "wound": "Deep, empty, or single-child directory trees create navigation friction. They obscure project layout and encourage premature architectural splitting.",
+  "trap": "Engineers create empty folders or single-item folders in anticipation of future files.",
+  "circuit_breaker": null,
+  "reflex": "Keep directories flat instead of creating empty or single-item folders. Create a subfolder only when grouping two or more closely related items distinct from surrounding files. Rely on version control and modern tools to restructure directories when real growth arrives.",
+  "socratic_probe": "Before creating a new subfolder, do at least two closely related files already justify a separate directory? How will keeping a single file in the parent folder reduce navigation friction until real growth arrives?",
+  "keywords": [
+    "create project directory",
+    "folder structure layout",
+    "organize source files",
+    "package directory hierarchy",
+    "add new module folder"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

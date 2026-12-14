@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-WEB-0004",
+  "ss_id": "SCAR-WEB-04",
+  "original_id": null,
+  "title": "Pure-Dart Static Route Graph Decoupling from `dart:js_interop` UI Registries for Native VM CLI Tools",
+  "category": "WEB",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4a (Target 2: Archaeology & Plan, Target 3: TDD Implementation, Target 4a: Six Pillars Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the post-merge Firebase Hosting deployment of `blocsignal.dev` in Field Test 155 (`Steps 430–480` of session `076a5287-5460-42b3-9119-59a6ff43b743`), executing `dart run website/tool/build_static.dart` on the native Dart VM failed with compiler exit code `254`:\n  ```text\n  ../../../.puro/shared/pub_cache/hosted/pub.dev/web-1.1.1/lib/src/helpers/cross_origin.dart:53:37: Error: 'JSAny' isn't a type.\n    CrossOriginWindow._(JSAny? o) : _window = _CrossOriginWindow(o);\n                        ^^^^^\n  ```\n  In Field Test 152 (`FT-159`, Issue `#330` / PR `#359`, commit `e13c8e7`), `website/tool/build_static.dart` had been refactored to import `package:blocsignal_website/src/models/docs_registry.dart` and read `DocsRegistry.allStaticRoutes` (`SCAR-WEB-03`). However, `docs_registry.dart` also maps each documentation section to its Jaspr component builder (`DocsEventsAndHandlersPage`, `DocsCodeBlock`, `Navbar`, etc.), which transitively import `package:jaspr/jaspr.dart` and `package:web/web.dart` (`dart:js_interop`). While `docs_registry_test.dart` passed under `flutter test --platform chrome` (where `dart:js_interop` is available), importing `docs_registry.dart` inside a `dart:io` CLI script (`website/tool/build_static.dart`) executed on the native Dart VM pulled the entire `package:web` (`dart:js_interop`) dependency graph into the VM compiler, crashing compilation with `Error: 'JSAny' isn't a type`.\n  Additionally, in a mixed Dart/Flutter pub workspace where sibling examples (such as `examples/genui_flight_booking`) depend on the Flutter SDK, running bare `dart test -p chrome` inside `website/` failed pub resolution because `dart test` cannot resolve `sdk: flutter` workspace members, requiring `(cd website && flutter pub run test:test -p chrome --reporter compact)`.",
+  "raw_trap": "**The Transitive `dart:js_interop` Import Poisoning Trap in Shared Web/CLI Modules**:\n  Co-locating pure-data route slugs (`allStaticRoutes`) inside a UI registry class (`DocsRegistry`) that also imports browser-only `package:jaspr` and `package:web` (`dart:js_interop`) component builders, and then importing that UI registry from a native `dart:io` CLI build tool (`dart run website/tool/build_static.dart`). Because Dart's compiler resolves all transitive imports of a library at compile time even when only a static `List<String>` getter is accessed, any transitive `dart:js_interop` import renders the module uncompilable on the native Dart VM.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pure-Dart Static Route Sink & Ordered Bijection Parity Test Invariant ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$)**:\n  $$\\operatorname{Imports}(\\texttt{static\\_routes.dart}) \\cap \\{\\texttt{package:jaspr},\\, \\texttt{package:web},\\, \\texttt{dart:js\\_interop},\\, \\texttt{dart:html}\\} = \\emptyset$$\n  $$\\operatorname{allWebsiteStaticRoutes} \\equiv R_{\\text{top}} \\,\\Vert\\, \\big[\\text{for } c \\in \\operatorname{DocsRegistry.categories},\\; s \\in c.\\text{sections} : \\texttt{'docs/'}\\mathbin{\\Vert} s.\\text{id}\\big]$$\n  1. *Extract Pure-Dart Data Sinks for Native VM CLI Tools*: Any route list, metadata table, or string-escaping utility consumed by both browser UI components (`--platform chrome` / `dart compile js`) and native `dart:io` CLI scripts (`dart run website/tool/...`) MUST reside in a pure-Dart leaf module (for example `website/lib/src/models/static_routes.dart` exposing `const List<String> allWebsiteStaticRoutes`) with **zero** transitive imports of `package:jaspr`, `package:web`, `dart:js_interop`, or `dart:ui`.\n  2. *Enforce Exact 1-to-1 Ordered Parity in Browser Unit Tests*: Have `DocsRegistry.allStaticRoutes` delegate directly to `allWebsiteStaticRoutes`, and assert exact ordered list equality in `docs_registry_test.dart` (`expect(allWebsiteStaticRoutes, equals([...topLevelRoutes, for (final c in DocsRegistry.categories) for (final s in c.sections) 'docs/${s.id}']))`) so any added, removed, or reordered documentation section is caught immediately by CI while keeping `dart run website/tool/build_static.dart` 100% runnable on the native Dart VM.\n  3. *Mixed Flutter/Dart Workspace Chrome Test Invocation*: In a pub workspace containing `sdk: flutter` member packages, invoke pure-Dart web package Chrome tests via `(cd website && flutter pub run test:test -p chrome)` rather than bare `dart test -p chrome` when `dart test` triggers workspace-level pub resolution.",
+  "raw_hash": "e2bed6a5a2cfa65aa2b66c10b8467bcb4250acbc65d2c205303dae3b8a4fa0cf",
+  "wound": "Running `dart run website/tool/build_static.dart` on the native Dart VM exits with code `254`.\n```text\n  ../../../.puro/shared/pub_cache/hosted/pub.dev/web-1.1.1/lib/src/helpers/cross_origin.dart:53:37: Error: 'JSAny' isn't a type.\n    CrossOriginWindow._(JSAny? o) : _window = _CrossOriginWindow(o);\n                        ^^^^^\n  ```\nThe CLI tool `website/tool/build_static.dart` imports `package:blocsignal_website/src/models/docs_registry.dart` to read `DocsRegistry.allStaticRoutes`. However, `docs_registry.dart` maps sections to Jaspr UI components that transitively import `package:jaspr/jaspr.dart` and `package:web/web.dart` (`dart:js_interop`). While `docs_registry_test.dart` passes under `flutter test --platform chrome`, native Dart VM compilation fails with `Error: 'JSAny' isn't a type`. In mixed Dart and Flutter workspaces with `sdk: flutter` members, bare `dart test -p chrome` fails pub resolution inside `website/`. Those tests require `(cd website && flutter pub run test:test -p chrome --reporter compact)`.",
+  "trap": "Developers co-locate pure-data route slugs (`allStaticRoutes`) inside a UI registry (`DocsRegistry`) that imports `package:jaspr` and `package:web` (`dart:js_interop`). They then import that UI registry from a native `dart:io` CLI tool (`dart run website/tool/build_static.dart`). Dart resolves all transitive imports at compile time even for a static `List<String>` getter, breaking native VM compilation.",
+  "circuit_breaker": null,
+  "reflex": "Decouple pure-Dart route data from browser UI registries and verify ordered parity ($\\Phi = \\{\\text{Target 2}, \\text{Target 3}, \\text{Target 4a}\\}$).\n$$\\operatorname{Imports}(\\texttt{static\\_routes.dart}) \\cap \\{\\texttt{package:jaspr},\\, \\texttt{package:web},\\, \\texttt{dart:js\\_interop},\\, \\texttt{dart:html}\\} = \\emptyset$$\n$$\\operatorname{allWebsiteStaticRoutes} \\equiv R_{\\text{top}} \\,\\Vert\\, \\big[\\text{for } c \\in \\operatorname{DocsRegistry.categories},\\; s \\in c.\\text{sections} : \\texttt{'docs/'}\\mathbin{\\Vert} s.\\text{id}\\big]$$\n1. Move shared route lists, metadata tables, or string helpers into a pure-Dart leaf module like `website/lib/src/models/static_routes.dart`.\n2. Export `const List<String> allWebsiteStaticRoutes` with zero transitive imports of `package:jaspr`, `package:web`, `dart:js_interop`, or `dart:ui`. Both browser builds (`--platform chrome` or `dart compile js`) and native `dart:io` scripts (`dart run website/tool/...`) can then import it safely.\n3. Delegate `DocsRegistry.allStaticRoutes` to `allWebsiteStaticRoutes`. Assert ordered equality in `docs_registry_test.dart` with `expect(allWebsiteStaticRoutes, equals([...topLevelRoutes, for (final c in DocsRegistry.categories) for (final s in c.sections) 'docs/${s.id}']))`.\n4. Keep `dart run website/tool/build_static.dart` runnable on the native Dart VM.\n5. In mixed workspaces with `sdk: flutter` members, run `(cd website && flutter pub run test:test -p chrome)` instead of bare `dart test -p chrome`.",
+  "socratic_probe": "Does any native `dart:io` CLI script transitively import `package:jaspr`, `package:web`, or `dart:js_interop` through a UI registry? How do your browser unit tests verify ordered route parity with your pure-Dart route sink?",
+  "keywords": [
+    "Dart static site route list CLI",
+    "pure Dart leaf module web CLI",
+    "dart run website tool build script",
+    "Jaspr dart:js_interop shared models",
+    "mixed Dart Flutter workspace chrome test",
+    "flutter pub run test chrome"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

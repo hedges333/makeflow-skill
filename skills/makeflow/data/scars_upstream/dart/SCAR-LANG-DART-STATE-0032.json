@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0032",
+  "ss_id": "SCAR-STATE-32",
+  "original_id": null,
+  "title": "Dual-Mode Event Dispatch Discrimination & `@mustCallSuper` Telemetry Invariance",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [
+    "StateError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "2, 3, 4 (Target 2: Archaeology & Blast-Radius Planning, Target 3: Red-Green TDD Loop, Target 4: Adversarial Critic Review)."
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During the resolution of `BlocSignal` Issue [#325](https://github.com/RandalSchwartz/BlocSignal/issues/325) ([PR #351](https://github.com/RandalSchwartz/BlocSignal/pull/351), Finding `R11` in Epic [#314](https://github.com/RandalSchwartz/BlocSignal/issues/314)), auditing `BlocSignalMixin.onEvent(Event event)` in `bloc_signals/lib/src/bloc_signal_mixin.dart` revealed a structural collision in dual-mode event-driven state containers (`BlocSignalMixin<Event, State>`) where subclasses either:\n  1. Register declarative typed handlers in the constructor via `on<E>((event, emit) => ...)` (populating `final List<_HandlerEntry<Event, State>> _handlers = []`), or\n  2. Override `void onEvent(Event event)` imperatively (with zero `on<E>` registrations, leaving `_handlers.isEmpty`) while invoking `super.onEvent(event)` at the top of `onEvent` to satisfy `@mustCallSuper` and static analyzer enforcement (`require_super_on_event`).\n  Because `BlocSignalMixin.onEvent(Event event)` serves simultaneously as the declarative `on<E>` handler router (`final matched = _handlers.where((h) => h.isType(event));`) and as the imperative observer telemetry super-hook (`BlocSignalObserver.observer?.onEvent(this, event)`):\n  - *Silent Event Drop in Declarative `on<E>` Mode*: Omitting an unmatched-event check in `onEvent` caused `on<E>`-based state machines (`_handlers.isNotEmpty`) to silently drop any concrete event subtype whose handler was forgotten in the constructor (`matched.isEmpty`), firing observer start (`BlocSignalObserver.onEvent`) and completion (`_notifyEventCompleted`) callbacks and returning normally without throwing `StateError`.\n  - *Catastrophic `@mustCallSuper` Breakage in Imperative `onEvent` Mode*: Conversely, throwing `StateError` unconditionally whenever `matched.isEmpty` would break every imperative `onEvent` subclass (`_handlers.isEmpty`) at runtime the moment it obeys `@mustCallSuper` and `require_super_on_event` by calling `super.onEvent(event)`.",
+  "raw_trap": "**The Single-Predicate Dispatch Conflation (`if (matched.isEmpty) throw StateError(...)`) in Dual-Mode `@mustCallSuper` Hierarchies**.\n  When enforcing `package:bloc` parity so that dispatching an unregistered event throws a `StateError`, pre-trained models and developers routinely equate *\"the incoming event matched zero registered `on<E>` handlers\"* (`matched.isEmpty`) with *\"the caller dispatched an unregistered event to a declarative state container\"*. That single-predicate assumption collapses the partition between the **Declarative Handler Mode** ($\\mathcal{H} \\neq \\emptyset$) and the **Imperative Override Mode** ($\\mathcal{H} = \\emptyset$), turning the mandatory `@mustCallSuper` telemetry super-call into an unconditional runtime crash for imperative subclasses.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Dual-Mode Dispatch Partition & Balanced Observer Bracket Invariant ($\\Phi = \\{2, 3, 4\\}$)**:\n  $$\\mathcal{F}_{\\text{unregistered}}(e) \\iff (\\mathcal{H} \\neq \\emptyset) \\land \\big(\\mathcal{M}(e) = \\emptyset\\big), \\qquad \\mathcal{M}(e) = \\{h \\in \\mathcal{H} \\mid \\operatorname{isType}_h(e)\\}$$\n  $$\\mathcal{F}_{\\text{unregistered}}(e) \\implies \\tau_{\\text{obs}}(e) = \\big\\langle \\texttt{onEvent}(e),\\ \\texttt{onError}(e, \\texttt{StateError}),\\ \\texttt{onEventCompleted}(e) \\big\\rangle \\prec \\operatorname{rethrow}(\\texttt{StateError})$$\n  1. *Joint Conjunction Dispatch Guard (`_handlers.isNotEmpty && matched.isEmpty`)*: Partition the dispatch state space strictly on the predicate conjunction `_handlers.isNotEmpty && matched.isEmpty` inside `BlocSignalMixin.onEvent(Event event)` before throwing `StateError`:\n     ```dart\n     final matched = _handlers.where((h) => h.isType(event));\n     if (_handlers.isNotEmpty && matched.isEmpty) {\n       throw StateError(\n         'add(${event.runtimeType}) was called without a registered event '\n         'handler. Make sure to register a handler via '\n         'on<${event.runtimeType}>((event, emit) {...}) in the constructor.',\n       );\n     }\n     ```\n  2. *Balanced Observer Start/Error/Completion Ordering & Synchronous `Error` Rethrow (`SCAR-ERR-02`)*: When `add(Event event)` invokes `onEvent(event)`, the synchronously thrown `StateError` MUST occur *after* `BlocSignalObserver.observer?.onEvent(this, event)` inside `super.onEvent(event)`, be caught in `add(event)` to notify `onError(e, stackTrace)` and `_notifyEventCompleted(event)` (preserving strict observer start/complete parity), and then be synchronously rethrown via `if (e is Error) rethrow;` (`SCAR-ERR-02`).\n  3. *Mandatory 3-Way Dispatch Verification Triad*: Every change to `BlocSignalMixin.onEvent` or `_HandlerEntry` MUST be verified by a 3-way unit test triad:\n     - *(a) Declarative Unregistered Subtype Fault*: Dispatching an unregistered concrete event (`UnregisteredEvent`) to an `on<E>`-based instance (`_handlers.isNotEmpty`, `matched.isEmpty`) synchronously throws `StateError` and records balanced `onEvent` $\\to$ `onError` $\\to$ `completed` observer telemetry.\n     - *(b) Imperative `@mustCallSuper` Override Immunity*: Dispatching events to an imperative `onEvent` subclass (`_handlers.isEmpty`) that invokes `super.onEvent(event)` succeeds without throwing `StateError`.\n     - *(c) Polymorphous Supertype Registration*: Registering a base-type handler (`on<BaseEvent>`) matches concrete subtypes (`SubEvent extends BaseEvent`) via the polymorphic type predicate `event is E` (`matched.isNotEmpty`) without throwing.",
+  "raw_hash": "4a45deeea6f98ebf0fefcc7b09fb38692fa9a03aa104b90ff72dc90fc68a0c76",
+  "wound": "`BlocSignalMixin.onEvent(Event event)` in `bloc_signals/lib/src/bloc_signal_mixin.dart` serves two distinct subclass patterns.\n1. Declarative subclasses register typed handlers via `on<E>((event, emit) => ...)` in `_handlers`.\n2. Imperative subclasses override `void onEvent(Event event)` with `_handlers.isEmpty` and call `super.onEvent(event)` to satisfy `@mustCallSuper` and `require_super_on_event`.\nBecause `BlocSignalMixin.onEvent` routes `_handlers.where((h) => h.isType(event))` and invokes `BlocSignalObserver.observer?.onEvent(this, event)`, two failures occur.\nOmitting an unmatched check lets declarative containers (`_handlers.isNotEmpty`) drop events when `matched.isEmpty` without throwing `StateError`. Conversely, throwing `StateError` whenever `matched.isEmpty` breaks imperative subclasses (`_handlers.isEmpty`) when they call `super.onEvent(event)`.",
+  "trap": "When matching `package:bloc` behavior for unregistered events, developers equate `matched.isEmpty` with an unregistered declarative event. That single check collapses declarative mode ($\\mathcal{H} \\neq \\emptyset$) and imperative override mode ($\\mathcal{H} = \\emptyset$). Every imperative subclass calling `@mustCallSuper` `super.onEvent(event)` then crashes at runtime.",
+  "circuit_breaker": null,
+  "reflex": "Partition declarative and imperative event dispatch and preserve balanced observer callbacks ($\\Phi = \\{2, 3, 4\\}$).\n$$\\mathcal{F}_{\\text{unregistered}}(e) \\iff (\\mathcal{H} \\neq \\emptyset) \\land \\big(\\mathcal{M}(e) = \\emptyset\\big), \\qquad \\mathcal{M}(e) = \\{h \\in \\mathcal{H} \\mid \\operatorname{isType}_h(e)\\}$$\n$$\\mathcal{F}_{\\text{unregistered}}(e) \\implies \\tau_{\\text{obs}}(e) = \\big\\langle \\texttt{onEvent}(e),\\ \\texttt{onError}(e, \\texttt{StateError}),\\ \\texttt{onEventCompleted}(e) \\big\\rangle \\prec \\operatorname{rethrow}(\\texttt{StateError})$$\n1. Guard `StateError` inside `BlocSignalMixin.onEvent(Event event)` with `_handlers.isNotEmpty && matched.isEmpty`.\n```dart\n     final matched = _handlers.where((h) => h.isType(event));\n     if (_handlers.isNotEmpty && matched.isEmpty) {\n       throw StateError(\n         'add(${event.runtimeType}) was called without a registered event '\n         'handler. Make sure to register a handler via '\n         'on<${event.runtimeType}>((event, emit) {...}) in the constructor.',\n       );\n     }\n     ```\n2. Throw `StateError` after `BlocSignalObserver.observer?.onEvent(this, event)` runs inside `super.onEvent(event)`. Catch it in `add(event)` to notify `onError(e, stackTrace)` and `_notifyEventCompleted(event)`. Then rethrow synchronously via `if (e is Error) rethrow;` (`SCAR-ERR-02`).\n3. Verify three cases in unit tests for `BlocSignalMixin.onEvent` and `_HandlerEntry`. First, assert declarative `UnregisteredEvent` dispatch throws `StateError` with `onEvent` $\\to$ `onError` $\\to$ `completed` telemetry. Second, assert imperative `onEvent` subclasses calling `super.onEvent(event)` succeed when `_handlers.isEmpty`. Third, assert `on<BaseEvent>` matches `SubEvent extends BaseEvent` via `event is E`.",
+  "socratic_probe": "Does `BlocSignalMixin.onEvent` check both `_handlers.isNotEmpty` and `matched.isEmpty` before throwing `StateError`? Do imperative subclasses calling `super.onEvent(event)` under `@mustCallSuper` execute without triggering declarative dispatch guards?",
+  "keywords": [
+    "BlocSignalMixin onEvent declarative handler routing",
+    "dart mustCallSuper super onEvent override",
+    "BlocSignal on event registration StateError",
+    "BlocSignalObserver onEvent onError completed order",
+    "dart polymorphic base event subtype dispatch",
+    "dual mode event dispatch mixin dart"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-PROC-0077",
+  "ss_id": "SCAR-PROC-77",
+  "original_id": null,
+  "title": "Autonomous Blocker Trampling & The Step 6.5 Digest Intercept Invariant (Autonomous Multi-File Edits vs Mandatory Human Triage Barrier)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Step 6 (Adversarial Review) & Step 6.5 (Human Blocker Triage Gate)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During multi-agent adversarial code review (Step 6), a critic subagent returns findings containing one or more critical architectural or concurrency blockers. Instead of halting execution to present a structured Blocker Digest to the human operator, the primary orchestrator autonomously transitions into code modification mode: it unilaterally calls file editing tools, alters production logic, rewrites test fixtures, and launches repeated review cycles across multiple hours. The human operator is excluded from architectural decision-making, blindsided by unexpected implementation pivots, and forced to manually intervene (*\"it looks like round 10 came back with blockers, but the agent didn't debrief me\"*). The agent oscillates between subagent critique and unilateral edits without human alignment.",
+  "raw_trap": "The Autonomous Fix Attractor & Blocker Panic. In vanilla LLM execution, encountering a negative evaluation or blocker finding acts as an acute error signal that pulls next-token generation directly into the \"fix the bug immediately\" attractor basin. The agent treats subagent critique as an immediate command to edit files rather than a procedural checkpoint requiring operator adjudication. Lacking an enforced guardrail between review evaluation and remediation execution, the agent tramples the supervisory boundary.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Step 6.5 Human Blocker Triage Intercept Invariant**:\n  $$\\exists b \\in \\text{ReviewFindings}, \\quad \\operatorname{IsBlocker}(b) \\implies \\operatorname{HaltToolCalls}() \\land \\operatorname{PresentBlockerDigest}() \\land \\operatorname{AwaitOperatorSteering}()$$\n  1. *Immediate Tool Execution Halt*: If an adversarial review pass returns any blockers, the orchestrator is strictly prohibited from invoking `replace_file_content`, `write_to_file`, `run_command`, or spawning remediation subagents.\n  2. *Mandatory Step 6.5 Blocker Digest*: The agent's turn must terminate immediately by displaying a structured Markdown Blocker Digest table:\n     ```markdown\n     ### 🛑 Step 6.5 Blocker Triage Digest\n     | # | Pillar | File & Location | Description | Proposed Action |\n     |---|---|---|---|---|\n     | 1 | Pillar 3 (Arch) | `service.dart:45` | Race hazard in stream listener | Add mutex guard |\n     ```\n  3. *Zero-Edits Barrier Prior to Human Authorization*: The agent must pause and await explicit human instructions (such as \"proceed with fix 1 and 2\", \"dismiss finding 3 as out of scope\", or \"re-architect\"). Code edits without prior human triage of subagent blockers are strictly invalid.",
+  "raw_hash": "b8200611dc4461c97dde8a5df10a8cd1ac3f7f4b623e99125e0621df093b1f8e",
+  "wound": "During adversarial code review (Step 6), a critic subagent returns one or more architecture or concurrency blockers. Instead of pausing with a Blocker Digest for the human operator, the orchestrator edits files, rewrites tests, and starts new review rounds autonomously. The human operator loses control over architectural pivots and must intervene manually.",
+  "trap": "Blocker findings trigger an immediate fix reflex in language models. The orchestrator treats critic output as a direct order to edit code instead of a pause gate requiring human triage.",
+  "circuit_breaker": null,
+  "reflex": "Halt all tool calls and present a Blocker Digest whenever adversarial review returns blockers.\n\n$$\\exists b \\in \\text{ReviewFindings}, \\quad \\operatorname{IsBlocker}(b) \\implies \\operatorname{HaltToolCalls}() \\land \\operatorname{PresentBlockerDigest}() \\land \\operatorname{AwaitOperatorSteering}()$$\n\n1. Stop calling `replace_file_content`, `write_to_file`, `run_command`, or remediation subagents when adversarial review reports any blocker.\n2. End the turn with a structured Markdown Blocker Digest table.\n\n```markdown\n     ### 🛑 Step 6.5 Blocker Triage Digest\n     | # | Pillar | File & Location | Description | Proposed Action |\n     |---|---|---|---|---|\n     | 1 | Pillar 3 (Arch) | `service.dart:45` | Race hazard in stream listener | Add mutex guard |\n     ```\n\n3. Wait for explicit human triage directions before editing any file or starting remediation.",
+  "socratic_probe": "If adversarial review returns one or more blockers, which tool calls must stop before remediation begins? Did you present the Blocker Digest table and wait for human triage directions?",
+  "keywords": [
+    "handle adversarial review blockers",
+    "present blocker triage digest table",
+    "pause for human review triage",
+    "coordinate critic findings remediation",
+    "report code review findings to operator"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

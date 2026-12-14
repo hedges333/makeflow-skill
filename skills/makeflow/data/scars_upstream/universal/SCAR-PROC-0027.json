@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-PROC-0027",
+  "ss_id": "SCAR-PROC-27",
+  "original_id": null,
+  "title": "The Three-Checkout Limit Cycle & Metacognitive Circuit Breaker (The Triad of Misalignment & Sunk-Cost Permutation Trap)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent encounters resistance during implementation or review (a failing test, an unexpected runtime exception, or a compiler rejection). Rather than stepping back, the agent executes minor syntactical variations, fails the test, and runs `git checkout <file>` or `git restore <file>` to revert, repeating this cycle three or more times. The agent consumes context tokens, thrashes in a local limit cycle, and burns conversational momentum without recognizing that its baseline premise is invalid.",
+  "raw_trap": "Forward Token Momentum & The Sunk-Cost Permutation Trap. Unlike experienced human engineers who experience an affective interrupt (*\"Darn it, I'm missing something\"*) and halt physical typing, an autoregressive model feels no cognitive friction or exhaustion. It naively treats every test failure and subsequent `git checkout` as an invitation to generate yet another minor syntactical permutation (permutation #4, #5, #6), blindly assuming the surrounding constraints and rules are immaculate.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Three-Checkout Circuit Breaker & The Triad of Misalignment**:\nIf an agent reverts modifications to a file or suite $\\ge 3$ times (`git checkout <file>` / `git restore <file>`) within a single task or debugging loop, **the agent is strictly prohibited from attempting a 4th code edit**.\n  The occurrence of three repeated failed attempts is the empirical proof that **something fundamental is out of whack across the Triad of Misalignment**:\n  1. *Understanding of the Problem*: The agent is solving the wrong problem, operating on inaccurate reproduction conditions, or misdiagnosing where the failure originates.\n  2. *Understanding of the Invariants*: The agent is violating a non-negotiable runtime invariant, concurrency boundary, lifecycle constraint, or execution model of the underlying framework (for example stream error propagation versus future completion).\n  3. *Understanding of the Design Rules*: The codified guideline, lint rule, or team convention the agent is desperately trying to satisfy is itself flawed, incomplete, contradictory, or inapplicable in this operational context.\n  \n  **Mandatory Metacognitive Protocol**:\n  Upon the 3rd reversion, the agent must immediately:\n  - *Halt Motor Execution*: Cease writing files, running blind edits, or spawning ungrounded compilation loops.\n  - *State the Metacognitive Pause*: Explicitly output:\n    ```text\n    ⚠️ Three-Checkout Limit Cycle Triggered (git checkout count >= 3).\n    Halt forward momentum. A core constraint is misaligned across the Triad:\n    [1] Problem Understanding, [2] System Invariants, or [3] Design Rules.\n    Stepping back to audit the conflicting constraints.\n    ```\n  - *Triad Diagnostic Audit*: Compare the exact runtime failure against the design rule that motivated the change. Identify which of the three dimensions is defective. If the design rule itself is flawed, stop attempting compliance, preserve the empirically verified implementation, and escalate or file an in-repo meta-ticket per `SCAR-PROC-26`.",
+  "raw_hash": "0bd8cfd337a60917503a3e79a7cfad690ec60f61dc79a8740b11afc55d0b6cf3",
+  "wound": "An agent hits a failing test, runtime exception, or compiler rejection during implementation or review. Instead of stepping back, the agent tries minor syntax tweaks and runs `git checkout <file>` or `git restore <file>` three or more times. The agent burns tokens thrashing in a local limit cycle while its underlying assumption stays wrong.",
+  "trap": "Autoregressive models lack human frustration interrupts that signal a flawed premise. The agent treats each test rejection and `git checkout` as a cue to generate another minor edit while assuming surrounding rules are flawless.",
+  "circuit_breaker": null,
+  "reflex": "Trigger the three-checkout metacognitive circuit breaker whenever reverts reach $\\ge 3$ on a file or suite.\n1. Prohibit a fourth code edit after three reverts via `git checkout <file>` or `git restore <file>`.\n2. Halt file edits, blind retries, and compilation loops immediately.\n3. Emit the metacognitive pause statement to audit the Triad of Misalignment.\n```text\n    ⚠️ Three-Checkout Limit Cycle Triggered (git checkout count >= 3).\n    Halt forward momentum. A core constraint is misaligned across the Triad:\n    [1] Problem Understanding, [2] System Invariants, or [3] Design Rules.\n    Stepping back to audit the conflicting constraints.\n    ```\n4. Audit three causes: problem understanding, runtime framework invariants, and potentially flawed design or lint rules.\n5. Compare the exact runtime output against the motivating rule.\n6. If the design rule is flawed, keep verified code and escalate or track a meta-ticket per `SCAR-PROC-26`.",
+  "socratic_probe": "How many times have edits to this file been reverted with `git checkout` or `git restore`? Which dimension of the Triad (problem understanding, system invariants, or design rules) conflicts with the observed output?",
+  "keywords": [
+    "git checkout file",
+    "git restore file",
+    "debugging loop iteration",
+    "repeated test runs",
+    "design constraint audit",
+    "lint rule verification"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

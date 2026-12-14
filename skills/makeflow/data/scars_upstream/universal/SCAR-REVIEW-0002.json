@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-REVIEW-0002",
+  "ss_id": "SCAR-REVIEW-02",
+  "original_id": null,
+  "title": "Stateless Peer Code Review & Historical Precedent Amnesia (The Ephemeral Critique Trap / The Stateless Reviewer Fallacy)",
+  "category": "REVIEW",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "riverpod",
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Generating peer code review comments based solely on localized point-in-time diff inspection without verifying historical repository precedents, established invariants, or past bugfix commits. This results in critiques that either:\n1. Miss severe domain regressions (for example failing to recognize that restricting filename validation regexes breaks real-world vendor hardware inputs that previous commits and existing ingestion endpoints explicitly accommodated), or\n  2. Propose solutions in a vacuum that contradict or reinvent architectural patterns already established elsewhere in the codebase (such as Web IndexedDB blob store compaction, fail-fast error handling on Firestore updates, or Riverpod scope watching).\n  Unanchored critiques lack credibility, increase human review friction, and fail to enforce longitudinal codebase coherence.",
+  "raw_trap": "Pre-trained LLMs perform peer review as a purely stateless, isolated textual analysis of the changed files in a PR diff. The model assumes the diff contains all necessary context, developing an attentional blind spot toward the repository's git commit history, prior PR post-mortems, and historical design decisions.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Before finalizing or posting peer code review feedback on a pull request:\n1. *Historical Precedent Cross-Check*: Actively query the repository commit log and issue/PR history for the subsystem under review (`git log --grep=...`, `git log -S...`, searching related PRs and tickets). Verify whether proposed findings align with or contradict patterns established in previous commits.\n  2. *Precedent Grounding in Review Feedback*: Explicitly anchor technical feedback to historical commits, PR references, and existing repository implementations (for example, \"consistent with the patterns established in #XXX and file Y:L10-20\"). This transforms subjective opinion into authoritative, historically verified domain enforcement.\n  3. *Longitudinal Invariant Preservation*: Ensure the review explicitly guards existing hardware compatibility, persistence contracts, and error-handling invariants established in past milestones.",
+  "raw_hash": "0c1bda7253e747327020535f583a5906043beb51842a386cc651227dadf28219",
+  "wound": "Reviewing a pull request solely from its localized diff ignores historical repository precedents, established invariants, and past bugfix commits. That stateless review misses domain regressions such as tightening filename validation in ways that reject real vendor hardware inputs accommodated by earlier commits. It also proposes contradictory solutions that reinvent established codebase patterns like IndexedDB blob compaction, fail-fast Firestore updates, or Riverpod scope watching. Unanchored feedback lowers credibility, adds review friction, and weakens codebase consistency.",
+  "trap": "Models perform peer code review as isolated textual analysis of changed diff lines. They assume the pull request diff holds all required context and ignore git commit history, past post-mortems, and earlier design decisions.",
+  "circuit_breaker": null,
+  "reflex": "Anchor peer code review feedback in repository history before posting.\n1. Query git history for the subsystem using `git log --grep=...`, `git log -S...`, and related pull requests or issues. Verify whether proposed critiques match or contradict prior commits.\n2. Cite relevant commits, pull requests, and existing repository file locations inside review comments.\n3. Verify that the pull request preserves established hardware compatibility, persistence contracts, and error-handling invariants.",
+  "socratic_probe": "Before writing pull request feedback, did you run git log to check historical commits and design precedents for the subsystem? Does your critique cite existing repository patterns and guard established persistence or compatibility invariants?",
+  "keywords": [
+    "peer code review git history",
+    "git log grep subsystem precedents",
+    "git log -S historical commit context",
+    "ground PR review in prior commits",
+    "check architectural patterns before reviewing",
+    "preserve longitudinal codebase invariants"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -718,6 +718,9 @@ class TestBundledExportParityAndDocs(unittest.TestCase):
   BUNDLED_SCARS_DIR = os.path.join(
       _REPO_ROOT, "skills", "makeflow", "data", "scars"
   )
+  BUNDLED_UPSTREAM_DIR = os.path.join(
+      _REPO_ROOT, "skills", "makeflow", "data", "scars_upstream"
+  )
 
   def test_export_makeflow_scars_roundtrips_cleanly_on_temp_copy(self) -> None:
     """export_makeflow_scars_to_json writes canonical JSON files that rebuild cleanly."""
@@ -759,7 +762,11 @@ class TestBundledExportParityAndDocs(unittest.TestCase):
       )
       self.assertTrue(raw_text.endswith("\n"))
 
-    parity = check_scars_db_parity(self.BUNDLED_DB, self.BUNDLED_SCARS_DIR)
+    parity = check_scars_db_parity(
+        self.BUNDLED_DB,
+        self.BUNDLED_SCARS_DIR,
+        upstream_dir=self.BUNDLED_UPSTREAM_DIR,
+    )
     self.assertTrue(parity.in_sync, parity.to_dict())
 
   def test_docs_and_makefile_help_document_json_authoring_and_build_scars(

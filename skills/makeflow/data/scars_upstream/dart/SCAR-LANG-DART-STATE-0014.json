@@ -1,0 +1,56 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0014",
+  "ss_id": "SCAR-STATE-14",
+  "original_id": null,
+  "title": "The Ungated Replay History & Replay Reentrancy Trap (Rejected Emits & Duplicate Replay Transitions)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "A replay-capable state store (`ReplayCubitMixin`, `ReplayBlocMixin`) corrupts its undo/redo history and observer notifications:\n1. Emitting an unchanged state (`equals(stateValue, newState)`) or emitting after controller teardown (`isClosed`) records an entry to `_changeStack` and wipes the redo stack, trapping the user in a corrupted undo loop.\n  2. Executing `undo()` or `redo()` invokes internal state transitions that re-record history entries, creating duplicate, redundant history entries on the stack.\n  3. Dispatching synthetic replay events (such as `_Undo` and `_Redo`) routes through `handleTransition`, triggering redundant, un-typed `onTransition` notifications to global bloc observers.",
+  "raw_trap": "The Downstream Delegation Trap. The developer assumes that base class filtering or consumer checks will handle state equality, placing `_changeStack.add(...)` without prior validation. Furthermore, developers overlook that replay operations themselves execute `emit()`, causing re-entrant history mutation unless guarded by an explicit boolean mutex.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Replay History Early-Gate & Reentrancy Mutex Invariant**:\n$$\\forall s \\in \\text{States}, \\quad \\operatorname{RecordHistory}(s) \\iff \\neg \\operatorname{isClosed} \\land \\neg \\operatorname{equals}(\\text{stateValue}, s) \\land \\neg \\_isReplaying$$\n  1. *Early-Gate*: In any replay container, `emit()` MUST early-return immediately if `isClosed` or `equals(stateValue, newState)` BEFORE touching `_changeStack` or invoking `super.emit()`.\n  2. *Reentrancy Mutex*: All `undo()` and `redo()` executions MUST be wrapped in an `_isReplaying` mutex flag (`_isReplaying = true; try { ... } finally { _isReplaying = false; }`), and history recording MUST be gated with `if (!_isReplaying)`.\n  3. *Transition Deduplication*: Synthetic replay events routed through transition handlers must be explicitly filtered via type checks (`event is! ReplayEvent`) to prevent duplicate observer transitions.",
+  "raw_hash": "9ab8c78f1751e05bb37d233eedb6f7d56b1110825455bbbaac8d4a2be0cbbc23",
+  "wound": "Replay mixins like `ReplayCubitMixin` and `ReplayBlocMixin` corrupt history stacks and observer notifications without guards. Emitting equal state (`equals(stateValue, newState)`) or emitting after `isClosed` appends to `_changeStack` and wipes redo history. Calling `undo()` or `redo()` re-records history entries, while `_Undo` and `_Redo` route through `handleTransition` to emit extra `onTransition` events.",
+  "trap": "Developers put `_changeStack.add(...)` ahead of base equality and lifecycle checks. They also forget that replay calls invoke `emit()` and re-enter history recording without a mutex.",
+  "circuit_breaker": null,
+  "reflex": "Gate history recording on liveness, inequality, and replay mutex state.\n$$\\forall s \\in \\text{States}, \\quad \\operatorname{RecordHistory}(s) \\iff \\neg \\operatorname{isClosed} \\land \\neg \\operatorname{equals}(\\text{stateValue}, s) \\land \\neg \\_isReplaying$$\nReturn early from `emit()` when `isClosed` or `equals(stateValue, newState)` holds before touching `_changeStack` or calling `super.emit()`. Wrap `undo()` and `redo()` with `_isReplaying` via `_isReplaying = true; try { ... } finally { _isReplaying = false; }`. Gate history writes with `if (!_isReplaying)` and filter synthetic events with `event is! ReplayEvent`.",
+  "socratic_probe": "When the container is closed or state matches, does `emit()` exit before mutating `_changeStack`? How does `_isReplaying` isolate `undo()` and `redo()` from history recording?",
+  "keywords": [
+    "implement undo redo in Dart Bloc",
+    "write ReplayCubitMixin or ReplayBlocMixin",
+    "record state history stack",
+    "filter ReplayEvent in handleTransition",
+    "guard Cubit emit history updates"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

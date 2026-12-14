@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-STATE-0019",
+  "ss_id": "SCAR-STATE-19",
+  "original_id": null,
+  "title": "The Asymmetric Buffer Bounding Trap (Single-Item Pop vs Bulk Injection — The Historical Replay Memory Leak)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Pillar 6 Immune Defenses & Memory Bounds)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An in-memory telemetry, history, or event inspector cache enforces a capacity bound ($N_{\\max} = 200$) by popping a single item whenever a new stream event arrives (`if (history.length > 200) history.removeLast()`). However, an adjacent bulk-fetch or historical replay operation (such as `fetchHistoryForInstance`) retrieves dozens or hundreds of historical records and appends them to the cache without applying the bound. Subsequent live stream events only trim one element at a time, stranding the buffer size far above $N_{\\max}$. In long-running developer sessions or high-throughput replay loops, memory consumption expands unboundedly, eventually causing out-of-memory browser tab crashes or VM exhaustion.",
+  "raw_trap": "The Incremental Eviction Heuristic. Developers and LLMs focus on the steady-state streaming path ($\\Delta N_{\\text{in}} = 1$) and write a naive single-item pop condition. They overlook heterogeneous ingestion vectors—specifically bulk loading, initial state hydration, and historical replay—where $\\Delta N_{\\text{in}} \\gg 1$. Because the eviction policy is asymmetric ($\\Delta N_{\\text{out}} \\le 1$), the buffer ratchet fails permanently.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Centralized Range-Eviction Invariant**:\n  $$\\forall \\text{BufferMutations } \\Delta, \\quad \\operatorname{ApplyMutation}(\\Delta) \\implies \\operatorname{TrimToBound}\\left(N_{\\max}\\right) \\quad \\text{where} \\quad \\operatorname{TrimToBound}(M) \\equiv \\operatorname{removeRange}(M, \\operatorname{length})$$\n  1. *Centralized Bounding Method*: Never distribute manual list slicing or `removeLast()` calls across disparate event handlers or fetch callbacks. All cache additions must channel through a centralized helper (for example `_trimHistory()`).\n  2. *Strict Range Eviction*: Use range-based truncation (such as `if (_history.length > _maxHistory) _history.removeRange(_maxHistory, _history.length)`) rather than single-element popping, guaranteeing that buffer length never exceeds $N_{\\max}$ regardless of whether 1 item or 1,000 items were injected.\n  3. *Uniform Application*: The bounding invariant must be asserted across all ingestion vectors: live streaming, bulk RPC hydration, and manual refresh.",
+  "raw_hash": "b6ae8c71af4e679590c409318360e97612e07ea7b3374a2c4111625dc0e2d68f",
+  "wound": "An in-memory event cache enforces a cap ($N_{\\max} = 200$) by popping one entry per live event (`if (history.length > 200) history.removeLast()`). A bulk fetch like `fetchHistoryForInstance` then appends hundreds of historical records without enforcing the bound. Live events only trim one item at a time, leaving the cache well above $N_{\\max}$. Long sessions or replay loops grow memory without bound and exhaust the VM or browser tab.",
+  "trap": "Developers optimize for steady-state single-item arrivals ($\\Delta N_{\\text{in}} = 1$) using single-item eviction. They overlook bulk loads and replays where $\\Delta N_{\\text{in}} \\gg 1$, breaking the bound because eviction stays $\\Delta N_{\\text{out}} \\le 1$.",
+  "circuit_breaker": null,
+  "reflex": "Enforce centralized range eviction across every buffer write.\n$$\\forall \\text{BufferMutations } \\Delta, \\quad \\operatorname{ApplyMutation}(\\Delta) \\implies \\operatorname{TrimToBound}\\left(N_{\\max}\\right) \\quad \\text{where} \\quad \\operatorname{TrimToBound}(M) \\equiv \\operatorname{removeRange}(M, \\operatorname{length})$$\nReplace scattered `removeLast()` calls with one centralized helper such as `_trimHistory()`. Truncate excess entries with range removal (`if (_history.length > _maxHistory) _history.removeRange(_maxHistory, _history.length)`). This holds buffer size within $N_{\\max}$ whether 1 or 1,000 items arrive. Call the helper across live streams, bulk RPC hydration, and manual refreshes.",
+  "socratic_probe": "What happens to cache size when bulk hydration appends hundreds of items past single-item eviction? Does one centralized range-trimming helper bound every ingestion path?",
+  "keywords": [
+    "bounded in-memory event history cache",
+    "bulk history hydration buffer limit",
+    "range truncation history list helper",
+    "telemetry inspector ring buffer cap",
+    "trim cache after batch fetch",
+    "cap replay event history size",
+    "centralized buffer eviction helper"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

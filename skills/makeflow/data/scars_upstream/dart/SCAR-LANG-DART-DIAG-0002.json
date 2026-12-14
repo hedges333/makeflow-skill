@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-LANG-DART-DIAG-0002",
+  "ss_id": "SCAR-DIAG-02",
+  "original_id": null,
+  "title": "The Release-Mode Diagnostic Allocation & Mutable Hash Lookup Trap (`identityHashCode` Invariant)",
+  "category": "DIAG",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Diagnostic, DevTools, or telemetry observers running in production release builds eagerly instantiate payload maps, stringify complex domain states (`state.toString()`), and retain container references in memory histories (`_containers`, `_histories`), causing severe garbage collection pressure, memory bloat, and retain cycle leaks. Furthermore, keying active containers in tracking dictionaries by `bloc.hashCode` causes lookup misses or retain leaks when mutable state changes alter the container's hash code.",
+  "raw_trap": "The Partial Assert Guard & Mutable Hash Fallacy. Developers wrap external transport methods (such as `developer.postEvent`) in `assert()` or `kDebugMode` checks, forgetting that internal data structures, history buffers, and stringified payload maps still execute eagerly on every lifecycle event in release builds unless the entire telemetry pipeline is short-circuited. Furthermore, developers assume `hashCode` provides a stable identity key for long-lived object registries.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Release Diagnostic Bypass & Identity Hash Invariant**:\n$$\\forall D \\in \\operatorname{DiagnosticServices}, \\quad \\neg \\operatorname{isEnabled} \\implies \\operatorname{NoOp}(\\operatorname{PayloadGeneration}) \\land \\operatorname{NoOp}(\\operatorname{HistoryRetention})$$\n  $$\\forall C \\in \\operatorname{TrackedContainers}, \\quad \\operatorname{Key}(C) = \\operatorname{identityHashCode}(C)$$\n  1. *Eager Diagnostic Bypass*: Diagnostic and DevTools tracking services MUST expose an `isEnabled` boolean check (defaulting to debug mode via `assert(() { isEnabled = true; return true; }())`) that immediately short-circuits internal payload map construction and history storage in release builds.\n  2. *Identity Hash Invariance*: Registries and dictionaries tracking active state containers MUST strictly key instances by `identityHashCode(object)` rather than mutable `object.hashCode`, guaranteeing collision-resistant, immutable lookup identity throughout object lifecycles regardless of internal state mutations.",
+  "raw_hash": "0cccf69df467ad0999a17472349a0328110283d7e3b3fc11e4ce8625d1aa6798",
+  "wound": "Diagnostic and telemetry observers build payload maps, call `state.toString()`, and retain references in `_containers` and `_histories` during release builds. This work drives garbage collection pressure and memory growth. Keying tracking dictionaries by `bloc.hashCode` also misses lookups when mutable state alters the hash code.",
+  "trap": "Developers guard only transport calls such as `developer.postEvent` with `assert()` or `kDebugMode`. Internal history buffers and stringified payloads still allocate on every event in release builds. Developers also treat mutable `hashCode` as a stable registry key.",
+  "circuit_breaker": null,
+  "reflex": "Short-circuit diagnostic allocations in release builds and key registries by object identity.\n$$\\forall D \\in \\operatorname{DiagnosticServices}, \\quad \\neg \\operatorname{isEnabled} \\implies \\operatorname{NoOp}(\\operatorname{PayloadGeneration}) \\land \\operatorname{NoOp}(\\operatorname{HistoryRetention})$$\n$$\\forall C \\in \\operatorname{TrackedContainers}, \\quad \\operatorname{Key}(C) = \\operatorname{identityHashCode}(C)$$\n1. Expose an `isEnabled` flag defaulting to debug mode via `assert(() { isEnabled = true; return true; }())`.\n2. Bypass payload map construction and history retention immediately when `isEnabled` is false.\n3. Key active state container registries by `identityHashCode(object)` instead of mutable `object.hashCode`.",
+  "socratic_probe": "Do diagnostic observers still allocate `state.toString()` payloads or history buffers in release builds? Will keying tracked containers by `identityHashCode(object)` stay stable across state mutations?",
+  "keywords": [
+    "dart devtools observer",
+    "flutter telemetry observer",
+    "kDebugMode diagnostic flag",
+    "dart identityHashCode registry",
+    "track active state containers",
+    "developer.postEvent flutter",
+    "release build observability overhead"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

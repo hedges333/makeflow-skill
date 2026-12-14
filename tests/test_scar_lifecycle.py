@@ -723,7 +723,12 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
     finally:
       conn.close()
 
-    parity = check_scars_db_parity(self.BUNDLED_DB, scars_dir)
+    upstream_dir = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "data", "scars_upstream"
+    )
+    parity = check_scars_db_parity(
+        self.BUNDLED_DB, scars_dir, upstream_dir=upstream_dir
+    )
     self.assertTrue(parity.in_sync, parity.to_dict())
 
     for dormant_id in (

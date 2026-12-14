@@ -1,0 +1,59 @@
+{
+  "id": "SCAR-PROC-0187",
+  "ss_id": "SCAR-PROC-187",
+  "original_id": null,
+  "title": "Peer-Review Workflow Must Chain into Target 90 Before Marking `99_next_action.md` Complete",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [
+    "CHANGES_REQUESTED"
+  ],
+  "mf_targets": [
+    10,
+    90
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Target 10: ticket-assigned (Inbound Peer PR Review), Target 90: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "During an inbound peer PR review, the orchestrator submitted `gh pr review --approve`, deleted the local review ref, pruned the worktree, and prematurely marked `state/99_next_action.md` as `✅ COMPLETE` without running Target 90 (scar codification, `mine_deflections.dart`, intercession audit, and the institutional audit gate block). The operator had to intercede (*\"workflow complete?\"*) to trigger Target 90.",
+  "raw_trap": "Treating `gh pr review` submission plus worktree teardown as the terminal step of an inbound peer review because no local feature branch or merge step remains.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  \"HALT! Submitting a peer review is NOT `make finish`! Never mark `99_next_action.md` `✅ COMPLETE` until Target 90 has executed!\"",
+  "raw_circuit_breaker": "\"HALT! Submitting a peer review is NOT `make finish`! Never mark `99_next_action.md` `✅ COMPLETE` until Target 90 has executed!\"",
+  "raw_reflex": "1. **Chain Peer Review Directly into Target 90**: Immediately after submitting `gh pr review` and pruning the temporary worktree/ref, execute Target 90 in the same turn: codify any newly earned scars, run `mine_deflections.dart`, audit for human intercessions, and render the canonical Target 90 audit block with `Ticket / PR: <KEY> / PR #<N> (REVIEWED: <APPROVED|COMMENTED|CHANGES_REQUESTED> — author owns merge)`.\n  2. **Gate `✅ COMPLETE` on Target 90**: Never mark `99_next_action.md` as `✅ COMPLETE` until Target 90 has completed.",
+  "raw_hash": "6bfd1a668608b087fccd774ebf6451e4cc0135b8829549680c07dd346d131ed6",
+  "wound": "During an inbound peer pull request review, the agent submits `gh pr review` and cleans up its temporary review checkout. It then marks the workflow complete and stops without executing Target 90. Scar mining, history recording, and post-review audit steps never run. The human operator must prompt the agent to finish Target 90.",
+  "trap": "Because no local feature branch merge occurs during an inbound peer review, the agent mistakes review submission for workflow completion. It skips Target 90 scar mining and `.workflow/history.json` updates.",
+  "circuit_breaker": "HALT. Submitting `gh pr review` is not workflow completion. Never declare an inbound peer review finished before Target 90 runs.",
+  "reflex": "Chain every completed inbound peer review directly into Makeflow Target 90 in the same turn.\n1. After submitting `gh pr review` and cleaning temporary review refs, execute Target 90 immediately.\n2. Run `scripts/scar_miner.py` to capture any newly earned scars from the review session.\n3. Record the reviewed pull request and outcome in `.workflow/history.json` and `.workflow/history.md`.\n4. Declare the workflow complete only after every Target 90 step finishes cleanly.",
+  "socratic_probe": "After submitting `gh pr review`, did you halt premature completion and chain directly into Target 90? Did Target 90 run `scripts/scar_miner.py` and record the review outcome in `.workflow/history.json`?",
+  "keywords": [
+    "inbound peer PR review workflow",
+    "gh pr review completion",
+    "Target 90 scar mining",
+    "scripts/scar_miner.py review session",
+    "workflow history.json update",
+    "temporary review worktree cleanup",
+    "post-review Target 90 finish"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 1,
+  "override_notes": "Keep chaining inbound peer reviews into Target 90 completion. Replace mine_deflections.dart and 99_next_action.md with Makeflow Target 90 scar mining and .workflow/history.json updates.",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

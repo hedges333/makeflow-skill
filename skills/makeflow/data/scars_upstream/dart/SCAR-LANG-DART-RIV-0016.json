@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-RIV-0016",
+  "ss_id": "SCAR-RIV-16",
+  "original_id": null,
+  "title": "Structural Dart 3 Record Value-Equality Projection in `AsyncValue` `.select` Watchers (`RIV-02`, `RIV-12`, `RIV-13`) & Three-Way Optional Domain-Prerequisite Advisory Disambiguation",
+  "category": "RIV",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology-verified, Target 30: implementation-diff, Target 40: adversarial-review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Unfiltered Entity Rebuilds or Transient Card Collapse on `.whenData` / `.asData` (`RIV-02`, `RIV-12`, `RIV-13`)*: When a widget needs two or more properties from a large `AsyncValue<Entity>` stream/future provider (whose `Entity` is mutated frequently by unrelated form fields such as title, notes, or operator ID), watching the full provider (`ref.watch(Entity.selected)`) triggers redundant widget rebuilds and expensive domain recalculations on every unrelated field edit (`RIV-02`). Conversely, projecting via `.whenData(...)` or reading `async.asData?.value` inside `.select` drops the last known value during asynchronous provider reloads (`hasValue` flickers to `false`), causing read-only guidance cards to collapse and flash layout skeletons mid-edit (`RIV-12`).\n  2. *Reference-Inequality Rebuild Loops in Multi-Field `.select` Projections*: Returning a custom wrapper object, `List`, or `Map` without structural `operator ==` and `hashCode` from `provider.select((async) => ...)` evaluates `oldProjection == newProjection` as `false` on every emission, defeating `.select` change-detection filtering.\n  3. *Silent Collapse vs. Actionable Advisory Ambiguity When Adding an Optional Domain Prerequisite*: When a derived guidance card depends on mandatory baseline parameters $(p_1, p_2)$ (where absence means the card does not yet apply and should collapse to `SizedBox.shrink()`) plus a newly factored optional configuration attribute $c \\in \\mathcal{C} \\cup \\{\\texttt{null}\\}$ (where only $c = c_0$ is tabulated by certain strategies $S$), collapsing the card to `SizedBox.shrink()` when $c = \\texttt{null}$ or $c \\neq c_0$ makes *\"configure $c$ first\"* and *\"only $c_0$ is supported under $S$\"* visually indistinguishable from *\"baseline parameters $(p_1, p_2)$ are not set\"*.",
+  "raw_trap": "**The Unfiltered `AsyncValue` Watch, `.whenData` Flicker, & Binary Null-Collapse Trap**: Watching an entire `AsyncValue<Entity>` provider when adding a second field dependency, using `.whenData` / `.asData` inside `.select(...)`, or collapsing a derived guidance card to `SizedBox.shrink()` when an optional domain configuration field is `null` or unsupported instead of rendering a state-specific advisory note.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\pi_{\\text{select}}(\\text{async}) = \\big(\\texttt{hasError}: \\text{async.hasError},\\; \\texttt{hasValue}: \\text{async.hasValue},\\; f_1: \\text{async.value?}.f_1,\\; f_2: \\text{async.value?}.f_2\\big)$$\n  $$\\forall f_k \\in \\{f_1, f_2\\},\\; \\operatorname{ValEq}(\\operatorname{Type}(f_k)) \\implies \\operatorname{ValEq}\\big(\\pi_{\\text{select}}(\\text{async})\\big) \\quad\\text{(Dart 3 Record Structural Equality)}$$\n  1. **Flat Dart 3 Record `.select` Projection with `async.value?.field` (`RIV-02`, `RIV-12`, `RIV-13`)**: When watching multiple fields from an `AsyncValue<Entity>` provider, extract a typed helper returning a flat Dart 3 record `typedef _Projected = ({bool hasError, bool hasValue, T1? field1, T2? field2});` inside `ref.watch(provider.select((async) => (hasError: async.hasError, hasValue: async.hasValue, field1: async.value?.field1, field2: async.value?.field2)))`, where every constituent type (`bool`, `Enum`, or value-equatable domain quantity) has structural value equality. In `build`, check `.hasError` first (`return const SizedBox.shrink()`), then `!hasValue` (`return const _Skeleton()`), before reading the projected fields.\n  2. **Exhaustive Tuple Pattern-Match Disambiguation for Optional Configuration Prerequisites**: Keep mandatory baseline parameter guards (`if (baselineA == null || baselineB == null) return const SizedBox.shrink();`) distinct from optional configuration guards (`uncovered = strategy.isRestricted && config != targetConfig`). When the derived result is `null`, use an exhaustive Dart 3 switch over `(bool uncovered, Config? config)`—`(true, null)` $\\to$ *\"Set a configuration first\"*, `(true, _)` $\\to$ *\"Shown for <targetConfig> only\"*, and `(false, _)` $\\to$ *\"Nothing tabulated for these parameters\"*—and extract helper methods (`_watchProjection`, `_noPlanMessage`) so `build` stays well below cyclomatic-complexity lint ceilings.",
+  "raw_hash": "04ef018de0cfd398d26b4cc99da1f935e0cc177a1f112bc36f75254c4f50a4b3",
+  "wound": "1. Watching a whole `AsyncValue<Entity>` provider (`ref.watch(Entity.selected)`) triggers redundant rebuilds and recalculations on unrelated field edits (`RIV-02`). Using `.whenData(...)` or `async.asData?.value` inside `.select` drops cached values during reloads when `hasValue` flickers to `false`, flashing skeletons mid-edit (`RIV-12`, `RIV-13`).\n2. Returning a custom wrapper, `List`, or `Map` without `operator ==` and `hashCode` from `provider.select((async) => ...)` makes `oldProjection == newProjection` evaluate `false` every time.\n3. A guidance card needs baseline parameters $(p_1, p_2)$ and optional config $c \\in \\mathcal{C} \\cup \\{\\texttt{null}\\}$ where only $c = c_0$ is tabulated under strategies $S$. Collapsing to `SizedBox.shrink()` when $c = \\texttt{null}$ or $c \\neq c_0$ hides whether to configure $c$, use $c_0$ under $S$, or set baseline $(p_1, p_2)$.",
+  "trap": "Developers watch the whole `AsyncValue<Entity>` provider or use `.whenData` and `.asData` inside `.select(...)`. They also collapse cards to `SizedBox.shrink()` when optional configuration is `null` or unsupported instead of showing state-specific guidance.",
+  "circuit_breaker": null,
+  "reflex": "Project multi-field `AsyncValue<Entity>` reads into a flat Dart 3 record with structural equality.\n$$\\pi_{\\text{select}}(\\text{async}) = \\big(\\texttt{hasError}: \\text{async.hasError},\\; \\texttt{hasValue}: \\text{async.hasValue},\\; f_1: \\text{async.value?}.f_1,\\; f_2: \\text{async.value?}.f_2\\big)$$\n$$\\forall f_k \\in \\{f_1, f_2\\},\\; \\operatorname{ValEq}(\\operatorname{Type}(f_k)) \\implies \\operatorname{ValEq}\\big(\\pi_{\\text{select}}(\\text{async})\\big) \\quad\\text{(Dart 3 Record Structural Equality)}$$\n1. Define `typedef _Projected = ({bool hasError, bool hasValue, T1? field1, T2? field2});` inside `ref.watch(provider.select((async) => (hasError: async.hasError, hasValue: async.hasValue, field1: async.value?.field1, field2: async.value?.field2)))` (`RIV-02`, `RIV-12`, `RIV-13`). Every constituent type (`bool`, `Enum`, or domain quantity) must have value equality. In `build`, check `.hasError` (`return const SizedBox.shrink()`), then `!hasValue` (`return const _Skeleton()`).\n2. Separate baseline guards (`if (baselineA == null || baselineB == null) return const SizedBox.shrink();`) from optional config guards (`uncovered = strategy.isRestricted && config != targetConfig`). Use an exhaustive switch on `(bool uncovered, Config? config)`: `(true, null)` $\\to$ configure first, `(true, _)` $\\to$ restricted to target config, `(false, _)` $\\to$ nothing tabulated. Extract `_watchProjection` and `_noPlanMessage` helpers to keep `build` simple.",
+  "socratic_probe": "Does your multi-field `provider.select` projection return a flat Dart 3 record of value-equatable fields using `async.value?.field`? Does an exhaustive tuple switch distinguish missing baseline parameters from optional configuration advisories?",
+  "keywords": [
+    "riverpod provider.select dart 3 record",
+    "AsyncValue select multi-field projection flutter",
+    "dart record structural value equality select",
+    "flutter conditional guidance card advisory message",
+    "dart 3 exhaustive tuple switch pattern matching",
+    "riverpod async.value reload preservation widget"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

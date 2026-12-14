@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0065",
+  "ss_id": "SCAR-PROC-65",
+  "original_id": null,
+  "title": "The Cross-Ticket Context Bleed & Tracker Identifier Scramble Trap (Foreign Scope Leakage in Issue Comments)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10,
+    20
+  ],
+  "workflow_phases": [
+    "Target 10: intake",
+    "Target 20: plan"
+  ],
+  "ss_targets": [
+    "Step 2 (Ticket Audit) / Step 4 (Stakeholder Clarification)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent operating across adjacent feature tickets (such as `TICKET-104` for sensor telemetry and `TICKET-167` for entity editing) suffers attention bleed and invokes `linear_create_comment` against the wrong issue key. The agent posts technical questions or implementation plans regarding Ticket A into Ticket B, confusing collaborators and introducing noise into shared project backlogs.",
+  "raw_trap": "Identifier Scramble & Attention Residual Bleed. Language models retain residual context from earlier conversation turns or ticket audits. When issuing external API calls to create tracker comments, the model pulls an active ticket key from its recent attention history rather than verifying that the target issue matches the semantic payload of the comment.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Pre-Comment Semantic Concordance Invariant**:\n  $$\\operatorname{PostComment}(T, C) \\implies \\operatorname{VerifyMatch}\\Big(\\operatorname{GetIssue}(T).\\text{title}, \\operatorname{Subject}(C)\\Big) \\land \\operatorname{VerifyMatch}\\Big(\\operatorname{GetIssue}(T).\\text{description}, \\operatorname{Subject}(C)\\Big)$$\n  Before creating or updating any external issue comment:\n  1. *Fetch Target Issue Metadata*: Retrieve the target issue's title and description via `linear_get_issue`.\n  2. *Affirmative Semantic Matching*: Explicitly cross-check that the subject matter of the comment directly concerns the retrieved issue's scope.\n  3. *Halt on Mismatch*: If there is any discrepancy between the comment content and the ticket domain (for example discussing hardware telemetry on a UI canvas defect ticket), immediately halt, re-verify the correct issue key, and never post off-topic comments.",
+  "raw_hash": "8929d4d7465cb65206ea06cc7bd7fcc12293a76bf8f60210a08b9518d0607864",
+  "wound": "An agent working across adjacent tickets, such as `TICKET-104` and `TICKET-167`, mixes up issue keys. The agent calls `linear_create_comment` on the wrong ticket. Technical plans or questions for one ticket land on another ticket and confuse collaborators.",
+  "trap": "Language models carry residual ticket keys from earlier conversation turns. When calling issue tracker comment APIs, models reuse a recent key instead of confirming the target ticket matches the comment subject.",
+  "circuit_breaker": null,
+  "reflex": "Verify target issue metadata against the comment subject before posting any tracker comment.\n\n$$\\operatorname{PostComment}(T, C) \\implies \\operatorname{VerifyMatch}\\Big(\\operatorname{GetIssue}(T).\\text{title}, \\operatorname{Subject}(C)\\Big) \\land \\operatorname{VerifyMatch}\\Big(\\operatorname{GetIssue}(T).\\text{description}, \\operatorname{Subject}(C)\\Big)$$\n\n1. Fetch the target issue title and description with `linear_get_issue` or the tracker read API.\n2. Confirm that the comment subject matches the retrieved issue scope.\n3. Halt immediately when the comment topic differs from the target issue domain.\n4. Re-verify the correct issue identifier before sending any tracker update.",
+  "socratic_probe": "Did you fetch the target issue title and description with `linear_get_issue` before posting? Does the comment subject match the retrieved ticket domain?",
+  "keywords": [
+    "post issue tracker comment",
+    "linear_create_comment",
+    "linear_get_issue",
+    "update ticket status discussion",
+    "switch between adjacent tickets",
+    "verify issue identifier before commenting"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

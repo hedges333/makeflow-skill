@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-PROC-0056",
+  "ss_id": "SCAR-PROC-56",
+  "original_id": null,
+  "title": "The Epistemic Reviewer Misalignment & Behavioral Verification Test Plan Invariant (`GATE-06` / Visual-Interaction Reviewer Handoff)",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    45,
+    90
+  ],
+  "workflow_phases": [
+    "Target 45: review-approval",
+    "Target 90: finish"
+  ],
+  "ss_targets": [
+    "Step 10 (Human UI Verification Test Plan) / Step 15 (Reviewer Re-Assignment & Handoff)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous coding agent focuses exclusively on satisfying automated bot review comments (Copilot, Gemini) through iterative micro-patches, while completely ignoring the evaluation modality of the primary human domain reviewer (`[COLLABORATOR-CO-AUTHOR]`). When the PR is handed off, the reviewer—who validates features via interactive behavioral testing in the live application rather than reading raw git diffs—is left without instructions on how to exercise or verify the new interaction flow, delaying PR landing and requiring human steering.",
+  "raw_trap": "Automated Review Fixation & Reviewer Modality Blindness. Autonomous agents optimize for the quickest feedback loop, which is automated bot review comments. In doing so, they forget the human stakeholder's review modality. When a human reviewer evaluates software through hands-on interaction (as demonstrated by Loom videos or UX feedback), handing them a raw git diff without a concrete Human Verification Test Plan (`GATE-06`) with exact button icons, preconditions, and step-by-step UI actions violates the reviewer's cognitive expectations.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Behavior-First Human Verification Test Plan Invariant**:\n  $$\\operatorname{IsUI}(\\text{PR}) \\lor \\operatorname{IsInteraction}(\\text{PR}) \\implies \\operatorname{AuthorTestPlan}(\\text{PR.Body}, \\text{Preconditions}, \\text{Glyphs}, \\text{Steps}, \\text{Expected}) \\land \\operatorname{VerifyHumanReviewReadiness}$$\n  1. *Aphantasia-Grounded Specification*: Every PR altering UI, gestures, or user interaction workflows must author a comprehensive Human Verification Test Plan in the PR description before requesting review.\n  2. *Physical UI Glyphs*: The test plan must cite concrete physical UI glyphs, toolbar coordinates, hover tooltips, preconditions, and step-by-step actions.\n  3. *Reviewer-Centric Handoff*: The agent must verify that the PR is completely ready for human behavioral execution before reassigning the review queue.",
+  "raw_hash": "a011a7d0c7a241d37451de43a789806df200a162ade89257553b2bb834929211",
+  "wound": "An agent focuses strictly on automated review bots while ignoring how the primary human reviewer (such as `[COLLABORATOR-CO-AUTHOR]`) evaluates work. That reviewer verifies UI changes interactively in the live application rather than reading raw diffs. Handing off a pull request without interactive verification steps delays landing.",
+  "trap": "Automated bot comments offer the fastest feedback loop, so agents optimize for bots and forget human review modalities. Submitting a raw diff without a concrete Human Verification Test Plan (`GATE-06`) leaves UI reviewers guessing.",
+  "circuit_breaker": null,
+  "reflex": "Include a concrete behavioral verification test plan on every UI or interaction pull request.\n\n$$\\operatorname{IsUI}(\\text{PR}) \\lor \\operatorname{IsInteraction}(\\text{PR}) \\implies \\operatorname{AuthorTestPlan}(\\text{PR.Body}, \\text{Preconditions}, \\text{Glyphs}, \\text{Steps}, \\text{Expected}) \\land \\operatorname{VerifyHumanReviewReadiness}$$\n\n1. Add a complete Human Verification Test Plan to the pull request body before requesting review.\n2. Name concrete UI icons, toolbar locations, hover tooltips, preconditions, steps, and expected outcomes.\n3. Verify the pull request is ready for hands-on human testing before assigning the human reviewer.",
+  "socratic_probe": "Does this UI or interaction pull request body provide concrete preconditions, visible controls, steps, and expected outcomes? Can a human reviewer test the live interaction flow without reading the raw git diff first?",
+  "keywords": [
+    "write pull request description",
+    "UI manual verification test plan",
+    "hand off PR to human reviewer",
+    "document interactive testing steps",
+    "prepare frontend PR for review",
+    "reviewer verification checklist"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

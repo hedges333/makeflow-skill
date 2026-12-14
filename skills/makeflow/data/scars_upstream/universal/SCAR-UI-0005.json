@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-UI-0005",
+  "ss_id": "SCAR-UI-05",
+  "original_id": null,
+  "title": "Hardcoded Generator Scaffolding vs WYSIWYG Template Model Invariance (The Phantom Border Fallback Trap)",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In document generation and visual layout engines, supplying non-null fallback decorations (such as `defaultDecoration: const BlockDecoration(border: BorderDecoration())`) at renderer call-sites or compiler entrypoints overrides explicit template domain models. When end-users configure undecorated elements (such as company logos or clean floating text blocks), the interactive WYSIWYG template editor renders them cleanly without borders because it omits artificial fallbacks. However, the production document compiler falls back to the hardcoded default decoration (`placement.decoration ?? defaultDecoration`), injecting phantom 1.0pt black bounding boxes around client logos in generated PDF inspection reports.",
+  "raw_trap": "Introducing hardcoded visual styling objects into compiler call-sites as convenient developer scaffolding during early prototyping, and failing to remove them when the domain model evolves to support explicit decoration toggles that normalize empty styles to `null`.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Rendering engines and document compilers must treat the domain template entity (`BlockPlacement.decoration`) as the singular, authoritative source of truth. Default parameter decorations at generator call-sites must remain strictly `null` (or `const BlockDecoration.none()`). Visual scaffolding aids must never be left in production generation pipelines. What the user configures in the WYSIWYG editor must map symmetrically and deterministically ($f_{\\text{preview}}(M) \\equiv f_{\\text{render}}(M)$) to compiled output.",
+  "raw_hash": "5cfbbb0091ac6365cada7cd72279d9ee25ceeecf4c42dcc339b8d0e160c8354d",
+  "wound": "Supplying non-null fallback decorations like `defaultDecoration: const BlockDecoration(border: BorderDecoration())` at document renderer call-sites overrides explicit template models. The WYSIWYG preview renders undecorated logos cleanly without borders. The production compiler evaluates `placement.decoration ?? defaultDecoration` and injects unwanted black borders into generated PDF reports.",
+  "trap": "Developers add hardcoded visual defaults during early prototyping and forget to remove them when the template model normalizes empty styles to `null`.",
+  "circuit_breaker": null,
+  "reflex": "Treat the template domain model (`BlockPlacement.decoration`) as the sole styling authority. Keep renderer default decorations strictly `null` or `const BlockDecoration.none()`. Remove prototype visual scaffolding from production pipelines so preview and compiled output match ($f_{\\text{preview}}(M) \\equiv f_{\\text{render}}(M)$).",
+  "socratic_probe": "Do your WYSIWYG preview and production document compiler read identical decoration defaults from BlockPlacement? Could any fallback border or style parameter alter undecorated elements during compilation?",
+  "keywords": [
+    "WYSIWYG template PDF renderer",
+    "document generator block decoration",
+    "template preview output parity",
+    "optional block border styling",
+    "layout engine default parameter",
+    "report compiler template model"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

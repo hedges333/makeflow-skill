@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-UI-0024",
+  "ss_id": "SCAR-UI-24",
+  "original_id": null,
+  "title": "Grouped Card Badge Stacking, `Flexible` Row Wrapping & Explicit Unresolved Foreign-Key Bucket Preservation",
+  "category": "UI",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15 (Archaeology), Target 25 (TDD RED), Target 30 (Implementation), Target 40 (Adversarial Review)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "When building grouped entity cards with collapsible revision rails and multi-level hierarchy headers: (1) replacing the primary lifecycle badge (`Awaiting signatures`, `Finalized`, `Reviewed`) with a drift/alert pill (`if (isOutdated) OutdatedPill() else StateChip()`) suppresses live compliance status and finalization tooltips whenever a drifted item also awaits action; (2) placing raw `Text` next to icons inside `Row` badges, group headers, or collapsible toggle rails causes `RenderFlex` overflow on narrow mobile viewports (`280px–320px`) under `TextScaler.linear(2.0)` and verbose localizations (such as German `\"Wartet auf Unterschriften\"`); (3) mapping every `resolvedEntity == null` group into the `null` default bucket (`Default / Standard`) merges distinct unresolved or still-loading explicit `foreignId` values into a single spurious group.",
+  "raw_trap": "Writing widget tests only at `390px–800px` viewports with `1.0x` English labels and fully populated lookup lists, using mutually exclusive `if / else` status chip branches, and writing `group.entity?.name ?? defaultLabel` without distinguishing `explicitId == null` from `explicitId != null`.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**:\n  HALT! Drift/alert flags and lifecycle states are orthogonal—never let `Outdated` hide `Awaiting signatures`! Never ship an unconstrained `Text` inside a horizontal `Row` badge or header without testing `320px` + `2.0x` text scale! And `resolvedEntity == null` with a non-null `explicitId` is an unresolved ID, **never** the `null` default bucket!",
+  "raw_circuit_breaker": "HALT! Drift/alert flags and lifecycle states are orthogonal—never let `Outdated` hide `Awaiting signatures`! Never ship an unconstrained `Text` inside a horizontal `Row` badge or header without testing `320px` + `2.0x` text scale! And `resolvedEntity == null` with a non-null `explicitId` is an unresolved ID, **never** the `null` default bucket!",
+  "raw_reflex": "$$\\operatorname{StatusBadges} \\implies \\operatorname{Wrap}\\!\\big(\\big[\\operatorname{StateChip},\\, \\operatorname{If}(\\text{isOutdated}, \\operatorname{OutdatedPill})\\big]\\big)$$\n  $$\\operatorname{BucketLabel}(\\text{entity}, \\text{explicitId}) = \\begin{cases} \\operatorname{Display}(\\text{entity}) & \\text{if } \\text{entity} \\neq \\text{null} \\\\ \\text{explicitId} & \\text{if } \\text{entity} = \\text{null} \\land \\text{explicitId} \\neq \\text{null} \\\\ \\text{defaultLabel} & \\text{if } \\text{entity} = \\text{null} \\land \\text{explicitId} = \\text{null} \\end{cases}$$\n  1. *Orthogonal Badge Composition in `Wrap`*: Render the live lifecycle state chip unconditionally inside a `Wrap` alongside any optional drift/alert pill (`Outdated`), preserving tooltips and state visibility simultaneously.\n  2. *`Flexible` Text Constraints & Accessibility Boundary Tests*: Wrap dynamic `Text` children inside `Row`-based badges, section headers, and collapsible toggle rows with `Flexible` (and apply `ConstrainedBox` to skeleton chips), then verify zero `RenderFlex` overflow in widget tests at `280px–320px` width, `TextScaler.linear(2.0)`, and long localized strings.\n  3. *Tuple Switch for Unresolved Explicit Foreign Keys*: Switch on `(entity, explicitId)` in both group headers and item subtitles so `(null, final id?)` preserves distinct buckets labeled by `id` while reserving the default fallback label strictly for `(null, null)`.",
+  "raw_hash": "f93c4b15e9913a6c2d3ee435d41a131bcec5725a28c55daa4568593ea2bc5cea",
+  "wound": "1. Replacing primary lifecycle badges (`Awaiting signatures`, `Finalized`, `Reviewed`) with `if (isOutdated) OutdatedPill() else StateChip()` hides compliance status and tooltips.\n2. Unconstrained `Text` next to icons inside `Row` badges, headers, or toggle rails triggers `RenderFlex` overflow at `280px–320px` under `TextScaler.linear(2.0)` and long labels like `\"Wartet auf Unterschriften\"`.\n3. Mapping every `resolvedEntity == null` item into the `null` bucket (`Default / Standard`) merges distinct unresolved `foreignId` values together.",
+  "trap": "Developers test widgets only at `390px–800px` widths with `1.0x` English labels and complete lookup lists. They write mutually exclusive `if / else` chip branches. They write `group.entity?.name ?? defaultLabel` without separating `explicitId == null` from `explicitId != null`.",
+  "circuit_breaker": "HALT! Never let `Outdated` hide `Awaiting signatures` because alert flags and lifecycle states are orthogonal. Never place unconstrained `Text` in a `Row` badge without testing `320px` width and `2.0x` scale. Keep `resolvedEntity == null` with a set `explicitId` separate from the `null` default bucket.",
+  "reflex": "Compose status chips orthogonally in a wrapping container and distinguish unresolved explicit keys from null defaults.\n$$\\operatorname{StatusBadges} \\implies \\operatorname{Wrap}\\!\\big(\\big[\\operatorname{StateChip},\\, \\operatorname{If}(\\text{isOutdated}, \\operatorname{OutdatedPill})\\big]\\big)$$\n$$\\operatorname{BucketLabel}(\\text{entity}, \\text{explicitId}) = \\begin{cases} \\operatorname{Display}(\\text{entity}) & \\text{if } \\text{entity} \\neq \\text{null} \\\\ \\text{explicitId} & \\text{if } \\text{entity} = \\text{null} \\land \\text{explicitId} \\neq \\text{null} \\\\ \\text{defaultLabel} & \\text{if } \\text{entity} = \\text{null} \\land \\text{explicitId} = \\text{null} \\end{cases}$$\n1. Render the lifecycle chip unconditionally inside `Wrap` beside optional alert pills like `Outdated`.\n2. Wrap dynamic `Text` inside `Row` headers and badges with `Flexible`, and wrap skeletons with `ConstrainedBox`. Verify zero `RenderFlex` overflow at `280px–320px` width, `TextScaler.linear(2.0)`, and verbose localizations.\n3. Switch on `(entity, explicitId)` so `(null, final id?)` keeps buckets labeled by `id` while `(null, null)` uses the default label.",
+  "socratic_probe": "When must grouped card rendering halt hiding lifecycle badges or collapsing non-null explicitId buckets into default? Does your widget test check Flexible Row text at 320px width and TextScaler.linear(2.0)?",
+  "keywords": [
+    "Flutter grouped card status badges",
+    "Wrap chip composition Flutter",
+    "Flexible Text inside Row header",
+    "TextScaler.linear accessibility widget test",
+    "Dart tuple pattern matching grouping",
+    "foreign key group bucket label"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

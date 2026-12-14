@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-PROC-0080",
+  "ss_id": "SCAR-PROC-80",
+  "original_id": null,
+  "title": "Author Privilege Invariant & Automated Self-Review Request-Changes Rejection",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    10
+  ],
+  "workflow_phases": [
+    "Target 10: intake"
+  ],
+  "ss_targets": [
+    "Step 2 (Incoming PR Review) & Step 18 (PR Review Hand-off)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An agent attempts to submit a formal changes-requested review against a pull request using forge tooling (for example `gh pr review <ID> --request-changes`), crashing with an unrecoverable GraphQL/REST API rejection:\n  ```text\n  failed to create review: GraphQL: Review Can not request changes on your own pull request (addPullRequestReview)\n  ```\n  The workflow stalls, wasting turn execution and confusing the conversational state.",
+  "raw_trap": "*Egocentric Review Misdirection*. When an operator or critic identifies a blocking architectural defect or failing invariant while discussing a pull request, the model naively follows the generic imperative *\"since this is a blocker, request changes on the PR\"*. The model fails to assert the caller's cryptographic identity against the target pull request's author metadata. If the PR was authored by the current operator (or was accidentally targeted due to indexical branch confusion), the forge physically prohibits self-blocking reviews.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Forge Author Privilege Assertion**:\n  $$\\operatorname{SubmitReview}(P, \\text{action}) \\implies \\operatorname{Assert}\\Big(P.\\text{author} \\neq \\operatorname{CurrentUser}() \\Big) \\lor \\Big(\\text{action} \\in \\{\\text{comment}\\} \\land \\operatorname{IsSelfAudit}\\Big)$$\n  1. *Author Identity Verification*: Prior to calling `gh pr review` with `--request-changes` or `--approve`, query the pull request author:\n     ```bash\n     gh pr view <ID> --json author -q .author.login\n     ```\n  2. *Author Privilege Invariant*: If `author.login == CurrentUser`:\n     - Formal `--request-changes` and `--approve` reviews are strictly prohibited.\n     - Identified blockers must be surfaced to the operator as local development tasks to remediate via code commits or standard discussion comments (`gh pr comment <ID>`).\n  3. *Immediate Context Disconnect Tripwire*: If the human operator instructs the agent to \"request changes\" on a pull request that belongs to the operator, do not blindly execute the CLI command. Immediately alert the operator: *\"PR #<ID> was authored by you; forge rules prohibit requesting changes on your own PR. Did you intend to comment on this PR, or were you referring to incoming review PR #<OtherID>?\"*",
+  "raw_hash": "96927db94d07854c7ab2908e49894f648c078a45a747ededac3835a24f966d9b",
+  "wound": "An agent runs `gh pr review <ID> --request-changes` on a pull request authored by the current authenticated user. The forge rejects the call with a GraphQL error.\n```text\n  failed to create review: GraphQL: Review Can not request changes on your own pull request (addPullRequestReview)\n  ```\nThe command stalls the workflow and wastes turns.",
+  "trap": "When a blocker appears during pull request discussion, an agent blindly runs `--request-changes` without checking the author. The forge prohibits self-blocking or self-approving reviews on pull requests authored by the current user.",
+  "circuit_breaker": null,
+  "reflex": "Assert pull request author ownership before submitting a formal review action.\n$$\\operatorname{SubmitReview}(P, \\text{action}) \\implies \\operatorname{Assert}\\Big(P.\\text{author} \\neq \\operatorname{CurrentUser}() \\Big) \\lor \\Big(\\text{action} \\in \\{\\text{comment}\\} \\land \\operatorname{IsSelfAudit}\\Big)$$\nQuery the pull request author before running `gh pr review` with `--request-changes` or `--approve`.\n```bash\n     gh pr view <ID> --json author -q .author.login\n     ```\nIf `author.login == CurrentUser`, never submit `--request-changes` or `--approve`.\nRemediate blockers on your own pull request via local commits or standard comments (`gh pr comment <ID>`).\nIf the operator asks to request changes on their own pull request, stop and ask for clarification.\nConfirm whether the operator wants a discussion comment or meant a different incoming pull request.",
+  "socratic_probe": "Before running `gh pr review --request-changes`, how did you confirm that `author.login` differs from `CurrentUser`? If the pull request belongs to the current user, should blockers become local commits or `gh pr comment` notes?",
+  "keywords": [
+    "gh pr review request-changes",
+    "gh pr review approve",
+    "gh pr view author login",
+    "gh pr comment",
+    "submit pull request review",
+    "check pull request author"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0022",
+  "ss_id": "SCAR-STATE-22",
+  "original_id": null,
+  "title": "The \"Equals Returning False\" Anti-Pattern & Equivalence Relation Collapse (Bypassing Reactive Deduplication via Fake Inequality vs Monotonic Revision Clocks)",
+  "category": "STATE",
+  "visibility": "Public (Open Source)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "bloc",
+    "docker"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 6 (TDD Implementation) / Step 9 (Pillar 3 Architecture & Pillar 6 Immune Defenses)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "To force downstream UI subscribers or stream listeners in reactive state containers (`BlocSignal`, `Bloc`, `Cubit`, `Signals`) to rebuild when transitioning back and forth between states with identical data structures, an engineer or agent overrides `operator ==` to unconditionally return `false` (or return `identical(this, other)` on immutable value objects). This causes:\n  1. Complete collapse of declarative test suites: Assertion matchers like `expect(bloc.stateValue, equals(expectedState))` or `blocSignalTest` fail unconditionally because `actual == expected` evaluates to `false` even when all underlying properties are identical.\n  2. Unbounded selector rebuild cascades: Downstream listeners using `context.select(...)`, `BlocSignalSelector`, or computed signals rely on `operator ==` to prune redundant widget rebuilds. Returning `false` forces unconditional re-rendering of entire widget subtrees on any parent ping, generating severe UI frame jank and cascading rebuild storms.\n  3. Mathematical equivalence relation failure: Equivalence relations mathematically require reflexivity ($x == x$), symmetry ($x == y \\iff y == x$), and transitivity. If $x == x$ evaluates to `false`, hashed collections (`Set<State>`, `Map<State, ...>`) and caching layers fail (`set.contains(x)` returns `false` immediately after `set.add(x)`).",
+  "raw_trap": "Attempting to bypass reactive state deduplication by overriding `operator ==(Object other) => false;` (the \"fake inequality\" shortcut) rather than modeling state transitions with an explicit monotonic revision clock.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Monotonic Revision Clock & State Equivalence Invariant**:\n  $$\\forall s \\in \\mathcal{S}_{\\text{state}}, \\quad (s == s) \\equiv \\text{true} \\quad \\land \\quad \\operatorname{TransitionalDeduplication}(s) = f(s.\\text{data}, s.\\text{version})$$\n  1. *Mathematical Equivalence Invariance*: State objects must strictly obey Dart's mathematical equivalence relation contract for value equality (reflexivity, symmetry, transitivity). Never return `false` from `operator ==` to force re-renders.\n  2. *Monotonic Revision Counter*: When re-emitting identical or re-activated state models, attach a scalar integer revision counter (`version: int`), incremented monotonically by the state container on every transition (`_surfaceVersion++`).\n  3. *Generational GC Hygiene*: A scalar version counter consumes zero retained heap memory. In immutable state containers, emitting a new state snapshot unseats the previous state reference in `stateValue`, allowing the Dart VM nursery generational collector to reclaim the prior snapshot immediately.",
+  "raw_hash": "d1868452b5b9dd374c0153cbde770b92fd6aae3cb3eb207f59b00998413859e6",
+  "wound": "Overriding `operator ==` to return `false` or `identical(this, other)` in `BlocSignal`, `Bloc`, `Cubit`, or `Signals` breaks value semantics. Tests using `expect(bloc.stateValue, equals(expectedState))` or `blocSignalTest` fail because `actual == expected` returns `false`. Selectors like `context.select(...)` and `BlocSignalSelector` rely on `operator ==`, so returning `false` causes full rebuild cascades. Breaking reflexivity ($x == x$), symmetry ($x == y \\iff y == x$), and transitivity makes $x == x$ return `false`. Hashed collections like `Set<State>` and `Map<State, ...>` break because `set.contains(x)` returns `false` right after `set.add(x)`.",
+  "trap": "Developers write `operator ==(Object other) => false;` to bypass reactive deduplication instead of adding a monotonic revision clock.",
+  "circuit_breaker": null,
+  "reflex": "Preserve value equality and distinguish re-emissions with a revision counter.\n$$\\forall s \\in \\mathcal{S}_{\\text{state}}, \\quad (s == s) \\equiv \\text{true} \\quad \\land \\quad \\operatorname{TransitionalDeduplication}(s) = f(s.\\text{data}, s.\\text{version})$$\nObey reflexivity, symmetry, and transitivity in `operator ==` and never return `false` unconditionally. Add an integer `version: int` field and increment `_surfaceVersion++` on each state transition. Updating `stateValue` releases the previous immutable snapshot for immediate Dart VM nursery collection.",
+  "socratic_probe": "Does `operator ==` on this state preserve reflexivity for `Set<State>` and `expect` matchers? How can a monotonic `version: int` field emit distinct transitions?",
+  "keywords": [
+    "re-emit identical state in Bloc",
+    "override operator == in Dart state",
+    "add version counter to state class",
+    "test BlocSignal transitions with equals",
+    "configure selector deduplication in Flutter"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

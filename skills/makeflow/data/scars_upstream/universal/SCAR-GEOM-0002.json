@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-GEOM-0002",
+  "ss_id": "SCAR-GEOM-02",
+  "original_id": null,
+  "title": "The Inverted Fallback Clamp Trap (User Drag Momentum vs Static Canvas Boundary Inversion)",
+  "category": "GEOM",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Step 5 (Implementation & Geometric Clamping) / Step 9 (Adversarial Review - Pillar 3 & Pillar 6)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An edge-protection heuristic designed to prevent zero-length clamped shapes at canvas boundaries (`dropCanvas.dx > imageRect.center.dx ? -span : span`) inverted the placement vector for outward-pointing annotations, causing shapes created at the endpoint to fold backwards toward the image center, colliding with and occluding the parent annotation.",
+  "raw_trap": "Static Canvas Center Conflation. When guarding against boundary clamping, models naively introduce binary heuristics based on static canvas coordinates (\"if past the center, point back toward the center; if before the center, point away from center\"). This conflates static canvas coordinates with active *user drag momentum*, overriding user intent and inverting outward gestures.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Momentum-Preserving Boundary Invariant**:\n  $$\\vec{S}(\\vec{p}_{\\text{drop}}, \\vec{v}_{\\text{drag}}) = \\begin{cases} \\operatorname{sgn}(\\vec{v}_{\\text{drag}}) \\odot \\vec{s}_{\\text{default}}, & \\|\\vec{v}_{\\text{drag}}\\| \\ge \\epsilon \\\\ \\operatorname{sgn}(\\vec{c}_{\\text{canvas}} - \\vec{p}_{\\text{drop}}) \\odot \\vec{s}_{\\text{default}}, & \\|\\vec{v}_{\\text{drag}}\\| < \\epsilon \\end{cases}$$\n  Interactive shape placement MUST preserve active user drag momentum ($\\vec{v}_{\\text{drag}} = \\text{dropPoint} - \\text{startPoint}$). The span direction must follow $\\operatorname{sgn}(\\vec{v}_{\\text{drag}})$ whenever $\\|\\vec{v}_{\\text{drag}}\\| \\ge \\epsilon$. Only when the drag displacement along an axis is negligible ($\\|\\Delta x\\| < \\epsilon$) may the system fall back to an interior-directed canvas vector.",
+  "raw_hash": "c149e30ddb9d52a6d2de1c4a8f2f5dea85d80c00d4f91a0106c9c12ed042098b",
+  "wound": "An edge heuristic (`dropCanvas.dx > imageRect.center.dx ? -span : span`) tried to prevent zero-length clamped shapes at canvas edges. That check inverted outward annotation placement vectors. Shapes created at the drag endpoint folded backward toward the image center and covered the parent annotation.",
+  "trap": "Models add static canvas-center heuristics when guarding against boundary clamping. Those rules point shapes toward or away from center by position alone and override active user drag momentum.",
+  "circuit_breaker": null,
+  "reflex": "Preserve active user drag momentum during interactive shape placement.\n$$\\vec{S}(\\vec{p}_{\\text{drop}}, \\vec{v}_{\\text{drag}}) = \\begin{cases} \\operatorname{sgn}(\\vec{v}_{\\text{drag}}) \\odot \\vec{s}_{\\text{default}}, & \\|\\vec{v}_{\\text{drag}}\\| \\ge \\epsilon \\\\ \\operatorname{sgn}(\\vec{c}_{\\text{canvas}} - \\vec{p}_{\\text{drop}}) \\odot \\vec{s}_{\\text{default}}, & \\|\\vec{v}_{\\text{drag}}\\| < \\epsilon \\end{cases}$$\nCompute drag momentum as $\\vec{v}_{\\text{drag}} = \\text{dropPoint} - \\text{startPoint}$. Follow $\\operatorname{sgn}(\\vec{v}_{\\text{drag}})$ for the span direction whenever $\\|\\vec{v}_{\\text{drag}}\\| \\ge \\epsilon$. Fall back to an interior-directed canvas vector only when axis displacement is negligible ($\\|\\Delta x\\| < \\epsilon$).",
+  "socratic_probe": "How does canvas shape placement determine span direction near canvas boundaries during an outward drag? When does the fallback interior vector apply instead of active user drag momentum?",
+  "keywords": [
+    "canvas shape placement",
+    "interactive drag annotation",
+    "canvas boundary clamping",
+    "annotation endpoint geometry",
+    "drag vector direction",
+    "shape span calculation",
+    "canvas coordinate fallback"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

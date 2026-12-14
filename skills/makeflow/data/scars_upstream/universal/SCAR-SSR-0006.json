@@ -1,0 +1,66 @@
+{
+  "id": "SCAR-SSR-0006",
+  "ss_id": "SCAR-SSR-06",
+  "original_id": null,
+  "title": "Single-Page Application (SPA) Dynamic Route Lifecycle Hook Blindness (The Dead KaTeX Math & Syntax Highlighting Trap)",
+  "category": "SSR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart",
+    "javascript"
+  ],
+  "frameworks": [
+    "flutter",
+    "bloc",
+    "react"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "In client-side single-page applications (SPAs) or client-hydrated static websites (such as Jaspr, Flutter Web, React, Vue, or Svelte), dynamically navigating between chapters, documentation subpages, or item permalinks mounts new markdown content into the DOM, but external typesetting and formatting engines never run. Mathematical formulas appear as raw LaTeX syntax (`$\\Phi...$`, `$$\\nabla \\times \\mathbf{B}...$$`) and code blocks appear unformatted without syntax highlighting.",
+  "raw_trap": "Static Document Lifecycle Hook Blindness (`DOMContentLoaded` / `window.onload`). Developers and language models attach external browser typesetting, syntax highlighting, or diagramming libraries (such as KaTeX `renderMathInElement`, Prism, Highlight.js, or Mermaid) strictly to `document.addEventListener('DOMContentLoaded', ...)`. In single-page architectures, `DOMContentLoaded` fires exactly once when the initial HTML shell loads. Subsequent user navigation swaps DOM subtrees dynamically via client-side JavaScript routers without reloading the document, leaving dynamically mounted components completely unrendered.\n* **The Circuit Breaker (The NOOO! / Epistemic Excuse)**: Halt the assumption that document-level lifecycle events re-trigger upon client-side route transitions. Reject binding DOM transformation scripts solely to initial window or document load listeners.",
+  "raw_circuit_breaker": "Halt the assumption that document-level lifecycle events re-trigger upon client-side route transitions. Reject binding DOM transformation scripts solely to initial window or document load listeners.",
+  "raw_reflex": "**The SPA Dynamic Route Lifecycle Hook Invariant**:\n$$\\operatorname{Event}(\\text{ClientRouteTransition}) \\lor \\operatorname{ComponentMount}(\\text{MarkdownView}) \\implies \\operatorname{InvokeHook}(\\texttt{renderKatexMath}())$$\n  1. *Idempotent Ambient Hook Definition*: Encapsulate the DOM transformation logic in an idempotent, globally callable JavaScript function on `window` (for example `window.renderKatexMath = function() { renderMathInElement(document.body, { ... }); };`).\n  2. *Dual-Trigger Invocation*: Invoke the ambient hook on initial load (`DOMContentLoaded`) AND re-invoke it on every client-side route transition inside the router/navigation cubit (via a post-render microtask / `Timer.run`), as well as during component lifecycle events (`initState()`, `didUpdateComponent()`).\n  3. *Universal Error Isolation Boundary (`SCAR-ERR-02`)*: Guard all JS interop calls behind `if (kIsWeb)` and wrap the invocation inside `try { ... } on Exception catch (_) {}` (never bare `on Object catch`), ensuring that headless Dart VM unit test runners and server-side static generators execute cleanly without missing-symbol exceptions or swallowed programmatic errors.",
+  "raw_hash": "55a96bb772f0502ebc75daff462faf50b208860c7fa3a3673940c780233f364a",
+  "wound": "In client-hydrated static sites and SPAs, navigating between subpages mounts new Markdown into the DOM while external formatting scripts stay idle. Mathematical formulas stay as raw LaTeX (`$\\Phi...$`, `$$\\nabla \\times \\mathbf{B}...$$`), and code blocks appear without syntax highlighting.",
+  "trap": "Developers bind libraries like KaTeX `renderMathInElement`, Prism, or Mermaid only to `DOMContentLoaded` or `window.onload` via `document.addEventListener('DOMContentLoaded', ...)`. In SPAs, that event fires once on initial shell load, leaving client-routed DOM subtrees unrendered.",
+  "circuit_breaker": "Halt! Document load events do not fire again on client-side route transitions. Reject binding DOM transformation scripts only to initial document load listeners.",
+  "reflex": "Invoke DOM formatting hooks on route transitions and component mounts.\n$$\\operatorname{Event}(\\text{ClientRouteTransition}) \\lor \\operatorname{ComponentMount}(\\text{MarkdownView}) \\implies \\operatorname{InvokeHook}(\\texttt{renderKatexMath}())$$\nDefine an idempotent helper on `window`, such as `window.renderKatexMath = function() { renderMathInElement(document.body, { ... }); };`. Call the helper on `DOMContentLoaded` and again after client route changes via `Timer.run`. Also trigger it inside `initState()` and `didUpdateComponent()`. Guard web interop with `if (kIsWeb)` and `try { ... } on Exception catch (_) {}`. Avoid bare `on Object catch` (`SCAR-ERR-02`) so headless tests and static generators run cleanly.",
+  "socratic_probe": "When should you reject binding KaTeX or Prism scripts only to DOMContentLoaded? How does an idempotent window hook re-run after every client route transition? Does the kIsWeb guard keep headless Dart tests safe?",
+  "keywords": [
+    "KaTeX rendering in SPA routes",
+    "syntax highlighting after client navigation",
+    "renderMathInElement dynamic DOM mount",
+    "window interop hook kIsWeb",
+    "Mermaid diagram client-side route update",
+    "hydrate markdown math on route change",
+    "post-render Timer.run JS hook"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

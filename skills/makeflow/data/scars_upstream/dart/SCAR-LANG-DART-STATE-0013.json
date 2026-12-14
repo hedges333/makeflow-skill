@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-DART-STATE-0013",
+  "ss_id": "SCAR-STATE-13",
+  "original_id": null,
+  "title": "Non-Primitive Family Parameter Identity Invariant (Riverpod Asynchronous Record Equality)",
+  "category": "STATE",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "riverpod"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30
+  ],
+  "workflow_phases": [
+    "Target 30: tdd"
+  ],
+  "ss_targets": [
+    "Target 30: tdd"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Overriding a Riverpod family provider parameterized by a compound record/tuple containing asynchronous instances (`Future<T>`, `Stream<T>`) or custom objects without value equality (`operator ==`) fails in test harnesses (`ProviderScope(overrides: [provider(tuple).overrideWith(...)])`). Inside widget `build()`, accessing `ref.watch(provider.future)` returns an internal wrapper Future whose identity never matches the test tuple (`assert(f1 != f2)` due to Dart `identical()` equality). Riverpod silently misses the override, falls through to production unmocked services, and triggers unhandled network or database failures in headless test runners.",
+  "raw_trap": "Parameter-Level Override on Non-Value Tuples. Assuming that Riverpod family overrides match compound parameter records containing Future/Stream instances based on semantic payload similarity.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**Family Root Override & Primitive Key Invariant**:\n$$\\forall p \\in \\text{FamilyParams}, \\quad \\operatorname{Type}(p) \\in \\text{Primitives} \\lor \\operatorname{Overrides}(p) \\equiv \\operatorname{FamilyRootOverride}$$\n  When family parameters contain futures, streams, or non-value objects, unit and widget tests MUST override the provider at the root family factory level (`provider.overrideWith((ref) => ...)` or `overrideWith((ref, param) => ...)`) rather than passing parameterized instance tuples. In production, parameterize families strictly with primitive, value-equatable identifiers (such as strings or integer IDs).",
+  "raw_hash": "7c5db6f89c07f496d621b1b886d155ec1d80ac4e9475c8cb1e9ec92f9684fe2d",
+  "wound": "Overriding a Riverpod family keyed by a tuple containing `Future<T>`, `Stream<T>`, or objects without `operator ==` misses in tests. Calls like `ProviderScope(overrides: [provider(tuple).overrideWith(...)])` never match because `ref.watch(provider.future)` inside `build()` creates a wrapper future. Dart `identical()` makes `assert(f1 != f2)` hold, so Riverpod falls through to live services.",
+  "trap": "Developers override parameterized family instances with compound tuples containing futures or streams. They assume Riverpod matches family overrides by payload similarity instead of Dart equality.",
+  "circuit_breaker": null,
+  "reflex": "Key production families with primitive values and override non-primitive families at the root.\n$$\\forall p \\in \\text{FamilyParams}, \\quad \\operatorname{Type}(p) \\in \\text{Primitives} \\lor \\operatorname{Overrides}(p) \\equiv \\operatorname{FamilyRootOverride}$$\nIn tests, override non-value families at the root with `provider.overrideWith((ref) => ...)` or `overrideWith((ref, param) => ...)`. In production, parameterize Riverpod families only with value-equatable primitive IDs like strings or integers.",
+  "socratic_probe": "Do these Riverpod family parameters implement value equality instead of reference identity? Should this test override the root family factory instead of one tuple?",
+  "keywords": [
+    "override Riverpod family in ProviderScope",
+    "pass record tuple to Riverpod family",
+    "mock FutureProvider family in widget test",
+    "parameterize Riverpod family provider",
+    "test Riverpod family with overrideWith"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

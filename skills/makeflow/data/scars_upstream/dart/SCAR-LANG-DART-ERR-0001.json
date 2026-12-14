@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-DART-ERR-0001",
+  "ss_id": "SCAR-ERR-01",
+  "original_id": null,
+  "title": "Exception Conflation & Masked Defect Pathology",
+  "category": "ERR",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "dart"
+  ],
+  "frameworks": [
+    "flutter"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "Catching generic `Exception` or `Object` and returning fallback defaults (`null`, `0`, `\"\"`), which masks severe programming bugs, deadlocks, and state corruptions, allowing corrupted data to silently poison databases.",
+  "raw_trap": "Treating all errors identically inside generic catch blocks to prevent crashes.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "Separate errors into two non-overlapping categories:\n1. *Expected Domain Exceptions* (network timeouts, validation errors, user input): Handle locally, recover, and present clear user feedback.\n  2. *Unexpected Programming Errors* (null state, type violations, assertion failures): Never swallow or mask. Fail fast, route immediately to crash telemetry with complete stack traces, and preserve bug visibility for developer remediation. *(Reference: Randal L. Schwartz, [Dart & Flutter Error Handling](https://www.youtube.com/watch?v=b7NAW9jZ3Qk))*.",
+  "raw_hash": "7b674185b6e8236d9584c93fc59b8caca4b0a5ff6581234938a32669327115a1",
+  "wound": "Catching generic `Exception` or `Object` and returning fallback defaults such as `null`, `0`, or `\"\"` hides programming bugs, deadlocks, and state corruption. Corrupted data then silently poisons persistent storage.",
+  "trap": "Developers handle every thrown object identically inside generic catch blocks to keep the application from crashing.",
+  "circuit_breaker": null,
+  "reflex": "Separate errors into two non-overlapping categories.\n1. Expected domain exceptions include network timeouts, validation errors, and invalid input. Handle them locally, recover cleanly, and show clear user feedback.\n2. Unexpected programming errors include null states, type violations, and assertion failures. Fail fast and route full stack traces to crash telemetry.",
+  "socratic_probe": "Could a generic catch block swallow an unexpected `Object` or programming `Error` behind a fallback value? Which specific domain `Exception` types belong in local recovery?",
+  "keywords": [
+    "dart try catch block",
+    "typed on catch clause dart",
+    "domain exception recovery",
+    "stack trace telemetry reporting",
+    "dart fallback default return",
+    "catch exception versus object",
+    "flutter user feedback recovery"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

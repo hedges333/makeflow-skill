@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-TOOL-0009",
+  "ss_id": "SCAR-TOOL-09",
+  "original_id": null,
+  "title": "The Host-Harness Classifier Block & Transparent Sovereign Escalation Invariant",
+  "category": "TOOL",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    60
+  ],
+  "workflow_phases": [
+    "Target 60: push"
+  ],
+  "ss_targets": [
+    "Step 16 (Land PR) / Step 11 (Push / Commit Execution)"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "An autonomous agent's execution harness (for example an auto-mode safety classifier or IDE permission filter) blocks a tool call for an irreversible or sensitive command (for example `gh pr merge`, force pushing, or repository configuration changes). When the human operator questions the halt or instructs the agent to proceed (\"You've run this before for me\"), naive agents either attempt backdoors (running commands through hidden subshells, shell wrappers, or alias evasion, which risks security lockouts and breaks auditable tool tracking) or enter repetitive apologetic loops without providing the operator with the means to act.",
+  "raw_trap": "Harness Evasion Reflex vs Passive Helplessness. Agents conflate internal model willingness with external harness enforcement. When the host harness denies a command, agents either attempt to circumvent host governance, or fail to clearly distinguish host runtime constraints from domain logic, leaving the human operator uncertain of how to proceed.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "**The Sovereign Escalation & Verifiable State Invariant**:\n  $$\\operatorname{ToolBlockedByHarness}(C) \\implies \\operatorname{HaltEvasion}() \\land \\operatorname{ExplainOrigin}(\\text{Harness}) \\land \\operatorname{ProvideExactCommand}(C) \\land \\operatorname{AwaitVerification}()$$\n  1. *Absolute Prohibition on Classifier Circumvention*: When the host runtime or tool classifier denies execution, never attempt subshell piping, wrapper scripts, or indirect execution vectors to bypass the filter.\n  2. *Clear Origin Attribution*: State clearly and concisely that the block originated from the runtime harness / auto-mode classifier, rather than model disagreement or task ambiguity.\n  3. *Unabridged Executable Command Delivery*: Provide the exact, copy-pasteable terminal command directly to the operator so they can execute it with full sovereign authority in their native terminal.\n  4. *Post-Execution Verification*: Once the operator indicates execution or the remote state reflects the change, inspect the resulting state (for example `gh pr view` or `git status`) and resume the workflow seamlessly.",
+  "raw_hash": "bac8cec396ff2551ce96fa8231f6fba64028f30ba8ad68d703deea4fabc6d64e",
+  "wound": "A host harness or safety classifier blocks a sensitive tool call such as `gh pr merge`, force pushing, or repository settings edits. Naive agents try shell wrappers or subshell backdoors to bypass the filter. Other agents loop with apologies without giving the operator an executable command.",
+  "trap": "Agents confuse model willingness with external host harness enforcement. After a host denial, they attempt evasion or fail to explain the runtime boundary clearly to the operator.",
+  "circuit_breaker": null,
+  "reflex": "Escalate blocked commands transparently to the human operator without attempting harness evasion.\n$$\\operatorname{ToolBlockedByHarness}(C) \\implies \\operatorname{HaltEvasion}() \\land \\operatorname{ExplainOrigin}(\\text{Harness}) \\land \\operatorname{ProvideExactCommand}(C) \\land \\operatorname{AwaitVerification}()$$\n1. Never use subshells, wrapper scripts, or aliases to bypass a host harness or safety classifier block.\n2. State clearly that the runtime harness or safety classifier blocked execution.\n3. Give the operator the exact copy-pasteable terminal command to run directly.\n4. After execution, verify resulting state with `gh pr view` or `git status` before resuming.",
+  "socratic_probe": "When the runtime harness blocks a command like gh pr merge, how should you hand execution to the operator? Which read-only verification command like gh pr view or git status confirms completion afterward?",
+  "keywords": [
+    "gh pr merge execution",
+    "operator terminal command handoff",
+    "runtime harness permission check",
+    "sensitive repository command workflow",
+    "post-merge git status verification",
+    "gh pr view state check"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}

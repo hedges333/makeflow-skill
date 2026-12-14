@@ -1,0 +1,61 @@
+{
+  "id": "SCAR-PROC-0125",
+  "ss_id": "SCAR-PROC-125",
+  "original_id": null,
+  "title": "Zero-Edit `Plan A` Contradicted-Premise Fast-Forward & Linear `Duplicate` Relation Precondition Invariant",
+  "category": "PROC",
+  "visibility": "Public (Universal Systems Reflex)",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "git",
+    "github-actions",
+    "mcp"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    75,
+    80
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 75: landing",
+    "Target 80: merge"
+  ],
+  "ss_targets": [
+    "Target 2: approved-plan, Target 7b: land, Target 8: finish"
+  ],
+  "applies_when": "",
+  "graduation_status": "",
+  "raw_wound": "1. *Linear GraphQL `Duplicate` State Relation Fault (`-32603`)*: When closing a stale or duplicate ticket via Linear's MCP `linear_edit_issue` tool, passing the `Duplicate` workflow state UUID (`type: \"duplicate\"`) directly in `stateId` fails with GraphQL error `-32603: Missing duplicate relation - Issues can only be moved to a duplicate state when a duplicate issue relation exists`, because standard MCP `linear_edit_issue` schemas expose `stateId` without exposing `duplicateOfId` or `issueRelationCreate`.\n  2. *Unbounded Historical Archaeology After Contradiction Proof*: When a Target 2 `Codebase Archaeologist` subagent discovers that a ticket is already implemented on `main` (`f1 = CONTRADICTED`), continuing to run dozens of exploratory `git log` / `git show` shell commands after both the live `file:line` proof and the implementing PR/commit SHA have been established wastes subagent steps and triggers unnecessary 90-second watchdog cycles (`79` steps in `b93ec284`).\n  3. *Parking an In-Flight Sibling Duplicate Instead of Closing via `Plan A` (`FT-182` / `TICKET-830`)*: When a newly claimed ticket $I$ (`TICKET-830`, filed from `TICKET-777` / `PR #1029`) is a 100% semantic duplicate of an active in-flight sibling pull request $\\text{PR}_{\\text{open}}(I')$ (`PR #1228` / `TICKET-779`), naively parking $I$ under `SCAR-PROC-66` until $\\text{PR}_{\\text{open}}(I')$ merges leaves a dead duplicate sitting in the backlog and forces a redundant second session later solely to close $I$.",
+  "raw_trap": "Treating Linear's `Duplicate` workflow state as an unconstrained enum value on `linear_edit_issue(stateId: ...)`, allowing Target 2 archaeology subagents to continue open-ended historical commit sweeps after the Belnap `CONTRADICTED` witness receipt (`file:line` + implementing commit SHA) is already complete, and conflating prerequisite file overlap (`SCAR-PROC-66` parking) with 100% semantic duplicate subsumption by an open sibling PR.",
+  "raw_circuit_breaker": "",
+  "raw_reflex": "$$\\mathcal{E}(f_1) = \\texttt{CONTRADICTED}\\;\\big(\\text{Already on \\texttt{main} } \\lor\\; \\operatorname{Scope}(I) \\subseteq \\Delta \\text{PR}_{\\text{open}}(I')\\big) \\land \\operatorname{Decl}(C) = \\texttt{Plan A} \\implies \\operatorname{Bypass}(\\text{Targets } 3..7\\text{a}) \\land \\operatorname{PostProvenance}(I, \\text{PR}_{\\text{prior/open}}) \\land \\operatorname{State}(I) \\gets \\texttt{Done}\\;(\\texttt{type: completed})$$\n  1. **Zero-Edit `Plan A` Contradicted-Premise Fast-Forward (`Target 2 -> Target 7b -> Target 8`)**: When Target 2 archaeology proves `f1 = CONTRADICTED` (100% of acceptance criteria already live on `main` or already implemented in an open sibling PR per `SCAR-PROC-120` & `SCAR-ARCH-16`) and the Customer declares `Plan A` at `human-plan-approval`, record `20_plan_approved.md`, mark Targets `3`–`7a` as `N/A (Plan A — 0 repo edits)` in `99_next_action.md`, post the archaeological provenance comment on the tracker issue, close the issue, prune the temporary local branch, and complete Target 8 (`finish`) in a single continuous turn.\n  2. **Linear `Duplicate` State Relation Precondition Guard**: Never pass a `type: \"duplicate\"` `stateId` (`Duplicate`) to `linear_edit_issue` unless a `duplicate` `IssueRelation` edge has already been created. In host runtimes exposing Antigravity's granular `linear_edit_issue` (without `duplicateOfId` or `issueRelationCreate`), post the canonical implementing issue key (`TICKET-XX`) and PR/commit SHAs via `linear_create_comment` and transition `stateId` directly to `Done` (`type: \"completed\"`). In host runtimes exposing Claude Code's composite `save_issue` (which accepts `duplicateOf`), **omit `state`** and pass **only** `duplicateOf: \"<parent-id>\"` (`FT-394`, `TICKET-452`)—passing `state: \"Duplicate\"` alongside `duplicateOf` in the same `save_issue` call still fails with HTTP 400 (`\"Issues can only be moved to a duplicate state when a duplicate issue relation exists.\"`), whereas `save_issue(id: ..., duplicateOf: ...)` alone creates the relation and auto-transitions status to `Duplicate`.\n  3. **Early-Return Contradiction Short-Circuit in Target 2 Archaeology**: As soon as a Target 2 archaeologist verifies (a) the live `file:line` evidence on `main` (or the pre-computed `gh pr diff` of an open sibling PR) proving `f1 = CONTRADICTED` and (b) the implementing commit SHA / PR number, it MUST immediately return the Belnap Epistemic State Ledger via `send_message` ($\\le 15$ tool steps) without running further historical sweeps.\n  4. **Class IV In-Flight Sibling PR Duplicate Subsumption & `linear_get_teams` Top-Level Array Schema (`FT-182` / `TICKET-830` / `TICKET-779` / `PR #1228`)**: When the Target 1/2 in-flight PR collision audit (`SCAR-PROC-47` / `SCAR-PROC-66`) detects an open sibling PR $\\text{PR}_{\\text{open}}(I')$ touching the same target files, evaluate the scope difference $\\operatorname{Scope}(I) \\setminus \\Delta \\text{PR}_{\\text{open}}(I')$: if $\\operatorname{Scope}(I) \\subseteq \\Delta \\text{PR}_{\\text{open}}(I')$ (100% semantic duplicate subsumption), classify `f1 = CONTRADICTED [B]` (Class IV) and recommend **Plan A** (immediate zero-edit `Done` closure linking to $I'$ and $\\text{PR}_{\\text{open}}(I')$) rather than `SCAR-PROC-66` parking. Additionally, when parsing `linear_get_teams` spillover JSON files via `jq` to resolve workflow state UUIDs (`In Progress`, `Done`), always iterate the top-level JSON array directly (`jq -r '.[] | select(.key == \"...\") | .states.nodes[] | \"\\(.name): \\(.id)\"'`) rather than `.teams[]` (which throws `jq: error: Cannot index array with string \"key\"`).",
+  "raw_hash": "1c673fdee7a071759d2e8f0c749d4d0cc2a0b826e8eaa56c13bdf8987c5c6681",
+  "wound": "Three defects happen when closing already-implemented or duplicate tickets. First, passing a `Duplicate` (`type: \"duplicate\"`) `stateId` to `linear_edit_issue` triggers error `-32603` because MCP `linear_edit_issue` lacks `duplicateOfId` and `issueRelationCreate`. Second, an archaeologist who already proved `f1 = CONTRADICTED` on `main` via `file:line` and commit SHA wastes steps running extra `git log` and `git show` queries. Third, claimed ticket $I$ may duplicate open sibling pull request $\\text{PR}_{\\text{open}}(I')$. Parking $I$ under `SCAR-PROC-66` keeps a stale duplicate until $\\text{PR}_{\\text{open}}(I')$ merges, forcing another session to close $I$.",
+  "trap": "Agents treat Linear `Duplicate` as a standalone `stateId` on `linear_edit_issue(stateId: ...)`. They also let archaeology sweeps continue after establishing the `CONTRADICTED` witness (`file:line` and commit SHA). Finally, they confuse partial file overlap (`SCAR-PROC-66` parking) with full duplicate subsumption by an open pull request.",
+  "circuit_breaker": null,
+  "reflex": "Fast-forward zero-edit closures after `Plan A` approval and follow Linear duplicate relation preconditions.\n\n$$\\mathcal{E}(f_1) = \\texttt{CONTRADICTED}\\;\\big(\\text{Already on \\texttt{main} } \\lor\\; \\operatorname{Scope}(I) \\subseteq \\Delta \\text{PR}_{\\text{open}}(I')\\big) \\land \\operatorname{Decl}(C) = \\texttt{Plan A} \\implies \\operatorname{Bypass}(\\text{Targets } 3..7\\text{a}) \\land \\operatorname{PostProvenance}(I, \\text{PR}_{\\text{prior/open}}) \\land \\operatorname{State}(I) \\gets \\texttt{Done}\\;(\\texttt{type: completed})$$\n\n1. Fast-forward zero-edit `Plan A` (`Target 2 -> Target 7b -> Target 8`) once `f1 = CONTRADICTED` holds on `main`. After `human-plan-approval`, record `20_plan_approved.md`, comment provenance, close the ticket, prune the branch, and run `finish`.\n2. Guard Linear `Duplicate` transitions. Never pass `type: \"duplicate\"` `stateId` to `linear_edit_issue` without a `duplicate` `IssueRelation`. With `linear_edit_issue`, comment via `linear_create_comment` and set `stateId` to `Done` (`type: \"completed\"`). With `save_issue`, omit `state` and pass only `duplicateOf: \"<parent-id>\"` to auto-transition to `Duplicate`.\n3. Return early from archaeology once `file:line` on `main` or `gh pr diff` proves `f1 = CONTRADICTED`. Send the summary via `send_message` in $\\le 15$ steps.\n4. Detect open-PR duplicate subsumption against $\\text{PR}_{\\text{open}}(I')$. Compute $\\operatorname{Scope}(I) \\setminus \\Delta \\text{PR}_{\\text{open}}(I')$. If $\\operatorname{Scope}(I) \\subseteq \\Delta \\text{PR}_{\\text{open}}(I')$, classify `f1 = CONTRADICTED [B]` and recommend `Plan A` closure linking $I'$ and $\\text{PR}_{\\text{open}}(I')$.\n5. Parse `linear_get_teams` as a top-level array with `jq`. Run `jq -r '.[] | select(.key == \"...\") | .states.nodes[] | \"\\(.name): \\(.id)\"'` instead of `.teams[]`.",
+  "socratic_probe": "Does an open pull request or `main` already satisfy every requirement of this ticket? Does your Linear update omit `state` when passing `duplicateOf`?",
+  "keywords": [
+    "close duplicate Linear issue",
+    "linear_edit_issue stateId",
+    "save_issue duplicateOf",
+    "linear_get_teams jq states",
+    "zero-edit ticket closure",
+    "compare ticket against open PR",
+    "check if already implemented on main",
+    "fast-forward Plan A closure"
+  ],
+  "active": 1,
+  "vetted": 1,
+  "override": 0,
+  "override_notes": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "license": null,
+  "reference_source": null,
+  "reference_url": null
+}
