@@ -9,8 +9,7 @@
     "dart"
   ],
   "frameworks": [
-    "riverpod",
-    "docker"
+    "riverpod"
   ],
   "diagnostic_codes": [],
   "mf_targets": [

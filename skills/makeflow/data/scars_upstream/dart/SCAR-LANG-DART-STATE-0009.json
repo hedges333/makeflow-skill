@@ -9,8 +9,7 @@
     "dart"
   ],
   "frameworks": [
-    "flutter",
-    "docker"
+    "flutter"
   ],
   "diagnostic_codes": [],
   "mf_targets": [

@@ -9,7 +9,6 @@
     "universal"
   ],
   "frameworks": [
-    "docker",
     "swiftui",
     "a2ui"
   ],

@@ -9,7 +9,6 @@
     "dart"
   ],
   "frameworks": [
-    "docker",
     "genui"
   ],
   "diagnostic_codes": [

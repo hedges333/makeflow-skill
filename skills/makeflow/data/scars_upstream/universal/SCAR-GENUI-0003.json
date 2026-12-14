@@ -9,7 +9,6 @@
     "universal"
   ],
   "frameworks": [
-    "docker",
     "genui"
   ],
   "diagnostic_codes": [

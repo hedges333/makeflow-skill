@@ -8,9 +8,7 @@
   "languages": [
     "dart"
   ],
-  "frameworks": [
-    "docker"
-  ],
+  "frameworks": [],
   "diagnostic_codes": [
     "ConcurrentModificationError",
     "UnsupportedError"

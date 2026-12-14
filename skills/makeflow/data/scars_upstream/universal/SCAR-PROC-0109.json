@@ -9,7 +9,6 @@
     "universal"
   ],
   "frameworks": [
-    "docker",
     "git"
   ],
   "diagnostic_codes": [

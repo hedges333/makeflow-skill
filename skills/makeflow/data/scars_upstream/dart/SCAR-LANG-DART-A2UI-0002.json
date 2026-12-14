@@ -10,7 +10,6 @@
   ],
   "frameworks": [
     "flutter",
-    "docker",
     "a2ui"
   ],
   "diagnostic_codes": [

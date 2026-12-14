@@ -10,8 +10,7 @@
   ],
   "frameworks": [
     "bloc",
-    "react",
-    "docker"
+    "react"
   ],
   "diagnostic_codes": [],
   "mf_targets": [

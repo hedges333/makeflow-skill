@@ -11,7 +11,6 @@
   "frameworks": [
     "bloc",
     "riverpod",
-    "docker",
     "redux"
   ],
   "diagnostic_codes": [],

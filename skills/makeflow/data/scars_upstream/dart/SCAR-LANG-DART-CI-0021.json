@@ -10,7 +10,6 @@
   ],
   "frameworks": [
     "flutter",
-    "docker",
     "git",
     "github-actions"
   ],

@@ -10,8 +10,7 @@
   ],
   "frameworks": [
     "bloc",
-    "riverpod",
-    "docker"
+    "riverpod"
   ],
   "diagnostic_codes": [],
   "mf_targets": [
