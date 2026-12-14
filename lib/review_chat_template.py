@@ -83,10 +83,26 @@ _T45_NBO_HEADING_RE = re.compile(
     r"^#{2,4}\s+(?:\d+\.\s+)?Non-Blocking\s+Observations\b", re.IGNORECASE
 )
 
+_QUALIFIED_ZERO_NBO_PATTERN = (
+    r"(?:no|0|zero)\s+(?:non-blocking\s+observations|nbos?)"
+)
+
+_ZERO_NBO_CORE_PATTERN = rf"(?:none|{_QUALIFIED_ZERO_NBO_PATTERN})"
+
 _EMPTY_NBO_NOTICE_RE = re.compile(
-    r"^(?:[-*]\s+)?(?:\*\*)?(?:none|no\s+non-blocking\s+observations|0\s+nbos?)(?:\*\*)?(?:[.:;,\-\u2013\u2014\s]+(?:\([^|\n]*\)|[^|\n]*))?$",
+    r"^(?:[-*]\s+)?"
+    r"(?:(?:\*\*)?(?:non-blocking\s+observations|nbos?)(?:\*\*\s*:\s*|\s*:\s*\*\*\s*|\s*:\s*))?"
+    rf"(?:\*\*)?{_ZERO_NBO_CORE_PATTERN}[.:;!]?(?:\*\*)?"
+    r"(?:[.:;,\-\u2013\u2014\s]+[^|\n]*)?$",
     re.IGNORECASE,
 )
+
+_EMPTY_NBO_PHRASE_RE = re.compile(
+    rf"\b{_QUALIFIED_ZERO_NBO_PATTERN}\b",
+    re.IGNORECASE,
+)
+
+_NBO_ITEM_MARKER_RE = re.compile(r"\bNBO-\d+\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -358,11 +374,22 @@ def _has_field_label(body: str, label: str) -> bool:
 
 
 def _body_is_explicit_none(body: str) -> bool:
-  """Returns True when an NBO section body explicitly states zero NBOs."""
+  """Returns True when an NBO section leads with an explicit zero-NBO notice.
+
+  Trailing pause-gate prose, horizontal rules, and approval prompts stay valid.
+  An NBO Markdown table or any ``NBO-<n>`` token disqualifies the match.
+  """
   non_empty = [ln.strip() for ln in body.splitlines() if ln.strip()]
   if not non_empty:
     return False
-  return all(_EMPTY_NBO_NOTICE_RE.match(ln) is not None for ln in non_empty)
+  if _EMPTY_NBO_NOTICE_RE.match(non_empty[0]) is None:
+    return False
+  if _NBO_ITEM_MARKER_RE.search(body):
+    return False
+  if len(non_empty) == 1:
+    return True
+  has_table, _ = _find_nbo_table(body)
+  return not has_table
 
 
 def _find_nbo_table(body: str) -> Tuple[bool, bool]:
@@ -415,6 +442,19 @@ def _validate_nbo_section_body(
     return
 
   has_table, has_valid_table_row = _find_nbo_table(body)
+
+  if has_nbos is False:
+    if (
+        not has_table
+        and not _NBO_ITEM_MARKER_RE.search(body)
+        and _EMPTY_NBO_PHRASE_RE.search(body)
+    ):
+      return
+    errors.append(
+        "Canonical 40_critic_review.json contains 0 non-blocking observations. "
+        "State '- None.' in the Non-Blocking Observations section."
+    )
+    return
 
   if nbo_format == "table":
     if not has_table:
