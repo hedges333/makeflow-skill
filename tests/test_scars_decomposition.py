@@ -63,11 +63,13 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "select_unvetted_complete_scars": query.select_unvetted_complete_scars,
         "select_scar_row_by_id": query.select_scar_row_by_id,
         "query_scars": query.query_scars,
+        "format_mcp_scar": query.format_mcp_scar,
         "ScarSessionLedger": session.ScarSessionLedger,
         "detect_active_ticket_id": session.detect_active_ticket_id,
         "load_session_scars": session.load_session_scars,
         "save_session_scars": session.save_session_scars,
         "format_loaded_scar_reminder": session.format_loaded_scar_reminder,
+        "format_mcp_scar_reminder": session.format_mcp_scar_reminder,
         "partition_session_scars": session.partition_session_scars,
         "extract_protected_spans": spans.extract_protected_spans,
         "verify_scar_transformation": spans.verify_scar_transformation,
@@ -506,6 +508,172 @@ class TestScarsInjectableSeams(unittest.TestCase):
     self.assertTrue(any("fenced_code" in err for err in errors), errors)
     self.assertTrue(any("semicolon" in err for err in errors), errors)
     self.assertTrue(any("end with '?'" in err for err in errors), errors)
+
+  def test_format_mcp_scar_and_reminder_slim_and_metadata_modes(self) -> None:
+    """format_mcp_scar and format_mcp_scar_reminder emit slim defaults and clean snake_case metadata (GH-500)."""
+    import copy
+    from lib.scars.db import (
+        format_loaded_scar_reminder,
+        format_mcp_scar,
+        format_mcp_scar_reminder,
+    )
+
+    full_scar = {
+        "id": "SCAR-LANG-PYTHON-TEST-0001",
+        "title": "Patch Lookup Site Not Definition Site",
+        "category": "TEST",
+        "categorySlug": "test",
+        "visibility": "public",
+        "workflowPhases": ["Target 30: tdd"],
+        "workflow_phases": ["Target 30: tdd"],
+        "ssTargets": ["Target 3"],
+        "ss_targets": ["Target 3"],
+        "mfTargets": [30],
+        "mf_targets": [30],
+        "appliesWhen": "Patching symbols in Python tests",
+        "graduationStatus": "graduated",
+        "lifecycle": "active",
+        "enforcedBy": None,
+        "enforced_by": None,
+        "license": "PSF-2.0",
+        "referenceSource": "Python Docs",
+        "reference_source": "Python Docs",
+        "referenceUrl": "https://docs.python.org/3/library/unittest.mock.html",
+        "reference_url": "https://docs.python.org/3/library/unittest.mock.html",
+        "wound": "Mocking the definition module leaves imported references untouched.",
+        "trap": "Tests patch the module where a helper is defined.",
+        "circuitBreaker": "If a patch targets the defining module, stop and target the caller.",
+        "reflex": "Patch the attribute in the module that looks it up.",
+        "socraticProbe": "Does every mock patch target the module where the symbol is looked up?",
+        "socratic_probe": "Does every mock patch target the module where the symbol is looked up?",
+        "source": "makeflow",
+        "originalId": "SCAR-TEST-01",
+        "original_id": "SCAR-TEST-01",
+        "rawHash": "hash-abc",
+        "raw_hash": "hash-abc",
+        "keywords": ["unittest mock patch", "python module lookup"],
+        "languages": ["python"],
+        "frameworks": ["unittest"],
+        "diagnosticCodes": ["AssertionError"],
+        "diagnostic_codes": ["AssertionError"],
+    }
+    snapshot = copy.deepcopy(full_scar)
+
+    # 1. Default slim scar with non-empty circuit_breaker emits exactly 7 keys
+    slim = format_mcp_scar(full_scar)
+    self.assertEqual(
+        set(slim.keys()),
+        {"id", "title", "wound", "trap", "circuit_breaker", "reflex", "socratic_probe"},
+    )
+    self.assertEqual(slim["id"], "SCAR-LANG-PYTHON-TEST-0001")
+    self.assertEqual(slim["title"], "Patch Lookup Site Not Definition Site")
+    self.assertEqual(
+        slim["circuit_breaker"],
+        "If a patch targets the defining module, stop and target the caller.",
+    )
+    self.assertEqual(
+        slim["socratic_probe"],
+        "Does every mock patch target the module where the symbol is looked up?",
+    )
+    self.assertEqual(full_scar, snapshot)
+
+    # 2. Default slim scar omits circuit_breaker when empty or whitespace-only
+    for empty_cb in ("", "   ", None):
+      no_cb_row = dict(full_scar, circuitBreaker=empty_cb)
+      slim_no_cb = format_mcp_scar(no_cb_row)
+      self.assertEqual(
+          set(slim_no_cb.keys()),
+          {"id", "title", "wound", "trap", "reflex", "socratic_probe"},
+      )
+      self.assertNotIn("circuit_breaker", slim_no_cb)
+
+    # 3. include_metadata=True emits 27 canonical snake_case keys and zero camelCase aliases
+    meta = format_mcp_scar(full_scar, include_metadata=True)
+    expected_meta_keys = {
+        "id",
+        "title",
+        "category",
+        "category_slug",
+        "visibility",
+        "workflow_phases",
+        "ss_targets",
+        "mf_targets",
+        "applies_when",
+        "graduation_status",
+        "lifecycle",
+        "enforced_by",
+        "license",
+        "reference_source",
+        "reference_url",
+        "wound",
+        "trap",
+        "circuit_breaker",
+        "reflex",
+        "socratic_probe",
+        "source",
+        "original_id",
+        "raw_hash",
+        "keywords",
+        "languages",
+        "frameworks",
+        "diagnostic_codes",
+    }
+    self.assertEqual(set(meta.keys()), expected_meta_keys)
+    self.assertEqual(meta["category_slug"], "test")
+    self.assertEqual(meta["applies_when"], "Patching symbols in Python tests")
+    self.assertEqual(meta["graduation_status"], "graduated")
+    self.assertEqual(meta["reference_url"], "https://docs.python.org/3/library/unittest.mock.html")
+    self.assertEqual(meta["keywords"], ["unittest mock patch", "python module lookup"])
+    self.assertEqual(meta["mf_targets"], [30])
+    # Returned list containers must be fresh copies, not aliased to input row
+    meta["keywords"].append("mutated")
+    self.assertEqual(full_scar["keywords"], ["unittest mock patch", "python module lookup"])
+
+    # 4. Reminder formatting: internal format_loaded_scar_reminder stays intact while MCP formatter slims it
+    raw_rem = format_loaded_scar_reminder(full_scar)
+    self.assertIn("keywords", raw_rem)
+    self.assertIn("socraticProbe", raw_rem)
+    rem_snapshot = copy.deepcopy(raw_rem)
+
+    slim_rem = format_mcp_scar_reminder(raw_rem)
+    self.assertEqual(
+        set(slim_rem.keys()),
+        {"id", "title", "alreadyLoaded", "socratic_probe"},
+    )
+    self.assertEqual(slim_rem["id"], "SCAR-LANG-PYTHON-TEST-0001")
+    self.assertEqual(slim_rem["title"], "Patch Lookup Site Not Definition Site")
+    self.assertIs(slim_rem["alreadyLoaded"], True)
+    self.assertEqual(
+        slim_rem["socratic_probe"],
+        "Does every mock patch target the module where the symbol is looked up?",
+    )
+    self.assertEqual(raw_rem, rem_snapshot)
+
+    meta_rem = format_mcp_scar_reminder(raw_rem, include_metadata=True)
+    expected_meta_rem_keys = {
+        "id",
+        "title",
+        "category",
+        "category_slug",
+        "source",
+        "original_id",
+        "workflow_phases",
+        "ss_targets",
+        "mf_targets",
+        "keywords",
+        "languages",
+        "frameworks",
+        "diagnostic_codes",
+        "alreadyLoaded",
+        "reminder",
+        "socratic_probe",
+    }
+    self.assertEqual(set(meta_rem.keys()), expected_meta_rem_keys)
+    self.assertEqual(meta_rem["category_slug"], "test")
+    self.assertEqual(meta_rem["mf_targets"], [30])
+    self.assertIs(meta_rem["alreadyLoaded"], True)
+    meta_rem["keywords"].append("mutated")
+    self.assertEqual(raw_rem["keywords"], ["unittest mock patch", "python module lookup"])
 
 
 if __name__ == "__main__":

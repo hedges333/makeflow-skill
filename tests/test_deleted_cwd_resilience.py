@@ -342,7 +342,7 @@ class TestMcpAndScarsDeletedCwdResilience(unittest.TestCase):
           self.assertEqual(payload_abs["status"], "OK")
           self.assertEqual(payload_abs["scars"][0]["id"], "SCAR-LOCAL-TEST-0001")
 
-          # 3. Relative dbPath anchored to workspaceDir
+          # 3. Relative dbPath anchored to workspaceDir (slim omits searchedDatabases; includeMetadata returns it)
           resp_rel = mcp_server_mod.handle_tools_call(
               103,
               "workflow_query_scars",
@@ -356,7 +356,25 @@ class TestMcpAndScarsDeletedCwdResilience(unittest.TestCase):
           self.assertFalse(resp_rel["result"].get("isError", False))
           payload_rel = json.loads(resp_rel["result"]["content"][0]["text"])
           self.assertEqual(payload_rel["status"], "OK")
-          self.assertEqual(payload_rel["searchedDatabases"], [abs_db])
+          self.assertNotIn("searchedDatabases", payload_rel)
+
+          resp_rel_meta = mcp_server_mod.handle_tools_call(
+              1031,
+              "workflow_query_scars",
+              {
+                  "query": "SCAR-LOCAL-TEST-0001",
+                  "workspaceDir": ws_dir,
+                  "dbPath": "local_scars/custom.db",
+                  "refreshLoaded": True,
+                  "includeMetadata": True,
+              },
+          )
+          self.assertFalse(resp_rel_meta["result"].get("isError", False))
+          payload_rel_meta = json.loads(
+              resp_rel_meta["result"]["content"][0]["text"]
+          )
+          self.assertEqual(payload_rel_meta["status"], "OK")
+          self.assertEqual(payload_rel_meta["searchedDatabases"], [abs_db])
 
           # 4. Missing optional dbPath (relative) returns UNINITIALIZED without FileNotFoundError
           resp_missing = mcp_server_mod.handle_tools_call(

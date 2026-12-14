@@ -650,9 +650,21 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
       })
       self.assertFalse(is_err, payload)
       self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
+      self.assertNotIn("enforcedBy", payload["scars"][0])
+      self.assertNotIn("enforced_by", payload["scars"][0])
+
+      is_err, meta_payload = self._call_mcp_query({
+          "dbPath": db_path,
+          "lifecycle": "graduated",
+          "limit": 10,
+          "refreshLoaded": True,
+          "includeMetadata": True,
+      })
+      self.assertFalse(is_err, meta_payload)
       self.assertEqual(
-          payload["scars"][0]["enforcedBy"], "lib/guards/turn_boundary.py"
+          meta_payload["scars"][0]["enforced_by"], "lib/guards/turn_boundary.py"
       )
+      self.assertNotIn("enforcedBy", meta_payload["scars"][0])
 
       is_err, msg = self._call_mcp_query({
           "dbPath": db_path,

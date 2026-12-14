@@ -19,6 +19,8 @@ if _REPO_ROOT not in sys.path:
 try:
   from lib.scars.db import (
       VALID_QUERY_LIFECYCLES,
+      format_mcp_scar,
+      format_mcp_scar_reminder,
       load_session_scars,
       normalize_lifecycle,
       partition_session_scars,
@@ -30,6 +32,8 @@ try:
   )
 except ImportError:
   VALID_QUERY_LIFECYCLES = ("active", "dormant", "graduated", "all")
+  format_mcp_scar = None
+  format_mcp_scar_reminder = None
   normalize_lifecycle = None
   query_scars = None
   resolve_scar_query_limit = None
@@ -446,7 +450,10 @@ def handle_tools_list(request_id):
               " databases configured in scars.databases (project-local,"
               " user-wide agent, custom, and bundled registries) using"
               " full-text search (FTS5) or keywords with category, language,"
-              " framework, diagnostic code, and workflow phase filters."
+              " framework, diagnostic code, and workflow phase filters. Returns"
+              " compact slim JSON with essential scar fields by default; pass"
+              " includeMetadata=true for full canonical snake_case metadata"
+              " and searchedDatabases."
           ),
           "inputSchema": {
               "type": "object",
@@ -525,6 +532,15 @@ def handle_tools_list(request_id):
                           "Optional explicit scar lifecycle filter ('active',"
                           " 'dormant', 'graduated', or 'all'). Defaults to"
                           " 'active' only."
+                      ),
+                  },
+                  "includeMetadata": {
+                      "type": "boolean",
+                      "description": (
+                          "Set true to include full canonical snake_case"
+                          " taxonomy/provenance metadata fields and"
+                          " searchedDatabases (defaults to false for slim"
+                          " agent payloads)"
                       ),
                   },
               },
@@ -1659,6 +1675,22 @@ def handle_tools_call(request_id, tool_name, arguments):
           f"Invalid 'includeDormant' argument '{include_dormant_raw}'. Provide a boolean.",
       )
 
+    if "includeMetadata" in arguments:
+      include_metadata_raw = arguments.get("includeMetadata")
+    elif "include_metadata" in arguments:
+      include_metadata_raw = arguments.get("include_metadata")
+    else:
+      include_metadata_raw = None
+    if include_metadata_raw is None:
+      include_metadata = False
+    elif isinstance(include_metadata_raw, bool):
+      include_metadata = include_metadata_raw
+    else:
+      return _error_result(
+          request_id,
+          f"Invalid 'includeMetadata' argument '{include_metadata_raw}'. Provide a boolean.",
+      )
+
     lifecycle_raw = arguments.get("lifecycle")
     lifecycle = None
     if lifecycle_raw is not None:
@@ -1750,7 +1782,7 @@ def handle_tools_call(request_id, tool_name, arguments):
                             "Reinstall makeflow plugin or run 'make sync-scars' (maintainer) to generate."
                         ),
                         "scars": [],
-                    }, indent=2),
+                    }, separators=(",", ":")),
                 }]
             },
         }
@@ -1785,7 +1817,7 @@ def handle_tools_call(request_id, tool_name, arguments):
                           "Reinstall makeflow plugin or run 'make sync-scars' (maintainer) to generate."
                       ),
                       "scars": [],
-                  }, indent=2),
+                  }, separators=(",", ":")),
               }]
           },
       }
@@ -1861,7 +1893,7 @@ def handle_tools_call(request_id, tool_name, arguments):
                             "Run 'make sync-scars' (maintainer) to rebuild."
                         ),
                         "scars": [],
-                    }, indent=2),
+                    }, separators=(",", ":")),
                 }]
             },
         }
@@ -1881,19 +1913,44 @@ def handle_tools_call(request_id, tool_name, arguments):
       scars_out = raw_results[: max(1, limit)]
       already_loaded_out = []
 
+    formatted_scars = []
+    for entry in scars_out:
+      if isinstance(entry, dict) and entry.get("alreadyLoaded") is True:
+        formatted_scars.append(
+            format_mcp_scar_reminder(entry, include_metadata=include_metadata)
+            if format_mcp_scar_reminder is not None
+            else entry
+        )
+      else:
+        formatted_scars.append(
+            format_mcp_scar(entry, include_metadata=include_metadata)
+            if format_mcp_scar is not None
+            else entry
+        )
+
+    formatted_already_loaded = [
+        format_mcp_scar_reminder(rem, include_metadata=include_metadata)
+        if format_mcp_scar_reminder is not None
+        else rem
+        for rem in already_loaded_out
+    ]
+
+    response_payload = {
+        "status": "OK",
+        "totalResults": len(formatted_scars),
+        "scars": formatted_scars,
+        "alreadyLoaded": formatted_already_loaded,
+    }
+    if include_metadata:
+      response_payload["searchedDatabases"] = db_paths
+
     return {
         "jsonrpc": "2.0",
         "id": request_id,
         "result": {
             "content": [{
                 "type": "text",
-                "text": json.dumps({
-                    "status": "OK",
-                    "totalResults": len(scars_out),
-                    "scars": scars_out,
-                    "alreadyLoaded": already_loaded_out,
-                    "searchedDatabases": db_paths,
-                }, indent=2),
+                "text": json.dumps(response_payload, separators=(",", ":")),
             }]
         },
     }

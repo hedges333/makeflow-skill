@@ -781,16 +781,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
         q_payload = json.loads(q_resp["result"]["content"][0]["text"])
         self.assertEqual(q_payload["status"], "OK")
         self.assertNotIn("searchedDirectories", q_payload)
-        self.assertEqual(
-            q_payload["searchedDatabases"],
-            [
-                fs["project_db"],
-                user_db,
-                local_custom_db,
-                env_custom_db,
-                fs["bundled_db"],
-            ],
-        )
+        self.assertNotIn("searchedDatabases", q_payload)
         self.assertEqual(
             [s["id"] for s in q_payload["scars"]],
             [
@@ -799,6 +790,31 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
                 "SCAR-CUSTOM-SEC-0001",
                 "SCAR-CUSTOM-DATA-0001",
                 "SCAR-ARCH-0117",
+            ],
+        )
+
+        q_meta_resp = mcp_server.handle_tools_call(
+            31,
+            "workflow_query_scars",
+            {
+                "query": "Nebula",
+                "workspaceDir": fs["workspace"],
+                "limit": 10,
+                "refreshLoaded": True,
+                "includeMetadata": True,
+            },
+        )
+        q_meta_payload = json.loads(q_meta_resp["result"]["content"][0]["text"])
+        self.assertEqual(q_meta_payload["status"], "OK")
+        self.assertNotIn("searchedDirectories", q_meta_payload)
+        self.assertEqual(
+            q_meta_payload["searchedDatabases"],
+            [
+                fs["project_db"],
+                user_db,
+                local_custom_db,
+                env_custom_db,
+                fs["bundled_db"],
             ],
         )
 

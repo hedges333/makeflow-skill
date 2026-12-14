@@ -849,15 +849,11 @@ class TestMcpServer(unittest.TestCase):
     self.assertEqual(query_data["totalResults"], 1)
     self.assertEqual(query_data["scars"][0]["id"], "SCAR-ARCH-05")
     self.assertIn("wound", query_data["scars"][0])
-    self.assertIn("source", query_data["scars"][0])
-    self.assertEqual(query_data["scars"][0]["source"], "upstream")
+    self.assertNotIn("source", query_data["scars"][0])
     self.assertEqual(query_data.get("alreadyLoaded"), [])
-    self.assertIn(
-        os.path.abspath(test_scars_db),
-        query_data.get("searchedDatabases", []),
-    )
+    self.assertNotIn("searchedDatabases", query_data)
 
-    # Query with source filter (with refreshLoaded=True to get full scar fields again)
+    # Query with source filter + includeMetadata=True returns metadata and searchedDatabases
     src_resp = send_rpc(
         p,
         {
@@ -871,6 +867,7 @@ class TestMcpServer(unittest.TestCase):
                     "source": "upstream",
                     "dbPath": test_scars_db,
                     "refreshLoaded": True,
+                    "includeMetadata": True,
                 },
             },
         },
@@ -880,6 +877,10 @@ class TestMcpServer(unittest.TestCase):
     self.assertGreaterEqual(src_data["totalResults"], 1)
     self.assertEqual(src_data["scars"][0]["source"], "upstream")
     self.assertIn("wound", src_data["scars"][0])
+    self.assertIn(
+        os.path.abspath(test_scars_db),
+        src_data.get("searchedDatabases", []),
+    )
 
     # Query with category filter
     cat_resp = send_rpc(
@@ -949,6 +950,7 @@ class TestMcpServer(unittest.TestCase):
                     "query": "BaseScript",
                     "workspaceDir": non_git_cwd,
                     "limit": 2,
+                    "includeMetadata": True,
                 },
             },
         },
@@ -1666,12 +1668,14 @@ class TestMcpServerWorkerConfigAndSimpleEnglish(unittest.TestCase):
     scar = q_data["scars"][0]
     self.assertEqual(scar["wound"], "Clear Simple English wound.")
     self.assertEqual(scar["trap"], "Clear Simple English trap.")
-    self.assertEqual(scar["circuitBreaker"], "If check fails, stop.")
+    self.assertEqual(scar["circuit_breaker"], "If check fails, stop.")
     self.assertEqual(scar["reflex"], "Run the test first.")
     self.assertEqual(
-        scar["socraticProbe"],
+        scar["socratic_probe"],
         "Did you run the test before editing code?",
     )
+    self.assertNotIn("circuitBreaker", scar)
+    self.assertNotIn("socraticProbe", scar)
 
     # 4. Environment variable MAKEFILE_WORKFLOW_TRIAGE_MODEL override
     custom_env = dict(os.environ)
@@ -1920,7 +1924,7 @@ class TestMcpServerMultiDimensionalQueryScars(unittest.TestCase):
       id_data = json.loads(id_resp["result"]["content"][0]["text"])
       self.assertEqual(id_data["status"], "OK")
       self.assertEqual(id_data["scars"][0]["id"], "SCAR-RIV-01")
-      for meta_field in (
+      for omitted_field in (
           "keywords",
           "languages",
           "frameworks",
@@ -1929,7 +1933,29 @@ class TestMcpServerMultiDimensionalQueryScars(unittest.TestCase):
           "workflowPhases",
           "workflow_phases",
       ):
-        self.assertIn(meta_field, id_data["scars"][0])
+        self.assertNotIn(omitted_field, id_data["scars"][0])
+
+      id_meta_resp = handle_tools_call(
+          101,
+          "workflow_query_scars",
+          {
+              "query": "SCAR-RIV-01",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "includeMetadata": True,
+          },
+      )
+      id_meta_data = json.loads(id_meta_resp["result"]["content"][0]["text"])
+      for meta_field in (
+          "keywords",
+          "languages",
+          "frameworks",
+          "diagnostic_codes",
+          "workflow_phases",
+      ):
+        self.assertIn(meta_field, id_meta_data["scars"][0])
+      self.assertNotIn("diagnosticCodes", id_meta_data["scars"][0])
+      self.assertNotIn("workflowPhases", id_meta_data["scars"][0])
 
       # 2. Filter by framework
       fw_resp = handle_tools_call(
@@ -2112,8 +2138,28 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       self.assertEqual(scar_t15["id"], "SCAR-LANG-DART-ARCH-0005")
       self.assertNotIn("ssId", scar_t15)
       self.assertNotIn("ss_id", scar_t15)
-      self.assertEqual(scar_t15["ssTargets"], ["Target 3", "Target 4"])
-      self.assertEqual(scar_t15["mfTargets"], [15, 20, 30, 40])
+      self.assertNotIn("ssTargets", scar_t15)
+      self.assertNotIn("mfTargets", scar_t15)
+
+      resp_t15_meta = handle_tools_call(
+          3010,
+          "workflow_query_scars",
+          {
+              "query": "",
+              "mfTarget": 15,
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "includeMetadata": True,
+          },
+      )
+      data_t15_meta = json.loads(resp_t15_meta["result"]["content"][0]["text"])
+      scar_t15_meta = data_t15_meta["scars"][0]
+      self.assertNotIn("ssId", scar_t15_meta)
+      self.assertNotIn("ss_id", scar_t15_meta)
+      self.assertEqual(scar_t15_meta["ss_targets"], ["Target 3", "Target 4"])
+      self.assertEqual(scar_t15_meta["mf_targets"], [15, 20, 30, 40])
+      self.assertNotIn("ssTargets", scar_t15_meta)
+      self.assertNotIn("mfTargets", scar_t15_meta)
 
       # Repeat query without refreshLoaded emits alreadyLoaded reminder without ssId/ss_id (GH-418)
       resp_t15_rem = handle_tools_call(
@@ -5376,7 +5422,7 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
       with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
           mcp_server, "_REPO_ROOT", plugin_root
       ):
-        # 1. Ordered multi-tier query returns searchedDatabases only and winning project override
+        # 1. Ordered multi-tier query returns winning project override (slim by default; metadata opt-in)
         resp1 = mcp_server.handle_tools_call(
             301,
             "workflow_query_scars",
@@ -5389,16 +5435,33 @@ class TestMcpServerMultiContributorParking(unittest.TestCase):
         data1 = json.loads(resp1["result"]["content"][0]["text"])
         self.assertEqual(data1["status"], "OK")
         self.assertNotIn("searchedDirectories", data1)
-        self.assertEqual(
-            data1["searchedDatabases"],
-            [proj_db, user_db, custom_db, bundled_db],
-        )
+        self.assertNotIn("searchedDatabases", data1)
         self.assertEqual(
             [s["id"] for s in data1["scars"]],
             ["SCAR-ARCH-0001", "SCAR-USER-API-0001"],
         )
         self.assertEqual(data1["scars"][0]["title"], "Project Architecture Override")
-        self.assertEqual(data1["scars"][0]["source"], "local")
+        self.assertNotIn("source", data1["scars"][0])
+
+        resp1_meta = mcp_server.handle_tools_call(
+            3011,
+            "workflow_query_scars",
+            {
+                "query": "replacement_shadow_token",
+                "workspaceDir": ws_dir,
+                "limit": 5,
+                "refreshLoaded": True,
+                "includeMetadata": True,
+            },
+        )
+        data1_meta = json.loads(resp1_meta["result"]["content"][0]["text"])
+        self.assertEqual(data1_meta["status"], "OK")
+        self.assertNotIn("searchedDirectories", data1_meta)
+        self.assertEqual(
+            data1_meta["searchedDatabases"],
+            [proj_db, user_db, custom_db, bundled_db],
+        )
+        self.assertEqual(data1_meta["scars"][0]["source"], "local")
 
         # 2. Non-matching shadowing via MCP: legacy bundled keyword never leaks through
         resp_shadow = mcp_server.handle_tools_call(
@@ -5913,6 +5976,273 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
           env_explicit_resp["result"]["content"][0]["text"]
       )
       self.assertEqual(env_explicit_data["totalResults"], 2)
+
+
+class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
+  """Tests slim default MCP scar payload, compact JSON, and includeMetadata opt-in (GH-500)."""
+
+  def _seed_two_scars(self, db_path):
+    from lib.scars.db import upsert_scar
+
+    upsert_scar(
+        db_path,
+        {
+            "id": "SCAR-LANG-PYTHON-TEST-0901",
+            "title": "Non-Empty Circuit Breaker Scar",
+            "category": "TEST",
+            "languages": ["python"],
+            "frameworks": ["unittest"],
+            "diagnostic_codes": ["AssertionError"],
+            "mf_targets": [30],
+            "workflow_phases": ["Target 30: tdd"],
+            "ss_targets": ["Target 3"],
+            "applies_when": "Writing Python unit tests",
+            "wound": "Shared fixtures leak state across tests.",
+            "trap": "Tests mutate module globals.",
+            "circuit_breaker": "If a test writes outside temp dirs, stop.",
+            "reflex": "Isolate every test fixture inside TemporaryDirectory.",
+            "socratic_probe": "Does every test isolate its state inside TemporaryDirectory?",
+            "keywords": ["python temporary directory isolation", "hermetic fixture"],
+            "source": "makeflow",
+            "license": "MIT",
+            "reference_source": "Makeflow",
+            "reference_url": "https://example.com/scar-0901",
+        },
+    )
+    upsert_scar(
+        db_path,
+        {
+            "id": "SCAR-LANG-PYTHON-TEST-0902",
+            "title": "Empty Circuit Breaker Scar",
+            "category": "TEST",
+            "languages": ["python"],
+            "mf_targets": [30],
+            "workflow_phases": ["Target 30: tdd"],
+            "wound": "Hardcoded paths fail across hosts.",
+            "trap": "Tests rely on /tmp paths.",
+            "circuit_breaker": "",
+            "reflex": "Allocate ephemeral directories with tempfile.",
+            "socratic_probe": "Did you remove hardcoded /tmp paths from tests?",
+            "keywords": ["python ephemeral directory", "tempfile fixture"],
+            "source": "makeflow",
+            "license": "MIT",
+        },
+    )
+
+  def test_schema_declares_include_metadata_and_slim_default_contract(self):
+    """tools/list exposes boolean includeMetadata and documents slim default output."""
+    mcp_server = _load_mcp_server_module()
+    tools = {
+        t["name"]: t
+        for t in mcp_server.handle_tools_list(1)["result"]["tools"]
+    }
+    tool = tools["workflow_query_scars"]
+    props = tool["inputSchema"]["properties"]
+    self.assertIn("includeMetadata", props)
+    self.assertEqual(props["includeMetadata"]["type"], "boolean")
+    self.assertIn("includeMetadata", tool["description"])
+
+  def test_default_slim_compact_payload_omits_keywords_duplicates_empty_cb_and_dbs(
+      self,
+  ):
+    """Default workflow_query_scars returns compact JSON with 6 essentials + title and slim reminders."""
+    mcp_server = _load_mcp_server_module()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "slim.db")
+      self._seed_two_scars(db_path)
+
+      resp = mcp_server.handle_tools_call(
+          901,
+          "workflow_query_scars",
+          {
+              "dbPath": db_path,
+              "language": "python",
+              "limit": 10,
+          },
+      )
+      self.assertFalse(resp["result"].get("isError", False), resp)
+      raw_text = resp["result"]["content"][0]["text"]
+      # Compact JSON serialization has no pretty-print indentation newlines
+      self.assertNotIn("\n  ", raw_text)
+      self.assertNotIn("keywords", raw_text)
+      self.assertNotIn("searchedDatabases", raw_text)
+      self.assertNotIn("socraticProbe", raw_text)
+      self.assertNotIn("circuitBreaker", raw_text)
+
+      payload = json.loads(raw_text)
+      self.assertEqual(
+          set(payload.keys()),
+          {"status", "totalResults", "scars", "alreadyLoaded"},
+      )
+      self.assertEqual(payload["status"], "OK")
+      self.assertEqual(payload["totalResults"], 2)
+      self.assertEqual(payload["alreadyLoaded"], [])
+
+      by_id = {item["id"]: item for item in payload["scars"]}
+      self.assertEqual(
+          set(by_id["SCAR-LANG-PYTHON-TEST-0901"].keys()),
+          {"id", "title", "wound", "trap", "circuit_breaker", "reflex", "socratic_probe"},
+      )
+      self.assertEqual(
+          set(by_id["SCAR-LANG-PYTHON-TEST-0902"].keys()),
+          {"id", "title", "wound", "trap", "reflex", "socratic_probe"},
+      )
+      self.assertNotIn("circuit_breaker", by_id["SCAR-LANG-PYTHON-TEST-0902"])
+
+      # Repeat query without refreshLoaded emits slim alreadyLoaded reminders in both scars and alreadyLoaded
+      repeat_resp = mcp_server.handle_tools_call(
+          902,
+          "workflow_query_scars",
+          {
+              "dbPath": db_path,
+              "language": "python",
+              "limit": 10,
+          },
+      )
+      self.assertFalse(repeat_resp["result"].get("isError", False), repeat_resp)
+      repeat_text = repeat_resp["result"]["content"][0]["text"]
+      self.assertNotIn("\n  ", repeat_text)
+      self.assertNotIn("keywords", repeat_text)
+      self.assertNotIn("searchedDatabases", repeat_text)
+      repeat_payload = json.loads(repeat_text)
+      self.assertEqual(len(repeat_payload["alreadyLoaded"]), 2)
+      self.assertEqual(len(repeat_payload["scars"]), 2)
+      for bucket in ("alreadyLoaded", "scars"):
+        for rem in repeat_payload[bucket]:
+          self.assertEqual(
+              set(rem.keys()),
+              {"id", "title", "alreadyLoaded", "socratic_probe"},
+          )
+          self.assertIs(rem["alreadyLoaded"], True)
+
+  def test_include_metadata_emits_clean_snake_case_metadata_and_rejects_invalid_type(
+      self,
+  ):
+    """includeMetadata / include_metadata returns clean snake_case metadata + searchedDatabases; non-bool errors."""
+    mcp_server = _load_mcp_server_module()
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "meta.db")
+      self._seed_two_scars(db_path)
+
+      for arg_key in ("includeMetadata", "include_metadata"):
+        with self.subTest(arg_key=arg_key):
+          resp = mcp_server.handle_tools_call(
+              903,
+              "workflow_query_scars",
+              {
+                  "dbPath": db_path,
+                  "query": "SCAR-LANG-PYTHON-TEST-0901",
+                  "refreshLoaded": True,
+                  arg_key: True,
+              },
+          )
+          self.assertFalse(resp["result"].get("isError", False), resp)
+          raw_text = resp["result"]["content"][0]["text"]
+          self.assertNotIn("\n  ", raw_text)
+          payload = json.loads(raw_text)
+          self.assertEqual(payload["searchedDatabases"], [os.path.abspath(db_path)])
+          scar = payload["scars"][0]
+          for forbidden_camel in (
+              "categorySlug",
+              "workflowPhases",
+              "ssTargets",
+              "mfTargets",
+              "appliesWhen",
+              "graduationStatus",
+              "enforcedBy",
+              "referenceSource",
+              "referenceUrl",
+              "circuitBreaker",
+              "socraticProbe",
+              "originalId",
+              "rawHash",
+              "diagnosticCodes",
+          ):
+            self.assertNotIn(forbidden_camel, scar)
+          self.assertEqual(scar["source"], "makeflow")
+          self.assertEqual(scar["license"], "MIT")
+          self.assertEqual(scar["reference_url"], "https://example.com/scar-0901")
+          self.assertEqual(scar["languages"], ["python"])
+          self.assertEqual(scar["frameworks"], ["unittest"])
+          self.assertIn("python temporary directory isolation", scar["keywords"])
+
+      # Repeat query with includeMetadata=True emits full clean snake_case reminder metadata
+      rem_resp = mcp_server.handle_tools_call(
+          904,
+          "workflow_query_scars",
+          {
+              "dbPath": db_path,
+              "query": "SCAR-LANG-PYTHON-TEST-0901",
+              "includeMetadata": True,
+          },
+      )
+      rem_payload = json.loads(rem_resp["result"]["content"][0]["text"])
+      rem = rem_payload["alreadyLoaded"][0]
+      self.assertIn("keywords", rem)
+      self.assertIn("reminder", rem)
+      self.assertEqual(rem["source"], "makeflow")
+      self.assertNotIn("socraticProbe", rem)
+      self.assertNotIn("mfTargets", rem)
+
+      # Non-boolean includeMetadata values must be rejected explicitly (SCAR-LANG-PYTHON-DATA-0005, SCAR-TEST-50)
+      for bad_val in ("yes", 1, 0, []):
+        with self.subTest(bad_val=bad_val):
+          err_resp = mcp_server.handle_tools_call(
+              905,
+              "workflow_query_scars",
+              {
+                  "dbPath": db_path,
+                  "query": "SCAR-LANG-PYTHON-TEST-0901",
+                  "includeMetadata": bad_val,
+              },
+          )
+          self.assertIs(err_resp["result"].get("isError"), True)
+          err_text = err_resp["result"]["content"][0]["text"]
+          self.assertIn("includeMetadata", err_text)
+          self.assertIn("boolean", err_text.lower())
+
+  def test_slim_payload_achieves_major_byte_reduction_on_bundled_registry(self):
+    """Slim default MCP payload cuts byte size by > 50% compared to legacy 37-key indent=2 output."""
+    from lib.scars.db import query_scars
+
+    mcp_server = _load_mcp_server_module()
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    self.assertTrue(os.path.isfile(bundled_db))
+
+    raw_rows = query_scars(
+        bundled_db,
+        language="python",
+        workflow_phase="Target 15: archaeology",
+        limit=10,
+    )
+    self.assertEqual(len(raw_rows), 10)
+    legacy_text = json.dumps(
+        {
+            "status": "OK",
+            "totalResults": len(raw_rows),
+            "scars": raw_rows,
+            "alreadyLoaded": [],
+            "searchedDatabases": [bundled_db],
+        },
+        indent=2,
+    )
+
+    resp = mcp_server.handle_tools_call(
+        906,
+        "workflow_query_scars",
+        {
+            "dbPath": bundled_db,
+            "language": "python",
+            "workflowPhase": "Target 15: archaeology",
+            "limit": 10,
+            "refreshLoaded": True,
+        },
+    )
+    self.assertFalse(resp["result"].get("isError", False), resp)
+    slim_text = resp["result"]["content"][0]["text"]
+    self.assertLess(len(slim_text), len(legacy_text) * 0.4)
 
 
 if __name__ == "__main__":
