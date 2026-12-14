@@ -9,8 +9,7 @@
     "universal"
   ],
   "frameworks": [
-    "react",
-    "docker"
+    "react"
   ],
   "diagnostic_codes": [],
   "mf_targets": [

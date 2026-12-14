@@ -9,8 +9,7 @@
     "dart"
   ],
   "frameworks": [
-    "bloc",
-    "docker"
+    "bloc"
   ],
   "diagnostic_codes": [],
   "mf_targets": [

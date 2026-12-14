@@ -415,7 +415,7 @@ _FRAMEWORK_RULES = (
     (
         "docker",
         re.compile(
-            r"(?:\bdocker\b|\bdockerfile\b|\bdocker-compose\b|\bcontainers?\b)",
+            r"(?:\bdocker\b|\bdockerfiles?\b|\bdocker[\s-]+compose\b|\bpodman\b|\bcontainerd\b|\bbuildah\b|\bskopeo\b|\bbuildkit\b|\boci[\s-]+(?:containers?|images?)\b|\bcontainers?[\s-]+(?:images?|engines?|daemons?|escapes?|breakouts?|virtualization|orchestration|layers?|entrypoints?)\b|(?<!state\s)\bcontainer[\s-]+(?:registry|registries)\b|\bcontainer[\s-]+runtimes?(?!\s+type\b)\b)",
             re.IGNORECASE,
         ),
     ),

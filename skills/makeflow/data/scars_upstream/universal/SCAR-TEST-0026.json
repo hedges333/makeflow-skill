@@ -8,7 +8,9 @@
   "languages": [
     "universal"
   ],
-  "frameworks": [],
+  "frameworks": [
+    "docker"
+  ],
   "diagnostic_codes": [],
   "mf_targets": [
     15,

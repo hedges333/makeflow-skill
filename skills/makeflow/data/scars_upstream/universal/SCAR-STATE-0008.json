@@ -9,7 +9,6 @@
     "universal"
   ],
   "frameworks": [
-    "docker",
     "opentelemetry"
   ],
   "diagnostic_codes": [],

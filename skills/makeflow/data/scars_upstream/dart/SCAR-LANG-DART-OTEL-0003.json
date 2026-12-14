@@ -10,7 +10,6 @@
   ],
   "frameworks": [
     "bloc",
-    "docker",
     "opentelemetry"
   ],
   "diagnostic_codes": [

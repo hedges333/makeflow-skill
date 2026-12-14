@@ -251,6 +251,180 @@ class TestScarMetadata(unittest.TestCase):
         meta = extract_scar_metadata(row)
         self.assertNotIn(forbidden_fw, meta["frameworks"])
 
+  def test_extract_scar_metadata_docker_framework_requires_container_runtime_context(
+      self,
+  ) -> None:
+    """Verify docker framework matches container-runtime terms and rejects generic container prose (GH-505)."""
+    positive_cases = (
+        ("docker_cli", "Run `docker run --rm ubuntu:latest` only with consent."),
+        ("dockerfile_singular", "Pin base image digest inside `Dockerfile`."),
+        ("dockerfile_plural", "Validate Dockerfiles and deployment manifests in unit tests."),
+        ("docker_compose_hyphen", "Define healthchecks in `docker-compose.yml`."),
+        ("docker_compose_space", "Stop using `docker compose up` without isolated networks."),
+        ("podman", "Rootless `podman` maps UIDs differently across bind mounts."),
+        ("containerd", "Configure `containerd` snapshotter limits explicitly."),
+        ("buildah", "Layer caching in `buildah` requires explicit mount flags."),
+        ("skopeo", "Mirror signed artifacts via `skopeo` copy commands."),
+        ("buildkit", "Secret mounts in `buildkit` avoid baking tokens into layers."),
+        ("oci_container", "Verify OCI container seccomp profiles before deployment."),
+        ("oci_image", "Sign every OCI image digest prior to promotion."),
+        ("container_image", "Scan every container image for root user defaults."),
+        ("container_engine", "Require consent before launching a container engine."),
+        ("container_daemon", "Do not expose the container daemon socket to builds."),
+        ("container_registry", "Pin immutable digests from the container registry."),
+        (
+            "aks_container_registry",
+            "Pull signed images from Azure Kubernetes Service container registry.",
+        ),
+        (
+            "container_registries_plural",
+            "Mirror signed images across private container registries.",
+        ),
+        (
+            "container_registry_hyphen",
+            "Configure container-registry credentials via OIDC.",
+        ),
+        ("container_escape", "Drop CAP_SYS_ADMIN to prevent container escape risks."),
+        ("container_breakout", "Read-only rootfs hardens against container breakout."),
+        ("container_virtualization", "Avoid container virtualization when mocks suffice."),
+        ("container_orchestration", "Test liveness probes for container orchestration."),
+        ("container_layer", "Combine package cleanup inside one container layer."),
+        ("container_entrypoint", "Use exec form for the container entrypoint."),
+        ("container_runtime", "Verify the container runtime supports user namespaces."),
+        (
+            "container_runtimes_plural",
+            "Audit container runtimes for rootless user namespace support.",
+        ),
+        (
+            "container_runtime_hyphen",
+            "Pin the container-runtime version in cluster node images.",
+        ),
+    )
+    for label, prose in positive_cases:
+      with self.subTest(case=label):
+        meta = extract_scar_metadata({
+            "id": "SCAR-SYS-0505",
+            "title": f"Positive case {label}",
+            "category": "SYS",
+            "raw_wound": prose,
+            "raw_trap": "Assuming defaults are safe.",
+            "raw_reflex": "Enforce explicit configuration.",
+        })
+        self.assertIn("docker", meta["frameworks"])
+
+    negative_cases = (
+        (
+            "gdscript_collection_containers",
+            "SCAR-LANG-GDSCRIPT-DATA-0002",
+            "Shared Mutable `Array` or `Dictionary` Containers Across Instances",
+            "Clone template or shared `Array` and `Dictionary` containers with `.duplicate(true)`.",
+        ),
+        (
+            "a2ui_ui_containers",
+            "SCAR-A2UI-0001",
+            "Dual-Resolution Dynamic Child Extraction in Declarative UI Surfaces",
+            "Composite containers like `Modal` and `Tabs` nest child components in container slots.",
+        ),
+        (
+            "di_and_riverpod_containers",
+            "SCAR-LANG-DART-RIV-0005",
+            "Container Scope Guard",
+            "Shared dependency-injection container overrides leak across ProviderContainer scopes.",
+        ),
+        (
+            "state_containers",
+            "SCAR-ARCH-0005",
+            "State Container Architecture Evaluation",
+            "Structured `CubitSignal` containers encapsulate reactive state ownership.",
+        ),
+        (
+            "markdown_container_directives",
+            "SCAR-DOC-0003",
+            "Site-Generator Container Directives in Public Copy",
+            "Replace container directives like `:::code-group` with standard Markdown headings.",
+        ),
+        (
+            "dart_container_runtime_type",
+            "SCAR-LANG-DART-OTEL-0003",
+            "Canonical Attribute Precedence in OTel",
+            "Caller metadata keys must not overwrite the canonical container runtime type attribute.",
+        ),
+        (
+            "python_mutable_containers",
+            "SCAR-LANG-PYTHON-DATA-0003",
+            "Shallow Copy Aliasing of Nested Mutable Containers",
+            "Calling `dict.copy()` duplicates only the outer container and aliases nested lists.",
+        ),
+        (
+            "incidental_ci_and_linux_containers",
+            "SCAR-LANG-PYTHON-I18N-0001",
+            "Implicit Locale-Dependent File Encoding",
+            "Omitting encoding breaks UTF-8 files in minimal Linux containers and CI containers.",
+        ),
+        (
+            "state_container_registries",
+            "SCAR-LANG-DART-DIAG-0002",
+            "Release-Mode Diagnostic Allocation and Mutable Hash Lookup",
+            "Key active state container registries by identityHashCode instead of hashCode.",
+        ),
+    )
+    for label, scar_id, title, prose in negative_cases:
+      with self.subTest(case=label):
+        meta = extract_scar_metadata({
+            "id": scar_id,
+            "title": title,
+            "category": "DATA",
+            "raw_wound": prose,
+            "raw_trap": "Assuming bare container terms mean virtualization.",
+            "raw_reflex": "Keep container semantics domain-specific.",
+        })
+        self.assertNotIn("docker", meta["frameworks"])
+
+  def test_bundled_scars_registry_docker_framework_tags(self) -> None:
+    """Verify bundled scars_registry.db has clean docker framework tags after rebuild (GH-505)."""
+    bundled_db = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    conn = sqlite3.connect(f"file:{bundled_db}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+      cur = conn.cursor()
+      rows = {
+          row["id"]: dict(row)
+          for row in cur.execute("SELECT * FROM scars").fetchall()
+      }
+    finally:
+      conn.close()
+
+    gdscript_fw = json.loads(rows["SCAR-LANG-GDSCRIPT-DATA-0002"]["frameworks"] or "[]")
+    self.assertEqual(gdscript_fw, ["godot"])
+
+    for false_positive_id in (
+        "SCAR-A2UI-0001",
+        "SCAR-LANG-DART-DIAG-0002",
+        "SCAR-LANG-DART-OTEL-0003",
+        "SCAR-LANG-BASH-ENV-0001",
+        "SCAR-LANG-PYTHON-I18N-0001",
+    ):
+      with self.subTest(false_positive_id=false_positive_id):
+        stored_fw = json.loads(rows[false_positive_id]["frameworks"] or "[]")
+        self.assertNotIn("docker", stored_fw)
+
+    for true_positive_id in ("SCAR-TOOL-0012", "SCAR-TEST-0026"):
+      with self.subTest(true_positive_id=true_positive_id):
+        stored_fw = json.loads(rows[true_positive_id]["frameworks"] or "[]")
+        self.assertIn("docker", stored_fw)
+
+    for scar_id in sorted(rows):
+      with self.subTest(bundled_row_id=scar_id):
+        stored_fw = json.loads(rows[scar_id]["frameworks"] or "[]")
+        recomputed = extract_scar_metadata(rows[scar_id])["frameworks"]
+        self.assertEqual(
+            "docker" in stored_fw,
+            "docker" in recomputed,
+            f"Bundled row {scar_id} docker tag mismatch: stored={stored_fw}, extracted={recomputed}",
+        )
+
   def test_enrich_scars_cursor_does_not_read_ss_id_column(self) -> None:
     """Verify enrich_scars_cursor operates without projecting ss_id from scars (GH-418 NBO-1)."""
     conn = sqlite3.connect(":memory:")
@@ -1259,7 +1433,7 @@ class TestMaintainScarsCli(unittest.TestCase):
       ).fetchone()
       conn.close()
 
-      self.assertEqual(saved_fws, ["riverpod", "docker"])
+      self.assertEqual(saved_fws, ["riverpod"])
       self.assertEqual(untouched_after, untouched_before)
       matches = query_scars(
           db_path, query="container override", framework="riverpod", limit=5

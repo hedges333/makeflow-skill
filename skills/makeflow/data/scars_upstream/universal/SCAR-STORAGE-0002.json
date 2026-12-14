@@ -9,8 +9,7 @@
     "universal"
   ],
   "frameworks": [
-    "sqlite",
-    "docker"
+    "sqlite"
   ],
   "diagnostic_codes": [
     "PlatformException"

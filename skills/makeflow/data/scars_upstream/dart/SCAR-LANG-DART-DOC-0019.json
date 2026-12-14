@@ -10,8 +10,7 @@
   ],
   "frameworks": [
     "flutter",
-    "bloc",
-    "docker"
+    "bloc"
   ],
   "diagnostic_codes": [
     "StateError"
