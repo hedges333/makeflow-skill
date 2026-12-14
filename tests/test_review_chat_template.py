@@ -412,6 +412,191 @@ class TestReviewChatTemplateRendererAndValidator(unittest.TestCase):
     with self.assertRaises(ValueError):
       validate_review_chat_response("T99", "text")
 
+  def test_validate_zero_nbo_notices_with_trailing_pause_gate_prose_and_variants(
+      self,
+  ) -> None:
+    """Accepts zero-NBO notices with trailing pause-gate prose and rejects bogus or hidden NBOs (GH-509)."""
+    t42_rendered_with_prompt = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        (
+            "- None. (0 non-blocking observations in canonical 40_critic_review.json.)\n\n"
+            "Please confirm if I may proceed with remediation, or review "
+            "40_critic_review.md with `/artifact`."
+        ),
+    )
+    t42_rendered_with_hr_and_choices = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        (
+            "- None. (0 non-blocking observations in canonical 40_critic_review.json.)\n\n"
+            "---\n\n"
+            "Reply to direct next steps:\n"
+            "1. Proceed with remediation.\n"
+            "2. Reject blocker as counterfeit."
+        ),
+    )
+    for fmt in ("list", "table"):
+      for has_nbos in (False, None):
+        for body in (t42_rendered_with_prompt, t42_rendered_with_hr_and_choices):
+          with self.subTest(case="t42_trailing", fmt=fmt, has_nbos=has_nbos):
+            res = validate_t42_chat_response(
+                body, nbo_display_format=fmt, has_nbos=has_nbos
+            )
+            self.assertTrue(res.valid, res.errors)
+
+    for variant in (
+        "Non-Blocking Observations: None (0 NBOs in canonical 40_critic_review.json).",
+        "**Non-Blocking Observations**: None (0 NBOs).",
+        "**Non-Blocking Observations:** None (0 NBOs).",
+        "- 0 non-blocking observations in canonical 40_critic_review.json.",
+        "- Zero non-blocking observations.",
+        "- Zero NBOs.",
+        "- No NBOs reported.",
+        "- **None.** (0 NBOs)",
+    ):
+      doc = _VALID_T42_ZERO_NBOS.replace(
+          "- None.",
+          f"{variant}\n\nPlease reply to proceed with Target 30 remediation.",
+      )
+      for fmt in ("list", "table"):
+        for has_nbos in (False, None):
+          with self.subTest(
+              case="t42_variant", variant=variant, fmt=fmt, has_nbos=has_nbos
+          ):
+            res = validate_t42_chat_response(
+                doc, nbo_display_format=fmt, has_nbos=has_nbos
+            )
+            self.assertTrue(res.valid, res.errors)
+
+    # Zero-NBO narrative prose under has_nbos=False is accepted without requiring NBO-1
+    t42_prose_zero = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        "Canonical 40_critic_review.json reports 0 non-blocking observations.\n\nReply to proceed.",
+    )
+    for fmt in ("list", "table"):
+      res_prose = validate_t42_chat_response(
+          t42_prose_zero, nbo_display_format=fmt, has_nbos=False
+      )
+      self.assertTrue(res_prose.valid, res_prose.errors)
+
+    # Target 45 with explicit NBO heading, zero-NBO notice, and trailing approval prompt
+    for notice in (
+        "- None. (0 non-blocking observations in canonical 40_critic_review.json.)",
+        "Non-Blocking Observations: None (0 NBOs in canonical 40_critic_review.json).",
+    ):
+      t45_zero_heading = (
+          _VALID_T45_NO_NBOS
+          + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+          + notice
+          + "\n\nPlease reply to approve advancing to Target 50."
+      )
+      for fmt in ("list", "table"):
+        for has_nbos in (False, None):
+          with self.subTest(case="t45_heading", notice=notice, fmt=fmt, has_nbos=has_nbos):
+            res_t45 = validate_t45_chat_response(
+                t45_zero_heading, nbo_display_format=fmt, has_nbos=has_nbos
+            )
+            self.assertTrue(res_t45.valid, res_t45.errors)
+
+    # When has_nbos=False, empty body, unrelated placeholder text (even with trailing bare 'none'),
+    # or fabricated NBO entries/tables fail with truthful errors
+    t42_empty_nbo = _VALID_T42_ZERO_NBOS.replace("- None.", "")
+    res_empty = validate_t42_chat_response(
+        t42_empty_nbo, nbo_display_format="list", has_nbos=False
+    )
+    self.assertFalse(res_empty.valid)
+    self.assertIn("empty", " ".join(res_empty.errors).lower())
+
+    t42_placeholder = _VALID_T42_ZERO_NBOS.replace("- None.", "TBD")
+    t42_placeholder_trailing_none = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        "TBD\n\nPlease confirm if none of the blockers are counterfeit.",
+    )
+    for bad_placeholder in (t42_placeholder, t42_placeholder_trailing_none):
+      for fmt in ("list", "table"):
+        res_tbd = validate_t42_chat_response(
+            bad_placeholder, nbo_display_format=fmt, has_nbos=False
+        )
+        self.assertFalse(res_tbd.valid)
+        joined = " ".join(res_tbd.errors)
+        self.assertIn("0 non-blocking observations", joined)
+        self.assertNotIn("NBO-1", joined)
+
+    res_fake_nbo = validate_t42_chat_response(
+        _VALID_T42_LIST, nbo_display_format="list", has_nbos=False
+    )
+    self.assertFalse(res_fake_nbo.valid)
+    self.assertIn("0 non-blocking observations", " ".join(res_fake_nbo.errors))
+
+    t42_fake_table_without_nbo_id = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        (
+            "| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |\n"
+            "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            "| 1 | None | `lib/foo.py:1` | Low. | `Somewhat related` | `Skip` - Defer. |"
+        ),
+    )
+    res_fake_table = validate_t42_chat_response(
+        t42_fake_table_without_nbo_id, nbo_display_format="table", has_nbos=False
+    )
+    self.assertFalse(res_fake_table.valid)
+    self.assertIn("0 non-blocking observations", " ".join(res_fake_table.errors))
+
+    # Inline NBO-<n> token on a single '- None.' line or multi-line '- None.' + NBO-1 fails cleanly
+    t42_inline_nbo_marker = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        "- None. (see NBO-1 for details)",
+    )
+    res_inline_false = validate_t42_chat_response(
+        t42_inline_nbo_marker, nbo_display_format="list", has_nbos=False
+    )
+    self.assertFalse(res_inline_false.valid)
+    self.assertIn("0 non-blocking observations", " ".join(res_inline_false.errors))
+
+    res_inline_none = validate_t42_chat_response(
+        t42_inline_nbo_marker, nbo_display_format="list", has_nbos=None
+    )
+    self.assertFalse(res_inline_none.valid)
+    self.assertIn("Observation", res_inline_none.missing_fields)
+
+    # When has_nbos=None or False, contradictory '- None.' followed by NBO-1 or table fails
+    t42_contradictory_list = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        "- None.\n1. **`NBO-1`** (`Architecture`, `lib/foo.py:1`)\n   - Missing structured fields.",
+    )
+    res_contra_false = validate_t42_chat_response(
+        t42_contradictory_list, nbo_display_format="list", has_nbos=False
+    )
+    self.assertFalse(res_contra_false.valid)
+    self.assertIn("0 non-blocking observations", " ".join(res_contra_false.errors))
+
+    res_contra_list = validate_t42_chat_response(
+        t42_contradictory_list, nbo_display_format="list", has_nbos=None
+    )
+    self.assertFalse(res_contra_list.valid)
+    self.assertIn("Observation", res_contra_list.missing_fields)
+
+    t42_contradictory_table = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        (
+            "- None.\n"
+            "| # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |\n"
+            "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            "| `NBO-1` | Note. | `lib/foo.py:1` | Low. | `Somewhat related` | `Skip` - Defer. |"
+        ),
+    )
+    res_contra_table = validate_t42_chat_response(
+        t42_contradictory_table, nbo_display_format="list", has_nbos=None
+    )
+    self.assertFalse(res_contra_table.valid)
+    self.assertTrue(any("table" in err.lower() for err in res_contra_table.errors))
+
+    # When has_nbos=True, '- None.' with trailing pause-gate prose still fails strictly
+    res_hidden_with_prompt = validate_t42_chat_response(
+        t42_rendered_with_prompt, nbo_display_format="list", has_nbos=True
+    )
+    self.assertFalse(res_hidden_with_prompt.valid)
+    self.assertIn("states None", " ".join(res_hidden_with_prompt.errors))
+
 
 def _write_json(path: str, data: object) -> None:
   """Writes JSON text to path, creating parent directories as needed."""
@@ -1083,6 +1268,196 @@ class TestPreToolUseReviewChatTemplateGuard(unittest.TestCase):
           },
       })
       self.assertEqual(trunc_res["decision"], "allow", trunc_res)
+
+  def test_pre_tool_use_allows_t42_and_t45_zero_nbo_templates_and_denies_non_empty_nbos(
+      self,
+  ) -> None:
+    """Allows T42->T30 and T45->T50 with empty non_blocking_observations across list/table and keeps non-empty strict (GH-509)."""
+    from lib.guards.pre_tool_guard import evaluate_tool_call
+    from lib.guards.turn_boundary import record_gate_entry
+
+    t42_zero_nbo_chat = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        (
+            "- None. (0 non-blocking observations in canonical 40_critic_review.json.)\n\n"
+            "Please confirm if I may proceed with Target 30 remediation."
+        ),
+    )
+    t45_zero_nbo_chat = (
+        _VALID_T45_NO_NBOS
+        + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+        + "- None. (0 non-blocking observations in canonical 40_critic_review.json.)\n\n"
+        + "Please reply to approve advancing to Target 50."
+    )
+    t42_incomplete_list_chat = _VALID_T42_ZERO_NBOS.replace(
+        "- None.",
+        "1. **`NBO-1`** (`Reviewer Defense`, `lib/sample.py:2`)\n   - **Observation**: Missing docstring note.",
+    )
+    t45_incomplete_list_chat = (
+        _VALID_T45_NO_NBOS
+        + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+        + "1. **`NBO-1`** (`Reviewer Defense`, `lib/sample.py:2`)\n"
+        + "   - **Observation**: Missing docstring note."
+    )
+
+    for nbo_fmt in ("list", "table"):
+      with self.subTest(gate="T42", nbo_fmt=nbo_fmt):
+        with tempfile.TemporaryDirectory() as ws_dir:
+          state_dir = os.path.join(ws_dir, ".workflow", "state")
+          os.makedirs(state_dir, exist_ok=True)
+          _write_json(
+              os.path.join(ws_dir, ".workflow", "config.json"),
+              {"review": {"nboDisplayFormat": nbo_fmt}},
+          )
+          _seed_critic_review(
+              state_dir, verdict="REJECTED", blocker_count=1, nbo_count=0, round_num=3
+          )
+          transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+          steps = [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Run review"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{
+                      "name": "run_command",
+                      "args": {
+                          "CommandLine": (
+                              "make -f .workflow/state/Makefile triaged-blockers BLOCKERS=1"
+                          )
+                      },
+                  }],
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": t42_zero_nbo_chat,
+                  "tool_calls": [],
+              },
+          ]
+          _write_jsonl(transcript_path, steps)
+          record_gate_entry(state_dir, "T40", "T42", transcript_path=transcript_path)
+          steps.append({
+              "step_index": 4,
+              "type": "USER_INPUT",
+              "content": "Proceed with remediation.",
+          })
+          _write_jsonl(transcript_path, steps)
+
+          exit_payload = {
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {
+                      "CommandLine": (
+                          "make -f .workflow/state/Makefile implementation-diff FROM=T42 APPROVED=1"
+                      )
+                  },
+              },
+          }
+          allow_res = evaluate_tool_call(exit_payload)
+          self.assertEqual(allow_res["decision"], "allow", allow_res)
+
+          # Non-empty NBOs in canonical JSON must deny '- None.' and incomplete structured fields
+          _seed_critic_review(
+              state_dir, verdict="REJECTED", blocker_count=1, nbo_count=1, round_num=3
+          )
+          deny_none = evaluate_tool_call(exit_payload)
+          self.assertEqual(deny_none["decision"], "deny", deny_none)
+          self.assertIn("REVIEW_CHAT_TEMPLATE_VIOLATION", deny_none["reason"])
+          self.assertIn("states None", deny_none["reason"])
+
+          steps[2]["content"] = t42_incomplete_list_chat
+          _write_jsonl(transcript_path, steps)
+          deny_incomplete = evaluate_tool_call(exit_payload)
+          self.assertEqual(deny_incomplete["decision"], "deny", deny_incomplete)
+          self.assertIn("REVIEW_CHAT_TEMPLATE_VIOLATION", deny_incomplete["reason"])
+          if nbo_fmt == "list":
+            self.assertIn("Impact & Rationale", deny_incomplete["reason"])
+            self.assertIn("Scope Relationship", deny_incomplete["reason"])
+            self.assertIn("Proposed Disposition", deny_incomplete["reason"])
+          else:
+            self.assertIn("table", deny_incomplete["reason"].lower())
+
+      with self.subTest(gate="T45", nbo_fmt=nbo_fmt):
+        with tempfile.TemporaryDirectory() as ws_dir:
+          state_dir = os.path.join(ws_dir, ".workflow", "state")
+          os.makedirs(state_dir, exist_ok=True)
+          _write_json(
+              os.path.join(ws_dir, ".workflow", "config.json"),
+              {"review": {"nboDisplayFormat": nbo_fmt}},
+          )
+          _seed_critic_review(
+              state_dir, verdict="APPROVED", blocker_count=0, nbo_count=0, round_num=3
+          )
+          transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+          steps = [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Run review"},
+              {
+                  "step_index": 2,
+                  "type": "PLANNER_RESPONSE",
+                  "content": "",
+                  "tool_calls": [{
+                      "name": "run_command",
+                      "args": {
+                          "CommandLine": (
+                              "make -f .workflow/state/Makefile approved-review BLOCKERS=0"
+                          )
+                      },
+                  }],
+              },
+              {
+                  "step_index": 3,
+                  "type": "PLANNER_RESPONSE",
+                  "content": t45_zero_nbo_chat,
+                  "tool_calls": [],
+              },
+          ]
+          _write_jsonl(transcript_path, steps)
+          record_gate_entry(state_dir, "T40", "T45", transcript_path=transcript_path)
+          steps.append({
+              "step_index": 4,
+              "type": "USER_INPUT",
+              "content": "Review approved.",
+          })
+          _write_jsonl(transcript_path, steps)
+
+          exit_payload = {
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {
+                      "CommandLine": (
+                          "make -f .workflow/state/Makefile commit FROM=T45 APPROVED=1"
+                      )
+                  },
+              },
+          }
+          allow_res = evaluate_tool_call(exit_payload)
+          self.assertEqual(allow_res["decision"], "allow", allow_res)
+
+          # Non-empty NBOs in canonical JSON must deny '- None.' and incomplete structured fields
+          _seed_critic_review(
+              state_dir, verdict="APPROVED", blocker_count=0, nbo_count=1, round_num=3
+          )
+          deny_none = evaluate_tool_call(exit_payload)
+          self.assertEqual(deny_none["decision"], "deny", deny_none)
+          self.assertIn("REVIEW_CHAT_TEMPLATE_VIOLATION", deny_none["reason"])
+          self.assertIn("states None", deny_none["reason"])
+
+          steps[2]["content"] = t45_incomplete_list_chat
+          _write_jsonl(transcript_path, steps)
+          deny_incomplete = evaluate_tool_call(exit_payload)
+          self.assertEqual(deny_incomplete["decision"], "deny", deny_incomplete)
+          self.assertIn("REVIEW_CHAT_TEMPLATE_VIOLATION", deny_incomplete["reason"])
+          if nbo_fmt == "list":
+            self.assertIn("Impact & Rationale", deny_incomplete["reason"])
+            self.assertIn("Scope Relationship", deny_incomplete["reason"])
+            self.assertIn("Proposed Disposition", deny_incomplete["reason"])
+          else:
+            self.assertIn("table", deny_incomplete["reason"].lower())
 
 
 class TestRound1RemediationBlockersAndNbos(unittest.TestCase):
