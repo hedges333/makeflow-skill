@@ -1777,6 +1777,96 @@ class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
         )
 
 
+SCAR_INCLUDE_DORMANT_DOC_FILES = (
+    "skills/makeflow/references/09_synthetic_scars_catalog.md",
+    "skills/makeflow/references/13_configuration_and_user_preferences.md",
+    "docs/configuration.md",
+)
+
+
+def check_scars_include_dormant_docs_contract(
+    files_map: dict[str, str] | None = None,
+) -> list[str]:
+  """GH-527: Verifies reference and user docs document scars.includeDormant (default true) and env override."""
+  if files_map is None:
+    files_map = {}
+    for rel in SCAR_INCLUDE_DORMANT_DOC_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        files_map[rel] = fh.read()
+
+  errs: list[str] = []
+  r09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
+  r09_text = files_map.get(r09_rel, "")
+  if "scars.includeDormant" not in r09_text:
+    errs.append(f"{r09_rel} must document 'scars.includeDormant'")
+  r09_playbook = _extract_markdown_h3_section(
+      r09_text, "### 4.5 Two-Query MCP Playbook"
+  )
+  if not r09_playbook or "scars.includeDormant" not in r09_playbook:
+    errs.append(f"{r09_rel} Section 4.5 must document 'scars.includeDormant'")
+
+  r13_rel = "skills/makeflow/references/13_configuration_and_user_preferences.md"
+  r13_text = files_map.get(r13_rel, "")
+  for tok in (
+      "scars.includeDormant",
+      "MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT",
+      '"includeDormant": true',
+  ):
+    if tok not in r13_text:
+      errs.append(f"{r13_rel} must document '{tok}'")
+
+  cfg_doc_rel = "docs/configuration.md"
+  cfg_doc_text = files_map.get(cfg_doc_rel, "")
+  for tok in (
+      '"includeDormant": true',
+      "MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT",
+  ):
+    if tok not in cfg_doc_text:
+      errs.append(f"{cfg_doc_rel} must document '{tok}'")
+
+  return errs
+
+
+class TestScarsIncludeDormantDocsContract(unittest.TestCase):
+  """GH-527: Contract and negative falsification tests for scars.includeDormant docs."""
+
+  def _load_files(self) -> dict[str, str]:
+    loaded: dict[str, str] = {}
+    for rel in SCAR_INCLUDE_DORMANT_DOC_FILES:
+      with open(repo_path(rel), "r", encoding="utf-8") as fh:
+        loaded[rel] = fh.read()
+    return loaded
+
+  def test_live_repo_satisfies_scars_include_dormant_docs_contract(self) -> None:
+    """Live repo documents scars.includeDormant default true and env override across docs."""
+    errs = check_scars_include_dormant_docs_contract(self._load_files())
+    self.assertEqual(errs, [], f"GH-527 doc contract violations: {errs}")
+
+  def test_negative_falsification_catches_missing_include_dormant_docs(
+      self,
+  ) -> None:
+    """Negative falsification rejects removal of scars.includeDormant or env tokens from docs."""
+    base = self._load_files()
+    self.assertEqual(check_scars_include_dormant_docs_contract(base), [])
+
+    for rel, token in (
+        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "scars.includeDormant"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", "scars.includeDormant"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", "MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT"),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", '"includeDormant": true'),
+        ("docs/configuration.md", '"includeDormant": true'),
+        ("docs/configuration.md", "MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT"),
+    ):
+      with self.subTest(removed_token=token, file=rel):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace(token, "REMOVED_TOKEN")
+        errs = check_scars_include_dormant_docs_contract(mut)
+        self.assertTrue(
+            any(rel in e for e in errs),
+            f"Expected rejection when '{token}' removed from {rel}, got: {errs}",
+        )
+
+
 class TestScarsAndTddContracts(unittest.TestCase):
   """Unittest wrappers for scar routing, two-tier lifecycle, optional circuit breaker, TDD guard, and AST scrubber contracts."""
 

@@ -25,6 +25,7 @@ try:
       normalize_lifecycle,
       partition_session_scars,
       query_scars,
+      resolve_scar_include_dormant,
       resolve_scar_query_limit,
       resolve_scars_db_path,
       resolve_scars_db_paths,
@@ -36,6 +37,7 @@ except ImportError:
   format_mcp_scar_reminder = None
   normalize_lifecycle = None
   query_scars = None
+  resolve_scar_include_dormant = None
   resolve_scar_query_limit = None
   resolve_scars_db_path = None
   resolve_scars_db_paths = None
@@ -47,6 +49,7 @@ from lib.active_state import ActiveStateStore, list_state_card_files
 from lib.config.agent_paths import safe_abspath
 from lib.approval_state import ApprovalState, ApprovalStateStore
 from lib.config import (
+    DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
     PathContext,
     _normalize_str_list,
@@ -520,9 +523,11 @@ def handle_tools_list(request_id):
                   "includeDormant": {
                       "type": "boolean",
                       "description": (
-                          "Set true to include dormant scars alongside active"
-                          " scars for post-model-upgrade regression checks"
-                          " (still excludes code-graduated scars)"
+                          "Optional override controlling whether dormant scars"
+                          " are included alongside active scars (defaults to"
+                          " scars.includeDormant in config, default"
+                          f" {str(DEFAULT_SCAR_INCLUDE_DORMANT).lower()})."
+                          " Still excludes code-graduated scars."
                       ),
                   },
                   "lifecycle": {
@@ -530,8 +535,11 @@ def handle_tools_list(request_id):
                       "enum": list(VALID_QUERY_LIFECYCLES),
                       "description": (
                           "Optional explicit scar lifecycle filter ('active',"
-                          " 'dormant', 'graduated', or 'all'). Defaults to"
-                          " 'active' only."
+                          " 'dormant', 'graduated', or 'all'). Takes"
+                          " precedence over includeDormant when set. Omitting"
+                          " lifecycle honors scars.includeDormant (default"
+                          f" {str(DEFAULT_SCAR_INCLUDE_DORMANT).lower()})"
+                          " while excluding 'graduated'."
                       ),
                   },
                   "includeMetadata": {
@@ -1666,7 +1674,7 @@ def handle_tools_call(request_id, tool_name, arguments):
     else:
       include_dormant_raw = None
     if include_dormant_raw is None:
-      include_dormant = False
+      include_dormant = None
     elif isinstance(include_dormant_raw, bool):
       include_dormant = include_dormant_raw
     else:
@@ -1751,6 +1759,16 @@ def handle_tools_call(request_id, tool_name, arguments):
         resolve_scar_query_limit(cfg)
         if resolve_scar_query_limit is not None
         else DEFAULT_SCAR_QUERY_LIMIT
+    )
+    configured_include_dormant = (
+        resolve_scar_include_dormant(cfg)
+        if resolve_scar_include_dormant is not None
+        else DEFAULT_SCAR_INCLUDE_DORMANT
+    )
+    effective_include_dormant = (
+        include_dormant
+        if include_dormant is not None
+        else configured_include_dormant
     )
     raw_limit = arguments.get("limit")
     if raw_limit is None or isinstance(raw_limit, bool):
@@ -1855,7 +1873,7 @@ def handle_tools_call(request_id, tool_name, arguments):
         workflow_phase=workflow_phase,
         mf_target=mf_target,
         exclude_categories=exclude_categories,
-        include_dormant=include_dormant,
+        include_dormant=effective_include_dormant,
         lifecycle=lifecycle,
     )
 
