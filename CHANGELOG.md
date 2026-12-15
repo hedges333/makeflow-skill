@@ -90,6 +90,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-449: Add 47 vetted Python synthetic scars and rebuild scars_registry.db. Expand polyglot/python.md with 68 Idiomatic Design Defaults and add 8 hermetic contract tests.
 - GH-507: Store all 683 upstream scars as per-scar JSON under skills/makeflow/data/scars_upstream/, compile scars_registry.db completely from JSON, and simplify rebuildCmd to make build-scars.
 - GH-527: Add scars.includeDormant config option (default true) and MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT across lib/config/, lib/scars/query.py, and mcp/server.py while keeping graduated scars excluded.
+- GH-521: Add configurable three-mode SCAR-TOOL-16 output-limit guard across PreToolUse and MCP, active bundled SCAR-TOOL-0016 FTS5 recall, and synchronized documentation.
 
 ### Changed
 
