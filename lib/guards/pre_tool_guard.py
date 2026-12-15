@@ -26,10 +26,14 @@ from lib.config import (
     is_plugin_dir,
     is_ticket_active,
     load_database_config,
+    load_output_limit_mode,
     resolve_state_dir,
 )
 from lib.guards.git_safety import (
     classify_git_tokens,
+)
+from lib.guards.output_limit_guard import (
+    evaluate_output_limit_safety,
 )
 from lib.guards.harness_boundary import (
     KNOWN_PLUGIN_CACHE_PREFIXES as _KNOWN_PLUGIN_CACHE_PREFIXES,
@@ -784,6 +788,7 @@ GOVERNANCE_FILE_RELPATHS = frozenset({
     "lib/guards/db_safety.py",
     "lib/guards/git_safety.py",
     "lib/guards/harness_boundary.py",
+    "lib/guards/output_limit_guard.py",
     "lib/guards/pre_tool_guard.py",
     "lib/guards/regression_gate.py",
     "lib/guards/shell_safety.py",
@@ -1599,6 +1604,33 @@ def evaluate_tool_call(payload):
     }
   if git_res.get("decision") == "deny":
     return git_res
+
+  # 5. Arbitrary output-limit guard (SCAR-TOOL-16)
+  output_limit_mode = load_output_limit_mode(payload)
+  limit_dec, limit_reason = evaluate_output_limit_safety(
+      cmd, mode=output_limit_mode, transcript_path=transcript_path
+  )
+  if limit_dec == "deny":
+    return {
+        "decision": "deny",
+        "reason": limit_reason,
+    }
+  if enters_pause_gate and limit_dec == "force_ask":
+    return {
+        "decision": "deny",
+        "reason": (
+            "BLOCKED: [SCAR-PROC-102] Cannot bundle a gated SCAR-TOOL-16"
+            " output-limit override with a pause-gate target transition in"
+            " one shell command. Run the limited command and the pause-gate"
+            " target transition in separate shell calls."
+        ),
+    }
+  if limit_dec == "force_ask" and git_res.get("decision") == "allow":
+    return {
+        "decision": "force_ask",
+        "reason": limit_reason,
+    }
+
   if shell_adv_calls and not read_only:
     _commit_advance_calls_state(shell_adv_calls, state_dir, transcript_path)
   return git_res

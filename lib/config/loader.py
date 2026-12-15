@@ -30,6 +30,7 @@ from lib.config.defaults import (
 from lib.config.normalizers import (
     _apply_ci_env_overrides,
     _apply_forge_env_overrides,
+    _apply_guards_env_overrides,
     _apply_release_env_overrides,
     _apply_review_env_overrides,
     _apply_scars_env_overrides,
@@ -37,6 +38,7 @@ from lib.config.normalizers import (
     _apply_worker_env_overrides,
     _normalize_ci_config,
     _normalize_forge_config,
+    _normalize_guards_config,
     _normalize_planning_config,
     _normalize_release_config,
     _normalize_review_config,
@@ -254,6 +256,7 @@ class WorkflowConfigLoader:
     forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
     tracker_cfg = _normalize_tracker_config(merged_cfg.get("tracker"))
     planning_cfg = _normalize_planning_config(merged_cfg.get("planning"))
+    guards_cfg = _normalize_guards_config(merged_cfg.get("guards"))
     release_cfg = _normalize_release_config(merged_cfg.get("release"))
     sync_cfg = _normalize_sync_config(merged_cfg.get("sync"))
 
@@ -268,6 +271,9 @@ class WorkflowConfigLoader:
       env_applied.append(env_var)
 
     for env_var, _ in _apply_tracker_env_overrides(tracker_cfg, env=env_map):
+      env_applied.append(env_var)
+
+    for env_var, _ in _apply_guards_env_overrides(guards_cfg, env=env_map):
       env_applied.append(env_var)
 
     for env_var, _ in _apply_release_env_overrides(release_cfg, env=env_map):
@@ -324,6 +330,7 @@ class WorkflowConfigLoader:
         "forge": forge_cfg,
         "tracker": tracker_cfg,
         "database": db_cfg,
+        "guards": guards_cfg,
         "state": state_cfg,
         "sync": sync_cfg,
         "release": release_cfg,
@@ -360,6 +367,22 @@ class WorkflowConfigLoader:
         db_cfg[key] = _union_str_lists(db_cfg[key], vals)
 
     return db_cfg
+
+  def load_output_limit_mode(
+      self, payload: Optional[Mapping[str, Any]] = None
+  ) -> str:
+    """Loads cascaded ``guards.outputLimitMode`` from global, workspace, and env layers.
+
+    Args:
+      payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+    Returns:
+      Validated output-limit guard mode (``"approve"``, ``"reason"``, or
+      ``"strict"``).
+    """
+    workspace_paths = (payload or {}).get("workspacePaths") or []
+    cfg, _ = self.get_workflow_config(workspace_paths)
+    return cfg["guards"]["outputLimitMode"]
 
   def resolve_workflow_config(self) -> Dict[str, Any]:
     """Resolves full cascaded workflow configuration including ``agyModelTiers``.
@@ -409,6 +432,7 @@ class WorkflowConfigLoader:
     config["tracker"] = _normalize_tracker_config(config.get("tracker"))
     config["review"] = _normalize_review_config(config.get("review"))
     config["planning"] = _normalize_planning_config(config.get("planning"))
+    config["guards"] = _normalize_guards_config(config.get("guards"))
     config["release"] = _normalize_release_config(config.get("release"))
     config["testing"] = _normalize_testing_config(config.get("testing"))
     config["sync"] = _normalize_sync_config(config.get("sync"))
@@ -460,6 +484,11 @@ class WorkflowConfigLoader:
 
     for env_var, val in _apply_review_env_overrides(
         config["review"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, val in _apply_guards_env_overrides(
+        config["guards"], env=env_map
     ):
       config["envOverrides"].append(f"{env_var}={val}")
 
@@ -530,6 +559,21 @@ def load_database_config(payload, agent=None, home_dir=None):
   """
   ctx = PathContext(agent=agent, home_dir=home_dir)
   return WorkflowConfigLoader(context=ctx).load_database_config(payload)
+
+
+def load_output_limit_mode(payload=None, agent=None, home_dir=None) -> str:
+  """Loads cascaded ``guards.outputLimitMode`` from global config, workspace config, and env.
+
+  Args:
+    payload: Optional hook payload dictionary containing ``workspacePaths``.
+    agent: Optional agent profile name for resolving user-global config.
+    home_dir: Optional home directory override for tests.
+
+  Returns:
+    Validated guard mode string (``"approve"``, ``"reason"``, or ``"strict"``).
+  """
+  ctx = PathContext(agent=agent, home_dir=home_dir)
+  return WorkflowConfigLoader(context=ctx).load_output_limit_mode(payload)
 
 
 def resolve_workflow_config(

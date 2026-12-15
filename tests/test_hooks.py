@@ -2501,6 +2501,130 @@ class TestPreInvocationHookCli(unittest.TestCase):
       )
       self.assertEqual(json.loads(bad_proc.stdout), {})
 
+  def test_pre_tool_guard_and_mcp_enforce_scar_tool_16_output_limits(self):
+    """GH-521: Subprocess PreToolUse hook and MCP workflow_safety_check enforce 3-mode SCAR-TOOL-16."""
+    import mcp.server as mcp_server
+
+    tools = mcp_server.handle_tools_list(1)["result"]["tools"]
+    safety_tool = next(t for t in tools if t["name"] == "workflow_safety_check")
+    self.assertIn("SCAR-TOOL-16", safety_tool["description"])
+
+    with _isolated_hook_dirs() as (ws_dir, hook_cwd, _fake_home, env):
+      def _run_case(cmd, transcript_path="", extra_env=None):
+        payload = {
+            "workspacePaths": [ws_dir],
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": cmd},
+            },
+        }
+        if transcript_path:
+          payload["transcriptPath"] = transcript_path
+        run_env = dict(env)
+        if extra_env:
+          run_env.update(extra_env)
+        return run_hook(PRE_TOOL, payload, cwd=hook_cwd, env=run_env)
+
+      for blocked_cmd in (
+          "gh issue list --state open --limit 50",
+          "gh pr list | head -n 20",
+          "git log --decorate -n 10 --oneline",
+          'sqlite3 app_test.db "SELECT * FROM scars LIMIT 50"',
+      ):
+        with self.subTest(blocked_cmd=blocked_cmd):
+          out = _run_case(blocked_cmd)
+          self.assertEqual(out["decision"], "deny", out)
+          self.assertIn("[SCAR-ID: TOOL-16]", out.get("reason", ""))
+          self.assertIn(
+              "ARBITRARY_OUTPUT_LIMIT_BLOCKED", out.get("reason", "")
+          )
+
+          mcp_resp = mcp_server.handle_tools_call(
+              1,
+              "workflow_safety_check",
+              {"commandLine": blocked_cmd, "workspaceDir": ws_dir},
+          )
+          mcp_data = json.loads(mcp_resp["result"]["content"][0]["text"])
+          self.assertFalse(mcp_data["safe"], mcp_data)
+          self.assertIn("[SCAR-ID: TOOL-16]", mcp_data["reason"])
+          self.assertIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", mcp_data["reason"])
+
+      for allowed_cmd in (
+          'gh issue list --search "SCAR-TOOL-16"',
+          "git log --oneline HEAD..origin/main",
+          "tail -n 50 multi_gigabyte_logfile.log",
+          "python3 scripts/workflow_gates.py --repo-root . git-ancestry",
+          "cat data.csv | tail -n +2",
+          'sqlite3 app_test.db "SELECT COUNT(*) FROM scars"',
+      ):
+        with self.subTest(allowed_cmd=allowed_cmd):
+          out = _run_case(allowed_cmd)
+          self.assertEqual(out["decision"], "allow", out)
+
+          mcp_resp = mcp_server.handle_tools_call(
+              1,
+              "workflow_safety_check",
+              {"commandLine": allowed_cmd, "workspaceDir": ws_dir},
+          )
+          mcp_data = json.loads(mcp_resp["result"]["content"][0]["text"])
+          self.assertTrue(mcp_data["safe"], mcp_data)
+
+      cmd_justified = (
+          'MAKEFLOW_LIMIT_REASON="5000 open issues counted, inspecting newest 15"'
+          " gh issue list --limit 15"
+      )
+      # Default approve mode -> force_ask in hook and approval-required in MCP
+      ask_out = _run_case(cmd_justified)
+      self.assertEqual(ask_out["decision"], "force_ask", ask_out)
+      self.assertIn("SCAR-TOOL-16", ask_out.get("reason", ""))
+      self.assertIn(
+          "5000 open issues counted, inspecting newest 15",
+          ask_out.get("reason", ""),
+      )
+
+      mcp_ask_resp = mcp_server.handle_tools_call(
+          1,
+          "workflow_safety_check",
+          {"commandLine": cmd_justified, "workspaceDir": ws_dir},
+      )
+      mcp_ask = json.loads(mcp_ask_resp["result"]["content"][0]["text"])
+      self.assertTrue(mcp_ask["safe"], mcp_ask)
+      self.assertIn("SCAR-TOOL-16", mcp_ask["reason"])
+
+      # Unattended reason mode via env override with turn-local bump -> allow
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      with open(transcript_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps({"step_index": 1, "type": "USER_INPUT", "content": "Go."})
+            + "\n"
+        )
+        fh.write(
+            json.dumps({
+                "step_index": 2,
+                "type": "GENERIC",
+                "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+            })
+            + "\n"
+        )
+      reason_out = _run_case(
+          cmd_justified,
+          transcript_path=transcript_path,
+          extra_env={"MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE": "reason"},
+      )
+      self.assertEqual(reason_out["decision"], "allow", reason_out)
+
+      # Strict mode via env override -> deny even with valid reason + bump
+      strict_out = _run_case(
+          cmd_justified,
+          transcript_path=transcript_path,
+          extra_env={"MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE": "strict"},
+      )
+      self.assertEqual(strict_out["decision"], "deny", strict_out)
+      self.assertIn("[SCAR-ID: TOOL-16]", strict_out.get("reason", ""))
+      self.assertIn(
+          "ARBITRARY_OUTPUT_LIMIT_BLOCKED", strict_out.get("reason", "")
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

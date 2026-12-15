@@ -15,18 +15,21 @@ from lib.config.defaults import (
     CI_BOOL_ENV_MAPPINGS,
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
+    DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     DEFAULT_SCAR_DATABASES,
     DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
+    GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
     SCARS_INCLUDE_DORMANT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
+    VALID_GUARDS_OUTPUT_LIMIT_MODES,
     VALID_PLANNING_BDD_MODES,
     VALID_REVIEW_NBO_DISPLAY_FORMATS,
     VALID_WORKER_MODES,
@@ -551,4 +554,33 @@ def _apply_tracker_env_overrides(
     if parsed_bool is not None:
       tracker_cfg[tracker_key] = parsed_bool
       applied.append((env_var, parsed_bool))
+  return applied
+
+
+def _normalize_guards_config(raw_guards):
+  """Normalizes ``guards`` configuration block to a validated ``outputLimitMode``."""
+  guards_dict = raw_guards if isinstance(raw_guards, dict) else {}
+  raw_mode = guards_dict.get("outputLimitMode")
+  cleaned = raw_mode.strip().lower() if isinstance(raw_mode, str) else ""
+  return {
+      "outputLimitMode": (
+          cleaned
+          if cleaned in VALID_GUARDS_OUTPUT_LIMIT_MODES
+          else DEFAULT_GUARDS_OUTPUT_LIMIT_MODE
+      ),
+  }
+
+
+def _apply_guards_env_overrides(
+    guards_cfg, env: Optional[Mapping[str, str]] = None
+):
+  """Applies validated guards environment overrides onto ``guards_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  raw_mode = source.get(GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR)
+  if raw_mode is not None:
+    cleaned = raw_mode.strip().lower()
+    if cleaned in VALID_GUARDS_OUTPUT_LIMIT_MODES:
+      guards_cfg["outputLimitMode"] = cleaned
+      applied.append((GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR, cleaned))
   return applied

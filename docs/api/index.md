@@ -58,6 +58,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
 | [`lib/guards/harness_boundary.py`](lib/guards/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-124). |
+| [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521). |
 | [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-05). |
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |

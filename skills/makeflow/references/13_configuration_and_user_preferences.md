@@ -22,6 +22,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_PROD_DBS` for comma-separated live database names to block.
    - `MAKEFILE_WORKFLOW_TEST_DBS` for comma-separated safe test database names to allow.
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
+   - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-16` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
    - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` for the default maximum number of scars returned by `workflow_query_scars` when `limit` is omitted (default `25`, integer >= `1`).
    - `MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT` set to `true` or `false` to control whether `workflow_query_scars` includes dormant scars by default when `includeDormant` and `lifecycle` are omitted (default `true`).
@@ -68,6 +69,7 @@ Canonical defaults in `./default_config.json`:
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
    - `scars.queryLimit`: `25` (default). Positive integer (`>= 1`) setting the default maximum number of scars returned by `workflow_query_scars` when callers omit `limit`. Invalid values fall back safely to `25`. Explicit per-call `limit` arguments override this setting.
    - `scars.includeDormant`: `true` (default). Boolean setting whether `workflow_query_scars` and `query_scars()` include dormant scars alongside active scars when callers omit `includeDormant` and `lifecycle`. Invalid values fall back safely to `true`. Code-graduated scars stay excluded unless selected with `lifecycle`. Explicit per-call `includeDormant` or `lifecycle` arguments override this setting.
+   - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-16` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
 ### Cross-Agent User-Global Paths
@@ -134,6 +136,9 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
     "prodDatabases": [],
     "testDatabases": [],
     "prodHosts": []
+  },
+  "guards": {
+    "outputLimitMode": "approve"
   },
   "state": {
     "completedCardAction": "unlink"

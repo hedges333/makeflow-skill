@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-TOOL-0016",
+  "original_id": "SCAR-TOOL-16",
+  "title": "Arbitrary Output Limits and Silent Partial Completion in Queries and Batch Scripts",
+  "category": "TOOL",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Querying databases, listing tracker items, reviewing scars, or writing temporary scripts that operate over a full dataset",
+  "wound": "An agent adds an arbitrary `LIMIT 50` or slice cap to a query or batch script when processing all items. It finishes the capped subset and reports the task done without disclosing the skipped records, leaving silent inconsistencies.",
+  "trap": "The agent assumes full datasets will overflow context or take too long. It inserts arbitrary `--limit`, `LIMIT 50`, `[:50]`, or `| head` caps without counting rows first or informing the operator.",
+  "circuit_breaker": "Never insert arbitrary `LIMIT`, slice, or truncation caps in shell commands or temporary scripts when operating on a full dataset. If volume threatens context or runtime, count rows first and interview the user.",
+  "reflex": "Count total items or narrow results with targeted filters before restricting output. Never add arbitrary `LIMIT N`, `--limit`, or slice caps in temporary scripts or SQL queries when asked to process all records. If a justified limit is approved, report exact `M of N` items processed and list remaining work instead of claiming completion.",
+  "socratic_probe": "Did you add an arbitrary `LIMIT`, `--limit`, or slice cap to a query or temporary script? If a justified limit ran, did you report exact `M of N` coverage rather than claiming full completion?",
+  "keywords": [
+    "arbitrary limit",
+    "SELECT LIMIT",
+    "SQL LIMIT",
+    "batch processing",
+    "temporary script",
+    "partial completion",
+    "all items",
+    "volume triage",
+    "truncation",
+    "pagination",
+    "head tail",
+    "scar review",
+    "gh issue list"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

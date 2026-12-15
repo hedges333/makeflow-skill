@@ -2127,6 +2127,168 @@ class TestPathContextBoundary(unittest.TestCase):
       ).resolve_workflow_config()
       self.assertIs(mcp_bad_file["scars"]["includeDormant"], True)
 
+  def test_guards_output_limit_mode_cascade_env_override_and_example_comment(
+      self,
+  ):
+    """GH-521: Verifies guards.outputLimitMode defaults to approve, cascades, honors env override, and documents modes."""
+    from lib.config import (
+        DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
+        GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
+        VALID_GUARDS_OUTPUT_LIMIT_MODES,
+        WorkflowConfigLoader,
+        _normalize_guards_config,
+        load_output_limit_mode,
+    )
+
+    self.assertEqual(DEFAULT_GUARDS_OUTPUT_LIMIT_MODE, "approve")
+    self.assertEqual(
+        VALID_GUARDS_OUTPUT_LIMIT_MODES, ("approve", "reason", "strict")
+    )
+    self.assertEqual(
+        GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
+        "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE",
+    )
+    self.assertEqual(
+        DEFAULT_WORKFLOW_CONFIG["guards"], {"outputLimitMode": "approve"}
+    )
+    self.assertEqual(
+        load_default_config()["guards"]["outputLimitMode"], "approve"
+    )
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(
+          data["guards"]["outputLimitMode"],
+          "approve",
+          msg=f"Missing guards.outputLimitMode in {rel_path}",
+      )
+      comment = str(data["guards"].get("$comment") or "")
+      for tok in (
+          "approve",
+          "reason",
+          "strict",
+          "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE",
+      ):
+        self.assertIn(
+            tok,
+            comment,
+            msg=f"{rel_path} guards.$comment missing '{tok}'",
+        )
+
+    for invalid_val in (None, "", "   ", "yolo", True, 42, ["approve"]):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_guards_config({"outputLimitMode": invalid_val})
+        self.assertEqual(norm, {"outputLimitMode": "approve"})
+
+    for valid_val in ("approve", " REASON ", "Strict"):
+      with self.subTest(valid_val=valid_val):
+        norm = _normalize_guards_config({"outputLimitMode": valid_val})
+        self.assertEqual(norm["outputLimitMode"], valid_val.strip().lower())
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"outputLimitMode": "reason"}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_global["guards"]["outputLimitMode"], "reason")
+      self.assertEqual(hook_global["guards"]["outputLimitMode"], "reason")
+
+      # Project-local overrides user-global
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"outputLimitMode": "strict"}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_local["guards"]["outputLimitMode"], "strict")
+      self.assertEqual(hook_local["guards"]["outputLimitMode"], "strict")
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).load_output_limit_mode({"workspacePaths": [ws_dir]}),
+          "strict",
+      )
+
+      # Env override takes highest precedence and records envOverrides
+      env_valid = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE": " reason "},
+      )
+      mcp_env = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).resolve_workflow_config()
+      hook_env, hook_src = WorkflowConfigLoader(
+          context=ctx, env=env_valid
+      ).get_workflow_config([ws_dir])
+      self.assertEqual(mcp_env["guards"]["outputLimitMode"], "reason")
+      self.assertEqual(hook_env["guards"]["outputLimitMode"], "reason")
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE=reason",
+          mcp_env["envOverrides"],
+      )
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE", hook_src or ""
+      )
+      self.assertEqual(
+          WorkflowConfigLoader(
+              context=ctx, env=env_valid
+          ).load_output_limit_mode({"workspacePaths": [ws_dir]}),
+          "reason",
+      )
+
+      # Invalid env value is safely ignored (preserves file setting)
+      env_bad = _isolated_env(
+          fake_home,
+          {"MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE": "invalid"},
+      )
+      mcp_bad = WorkflowConfigLoader(
+          context=ctx, env=env_bad
+      ).resolve_workflow_config()
+      self.assertEqual(mcp_bad["guards"]["outputLimitMode"], "strict")
+      self.assertFalse(
+          any(
+              item.startswith("MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE=")
+              for item in mcp_bad["envOverrides"]
+          )
+      )
+
+      # Direct top-level helper resolves cleanly in isolated env
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        self.assertEqual(
+            load_output_limit_mode(
+                {"workspacePaths": [ws_dir]},
+                agent="gemini",
+                home_dir=fake_home,
+            ),
+            "strict",
+        )
+
 
 if __name__ == "__main__":
   unittest.main()

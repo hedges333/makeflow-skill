@@ -7901,6 +7901,238 @@ class TestPauseGateChainingAndDeniedTurnRecovery(unittest.TestCase):
           "TARGET90_RELEASE_PROMPT_REQUIRED", res_spoofed.get("reason", "")
       )
 
+  def test_output_limit_guard_enforces_three_modes_sql_limit_and_precedence_scar_tool_16(
+      self,
+  ):
+    """GH-521: PreToolUse enforces approve/reason/strict SCAR-TOOL-16 modes and deny > force_ask precedence."""
+    with _isolated_guard_env(), tempfile.TemporaryDirectory() as ws_dir:
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+
+      # 1. Default approve mode: unapproved limits denied with exact SCAR-TOOL-16 reflex
+      _write_transcript(
+          transcript_path,
+          [
+              {
+                  "step_index": 1,
+                  "type": "USER_INPUT",
+                  "content": "CI failed in the last 5 minutes, check all open issues.",
+              }
+          ],
+      )
+      for tool_name, cmd in (
+          ("run_command", "gh issue list --state open --limit 50"),
+          ("bash", 'gh pr list | bash -c "head -n 20"'),
+          ("run_command", "git log --decorate -n 10 --oneline"),
+          ("run_command", 'sqlite3 app_test.db "SELECT * FROM scars LIMIT 50"'),
+          ("run_command", 'sqlite3 app_test.db "SELECT id FROM scars LIMIT 1"'),
+      ):
+        with self.subTest(tool_name=tool_name, cmd=cmd):
+          res = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": tool_name,
+                  "args": {"CommandLine": cmd},
+              },
+          })
+          self.assertEqual(res["decision"], "deny", res)
+          self.assertIn("[SCAR-ID: TOOL-16]", res.get("reason", ""))
+          self.assertIn(
+              "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res.get("reason", "")
+          )
+
+      # 2. Targeted filters, standalone file reads, counts, and real Makeflow scripts allowed
+      for safe_cmd in (
+          'gh issue list --search "SCAR-TOOL-16"',
+          "git log --oneline HEAD..origin/main",
+          "tail -n 50 multi_gigabyte_logfile.log",
+          "cat data.csv | tail -n +2",
+          'sqlite3 app_test.db "SELECT COUNT(*) FROM scars"',
+          "python3 scripts/workflow_gates.py --repo-root . git-ancestry",
+      ):
+        with self.subTest(safe_cmd=safe_cmd):
+          res = evaluate_tool_call({
+              "transcriptPath": transcript_path,
+              "workspacePaths": [ws_dir],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": safe_cmd},
+              },
+          })
+          self.assertEqual(res["decision"], "allow", res)
+
+      # 3. Precedence: DB deny > Git deny > SCAR-TOOL-16 deny > force_ask
+      res_db_deny = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": 'sqlite3 prod.db "SELECT * FROM users LIMIT 50"'
+              },
+          },
+      })
+      self.assertEqual(res_db_deny["decision"], "deny", res_db_deny)
+      self.assertNotIn("ARBITRARY_OUTPUT_LIMIT_BLOCKED", res_db_deny.get("reason", ""))
+
+      res_git_deny = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "git reset --hard | head -n 5"},
+          },
+      })
+      self.assertEqual(res_git_deny["decision"], "deny", res_git_deny)
+      self.assertIn("git reset --hard", res_git_deny.get("reason", ""))
+
+      res_push_pipe = evaluate_tool_call({
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": "git push origin main | head -n 5"},
+          },
+      })
+      self.assertEqual(res_push_pipe["decision"], "deny", res_push_pipe)
+      self.assertIn("[SCAR-ID: TOOL-16]", res_push_pipe.get("reason", ""))
+      self.assertIn(
+          "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res_push_pipe.get("reason", "")
+      )
+
+      # 4. Default approve mode: valid MAKEFLOW_LIMIT_REASON escalates to force_ask; trivial stays deny
+      cmd_justified = (
+          'MAKEFLOW_LIMIT_REASON="4.2GB log file measured, reading last 50 errors"'
+          " grep ERROR app.log | tail -n 50"
+      )
+      res_ask = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_justified},
+          },
+      })
+      self.assertEqual(res_ask["decision"], "force_ask", res_ask)
+      self.assertIn("SCAR-TOOL-16", res_ask.get("reason", ""))
+      self.assertIn(
+          "4.2GB log file measured, reading last 50 errors",
+          res_ask.get("reason", ""),
+      )
+      self.assertIn("M of N", res_ask.get("reason", ""))
+
+      res_trivial = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {
+                  "CommandLine": 'MAKEFLOW_LIMIT_REASON="because" gh issue list --limit 20'
+              },
+          },
+      })
+      self.assertEqual(res_trivial["decision"], "deny", res_trivial)
+      self.assertIn("[SCAR-ID: TOOL-16]", res_trivial.get("reason", ""))
+
+      # 5. Unattended reason mode: requires turn-local bump or volume check before allowing
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"outputLimitMode": "reason"}}, fh)
+
+      res_preattach = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_justified},
+          },
+      })
+      self.assertEqual(res_preattach["decision"], "deny", res_preattach)
+      self.assertIn("[SCAR-ID: TOOL-16]", res_preattach.get("reason", ""))
+
+      _write_transcript(
+          transcript_path,
+          [
+              {"step_index": 1, "type": "USER_INPUT", "content": "Inspect errors."},
+              {
+                  "step_index": 2,
+                  "type": "GENERIC",
+                  "content": "[SCAR-ID: TOOL-16] ARBITRARY_OUTPUT_LIMIT_BLOCKED",
+              },
+          ],
+      )
+      res_reason_allow = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_justified},
+          },
+      })
+      self.assertEqual(res_reason_allow["decision"], "allow", res_reason_allow)
+
+      # 6. Strict mode: denies even with valid reason and prior bump
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"outputLimitMode": "strict"}}, fh)
+
+      res_strict = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_justified},
+          },
+      })
+      self.assertEqual(res_strict["decision"], "deny", res_strict)
+      self.assertIn("[SCAR-ID: TOOL-16]", res_strict.get("reason", ""))
+      self.assertIn(
+          "ARBITRARY_OUTPUT_LIMIT_BLOCKED", res_strict.get("reason", "")
+      )
+
+      # 7. NBO-2: Bundling a pause-gate advance call with a SCAR-TOOL-16 force_ask
+      # override is denied and never mutates gate_entry.json before approval.
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"guards": {"outputLimitMode": "approve"}}, fh)
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      gate_entry_path = os.path.join(state_dir, "gate_entry.json")
+      self.assertFalse(os.path.exists(gate_entry_path))
+      cmd_bundle_gate = (
+          "make -f .workflow/state/Makefile ready-to-land && "
+          'MAKEFLOW_LIMIT_REASON="4.2GB log file measured, reading last 50 errors"'
+          " grep ERROR app.log | tail -n 50"
+      )
+      res_bundle_gate = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_bundle_gate},
+          },
+      })
+      self.assertEqual(res_bundle_gate["decision"], "deny", res_bundle_gate)
+      self.assertIn("[SCAR-PROC-102]", res_bundle_gate.get("reason", ""))
+      self.assertFalse(os.path.exists(gate_entry_path))
+
+      # Non-pause-gate advance call + SCAR-TOOL-16 force_ask must not mutate gate_entry.json
+      cmd_bundle_non_gate = (
+          "make -f .workflow/state/Makefile adversarial-review && "
+          'MAKEFLOW_LIMIT_REASON="4.2GB log file measured, reading last 50 errors"'
+          " grep ERROR app.log | tail -n 50"
+      )
+      res_bundle_non_gate = evaluate_tool_call({
+          "transcriptPath": transcript_path,
+          "workspacePaths": [ws_dir],
+          "toolCall": {
+              "name": "run_command",
+              "args": {"CommandLine": cmd_bundle_non_gate},
+          },
+      })
+      self.assertEqual(
+          res_bundle_non_gate["decision"], "force_ask", res_bundle_non_gate
+      )
+      self.assertFalse(os.path.exists(gate_entry_path))
+
 
 if __name__ == "__main__":
   unittest.main()
