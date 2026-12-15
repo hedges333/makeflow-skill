@@ -7,7 +7,9 @@ Re-exports all canonical scar database helpers from focused submodules under
 from lib.scars.indexing import (
     enrich_scars_cursor,
     enrich_scars_database,
+    graduate_scar_in_db,
     populate_scars_fts,
+    set_scar_lifecycle_in_db,
     upsert_scar,
 )
 from lib.scars.paths import (
@@ -120,6 +122,7 @@ __all__ = [
     "format_loaded_scar_reminder",
     "format_mcp_scar",
     "format_mcp_scar_reminder",
+    "graduate_scar_in_db",
     "init_scars_db_schema",
     "load_session_scars",
     "next_tier_scar_id",
@@ -139,6 +142,7 @@ __all__ = [
     "select_scars_needing_processing",
     "select_scars_needing_reconciliation",
     "select_unvetted_complete_scars",
+    "set_scar_lifecycle_in_db",
     "update_db_size_meta",
     "upsert_scar",
     "validate_lifecycle_enforcement",

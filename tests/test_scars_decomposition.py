@@ -52,6 +52,8 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "enrich_scars_cursor": indexing.enrich_scars_cursor,
         "enrich_scars_database": indexing.enrich_scars_database,
         "upsert_scar": indexing.upsert_scar,
+        "set_scar_lifecycle_in_db": indexing.set_scar_lifecycle_in_db,
+        "graduate_scar_in_db": indexing.graduate_scar_in_db,
         "DEFAULT_SCAR_QUERY_LIMIT": query.DEFAULT_SCAR_QUERY_LIMIT,
         "ScarQueryFilter": query.ScarQueryFilter,
         "resolve_scar_query_limit": query.resolve_scar_query_limit,

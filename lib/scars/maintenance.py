@@ -79,6 +79,7 @@ from lib.scars.db import (
     count_scar_pipeline_status,
     enrich_scars_cursor,
     evaluate_graduation_crossover,
+    graduate_scar_in_db,
     init_scars_db_schema,
     normalize_enforced_by,
     normalize_lifecycle,
@@ -1354,22 +1355,8 @@ class MaintainScarsScript(BaseScript):
       has_fts5: bool,
   ) -> int:
     """Graduate one scar to deterministic enforcement (D < N * C) atomically."""
+    del cur, has_fts5
     scar_id = str(self.grad_scar_id or "").strip()
-    existing = select_scar_row_by_id(cur, scar_id)
-    if existing is None:
-      self.stderr.write(
-          f"Error: Scar '{scar_id}' does not exist in '{self.db_path}'.\n"
-      )
-      return 1
-
-    errs = validate_lifecycle_enforcement(
-        LIFECYCLE_GRADUATED, self.enforced_by, scar_id=scar_id
-    )
-    if errs:
-      self.stderr.write("Error: " + "; ".join(errs) + "\n")
-      return 1
-    norm_enforced = normalize_enforced_by(self.enforced_by)
-
     metrics = (self.d_cost, self.n_runs, self.c_cost)
     assessment = None
     if any(m is not None for m in metrics):
@@ -1386,36 +1373,28 @@ class MaintainScarsScript(BaseScript):
         self.stderr.write(f"Error: {exc}\n")
         return 1
 
-    cur.execute("BEGIN TRANSACTION")
     try:
-      cur.execute(
-          """
-          UPDATE scars
-          SET lifecycle = ?,
-              enforced_by = ?,
-              vetted = 1
-          WHERE id = ?
-          """,
-          (LIFECYCLE_GRADUATED, norm_enforced, scar_id),
+      result = graduate_scar_in_db(
+          self.db_path,
+          scar_id,
+          self.enforced_by,
+          conn=conn,
+          vacuum=not self.no_vacuum,
       )
-      if has_fts5:
-        populate_scars_fts(cur)
-      conn.commit()
+    except ValueError as exc:
+      self.stderr.write(f"Error: {exc}\n")
+      return 1
     except Exception as exc:  # pylint: disable=broad-except
-      conn.rollback()
       self.stderr.write(f"Error: Failed to graduate scar '{scar_id}': {exc}\n")
       return 1
 
-    if not self.no_vacuum:
-      conn.execute("VACUUM")
-    db_size = update_db_size_meta(conn, self.db_path)
     payload: Dict[str, Any] = {
-        "id": scar_id,
+        "id": result["id"],
         "db_path": self.db_path,
-        "lifecycle": LIFECYCLE_GRADUATED,
-        "enforced_by": norm_enforced,
-        "graduation_prompt": build_graduation_prompt(scar_id),
-        "db_size_bytes": db_size,
+        "lifecycle": result["lifecycle"],
+        "enforced_by": result["enforced_by"],
+        "graduation_prompt": build_graduation_prompt(result["id"]),
+        "db_size_bytes": result["db_size_bytes"],
     }
     if assessment is not None:
       payload["assessment"] = assessment

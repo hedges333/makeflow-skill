@@ -1,8 +1,9 @@
-"""Synthetic scar FTS5 indexing, metadata enrichment, and upsert writer (GH-317).
+"""Synthetic scar FTS5 indexing, metadata enrichment, upsert, and lifecycle writers (GH-317, GH-523).
 
 Provides deterministic metadata enrichment over SQLite cursors and databases,
 re-exports ``populate_scars_fts``, and implements the single-writer
-``upsert_scar`` pipeline keeping rows, metadata, and ``scars_fts`` synchronized.
+``upsert_scar``, ``set_scar_lifecycle_in_db``, and ``graduate_scar_in_db``
+pipelines keeping rows, metadata, and ``scars_fts`` synchronized.
 """
 
 import json
@@ -14,6 +15,7 @@ from lib.scars.metadata import extract_scar_metadata
 from lib.scars.ontology import normalize_domain_category
 from lib.scars.paths import resolve_scars_db_path
 from lib.scars.schema import (
+    LIFECYCLE_GRADUATED,
     RAW_HASH_VERSION,
     _serialize_json_list_field,
     compute_raw_fields_hash,
@@ -557,3 +559,180 @@ def upsert_scar(
   finally:
     if owns_conn:
       active_conn.close()
+
+
+def set_scar_lifecycle_in_db(
+    db_path: str,
+    scar_id: str,
+    lifecycle: str,
+    *,
+    enforced_by: Optional[str] = None,
+    conn: Optional[sqlite3.Connection] = None,
+    vacuum: bool = False,
+) -> Dict[str, Any]:
+  """Atomically update a scar's operational lifecycle, rebuild FTS5, and refresh DB size metadata.
+
+  Acts as the single shared SQLite mutation path for lifecycle transitions
+  across all scar CLIs and stores so ``scars``, ``scars_fts``, and
+  ``meta.db_size_bytes`` never drift. Sets ``vetted = 1`` automatically when
+  transitioning to ``lifecycle = 'graduated'``.
+
+  Args:
+    db_path: Filesystem path to the target SQLite scars database (or
+      ``":memory:"`` when supplying an open in-memory ``conn``).
+    scar_id: Existing canonical scar identifier to update.
+    lifecycle: Target lifecycle state (``active``, ``dormant``, or
+      ``graduated``).
+    enforced_by: Deterministic enforcement reference (required when
+      ``lifecycle`` is ``graduated``; must be empty or None otherwise).
+    conn: Optional open SQLite connection owned by the caller. When provided,
+      this helper reuses it without closing it. The connection must not already
+      have an active transaction (``conn.in_transaction`` must be False)
+      because this helper starts an explicit ``BEGIN TRANSACTION`` block.
+    vacuum: When True, runs ``VACUUM`` after committing the transaction and
+      before recording ``meta.db_size_bytes``.
+
+  Returns:
+    Dictionary with ``id``, ``db_path``, ``lifecycle``, ``enforced_by``, and
+    ``db_size_bytes``.
+
+  Raises:
+    ValueError: If ``db_path``, ``scar_id``, ``lifecycle``, or ``enforced_by``
+      is invalid, if ``db_path`` does not exist on disk (when ``conn`` is None),
+      or if ``scar_id`` does not exist in ``scars``.
+    sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
+      active transaction or another SQLite operational failure occurs.
+  """
+  if not isinstance(db_path, str) or not db_path.strip() or "\x00" in db_path:
+    raise ValueError("db_path must be a non-empty filesystem path.")
+  stripped_path = db_path.strip()
+  owns_conn = conn is None
+  if not owns_conn and stripped_path == ":memory:":
+    abs_db_path = ":memory:"
+  else:
+    abs_db_path = os.path.abspath(os.path.expanduser(stripped_path))
+  if owns_conn and not os.path.isfile(abs_db_path):
+    raise ValueError(f"Scars database not found at '{abs_db_path}'.")
+
+  if (
+      not isinstance(scar_id, str)
+      or not scar_id.strip()
+      or "\n" in scar_id
+      or "\r" in scar_id
+      or "\x00" in scar_id
+  ):
+    raise ValueError("Scar ID must be a non-empty single-line string.")
+  clean_id = scar_id.strip()
+
+  errors = validate_lifecycle_enforcement(
+      lifecycle, enforced_by, scar_id=clean_id
+  )
+  if errors:
+    raise ValueError("; ".join(errors))
+  norm_lifecycle = normalize_lifecycle(lifecycle)
+  norm_enforced = normalize_enforced_by(enforced_by)
+
+  active_conn = sqlite3.connect(abs_db_path) if owns_conn else conn
+  assert active_conn is not None
+  try:
+    cur = active_conn.cursor()
+    if owns_conn:
+      has_fts5 = init_scars_db_schema(active_conn)
+    else:
+      cur.execute(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      )
+      has_fts5 = cur.fetchone() is not None
+
+    cur.execute("SELECT 1 FROM scars WHERE id = ?", (clean_id,))
+    if cur.fetchone() is None:
+      raise ValueError(
+          f"Scar '{clean_id}' does not exist in '{abs_db_path}'."
+      )
+
+    cur.execute("BEGIN TRANSACTION")
+    try:
+      if norm_lifecycle == LIFECYCLE_GRADUATED:
+        cur.execute(
+            """
+            UPDATE scars
+            SET lifecycle = ?,
+                enforced_by = ?,
+                vetted = 1
+            WHERE id = ?
+            """,
+            (norm_lifecycle, norm_enforced, clean_id),
+        )
+      else:
+        cur.execute(
+            "UPDATE scars SET lifecycle = ?, enforced_by = ? WHERE id = ?",
+            (norm_lifecycle, norm_enforced, clean_id),
+        )
+      if has_fts5:
+        populate_scars_fts(cur)
+      active_conn.commit()
+    except Exception:
+      if active_conn.in_transaction:
+        active_conn.rollback()
+      raise
+
+    if vacuum:
+      active_conn.execute("VACUUM")
+    db_size = update_db_size_meta(active_conn, abs_db_path)
+    return {
+        "id": clean_id,
+        "db_path": abs_db_path,
+        "lifecycle": norm_lifecycle,
+        "enforced_by": norm_enforced,
+        "db_size_bytes": db_size,
+    }
+  finally:
+    if owns_conn:
+      active_conn.close()
+
+
+def graduate_scar_in_db(
+    db_path: str,
+    scar_id: str,
+    enforced_by: Optional[str],
+    *,
+    conn: Optional[sqlite3.Connection] = None,
+    vacuum: bool = False,
+) -> Dict[str, Any]:
+  """Atomically graduate one scar to deterministic enforcement in SQLite.
+
+  Validates ``enforced_by``, sets ``lifecycle = 'graduated'``, ``enforced_by``,
+  and ``vetted = 1`` inside one transaction, rebuilds ``scars_fts``, optionally
+  runs ``VACUUM``, and refreshes ``meta.db_size_bytes``.
+
+  Args:
+    db_path: Filesystem path to the target SQLite scars database (or
+      ``":memory:"`` when supplying an open in-memory ``conn``).
+    scar_id: Existing canonical scar identifier to graduate.
+    enforced_by: Non-empty deterministic lint, test, schema gate, or hook
+      reference enforcing the scar rule.
+    conn: Optional open SQLite connection owned by the caller. When provided,
+      this helper reuses it without closing it. The connection must not already
+      have an active transaction (``conn.in_transaction`` must be False).
+    vacuum: When True, runs ``VACUUM`` after committing the transaction and
+      before recording ``meta.db_size_bytes``.
+
+  Returns:
+    Dictionary with ``id``, ``db_path``, ``lifecycle``, ``enforced_by``, and
+    ``db_size_bytes``.
+
+  Raises:
+    ValueError: If ``db_path``, ``scar_id``, or ``enforced_by`` is invalid, if
+      ``db_path`` does not exist on disk (when ``conn`` is None), or if
+      ``scar_id`` does not exist in ``scars``.
+    sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
+      active transaction or another SQLite operational failure occurs.
+  """
+  return set_scar_lifecycle_in_db(
+      db_path,
+      scar_id,
+      LIFECYCLE_GRADUATED,
+      enforced_by=enforced_by,
+      conn=conn,
+      vacuum=vacuum,
+  )

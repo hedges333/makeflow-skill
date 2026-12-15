@@ -13,7 +13,6 @@ import json
 import os
 import re
 import shutil
-import sqlite3
 import subprocess
 import tempfile
 from typing import Any, Dict, List, Optional, Tuple
@@ -54,16 +53,14 @@ from lib.config.scar_locations import resolve_scar_locations
 from lib.scars.ontology import normalize_domain_category
 from lib.scars.db import (
     LIFECYCLE_ACTIVE,
-    LIFECYCLE_GRADUATED,
     VALID_SCAR_LIFECYCLES,
     build_graduation_prompt,
     evaluate_graduation_crossover,
-    init_scars_db_schema,
+    graduate_scar_in_db,
     next_tier_scar_id,
     normalize_enforced_by,
     normalize_lifecycle,
-    populate_scars_fts,
-    update_db_size_meta,
+    set_scar_lifecycle_in_db,
     upsert_scar,
     validate_lifecycle_enforcement,
 )
@@ -358,6 +355,10 @@ class SqliteScarStore:
   ) -> Dict[str, Any]:
     """Update operational ``lifecycle`` and ``enforced_by`` for an existing scar.
 
+    Delegates atomically to ``set_scar_lifecycle_in_db``, rebuilding
+    ``scars_fts`` and refreshing ``meta.db_size_bytes``. Transitioning to
+    ``lifecycle = 'graduated'`` also sets ``vetted = 1``.
+
     Args:
       db_path: Target SQLite scars database file path.
       scar_id: Existing scar identifier to transition.
@@ -372,43 +373,18 @@ class SqliteScarStore:
     """
     clean_db_path = _validate_path_string(db_path, "db_path")
     abs_db_path = os.path.abspath(os.path.expanduser(clean_db_path))
-    if not os.path.isfile(abs_db_path):
-      raise ValueError(f"Scars database not found at '{abs_db_path}'.")
-
     validated_id = validate_scar_id(scar_id)
-    errors = validate_lifecycle_enforcement(
-        lifecycle, enforced_by, scar_id=validated_id
+    result = set_scar_lifecycle_in_db(
+        abs_db_path,
+        validated_id,
+        lifecycle,
+        enforced_by=enforced_by,
     )
-    if errors:
-      raise ValueError("; ".join(errors))
-    norm_lifecycle = normalize_lifecycle(lifecycle)
-    norm_enforced = normalize_enforced_by(enforced_by)
-
-    conn = sqlite3.connect(abs_db_path)
-    try:
-      has_fts5 = init_scars_db_schema(conn)
-      cur = conn.cursor()
-      cur.execute("SELECT 1 FROM scars WHERE id = ?", (validated_id,))
-      if cur.fetchone() is None:
-        raise ValueError(
-            f"Scar '{validated_id}' does not exist in '{abs_db_path}'."
-        )
-      cur.execute(
-          "UPDATE scars SET lifecycle = ?, enforced_by = ? WHERE id = ?",
-          (norm_lifecycle, norm_enforced, validated_id),
-      )
-      if has_fts5:
-        populate_scars_fts(cur)
-      conn.commit()
-      update_db_size_meta(conn, abs_db_path)
-    finally:
-      conn.close()
-
     return {
-        "scarId": validated_id,
-        "dbPath": abs_db_path,
-        "lifecycle": norm_lifecycle,
-        "enforcedBy": norm_enforced,
+        "scarId": result["id"],
+        "dbPath": result["db_path"],
+        "lifecycle": result["lifecycle"],
+        "enforcedBy": result["enforced_by"],
     }
 
 
@@ -1662,14 +1638,20 @@ class ScarMinerScript(BaseScript):
           ns.d_cost, ns.n_runs, ns.c_cost
       ).to_dict()
 
-    receipt = SqliteScarStore().set_lifecycle(
+    validated_id = validate_scar_id(ns.scar_id)
+    result = graduate_scar_in_db(
         target_db,
-        ns.scar_id,
-        LIFECYCLE_GRADUATED,
-        enforced_by=ns.enforced_by,
+        validated_id,
+        ns.enforced_by,
     )
-    receipt["tier"] = ns.tier
-    receipt["graduationPrompt"] = build_graduation_prompt(receipt["scarId"])
+    receipt: Dict[str, Any] = {
+        "scarId": result["id"],
+        "dbPath": result["db_path"],
+        "lifecycle": result["lifecycle"],
+        "enforcedBy": result["enforced_by"],
+        "tier": ns.tier,
+        "graduationPrompt": build_graduation_prompt(result["id"]),
+    }
     if assessment is not None:
       receipt["assessment"] = assessment
     self._emit_json(receipt)
