@@ -16,12 +16,14 @@ from lib.config.defaults import (
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
     DEFAULT_SCAR_DATABASES,
+    DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
     DEFAULT_WORKFLOW_CONFIG,
     ENV_MAPPINGS,
     FORGE_STR_ENV_MAPPINGS,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+    SCARS_INCLUDE_DORMANT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
@@ -389,7 +391,7 @@ def _normalize_sync_config(raw_sync):
 
 
 def _normalize_scars_config(raw_scars, home_dir=None):
-  """Normalizes ``scars`` configuration block to ``databases`` and positive ``queryLimit``."""
+  """Normalizes ``scars`` configuration block to ``databases``, positive ``queryLimit``, and boolean ``includeDormant``."""
   scars_dict = raw_scars if isinstance(raw_scars, dict) else {}
   raw_dbs = scars_dict.get("databases")
   if isinstance(raw_dbs, list):
@@ -399,9 +401,16 @@ def _normalize_scars_config(raw_scars, home_dir=None):
   query_limit = _parse_positive_int(
       scars_dict.get("queryLimit"), DEFAULT_SCAR_QUERY_LIMIT
   )
+  raw_include_dormant = scars_dict.get("includeDormant")
+  include_dormant = (
+      raw_include_dormant
+      if isinstance(raw_include_dormant, bool)
+      else DEFAULT_SCAR_INCLUDE_DORMANT
+  )
   return {
       "databases": databases,
       "queryLimit": query_limit,
+      "includeDormant": include_dormant,
   }
 
 
@@ -415,6 +424,10 @@ def _apply_scars_env_overrides(
   if num is not None:
     scars_cfg["queryLimit"] = num
     applied.append((SCARS_QUERY_LIMIT_ENV_VAR, num))
+  parsed_dormant = _parse_bool_env(source.get(SCARS_INCLUDE_DORMANT_ENV_VAR))
+  if parsed_dormant is not None:
+    scars_cfg["includeDormant"] = parsed_dormant
+    applied.append((SCARS_INCLUDE_DORMANT_ENV_VAR, parsed_dormant))
   return applied
 
 

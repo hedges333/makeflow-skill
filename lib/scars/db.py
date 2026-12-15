@@ -16,6 +16,7 @@ from lib.scars.paths import (
     resolve_scars_db_paths,
 )
 from lib.scars.query import (
+    DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
     ScarQueryFilter,
     _collect_db_scar_keys,
@@ -27,6 +28,7 @@ from lib.scars.query import (
     count_scar_pipeline_status,
     format_mcp_scar,
     query_scars,
+    resolve_scar_include_dormant,
     resolve_scar_query_limit,
     select_scar_row_by_id,
     select_scars_needing_importer,
@@ -94,6 +96,7 @@ from lib.scars.spans import (
 
 __all__ = [
     "DEFAULT_REGISTRY_URL",
+    "DEFAULT_SCAR_INCLUDE_DORMANT",
     "DEFAULT_SCAR_QUERY_LIMIT",
     "GRADUATION_CROSSOVER_FORMULA",
     "GRADUATION_CROSSOVER_QUESTION",
@@ -129,6 +132,7 @@ __all__ = [
     "partition_session_scars",
     "populate_scars_fts",
     "query_scars",
+    "resolve_scar_include_dormant",
     "resolve_scar_query_limit",
     "resolve_scars_db_path",
     "resolve_scars_db_paths",

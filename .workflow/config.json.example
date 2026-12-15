@@ -71,6 +71,7 @@
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
     ],
-    "queryLimit": 25
+    "queryLimit": 25,
+    "includeDormant": true
   }
 }

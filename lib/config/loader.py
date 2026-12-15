@@ -437,10 +437,10 @@ class WorkflowConfigLoader:
           f"{SCARS_ENV_VAR}={','.join(env_scar_dbs)}"
       )
 
-    for env_var, num in _apply_scars_env_overrides(
+    for env_var, val in _apply_scars_env_overrides(
         config["scars"], env=env_map
     ):
-      config["envOverrides"].append(f"{env_var}={num}")
+      config["envOverrides"].append(f"{env_var}={val}")
 
     for env_var, num in _apply_ci_env_overrides(config["ci"], env=env_map):
       config["envOverrides"].append(f"{env_var}={num}")

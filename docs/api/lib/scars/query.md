@@ -31,9 +31,10 @@ Attributes:
   mf_target: Optional Makeflow integer target filter.
   exclude_categories: Optional tuple of excluded category tokens.
   include_dormant: When True and ``lifecycle`` is None, include dormant rows
-    alongside active rows while still excluding graduated rows.
+    alongside active rows while still excluding graduated rows (default True).
   lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-    ``graduated``, or ``all``). Defaults to active-only when None.
+    ``graduated``, or ``all``). Takes precedence over ``include_dormant``
+    when set.
 
 ## Functions
 
@@ -51,6 +52,21 @@ Args:
 
 Returns:
   Positive integer scar query limit.
+
+### `resolve_scar_include_dormant(config: Optional[Mapping[str, Any]] = None) -> bool`
+
+Resolves the effective default includeDormant flag from workflow config.
+
+Reads ``config["scars"]["includeDormant"]`` when a workflow configuration
+mapping is provided and validates it as a strict boolean. Falls back to
+``DEFAULT_SCAR_INCLUDE_DORMANT`` (True) when omitted or invalid.
+
+Args:
+  config: Optional resolved workflow configuration mapping containing a
+    ``scars`` section.
+
+Returns:
+  Boolean indicating whether dormant scars are included by default.
 
 ### `count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]`
 
@@ -148,18 +164,19 @@ Returns:
   New dictionary formatted for the MCP wire boundary without mutating
   ``scar``.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: bool = False, lifecycle: Optional[str] = None, *, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
 Returns only complete processed scars (non-empty ``wound``, ``trap``,
 ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
-``raw_circuit_breaker`` is non-empty). Defaults to ``lifecycle = 'active'``
-so dormant and code-graduated scars stay out of hot prompts unless opted in
-via ``include_dormant`` or ``lifecycle``. Sibling rows inside the same SQLite
-database never shadow one another. Between tiers, higher-precedence primary
-IDs and legacy ``original_id`` aliases shadow matching lower-precedence rows
-without reading upstream ``ss_id`` values.
+``raw_circuit_breaker`` is non-empty). Resolves omitted ``include_dormant``
+from ``config["scars"]["includeDormant"]`` (default ``True``) so active and
+dormant scars stay included while code-graduated scars remain excluded unless
+selected via ``lifecycle``. Sibling rows inside the same SQLite database
+never shadow one another. Between tiers, higher-precedence primary IDs and
+legacy ``original_id`` aliases shadow matching lower-precedence rows without
+reading upstream ``ss_id`` values.
 
 Args:
   db_path: Single SQLite database file path or ordered sequence of paths.
@@ -180,13 +197,14 @@ Args:
   mf_target: Optional Makeflow integer target filter.
   exclude_categories: Optional iterable of category codes, prose aliases, or
     ``WORKFLOW`` to exclude from results.
-  include_dormant: When True and ``lifecycle`` is None, include dormant scars
-    alongside active scars while still excluding graduated scars.
+  include_dormant: Optional boolean overriding ``config["scars"]["includeDormant"]``
+    when ``lifecycle`` is None. Defaults to ``resolve_scar_include_dormant(config)``
+    (True) while still excluding graduated scars.
   lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-    ``graduated``, or ``all``).
+    ``graduated``, or ``all``). Takes precedence over ``include_dormant``.
   config: Optional workflow configuration mapping supplying
-    ``scars.queryLimit`` when ``limit`` is omitted. Mutually exclusive with
-    ``query_filter``.
+    ``scars.queryLimit`` and ``scars.includeDormant`` when per-call overrides
+    are omitted. Mutually exclusive with ``query_filter``.
   query_filter: Optional ``ScarQueryFilter`` value object carrying all query
     filter fields. Mutually exclusive with legacy filter keyword arguments.
 

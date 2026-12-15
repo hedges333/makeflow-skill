@@ -6245,5 +6245,275 @@ class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
     self.assertLess(len(slim_text), len(legacy_text) * 0.4)
 
 
+class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
+  """GH-527: Tests configurable scars.includeDormant (default true), config/env overrides, per-call overrides, and graduated exclusion in MCP."""
+
+  def _seed_lifecycle_scars_db(self, db_path: str) -> None:
+    """Seeds an isolated SQLite scars DB with active, dormant, and graduated Python scars."""
+    from lib.scars.indexing import enrich_scars_cursor, populate_scars_fts
+    from lib.scars.schema import init_scars_db_schema
+
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    conn = sqlite3.connect(db_path)
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      rows_spec = (
+          ("SCAR-LOCAL-TEST-0701", "Active MCP Dormant Test", "active", None, ""),
+          (
+              "SCAR-LOCAL-TEST-0702",
+              "Dormant MCP Dormant Test",
+              "dormant",
+              None,
+              "Dormant (Model-Superseded)",
+          ),
+          (
+              "SCAR-LOCAL-TEST-0703",
+              "Graduated MCP Dormant Test",
+              "graduated",
+              "lib/guards/ast_scrub.py",
+              "Graduated (Enforced)",
+          ),
+      )
+      for scar_id, title, lifecycle, enforced_by, grad_status in rows_spec:
+        cur.execute(
+            "INSERT INTO scars (id, title, category, category_slug, visibility, "
+            "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
+            "raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash, "
+            "wound, trap, circuit_breaker, reflex, socratic_probe, source, "
+            "keywords, languages, frameworks, diagnostic_codes, active, vetted, "
+            "override, lifecycle, enforced_by) "
+            "VALUES (?, ?, 'TEST', 'test', 'local', '[\"Target 30: tdd\"]', '[]', '[30]', "
+            "'Python testing', ?, 'Raw wound.', 'Raw trap.', '', 'Raw reflex.', ?, "
+            "'Wound.', 'Trap.', '', 'Reflex.', 'Did dormant check pass?', 'local', "
+            "'[\"mcpdormantprobe\", \"python\"]', '[\"python\"]', '[]', '[]', 1, 1, 0, ?, ?)",
+            (scar_id, title, grad_status, f"hash-{scar_id}", lifecycle, enforced_by),
+        )
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      conn.commit()
+    finally:
+      conn.close()
+
+  def _isolated_server_env(self, fake_home: str, extra=None):
+    """Builds a clean subprocess environment isolated from host config and env overrides."""
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("MAKEFILE_WORKFLOW_") and k != "MAKEFLOW_SCARS_DB"
+    }
+    env["HOME"] = fake_home
+    env["USERPROFILE"] = fake_home
+    env["MAKEFLOW_AGENT"] = "gemini"
+    env["MAKEFLOW_DISABLE_TERMINAL_TITLE"] = "1"
+    if extra:
+      env.update(extra)
+    return env
+
+  def _query_ids(self, proc, req_id: int, arguments: dict):
+    resp = send_rpc(
+        proc,
+        {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": "tools/call",
+            "params": {"name": "workflow_query_scars", "arguments": arguments},
+        },
+    )
+    self.assertFalse(resp["result"].get("isError", False), resp)
+    data = json.loads(resp["result"]["content"][0]["text"])
+    return sorted(item["id"] for item in data["scars"])
+
+  def test_mcp_workflow_query_scars_include_dormant_default_config_env_and_overrides(
+      self,
+  ) -> None:
+    """Verifies MCP schema, default includeDormant true, config/env false, per-call overrides, and graduated exclusion."""
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      ws_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      explicit_db = os.path.join(ws_dir, "explicit_dormant.db")
+      self._seed_lifecycle_scars_db(ws_db)
+      self._seed_lifecycle_scars_db(explicit_db)
+
+      proc = _start_mcp_server(
+          self, ws_dir, env=self._isolated_server_env(fake_home)
+      )
+
+      # 1. Schema advertises scars.includeDormant default true
+      tools_resp = send_rpc(
+          proc,
+          {"jsonrpc": "2.0", "id": 950, "method": "tools/list", "params": {}},
+      )
+      tools_by_name = {t["name"]: t for t in tools_resp["result"]["tools"]}
+      props = tools_by_name["workflow_query_scars"]["inputSchema"]["properties"]
+      self.assertIn("scars.includeDormant", props["includeDormant"]["description"])
+      self.assertIn("true", props["includeDormant"]["description"].lower())
+
+      # 2. Default omits includeDormant -> returns active + dormant, excludes graduated
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              951,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+      )
+
+      # 3. Per-call includeDormant: false and lifecycle: "active" exclude dormant
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              952,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "includeDormant": False,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701"],
+      )
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              953,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "lifecycle": "active",
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701"],
+      )
+
+      # 4. Project-local .workflow/config.json scars.includeDormant=false excludes dormant (stacked and explicit dbPath)
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": False}}, fh)
+
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              954,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701"],
+      )
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              955,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "dbPath": explicit_db,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701"],
+      )
+
+      # 5. Per-call includeDormant: true overrides config false while still excluding graduated
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              956,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "includeDormant": True,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+      )
+
+      # 6. Explicit lifecycle="graduated" and "all" take precedence over config false
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              957,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "lifecycle": "graduated",
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0703"],
+      )
+      self.assertEqual(
+          self._query_ids(
+              proc,
+              958,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "lifecycle": "all",
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0703"],
+      )
+
+      # 7. MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT env override wins over project-local config
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": True}}, fh)
+      env_false_proc = _start_mcp_server(
+          self,
+          ws_dir,
+          env=self._isolated_server_env(
+              fake_home, {"MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT": "false"}
+          ),
+      )
+      self.assertEqual(
+          self._query_ids(
+              env_false_proc,
+              959,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701"],
+      )
+      self.assertEqual(
+          self._query_ids(
+              env_false_proc,
+              960,
+              {
+                  "query": "mcpdormantprobe",
+                  "language": "python",
+                  "workspaceDir": ws_dir,
+                  "includeDormant": True,
+                  "refreshLoaded": True,
+              },
+          ),
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+      )
+
+
 if __name__ == "__main__":
   unittest.main()
