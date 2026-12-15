@@ -75,6 +75,9 @@ from lib.guards.git_safety import (
     _evaluate_git_tokens_safety,
     evaluate_git_safety,
 )
+from lib.guards.output_limit_guard import (
+    evaluate_output_limit_safety,
+)
 from lib.parking_state import (
     ParkingStateStore,
     format_parking_status_label,
@@ -366,8 +369,9 @@ def handle_tools_list(request_id):
           "name": "workflow_safety_check",
           "description": (
               "Checks a shell command or connection string to make sure that"
-              " it does not connect to a production database or run a"
-              " destructive Git command."
+              " it does not connect to a production database, run a"
+              " destructive Git command, or impose unapproved arbitrary"
+              " output limits or truncation flags (SCAR-TOOL-16)."
           ),
           "inputSchema": {
               "type": "object",
@@ -1532,6 +1536,17 @@ def handle_tools_call(request_id, tool_name, arguments):
         is_safe, reason = False, git_reason
       elif reason == "OK" and git_reason != "OK":
         reason = git_reason
+    if is_safe:
+      output_limit_mode = cfg.get("guards", {}).get(
+          "outputLimitMode", "approve"
+      )
+      limit_dec, limit_reason = evaluate_output_limit_safety(
+          cmd, mode=output_limit_mode
+      )
+      if limit_dec == "deny":
+        is_safe, reason = False, limit_reason
+      elif limit_dec == "force_ask" and reason == "OK":
+        reason = limit_reason
     return {
         "jsonrpc": "2.0",
         "id": request_id,

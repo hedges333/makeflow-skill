@@ -53,6 +53,17 @@ Args:
 Returns:
   Dictionary with ``prodDatabases``, ``testDatabases``, and ``prodHosts`` lists.
 
+#### `WorkflowConfigLoader.load_output_limit_mode(self, payload: Optional[Mapping[str, Any]] = None) -> str`
+
+Loads cascaded ``guards.outputLimitMode`` from global, workspace, and env layers.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+
+Returns:
+  Validated output-limit guard mode (``"approve"``, ``"reason"``, or
+  ``"strict"``).
+
 #### `WorkflowConfigLoader.resolve_workflow_config(self) -> Dict[str, Any]`
 
 Resolves full cascaded workflow configuration including ``agyModelTiers``.
@@ -102,6 +113,18 @@ Args:
 
 Returns:
   Dictionary with ``prodDatabases``, ``testDatabases``, and ``prodHosts`` lists.
+
+### `load_output_limit_mode(payload = None, agent = None, home_dir = None) -> str`
+
+Loads cascaded ``guards.outputLimitMode`` from global config, workspace config, and env.
+
+Args:
+  payload: Optional hook payload dictionary containing ``workspacePaths``.
+  agent: Optional agent profile name for resolving user-global config.
+  home_dir: Optional home directory override for tests.
+
+Returns:
+  Validated guard mode string (``"approve"``, ``"reason"``, or ``"strict"``).
 
 ### `resolve_workflow_config(workspace_dir = None, agent = None, home_dir = None, plugin_root = None, *, context: Optional[PathContext] = None)`
 

@@ -92,6 +92,9 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "testDatabases": [],
     "prodHosts": []
   },
+  "guards": {
+    "outputLimitMode": "approve"
+  },
   "state": {
     "completedCardAction": "unlink"
   },
@@ -150,6 +153,7 @@ export MAKEFILE_WORKFLOW_REVIEW_NBO_DISPLAY_FORMAT="list"
 export MAKEFILE_WORKFLOW_PROD_DBS="billing_live,core_main"
 export MAKEFILE_WORKFLOW_TEST_DBS="billing_sandbox,myapp_test"
 export MAKEFILE_WORKFLOW_PROD_HOSTS="db.company.internal"
+export MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE="approve"
 export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
 export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="25"
 export MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT="true"
@@ -175,6 +179,16 @@ export MAKEFILE_WORKFLOW_RELEASE_PROMPT_ON_FINISH="true"
 export MAKEFLOW_AGENT="gemini"
 export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 ```
+
+---
+
+## Output-Limit Guard Modes (`guards.outputLimitMode`, `SCAR-TOOL-16`)
+
+`PreToolUse` (`lib/guards/output_limit_guard.py`) and MCP `workflow_safety_check` intercept unapproved `--limit`, `-L`, piped `head`/`tail`, bounded `git log`, and inline SQL `LIMIT` queries. Standalone file `head`/`tail` reads and `| tail -n +K` header skips remain allowed. Configure enforcement via `guards.outputLimitMode` or `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE`:
+
+- `"approve"` (default): Denies commands without `MAKEFLOW_LIMIT_REASON`, then escalates retries carrying a non-trivial `MAKEFLOW_LIMIT_REASON` to `force_ask` displaying the rationale for operator approval.
+- `"reason"` (unattended opt-in): Denies autopilot limits first. Allows retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local `SCAR-TOOL-16` bump or volume check (`wc`, `ls`, `du`, `stat`, `SELECT COUNT`).
+- `"strict"`: Always denies arbitrary limits with zero environment-variable override.
 
 ---
 

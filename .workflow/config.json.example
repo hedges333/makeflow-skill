@@ -59,6 +59,10 @@
     "testDatabases": [],
     "prodHosts": []
   },
+  "guards": {
+    "$comment": "SCAR-TOOL-16 output-limit guard mode: 'approve' (default; deny without MAKEFLOW_LIMIT_REASON, then force_ask showing reason to operator), 'reason' (unattended speed-bump; require turn-local bump or volume check plus non-trivial MAKEFLOW_LIMIT_REASON), or 'strict' (always deny with zero env-var override). Env override: MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE.",
+    "outputLimitMode": "approve"
+  },
   "state": {
     "completedCardAction": "unlink"
   },

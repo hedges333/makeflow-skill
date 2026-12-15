@@ -63,8 +63,8 @@ This reference manual documents developer tooling, interaction patterns, prompt 
 
 - **Wound**: An agent investigates or triages an information source and unilaterally restricts output with an arbitrary limit argument. The capped output omits vital records, leading to an incomplete assessment and flawed conclusions.
 - **Trap**: The agent assumes high output volume will exhaust context. It adds arbitrary limits instead of inspecting total volume or consulting the user.
-- **Circuit Breaker**: If you investigate or triage an information source, never append arbitrary limit arguments. If high volume threatens context limits, halt tool execution immediately and interview the user.
-- **Permanent Reflex**: Never arbitrarily impose `--limit` or truncation flags before assessing the full dataset. If you suspect output volume will crowd context or make the directive unfeasible, report the volume risk first. Interview the user to select one of four paths:
+- **Circuit Breaker**: If you investigate or triage an information source, never append arbitrary limit arguments. If high volume threatens context limits, halt tool execution immediately and interview the user. `PreToolUse` enforces shell limits via `lib/guards/output_limit_guard.py` (`guards.outputLimitMode`).
+- **Permanent Reflex**: Never arbitrarily impose `--limit` or truncation flags before assessing the full dataset. `PreToolUse` (`lib/guards/output_limit_guard.py`) blocks unapproved `--limit`, `-L`, piped `head`/`tail`, bounded `git log`, and inline SQL `LIMIT` queries. Always state exact `M of N` coverage if a justified limit applies, and never report a capped task as complete. If you suspect output volume will crowd context or make the directive unfeasible, report the volume risk first. Interview the user to select one of four paths:
   1. Revise the directive or filter criteria.
   2. Impose explicit user-approved limits.
   3. Count total rows first before reading detailed content.

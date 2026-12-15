@@ -75,7 +75,7 @@ If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model 
 
 ### 1.11 Prohibit Arbitrary Output Limits and Require Volume Triage Interview (SCAR-TOOL-16)
 
-Never unilaterally append arbitrary `--limit`, `-n`, or `head -n` truncation flags. If high volume threatens context limits, halt and interview the user to choose: revise filters, impose explicit user-approved limits, count total rows first, or proceed without limits.
+Never unilaterally append arbitrary `--limit`, `-n`, `head -n`, or SQL `LIMIT` truncation flags (`PreToolUse` enforces `SCAR-TOOL-16` via `lib/guards/output_limit_guard.py` under `guards.outputLimitMode`). Always report exact `M of N` coverage if a justified limit applies. If high volume threatens context limits, halt and interview the user to choose: revise filters, impose explicit user-approved limits, count total rows first, or proceed without limits.
 
 ### 1.12 Canonical Plugin and Repository Path Map
 
