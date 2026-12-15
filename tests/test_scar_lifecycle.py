@@ -1959,13 +1959,25 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         check_conn.close()
 
       self.assertEqual(
-          query_scars(db_path, query="SCAR-TEST-0705", limit=5), []
+          query_scars(
+              db_path, query="SCAR-TEST-0705", include_dormant=False, limit=5
+          ),
+          [],
       )
       self.assertEqual(
           [
               r["id"]
               for r in query_scars(
                   db_path, query="SCAR-TEST-0705", include_dormant=True, limit=5
+              )
+          ],
+          ["SCAR-TEST-0705"],
+      )
+      self.assertEqual(
+          [
+              r["id"]
+              for r in query_scars(
+                  db_path, query="SCAR-TEST-0705", lifecycle="dormant", limit=5
               )
           ],
           ["SCAR-TEST-0705"],
