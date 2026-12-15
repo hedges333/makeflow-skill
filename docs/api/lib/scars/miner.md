@@ -58,6 +58,10 @@ Raises:
 
 Update operational ``lifecycle`` and ``enforced_by`` for an existing scar.
 
+Delegates atomically to ``set_scar_lifecycle_in_db``, rebuilding
+``scars_fts`` and refreshing ``meta.db_size_bytes``. Transitioning to
+``lifecycle = 'graduated'`` also sets ``vetted = 1``.
+
 Args:
   db_path: Target SQLite scars database file path.
   scar_id: Existing scar identifier to transition.

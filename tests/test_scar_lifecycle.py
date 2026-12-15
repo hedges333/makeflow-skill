@@ -1685,5 +1685,613 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       )
 
 
+class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
+  """Direct hermetic unit tests for shared SQLite graduation CRUD helpers (GH-523)."""
+
+  def test_graduate_scar_in_db_updates_row_fts_vetted_meta_and_supports_vacuum_and_caller_conn(
+      self,
+  ) -> None:
+    """graduate_scar_in_db atomically graduates rows, rebuilds FTS5, updates meta, and supports conn/vacuum."""
+    from lib.scars.db import graduate_scar_in_db
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "shared_grad.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0701",
+            title="Shared Helper Graduation Target",
+            source="upstream",
+            graduation_status="upstream-marker",
+            lifecycle="active",
+        )
+        cur.execute(
+            "UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0701'"
+        )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      result = graduate_scar_in_db(
+          db_path,
+          "SCAR-TEST-0701",
+          "  lib/guards/ast_scrub.py  ",
+          vacuum=True,
+      )
+      self.assertEqual(
+          set(result.keys()),
+          {"id", "db_path", "lifecycle", "enforced_by", "db_size_bytes"},
+      )
+      self.assertEqual(result["id"], "SCAR-TEST-0701")
+      self.assertEqual(result["db_path"], os.path.abspath(db_path))
+      self.assertEqual(result["lifecycle"], "graduated")
+      self.assertEqual(result["enforced_by"], "lib/guards/ast_scrub.py")
+      self.assertGreater(result["db_size_bytes"], 0)
+
+      check_conn = sqlite3.connect(db_path)
+      try:
+        cur = check_conn.cursor()
+        cur.execute(
+            "SELECT lifecycle, enforced_by, vetted, graduation_status "
+            "FROM scars WHERE id = 'SCAR-TEST-0701'"
+        )
+        self.assertEqual(
+            cur.fetchone(),
+            ("graduated", "lib/guards/ast_scrub.py", 1, "upstream-marker"),
+        )
+        cur.execute("SELECT value FROM meta WHERE key = 'db_size_bytes'")
+        self.assertEqual(cur.fetchone()[0], str(result["db_size_bytes"]))
+      finally:
+        check_conn.close()
+
+      self.assertEqual(
+          query_scars(db_path, query="SCAR-TEST-0701", limit=5), []
+      )
+      grad_hits = query_scars(
+          db_path, query="SCAR-TEST-0701", lifecycle="graduated", limit=5
+      )
+      self.assertEqual([r["id"] for r in grad_hits], ["SCAR-TEST-0701"])
+      self.assertEqual(grad_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+
+    # Caller-owned in-memory connection remains open after helper returns
+    mem_conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(mem_conn)
+      cur = mem_conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0702",
+          title="Caller Owned Connection Target",
+          lifecycle="active",
+      )
+      cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0702'")
+      enrich_scars_cursor(cur)
+      populate_scars_fts(cur)
+      mem_conn.commit()
+
+      mem_res = graduate_scar_in_db(
+          ":memory:",
+          "SCAR-TEST-0702",
+          "lib/guards/turn_boundary.py",
+          conn=mem_conn,
+      )
+      self.assertEqual(mem_res["id"], "SCAR-TEST-0702")
+      self.assertEqual(mem_res["db_path"], ":memory:")
+      self.assertEqual(mem_res["lifecycle"], "graduated")
+      self.assertEqual(mem_res["enforced_by"], "lib/guards/turn_boundary.py")
+      self.assertEqual(mem_res["db_size_bytes"], 0)
+
+      cur.execute(
+          "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0702'"
+      )
+      self.assertEqual(
+          cur.fetchone(), ("graduated", "lib/guards/turn_boundary.py", 1)
+      )
+    finally:
+      mem_conn.close()
+
+  def test_graduate_scar_in_db_rejects_missing_id_invalid_enforced_by_and_invalid_path(
+      self,
+  ) -> None:
+    """graduate_scar_in_db raises actionable ValueErrors without mutating the DB."""
+    from lib.scars.db import graduate_scar_in_db
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "grad_errors.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0703",
+            title="Guard Unchanged On Errors",
+            lifecycle="active",
+        )
+        cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0703'")
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      with self.assertRaisesRegex(ValueError, "does not exist"):
+        graduate_scar_in_db(
+            db_path, "SCAR-TEST-9999", "lib/guards/ast_scrub.py"
+        )
+
+      for bad_enforced in ("", "   ", None, "line1\nline2", 123):
+        with self.subTest(bad_enforced=bad_enforced):
+          with self.assertRaisesRegex(ValueError, "enforced_by"):
+            graduate_scar_in_db(db_path, "SCAR-TEST-0703", bad_enforced)  # type: ignore[arg-type]
+
+      with self.assertRaisesRegex(ValueError, "not found"):
+        graduate_scar_in_db(
+            os.path.join(tmpdir, "missing.db"),
+            "SCAR-TEST-0703",
+            "lib/guards/ast_scrub.py",
+        )
+
+      with self.assertRaisesRegex(ValueError, "db_path"):
+        graduate_scar_in_db("", "SCAR-TEST-0703", "lib/guards/ast_scrub.py")
+
+      with self.assertRaisesRegex(ValueError, "Scar ID"):
+        graduate_scar_in_db(db_path, "   ", "lib/guards/ast_scrub.py")
+
+      verify_conn = sqlite3.connect(db_path)
+      try:
+        cur = verify_conn.cursor()
+        cur.execute(
+            "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0703'"
+        )
+        self.assertEqual(cur.fetchone(), ("active", None, 0))
+      finally:
+        verify_conn.close()
+
+  def test_graduate_scar_in_db_rolls_back_atomically_when_fts_rebuild_fails(
+      self,
+  ) -> None:
+    """If scars_fts rebuild fails, the SQLite UPDATE rolls back atomically on owned and caller conns."""
+    from lib.scars.db import graduate_scar_in_db
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "grad_rollback.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0704",
+            title="Rollback Integrity Guard",
+            lifecycle="active",
+        )
+        cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0704'")
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      with mock.patch(
+          "lib.scars.indexing.populate_scars_fts",
+          side_effect=sqlite3.OperationalError("simulated fts rebuild error"),
+      ):
+        with self.assertRaisesRegex(
+            sqlite3.OperationalError, "simulated fts rebuild error"
+        ):
+          graduate_scar_in_db(
+              db_path, "SCAR-TEST-0704", "lib/guards/ast_scrub.py"
+          )
+
+      check_conn = sqlite3.connect(db_path)
+      try:
+        cur = check_conn.cursor()
+        cur.execute(
+            "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0704'"
+        )
+        self.assertEqual(cur.fetchone(), ("active", None, 0))
+
+        # Also verify atomic rollback when caller passes an open connection
+        with mock.patch(
+            "lib.scars.indexing.populate_scars_fts",
+            side_effect=sqlite3.OperationalError("caller conn fts error"),
+        ):
+          with self.assertRaisesRegex(
+              sqlite3.OperationalError, "caller conn fts error"
+          ):
+            graduate_scar_in_db(
+                db_path,
+                "SCAR-TEST-0704",
+                "lib/guards/ast_scrub.py",
+                conn=check_conn,
+            )
+        self.assertFalse(check_conn.in_transaction)
+        cur.execute(
+            "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0704'"
+        )
+        self.assertEqual(cur.fetchone(), ("active", None, 0))
+      finally:
+        check_conn.close()
+
+  def test_set_scar_lifecycle_in_db_transitions_non_graduated_states_preserving_vetted(
+      self,
+  ) -> None:
+    """set_scar_lifecycle_in_db supports dormant/active transitions without overwriting vetted."""
+    from lib.scars.db import set_scar_lifecycle_in_db
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "lifecycle_transition.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0705",
+            title="Dormant Transition Guard",
+            lifecycle="active",
+        )
+        cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0705'")
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      res = set_scar_lifecycle_in_db(db_path, "SCAR-TEST-0705", "dormant")
+      self.assertEqual(res["lifecycle"], "dormant")
+      self.assertIsNone(res["enforced_by"])
+
+      check_conn = sqlite3.connect(db_path)
+      try:
+        cur = check_conn.cursor()
+        cur.execute(
+            "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0705'"
+        )
+        self.assertEqual(cur.fetchone(), ("dormant", None, 0))
+      finally:
+        check_conn.close()
+
+      self.assertEqual(
+          query_scars(
+              db_path, query="SCAR-TEST-0705", include_dormant=False, limit=5
+          ),
+          [],
+      )
+      self.assertEqual(
+          [
+              r["id"]
+              for r in query_scars(
+                  db_path, query="SCAR-TEST-0705", include_dormant=True, limit=5
+              )
+          ],
+          ["SCAR-TEST-0705"],
+      )
+      self.assertEqual(
+          [
+              r["id"]
+              for r in query_scars(
+                  db_path, query="SCAR-TEST-0705", lifecycle="dormant", limit=5
+              )
+          ],
+          ["SCAR-TEST-0705"],
+      )
+
+      with self.assertRaisesRegex(ValueError, "enforced_by"):
+        set_scar_lifecycle_in_db(
+            db_path,
+            "SCAR-TEST-0705",
+            "active",
+            enforced_by="lib/guards/ast_scrub.py",
+        )
+
+  def test_graduate_scar_in_db_repopulates_stale_fts_and_handles_absent_fts_table(
+      self,
+  ) -> None:
+    """graduate_scar_in_db repopulates a stale scars_fts index and handles absent scars_fts cleanly (NBO-1)."""
+    from lib.scars.db import graduate_scar_in_db
+
+    # 1. Non-mocked happy path starting from a stale scars_fts table (sibling row present so init_scars_db_schema skips backfill)
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "stale_fts.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0706",
+            title="Stale FTS Repopulation Target",
+            lifecycle="active",
+        )
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0708",
+            title="Unrelated Sibling Anchor",
+            lifecycle="active",
+        )
+        cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0706'")
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        # Delete only the target scar from scars_fts so scars_fts is non-empty yet stale
+        cur.execute("DELETE FROM scars_fts WHERE id = 'SCAR-TEST-0706'")
+        conn.commit()
+        cur.execute("SELECT COUNT(*) FROM scars_fts")
+        self.assertEqual(cur.fetchone()[0], 1)
+        cur.execute(
+            "SELECT id FROM scars_fts WHERE scars_fts MATCH 'repopulation'"
+        )
+        self.assertEqual(cur.fetchall(), [])
+      finally:
+        conn.close()
+
+      res = graduate_scar_in_db(
+          db_path, "SCAR-TEST-0706", "lib/guards/ast_scrub.py"
+      )
+      self.assertEqual(res["lifecycle"], "graduated")
+      self.assertEqual(res["enforced_by"], "lib/guards/ast_scrub.py")
+
+      check_conn = sqlite3.connect(db_path)
+      try:
+        cur = check_conn.cursor()
+        cur.execute("SELECT COUNT(*) FROM scars_fts")
+        self.assertEqual(cur.fetchone()[0], 2)
+        cur.execute(
+            "SELECT id FROM scars_fts WHERE scars_fts MATCH 'repopulation'"
+        )
+        self.assertEqual(cur.fetchall(), [("SCAR-TEST-0706",)])
+      finally:
+        check_conn.close()
+
+      # Default hot query excludes graduated scar; graduated FTS query finds repopulated entry
+      self.assertEqual(
+          query_scars(db_path, query="repopulation", limit=5), []
+      )
+      grad_hits = query_scars(
+          db_path, query="repopulation", lifecycle="graduated", limit=5
+      )
+      self.assertEqual([r["id"] for r in grad_hits], ["SCAR-TEST-0706"])
+      self.assertEqual(grad_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+
+    # 2. Caller-owned connection without scars_fts exercises the has_fts5=False branch
+    mem_conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(mem_conn)
+      cur = mem_conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0707",
+          title="No FTS5 Branch Target",
+          lifecycle="active",
+      )
+      cur.execute("UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0707'")
+      cur.execute("DROP TABLE scars_fts")
+      mem_conn.commit()
+
+      no_fts_res = graduate_scar_in_db(
+          ":memory:",
+          "SCAR-TEST-0707",
+          "lib/guards/turn_boundary.py",
+          conn=mem_conn,
+      )
+      self.assertEqual(no_fts_res["lifecycle"], "graduated")
+      self.assertEqual(no_fts_res["enforced_by"], "lib/guards/turn_boundary.py")
+
+      cur.execute(
+          "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0707'"
+      )
+      self.assertEqual(
+          cur.fetchone(), ("graduated", "lib/guards/turn_boundary.py", 1)
+      )
+      cur.execute(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scars_fts'"
+      )
+      self.assertIsNone(cur.fetchone())
+    finally:
+      mem_conn.close()
+
+  def test_both_cli_graduate_paths_delegate_to_shared_helper_with_atomic_rollback_and_vetted(
+      self,
+  ) -> None:
+    """Both MaintainScarsScript and ScarMinerScript graduate via lib.scars.indexing with atomic rollback."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      maint_db = os.path.join(tmpdir, "maint_delegate.db")
+      miner_db = os.path.join(tmpdir, "miner_delegate.db")
+
+      for db_path, sid in (
+          (maint_db, "SCAR-TEST-0710"),
+          (miner_db, "SCAR-TEST-0711"),
+      ):
+        conn = sqlite3.connect(db_path)
+        try:
+          init_scars_db_schema(conn)
+          cur = conn.cursor()
+          _insert_complete_row(
+              cur,
+              scar_id=sid,
+              title=f"Delegate Target {sid}",
+              lifecycle="active",
+          )
+          cur.execute("UPDATE scars SET vetted = 0 WHERE id = ?", (sid,))
+          enrich_scars_cursor(cur)
+          populate_scars_fts(cur)
+          conn.commit()
+        finally:
+          conn.close()
+
+      # 1. Both CLIs hit lib.scars.indexing.populate_scars_fts and roll back on failure
+      with mock.patch(
+          "lib.scars.indexing.populate_scars_fts",
+          side_effect=sqlite3.OperationalError("shared fts failure"),
+      ):
+        m_err = io.StringIO()
+        m_rc = MaintainScarsScript().execute(
+            args=[
+                "graduate",
+                "--db-path",
+                maint_db,
+                "--id",
+                "SCAR-TEST-0710",
+                "--enforced-by",
+                "lib/guards/ast_scrub.py",
+            ],
+            stdout=io.StringIO(),
+            stderr=m_err,
+        )
+        self.assertEqual(m_rc, 1)
+        self.assertIn("shared fts failure", m_err.getvalue())
+
+        r_err = io.StringIO()
+        r_rc = ScarMinerScript().execute(
+            args=[
+                "graduate",
+                "--tier",
+                "custom",
+                "--custom-db",
+                miner_db,
+                "--id",
+                "SCAR-TEST-0711",
+                "--enforced-by",
+                "lib/guards/ast_scrub.py",
+            ],
+            stdout=io.StringIO(),
+            stderr=r_err,
+        )
+        self.assertNotEqual(r_rc, 0)
+        self.assertIn("shared fts failure", r_err.getvalue())
+
+      # Both rows must remain completely unchanged after rollback
+      for db_path, sid in (
+          (maint_db, "SCAR-TEST-0710"),
+          (miner_db, "SCAR-TEST-0711"),
+      ):
+        conn = sqlite3.connect(db_path)
+        try:
+          cur = conn.cursor()
+          cur.execute(
+              "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = ?",
+              (sid,),
+          )
+          self.assertEqual(cur.fetchone(), ("active", None, 0))
+        finally:
+          conn.close()
+
+      # 2. Both CLIs succeed, set vetted=1, and preserve their distinct JSON contracts
+      m_out = io.StringIO()
+      m_err = io.StringIO()
+      self.assertEqual(
+          MaintainScarsScript().execute(
+              args=[
+                  "graduate",
+                  "--db-path",
+                  maint_db,
+                  "--id",
+                  "SCAR-TEST-0710",
+                  "--enforced-by",
+                  "lib/guards/ast_scrub.py",
+                  "--no-vacuum",
+              ],
+              stdout=m_out,
+              stderr=m_err,
+          ),
+          0,
+          m_err.getvalue(),
+      )
+      m_payload = json.loads(m_out.getvalue())
+      self.assertEqual(m_payload["id"], "SCAR-TEST-0710")
+      self.assertEqual(m_payload["lifecycle"], "graduated")
+      self.assertEqual(m_payload["enforced_by"], "lib/guards/ast_scrub.py")
+      self.assertGreater(m_payload["db_size_bytes"], 0)
+
+      r_out = io.StringIO()
+      r_err = io.StringIO()
+      self.assertEqual(
+          ScarMinerScript().execute(
+              args=[
+                  "graduate",
+                  "--tier",
+                  "custom",
+                  "--custom-db",
+                  miner_db,
+                  "--id",
+                  "SCAR-TEST-0711",
+                  "--enforced-by",
+                  "lib/guards/turn_boundary.py",
+              ],
+              stdout=r_out,
+              stderr=r_err,
+          ),
+          0,
+          r_err.getvalue(),
+      )
+      r_payload = json.loads(r_out.getvalue())
+      self.assertEqual(r_payload["scarId"], "SCAR-TEST-0711")
+      self.assertEqual(r_payload["lifecycle"], "graduated")
+      self.assertEqual(r_payload["enforcedBy"], "lib/guards/turn_boundary.py")
+      self.assertEqual(r_payload["tier"], "custom")
+      self.assertEqual(r_payload["graduationPrompt"]["formula"], "D < N * C")
+
+      for db_path, sid, expected_enforcer in (
+          (maint_db, "SCAR-TEST-0710", "lib/guards/ast_scrub.py"),
+          (miner_db, "SCAR-TEST-0711", "lib/guards/turn_boundary.py"),
+      ):
+        conn = sqlite3.connect(db_path)
+        try:
+          cur = conn.cursor()
+          cur.execute(
+              "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = ?",
+              (sid,),
+          )
+          self.assertEqual(cur.fetchone(), ("graduated", expected_enforcer, 1))
+        finally:
+          conn.close()
+
+  def test_scar_arch_0001_override_requires_factoring_data_source_crud_paths(
+      self,
+  ) -> None:
+    """Bundled SCAR-ARCH-0001 override mandates factoring duplicate data source CRUD paths regardless of count (GH-523)."""
+    from lib.scars.upstream_json import validate_upstream_scar_json_record
+
+    scar_json_path = os.path.join(
+        _REPO_ROOT,
+        "skills",
+        "makeflow",
+        "data",
+        "scars_upstream",
+        "universal",
+        "SCAR-ARCH-0001.json",
+    )
+    upstream_dir = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "data", "scars_upstream"
+    )
+    with open(scar_json_path, "r", encoding="utf-8") as fh:
+      record = json.load(fh)
+
+    self.assertEqual(record["override"], 1)
+    self.assertEqual(record["vetted"], 1)
+    self.assertTrue(str(record.get("override_notes") or "").strip())
+    self.assertEqual(
+        validate_upstream_scar_json_record(
+            record, file_path=scar_json_path, upstream_dir=upstream_dir
+        ),
+        [],
+    )
+
+    bundled_db = os.path.join(
+        _REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    hits = query_scars(bundled_db, query="SCAR-ARCH-0001", limit=5)
+    self.assertEqual([r["id"] for r in hits], ["SCAR-ARCH-0001"])
+    self.assertIn("data source CRUD", hits[0]["reflex"])
+    self.assertIn("regardless of caller count", hits[0]["reflex"])
+    self.assertIn("CRUD", hits[0]["socratic_probe"])
+
+
 if __name__ == "__main__":
   unittest.main()
