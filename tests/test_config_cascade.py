@@ -193,6 +193,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
     expected_scars = {
         "databases": expected_databases,
         "queryLimit": 25,
+        "includeDormant": True,
     }
     self.assertEqual(SCARS_ENV_VAR, "MAKEFILE_WORKFLOW_SCAR_DBS")
     self.assertEqual(list(DEFAULT_SCAR_DATABASES), expected_databases)
@@ -1974,6 +1975,157 @@ class TestPathContextBoundary(unittest.TestCase):
           context=ctx, env=_isolated_env(fake_home)
       ).resolve_workflow_config()
       self.assertEqual(mcp_bad_file["scars"]["queryLimit"], 25)
+
+  def test_scars_include_dormant_default_cascade_env_override_and_invalid_fallback(
+      self,
+  ):
+    """GH-527: Verifies scars.includeDormant defaults to True, cascades, honors env override, and falls back on invalid values."""
+    from lib.config import (
+        DEFAULT_SCAR_INCLUDE_DORMANT,
+        SCARS_INCLUDE_DORMANT_ENV_VAR,
+        WorkflowConfigLoader,
+        _normalize_scars_config,
+    )
+
+    self.assertIs(DEFAULT_SCAR_INCLUDE_DORMANT, True)
+    self.assertEqual(
+        SCARS_INCLUDE_DORMANT_ENV_VAR,
+        "MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT",
+    )
+    self.assertIs(DEFAULT_WORKFLOW_CONFIG["scars"]["includeDormant"], True)
+    self.assertIs(load_default_config()["scars"]["includeDormant"], True)
+
+    for rel_path in (
+        "default_config.json",
+        os.path.join(".workflow", "config.json.example"),
+    ):
+      with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertIs(
+          data["scars"]["includeDormant"],
+          True,
+          msg=f"Missing or non-true scars.includeDormant in {rel_path}",
+      )
+
+    self.assertIs(_normalize_scars_config({})["includeDormant"], True)
+    self.assertIs(
+        _normalize_scars_config({"includeDormant": False})["includeDormant"],
+        False,
+    )
+    self.assertIs(
+        _normalize_scars_config({"includeDormant": True})["includeDormant"],
+        True,
+    )
+    for invalid_val in (0, 1, None, "", "false", "true", ["false"], {}):
+      with self.subTest(invalid_val=invalid_val):
+        norm = _normalize_scars_config({"includeDormant": invalid_val})
+        self.assertIs(norm["includeDormant"], True)
+
+    with (
+        tempfile.TemporaryDirectory() as ws_dir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      registry = AgentPathRegistry(home_dir=fake_home)
+      global_cfg = registry.get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(global_cfg), exist_ok=True)
+      with open(global_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": False}}, fh)
+
+      ctx = PathContext(
+          workspace_dir=ws_dir,
+          agent="gemini",
+          home_dir=fake_home,
+          plugin_root=REPO_ROOT,
+      )
+      mcp_global = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_global, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertIs(mcp_global["scars"]["includeDormant"], False)
+      self.assertIs(hook_global["scars"]["includeDormant"], False)
+
+      # Project-local overrides user-global
+      local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
+      os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": True}}, fh)
+
+      mcp_local = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      hook_local, _ = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).get_workflow_config([ws_dir])
+      self.assertIs(mcp_local["scars"]["includeDormant"], True)
+      self.assertIs(hook_local["scars"]["includeDormant"], True)
+
+      # Env override takes highest precedence and records envOverrides
+      for raw_false in ("false", "0", "no", " FALSE "):
+        with self.subTest(raw_false=raw_false):
+          env_false = _isolated_env(
+              fake_home, {SCARS_INCLUDE_DORMANT_ENV_VAR: raw_false}
+          )
+          mcp_env = WorkflowConfigLoader(
+              context=ctx, env=env_false
+          ).resolve_workflow_config()
+          hook_env, hook_src = WorkflowConfigLoader(
+              context=ctx, env=env_false
+          ).get_workflow_config([ws_dir])
+          self.assertIs(mcp_env["scars"]["includeDormant"], False)
+          self.assertIs(hook_env["scars"]["includeDormant"], False)
+          self.assertIn(
+              f"{SCARS_INCLUDE_DORMANT_ENV_VAR}=False",
+              mcp_env["envOverrides"],
+          )
+          self.assertIn(SCARS_INCLUDE_DORMANT_ENV_VAR, hook_src or "")
+
+      # Env override true beats project-local false
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": False}}, fh)
+      for raw_true in ("true", "1", "yes"):
+        with self.subTest(raw_true=raw_true):
+          env_true = _isolated_env(
+              fake_home, {SCARS_INCLUDE_DORMANT_ENV_VAR: raw_true}
+          )
+          mcp_env_t = WorkflowConfigLoader(
+              context=ctx, env=env_true
+          ).resolve_workflow_config()
+          hook_env_t, _ = WorkflowConfigLoader(
+              context=ctx, env=env_true
+          ).get_workflow_config([ws_dir])
+          self.assertIs(mcp_env_t["scars"]["includeDormant"], True)
+          self.assertIs(hook_env_t["scars"]["includeDormant"], True)
+          self.assertIn(
+              f"{SCARS_INCLUDE_DORMANT_ENV_VAR}=True",
+              mcp_env_t["envOverrides"],
+          )
+
+      # Invalid env value is safely ignored (preserves underlying file setting False)
+      for bad_env in ("maybe", "", "2"):
+        with self.subTest(bad_env=bad_env):
+          env_bad = _isolated_env(
+              fake_home, {SCARS_INCLUDE_DORMANT_ENV_VAR: bad_env}
+          )
+          mcp_bad_env = WorkflowConfigLoader(
+              context=ctx, env=env_bad
+          ).resolve_workflow_config()
+          self.assertIs(mcp_bad_env["scars"]["includeDormant"], False)
+          self.assertFalse(
+              any(
+                  item.startswith(f"{SCARS_INCLUDE_DORMANT_ENV_VAR}=")
+                  for item in mcp_bad_env["envOverrides"]
+              )
+          )
+
+      # Invalid file value falls back safely to True
+      with open(local_cfg, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"includeDormant": "false"}}, fh)
+      mcp_bad_file = WorkflowConfigLoader(
+          context=ctx, env=_isolated_env(fake_home)
+      ).resolve_workflow_config()
+      self.assertIs(mcp_bad_file["scars"]["includeDormant"], True)
 
 
 if __name__ == "__main__":

@@ -340,7 +340,7 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
   def test_query_defaults_to_active_and_supports_include_dormant_and_lifecycle_filters(
       self,
   ) -> None:
-    """Default queries return only active scars; include_dormant and lifecycle opt in."""
+    """Default queries include active and dormant scars while excluding graduated rows; include_dormant=False and lifecycle override."""
     conn = sqlite3.connect(":memory:")
     try:
       init_scars_db_schema(conn)
@@ -378,9 +378,38 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
       conn.commit()
 
       default_rows = _query_scars_connection(conn, query="lifecycle", limit=10)
-      self.assertEqual([r["id"] for r in default_rows], ["SCAR-TEST-0101"])
-      self.assertEqual(default_rows[0]["lifecycle"], "active")
-      self.assertIsNone(default_rows[0]["enforcedBy"])
+      self.assertEqual(
+          sorted(r["id"] for r in default_rows),
+          ["SCAR-TEST-0101", "SCAR-TEST-0102"],
+      )
+
+      without_dormant = _query_scars_connection(
+          conn, query="lifecycle", include_dormant=False, limit=10
+      )
+      self.assertEqual([r["id"] for r in without_dormant], ["SCAR-TEST-0101"])
+      self.assertEqual(without_dormant[0]["lifecycle"], "active")
+      self.assertIsNone(without_dormant[0]["enforcedBy"])
+
+      cfg_without_dormant = _query_scars_connection(
+          conn,
+          query="lifecycle",
+          config={"scars": {"includeDormant": False}},
+          limit=10,
+      )
+      self.assertEqual(
+          [r["id"] for r in cfg_without_dormant], ["SCAR-TEST-0101"]
+      )
+
+      active_only_lifecycle = _query_scars_connection(
+          conn,
+          query="lifecycle",
+          include_dormant=True,
+          lifecycle="active",
+          limit=10,
+      )
+      self.assertEqual(
+          [r["id"] for r in active_only_lifecycle], ["SCAR-TEST-0101"]
+      )
 
       with_dormant = _query_scars_connection(
           conn, query="lifecycle", include_dormant=True, limit=10
@@ -429,7 +458,7 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
   def test_readonly_legacy_db_excludes_dormant_rows_without_mutating(
       self,
   ) -> None:
-    """Read-only legacy SQLite DB lacking lifecycle column still excludes Dormant* by default."""
+    """Read-only legacy SQLite DB lacking lifecycle column includes Dormant* by default and excludes it with include_dormant=False or lifecycle='active' without mutating."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "legacy.db")
       conn = sqlite3.connect(db_path)
@@ -490,10 +519,25 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
 
       ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
       try:
-        active_rows = _query_scars_connection(
+        default_rows = _query_scars_connection(
             ro_conn, query="lifecycle", limit=10
         )
+        self.assertEqual(
+            sorted(r["id"] for r in default_rows),
+            ["SCAR-TEST-0201", "SCAR-TEST-0202"],
+        )
+
+        active_rows = _query_scars_connection(
+            ro_conn, query="lifecycle", include_dormant=False, limit=10
+        )
         self.assertEqual([r["id"] for r in active_rows], ["SCAR-TEST-0201"])
+
+        lifecycle_active_rows = _query_scars_connection(
+            ro_conn, query="lifecycle", lifecycle="active", limit=10
+        )
+        self.assertEqual(
+            [r["id"] for r in lifecycle_active_rows], ["SCAR-TEST-0201"]
+        )
 
         dormant_rows = _query_scars_connection(
             ro_conn, lifecycle="dormant", limit=10
@@ -582,104 +626,164 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
     props = query_tool["inputSchema"]["properties"]
     self.assertIn("includeDormant", props)
     self.assertIn("lifecycle", props)
+    self.assertIn("scars.includeDormant", props["includeDormant"]["description"])
+    self.assertNotIn(";", props["includeDormant"]["description"])
+    self.assertNotIn(";", props["lifecycle"]["description"])
 
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with (
+        tempfile.TemporaryDirectory() as tmpdir,
+        tempfile.TemporaryDirectory() as fake_home,
+    ):
+      ws_dir = os.path.join(tmpdir, "workspace")
+      os.makedirs(ws_dir, exist_ok=True)
       db_path = os.path.join(tmpdir, "mcp_scars.db")
       conn = sqlite3.connect(db_path)
-      init_scars_db_schema(conn)
-      cur = conn.cursor()
-      _insert_complete_row(
-          cur, scar_id="SCAR-TEST-0301", title="MCP Active Guard", lifecycle="active"
-      )
-      _insert_complete_row(
-          cur,
-          scar_id="SCAR-TEST-0302",
-          title="MCP Dormant Guard",
-          graduation_status="Dormant (Model-Superseded)",
-          lifecycle="dormant",
-      )
-      _insert_complete_row(
-          cur,
-          scar_id="SCAR-TEST-0303",
-          title="MCP Graduated Guard",
-          graduation_status="Graduated (Enforced)",
-          lifecycle="graduated",
-          enforced_by="lib/guards/turn_boundary.py",
-      )
-      enrich_scars_cursor(cur)
-      populate_scars_fts(cur)
-      conn.commit()
-      conn.close()
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0301",
+            title="MCP Active Guard",
+            lifecycle="active",
+        )
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0302",
+            title="MCP Dormant Guard",
+            graduation_status="Dormant (Model-Superseded)",
+            lifecycle="dormant",
+        )
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0303",
+            title="MCP Graduated Guard",
+            graduation_status="Graduated (Enforced)",
+            lifecycle="graduated",
+            enforced_by="lib/guards/turn_boundary.py",
+        )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
 
-      is_err, payload = self._call_mcp_query({
-          "dbPath": db_path,
-          "query": "lifecycle",
-          "limit": 10,
-          "refreshLoaded": True,
-      })
-      self.assertFalse(is_err, payload)
-      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0301"])
+      isolated_env = {
+          k: v
+          for k, v in os.environ.items()
+          if not k.startswith("MAKEFILE_WORKFLOW_") and k != "MAKEFLOW_SCARS_DB"
+      }
+      isolated_env["HOME"] = fake_home
+      isolated_env["USERPROFILE"] = fake_home
+      isolated_env["MAKEFLOW_AGENT"] = "gemini"
 
-      is_err, payload = self._call_mcp_query({
-          "dbPath": db_path,
-          "query": "lifecycle",
-          "includeDormant": True,
-          "limit": 10,
-          "refreshLoaded": True,
-      })
-      self.assertFalse(is_err, payload)
-      self.assertEqual(
-          sorted(s["id"] for s in payload["scars"]),
-          ["SCAR-TEST-0301", "SCAR-TEST-0302"],
-      )
+      with mock.patch.dict(os.environ, isolated_env, clear=True):
+        # Default omits includeDormant and lifecycle -> includes active + dormant, excludes graduated
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual(
+            sorted(s["id"] for s in payload["scars"]),
+            ["SCAR-TEST-0301", "SCAR-TEST-0302"],
+        )
 
-      is_err, payload = self._call_mcp_query({
-          "dbPath": db_path,
-          "lifecycle": "dormant",
-          "limit": 10,
-          "refreshLoaded": True,
-      })
-      self.assertFalse(is_err, payload)
-      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0302"])
+        # Explicit includeDormant: False excludes dormant rows
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
+            "includeDormant": False,
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0301"])
 
-      is_err, payload = self._call_mcp_query({
-          "dbPath": db_path,
-          "lifecycle": "graduated",
-          "limit": 10,
-          "refreshLoaded": True,
-      })
-      self.assertFalse(is_err, payload)
-      self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
-      self.assertNotIn("enforcedBy", payload["scars"][0])
-      self.assertNotIn("enforced_by", payload["scars"][0])
+        # Explicit lifecycle: "active" takes precedence over includeDormant: True
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
+            "includeDormant": True,
+            "lifecycle": "active",
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0301"])
 
-      is_err, meta_payload = self._call_mcp_query({
-          "dbPath": db_path,
-          "lifecycle": "graduated",
-          "limit": 10,
-          "refreshLoaded": True,
-          "includeMetadata": True,
-      })
-      self.assertFalse(is_err, meta_payload)
-      self.assertEqual(
-          meta_payload["scars"][0]["enforced_by"], "lib/guards/turn_boundary.py"
-      )
-      self.assertNotIn("enforcedBy", meta_payload["scars"][0])
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
+            "includeDormant": True,
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual(
+            sorted(s["id"] for s in payload["scars"]),
+            ["SCAR-TEST-0301", "SCAR-TEST-0302"],
+        )
 
-      is_err, msg = self._call_mcp_query({
-          "dbPath": db_path,
-          "query": "lifecycle",
-          "includeDormant": "yes",
-      })
-      self.assertTrue(is_err)
-      self.assertIn("includeDormant", msg)
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "lifecycle": "dormant",
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0302"])
 
-      is_err, msg = self._call_mcp_query({
-          "dbPath": db_path,
-          "lifecycle": "retired",
-      })
-      self.assertTrue(is_err)
-      self.assertIn("lifecycle", msg)
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "lifecycle": "graduated",
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
+        self.assertNotIn("enforcedBy", payload["scars"][0])
+        self.assertNotIn("enforced_by", payload["scars"][0])
+
+        is_err, meta_payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "lifecycle": "graduated",
+            "limit": 10,
+            "refreshLoaded": True,
+            "includeMetadata": True,
+        })
+        self.assertFalse(is_err, meta_payload)
+        self.assertEqual(
+            meta_payload["scars"][0]["enforced_by"],
+            "lib/guards/turn_boundary.py",
+        )
+        self.assertNotIn("enforcedBy", meta_payload["scars"][0])
+
+        is_err, msg = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
+            "includeDormant": "yes",
+        })
+        self.assertTrue(is_err)
+        self.assertIn("includeDormant", msg)
+
+        is_err, msg = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "lifecycle": "retired",
+        })
+        self.assertTrue(is_err)
+        self.assertIn("lifecycle", msg)
 
   def test_bundled_and_local_registries_have_migrated_lifecycle_columns(
       self,
@@ -749,18 +853,37 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         "SCAR-TEST-0016",
     ):
       with self.subTest(dormant_id=dormant_id):
+        found_default = query_scars(self.BUNDLED_DB, query=dormant_id, limit=5)
+        self.assertEqual([r["id"] for r in found_default], [dormant_id])
+        self.assertEqual(found_default[0]["lifecycle"], "dormant")
+
         self.assertEqual(
-            query_scars(self.BUNDLED_DB, query=dormant_id, limit=5),
+            query_scars(
+                self.BUNDLED_DB,
+                query=dormant_id,
+                include_dormant=False,
+                limit=5,
+            ),
             [],
         )
-        found = query_scars(
-            self.BUNDLED_DB,
-            query=dormant_id,
-            include_dormant=True,
-            limit=5,
+        self.assertEqual(
+            query_scars(
+                self.BUNDLED_DB,
+                query=dormant_id,
+                config={"scars": {"includeDormant": False}},
+                limit=5,
+            ),
+            [],
         )
-        self.assertEqual([r["id"] for r in found], [dormant_id])
-        self.assertEqual(found[0]["lifecycle"], "dormant")
+        self.assertEqual(
+            query_scars(
+                self.BUNDLED_DB,
+                query=dormant_id,
+                lifecycle="active",
+                limit=5,
+            ),
+            [],
+        )
 
     self.assertFalse(
         os.path.exists(self.LOCAL_DB),
@@ -894,15 +1017,23 @@ class TestSyncLifecycleClassification(unittest.TestCase):
       self.assertEqual(rows["SCAR-CRAFT-0999"][0], "active")
       self.assertEqual(rows["SCAR-CRAFT-0999"][2], "graduated")
 
-      # Transitioned dormant scar is now excluded from default hot queries
+      # Transitioned dormant scar stays included by default (scars.includeDormant=true)
+      # and is excluded when include_dormant=False or lifecycle='active'
+      dormant_default = query_scars(db_path, query="SCAR-TEST-0401", limit=5)
+      self.assertEqual([r["id"] for r in dormant_default], ["SCAR-TEST-0401"])
+      self.assertEqual(dormant_default[0]["lifecycle"], "dormant")
       self.assertEqual(
-          query_scars(db_path, query="SCAR-TEST-0401", limit=5),
+          query_scars(
+              db_path, query="SCAR-TEST-0401", include_dormant=False, limit=5
+          ),
           [],
       )
-      dormant_hit = query_scars(
-          db_path, query="SCAR-TEST-0401", include_dormant=True, limit=5
+      self.assertEqual(
+          query_scars(
+              db_path, query="SCAR-TEST-0401", lifecycle="active", limit=5
+          ),
+          [],
       )
-      self.assertEqual([r["id"] for r in dormant_hit], ["SCAR-TEST-0401"])
 
 
 class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):

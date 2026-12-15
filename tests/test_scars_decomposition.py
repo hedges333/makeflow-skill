@@ -55,8 +55,10 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "set_scar_lifecycle_in_db": indexing.set_scar_lifecycle_in_db,
         "graduate_scar_in_db": indexing.graduate_scar_in_db,
         "DEFAULT_SCAR_QUERY_LIMIT": query.DEFAULT_SCAR_QUERY_LIMIT,
+        "DEFAULT_SCAR_INCLUDE_DORMANT": query.DEFAULT_SCAR_INCLUDE_DORMANT,
         "ScarQueryFilter": query.ScarQueryFilter,
         "resolve_scar_query_limit": query.resolve_scar_query_limit,
+        "resolve_scar_include_dormant": query.resolve_scar_include_dormant,
         "count_scar_pipeline_status": query.count_scar_pipeline_status,
         "select_scars_needing_importer": query.select_scars_needing_importer,
         "select_scars_needing_probe_writer": query.select_scars_needing_probe_writer,
@@ -358,6 +360,148 @@ class TestScarsInjectableSeams(unittest.TestCase):
       self.assertEqual(len(selected), 25)
       self.assertEqual(already, [])
       self.assertEqual(len(updated), 25)
+
+  def test_resolve_scar_include_dormant_and_query_scars_config_defaults(
+      self,
+  ) -> None:
+    """GH-527: Verifies default includeDormant True, config override False, per-call overrides, and graduated exclusion."""
+    from lib.scars.db import (
+        DEFAULT_SCAR_INCLUDE_DORMANT,
+        ScarQueryFilter,
+        init_scars_db_schema,
+        populate_scars_fts,
+        query_scars,
+        resolve_scar_include_dormant,
+        enrich_scars_cursor,
+    )
+
+    self.assertIs(DEFAULT_SCAR_INCLUDE_DORMANT, True)
+    self.assertIs(ScarQueryFilter().include_dormant, True)
+    self.assertIs(resolve_scar_include_dormant(None), True)
+    self.assertIs(resolve_scar_include_dormant({}), True)
+    self.assertIs(
+        resolve_scar_include_dormant({"scars": {"includeDormant": False}}),
+        False,
+    )
+    self.assertIs(
+        resolve_scar_include_dormant({"scars": {"includeDormant": True}}),
+        True,
+    )
+    for bad in (0, 1, None, "", "false", "true", ["false"]):
+      with self.subTest(bad_config_include_dormant=bad):
+        self.assertIs(
+            resolve_scar_include_dormant({"scars": {"includeDormant": bad}}),
+            True,
+        )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_file = os.path.join(tmpdir, "dormant_config.db")
+      conn = sqlite3.connect(db_file)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        rows_spec = (
+            ("SCAR-LOCAL-TEST-0501", "Active Scar", "active", None, ""),
+            (
+                "SCAR-LOCAL-TEST-0502",
+                "Dormant Scar",
+                "dormant",
+                None,
+                "Dormant (Model-Superseded)",
+            ),
+            (
+                "SCAR-LOCAL-TEST-0503",
+                "Graduated Scar",
+                "graduated",
+                "lib/guards/ast_scrub.py",
+                "Graduated (Enforced)",
+            ),
+        )
+        for scar_id, title, lifecycle, enforced_by, grad_status in rows_spec:
+          cur.execute(
+              "INSERT INTO scars (id, title, category, category_slug, visibility, "
+              "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
+              "raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash, "
+              "wound, trap, circuit_breaker, reflex, socratic_probe, source, "
+              "keywords, languages, frameworks, diagnostic_codes, active, vetted, "
+              "override, lifecycle, enforced_by) "
+              "VALUES (?, ?, 'TEST', 'test', 'local', '[\"Target 30: tdd\"]', '[]', '[30]', "
+              "'Python testing', ?, 'Raw wound.', 'Raw trap.', '', 'Raw reflex.', ?, "
+              "'Wound.', 'Trap.', '', 'Reflex.', 'Did probe pass?', 'local', "
+              "'[\"dormantprobe\", \"python\"]', '[\"python\"]', '[]', '[]', 1, 1, 0, ?, ?)",
+              (scar_id, title, grad_status, f"hash-{scar_id}", lifecycle, enforced_by),
+          )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      # Default omits include_dormant -> includes active + dormant, excludes graduated
+      default_rows = query_scars(db_file, language="python")
+      self.assertEqual(
+          sorted(r["id"] for r in default_rows),
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+      )
+
+      # ScarQueryFilter default also includes dormant while excluding graduated
+      filter_rows = query_scars(
+          db_file, query_filter=ScarQueryFilter(language="python")
+      )
+      self.assertEqual(
+          sorted(r["id"] for r in filter_rows),
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+      )
+
+      # Config override to False excludes dormant rows
+      cfg_false = query_scars(
+          db_file,
+          language="python",
+          config={"scars": {"includeDormant": False}},
+      )
+      self.assertEqual([r["id"] for r in cfg_false], ["SCAR-LOCAL-TEST-0501"])
+
+      # Explicit include_dormant=False overrides default True and config True
+      explicit_false = query_scars(
+          db_file,
+          language="python",
+          include_dormant=False,
+          config={"scars": {"includeDormant": True}},
+      )
+      self.assertEqual([r["id"] for r in explicit_false], ["SCAR-LOCAL-TEST-0501"])
+
+      # Explicit include_dormant=True overrides config False
+      explicit_true = query_scars(
+          db_file,
+          language="python",
+          include_dormant=True,
+          config={"scars": {"includeDormant": False}},
+      )
+      self.assertEqual(
+          sorted(r["id"] for r in explicit_true),
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+      )
+
+      # Explicit lifecycle="active" takes precedence over include_dormant=True
+      lifecycle_active = query_scars(
+          db_file,
+          language="python",
+          include_dormant=True,
+          lifecycle="active",
+      )
+      self.assertEqual(
+          [r["id"] for r in lifecycle_active], ["SCAR-LOCAL-TEST-0501"]
+      )
+
+      # Mixing query_filter with explicit include_dormant raises ValueError
+      for flag in (False, True):
+        with self.subTest(mixed_include_dormant=flag):
+          with self.assertRaises(ValueError):
+            query_scars(
+                db_file,
+                include_dormant=flag,
+                query_filter=ScarQueryFilter(language="python"),
+            )
 
   def test_scar_session_ledger_isolates_instances_without_global_leakage(self) -> None:
     """Two ScarSessionLedger instances maintain completely independent memory stores."""

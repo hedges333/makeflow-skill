@@ -187,8 +187,8 @@ Use `workflow_query_scars` (or `lib/scars/db.py`) to filter scars by multiple di
 6. `workflowPhase`: Filter by canonical target phase label (for example `Target 20: plan` or `Target 30: tdd`).
 7. `mfTarget`: Filter by integer Makeflow target binding stored in `mf_targets` (for example `15`, `20`, `30`, or `40`).
 8. `excludeCategories`: Exclude a list of category codes, prose aliases, or `"WORKFLOW"` to omit workflow governance tags during universal queries.
-9. `includeDormant`: Set `true` to include `lifecycle = 'dormant'` scars alongside active scars for post-model-upgrade regression checks. Default queries return only `lifecycle = 'active'` scars and exclude both `dormant` and `graduated` rows.
-10. `lifecycle`: Filter explicitly by operational lifecycle (`active`, `dormant`, `graduated`, or `all`). Code-graduated scars carry a non-empty `enforced_by` reference when `includeMetadata` is `true`.
+9. `includeDormant`: Optional boolean overriding `scars.includeDormant` (default `true`). Default queries include both `active` and `dormant` rows while still excluding `graduated` rows. Pass `includeDormant: false` or configure `scars.includeDormant: false` to omit dormant rows.
+10. `lifecycle`: Filter explicitly by operational lifecycle (`active`, `dormant`, `graduated`, or `all`). Explicit `lifecycle` takes precedence over `includeDormant`. Code-graduated scars carry a non-empty `enforced_by` reference when `includeMetadata` is `true`.
 11. `includeMetadata`: Optional boolean (default `false`). Default responses return compact JSON containing only `id`, `title`, `wound`, `trap`, non-empty `circuit_breaker`, `reflex`, and `socratic_probe`, plus slim `alreadyLoaded` reminders. Pass `includeMetadata: true` to include full canonical snake_case metadata fields and `searchedDatabases`.
 
 ### 4.2 Reference Ontology
@@ -241,5 +241,6 @@ Run two bounded `workflow_query_scars` calls at Target 15, Target 20, and Target
 
 1. Query language and framework scars with `workflowPhase`, `language: "<lang>"`, and optional `framework`. Omit `limit` to use configured `scars.queryLimit` (default `25`).
 2. Query universal software-development scars with `workflowPhase`, `language: "universal"`, `excludeCategories: ["WORKFLOW"]`, and optional domain `category`. Omit `limit` to use configured `scars.queryLimit`.
-3. Pass `refreshLoaded: true` inside fresh isolated subagents (`tdd-worker` and `adversarial-critic`) so prior session lookups do not strip scar fields.
-4. Always inspect `09_synthetic_scars_catalog.md` and `skills/makeflow/references/scars/` alongside `workflow_query_scars`. The MCP tool queries configured `scars.databases` tiers in order with strict same-ID shadowing. Pass `includeMetadata: true` to inspect `searchedDatabases` and provenance metadata.
+3. Omit `includeDormant` to follow `scars.includeDormant` (default `true`) while keeping graduated scars excluded.
+4. Pass `refreshLoaded: true` inside fresh isolated subagents (`tdd-worker` and `adversarial-critic`) so prior session lookups do not strip scar fields.
+5. Always inspect `09_synthetic_scars_catalog.md` and `skills/makeflow/references/scars/` alongside `workflow_query_scars`. The MCP tool queries configured `scars.databases` tiers in order with strict same-ID shadowing. Pass `includeMetadata: true` to inspect `searchedDatabases` and provenance metadata.
