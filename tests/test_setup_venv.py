@@ -150,7 +150,7 @@ class TestSetupVenvMakefile(unittest.TestCase):
           _read_invocations(log_path),
           [
               {"tool": "python", "argv": ["-m", "venv", venv_dir]},
-              {"tool": "pip", "argv": ["install", "--upgrade", "ruff"]},
+              {"tool": "pip", "argv": ["install", "--upgrade", "ruff", "semgrep"]},
           ],
       )
 
@@ -174,7 +174,7 @@ class TestSetupVenvMakefile(unittest.TestCase):
       self.assertEqual(
           _read_invocations(log_path),
           [
-              {"tool": "pip", "argv": ["install", "--upgrade", "ruff"]},
+              {"tool": "pip", "argv": ["install", "--upgrade", "ruff", "semgrep"]},
           ],
       )
 

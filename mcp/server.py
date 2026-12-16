@@ -1876,6 +1876,23 @@ def handle_tools_call(request_id, tool_name, arguments):
         arguments.get("refreshLoaded") or arguments.get("refresh_loaded")
     )
 
+    missing_enforcers = ()
+    format_install_fn = None
+    is_checkout_fn = None
+    if lifecycle in (None, "active"):
+      try:
+        from lib.optional_tools import (
+            detect_missing_scar_enforcers as _detect_missing_enforcers,
+            format_tool_install_instructions as _format_install,
+            is_makeflow_checkout as _is_checkout,
+        )
+
+        missing_enforcers = _detect_missing_enforcers(repo_root=ws)
+        format_install_fn = _format_install
+        is_checkout_fn = _is_checkout
+      except ImportError:
+        missing_enforcers = ()
+
     raw_results = query_scars(
         db_path=db_paths,
         query=query,
@@ -1890,6 +1907,7 @@ def handle_tools_call(request_id, tool_name, arguments):
         exclude_categories=exclude_categories,
         include_dormant=effective_include_dormant,
         lifecycle=lifecycle,
+        missing_enforcers=missing_enforcers,
     )
 
     if not raw_results:
@@ -1974,6 +1992,30 @@ def handle_tools_call(request_id, tool_name, arguments):
         "scars": formatted_scars,
         "alreadyLoaded": formatted_already_loaded,
     }
+    if missing_enforcers:
+      returned_ids = {
+          row.get("id")
+          for row in (scars_out + already_loaded_out)
+          if isinstance(row, dict) and row.get("id")
+      }
+      fallback_enforcers = sorted({
+          enf
+          for row in raw_results
+          if row.get("id") in returned_ids
+          and str(row.get("lifecycle") or "").strip().lower() == "graduated"
+          for enf in missing_enforcers
+          if str(row.get("enforced_by") or "").strip().lower().startswith(f"{enf}:")
+      })
+      if fallback_enforcers:
+        checkout_flag = bool(is_checkout_fn(ws)) if is_checkout_fn else False
+        response_payload["warnings"] = [
+            (
+                f"{enf} is not installed; {enf}-graduated scars remain active "
+                f"as prose in workflow_query_scars. Install {enf} ("
+                f"{format_install_fn(enf, is_makeflow_checkout=checkout_flag) if format_install_fn else enf})."
+            )
+            for enf in fallback_enforcers
+        ]
     if include_metadata:
       response_payload["searchedDatabases"] = db_paths
 

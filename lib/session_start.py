@@ -218,6 +218,22 @@ class SessionStartScript(BaseScript):
           f"WARNING: {format_missing_gnu_make_guidance('Makeflow Makefile gates')}"
       )
 
+    ws_for_tools = (
+        workspace_paths[0]
+        if workspace_paths
+        else (candidate_roots[0] if candidate_roots else None)
+    )
+    try:
+      from lib.optional_tools import build_optional_tools_warning
+
+      optional_tools_note = build_optional_tools_warning(
+          workspace_root=ws_for_tools
+      )
+    except ImportError:
+      optional_tools_note = None
+    if optional_tools_note:
+      notes.append(optional_tools_note)
+
     return notes, breadcrumbs
 
   def _build_notes(

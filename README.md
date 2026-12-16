@@ -41,6 +41,9 @@ Makeflow requires **GNU Make 3.81+** and Python 3.
 On macOS, Xcode Command Line Tools `/usr/bin/make` ships GNU Make 3.81 and works without extra setup.
 On BSD or Solaris systems, Makeflow automatically falls back to `gmake` when `make` is missing or non-GNU.
 You can also point the `MAKE` environment variable to any GNU Make 3.81+ binary.
+Optional static-analysis tools (`ruff` and `semgrep`) run offline checks across `.venv/bin` and `PATH`.
+Inside a Makeflow checkout, run `make setup-venv` to install both `ruff` and `semgrep` into `.venv`.
+When `semgrep` is absent, Semgrep-graduated scars stay active as prose in `workflow_query_scars`.
 
 ### Google Antigravity CLI (`agy`)
 
@@ -126,7 +129,10 @@ Browse the full documentation tree in [`docs/`](docs/index.md):
 Copyright (c) 2026 Mark Hedges. To some extent copyright 2026 Randal L. Schwartz where his work was used with permission.
 
 This repository uses the MIT License. Read [`LICENSE`](./LICENSE) for the full license text.
-The bundled database `skills/makeflow/data/scars_registry.db` is a compilation where individual rows may carry per-row SPDX `license`, `reference_source`, and `reference_url` attribution. The rest of `makeflow-skill` remains MIT-licensed.
+The bundled database `skills/makeflow/data/scars_registry.db` is a compilation where individual rows may carry per-row SPDX `license`, `reference_source`, and `reference_url` attribution.
+All Semgrep YAML rule files under `skills/makeflow/data/rules/` are original MIT-licensed rules.
+Makeflow invokes `semgrep` strictly as an external user-installed CLI subprocess and never bundles or links the Semgrep engine.
+The rest of `makeflow-skill` remains MIT-licensed.
 
 ### Donations
 

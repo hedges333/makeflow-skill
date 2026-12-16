@@ -91,6 +91,8 @@ def _py_spec(
     expected_license: str,
     trigger_queries: tuple[str, ...],
     has_circuit_breaker: bool = True,
+    expected_lifecycle: str = "active",
+    expected_enforced_by: str | None = None,
 ) -> ScarContractSpec:
   """Construct an immutable ScarContractSpec for one bundled Python scar."""
   return ScarContractSpec(
@@ -108,6 +110,8 @@ def _py_spec(
       min_keywords=5,
       max_keywords=10,
       forbidden_tokens=FORBIDDEN_NON_PERMISSIVE_URLS,
+      expected_lifecycle=expected_lifecycle,
+      expected_enforced_by=expected_enforced_by,
   )
 
 
@@ -315,6 +319,8 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python serialize object cache", "pickle loads dumps python"),
+        expected_lifecycle="graduated",
+        expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-SEC-0002",
@@ -704,17 +710,24 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
         assert_scar_fts_discovery(self, BUNDLED_SCARS_DB, spec, limit=10)
 
       with self.subTest(scar_id=spec.scar_id, channel="mcp"):
-        mcp_resp = mcp_server.handle_tools_call(
-            1,
-            "workflow_query_scars",
-            {
-                "dbPath": BUNDLED_SCARS_DB,
-                "query": spec.trigger_queries[0],
-                "language": "python",
-                "limit": 10,
-                "refreshLoaded": True,
-            },
-        )
+        mcp_args = {
+            "dbPath": BUNDLED_SCARS_DB,
+            "query": spec.trigger_queries[0],
+            "language": "python",
+            "limit": 10,
+            "refreshLoaded": True,
+        }
+        if spec.expected_lifecycle == "graduated":
+          from unittest import mock
+
+          with mock.patch.dict(os.environ, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"}):
+            mcp_resp = mcp_server.handle_tools_call(
+                1, "workflow_query_scars", mcp_args
+            )
+        else:
+          mcp_resp = mcp_server.handle_tools_call(
+              1, "workflow_query_scars", mcp_args
+          )
         result = mcp_resp["result"]
         self.assertFalse(result.get("isError"), result)
         payload = json.loads(result["content"][0]["text"])

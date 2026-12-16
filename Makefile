@@ -10,6 +10,7 @@ INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
 TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
+VENV_PYTHON := $(if $(and $(wildcard $(VENV_DIR)/bin/semgrep),$(wildcard $(VENV_DIR)/bin/python)),$(VENV_DIR)/bin/python,$(PYTHON))
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
 PLUGIN_RUNTIME_PATHS := plugin.json hooks.json mcp_config.json default_config.json LICENSE README.md assets agents lib mcp rules skills scripts
@@ -26,17 +27,19 @@ define STAGE_TO_DIR
 )
 endef
 
-.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
+.PHONY: all validate install uninstall install-opencode uninstall-opencode setup-venv setup-hooks test test-static ast-lint semgrep-check test-semgrep test-ast-scrub test-safe-copy test-env-preflight test-signal-trap test-mcp test-sync-scars sync-scars build-scars test-scar-candidate test-compat test-compat-cwd test-opencode test-base-script test-terminal-title test-hooks test-reflex test-tdd-guard test-workspace-mutex test-commit-msg test-interpreter-invocation test-local-tickets test-changelog docs docs-check test-docs check-plugin-files check-skill-budget check-agents-budget check-intake release-intake help
 
 all: validate test
 
 help:
 	@echo "Available commands:"
-	@echo "  make validate           - Check plugin manifest, skills, agents, and rules with agy"
-	@echo "  make setup-venv         - Create .venv and install ruff for static analysis"
+	@echo "  make validate           - Check Semgrep scar rules and plugin manifest, skills, agents, and rules with agy"
+	@echo "  make setup-venv         - Create .venv and install ruff and semgrep for static analysis"
 	@echo "  make setup-hooks        - Configure Git core.hooksPath to .githooks"
 	@echo "  make test               - Run all automated test suites and plugin structure gates"
-	@echo "  make test-static        - Run pre-flight structural static analysis"
+	@echo "  make test-static        - Run pre-flight structural static analysis and Semgrep scar checks"
+	@echo "  make semgrep-check      - Validate MIT Semgrep scar rules and run offline Semgrep checks"
+	@echo "  make test-semgrep       - Test Semgrep graduated-scar infrastructure and optional-tool UX (GH-525)"
 	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-05)"
 	@echo "  make test-env-preflight - Test native runtime environment path pre-flight (SCAR-SYS-06)"
 	@echo "  make test-signal-trap   - Test POSIX signal trapping and worker cleanup (SCAR-SYS-07)"
@@ -86,6 +89,7 @@ validate:
 	else \
 		echo "agy CLI not found in PATH. Skipping CLI check."; \
 	fi
+	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)"
 
 check-plugin-files:
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
@@ -109,7 +113,12 @@ check-intake:
 release-intake:
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" release-intake $(if $(TICKET),--ticket $(TICKET),)
 
-test-static: ast-lint
+semgrep-check:
+	@echo "Validating Makeflow MIT Semgrep scar rules and running offline checks..."
+	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --validate-rules --strict --repo-root "$(MKFILE_DIR)"
+	@$(VENV_PYTHON) "$(SCRIPTS_DIR)/semgrep_check.py" --repo-root "$(REPO_ROOT)" --strict
+
+test-static: ast-lint semgrep-check
 	@echo "Running pre-flight structural static analysis..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/static_check.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-10 \
@@ -280,6 +289,15 @@ test-ast-scrub:
 		--rejected "Weakening structural AST scrubber detection rules or execution speed." \
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_ast_scrub.py directly, fix the regression, and re-run make test-ast-scrub."
 
+test-semgrep:
+	@echo "Testing Semgrep graduated-scar infrastructure and optional-tool UX..."
+	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+		--scar-id TEST-10 \
+		--code SEMGREP_GUARD_SUITE_FAILED \
+		--trigger "tests/test_semgrep_graduated_scars.py failed." \
+		--rejected "Breaking Semgrep graduated-scar rules, offline runner, MCP fallback, or optional-tool UX." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_semgrep_graduated_scars.py directly, fix the regression, and re-run make test-semgrep."
+
 test-workspace-mutex:
 	@echo "Testing multi-workspace ticket mutual exclusion and collision detection..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_workspace_mutex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
@@ -355,6 +373,9 @@ test: test-static
 		--trigger "Automatic unittest discovery across tests/test_*.py failed." \
 		--rejected "Proceeding when any discovered test fails." \
 		--reflex "Run $(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v -f directly, fix the failing test, and re-run make test."
+	@if [ "$(VENV_PYTHON)" != "$(PYTHON)" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
+		$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
+	fi
 	@echo "Testing file structure and skill context budget..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" plugin-files
 	@$(PYTHON) "$(SCRIPTS_DIR)/workflow_gates.py" --repo-root "$(REPO_ROOT)" skill-budget
@@ -368,8 +389,8 @@ setup-venv:
 		echo "Creating virtual environment in $(VENV_DIR)..."; \
 		"$(PYTHON)" -m venv "$(VENV_DIR)"; \
 	fi
-	@echo "Installing ruff in $(VENV_DIR)..."
-	@"$(VENV_DIR)/bin/pip" install --upgrade ruff
+	@echo "Installing ruff and semgrep in $(VENV_DIR)..."
+	@"$(VENV_DIR)/bin/pip" install --upgrade ruff semgrep
 
 setup-hooks:
 	@git -C "$(REPO_ROOT)" config core.hooksPath .githooks

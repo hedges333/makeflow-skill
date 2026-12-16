@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (23 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (24 scripts)
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
@@ -61,6 +61,8 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521). |
 | [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-05). |
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12). |
+| [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep graduated-scar static check runner (GH-525, SCAR-ARCH-05). |
+| [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-10). |
 | [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479). |
@@ -70,6 +72,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/hook_io.py`](lib/hook_io.md) | Zero-dependency leaf helpers for Antigravity hook stdin/stdout payloads (GH-392). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
 | [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05). |
+| [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |

@@ -70,6 +70,8 @@ class ScarContractSpec:
     max_keywords: Optional maximum happy-path keyword count (default 10; None
       for uncapped precision/coverage contracts).
     forbidden_tokens: Optional case-insensitive tokens forbidden in scar prose.
+    expected_lifecycle: Expected ``lifecycle`` column value (default ``"active"``).
+    expected_enforced_by: Expected ``enforced_by`` pointer (default ``None``).
   """
 
   scar_id: str
@@ -87,6 +89,8 @@ class ScarContractSpec:
   min_keywords: int = 5
   max_keywords: Optional[int] = 10
   forbidden_tokens: Tuple[str, ...] = ()
+  expected_lifecycle: str = "active"
+  expected_enforced_by: Optional[str] = None
 
 
 def _readonly_sqlite_uri(db_path: str) -> str:
@@ -217,8 +221,8 @@ def assert_scar_row_contract(
   test_case.assertEqual(row["vetted"], 1)
   test_case.assertEqual(row["override"], 0)
   test_case.assertIsNone(row["override_notes"])
-  test_case.assertEqual(row["lifecycle"], "active")
-  test_case.assertIsNone(row["enforced_by"])
+  test_case.assertEqual(row["lifecycle"], spec.expected_lifecycle)
+  test_case.assertEqual(row["enforced_by"], spec.expected_enforced_by)
   test_case.assertEqual(json.loads(row["languages"]), list(spec.languages))
 
   if spec.mf_targets is not None:
@@ -385,7 +389,20 @@ def assert_scar_fts_discovery(
     spec: Immutable ``ScarContractSpec`` specifying languages, triggers, and targets.
     limit: Maximum hits requested per trigger query (default 10).
   """
-  by_id = query_scars(db_path, query=spec.scar_id, limit=5)
+  query_kwargs: Dict[str, Any] = {}
+  if spec.expected_lifecycle == "graduated":
+    enforced_ref = str(spec.expected_enforced_by or "").strip().lower()
+    if enforced_ref.startswith("semgrep:"):
+      test_case.assertEqual(
+          query_scars(db_path, query=spec.scar_id, limit=5),
+          [],
+          f"Graduated scar {spec.scar_id} must stay excluded when semgrep is available",
+      )
+      query_kwargs["missing_enforcers"] = ("semgrep",)
+    else:
+      query_kwargs["lifecycle"] = "graduated"
+
+  by_id = query_scars(db_path, query=spec.scar_id, limit=5, **query_kwargs)
   test_case.assertEqual([r["id"] for r in by_id], [spec.scar_id])
   test_case.assertEqual(by_id[0]["source"], spec.source)
   test_case.assertEqual(by_id[0]["languages"], list(spec.languages))
@@ -403,6 +420,7 @@ def assert_scar_fts_discovery(
           language=lang,
           exclude_categories=exclude_cats,
           limit=limit,
+          **query_kwargs,
       )
       test_case.assertIn(
           spec.scar_id,
@@ -419,6 +437,7 @@ def assert_scar_fts_discovery(
             exclude_categories=exclude_cats,
             mf_target=target,
             limit=max(25, limit),
+            **query_kwargs,
         )
         test_case.assertIn(
             spec.scar_id,
@@ -491,8 +510,15 @@ def assert_scars_survive_upstream_sync(
       test_case.assertEqual(
           after.get("reference_url"), before.get("reference_url")
       )
+      test_case.assertEqual(after.get("lifecycle"), before.get("lifecycle"))
+      test_case.assertEqual(after.get("enforced_by"), before.get("enforced_by"))
 
-      synced_query = query_scars(db_copy, query=scar_id, limit=5)
+      synced_query = query_scars(
+          db_copy,
+          query=scar_id,
+          lifecycle="all",
+          limit=5,
+      )
       test_case.assertEqual([r["id"] for r in synced_query], [scar_id])
 
 

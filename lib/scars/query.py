@@ -112,6 +112,9 @@ class ScarQueryFilter:
     lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
       ``graduated``, or ``all``). Takes precedence over ``include_dormant``
       when set.
+    missing_enforcers: Optional tuple of lowercase enforcer tool prefixes (for
+      example ``("semgrep",)``) whose ``graduated`` scars stay active as prose
+      during default or ``active`` hot queries.
   """
 
   query: str = ""
@@ -126,6 +129,7 @@ class ScarQueryFilter:
   exclude_categories: Tuple[str, ...] = ()
   include_dormant: bool = DEFAULT_SCAR_INCLUDE_DORMANT
   lifecycle: Optional[str] = None
+  missing_enforcers: Tuple[str, ...] = ()
 
 
 def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
@@ -782,13 +786,36 @@ def _append_filter_clauses(
   )
   if caps["has_lifecycle"]:
     lifecycle_expr = "COALESCE(LOWER(NULLIF(TRIM(s.lifecycle), '')), 'active')"
+    enforcer_fallback_sql = ""
+    enforcer_fallback_params: List[str] = []
+    if qfilter.missing_enforcers and caps["has_enforced_by"]:
+      enforcer_clauses = " OR ".join(
+          "LOWER(TRIM(COALESCE(s.enforced_by, ''))) LIKE ?"
+          for _ in qfilter.missing_enforcers
+      )
+      enforcer_fallback_sql = (
+          f" OR ({lifecycle_expr} = 'graduated' AND ({enforcer_clauses}))"
+      )
+      enforcer_fallback_params = [
+          f"{enf}:%" for enf in qfilter.missing_enforcers
+      ]
     if qfilter.lifecycle is None:
       if qfilter.include_dormant:
-        sql_out += f"AND {lifecycle_expr} IN ('active', 'dormant') "
+        base_lc = f"{lifecycle_expr} IN ('active', 'dormant')"
       else:
-        sql_out += f"AND {lifecycle_expr} = 'active' "
+        base_lc = f"{lifecycle_expr} = 'active'"
+      if enforcer_fallback_sql:
+        sql_out += f"AND ({base_lc}{enforcer_fallback_sql}) "
+        params_list.extend(enforcer_fallback_params)
+      else:
+        sql_out += f"AND {base_lc} "
     elif qfilter.lifecycle == LIFECYCLE_ACTIVE:
-      sql_out += f"AND {lifecycle_expr} = 'active' "
+      base_lc = f"{lifecycle_expr} = 'active'"
+      if enforcer_fallback_sql:
+        sql_out += f"AND ({base_lc}{enforcer_fallback_sql}) "
+        params_list.extend(enforcer_fallback_params)
+      else:
+        sql_out += f"AND {base_lc} "
     elif qfilter.lifecycle == LIFECYCLE_DORMANT:
       sql_out += f"AND {lifecycle_expr} = 'dormant' "
     elif qfilter.lifecycle == LIFECYCLE_GRADUATED:
@@ -993,6 +1020,23 @@ def _execute_with_curation_migration(
     raise
 
 
+def _normalize_missing_enforcers(
+    raw: Optional[Union[str, Iterable[str]]],
+) -> Tuple[str, ...]:
+  """Normalizes optional missing enforcer tool prefixes into a deduplicated tuple."""
+  if raw is None:
+    return ()
+  items: Iterable[str] = (raw,) if isinstance(raw, str) else raw
+  seen: Set[str] = set()
+  ordered: List[str] = []
+  for item in items:
+    tok = str(item or "").strip().lower().rstrip(":")
+    if tok and tok not in seen:
+      seen.add(tok)
+      ordered.append(tok)
+  return tuple(ordered)
+
+
 def _resolve_query_filter(
     *,
     query: str = "",
@@ -1007,6 +1051,7 @@ def _resolve_query_filter(
     exclude_categories: Optional[Iterable[str]] = None,
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
+    missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> ScarQueryFilter:
@@ -1027,6 +1072,7 @@ def _resolve_query_filter(
         exclude_categories is not None,
         include_dormant is not None,
         lifecycle is not None,
+        missing_enforcers is not None,
         config is not None,
     ))
     if has_legacy:
@@ -1055,6 +1101,9 @@ def _resolve_query_filter(
         exclude_categories=tuple(excluded_tokens),
         include_dormant=bool(query_filter.include_dormant),
         lifecycle=norm_lifecycle,
+        missing_enforcers=_normalize_missing_enforcers(
+            query_filter.missing_enforcers
+        ),
     )
 
   excluded_tokens = resolve_excluded_category_tokens(exclude_categories)
@@ -1086,6 +1135,7 @@ def _resolve_query_filter(
       exclude_categories=tuple(excluded_tokens),
       include_dormant=resolved_include_dormant,
       lifecycle=norm_lifecycle,
+      missing_enforcers=_normalize_missing_enforcers(missing_enforcers),
   )
 
 
@@ -1105,6 +1155,7 @@ def _query_scars_connection(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -1122,6 +1173,7 @@ def _query_scars_connection(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      missing_enforcers=missing_enforcers,
       config=config,
       query_filter=query_filter,
   )
@@ -1283,6 +1335,7 @@ def _query_single_scars_db(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -1303,6 +1356,7 @@ def _query_single_scars_db(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      missing_enforcers=missing_enforcers,
       config=config,
       query_filter=query_filter,
   )
@@ -1375,6 +1429,7 @@ def query_scars(
     include_dormant: Optional[bool] = None,
     lifecycle: Optional[str] = None,
     *,
+    missing_enforcers: Optional[Iterable[str]] = None,
     config: Optional[Mapping[str, Any]] = None,
     query_filter: Optional[ScarQueryFilter] = None,
 ) -> List[Dict[str, Any]]:
@@ -1385,7 +1440,8 @@ def query_scars(
   ``raw_circuit_breaker`` is non-empty). Resolves omitted ``include_dormant``
   from ``config["scars"]["includeDormant"]`` (default ``True``) so active and
   dormant scars stay included while code-graduated scars remain excluded unless
-  selected via ``lifecycle``. Sibling rows inside the same SQLite database
+  selected via ``lifecycle`` or kept active via ``missing_enforcers`` when their
+  external CLI enforcer is absent. Sibling rows inside the same SQLite database
   never shadow one another. Between tiers, higher-precedence primary IDs and
   legacy ``original_id`` aliases shadow matching lower-precedence rows without
   reading upstream ``ss_id`` values.
@@ -1414,6 +1470,9 @@ def query_scars(
       (True) while still excluding graduated scars.
     lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
       ``graduated``, or ``all``). Takes precedence over ``include_dormant``.
+    missing_enforcers: Optional iterable of lowercase enforcer prefixes (for
+      example ``("semgrep",)``) whose ``graduated`` scars remain active as
+      prose during default or ``active`` queries.
     config: Optional workflow configuration mapping supplying
       ``scars.queryLimit`` and ``scars.includeDormant`` when per-call overrides
       are omitted. Mutually exclusive with ``query_filter``.
@@ -1440,6 +1499,7 @@ def query_scars(
       exclude_categories=exclude_categories,
       include_dormant=include_dormant,
       lifecycle=lifecycle,
+      missing_enforcers=missing_enforcers,
       config=config,
       query_filter=query_filter,
   )
@@ -1476,6 +1536,7 @@ def query_scars(
         exclude_categories=qfilter.exclude_categories,
         include_dormant=qfilter.include_dormant,
         lifecycle=qfilter.lifecycle,
+        missing_enforcers=qfilter.missing_enforcers,
     )
     db_matches = _query_single_scars_db(
         db_path=single_path,

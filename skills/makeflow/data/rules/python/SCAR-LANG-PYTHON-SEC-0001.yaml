@@ -1,0 +1,15 @@
+rules:
+  - id: SCAR-LANG-PYTHON-SEC-0001
+    languages: [python]
+    severity: ERROR
+    message: "SCAR-LANG-PYTHON-SEC-0001: Avoid pickle/shelve deserialization on untrusted data. Use JSON or an explicit schema format instead."
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: pickle.Unpickler(...)
+      - pattern: shelve.open(...)
+    metadata:
+      scar_id: SCAR-LANG-PYTHON-SEC-0001
+      license: MIT
+      author: makeflow
+      category: SEC

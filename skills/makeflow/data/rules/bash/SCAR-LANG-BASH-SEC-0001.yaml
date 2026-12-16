@@ -1,0 +1,11 @@
+rules:
+  - id: SCAR-LANG-BASH-SEC-0001
+    languages: [bash]
+    severity: ERROR
+    message: "SCAR-LANG-BASH-SEC-0001: Avoid Bash eval on dynamic strings. Use Bash arrays for dynamic command arguments instead."
+    pattern: eval ...
+    metadata:
+      scar_id: SCAR-LANG-BASH-SEC-0001
+      license: MIT
+      author: makeflow
+      category: SEC
