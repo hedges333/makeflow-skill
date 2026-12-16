@@ -130,6 +130,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-500: Slim workflow_query_scars MCP payloads to compact JSON with essential fields plus title, slim alreadyLoaded reminders, and opt-in includeMetadata.
 - GH-502: Decompose monolithic tests/test_cross_agent_compatibility.py into shared tests/cross_agent_helpers.py, nine domain-scoped tests/test_compat_*.py suites, and tests/test_cross_agent_decomposition.py with Makefile test-compat discovery.
 - GH-523: Deduplicate SQLite scar graduation and lifecycle writes into lib/scars/indexing.py, re-export via lib/scars/db.py, override SCAR-ARCH-0001, and rebuild scars_registry.db.
+- GH-531: Rename scar lifecycle 'graduated' to 'automated', add 'hybrid' state, transition SCAR-TOOL-0016 and Semgrep seed scars, and keep legacy compatibility.
 
 ### Fixed
 
