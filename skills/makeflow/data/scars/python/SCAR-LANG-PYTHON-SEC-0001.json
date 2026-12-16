@@ -43,7 +43,7 @@
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (pickle module)",
   "reference_url": "https://docs.python.org/3/library/pickle.html",
-  "lifecycle": "graduated",
+  "lifecycle": "automated",
   "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
   "active": 1,
   "vetted": 1

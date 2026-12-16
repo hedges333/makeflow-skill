@@ -28,6 +28,9 @@ from lib.scars.metadata import extract_scar_metadata, parse_json_list
 from lib.scars.ontology import DOMAIN_CATEGORY_ONTOLOGY, compute_canonical_scar_id
 from lib.scars.db import (
     DEFAULT_REGISTRY_URL,
+    ENFORCED_SCAR_LIFECYCLES,
+    LEGACY_LIFECYCLE_ALIASES,
+    LIFECYCLE_ACTIVE,
     RAW_HASH_VERSION,
     backfill_raw_hashes_if_needed,
     classify_upstream_lifecycle,
@@ -144,32 +147,38 @@ def _reconcile_matched_upstream_record(
   derived_lifecycle = parsed["derived_lifecycle"]
   derived_enforced = parsed["derived_enforced"]
 
+  raw_existing_lc = str(existing.get("lifecycle") or LIFECYCLE_ACTIVE).strip().lower()
+  existing_lifecycle = LEGACY_LIFECYCLE_ALIASES.get(
+      raw_existing_lc, raw_existing_lc or LIFECYCLE_ACTIVE
+  )
+  locally_enforced = (
+      existing_lifecycle in ENFORCED_SCAR_LIFECYCLES
+      and bool(existing["enforced_by"])
+  )
+
   if existing["raw_hash"] == parsed["raw_hash"]:
     if existing["override"] == 0:
-      locally_graduated = (
-          existing["lifecycle"] == "graduated" and bool(existing["enforced_by"])
-      )
       status_changed = existing["graduation_status"] != grad_status
       upstream_enforced_changed = (
           derived_enforced is not None
           and existing["enforced_by"] != derived_enforced
       )
-      if locally_graduated and status_changed:
+      if locally_enforced and status_changed:
         notices.append(
-            f"Notice: upstream status changed on locally graduated scar "
+            f"Notice: upstream status changed on locally {existing_lifecycle} scar "
             f"{existing['id']} (ss_id={raw_upstream_id}); preserved "
-            f"lifecycle='graduated' and enforced_by={existing['enforced_by']!r}.\n"
+            f"lifecycle={existing_lifecycle!r} and enforced_by={existing['enforced_by']!r}.\n"
         )
         return (
             "status_only",
             {
                 "graduation_status": grad_status,
-                "lifecycle": existing["lifecycle"],
+                "lifecycle": existing_lifecycle,
                 "enforced_by": existing["enforced_by"],
             },
             notices,
         )
-      if (not locally_graduated) and (
+      if (not locally_enforced) and (
           status_changed or upstream_enforced_changed
       ):
         return (
@@ -265,14 +274,11 @@ def _reconcile_matched_upstream_record(
     common["vetted"] = 0
     return "override_change", common, notices
 
-  locally_graduated = (
-      existing["lifecycle"] == "graduated" and bool(existing["enforced_by"])
-  )
-  if locally_graduated:
+  if locally_enforced:
     notices.append(
-        f"Notice: upstream change on locally graduated scar "
+        f"Notice: upstream change on locally {existing_lifecycle} scar "
         f"{existing['id']} (ss_id={raw_upstream_id}); preserved "
-        f"lifecycle='graduated' and enforced_by={existing['enforced_by']!r}.\n"
+        f"lifecycle={existing_lifecycle!r} and enforced_by={existing['enforced_by']!r}.\n"
     )
   common.update({
       "wound": None,
@@ -285,9 +291,9 @@ def _reconcile_matched_upstream_record(
       "vetted": 0,
       "override": 0,
       "override_notes": None,
-      "lifecycle": "graduated" if locally_graduated else derived_lifecycle,
+      "lifecycle": existing_lifecycle if locally_enforced else derived_lifecycle,
       "enforced_by": (
-          existing["enforced_by"] if locally_graduated else derived_enforced
+          existing["enforced_by"] if locally_enforced else derived_enforced
       ),
   })
   return "full_reset", common, notices
@@ -792,8 +798,9 @@ class SyncSyntheticScarsScript(BaseScript):
         f"Scars needing override reconciliation: {counts['needs_reconciliation']}\n"
         f"Active scars: {counts['active']}\n"
         f"Inactive scars: {counts['inactive']}\n"
+        f"Hybrid scars: {counts['hybrid']}\n"
+        f"Automated scars: {counts['automated']}\n"
         f"Dormant scars: {counts['dormant']}\n"
-        f"Graduated scars: {counts['graduated']}\n"
         f"Vetted scars: {counts['vetted']}\n"
         f"Unvetted scars: {counts['unvetted']}\n"
         f"Overridden scars: {counts['overridden']}\n"

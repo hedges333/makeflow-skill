@@ -1,9 +1,10 @@
-"""SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391).
+"""SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391, GH-531).
 
-Owns canonical ``scars`` column definitions, three-state lifecycle and
-``D < N * C`` graduation helpers, pipeline SQL predicates, FTS5 table creation
-and rebuild helpers, curation-column migrations, raw-hash backfills, and
-collision-free tier-scoped scar ID allocation.
+Owns canonical ``scars`` column definitions, four-state lifecycle
+(``active``, ``hybrid``, ``automated``, ``dormant``) and ``D < N * C``
+graduation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
+helpers, curation-column and legacy lifecycle migrations, raw-hash backfills,
+and collision-free tier-scoped scar ID allocation.
 """
 
 from dataclasses import dataclass
@@ -23,18 +24,27 @@ DEFAULT_REGISTRY_URL = "https://syntheticscars.org/registry.json"
 RAW_HASH_VERSION = "4fields-v1"
 
 LIFECYCLE_ACTIVE = "active"
+LIFECYCLE_HYBRID = "hybrid"
+LIFECYCLE_AUTOMATED = "automated"
 LIFECYCLE_DORMANT = "dormant"
-LIFECYCLE_GRADUATED = "graduated"
 
+ENFORCED_SCAR_LIFECYCLES: Tuple[str, ...] = (
+    LIFECYCLE_HYBRID,
+    LIFECYCLE_AUTOMATED,
+)
 VALID_SCAR_LIFECYCLES: Tuple[str, ...] = (
     LIFECYCLE_ACTIVE,
+    LIFECYCLE_HYBRID,
+    LIFECYCLE_AUTOMATED,
     LIFECYCLE_DORMANT,
-    LIFECYCLE_GRADUATED,
 )
 VALID_QUERY_LIFECYCLES: Tuple[str, ...] = (
     *VALID_SCAR_LIFECYCLES,
     "all",
 )
+LEGACY_LIFECYCLE_ALIASES: Dict[str, str] = {
+    "graduated": LIFECYCLE_AUTOMATED,
+}
 
 PERMISSIVE_SCAR_LICENSES: Tuple[str, ...] = (
     "MIT",
@@ -56,7 +66,7 @@ _PERMISSIVE_SCAR_LICENSE_SET = frozenset(PERMISSIVE_SCAR_LICENSES)
 
 _DORMANT_STATUS_RE = re.compile(r"^\s*dormant\b", re.IGNORECASE)
 _CODE_GRADUATED_STATUS_RE = re.compile(
-    r"(?:^code[\s_-]*graduated\b|^enforced\b|^graduated\s*\(\s*(?:code|enforced|deterministic|lint|hook|test|gate|schema)\b)",
+    r"(?:^automated\b|^code[\s_-]*graduated\b|^enforced\b|^graduated\s*\(\s*(?:code|enforced|deterministic|lint|hook|test|gate|schema)\b)",
     re.IGNORECASE,
 )
 
@@ -64,8 +74,9 @@ GRADUATION_CROSSOVER_FORMULA = "D < N * C"
 GRADUATION_CROSSOVER_QUESTION = (
     "Does deterministic enforcement satisfy D < N * C (one-time build cost D "
     "less than expected runs N times per-run prose cost C)? If a deterministic "
-    "lint, test, schema gate, or hook can replace this prose rule, graduate "
-    "the scar with enforced_by so hot prompt queries stop injecting it."
+    "lint, test, schema gate, or hook enforces this rule, transition the scar "
+    "to automated (or hybrid when uncovered surfaces still need prose) with "
+    "enforced_by."
 )
 
 
@@ -123,6 +134,7 @@ def normalize_lifecycle(
     *,
     default: str = LIFECYCLE_ACTIVE,
     allow_all: bool = False,
+    allow_legacy: bool = True,
 ) -> str:
   """Normalize and validate a scar lifecycle token.
 
@@ -130,9 +142,11 @@ def normalize_lifecycle(
     value: Raw lifecycle string or None.
     default: Default lifecycle when ``value`` is None or empty.
     allow_all: When True, also accept ``"all"`` for query filters.
+    allow_legacy: When True (default), map legacy lifecycle alias
+      ``"graduated"`` to ``"automated"``.
 
   Returns:
-    Normalized lowercase lifecycle string.
+    Normalized lowercase canonical lifecycle string.
 
   Raises:
     ValueError: If ``value`` is not a recognized lifecycle token.
@@ -147,6 +161,8 @@ def normalize_lifecycle(
     raise ValueError(
         f"Invalid lifecycle {value!r}. Expected one of: {', '.join(allowed)}."
     )
+  if allow_legacy and cleaned in LEGACY_LIFECYCLE_ALIASES:
+    cleaned = LEGACY_LIFECYCLE_ALIASES[cleaned]
   if cleaned not in allowed:
     raise ValueError(
         f"Invalid lifecycle '{value}'. Expected one of: {', '.join(allowed)}."
@@ -306,11 +322,11 @@ def validate_lifecycle_enforcement(
     return errors
 
   cleaned = raw_enforced.strip()
-  if norm_lifecycle == LIFECYCLE_GRADUATED and not cleaned:
+  if norm_lifecycle in ENFORCED_SCAR_LIFECYCLES and not cleaned:
     errors.append(
-        f"{prefix}with lifecycle='graduated' requires a non-empty 'enforced_by' reference."
+        f"{prefix}with lifecycle='{norm_lifecycle}' requires a non-empty 'enforced_by' reference."
     )
-  elif norm_lifecycle != LIFECYCLE_GRADUATED and cleaned:
+  elif norm_lifecycle not in ENFORCED_SCAR_LIFECYCLES and cleaned:
     errors.append(
         f"{prefix}with lifecycle='{norm_lifecycle}' must leave 'enforced_by' empty or null."
     )
@@ -342,7 +358,7 @@ def classify_upstream_lifecycle(
   )
 
   raw_status = str(graduation_status or "").strip()
-  fallback_enforced = f"upstream:{raw_status}" if raw_status else "upstream:graduated"
+  fallback_enforced = f"upstream:{raw_status}" if raw_status else "upstream:automated"
 
   if isinstance(lifecycle, str) and lifecycle.strip():
     try:
@@ -350,7 +366,7 @@ def classify_upstream_lifecycle(
     except ValueError:
       norm = None
     if norm is not None:
-      if norm == LIFECYCLE_GRADUATED:
+      if norm in ENFORCED_SCAR_LIFECYCLES:
         return norm, (clean_enforced or fallback_enforced)
       return norm, None
 
@@ -362,7 +378,7 @@ def classify_upstream_lifecycle(
     if clean_enforced is not None or (
         raw_status and _CODE_GRADUATED_STATUS_RE.match(raw_status)
     ):
-      return LIFECYCLE_GRADUATED, (clean_enforced or fallback_enforced)
+      return LIFECYCLE_AUTOMATED, (clean_enforced or fallback_enforced)
 
   return LIFECYCLE_ACTIVE, None
 
@@ -392,8 +408,9 @@ def evaluate_graduation_crossover(
   should_grad = d_val < projected
   if should_grad:
     recommendation = (
-        "Graduate this scar to deterministic code (lint, test, schema gate, or hook) "
-        "and record enforced_by so hot prompt queries stop injecting prose."
+        "Transition this scar to deterministic code (lint, test, schema gate, or hook) "
+        "and record enforced_by: use lifecycle 'automated' to exclude it from default "
+        "prose queries, or 'hybrid' when prose guidance must stay visible."
     )
   else:
     recommendation = (
@@ -726,8 +743,20 @@ def _backfill_dormant_lifecycle(cur: sqlite3.Cursor) -> int:
   return int(cur.rowcount or 0)
 
 
+def _migrate_legacy_graduated_lifecycle(cur: sqlite3.Cursor) -> int:
+  """Idempotently migrates legacy ``lifecycle='graduated'`` rows to ``'automated'``."""
+  cur.execute(
+      """
+      UPDATE scars
+      SET lifecycle = 'automated'
+      WHERE LOWER(TRIM(COALESCE(lifecycle, ''))) = 'graduated'
+      """
+  )
+  return int(cur.rowcount or 0)
+
+
 def _migrate_missing_curation_columns(conn: sqlite3.Connection) -> bool:
-  """Adds missing curation and lifecycle columns to a legacy ``scars`` table in place."""
+  """Adds missing curation and lifecycle columns and migrates legacy graduated rows in place."""
   try:
     cur = conn.cursor()
     cur.execute("PRAGMA table_info(scars)")
@@ -742,9 +771,12 @@ def _migrate_missing_curation_columns(conn: sqlite3.Connection) -> bool:
           added_lifecycle = True
     if added_lifecycle:
       _backfill_dormant_lifecycle(cur)
-    if added:
+    migrated = 0
+    if "lifecycle" in existing_cols or added_lifecycle:
+      migrated = _migrate_legacy_graduated_lifecycle(cur)
+    if added or migrated > 0:
       conn.commit()
-    return added
+    return added or migrated > 0
   except sqlite3.OperationalError:
     return False
 
@@ -796,6 +828,7 @@ def init_scars_db_schema(conn: sqlite3.Connection) -> bool:
 
   if added_lifecycle:
     _backfill_dormant_lifecycle(cur)
+  _migrate_legacy_graduated_lifecycle(cur)
 
   cur.execute(
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_scars_ss_id "

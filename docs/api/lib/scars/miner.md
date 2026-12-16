@@ -27,10 +27,10 @@ Attributes:
   socratic_probe: One to three Simple English questions ending in ``?``.
   circuit_breaker: Optional explicit halt trigger before the permanent reflex.
   applies_when: Optional trigger scope summary.
-  lifecycle: Operational lifecycle state (``active``, ``dormant``, or
-    ``graduated``).
+  lifecycle: Operational lifecycle state (``active``, ``hybrid``,
+    ``automated``, or ``dormant``).
   enforced_by: Optional deterministic enforcement pointer required when
-    ``lifecycle`` is ``graduated``.
+    ``lifecycle`` is ``hybrid`` or ``automated``.
 
 ### `class SqliteScarStore`
 
@@ -60,13 +60,16 @@ Update operational ``lifecycle`` and ``enforced_by`` for an existing scar.
 
 Delegates atomically to ``set_scar_lifecycle_in_db``, rebuilding
 ``scars_fts`` and refreshing ``meta.db_size_bytes``. Transitioning to
-``lifecycle = 'graduated'`` also sets ``vetted = 1``.
+``lifecycle = 'hybrid'`` or ``lifecycle = 'automated'`` also sets
+``vetted = 1``.
 
 Args:
   db_path: Target SQLite scars database file path.
   scar_id: Existing scar identifier to transition.
-  lifecycle: Target lifecycle state (``active``, ``dormant``, or ``graduated``).
-  enforced_by: Deterministic enforcement pointer (required for ``graduated``).
+  lifecycle: Target lifecycle state (``active``, ``hybrid``,
+    ``automated``, or ``dormant``).
+  enforced_by: Deterministic enforcement pointer (required for ``hybrid``
+    and ``automated``).
 
 Returns:
   Structured receipt with ``scarId``, ``dbPath``, ``lifecycle``, and ``enforcedBy``.

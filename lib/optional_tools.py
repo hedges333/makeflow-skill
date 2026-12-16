@@ -62,9 +62,9 @@ class OptionalToolStatus:
 OPTIONAL_TOOL_SPECS: Dict[str, OptionalToolSpec] = {
     "semgrep": OptionalToolSpec(
         name="semgrep",
-        summary="polyglot graduated-scar static checks",
+        summary="polyglot automated-scar static checks",
         fallback_note=(
-            "Semgrep checks are skipped and Semgrep-graduated scars stay "
+            "Semgrep checks are skipped and Semgrep-automated scars stay "
             "active as prose scars in workflow_query_scars"
         ),
         pip_package="semgrep",

@@ -209,7 +209,9 @@ class TestScarJsonLoadingAndValidation(unittest.TestCase):
         ("unknown_key", _make_valid_scar_json(unexpected_extra="nope"), "unknown key"),
         ("category_mismatch", _make_valid_scar_json(category="ARCH"), "category"),
         ("lang_ns_mismatch", _make_valid_scar_json(languages=["rust"]), "namespace"),
-        ("bad_lifecycle", _make_valid_scar_json(lifecycle="graduated", enforced_by=None), "enforced_by"),
+        ("bad_lifecycle_automated", _make_valid_scar_json(lifecycle="automated", enforced_by=None), "enforced_by"),
+        ("bad_lifecycle_hybrid", _make_valid_scar_json(lifecycle="hybrid", enforced_by=None), "enforced_by"),
+        ("bad_lifecycle_legacy", _make_valid_scar_json(lifecycle="graduated", enforced_by=None), "enforced_by"),
         ("bad_targets", _make_valid_scar_json(mf_targets=[20], workflow_phases=["Target 30: tdd"]), "mf_targets"),
         ("bool_active", _make_valid_scar_json(active=True), "active"),
     )

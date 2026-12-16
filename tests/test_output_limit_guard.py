@@ -684,8 +684,8 @@ class TestBundledScarAndDocsSync(unittest.TestCase):
       rec = json.load(fh)
     self.assertEqual(rec["id"], "SCAR-TOOL-0016")
     self.assertEqual(rec["original_id"], "SCAR-TOOL-16")
-    self.assertEqual(rec["lifecycle"], "active")
-    self.assertIsNone(rec["enforced_by"])
+    self.assertEqual(rec["lifecycle"], "hybrid")
+    self.assertEqual(rec["enforced_by"], "lib/guards/output_limit_guard.py")
     self.assertEqual(rec["active"], 1)
 
     bundled_db = os.path.join(
@@ -696,6 +696,19 @@ class TestBundledScarAndDocsSync(unittest.TestCase):
         rows = query_scars(bundled_db, query=query_text, limit=25)
         ids = [r["id"] for r in rows]
         self.assertIn("SCAR-TOOL-0016", ids, f"Missing from query={query_text!r}: {ids}")
+        hot_rows = query_scars(
+            bundled_db, query=query_text, include_dormant=False, limit=25
+        )
+        self.assertIn("SCAR-TOOL-0016", [r["id"] for r in hot_rows])
+
+    hybrid_rows = query_scars(
+        bundled_db, query="SCAR-TOOL-0016", lifecycle="hybrid", limit=5
+    )
+    self.assertEqual([r["id"] for r in hybrid_rows], ["SCAR-TOOL-0016"])
+    self.assertEqual(hybrid_rows[0]["lifecycle"], "hybrid")
+    self.assertEqual(
+        hybrid_rows[0]["enforced_by"], "lib/guards/output_limit_guard.py"
+    )
 
     # Unrelated Dart fork scar stays untouched
     dart_rows = query_scars(

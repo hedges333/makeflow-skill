@@ -35,11 +35,11 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | Odin | `odin test` | `tests/smoke_test.odin` | `odin check -vet`, `odinfmt` | [Odin Guide](../skills/makeflow/references/polyglot/odin.md) |
 | D | `dub test` / `dmd -unittest` | `source/smoke_test.d` | `dscanner`, `dfmt` | [D Guide](../skills/makeflow/references/polyglot/dlang.md) |
 
-## Polyglot Semgrep Graduated-Scar Rules
+## Polyglot Semgrep Automated-Scar Rules
 
 Makeflow ships original MIT-licensed Semgrep YAML rules under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
 During Target 30, Target 50, and `make test-static`, `scripts/semgrep_check.py` detects repository languages and runs matching local rule packs offline (`--metrics=off --disable-version-check`).
 Makeflow resolves `semgrep` across `<repo>/.venv/bin/semgrep` and `PATH` and never bundles or links the Semgrep binary.
 When `semgrep` is absent, Makeflow emits a non-fatal warning with platform-default and local `.venv` install instructions.
-In that state, `workflow_query_scars` keeps `semgrep:` graduated scars active as prose so safety rules never disappear silently.
+In that state, `workflow_query_scars` keeps `semgrep:` automated scars active as prose so safety rules never disappear silently.
 Inside a Makeflow checkout, run `make setup-venv` to install both `ruff` and `semgrep` into `.venv`.

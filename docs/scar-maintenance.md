@@ -117,11 +117,11 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
 
 1. **`make sync-scars`** (`scripts/sync_synthetic_scars.py`): Fetches `https://syntheticscars.org/registry.json` deterministically without invoking an AI agent.
    - Reads existing upstream records from `skills/makeflow/data/scars_upstream/` and writes created or updated upstream scars as per-scar JSON files plus `_sync_meta.json`.
-   - Inserts unseen upstream `ss_id` records with `active = 1, vetted = 0, override = 0`. Maps upstream `Dormant*` and code-graduated statuses into `lifecycle` and `enforced_by`.
-   - Leaves `skills/makeflow/data/scars/` Makeflow files untouched. Updates `graduation_status`, `lifecycle`, and `enforced_by` on non-overridden scars when upstream status changes without changing `raw_hash`.
+   - Inserts unseen upstream `ss_id` records with `active = 1, vetted = 0, override = 0`. Maps upstream `Dormant*` and code-enforced statuses into `lifecycle` (`dormant` or `automated`) and `enforced_by`.
+   - Leaves `skills/makeflow/data/scars/` Makeflow files untouched. Updates `graduation_status`, `lifecycle`, and `enforced_by` on non-overridden scars when upstream status changes without changing `raw_hash`, while preserving locally `automated` and `hybrid` scars.
    - Updates `raw_*` and `raw_hash` when a non-overridden scar (`override = 0`) changes upstream. Clears derived prose to `null` and resets `active = 1, vetted = 0, override = 0`.
    - Updates `raw_*` and `raw_hash` and sets `vetted = 0` when an overridden scar (`override = 1`) changes upstream. Preserves `override = 1`, `override_notes`, and custom Makeflow prose.
-   - Compiles `skills/makeflow/data/scars_registry.db` deterministically from both JSON trees. Prints status counts including `Dormant scars`, `Graduated scars`, `Scars needing processing`, and `Scars needing override reconciliation`.
+   - Compiles `skills/makeflow/data/scars_registry.db` deterministically from both JSON trees. Prints status counts including `Dormant scars`, `Hybrid scars`, `Automated scars`, `Scars needing processing`, and `Scars needing override reconciliation`.
 2. **Interactive `agy` session + `scripts/maintain_scars.py`**: Uses one warm interactive session to review accuracy and reconcile overrides. Writes Simple English prose and semantic Socratic probes into upstream JSON files, then compiles SQLite via deterministic Python scripts.
 
 ## Deterministic Maintainer CLI (`scripts/maintain_scars.py`)
@@ -135,8 +135,8 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
   - `unvetted_complete` lists complete rows with `vetted = 0`.
   - Optional flags: `--mode all|reconcile|unprocessed|unvetted`, `--limit <N>`.
-- **`query`**: Opens SQLite read-only and filters scars by operational lifecycle (`--scars=active|dormant|graduated|all`, default `active`). Use `--scars=dormant` after model upgrades to audit non-monotonic regressions.
-- **`graduate --id <ID> --enforced-by <ref>`**: Evaluates optional `--d-cost`, `--n-runs`, and `--c-cost` under `D < N * C`. Sets `lifecycle = 'graduated'` and `enforced_by` so hot prompt queries stop injecting prose.
+- **`query`**: Opens SQLite read-only and filters scars by operational lifecycle (`--scars=active|hybrid|automated|dormant|all`, default `active`). Legacy `--scars=graduated` maps cleanly to `automated`. Use `--scars=dormant` after model upgrades to audit non-monotonic regressions.
+- **`graduate --id <ID> --enforced-by <ref> [--lifecycle automated|hybrid]`**: Evaluates optional `--d-cost`, `--n-runs`, and `--c-cost` under `D < N * C`. Sets `lifecycle = 'automated'` by default to exclude prose queries. Use `--lifecycle hybrid` to keep prose visible alongside `enforced_by`.
 - **`validate --input <file>`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and validates candidate JSON without modifying files. Accepts one scar object, an array of objects, or `{"scars": [...]}`.
   - Enforces `ScarCandidateValidator`, `validate_socratic_probe()`, and `validate_keywords()`.
   - Descriptive fields (`wound`, `trap`) stay at 25 words or fewer per sentence. Procedural fields (`circuit_breaker`, `reflex`) stay at 20 words or fewer per sentence.
@@ -144,7 +144,7 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
   - Normal scars (`override = 0`) enforce byte-for-byte code and math span parity plus `circuit_breaker` parity against `raw_*`. They require empty or `null` `override_notes`.
   - Overridden scars (`override = 1`) require non-empty `override_notes`. They relax raw-span and raw-circuit-breaker parity while enforcing Simple English and Socratic probe rules.
   - Ignored scars (`active = 0`) require `vetted = 1`, `override = 0`, and empty or `null` `override_notes`.
-  - Lifecycle fields (`lifecycle` in `active`, `dormant`, `graduated`, and optional `enforced_by`) require non-empty `enforced_by` when `lifecycle = 'graduated'`. Active and dormant rows must keep `enforced_by` empty or `null`.
+  - Lifecycle fields accept `active`, `hybrid`, `automated`, `dormant`, or legacy `graduated` (normalized to `automated`). Hybrid and automated rows require non-empty `enforced_by`. Active and dormant rows must keep `enforced_by` empty or `null`.
   - Accepts optional curated `languages`, optional `target_namespace` (`SCAR-{DOMAIN}` or `SCAR-LANG-{LANG}-{DOMAIN}`), optional `target_domain`, and optional provenance fields (`license`, `reference_source`, `reference_url`). Validates consistency between `target_namespace`, `target_domain`, and `languages`, and requires HTTP(S) URLs for non-empty `reference_url`.
   - Rejects unknown JSON keys and attempts to mutate immutable columns (`source`, `ss_id`, `original_id`, `title`, `category`, `applies_when`, `raw_*`, `raw_hash`).
 - **`save --input <file>`**: Re-runs full validation first and exits `1` with zero writes if any record fails. On valid input, writes updated upstream JSON files atomically under `skills/makeflow/data/scars_upstream/` and deletes old paths on ID rename or primary-language change. Preserves `ss_id`, recompiles SQLite deterministically (skipping `VACUUM` with `--no-vacuum`), and emits old-to-new mappings under `renamed`.
@@ -159,18 +159,19 @@ The bundled `skills/makeflow/data/scars_registry.db` file is a compilation with 
 3. **Downstream Local Freedom**: Downstream users may synthesize scars from any source they choose into their own project-local `.workflow/scars/scars_registry.db`.
 4. **Original Simple English Prose**: Write original Simple English prose in every bundled scar and record per-row `license`, `reference_source`, and `reference_url` attribution.
 
-## Semgrep Graduated-Scar Rules (`skills/makeflow/data/rules/`)
+## Semgrep Automated-Scar Rules (`skills/makeflow/data/rules/`)
 
 Store original MIT-licensed Semgrep YAML rules under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
 Never copy proprietary or non-permissive Semgrep Registry Pro rules into this repository.
 Every rule file must declare `metadata.scar_id` matching the filename stem and `metadata.license: MIT`.
-To graduate a scar, set `"lifecycle": "graduated"` and `"enforced_by": "semgrep:skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml"` in its JSON file.
+To automate a scar with Semgrep, set `"lifecycle"` to `"automated"` or `"hybrid"` in its JSON file.
+Set `"enforced_by"` to `"semgrep:skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml"`.
 Run `make build-scars` to recompile the bundled SQLite registry.
 Run `python3 scripts/semgrep_check.py --validate-rules --strict` to verify rule metadata, MIT attribution, and scar mapping.
 Both `make validate` and `make test` run this check automatically.
 The validator reads rule YAML via `ruamel.yaml` (installed with `semgrep` via `make setup-venv`) or `PyYAML`.
 When `semgrep` is installed, `--validate-rules` also compiles rule packs offline via `semgrep scan`.
-When a user lacks `semgrep`, `workflow_query_scars` keeps `semgrep:` graduated scars active as prose with a non-fatal install warning.
+When a user lacks `semgrep`, `workflow_query_scars` keeps `semgrep:` automated scars active as prose with a non-fatal install warning.
 
 ## Candidate JSON Schema
 
@@ -303,7 +304,7 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
 
 6. Vet any remaining unvetted_complete scars autonomously:
    - Review each scar for technical accuracy, relevance, Simple English compliance, happy-path keywords, and Socratic probe quality.
-   - Check the D < N * C graduation law. If a deterministic lint, test, schema gate, or hook replaces prose, set lifecycle to graduated with enforced_by or run maintain_scars.py graduate.
+   - Check the D < N * C graduation law. If deterministic code enforces the scar, set lifecycle to automated or hybrid with enforced_by. You can also run maintain_scars.py graduate.
    - For sound scars that do not need an override, set active = 1, vetted = 1, override = 0, and override_notes = null and save through scripts/maintain_scars.py save without pausing.
    - Pause for human-interaction vetting only when a scar looks wrong, misleading, or inapplicable and may need override = 1 (with override_notes) or active = 0.
    - For flagged scars, show id, ss_id, title, wound, trap, circuit_breaker, reflex, socratic_probe, and your analysis, then wait for my decision before saving.

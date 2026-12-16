@@ -32,7 +32,7 @@ try:
       save_session_scars,
   )
 except ImportError:
-  VALID_QUERY_LIFECYCLES = ("active", "dormant", "graduated", "all")
+  VALID_QUERY_LIFECYCLES = ("active", "hybrid", "automated", "dormant", "all")
   format_mcp_scar = None
   format_mcp_scar_reminder = None
   normalize_lifecycle = None
@@ -528,10 +528,10 @@ def handle_tools_list(request_id):
                       "type": "boolean",
                       "description": (
                           "Optional override controlling whether dormant scars"
-                          " are included alongside active scars (defaults to"
-                          " scars.includeDormant in config, default"
-                          f" {str(DEFAULT_SCAR_INCLUDE_DORMANT).lower()})."
-                          " Still excludes code-graduated scars."
+                          " are included alongside active and hybrid scars"
+                          " (defaults to scars.includeDormant in config,"
+                          f" default {str(DEFAULT_SCAR_INCLUDE_DORMANT).lower()})."
+                          " Still excludes automated scars."
                       ),
                   },
                   "lifecycle": {
@@ -539,11 +539,11 @@ def handle_tools_list(request_id):
                       "enum": list(VALID_QUERY_LIFECYCLES),
                       "description": (
                           "Optional explicit scar lifecycle filter ('active',"
-                          " 'dormant', 'graduated', or 'all'). Takes"
+                          " 'hybrid', 'automated', 'dormant', or 'all'). Takes"
                           " precedence over includeDormant when set. Omitting"
                           " lifecycle honors scars.includeDormant (default"
                           f" {str(DEFAULT_SCAR_INCLUDE_DORMANT).lower()})"
-                          " while excluding 'graduated'."
+                          " while excluding 'automated'."
                       ),
                   },
                   "includeMetadata": {
@@ -2002,7 +2002,8 @@ def handle_tools_call(request_id, tool_name, arguments):
           enf
           for row in raw_results
           if row.get("id") in returned_ids
-          and str(row.get("lifecycle") or "").strip().lower() == "graduated"
+          and str(row.get("lifecycle") or "").strip().lower()
+          in ("automated", "graduated")
           for enf in missing_enforcers
           if str(row.get("enforced_by") or "").strip().lower().startswith(f"{enf}:")
       })
@@ -2010,7 +2011,7 @@ def handle_tools_call(request_id, tool_name, arguments):
         checkout_flag = bool(is_checkout_fn(ws)) if is_checkout_fn else False
         response_payload["warnings"] = [
             (
-                f"{enf} is not installed; {enf}-graduated scars remain active "
+                f"{enf} is not installed; {enf}-automated scars remain active "
                 f"as prose in workflow_query_scars. Install {enf} ("
                 f"{format_install_fn(enf, is_makeflow_checkout=checkout_flag) if format_install_fn else enf})."
             )

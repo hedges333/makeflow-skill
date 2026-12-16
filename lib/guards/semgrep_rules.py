@@ -286,7 +286,7 @@ def validate_semgrep_rules(
   Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), ``<lang>/<SCAR-ID>.yaml``
   layout, required Semgrep rule fields, strict ``MIT`` license attribution in
   ``metadata.license``, duplicate rule IDs, and bidirectional parity with
-  ``semgrep:`` graduated scars. Returns a skipped result when neither YAML
+  ``semgrep:`` automated or hybrid scars. Returns a skipped result when neither YAML
   library is installed.
 
   Args:
@@ -491,12 +491,15 @@ def validate_semgrep_rules(
     if file_scar_ids:
       valid_rule_paths[os.path.realpath(abs_path)] = file_scar_ids
 
-  # Bidirectional check: every semgrep:-graduated scar must point inside rules_dir.
+  # Bidirectional check: every semgrep:-enforced scar (automated, hybrid, or legacy graduated) must point inside rules_dir.
   resolved_rules_root = Path(abs_rules_dir).resolve()
   for scar_id, rec in sorted(scars_map.items()):
     lifecycle = str(rec.get("lifecycle") or "active").strip().lower()
     enforced_by = str(rec.get("enforced_by") or "").strip()
-    if lifecycle != "graduated" or not enforced_by.lower().startswith("semgrep:"):
+    if (
+        lifecycle not in ("automated", "hybrid", "graduated")
+        or not enforced_by.lower().startswith("semgrep:")
+    ):
       continue
     rel_target = enforced_by.split(":", 1)[1].strip()
     if not rel_target:

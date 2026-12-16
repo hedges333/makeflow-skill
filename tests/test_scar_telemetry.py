@@ -703,7 +703,7 @@ class TestPlainEnglishTarget90Briefing(unittest.TestCase):
       r_a2 = tier_store.ingest_receipt(anon_2, repo_fingerprint=fp_c, makeflow_version="0.0.1")
       self.assertNotEqual(r_a1["runId"], r_a2["runId"])
 
-      # 6. Dormant and graduated scars (with active = 1) excluded from zeroExposureScars, and legacy schema without active/lifecycle works
+      # 6. Dormant and automated scars (with active = 1) excluded from zeroExposureScars while active and hybrid stay included
       plugin_root = os.path.join(tmp_root, "plugin_lifecycle")
       bundled_db = os.path.join(
           plugin_root, "skills", "makeflow", "data", "scars_registry.db"
@@ -737,22 +737,36 @@ class TestPlainEnglishTarget90Briefing(unittest.TestCase):
       upsert_scar(
           bundled_db,
           {
-              "id": "SCAR-GRAD-0003",
-              "title": "Graduated Scar",
+              "id": "SCAR-AUTO-0003",
+              "title": "Automated Scar",
               "category": "ARCH",
               "wound": "Wound.",
               "trap": "Trap.",
               "reflex": "Reflex.",
               "socratic_probe": "Did you check?",
-              "lifecycle": "graduated",
+              "lifecycle": "automated",
               "enforced_by": "lib/guards/ast_scrub.py",
+          },
+      )
+      upsert_scar(
+          bundled_db,
+          {
+              "id": "SCAR-HYBRID-0004",
+              "title": "Hybrid Scar",
+              "category": "TOOL",
+              "wound": "Wound.",
+              "trap": "Trap.",
+              "reflex": "Reflex.",
+              "socratic_probe": "Did you check?",
+              "lifecycle": "hybrid",
+              "enforced_by": "lib/guards/output_limit_guard.py",
           },
       )
       known = collect_known_scars_by_tier(
           home_dir=tmp_root,
           plugin_root=plugin_root,
       )
-      self.assertEqual(known["bundled"], ["SCAR-ACTIVE-0001"])
+      self.assertEqual(known["bundled"], ["SCAR-ACTIVE-0001", "SCAR-HYBRID-0004"])
 
       legacy_db = os.path.join(tmp_root, "legacy_scars.db")
       lconn = sqlite3.connect(legacy_db)

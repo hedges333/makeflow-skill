@@ -56,8 +56,8 @@ Append one validated Tri-Axis event to ``axis_events`` for an existing run.
 Args:
   run_id: Target ``ticket_runs.run_id`` identifier.
   axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
-  disposition: Canonical disposition (``saved``, ``graduated``,
-    ``dismissed``, ``already_handled``, or ``upstream_bug``).
+  disposition: Canonical disposition (``saved``, ``hybrid``, ``automated``,
+    ``graduated``, ``dismissed``, ``already_handled``, or ``upstream_bug``).
   scar_id: Optional associated scar identifier.
   source_tier: Optional associated source tier.
   recorded_at: Optional UTC ISO-8601 timestamp override.

@@ -1415,8 +1415,9 @@ class TestScarCurationFlagsSchemaAndQueries(unittest.TestCase):
               "unvetted": 4,
               "overridden": 3,
               "lifecycle_active": 8,
+              "hybrid": 0,
+              "automated": 0,
               "dormant": 0,
-              "graduated": 0,
           },
       )
 

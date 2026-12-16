@@ -24,9 +24,11 @@ from lib.scars.ontology import (
     resolve_excluded_category_tokens,
 )
 from lib.scars.schema import (
+    LEGACY_LIFECYCLE_ALIASES,
     LIFECYCLE_ACTIVE,
+    LIFECYCLE_AUTOMATED,
     LIFECYCLE_DORMANT,
-    LIFECYCLE_GRADUATED,
+    LIFECYCLE_HYBRID,
     _COMPLETE_SCAR_SQL,
     _NEEDS_IMPORTER_SQL,
     _NEEDS_PROBE_WRITER_SQL,
@@ -37,6 +39,15 @@ from lib.scars.schema import (
     _migrate_missing_curation_columns,
     normalize_lifecycle,
 )
+
+
+def _normalized_lifecycle_sql(col: str = "s.lifecycle") -> str:
+  """Returns a SQLite expression normalizing legacy 'graduated' rows to 'automated'."""
+  return (
+      f"CASE WHEN LOWER(TRIM(COALESCE({col}, ''))) = 'graduated' "
+      f"THEN '{LIFECYCLE_AUTOMATED}' "
+      f"ELSE COALESCE(LOWER(NULLIF(TRIM({col}), '')), '{LIFECYCLE_ACTIVE}') END"
+  )
 
 
 def resolve_scar_query_limit(
@@ -108,12 +119,13 @@ class ScarQueryFilter:
     mf_target: Optional Makeflow integer target filter.
     exclude_categories: Optional tuple of excluded category tokens.
     include_dormant: When True and ``lifecycle`` is None, include dormant rows
-      alongside active rows while still excluding graduated rows (default True).
-    lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-      ``graduated``, or ``all``). Takes precedence over ``include_dormant``
-      when set.
+      alongside active and hybrid rows while still excluding automated rows
+      (default True).
+    lifecycle: Optional explicit lifecycle filter (``active``, ``hybrid``,
+      ``automated``, ``dormant``, or ``all``; legacy ``graduated`` normalizes
+      to ``automated``). Takes precedence over ``include_dormant`` when set.
     missing_enforcers: Optional tuple of lowercase enforcer tool prefixes (for
-      example ``("semgrep",)``) whose ``graduated`` scars stay active as prose
+      example ``("semgrep",)``) whose ``automated`` scars stay active as prose
       during default or ``active`` hot queries.
   """
 
@@ -142,7 +154,7 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
     Dictionary with keys ``total``, ``complete``, ``needs_importer``,
     ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
     ``active``, ``inactive``, ``vetted``, ``unvetted``, ``overridden``,
-    ``lifecycle_active``, ``dormant``, and ``graduated``.
+    ``lifecycle_active``, ``hybrid``, ``automated``, and ``dormant``.
   """
   cur.execute("PRAGMA table_info(scars)")
   cols = {r[1] for r in cur.fetchall()}
@@ -171,28 +183,31 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
   cur.execute("SELECT COUNT(*) FROM scars WHERE COALESCE(override, 0) = 1")
   overridden = int(cur.fetchone()[0])
   if has_lifecycle:
+    lc_expr = _normalized_lifecycle_sql("lifecycle")
     cur.execute(
-        "SELECT COUNT(*) FROM scars "
-        "WHERE COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') = 'active'"
+        f"SELECT COUNT(*) FROM scars WHERE {lc_expr} = '{LIFECYCLE_ACTIVE}'"
     )
     lifecycle_active = int(cur.fetchone()[0])
     cur.execute(
-        "SELECT COUNT(*) FROM scars "
-        "WHERE LOWER(COALESCE(lifecycle, '')) = 'dormant'"
+        f"SELECT COUNT(*) FROM scars WHERE {lc_expr} = '{LIFECYCLE_HYBRID}'"
+    )
+    hybrid = int(cur.fetchone()[0])
+    cur.execute(
+        f"SELECT COUNT(*) FROM scars WHERE {lc_expr} = '{LIFECYCLE_AUTOMATED}'"
+    )
+    automated = int(cur.fetchone()[0])
+    cur.execute(
+        f"SELECT COUNT(*) FROM scars WHERE {lc_expr} = '{LIFECYCLE_DORMANT}'"
     )
     dormant = int(cur.fetchone()[0])
-    cur.execute(
-        "SELECT COUNT(*) FROM scars "
-        "WHERE LOWER(COALESCE(lifecycle, '')) = 'graduated'"
-    )
-    graduated = int(cur.fetchone()[0])
   else:
     cur.execute(
         "SELECT COUNT(*) FROM scars "
         "WHERE LOWER(TRIM(COALESCE(graduation_status, ''))) LIKE 'dormant%'"
     )
     dormant = int(cur.fetchone()[0])
-    graduated = 0
+    hybrid = 0
+    automated = 0
     lifecycle_active = max(0, total - dormant)
   return {
       "total": total,
@@ -207,8 +222,9 @@ def count_scar_pipeline_status(cur: sqlite3.Cursor) -> Dict[str, int]:
       "unvetted": unvetted,
       "overridden": overridden,
       "lifecycle_active": lifecycle_active,
+      "hybrid": hybrid,
+      "automated": automated,
       "dormant": dormant,
-      "graduated": graduated,
   }
 
 
@@ -265,7 +281,7 @@ def _pending_lifecycle_cols_sql(cur: sqlite3.Cursor) -> str:
   cur.execute("PRAGMA table_info(scars)")
   cols = {r[1] for r in cur.fetchall()}
   lc_sql = (
-      "COALESCE(NULLIF(TRIM(lifecycle), ''), 'active') AS lifecycle"
+      f"{_normalized_lifecycle_sql('lifecycle')} AS lifecycle"
       if "lifecycle" in cols
       else (
           "CASE WHEN LOWER(TRIM(COALESCE(graduation_status, ''))) LIKE 'dormant%' "
@@ -398,6 +414,11 @@ def select_scar_row_by_id(
   if "lifecycle" not in result:
     grad = str(result.get("graduation_status") or "").strip().lower()
     result["lifecycle"] = "dormant" if grad.startswith("dormant") else "active"
+  else:
+    raw_lc = str(result.get("lifecycle") or "").strip().lower()
+    result["lifecycle"] = LEGACY_LIFECYCLE_ALIASES.get(
+        raw_lc, raw_lc or LIFECYCLE_ACTIVE
+    )
   if "enforced_by" not in result:
     result["enforced_by"] = None
   for prov_col in ("license", "reference_source", "reference_url"):
@@ -444,7 +465,8 @@ def _format_scar_row(row: Any) -> Dict[str, Any]:
     except (TypeError, ValueError):
       continue
   raw_lifecycle = row[22] if len(row) > 22 and row[22] is not None else LIFECYCLE_ACTIVE
-  lifecycle = str(raw_lifecycle).strip().lower() or LIFECYCLE_ACTIVE
+  cleaned_lc = str(raw_lifecycle).strip().lower() or LIFECYCLE_ACTIVE
+  lifecycle = LEGACY_LIFECYCLE_ALIASES.get(cleaned_lc, cleaned_lc)
   raw_enforced = row[23] if len(row) > 23 and row[23] is not None else None
   enforced_by = (
       str(raw_enforced).strip()
@@ -693,7 +715,7 @@ def _inspect_scars_table_capabilities(
       "s.mf_targets" if caps["has_mf_targets"] else "'[]' AS mf_targets"
   )
   lifecycle_col = (
-      "COALESCE(NULLIF(TRIM(s.lifecycle), ''), 'active')"
+      f"{_normalized_lifecycle_sql('s.lifecycle')} AS lifecycle"
       if caps["has_lifecycle"]
       else (
           "CASE WHEN LOWER(TRIM(COALESCE(s.graduation_status, ''))) LIKE 'dormant%' "
@@ -785,7 +807,7 @@ def _append_filter_clauses(
       + "AND s.socratic_probe IS NOT NULL AND TRIM(s.socratic_probe) != '' "
   )
   if caps["has_lifecycle"]:
-    lifecycle_expr = "COALESCE(LOWER(NULLIF(TRIM(s.lifecycle), '')), 'active')"
+    lifecycle_expr = _normalized_lifecycle_sql("s.lifecycle")
     enforcer_fallback_sql = ""
     enforcer_fallback_params: List[str] = []
     if qfilter.missing_enforcers and caps["has_enforced_by"]:
@@ -794,32 +816,39 @@ def _append_filter_clauses(
           for _ in qfilter.missing_enforcers
       )
       enforcer_fallback_sql = (
-          f" OR ({lifecycle_expr} = 'graduated' AND ({enforcer_clauses}))"
+          f" OR ({lifecycle_expr} = '{LIFECYCLE_AUTOMATED}' AND ({enforcer_clauses}))"
       )
       enforcer_fallback_params = [
           f"{enf}:%" for enf in qfilter.missing_enforcers
       ]
     if qfilter.lifecycle is None:
       if qfilter.include_dormant:
-        base_lc = f"{lifecycle_expr} IN ('active', 'dormant')"
+        base_lc = (
+            f"{lifecycle_expr} IN "
+            f"('{LIFECYCLE_ACTIVE}', '{LIFECYCLE_HYBRID}', '{LIFECYCLE_DORMANT}')"
+        )
       else:
-        base_lc = f"{lifecycle_expr} = 'active'"
+        base_lc = (
+            f"{lifecycle_expr} IN ('{LIFECYCLE_ACTIVE}', '{LIFECYCLE_HYBRID}')"
+        )
       if enforcer_fallback_sql:
         sql_out += f"AND ({base_lc}{enforcer_fallback_sql}) "
         params_list.extend(enforcer_fallback_params)
       else:
         sql_out += f"AND {base_lc} "
     elif qfilter.lifecycle == LIFECYCLE_ACTIVE:
-      base_lc = f"{lifecycle_expr} = 'active'"
+      base_lc = f"{lifecycle_expr} = '{LIFECYCLE_ACTIVE}'"
       if enforcer_fallback_sql:
         sql_out += f"AND ({base_lc}{enforcer_fallback_sql}) "
         params_list.extend(enforcer_fallback_params)
       else:
         sql_out += f"AND {base_lc} "
+    elif qfilter.lifecycle == LIFECYCLE_HYBRID:
+      sql_out += f"AND {lifecycle_expr} = '{LIFECYCLE_HYBRID}' "
+    elif qfilter.lifecycle == LIFECYCLE_AUTOMATED:
+      sql_out += f"AND {lifecycle_expr} = '{LIFECYCLE_AUTOMATED}' "
     elif qfilter.lifecycle == LIFECYCLE_DORMANT:
-      sql_out += f"AND {lifecycle_expr} = 'dormant' "
-    elif qfilter.lifecycle == LIFECYCLE_GRADUATED:
-      sql_out += f"AND {lifecycle_expr} = 'graduated' "
+      sql_out += f"AND {lifecycle_expr} = '{LIFECYCLE_DORMANT}' "
   else:
     if qfilter.lifecycle is None:
       if not qfilter.include_dormant:
@@ -834,7 +863,7 @@ def _append_filter_clauses(
       sql_out += (
           "AND LOWER(TRIM(COALESCE(s.graduation_status, ''))) LIKE 'dormant%' "
       )
-    elif qfilter.lifecycle == LIFECYCLE_GRADUATED:
+    elif qfilter.lifecycle in (LIFECYCLE_HYBRID, LIFECYCLE_AUTOMATED):
       return None
   if caps["has_raw_cb"] and caps["has_cb"]:
     if caps["has_override"]:
@@ -1438,13 +1467,13 @@ def query_scars(
   Returns only complete processed scars (non-empty ``wound``, ``trap``,
   ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
   ``raw_circuit_breaker`` is non-empty). Resolves omitted ``include_dormant``
-  from ``config["scars"]["includeDormant"]`` (default ``True``) so active and
-  dormant scars stay included while code-graduated scars remain excluded unless
-  selected via ``lifecycle`` or kept active via ``missing_enforcers`` when their
-  external CLI enforcer is absent. Sibling rows inside the same SQLite database
-  never shadow one another. Between tiers, higher-precedence primary IDs and
-  legacy ``original_id`` aliases shadow matching lower-precedence rows without
-  reading upstream ``ss_id`` values.
+  from ``config["scars"]["includeDormant"]`` (default ``True``) so active,
+  hybrid, and dormant scars stay included while automated scars remain excluded
+  unless selected via ``lifecycle`` or kept active via ``missing_enforcers``
+  when their external CLI enforcer is absent. Sibling rows inside the same
+  SQLite database never shadow one another. Between tiers, higher-precedence
+  primary IDs and legacy ``original_id`` aliases shadow matching
+  lower-precedence rows without reading upstream ``ss_id`` values.
 
   Args:
     db_path: Single SQLite database file path or ordered sequence of paths.
@@ -1467,11 +1496,12 @@ def query_scars(
       ``WORKFLOW`` to exclude from results.
     include_dormant: Optional boolean overriding ``config["scars"]["includeDormant"]``
       when ``lifecycle`` is None. Defaults to ``resolve_scar_include_dormant(config)``
-      (True) while still excluding graduated scars.
-    lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-      ``graduated``, or ``all``). Takes precedence over ``include_dormant``.
+      (True) while still excluding automated scars.
+    lifecycle: Optional explicit lifecycle filter (``active``, ``hybrid``,
+      ``automated``, ``dormant``, or ``all``; legacy ``graduated`` normalizes
+      to ``automated``). Takes precedence over ``include_dormant``.
     missing_enforcers: Optional iterable of lowercase enforcer prefixes (for
-      example ``("semgrep",)``) whose ``graduated`` scars remain active as
+      example ``("semgrep",)``) whose ``automated`` scars remain active as
       prose during default or ``active`` queries.
     config: Optional workflow configuration mapping supplying
       ``scars.queryLimit`` and ``scars.includeDormant`` when per-call overrides

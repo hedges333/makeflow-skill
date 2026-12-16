@@ -10,11 +10,11 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
   (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
   ``reference_source``, and ``reference_url``) as structured JSON.
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
-  cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
+  cohort (``--scars=active|hybrid|automated|dormant|all``) for post-model-upgrade
   regression audits.
-- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and flips
-  a scar atomically to ``lifecycle = 'graduated'`` with a required
-  ``enforced_by`` reference so hot prompt queries exclude it.
+- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and
+  transitions a scar atomically to ``lifecycle = 'automated'`` (default) or
+  ``lifecycle = 'hybrid'`` with a required ``enforced_by`` reference.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and
@@ -71,8 +71,11 @@ from lib.scars.ontology import (
     select_primary_language,
 )
 from lib.scars.db import (
+    ENFORCED_SCAR_LIFECYCLES,
+    LEGACY_LIFECYCLE_ALIASES,
     LIFECYCLE_ACTIVE,
-    LIFECYCLE_GRADUATED,
+    LIFECYCLE_AUTOMATED,
+    LIFECYCLE_HYBRID,
     VALID_QUERY_LIFECYCLES,
     ScarQueryFilter,
     build_graduation_prompt,
@@ -493,12 +496,28 @@ def _validate_single_record(
   if active is None or vetted is None or override is None:
     return None, errors
 
-  existing_lifecycle = str(existing.get("lifecycle") or LIFECYCLE_ACTIVE).strip().lower() or LIFECYCLE_ACTIVE
+  raw_existing_lc = (
+      str(existing.get("lifecycle") or LIFECYCLE_ACTIVE).strip().lower()
+      or LIFECYCLE_ACTIVE
+  )
+  existing_lifecycle = LEGACY_LIFECYCLE_ALIASES.get(
+      raw_existing_lc, raw_existing_lc
+  )
   existing_enforced = existing.get("enforced_by")
-  raw_lifecycle = record.get("lifecycle") if "lifecycle" in record else existing_lifecycle
+  raw_lifecycle = (
+      record.get("lifecycle") if "lifecycle" in record else existing_lifecycle
+  )
+  raw_lifecycle_token = (
+      str(raw_lifecycle or "").strip().lower()
+      if isinstance(raw_lifecycle, str)
+      else ""
+  )
+  canonical_candidate_lc = LEGACY_LIFECYCLE_ALIASES.get(
+      raw_lifecycle_token, raw_lifecycle_token
+  )
   if "enforced_by" in record:
     raw_enforced = record.get("enforced_by")
-  elif "lifecycle" in record and str(raw_lifecycle or "").strip().lower() != existing_lifecycle:
+  elif "lifecycle" in record and canonical_candidate_lc != existing_lifecycle:
     raw_enforced = None
   else:
     raw_enforced = existing_enforced
@@ -776,6 +795,7 @@ class MaintainScarsScript(BaseScript):
     self.query_category: Optional[str] = None
     self.query_language: Optional[str] = None
     self.grad_scar_id: Optional[str] = None
+    self.grad_lifecycle: str = LIFECYCLE_AUTOMATED
     self.enforced_by: Optional[str] = None
     self.d_cost: Optional[float] = None
     self.n_runs: Optional[float] = None
@@ -900,6 +920,24 @@ class MaintainScarsScript(BaseScript):
     )
     _add_json_dir_args(finalize_p)
 
+    def _parse_query_lifecycle_arg(raw_val: str) -> str:
+      try:
+        return normalize_lifecycle(raw_val, allow_all=True)
+      except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+    def _parse_enforced_lifecycle_arg(raw_val: str) -> str:
+      try:
+        norm = normalize_lifecycle(raw_val)
+      except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+      if norm not in ENFORCED_SCAR_LIFECYCLES:
+        allowed = ", ".join(ENFORCED_SCAR_LIFECYCLES)
+        raise argparse.ArgumentTypeError(
+            f"Invalid lifecycle '{raw_val}'. Expected one of: {allowed}."
+        )
+      return norm
+
     query_p = subparsers.add_parser(
         "query",
         help="Query scars by operational lifecycle (supports --scars=dormant for regression checks).",
@@ -912,9 +950,10 @@ class MaintainScarsScript(BaseScript):
     query_p.add_argument(
         "--scars",
         dest="scars_lifecycle",
+        type=_parse_query_lifecycle_arg,
         choices=VALID_QUERY_LIFECYCLES,
         default=LIFECYCLE_ACTIVE,
-        help="Lifecycle cohort to query: active, dormant, graduated, or all (default: active).",
+        help="Lifecycle cohort to query: active, hybrid, automated, dormant, or all (default: active).",
     )
     query_p.add_argument(
         "--query",
@@ -941,7 +980,7 @@ class MaintainScarsScript(BaseScript):
 
     grad_p = subparsers.add_parser(
         "graduate",
-        help="Graduate an active scar to deterministic enforcement (D < N * C) out of hot queries.",
+        help="Transition an active scar to deterministic enforcement (automated or hybrid, D < N * C).",
     )
     grad_p.add_argument(
         "--db-path",
@@ -953,7 +992,15 @@ class MaintainScarsScript(BaseScript):
         "--id",
         dest="scar_id",
         required=True,
-        help="Canonical scar ID to graduate.",
+        help="Canonical scar ID to transition.",
+    )
+    grad_p.add_argument(
+        "--lifecycle",
+        dest="grad_lifecycle",
+        type=_parse_enforced_lifecycle_arg,
+        choices=(LIFECYCLE_AUTOMATED, LIFECYCLE_HYBRID),
+        default=LIFECYCLE_AUTOMATED,
+        help="Target enforced lifecycle: automated (default) or hybrid.",
     )
     grad_p.add_argument(
         "--enforced-by",
@@ -1076,6 +1123,9 @@ class MaintainScarsScript(BaseScript):
     self.query_category = getattr(parsed, "category", None)
     self.query_language = getattr(parsed, "language", None)
     self.grad_scar_id = getattr(parsed, "scar_id", None)
+    self.grad_lifecycle = getattr(
+        parsed, "grad_lifecycle", LIFECYCLE_AUTOMATED
+    )
     self.enforced_by = getattr(parsed, "enforced_by", None)
     self.d_cost = getattr(parsed, "d_cost", None)
     self.n_runs = getattr(parsed, "n_runs", None)
@@ -1378,6 +1428,7 @@ class MaintainScarsScript(BaseScript):
           self.db_path,
           scar_id,
           self.enforced_by,
+          lifecycle=self.grad_lifecycle,
           conn=conn,
           vacuum=not self.no_vacuum,
       )
@@ -1879,8 +1930,9 @@ class MaintainScarsScript(BaseScript):
       )
       return 1
 
+    target_lifecycle = self.grad_lifecycle
     errs = validate_lifecycle_enforcement(
-        LIFECYCLE_GRADUATED, self.enforced_by, scar_id=scar_id
+        target_lifecycle, self.enforced_by, scar_id=scar_id
     )
     if errs:
       self.stderr.write("Error: " + "; ".join(errs) + "\n")
@@ -1908,7 +1960,7 @@ class MaintainScarsScript(BaseScript):
     if scar_id in up_by_id:
       _, existing = up_by_id[scar_id]
       updated = dict(existing)
-      updated["lifecycle"] = LIFECYCLE_GRADUATED
+      updated["lifecycle"] = target_lifecycle
       updated["enforced_by"] = norm_enforced
       updated["vetted"] = 1
       canonical = format_canonical_upstream_scar_json(updated)
@@ -1920,7 +1972,7 @@ class MaintainScarsScript(BaseScript):
     elif self.scars_dir is not None:
       _, existing_mf = mf_by_id[scar_id]
       updated_mf = dict(existing_mf)
-      updated_mf["lifecycle"] = LIFECYCLE_GRADUATED
+      updated_mf["lifecycle"] = target_lifecycle
       updated_mf["enforced_by"] = norm_enforced
       updated_mf["vetted"] = 1
       formatted_mf_grad = format_canonical_scar_json(updated_mf)
@@ -1946,7 +1998,7 @@ class MaintainScarsScript(BaseScript):
     payload: Dict[str, Any] = {
         "id": scar_id,
         "db_path": self.db_path,
-        "lifecycle": LIFECYCLE_GRADUATED,
+        "lifecycle": target_lifecycle,
         "enforced_by": norm_enforced,
         "graduation_prompt": build_graduation_prompt(scar_id),
         "db_size_bytes": db_size,
