@@ -159,6 +159,19 @@ The bundled `skills/makeflow/data/scars_registry.db` file is a compilation with 
 3. **Downstream Local Freedom**: Downstream users may synthesize scars from any source they choose into their own project-local `.workflow/scars/scars_registry.db`.
 4. **Original Simple English Prose**: Write original Simple English prose in every bundled scar and record per-row `license`, `reference_source`, and `reference_url` attribution.
 
+## Semgrep Graduated-Scar Rules (`skills/makeflow/data/rules/`)
+
+Store original MIT-licensed Semgrep YAML rules under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.
+Never copy proprietary or non-permissive Semgrep Registry Pro rules into this repository.
+Every rule file must declare `metadata.scar_id` matching the filename stem and `metadata.license: MIT`.
+To graduate a scar, set `"lifecycle": "graduated"` and `"enforced_by": "semgrep:skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml"` in its JSON file.
+Run `make build-scars` to recompile the bundled SQLite registry.
+Run `python3 scripts/semgrep_check.py --validate-rules --strict` to verify rule metadata, MIT attribution, and scar mapping.
+Both `make validate` and `make test` run this check automatically.
+The validator reads rule YAML via `ruamel.yaml` (installed with `semgrep` via `make setup-venv`) or `PyYAML`.
+When `semgrep` is installed, `--validate-rules` also compiles rule packs offline via `semgrep scan`.
+When a user lacks `semgrep`, `workflow_query_scars` keeps `semgrep:` graduated scars active as prose with a non-fatal install warning.
+
 ## Candidate JSON Schema
 
 Write one JSON object, a JSON array, or `{"scars": [...]}` to a temporary file created with `mktemp`:

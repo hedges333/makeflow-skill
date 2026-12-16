@@ -1,0 +1,534 @@
+"""Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525).
+
+Validates Makeflow-owned MIT-licensed Semgrep rules stored under
+``skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml``. Reads YAML rule metadata
+via ``ruamel.yaml`` (already installed by ``semgrep`` inside ``make setup-venv``)
+with ``PyYAML`` as a secondary library fallback, and skips gracefully when
+neither YAML library is installed so end-user ``make install`` works without
+``make setup-venv``.
+"""
+
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import re
+from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
+
+from lib.config.defaults import PLUGIN_ROOT
+from lib.scars.ontology import VALID_SCAR_LANGUAGES
+
+DEFAULT_RULES_DIR = os.path.join(
+    PLUGIN_ROOT, "skills", "makeflow", "data", "rules"
+)
+_DEFAULT_SCARS_DIR = os.path.join(
+    PLUGIN_ROOT, "skills", "makeflow", "data", "scars"
+)
+_DEFAULT_UPSTREAM_SCARS_DIR = os.path.join(
+    PLUGIN_ROOT, "skills", "makeflow", "data", "scars_upstream"
+)
+
+VALID_SEMGREP_SEVERITIES: Tuple[str, ...] = ("ERROR", "WARNING", "INFO")
+SEMGREP_PATTERN_KEYS = frozenset({
+    "pattern",
+    "patterns",
+    "pattern-either",
+    "pattern-regex",
+    "pattern-sinks",
+    "r2c-internal-project-depends-on",
+})
+
+SEMGREP_LANGUAGE_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "bash": ("bash", "sh"),
+    "c": ("c",),
+    "clojure": ("clojure",),
+    "cpp": ("cpp", "c++"),
+    "csharp": ("csharp", "c#"),
+    "dart": ("dart",),
+    "elixir": ("elixir",),
+    "go": ("go", "golang"),
+    "java": ("java",),
+    "javascript": ("javascript", "js"),
+    "julia": ("julia",),
+    "kotlin": ("kotlin", "kt"),
+    "lua": ("lua",),
+    "ocaml": ("ocaml",),
+    "php": ("php",),
+    "python": ("python", "py"),
+    "r": ("r",),
+    "ruby": ("ruby", "rb"),
+    "rust": ("rust",),
+    "scala": ("scala",),
+    "sql": ("sql",),
+    "swift": ("swift",),
+    "typescript": ("typescript", "ts"),
+}
+
+_CANONICAL_SCAR_ID_RE = re.compile(
+    r"\ASCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}\Z"
+)
+
+
+class YamlParseError(ValueError):
+  """Raised when a Semgrep rule YAML document contains syntax errors."""
+
+
+class YamlParserUnavailableError(RuntimeError):
+  """Raised when neither ``ruamel.yaml`` nor ``PyYAML`` is installed."""
+
+
+@dataclass(frozen=True)
+class SemgrepRuleSummary:
+  """Immutable summary of one validated Makeflow Semgrep rule entry.
+
+  Attributes:
+    rule_id: Semgrep rule ``id`` string.
+    scar_id: Canonical Makeflow synthetic scar ID from ``metadata.scar_id``.
+    language_dir: Primary language directory under ``skills/makeflow/data/rules``.
+    languages: Tuple of Semgrep language tokens declared on the rule.
+    severity: Rule severity (``ERROR``, ``WARNING``, or ``INFO``).
+    license: SPDX license string from ``metadata.license`` (must be ``MIT``).
+    rel_path: Repository-relative POSIX path to the YAML rule file.
+  """
+
+  rule_id: str
+  scar_id: str
+  language_dir: str
+  languages: Tuple[str, ...]
+  severity: str
+  license: str
+  rel_path: str
+
+
+@dataclass(frozen=True)
+class SemgrepValidationResult:
+  """Immutable result returned by ``validate_semgrep_rules``.
+
+  Attributes:
+    rules_dir: Absolute path to the validated rules directory.
+    rules: Tuple of validated ``SemgrepRuleSummary`` entries.
+    errors: Tuple of actionable validation error strings (empty when valid).
+    skipped_reason: Non-empty explanation when validation skipped because no
+      YAML parser library is installed.
+    parser_backend: Active YAML parser backend (``"ruamel.yaml"`` or
+      ``"pyyaml"``), or empty string when skipped.
+  """
+
+  rules_dir: str
+  rules: Tuple[SemgrepRuleSummary, ...] = ()
+  errors: Tuple[str, ...] = ()
+  skipped_reason: str = ""
+  parser_backend: str = ""
+
+  @property
+  def ok(self) -> bool:
+    """Returns True when zero validation errors occurred.
+
+    Returns:
+      True when ``errors`` is empty, else False.
+    """
+    return len(self.errors) == 0
+
+  @property
+  def skipped(self) -> bool:
+    """Returns True when validation skipped due to missing YAML parser library.
+
+    Returns:
+      True when ``skipped_reason`` is non-empty, else False.
+    """
+    return bool(self.skipped_reason)
+
+
+def detect_yaml_parser() -> Optional[str]:
+  """Detects the highest-precedence installed YAML library.
+
+  Prefers ``ruamel.yaml`` (the YAML 1.2 parser installed with ``semgrep``) and
+  falls back to ``PyYAML`` when present.
+
+  Returns:
+    ``"ruamel.yaml"``, ``"pyyaml"``, or ``None`` when neither library is
+    available in the active Python environment.
+  """
+  try:
+    from ruamel.yaml import YAML  # type: ignore  # noqa: F401
+
+    return "ruamel.yaml"
+  except ImportError:
+    pass
+  try:
+    import yaml  # type: ignore  # noqa: F401
+
+    return "pyyaml"
+  except ImportError:
+    return None
+
+
+def load_yaml_document(text: str) -> Dict[str, Any]:
+  """Parses a Semgrep rule YAML document into a dictionary.
+
+  Prefers ``ruamel.yaml`` (``YAML(typ="safe")``) for YAML 1.2 parity with
+  ``semgrep`` itself, falling back to ``PyYAML`` (``yaml.safe_load``) when
+  ``ruamel.yaml`` is unavailable.
+
+  Args:
+    text: Raw UTF-8 YAML source text.
+
+  Returns:
+    Top-level YAML mapping dictionary.
+
+  Raises:
+    YamlParserUnavailableError: When neither ``ruamel.yaml`` nor ``PyYAML`` is
+      installed in the active Python interpreter.
+    YamlParseError: When the YAML text is syntactically invalid or does not
+      decode to a mapping object.
+  """
+  parsed: Any = None
+  loaded = False
+
+  try:
+    from ruamel.yaml import YAML  # type: ignore
+    from ruamel.yaml.error import YAMLError as RuamelYAMLError  # type: ignore
+
+    loaded = True
+    try:
+      loader = YAML(typ="safe")
+      parsed = loader.load(text)
+    except RuamelYAMLError as exc:
+      raise YamlParseError(f"YAML syntax error: {exc}") from exc
+  except ImportError:
+    loaded = False
+
+  if not loaded:
+    try:
+      import yaml  # type: ignore
+
+      loaded = True
+      try:
+        parsed = yaml.safe_load(text)
+      except yaml.YAMLError as exc:
+        raise YamlParseError(f"YAML syntax error: {exc}") from exc
+    except ImportError:
+      loaded = False
+
+  if not loaded:
+    raise YamlParserUnavailableError(
+        "No YAML parser library (ruamel.yaml or PyYAML) is installed. "
+        "Run 'make setup-venv' to install ruff and semgrep (which includes ruamel.yaml)."
+    )
+
+  if not isinstance(parsed, dict):
+    raise YamlParseError(
+        f"Expected top-level YAML mapping, got {type(parsed).__name__}."
+    )
+  return parsed
+
+
+def discover_semgrep_rule_files(
+    rules_dir: str = DEFAULT_RULES_DIR,
+) -> List[str]:
+  """Returns sorted absolute paths to all ``*.yaml`` / ``*.yml`` rule files.
+
+  Args:
+    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+
+  Returns:
+    Sorted list of absolute rule file paths (empty when directory is absent).
+  """
+  if not rules_dir or not os.path.isdir(rules_dir):
+    return []
+  found: List[str] = []
+  for current_root, dirs, files in os.walk(rules_dir, followlinks=False):
+    dirs.sort()
+    files.sort()
+    for fname in files:
+      if fname.endswith((".yaml", ".yml")):
+        found.append(os.path.abspath(os.path.join(current_root, fname)))
+  return sorted(found)
+
+
+def _load_known_scars_from_json(repo_root: str) -> Dict[str, Dict[str, Any]]:
+  """Loads bundled Makeflow and upstream scar metadata from JSON trees."""
+  scars: Dict[str, Dict[str, Any]] = {}
+  for rel_dir in (
+      os.path.join("skills", "makeflow", "data", "scars"),
+      os.path.join("skills", "makeflow", "data", "scars_upstream"),
+  ):
+    abs_dir = os.path.join(repo_root, rel_dir)
+    if not os.path.isdir(abs_dir):
+      continue
+    for current_root, dirs, files in os.walk(abs_dir, followlinks=False):
+      dirs.sort()
+      files.sort()
+      for fname in files:
+        if not fname.endswith(".json") or fname.startswith("_"):
+          continue
+        fpath = os.path.join(current_root, fname)
+        try:
+          with open(fpath, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        except (OSError, ValueError):
+          continue
+        if isinstance(data, dict) and isinstance(data.get("id"), str):
+          scar_id = data["id"].strip()
+          if scar_id:
+            scars[scar_id] = data
+  return scars
+
+
+def validate_semgrep_rules(
+    *,
+    rules_dir: str = DEFAULT_RULES_DIR,
+    repo_root: Optional[str] = None,
+    known_scars: Optional[Mapping[str, Mapping[str, Any]]] = None,
+) -> SemgrepValidationResult:
+  """Validates canonical Semgrep rule YAML files, MIT licensing, and scar mapping.
+
+  Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), ``<lang>/<SCAR-ID>.yaml``
+  layout, required Semgrep rule fields, strict ``MIT`` license attribution in
+  ``metadata.license``, duplicate rule IDs, and bidirectional parity with
+  ``semgrep:`` graduated scars. Returns a skipped result when neither YAML
+  library is installed.
+
+  Args:
+    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+    repo_root: Optional repository root directory used to resolve relative paths
+      and load bundled scar JSON files when ``known_scars`` is omitted.
+    known_scars: Optional mapping of ``scar_id -> scar_record`` overriding
+      automatic JSON tree loading for hermetic unit tests.
+
+  Returns:
+    Immutable ``SemgrepValidationResult`` containing validated rule summaries,
+    any error diagnostics, or a skip reason when no YAML parser is available.
+  """
+  abs_rules_dir = os.path.abspath(rules_dir)
+  active_repo = os.path.abspath(repo_root) if repo_root else PLUGIN_ROOT
+  errors: List[str] = []
+  summaries: List[SemgrepRuleSummary] = []
+
+  if not os.path.isdir(abs_rules_dir):
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        errors=(f"Semgrep rules directory not found: '{abs_rules_dir}'.",),
+    )
+
+  rule_files = discover_semgrep_rule_files(abs_rules_dir)
+  if not rule_files:
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        errors=(f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),
+    )
+
+  parser_backend = detect_yaml_parser()
+  if parser_backend is None:
+    return SemgrepValidationResult(
+        rules_dir=abs_rules_dir,
+        skipped_reason=(
+            "No YAML parser (ruamel.yaml or PyYAML) is installed. "
+            "Run 'make setup-venv' to enable local Semgrep rule validation."
+        ),
+    )
+
+  scars_map: Mapping[str, Mapping[str, Any]] = (
+      known_scars
+      if known_scars is not None
+      else _load_known_scars_from_json(active_repo)
+  )
+
+  seen_rule_ids: Dict[str, str] = {}
+  valid_rule_paths: Dict[str, Set[str]] = {}
+
+  for abs_path in rule_files:
+    rel_to_rules = os.path.relpath(abs_path, abs_rules_dir).replace(os.sep, "/")
+    try:
+      rel_to_repo = os.path.relpath(abs_path, active_repo).replace(os.sep, "/")
+    except ValueError:
+      rel_to_repo = rel_to_rules
+
+    parts = rel_to_rules.split("/")
+    if len(parts) != 2:
+      errors.append(
+          f"Rule '{rel_to_rules}' must use canonical '<lang>/<SCAR-ID>.yaml' layout."
+      )
+      continue
+
+    lang_dir, filename = parts
+    if lang_dir not in VALID_SCAR_LANGUAGES or lang_dir == "universal":
+      errors.append(
+          f"Rule '{rel_to_rules}' uses unsupported language directory '{lang_dir}'."
+      )
+    allowed_semgrep_langs = SEMGREP_LANGUAGE_ALIASES.get(lang_dir, (lang_dir,))
+
+    stem = (
+        filename.removesuffix(".yaml")
+        if filename.endswith(".yaml")
+        else filename.removesuffix(".yml")
+    )
+    if not filename.endswith(".yaml"):
+      errors.append(
+          f"Rule '{rel_to_rules}' must use canonical '.yaml' file extension."
+      )
+    if not _CANONICAL_SCAR_ID_RE.fullmatch(stem):
+      errors.append(
+          f"Rule '{rel_to_rules}' filename stem '{stem}' is not a canonical scar ID."
+      )
+
+    try:
+      with open(abs_path, "r", encoding="utf-8") as handle:
+        raw_text = handle.read()
+    except OSError as exc:
+      errors.append(f"Failed to read rule file '{rel_to_rules}': {exc}")
+      continue
+
+    try:
+      doc = load_yaml_document(raw_text)
+    except YamlParseError as exc:
+      errors.append(f"Rule '{rel_to_rules}' YAML parse error: {exc}")
+      continue
+
+    raw_rules = doc.get("rules")
+    if not isinstance(raw_rules, list) or not raw_rules:
+      errors.append(
+          f"Rule '{rel_to_rules}' must declare a non-empty top-level 'rules' list."
+      )
+      continue
+
+    file_scar_ids: Set[str] = set()
+    for idx, rule in enumerate(raw_rules):
+      loc = f"{rel_to_rules}[rules[{idx}]]"
+      if not isinstance(rule, dict):
+        errors.append(f"{loc} must be a mapping object.")
+        continue
+
+      rule_id = str(rule.get("id") or "").strip()
+      if not rule_id:
+        errors.append(f"{loc} missing required non-empty 'id'.")
+      else:
+        if rule_id in seen_rule_ids:
+          errors.append(
+              f"{loc} duplicate rule id '{rule_id}' (already defined in '{seen_rule_ids[rule_id]}')."
+          )
+        else:
+          seen_rule_ids[rule_id] = rel_to_rules
+        if not (
+            rule_id == stem
+            or rule_id.startswith(f"{stem}.")
+            or rule_id.startswith(f"{stem}-")
+        ):
+          errors.append(
+              f"{loc} rule id mismatch: expected '{stem}' (or '{stem}.<slug>'), got '{rule_id}'."
+          )
+
+      raw_langs = rule.get("languages")
+      norm_langs: List[str] = []
+      if not isinstance(raw_langs, list) or not raw_langs:
+        errors.append(f"{loc} missing required non-empty 'languages' list.")
+      else:
+        for item in raw_langs:
+          tok = str(item or "").strip().lower()
+          if not tok:
+            errors.append(f"{loc} contains empty language token.")
+          else:
+            norm_langs.append(tok)
+        if norm_langs and not any(tok in allowed_semgrep_langs for tok in norm_langs):
+          errors.append(
+              f"{loc} languages {norm_langs!r} do not match directory '{lang_dir}' "
+              f"(expected one of {allowed_semgrep_langs!r})."
+          )
+
+      severity = str(rule.get("severity") or "").strip().upper()
+      if severity not in VALID_SEMGREP_SEVERITIES:
+        errors.append(
+            f"{loc} invalid 'severity' {rule.get('severity')!r}; "
+            f"expected one of {', '.join(VALID_SEMGREP_SEVERITIES)}."
+        )
+
+      message = rule.get("message")
+      if not isinstance(message, str) or not message.strip():
+        errors.append(f"{loc} missing required non-empty 'message'.")
+
+      if not any(key in rule and rule.get(key) for key in SEMGREP_PATTERN_KEYS):
+        errors.append(
+            f"{loc} missing Semgrep pattern definition (pattern, patterns, pattern-either, or pattern-regex)."
+        )
+
+      metadata = rule.get("metadata")
+      if not isinstance(metadata, dict):
+        errors.append(f"{loc} missing required 'metadata' mapping.")
+        continue
+
+      meta_scar_id = str(metadata.get("scar_id") or "").strip()
+      if meta_scar_id != stem:
+        errors.append(
+            f"{loc} metadata.scar_id mismatch: expected '{stem}', got {meta_scar_id!r}."
+        )
+      else:
+        file_scar_ids.add(meta_scar_id)
+
+      meta_license = str(metadata.get("license") or "").strip()
+      if meta_license != "MIT":
+        errors.append(
+            f"{loc} metadata.license must be 'MIT' for Makeflow-owned Semgrep rules, "
+            f"got {meta_license!r}."
+        )
+
+      if scars_map is not None and meta_scar_id and meta_scar_id not in scars_map:
+        errors.append(
+            f"{loc} scar_id '{meta_scar_id}' not found in bundled scars registry."
+        )
+
+      summaries.append(
+          SemgrepRuleSummary(
+              rule_id=rule_id,
+              scar_id=meta_scar_id,
+              language_dir=lang_dir,
+              languages=tuple(norm_langs),
+              severity=severity,
+              license=meta_license,
+              rel_path=rel_to_repo,
+          )
+      )
+
+    if file_scar_ids:
+      valid_rule_paths[os.path.realpath(abs_path)] = file_scar_ids
+
+  # Bidirectional check: every semgrep:-graduated scar must point inside rules_dir.
+  resolved_rules_root = Path(abs_rules_dir).resolve()
+  for scar_id, rec in sorted(scars_map.items()):
+    lifecycle = str(rec.get("lifecycle") or "active").strip().lower()
+    enforced_by = str(rec.get("enforced_by") or "").strip()
+    if lifecycle != "graduated" or not enforced_by.lower().startswith("semgrep:"):
+      continue
+    rel_target = enforced_by.split(":", 1)[1].strip()
+    if not rel_target:
+      errors.append(
+          f"Scar '{scar_id}' has empty path in enforced_by='{enforced_by}'."
+      )
+      continue
+    if os.path.isabs(rel_target):
+      errors.append(
+          f"Scar '{scar_id}' enforced_by path '{rel_target}' must be repository-relative, not absolute."
+      )
+      continue
+    candidate_path = (Path(active_repo) / rel_target).resolve()
+    if not candidate_path.is_relative_to(resolved_rules_root):
+      errors.append(
+          f"Scar '{scar_id}' enforced_by path '{rel_target}' resolves outside rules directory."
+      )
+      continue
+    if not candidate_path.is_file():
+      errors.append(
+          f"Scar '{scar_id}' enforced_by rule file not found: '{rel_target}'."
+      )
+      continue
+    real_candidate = os.path.realpath(str(candidate_path))
+    if scar_id not in valid_rule_paths.get(real_candidate, set()):
+      errors.append(
+          f"Scar '{scar_id}' enforced_by rule '{rel_target}' does not declare metadata.scar_id '{scar_id}'."
+      )
+
+  return SemgrepValidationResult(
+      rules_dir=abs_rules_dir,
+      rules=tuple(summaries),
+      errors=tuple(errors),
+      parser_backend=parser_backend,
+  )

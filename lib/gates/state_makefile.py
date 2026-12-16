@@ -146,6 +146,9 @@ def generate_state_makefile(repo_root: str) -> str:
   scrub_script = shlex.quote(
       os.path.abspath(os.path.join(_SCRIPTS_DIR, "ast_scrub.py"))
   ).replace("$", "$$")
+  semgrep_script = shlex.quote(
+      os.path.abspath(os.path.join(_SCRIPTS_DIR, "semgrep_check.py"))
+  ).replace("$", "$$")
   quoted_root = shlex.quote(abs_root).replace("$", "$$")
   phony = (
       "read-init-d ticket-assigned archaeology-verified approved-plan "
@@ -155,7 +158,7 @@ def generate_state_makefile(repo_root: str) -> str:
       "check-intake release-intake check-plan check-report check-approved-tree check-commit-msg "
       "check-post-commit check-main-sync prepare-sync complete-sync rebuild-artifacts relock-artifacts verify-regression check-regression verify-trial-merge "
       "repo-tree git-ancestry promote-review park-session resume-parked "
-      "witness-red verify-green verify-citation ast-lint"
+      "witness-red verify-green verify-citation ast-lint semgrep-check test-static"
   )
   recipes = _workflow_target_recipes(gates_script, quoted_root)
   return (
@@ -262,5 +265,8 @@ def generate_state_makefile(repo_root: str) -> str:
       "verify-citation:\n"
       f"\t@$(PYTHON) {guard_script} --repo-root {quoted_root} verify-citation --make-env\n\n"
       "ast-lint:\n"
-      f'\t@$(PYTHON) {scrub_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict\n'
+      f'\t@$(PYTHON) {scrub_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict\n\n'
+      "semgrep-check:\n"
+      f'\t@$(PYTHON) {semgrep_script} --repo-root {quoted_root}$(if $(SRC_DIR), --src-dir "$(SRC_DIR)",) --strict\n\n'
+      "test-static: ast-lint semgrep-check\n"
   )

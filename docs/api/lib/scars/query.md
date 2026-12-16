@@ -35,6 +35,9 @@ Attributes:
   lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
     ``graduated``, or ``all``). Takes precedence over ``include_dormant``
     when set.
+  missing_enforcers: Optional tuple of lowercase enforcer tool prefixes (for
+    example ``("semgrep",)``) whose ``graduated`` scars stay active as prose
+    during default or ``active`` hot queries.
 
 ## Functions
 
@@ -164,7 +167,7 @@ Returns:
   New dictionary formatted for the MCP wire boundary without mutating
   ``scar``.
 
-### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
+### `query_scars(db_path: Union[str, Sequence[str]], query: str = '', category: Optional[str] = None, language: Optional[str] = None, limit: Optional[int] = None, source: Optional[str] = None, framework: Optional[str] = None, diagnostic_code: Optional[str] = None, workflow_phase: Optional[str] = None, mf_target: Optional[int] = None, exclude_categories: Optional[Iterable[str]] = None, include_dormant: Optional[bool] = None, lifecycle: Optional[str] = None, *, missing_enforcers: Optional[Iterable[str]] = None, config: Optional[Mapping[str, Any]] = None, query_filter: Optional[ScarQueryFilter] = None) -> List[Dict[str, Any]]`
 
 Queries ordered SQLite scars databases in precedence order with namespace-safe ID shadowing.
 
@@ -173,7 +176,8 @@ Returns only complete processed scars (non-empty ``wound``, ``trap``,
 ``raw_circuit_breaker`` is non-empty). Resolves omitted ``include_dormant``
 from ``config["scars"]["includeDormant"]`` (default ``True``) so active and
 dormant scars stay included while code-graduated scars remain excluded unless
-selected via ``lifecycle``. Sibling rows inside the same SQLite database
+selected via ``lifecycle`` or kept active via ``missing_enforcers`` when their
+external CLI enforcer is absent. Sibling rows inside the same SQLite database
 never shadow one another. Between tiers, higher-precedence primary IDs and
 legacy ``original_id`` aliases shadow matching lower-precedence rows without
 reading upstream ``ss_id`` values.
@@ -202,6 +206,9 @@ Args:
     (True) while still excluding graduated scars.
   lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
     ``graduated``, or ``all``). Takes precedence over ``include_dormant``.
+  missing_enforcers: Optional iterable of lowercase enforcer prefixes (for
+    example ``("semgrep",)``) whose ``graduated`` scars remain active as
+    prose during default or ``active`` queries.
   config: Optional workflow configuration mapping supplying
     ``scars.queryLimit`` and ``scars.includeDormant`` when per-call overrides
     are omitted. Mutually exclusive with ``query_filter``.

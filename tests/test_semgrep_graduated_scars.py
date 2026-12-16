@@ -1,0 +1,1613 @@
+#!/usr/bin/env python3
+"""Hermetic unit and boundary tests for Semgrep graduated-scar infrastructure (GH-525)."""
+
+import io
+import json
+import os
+import stat
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if REPO_ROOT not in sys.path:
+  sys.path.insert(0, REPO_ROOT)
+
+
+def _load_makeflow_mcp_server():
+  """Loads repository ``mcp/server.py`` directly without PyPI ``mcp`` shadowing."""
+  import importlib.util
+
+  server_path = os.path.join(REPO_ROOT, "mcp", "server.py")
+  spec = importlib.util.spec_from_file_location(
+      "makeflow_mcp_server_under_test", server_path
+  )
+  assert spec is not None and spec.loader is not None
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module
+
+
+def _write_text(path: str, content: str) -> str:
+  """Writes UTF-8 text to disk, creating parent directories."""
+  os.makedirs(os.path.dirname(path), exist_ok=True)
+  with open(path, "w", encoding="utf-8") as handle:
+    handle.write(content)
+  return os.path.abspath(path)
+
+
+def _write_executable(path: str, content: str) -> str:
+  """Writes an executable script file to disk."""
+  written = _write_text(path, content)
+  os.chmod(written, os.stat(written).st_mode | stat.S_IEXEC)
+  return written
+
+
+class TestOptionalToolsAndSessionStart(unittest.TestCase):
+  """Slice 1: Zero-subprocess optional tool discovery and SessionStart UX (GH-525)."""
+
+  def test_find_optional_tool_prefers_local_venv_over_path_and_honors_force_env(
+      self,
+  ) -> None:
+    """find_optional_tool checks <repo>/.venv/bin before PATH and honors force-missing env."""
+    from lib.optional_tools import (
+        detect_missing_scar_enforcers,
+        find_optional_tool,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      venv_semgrep = _write_executable(
+          os.path.join(tmp_dir, ".venv", "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      path_dir = os.path.join(tmp_dir, "bin")
+      path_semgrep = _write_executable(
+          os.path.join(path_dir, "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+
+      env = {"PATH": path_dir}
+      self.assertEqual(
+          find_optional_tool("semgrep", repo_root=tmp_dir, env=env),
+          venv_semgrep,
+      )
+      self.assertEqual(
+          detect_missing_scar_enforcers(repo_root=tmp_dir, env=env),
+          (),
+      )
+
+      os.remove(venv_semgrep)
+      self.assertEqual(
+          find_optional_tool("semgrep", repo_root=tmp_dir, env=env),
+          path_semgrep,
+      )
+
+      forced_env = {"PATH": path_dir, "MAKEFLOW_FORCE_NO_SEMGREP": "1"}
+      self.assertIsNone(
+          find_optional_tool("semgrep", repo_root=tmp_dir, env=forced_env)
+      )
+      self.assertEqual(
+          detect_missing_scar_enforcers(repo_root=tmp_dir, env=forced_env),
+          ("semgrep",),
+      )
+
+      empty_env = {"PATH": ""}
+      self.assertIsNone(
+          find_optional_tool("semgrep", repo_root=tmp_dir, env=empty_env)
+      )
+      self.assertEqual(
+          detect_missing_scar_enforcers(repo_root=tmp_dir, env=empty_env),
+          ("semgrep",),
+      )
+
+  def test_install_instructions_cover_platform_default_and_local_venv(
+      self,
+  ) -> None:
+    """Install guidance includes macOS brew, Linux pipx/uv, local .venv, and make setup-venv."""
+    from lib.optional_tools import format_tool_install_instructions
+
+    mac_semgrep = format_tool_install_instructions(
+        "semgrep", platform_name="darwin", is_makeflow_checkout=False
+    )
+    self.assertIn("brew install semgrep", mac_semgrep)
+    self.assertIn("python3 -m venv .venv", mac_semgrep)
+    self.assertIn(".venv/bin/pip install --upgrade semgrep", mac_semgrep)
+    self.assertNotIn("make setup-venv", mac_semgrep)
+
+    linux_semgrep = format_tool_install_instructions(
+        "semgrep", platform_name="linux", is_makeflow_checkout=True
+    )
+    self.assertIn("pipx install semgrep", linux_semgrep)
+    self.assertIn("uv tool install semgrep", linux_semgrep)
+    self.assertIn(".venv/bin/pip install --upgrade semgrep", linux_semgrep)
+    self.assertIn("make setup-venv", linux_semgrep)
+
+    linux_ruff = format_tool_install_instructions(
+        "ruff", platform_name="linux", is_makeflow_checkout=True
+    )
+    self.assertIn("pipx install ruff", linux_ruff)
+    self.assertIn(".venv/bin/pip install --upgrade ruff", linux_ruff)
+    self.assertIn("make setup-venv", linux_ruff)
+
+  def test_build_optional_tools_warning_is_silent_when_tools_present_and_detailed_when_missing(
+      self,
+  ) -> None:
+    """Emits zero noise when all relevant tools exist, and reports fallbacks and installs when absent."""
+    from lib.optional_tools import build_optional_tools_warning
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      path_dir = os.path.join(tmp_dir, "bin")
+      _write_executable(os.path.join(path_dir, "semgrep"), "#!/bin/sh\nexit 0\n")
+      _write_executable(os.path.join(path_dir, "ruff"), "#!/bin/sh\nexit 0\n")
+
+      # All core tools present in a workspace without .sh files -> silent.
+      self.assertIsNone(
+          build_optional_tools_warning(
+              workspace_root=tmp_dir,
+              env={"PATH": path_dir},
+              platform_name="linux",
+          )
+      )
+
+      # Adding a shell script activates contextual shellcheck check when missing.
+      _write_text(os.path.join(tmp_dir, "deploy.sh"), "#!/usr/bin/env bash\n")
+      shell_warn = build_optional_tools_warning(
+          workspace_root=tmp_dir,
+          env={"PATH": path_dir},
+          platform_name="linux",
+      )
+      self.assertIsNotNone(shell_warn)
+      assert shell_warn is not None
+      self.assertIn("shellcheck", shell_warn)
+      self.assertNotIn("semgrep", shell_warn)
+      self.assertNotIn("ruff", shell_warn)
+      self.assertNotIn("None", shell_warn)
+
+      # Missing semgrep and ruff in a non-Makeflow checkout -> both listed with fallbacks.
+      missing_warn = build_optional_tools_warning(
+          workspace_root=tmp_dir,
+          env={"PATH": ""},
+          platform_name="darwin",
+      )
+      self.assertIsNotNone(missing_warn)
+      assert missing_warn is not None
+      self.assertIn("semgrep", missing_warn)
+      self.assertIn("ruff", missing_warn)
+      self.assertIn("prose scars", missing_warn)
+      self.assertIn("brew install semgrep", missing_warn)
+      self.assertIn("python3 -m venv .venv", missing_warn)
+      self.assertNotIn("None", missing_warn)
+
+  def test_session_start_surfaces_missing_optional_tools_without_subprocesses(
+      self,
+  ) -> None:
+    """SessionStart warns about missing optional tools with zero subprocess calls and stays silent when installed."""
+    from lib.session_start import SessionStartScript
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      clean_env = {"HOME": fake_home, "PATH": ""}
+      payload_str = json.dumps({"workspacePaths": [ws_dir]})
+
+      with (
+          mock.patch.dict(os.environ, clean_env, clear=True),
+          mock.patch("lib.session_start.resolve_gnu_make", return_value="/usr/bin/make"),
+          mock.patch(
+              "lib.session_start.refresh_state_makefile_if_ignored",
+              return_value=False,
+          ),
+          mock.patch("subprocess.run") as mock_subp,
+      ):
+        out_missing = io.StringIO()
+        code_missing = SessionStartScript().execute(
+            args=[],
+            stdout=out_missing,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(payload_str),
+        )
+        self.assertEqual(code_missing, 0)
+        mock_subp.assert_not_called()
+        data_missing = json.loads(out_missing.getvalue())
+        msg_missing = data_missing["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("Optional static-analysis tools missing", msg_missing)
+        self.assertIn("semgrep", msg_missing)
+        self.assertIn("ruff", msg_missing)
+        self.assertIn("prose scars", msg_missing)
+        self.assertIn("python3 -m venv .venv", msg_missing)
+        self.assertNotIn("None", msg_missing)
+
+      # Populate .venv/bin/semgrep and .venv/bin/ruff -> SessionStart emits zero optional-tool noise.
+      _write_executable(
+          os.path.join(ws_dir, ".venv", "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      _write_executable(
+          os.path.join(ws_dir, ".venv", "bin", "ruff"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      with (
+          mock.patch.dict(os.environ, clean_env, clear=True),
+          mock.patch("lib.session_start.resolve_gnu_make", return_value="/usr/bin/make"),
+          mock.patch(
+              "lib.session_start.refresh_state_makefile_if_ignored",
+              return_value=False,
+          ),
+          mock.patch("subprocess.run") as mock_subp_ok,
+      ):
+        out_present = io.StringIO()
+        code_present = SessionStartScript().execute(
+            args=[],
+            stdout=out_present,
+            stderr=io.StringIO(),
+            stdin=io.StringIO(payload_str),
+        )
+        self.assertEqual(code_present, 0)
+        mock_subp_ok.assert_not_called()
+        data_present = json.loads(out_present.getvalue())
+        msg_present = data_present["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertNotIn("Optional static-analysis tools missing", msg_present)
+
+
+class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
+  """Slice 2: Canonical Semgrep rule YAML parser, MIT policy, and scar parity validator (GH-525)."""
+
+  def test_bundled_seed_rules_validate_cleanly_with_yaml_library(
+      self,
+  ) -> None:
+    """Bundled seed rules parse via ruamel.yaml or PyYAML and pass full validation."""
+    from lib.guards.semgrep_rules import (
+        DEFAULT_RULES_DIR,
+        detect_yaml_parser,
+        discover_semgrep_rule_files,
+        load_yaml_document,
+        validate_semgrep_rules,
+    )
+
+    rule_files = discover_semgrep_rule_files(DEFAULT_RULES_DIR)
+    rel_files = [
+        os.path.relpath(path, DEFAULT_RULES_DIR).replace(os.sep, "/")
+        for path in rule_files
+    ]
+    self.assertIn("python/SCAR-LANG-PYTHON-SEC-0001.yaml", rel_files)
+    self.assertIn("bash/SCAR-LANG-BASH-SEC-0001.yaml", rel_files)
+
+    backend = detect_yaml_parser()
+    if backend is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    for rule_path in rule_files:
+      with open(rule_path, "r", encoding="utf-8") as handle:
+        raw_text = handle.read()
+      doc = load_yaml_document(raw_text)
+      self.assertIsInstance(doc.get("rules"), list)
+      self.assertGreaterEqual(len(doc["rules"]), 1)
+
+    result = validate_semgrep_rules(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+    )
+    self.assertFalse(result.skipped, result.skipped_reason)
+    self.assertIn(result.parser_backend, ("ruamel.yaml", "pyyaml"))
+    self.assertTrue(result.ok, result.errors)
+    self.assertGreaterEqual(len(result.rules), 2)
+    by_scar = {entry.scar_id: entry for entry in result.rules}
+    self.assertIn("SCAR-LANG-PYTHON-SEC-0001", by_scar)
+    self.assertIn("SCAR-LANG-BASH-SEC-0001", by_scar)
+    self.assertEqual(by_scar["SCAR-LANG-PYTHON-SEC-0001"].license, "MIT")
+    self.assertEqual(by_scar["SCAR-LANG-BASH-SEC-0001"].license, "MIT")
+
+  def test_yaml_loader_handles_complex_semgrep_yaml_prefers_ruamel_and_degrades_when_absent(
+      self,
+  ) -> None:
+    """load_yaml_document parses block scalars/apostrophes, prefers ruamel.yaml, and skips cleanly if absent."""
+    import types
+    from lib.guards.semgrep_rules import (
+        YamlParseError,
+        YamlParserUnavailableError,
+        detect_yaml_parser,
+        load_yaml_document,
+        validate_semgrep_rules,
+    )
+
+    if detect_yaml_parser() is not None:
+      complex_yaml = (
+          "# Leading comment with 'apostrophe'\n"
+          "rules:\n"
+          "- id: SCAR-LANG-PYTHON-SEC-0001\n"
+          "  languages: [python]\n"
+          "  severity: ERROR\n"
+          "  message: Don't use eval with untrusted input # inline comment\n"
+          "  pattern: |\n"
+          "    if cond:\n"
+          "      # keep comment inside block scalar\n"
+          "      eval(\"user's input\")\n"
+          "  metadata:\n"
+          "    scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+          "    license: MIT\n"
+      )
+      parsed = load_yaml_document(complex_yaml)
+      self.assertEqual(len(parsed["rules"]), 1)
+      rule = parsed["rules"][0]
+      self.assertEqual(rule["id"], "SCAR-LANG-PYTHON-SEC-0001")
+      self.assertIn("Don't use eval", rule["message"])
+      self.assertIn("eval(\"user's input\")", rule["pattern"])
+      self.assertIn("# keep comment inside block scalar", rule["pattern"])
+
+      with self.assertRaises(YamlParseError):
+        load_yaml_document("rules:\n  - [unclosed\n")
+
+    # Verify ruamel.yaml is preferred over PyYAML when available.
+    calls: list[str] = []
+
+    class _FakeYamlError(Exception):
+      pass
+
+    class _FakeRuamelYAML:
+      def __init__(self, *, typ: str = "rt") -> None:
+        self.typ = typ
+
+      def load(self, text: str):
+        calls.append(self.typ)
+        return {"rules": [{"id": "SCAR-LANG-PYTHON-SEC-0001"}]}
+
+    fake_ruamel = types.ModuleType("ruamel")
+    fake_ruamel_yaml = types.ModuleType("ruamel.yaml")
+    fake_ruamel_yaml.YAML = _FakeRuamelYAML  # type: ignore[attr-defined]
+    fake_ruamel_err = types.ModuleType("ruamel.yaml.error")
+    fake_ruamel_err.YAMLError = _FakeYamlError  # type: ignore[attr-defined]
+
+    with mock.patch.dict(
+        sys.modules,
+        {
+            "ruamel": fake_ruamel,
+            "ruamel.yaml": fake_ruamel_yaml,
+            "ruamel.yaml.error": fake_ruamel_err,
+        },
+    ):
+      self.assertEqual(detect_yaml_parser(), "ruamel.yaml")
+      doc = load_yaml_document("rules: []\n")
+      self.assertEqual(calls, ["safe"])
+      self.assertEqual(doc["rules"][0]["id"], "SCAR-LANG-PYTHON-SEC-0001")
+
+    # Verify Option B graceful skip when neither ruamel.yaml nor PyYAML is installed.
+    with mock.patch.dict(
+        sys.modules,
+        {
+            "ruamel": None,
+            "ruamel.yaml": None,
+            "ruamel.yaml.error": None,
+            "yaml": None,
+        },
+    ):
+      self.assertIsNone(detect_yaml_parser())
+      with self.assertRaises(YamlParserUnavailableError):
+        load_yaml_document("rules: []\n")
+      with tempfile.TemporaryDirectory() as tmp_dir:
+        rules_dir = os.path.join(tmp_dir, "rules")
+        _write_text(
+            os.path.join(rules_dir, "python", "SCAR-LANG-PYTHON-SEC-0001.yaml"),
+            "rules: []\n",
+        )
+        skipped_res = validate_semgrep_rules(
+            rules_dir=rules_dir,
+            repo_root=tmp_dir,
+            known_scars={},
+        )
+        self.assertTrue(skipped_res.ok)
+        self.assertTrue(skipped_res.skipped)
+        self.assertIn("make setup-venv", skipped_res.skipped_reason)
+
+  def test_validator_rejects_bad_yaml_non_mit_mismatch_duplicates_and_dangling_scars(
+      self,
+  ) -> None:
+    """Negative validation tests verify specific diagnostic reasons (SCAR-TEST-50)."""
+    from lib.guards.semgrep_rules import (
+        YamlParseError,
+        detect_yaml_parser,
+        load_yaml_document,
+        validate_semgrep_rules,
+    )
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with self.assertRaises(YamlParseError):
+      load_yaml_document("rules:\n\t- id: bad-tab\n")
+
+    valid_rule = (
+        "rules:\n"
+        "  - id: SCAR-LANG-PYTHON-SEC-0001\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        '    message: "SCAR-LANG-PYTHON-SEC-0001: Avoid pickle.loads on untrusted bytes."\n'
+        "    pattern: pickle.loads(...)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+        "      license: MIT\n"
+        "      author: makeflow\n"
+        "      category: SEC\n"
+    )
+
+    known_scars = {
+        "SCAR-LANG-PYTHON-SEC-0001": {
+            "id": "SCAR-LANG-PYTHON-SEC-0001",
+            "languages": ["python"],
+            "lifecycle": "graduated",
+            "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+        }
+    }
+
+    # Baseline passes so every negative mutation proves non-vacuous rejection.
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir = os.path.join(tmp_dir, "skills", "makeflow", "data", "rules")
+      rule_file = os.path.join(rules_dir, "python", "SCAR-LANG-PYTHON-SEC-0001.yaml")
+      _write_text(rule_file, valid_rule)
+      ok_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertTrue(ok_res.ok, ok_res.errors)
+
+      # 1. Non-MIT license rejected.
+      _write_text(
+          rule_file,
+          valid_rule.replace("license: MIT", "license: LGPL-2.1"),
+      )
+      lic_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertFalse(lic_res.ok)
+      self.assertTrue(
+          any("MIT" in err and "license" in err.lower() for err in lic_res.errors),
+          lic_res.errors,
+      )
+
+      # 2. Rule ID / filename mismatch rejected.
+      _write_text(
+          rule_file,
+          valid_rule.replace(
+              "id: SCAR-LANG-PYTHON-SEC-0001",
+              "id: SCAR-LANG-PYTHON-SEC-9999",
+          ),
+      )
+      id_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertFalse(id_res.ok)
+      self.assertTrue(
+          any("mismatch" in err.lower() for err in id_res.errors),
+          id_res.errors,
+      )
+
+      # 3. Unknown scar ID rejected.
+      _write_text(rule_file, valid_rule)
+      unknown_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars={},
+      )
+      self.assertFalse(unknown_res.ok)
+      self.assertTrue(
+          any("not found" in err.lower() for err in unknown_res.errors),
+          unknown_res.errors,
+      )
+
+      # 4. Path traversal in scar enforced_by rejected (SCAR-LANG-PYTHON-STORAGE-0001).
+      traversal_scars = {
+          "SCAR-LANG-PYTHON-SEC-0001": {
+              "id": "SCAR-LANG-PYTHON-SEC-0001",
+              "languages": ["python"],
+              "lifecycle": "graduated",
+              "enforced_by": "semgrep:../../etc/passwd",
+          }
+      }
+      trav_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=traversal_scars,
+      )
+      self.assertFalse(trav_res.ok)
+      self.assertTrue(
+          any("outside" in err.lower() or "escape" in err.lower() for err in trav_res.errors),
+          trav_res.errors,
+      )
+
+      # 5. Missing pattern key rejected.
+      _write_text(
+          rule_file,
+          valid_rule.replace("    pattern: pickle.loads(...)\n", ""),
+      )
+      pat_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertFalse(pat_res.ok)
+      self.assertTrue(
+          any("pattern" in err.lower() for err in pat_res.errors),
+          pat_res.errors,
+      )
+
+      # 6. Malformed YAML rejected through validate_semgrep_rules.
+      _write_text(rule_file, "rules:\n  - [unclosed\n")
+      bad_yaml_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertFalse(bad_yaml_res.ok)
+      self.assertTrue(
+          any("yaml parse error" in err.lower() for err in bad_yaml_res.errors),
+          bad_yaml_res.errors,
+      )
+
+      # 7. Duplicate rule IDs rejected.
+      dup_rule = (
+          valid_rule
+          + "  - id: SCAR-LANG-PYTHON-SEC-0001\n"
+          + "    languages: [python]\n"
+          + "    severity: ERROR\n"
+          + '    message: "Duplicate rule."\n'
+          + "    pattern: shelve.open(...)\n"
+          + "    metadata:\n"
+          + "      scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+          + "      license: MIT\n"
+      )
+      _write_text(rule_file, dup_rule)
+      dup_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_scars,
+      )
+      self.assertFalse(dup_res.ok)
+      self.assertTrue(
+          any("duplicate rule id" in err.lower() for err in dup_res.errors),
+          dup_res.errors,
+      )
+
+      # 8. Dangling enforced_by pointing to a missing file rejected.
+      _write_text(rule_file, valid_rule)
+      missing_file_scars = dict(known_scars)
+      missing_file_scars["SCAR-LANG-PYTHON-SEC-0002"] = {
+          "id": "SCAR-LANG-PYTHON-SEC-0002",
+          "languages": ["python"],
+          "lifecycle": "graduated",
+          "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0002.yaml",
+      }
+      missing_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=missing_file_scars,
+      )
+      self.assertFalse(missing_res.ok)
+      self.assertTrue(
+          any("rule file not found" in err.lower() for err in missing_res.errors),
+          missing_res.errors,
+      )
+
+      # 9. Dangling enforced_by pointing to an existing file with mismatched scar_id rejected.
+      mismatch_scars = dict(known_scars)
+      mismatch_scars["SCAR-LANG-PYTHON-SEC-0002"] = {
+          "id": "SCAR-LANG-PYTHON-SEC-0002",
+          "languages": ["python"],
+          "lifecycle": "graduated",
+          "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+      }
+      mismatch_res = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=mismatch_scars,
+      )
+      self.assertFalse(mismatch_res.ok)
+      self.assertTrue(
+          any("does not declare metadata.scar_id" in err for err in mismatch_res.errors),
+          mismatch_res.errors,
+      )
+
+
+class TestSemgrepRunnerAndCli(unittest.TestCase):
+  """Slice 3: Offline Semgrep BaseScript runner, language detection, and fallback UX (GH-525)."""
+
+  def test_detect_repo_languages_and_select_rule_packs_skip_ignored_dirs(
+      self,
+  ) -> None:
+    """Detects repo languages while skipping ignored dirs and selecting matching rule packs."""
+    from lib.guards.semgrep_guard import (
+        detect_repo_languages,
+        select_rule_packs,
+    )
+    from lib.guards.semgrep_rules import DEFAULT_RULES_DIR
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      _write_text(os.path.join(tmp_dir, "src", "app.py"), "x = 1\n")
+      _write_text(os.path.join(tmp_dir, "bin", "run.sh"), "#!/usr/bin/env bash\n")
+      _write_text(
+          os.path.join(tmp_dir, "node_modules", "pkg", "index.js"),
+          "console.log(1);\n",
+      )
+      _write_text(
+          os.path.join(tmp_dir, ".venv", "lib", "ignored.rb"),
+          "puts 1\n",
+      )
+
+      detected = detect_repo_languages(tmp_dir)
+      self.assertEqual(detected, ("bash", "python"))
+
+      packs = select_rule_packs(detected, rules_dir=DEFAULT_RULES_DIR)
+      pack_names = [os.path.basename(p) for p in packs]
+      self.assertEqual(pack_names, ["bash", "python"])
+
+      empty_dir = os.path.join(tmp_dir, "empty_sub")
+      os.makedirs(empty_dir)
+      _write_text(os.path.join(empty_dir, "README.md"), "# docs\n")
+      self.assertEqual(detect_repo_languages(empty_dir), ())
+      self.assertEqual(select_rule_packs((), rules_dir=DEFAULT_RULES_DIR), ())
+
+  def test_semgrep_runner_executes_offline_detects_violations_and_isolates_env(
+      self,
+  ) -> None:
+    """Invokes .venv/bin/semgrep offline with allowlisted env, reports violations, and passes clean code."""
+    from lib.guards.semgrep_guard import SemgrepCheckScript
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      _write_text(
+          os.path.join(tmp_dir, "src", "unsafe.py"),
+          "import pickle\ndef load_it(raw):\n  return pickle.loads(raw)\n",
+      )
+      _write_text(
+          os.path.join(tmp_dir, "scripts", "unsafe.sh"),
+          "#!/usr/bin/env bash\neval \"$1\"\n",
+      )
+
+      log_path = os.path.join(tmp_dir, "semgrep_calls.jsonl")
+      stub_semgrep = _write_executable(
+          os.path.join(tmp_dir, ".venv", "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, os, sys\n"
+              f"with open({log_path!r}, 'a', encoding='utf-8') as fh:\n"
+              "  fh.write(json.dumps({'argv': sys.argv[1:], 'env_keys': sorted(os.environ.keys()), "
+              "'send_metrics': os.environ.get('SEMGREP_SEND_METRICS'), "
+              "'disable_ver': os.environ.get('SEMGREP_ENABLE_VERSION_CHECK')}) + '\\n')\n"
+              "findings = []\n"
+              "if os.path.exists(os.path.join(os.getcwd(), 'src', 'unsafe.py')):\n"
+              "  with open(os.path.join(os.getcwd(), 'src', 'unsafe.py'), encoding='utf-8') as f:\n"
+              "    if 'pickle.loads(' in f.read():\n"
+              "      findings.append({\n"
+              "        'check_id': 'skills.makeflow.data.rules.python.SCAR-LANG-PYTHON-SEC-0001',\n"
+              "        'path': 'src/unsafe.py',\n"
+              "        'start': {'line': 3, 'col': 10},\n"
+              "        'extra': {'severity': 'ERROR', 'message': 'Avoid pickle.loads', 'metadata': {'scar_id': 'SCAR-LANG-PYTHON-SEC-0001'}},\n"
+              "      })\n"
+              "if os.path.exists(os.path.join(os.getcwd(), 'scripts', 'unsafe.sh')):\n"
+              "  with open(os.path.join(os.getcwd(), 'scripts', 'unsafe.sh'), encoding='utf-8') as f:\n"
+              "    if 'eval ' in f.read():\n"
+              "      findings.append({\n"
+              "        'check_id': 'SCAR-LANG-BASH-SEC-0001',\n"
+              "        'path': 'scripts/unsafe.sh',\n"
+              "        'start': {'line': 2, 'col': 1},\n"
+              "        'extra': {'severity': 'ERROR', 'message': 'Avoid eval', 'metadata': {'scar_id': 'SCAR-LANG-BASH-SEC-0001'}},\n"
+              "      })\n"
+              "print(json.dumps({'results': findings, 'errors': []}))\n"
+              "sys.exit(0)\n"
+          ),
+      )
+      self.assertTrue(os.path.isfile(stub_semgrep))
+
+      secret_env = dict(os.environ)
+      secret_env["SUPER_SECRET_API_TOKEN"] = "do-not-leak-me"
+      secret_env.pop("MAKEFLOW_FORCE_NO_SEMGREP", None)
+
+      with mock.patch.dict(os.environ, secret_env, clear=True):
+        out_bad = io.StringIO()
+        err_bad = io.StringIO()
+        code_bad = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir, "--strict"],
+            stdout=out_bad,
+            stderr=err_bad,
+        )
+        self.assertEqual(code_bad, 2, f"STDOUT:{out_bad.getvalue()}\nSTDERR:{err_bad.getvalue()}")
+        self.assertIn("SCAR-LANG-PYTHON-SEC-0001", err_bad.getvalue())
+        self.assertIn("SCAR-LANG-BASH-SEC-0001", err_bad.getvalue())
+        self.assertIn("src/unsafe.py:3", err_bad.getvalue())
+        self.assertIn("scripts/unsafe.sh:2", err_bad.getvalue())
+        self.assertIn("SEMGREP_SCAR_VIOLATION", err_bad.getvalue())
+
+        # Replace unsafe fixtures with clean code -> passes with exit 0.
+        _write_text(
+            os.path.join(tmp_dir, "src", "unsafe.py"),
+            "import json\ndef load_it(raw):\n  return json.loads(raw)\n",
+        )
+        _write_text(
+            os.path.join(tmp_dir, "scripts", "unsafe.sh"),
+            "#!/usr/bin/env bash\ncmd=(printf '%s\\n' \"$1\")\n\"${cmd[@]}\"\n",
+        )
+        out_ok = io.StringIO()
+        err_ok = io.StringIO()
+        code_ok = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir, "--strict"],
+            stdout=out_ok,
+            stderr=err_ok,
+        )
+        self.assertEqual(code_ok, 0, f"STDOUT:{out_ok.getvalue()}\nSTDERR:{err_ok.getvalue()}")
+        self.assertIn("PASSED", out_ok.getvalue())
+
+      with open(log_path, "r", encoding="utf-8") as handle:
+        calls = [json.loads(line) for line in handle if line.strip()]
+      self.assertGreaterEqual(len(calls), 2)
+      first_call = calls[0]
+      argv = first_call["argv"]
+      self.assertEqual(argv[0], "scan")
+      self.assertIn("--metrics=off", argv)
+      self.assertIn("--disable-version-check", argv)
+      self.assertIn("--json", argv)
+      self.assertIn("--", argv)
+      self.assertEqual(first_call["send_metrics"], "off")
+      self.assertEqual(first_call["disable_ver"], "0")
+      self.assertNotIn("SUPER_SECRET_API_TOKEN", first_call["env_keys"])
+
+  def test_semgrep_missing_emits_warning_and_exits_zero(
+      self,
+  ) -> None:
+    """When semgrep is absent (simulated hermetically), runner warns with install hints and exits 0."""
+    from lib.guards.semgrep_guard import SemgrepCheckScript
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      _write_text(os.path.join(tmp_dir, "app.py"), "x = 1\n")
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        out_warn = io.StringIO()
+        err_warn = io.StringIO()
+        code = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir],
+            stdout=out_warn,
+            stderr=err_warn,
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("semgrep", err_warn.getvalue().lower())
+        self.assertIn("prose scars", err_warn.getvalue().lower())
+        self.assertIn("python3 -m venv .venv", err_warn.getvalue())
+
+        out_json = io.StringIO()
+        err_json = io.StringIO()
+        code_json = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir, "--json"],
+            stdout=out_json,
+            stderr=err_json,
+        )
+        self.assertEqual(code_json, 0)
+        payload = json.loads(out_json.getvalue())
+        self.assertEqual(payload["status"], "SKIPPED_MISSING_SEMGREP")
+        self.assertIn("semgrep", payload["install_instructions"])
+
+  def test_validate_rules_cli_validates_bundled_rules_when_yaml_parser_installed(
+      self,
+  ) -> None:
+    """--validate-rules --strict reports VALID on bundled rules when ruamel.yaml or PyYAML is installed."""
+    from lib.guards.semgrep_guard import SemgrepCheckScript
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    out_val = io.StringIO()
+    err_val = io.StringIO()
+    code_val = SemgrepCheckScript().execute(
+        ["--repo-root", REPO_ROOT, "--validate-rules", "--strict"],
+        stdout=out_val,
+        stderr=err_val,
+    )
+    self.assertEqual(code_val, 0, f"{out_val.getvalue()}\n{err_val.getvalue()}")
+    self.assertIn("VALID", out_val.getvalue())
+
+  def test_validate_rules_cli_skips_gracefully_when_yaml_parser_absent(
+      self,
+  ) -> None:
+    """--validate-rules --strict warns and exits 0 when no YAML parser is installed (simulated hermetically)."""
+    from lib.guards.semgrep_guard import SemgrepCheckScript
+
+    with mock.patch.dict(
+        sys.modules,
+        {
+            "ruamel": None,
+            "ruamel.yaml": None,
+            "ruamel.yaml.error": None,
+            "yaml": None,
+        },
+    ):
+      out_val = io.StringIO()
+      err_val = io.StringIO()
+      code_val = SemgrepCheckScript().execute(
+          ["--repo-root", REPO_ROOT, "--validate-rules", "--strict"],
+          stdout=out_val,
+          stderr=err_val,
+      )
+      self.assertEqual(code_val, 0, f"{out_val.getvalue()}\n{err_val.getvalue()}")
+      self.assertEqual(out_val.getvalue(), "")
+      self.assertIn("WARNING:", err_val.getvalue())
+      self.assertIn("make setup-venv", err_val.getvalue())
+
+  def test_cli_error_paths_for_validate_rules_require_semgrep_and_engine_failures(
+      self,
+  ) -> None:
+    """Covers --validate-rules failure codes, --require-semgrep, missing YAML parser skip, and engine/JSON errors."""
+    import subprocess
+    from lib.guards.semgrep_guard import SemgrepCheckScript, run_semgrep_scan
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      _write_text(os.path.join(tmp_dir, "app.py"), "x = 1\n")
+
+      # 1. --require-semgrep fails closed (exit 1 normal, exit 2 strict, prose + JSON).
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                ["--repo-root", tmp_dir, "--require-semgrep"],
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            ),
+            1,
+        )
+        err_req_strict = io.StringIO()
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                ["--repo-root", tmp_dir, "--require-semgrep", "--strict"],
+                stdout=io.StringIO(),
+                stderr=err_req_strict,
+            ),
+            2,
+        )
+        self.assertIn("SEMGREP_REQUIRED_TOOL_MISSING", err_req_strict.getvalue())
+        out_req_json = io.StringIO()
+        code_req_json = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir, "--require-semgrep", "--strict", "--json"],
+            stdout=out_req_json,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(code_req_json, 2)
+        self.assertEqual(
+            json.loads(out_req_json.getvalue())["status"],
+            "SKIPPED_MISSING_SEMGREP",
+        )
+
+      # 2. --validate-rules failure exit codes (1 normal, 2 strict, JSON INVALID).
+      bad_rules_dir = os.path.join(tmp_dir, "bad_rules")
+      _write_text(
+          os.path.join(bad_rules_dir, "python", "SCAR-LANG-PYTHON-SEC-0001.yaml"),
+          (
+              "rules:\n"
+              "  - id: SCAR-LANG-PYTHON-SEC-0001\n"
+              "    languages: [python]\n"
+              "    severity: ERROR\n"
+              '    message: "Bad license"\n'
+              "    pattern: pickle.loads(...)\n"
+              "    metadata:\n"
+              "      scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+              "      license: LGPL-2.1\n"
+          ),
+      )
+      if detect_yaml_parser() is not None:
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                ["--repo-root", tmp_dir, "--rules-dir", bad_rules_dir, "--validate-rules"],
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            ),
+            1,
+        )
+        err_strict = io.StringIO()
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                [
+                    "--repo-root",
+                    tmp_dir,
+                    "--rules-dir",
+                    bad_rules_dir,
+                    "--validate-rules",
+                    "--strict",
+                ],
+                stdout=io.StringIO(),
+                stderr=err_strict,
+            ),
+            2,
+        )
+        self.assertIn("SEMGREP_RULE_VALIDATION_FAILED", err_strict.getvalue())
+        out_inv_json = io.StringIO()
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                [
+                    "--repo-root",
+                    tmp_dir,
+                    "--rules-dir",
+                    bad_rules_dir,
+                    "--validate-rules",
+                    "--json",
+                ],
+                stdout=out_inv_json,
+                stderr=io.StringIO(),
+            ),
+            1,
+        )
+        self.assertEqual(json.loads(out_inv_json.getvalue())["status"], "INVALID")
+
+      # 3. Missing YAML parser (Option B) warns and exits 0 unless --require-semgrep is set.
+      with mock.patch.dict(
+          sys.modules,
+          {
+              "ruamel": None,
+              "ruamel.yaml": None,
+              "ruamel.yaml.error": None,
+              "yaml": None,
+          },
+      ):
+        err_skip_yaml = io.StringIO()
+        code_skip_yaml = SemgrepCheckScript().execute(
+            ["--repo-root", tmp_dir, "--rules-dir", bad_rules_dir, "--validate-rules", "--strict"],
+            stdout=io.StringIO(),
+            stderr=err_skip_yaml,
+        )
+        self.assertEqual(code_skip_yaml, 0)
+        self.assertIn("make setup-venv", err_skip_yaml.getvalue())
+
+        err_req_yaml = io.StringIO()
+        code_req_yaml = SemgrepCheckScript().execute(
+            [
+                "--repo-root",
+                tmp_dir,
+                "--rules-dir",
+                bad_rules_dir,
+                "--validate-rules",
+                "--require-semgrep",
+                "--strict",
+            ],
+            stdout=io.StringIO(),
+            stderr=err_req_yaml,
+        )
+        self.assertEqual(code_req_yaml, 2)
+        self.assertIn("SEMGREP_YAML_PARSER_MISSING", err_req_yaml.getvalue())
+
+      # 4. Offline Semgrep rule compilation reports rule engine errors via --validate-rules.
+      valid_rules_dir = os.path.join(tmp_dir, "valid_rules")
+      _write_text(
+          os.path.join(
+              tmp_dir,
+              "skills",
+              "makeflow",
+              "data",
+              "scars",
+              "python",
+              "SCAR-LANG-PYTHON-SEC-0001.json",
+          ),
+          json.dumps({
+              "id": "SCAR-LANG-PYTHON-SEC-0001",
+              "languages": ["python"],
+              "lifecycle": "active",
+          }),
+      )
+      _write_text(
+          os.path.join(valid_rules_dir, "python", "SCAR-LANG-PYTHON-SEC-0001.yaml"),
+          (
+              "rules:\n"
+              "  - id: SCAR-LANG-PYTHON-SEC-0001\n"
+              "    languages: [python]\n"
+              "    severity: ERROR\n"
+              '    message: "Avoid pickle.loads"\n'
+              "    pattern: pickle.loads(...)\n"
+              "    metadata:\n"
+              "      scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+              "      license: MIT\n"
+          ),
+      )
+      failing_compile_stub = _write_executable(
+          os.path.join(tmp_dir, ".venv", "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              "if '--dry-run' in sys.argv:\n"
+              "  sys.stderr.write('Error: No such option: --dry-run\\n')\n"
+              "  sys.exit(2)\n"
+              f"if {valid_rules_dir!r} in sys.argv:\n"
+              "  print(json.dumps({'results': [], 'errors': [{'message': 'invalid pattern syntax'}]}))\n"
+              "  sys.exit(2)\n"
+              "print('not-json-at-all')\n"
+              "sys.exit(0)\n"
+          ),
+      )
+      self.assertTrue(os.path.isfile(failing_compile_stub))
+
+      if detect_yaml_parser() is not None:
+        with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+          err_compile = io.StringIO()
+          code_compile = SemgrepCheckScript().execute(
+              [
+                  "--repo-root",
+                  tmp_dir,
+                  "--rules-dir",
+                  valid_rules_dir,
+                  "--validate-rules",
+                  "--strict",
+              ],
+              stdout=io.StringIO(),
+              stderr=err_compile,
+          )
+          self.assertEqual(code_compile, 2, err_compile.getvalue())
+          self.assertIn("invalid pattern syntax", err_compile.getvalue())
+          self.assertNotIn("No such option: --dry-run", err_compile.getvalue())
+
+      # Malformed JSON from semgrep scan returns ERROR and exit 2 under --strict.
+      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+        bad_json_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir)
+        self.assertEqual(bad_json_res.status, "ERROR")
+        self.assertTrue(
+            any("json" in e.lower() for e in bad_json_res.errors),
+            bad_json_res.errors,
+        )
+        self.assertEqual(
+            SemgrepCheckScript().execute(
+                ["--repo-root", tmp_dir, "--strict"],
+                stdout=io.StringIO(),
+                stderr=io.StringIO(),
+            ),
+            2,
+        )
+
+      # Non-zero exit / engine errors and subprocess timeout return ERROR cleanly.
+      err_stub = _write_executable(
+          os.path.join(tmp_dir, ".venv", "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              "print(json.dumps({'results': [], 'errors': [{'message': 'engine crash'}]}))\n"
+              "sys.exit(2)\n"
+          ),
+      )
+      with mock.patch.dict(os.environ, {"PATH": ""}, clear=True):
+        eng_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir, semgrep_path=err_stub)
+        self.assertEqual(eng_res.status, "ERROR")
+        self.assertIn("engine crash", " ".join(eng_res.errors))
+
+      with mock.patch(
+          "subprocess.run",
+          side_effect=subprocess.TimeoutExpired(cmd=["semgrep"], timeout=1),
+      ):
+        timeout_res = run_semgrep_scan(tmp_dir, repo_root=tmp_dir, semgrep_path=err_stub)
+        self.assertEqual(timeout_res.status, "ERROR")
+        self.assertTrue(
+            any("failed to execute semgrep" in e.lower() for e in timeout_res.errors),
+            timeout_res.errors,
+        )
+
+  def test_offline_semgrep_rule_validation_and_live_seed_fixtures(self) -> None:
+    """Runs real offline semgrep rule compilation and positive/negative fixtures when semgrep is installed."""
+    from lib.guards.semgrep_guard import (
+        run_semgrep_scan,
+        validate_rules_with_semgrep,
+    )
+    from lib.guards.semgrep_rules import DEFAULT_RULES_DIR
+    from lib.optional_tools import find_optional_tool
+
+    live_semgrep = find_optional_tool("semgrep", repo_root=REPO_ROOT)
+    if live_semgrep is None:
+      self.skipTest("semgrep not installed on host or in .venv/bin")
+
+    val_status, val_errors = validate_rules_with_semgrep(
+        rules_dir=DEFAULT_RULES_DIR,
+        repo_root=REPO_ROOT,
+        semgrep_path=live_semgrep,
+    )
+    self.assertEqual(val_status, "PASSED", val_errors)
+    self.assertEqual(val_errors, ())
+
+    # Negative live falsification: broken Semgrep rule pattern must fail offline compilation.
+    with tempfile.TemporaryDirectory() as broken_rules_dir:
+      _write_text(
+          os.path.join(broken_rules_dir, "python", "SCAR-LANG-PYTHON-SEC-9999.yaml"),
+          (
+              "rules:\n"
+              "  - id: SCAR-LANG-PYTHON-SEC-9999\n"
+              "    languages: [python]\n"
+              "    severity: ERROR\n"
+              '    message: "Broken pattern falsification."\n'
+              "    pattern: 'def ((((broken'\n"
+              "    metadata:\n"
+              "      scar_id: SCAR-LANG-PYTHON-SEC-9999\n"
+              "      license: MIT\n"
+          ),
+      )
+      bad_status, bad_errors = validate_rules_with_semgrep(
+          rules_dir=broken_rules_dir,
+          repo_root=REPO_ROOT,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(bad_status, "ERROR", (bad_status, bad_errors))
+      self.assertTrue(len(bad_errors) >= 1, bad_errors)
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      # Positive fixtures exercising all 4 Python patterns and Bash eval pattern.
+      _write_text(
+          os.path.join(tmp_dir, "bad_py.py"),
+          (
+              "import pickle, shelve\n"
+              "def f1(b): return pickle.loads(b)\n"
+              "def f2(fh): return pickle.load(fh)\n"
+              "def f3(fh): return pickle.Unpickler(fh).load()\n"
+              "def f4(p): return shelve.open(p)\n"
+          ),
+      )
+      _write_text(
+          os.path.join(tmp_dir, "bad_sh.sh"),
+          '#!/usr/bin/env bash\neval "$1"\n',
+      )
+      pos_res = run_semgrep_scan(
+          tmp_dir,
+          repo_root=tmp_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(pos_res.status, "VIOLATIONS", pos_res.errors)
+      py_hits = [f for f in pos_res.findings if f.scar_id == "SCAR-LANG-PYTHON-SEC-0001"]
+      sh_hits = [f for f in pos_res.findings if f.scar_id == "SCAR-LANG-BASH-SEC-0001"]
+      self.assertGreaterEqual(len(py_hits), 4, py_hits)
+      self.assertGreaterEqual(len(sh_hits), 1, sh_hits)
+
+    with tempfile.TemporaryDirectory() as clean_dir:
+      # Clean negative fixtures must yield zero false positives.
+      _write_text(
+          os.path.join(clean_dir, "clean_py.py"),
+          (
+              "import json, sqlite3\n"
+              "def load_safe(raw): return json.loads(raw)\n"
+              "def open_db(): return sqlite3.connect(':memory:')\n"
+          ),
+      )
+      _write_text(
+          os.path.join(clean_dir, "clean_sh.sh"),
+          '#!/usr/bin/env bash\ncmd=(printf "%s\\n" "$1")\n"${cmd[@]}"\n',
+      )
+      neg_res = run_semgrep_scan(
+          clean_dir,
+          repo_root=clean_dir,
+          rules_dir=DEFAULT_RULES_DIR,
+          semgrep_path=live_semgrep,
+      )
+      self.assertEqual(neg_res.status, "PASSED", (neg_res.findings, neg_res.errors))
+      self.assertEqual(neg_res.findings, ())
+
+  def test_thin_cli_wrapper_and_no_shebang_in_lib_modules(self) -> None:
+    """Enforces SCAR-ARCH-05 layer separation across new lib/ and scripts/ modules."""
+    import ast
+
+    for rel_lib in (
+        os.path.join("lib", "optional_tools.py"),
+        os.path.join("lib", "guards", "semgrep_rules.py"),
+        os.path.join("lib", "guards", "semgrep_guard.py"),
+    ):
+      abs_lib = os.path.join(REPO_ROOT, rel_lib)
+      with open(abs_lib, "r", encoding="utf-8") as fh:
+        first_line = fh.readline()
+      self.assertFalse(
+          first_line.startswith("#!"),
+          f"{rel_lib} must not contain a shebang header",
+      )
+
+    wrapper_path = os.path.join(REPO_ROOT, "scripts", "semgrep_check.py")
+    self.assertTrue(os.path.isfile(wrapper_path))
+    with open(wrapper_path, "r", encoding="utf-8") as fh:
+      wrapper_src = fh.read()
+    self.assertIn("sys.exit(SemgrepCheckScript().execute())", wrapper_src)
+    tree = ast.parse(wrapper_src, filename=wrapper_path)
+    local_defs = [
+        node.name
+        for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    ]
+    self.assertEqual(local_defs, [])
+
+
+class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
+  """Slice 4: Safety fallback keeping Semgrep-graduated scars active when semgrep is absent (GH-525)."""
+
+  def test_query_scars_keeps_only_missing_enforcer_graduated_scars_active(
+      self,
+  ) -> None:
+    """query_scars restores semgrep:-graduated scars only when semgrep is in missing_enforcers."""
+    import sqlite3
+    from lib.scars.db import (
+        init_scars_db_schema,
+        populate_scars_fts,
+        query_scars,
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "scars.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        cur.executemany(
+            """
+            INSERT INTO scars (
+                id, title, category, category_slug, visibility,
+                workflow_phases, applies_when, wound, trap, circuit_breaker,
+                reflex, socratic_probe, source, keywords, languages,
+                active, vetted, lifecycle, enforced_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    "SCAR-LANG-PYTHON-SEC-0901",
+                    "Semgrep Graduated Pickle Rule",
+                    "SEC",
+                    "sec",
+                    "public",
+                    '["Target 30: tdd"]',
+                    "Deserializing untrusted bytes",
+                    "Calling pickle.loads runs arbitrary code.",
+                    "Using pickle for external caches.",
+                    "",
+                    "Use json.loads instead of pickle.loads.",
+                    "Did you replace pickle with JSON?",
+                    "makeflow",
+                    '["python pickle deserialize"]',
+                    '["python"]',
+                    1,
+                    1,
+                    "graduated",
+                    "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+                ),
+                (
+                    "SCAR-LANG-PYTHON-AST-0902",
+                    "AST Graduated Rule",
+                    "AST",
+                    "ast",
+                    "public",
+                    '["Target 30: tdd"]',
+                    "Handling exceptions in Python",
+                    "Silent broad except hides errors.",
+                    "Writing except Exception: pass.",
+                    "",
+                    "Catch specific errors or log them.",
+                    "Does this handler log or re-raise?",
+                    "makeflow",
+                    '["python silent exception"]',
+                    '["python"]',
+                    1,
+                    1,
+                    "graduated",
+                    "lib/guards/ast_scrub.py",
+                ),
+            ],
+        )
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      # Without missing_enforcers, both graduated scars stay excluded from default hot queries.
+      self.assertEqual(query_scars(db_path, language="python", limit=10), [])
+
+      # With missing_enforcers=("semgrep",), ONLY the semgrep-graduated scar stays active.
+      fallback_rows = query_scars(
+          db_path,
+          language="python",
+          limit=10,
+          missing_enforcers=("semgrep",),
+      )
+      self.assertEqual(
+          [row["id"] for row in fallback_rows],
+          ["SCAR-LANG-PYTHON-SEC-0901"],
+      )
+
+      # NBO-1: Bare string missing_enforcers="semgrep" and whitespace-padded enforced_by work cleanly.
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET enforced_by = ? WHERE id = ?",
+            (
+                "  semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml  ",
+                "SCAR-LANG-PYTHON-SEC-0901",
+            ),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+      bare_str_rows = query_scars(
+          db_path,
+          language="python",
+          limit=10,
+          missing_enforcers="semgrep",
+      )
+      self.assertEqual(
+          [row["id"] for row in bare_str_rows],
+          ["SCAR-LANG-PYTHON-SEC-0901"],
+      )
+
+  def test_mcp_workflow_query_scars_toggles_semgrep_graduated_seed_scars_by_tool_presence(
+      self,
+  ) -> None:
+    """MCP workflow_query_scars keeps graduated seed scars visible with warning when semgrep is missing."""
+    mcp_server = _load_makeflow_mcp_server()
+
+    bundled_db = os.path.join(
+        REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"
+    )
+    with tempfile.TemporaryDirectory() as ws_dir:
+      # 1. Semgrep absent -> graduated seed scars stay active in hot query with non-fatal warning.
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        for scar_id, lang, q_text in (
+            ("SCAR-LANG-PYTHON-SEC-0001", "python", "pickle loads dumps python"),
+            ("SCAR-LANG-BASH-SEC-0001", "bash", "bash dynamic command arguments array"),
+        ):
+          resp_missing = mcp_server.handle_tools_call(
+              1,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": q_text,
+                  "language": lang,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_missing["result"].get("isError", False), resp_missing)
+          payload_missing = json.loads(resp_missing["result"]["content"][0]["text"])
+          self.assertIn(
+              scar_id,
+              [item["id"] for item in payload_missing["scars"]],
+              f"{scar_id} must remain active as prose when semgrep is missing",
+          )
+          self.assertIn("warnings", payload_missing)
+          joined_warnings = " ".join(payload_missing["warnings"])
+          self.assertIn("semgrep", joined_warnings.lower())
+          self.assertIn("python3 -m venv .venv", joined_warnings)
+
+      # 2. Semgrep present in workspace .venv/bin/semgrep -> graduated seed scars excluded, zero warnings.
+      _write_executable(
+          os.path.join(ws_dir, ".venv", "bin", "semgrep"),
+          "#!/bin/sh\nexit 0\n",
+      )
+      clean_env = {"PATH": ""}
+      with mock.patch.dict(os.environ, clean_env, clear=True):
+        resp_present = mcp_server.handle_tools_call(
+            2,
+            "workflow_query_scars",
+            {
+                "workspaceDir": ws_dir,
+                "dbPath": bundled_db,
+                "query": "SCAR-LANG-PYTHON-SEC-0001",
+                "language": "python",
+                "limit": 10,
+                "refreshLoaded": True,
+            },
+        )
+        self.assertFalse(resp_present["result"].get("isError", False), resp_present)
+        payload_present = json.loads(resp_present["result"]["content"][0]["text"])
+        self.assertNotIn(
+            "SCAR-LANG-PYTHON-SEC-0001",
+            [item["id"] for item in payload_present["scars"]],
+        )
+        self.assertNotIn("warnings", payload_present)
+
+        # Explicit lifecycle='graduated' + includeMetadata=True still surfaces the enforced_by pointer.
+        resp_grad = mcp_server.handle_tools_call(
+            3,
+            "workflow_query_scars",
+            {
+                "workspaceDir": ws_dir,
+                "dbPath": bundled_db,
+                "query": "SCAR-LANG-PYTHON-SEC-0001",
+                "language": "python",
+                "lifecycle": "graduated",
+                "includeMetadata": True,
+                "limit": 10,
+                "refreshLoaded": True,
+            },
+        )
+        self.assertFalse(resp_grad["result"].get("isError", False), resp_grad)
+        payload_grad = json.loads(resp_grad["result"]["content"][0]["text"])
+        self.assertEqual(
+            [item["id"] for item in payload_grad["scars"]],
+            ["SCAR-LANG-PYTHON-SEC-0001"],
+        )
+        self.assertEqual(
+            payload_grad["scars"][0]["enforced_by"],
+            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+        )
+
+  def test_mcp_fallback_warning_omitted_when_graduated_scar_is_truncated_past_limit(
+      self,
+  ) -> None:
+    """NBO-2: Fallback warning appears strictly when a returned scar or reminder fell back."""
+    import sqlite3
+    from lib.scars.db import init_scars_db_schema, populate_scars_fts
+    mcp_server = _load_makeflow_mcp_server()
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      db_path = os.path.join(tmp_dir, "scars.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        cur.executemany(
+            """
+            INSERT INTO scars (
+                id, title, category, category_slug, visibility,
+                workflow_phases, applies_when, wound, trap, circuit_breaker,
+                reflex, socratic_probe, source, keywords, languages,
+                active, vetted, lifecycle, enforced_by
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    "SCAR-LANG-PYTHON-AAA-0001",
+                    "Active Python Scar",
+                    "SEC",
+                    "sec",
+                    "public",
+                    '["Target 30: tdd"]',
+                    "General Python work",
+                    "Active wound.",
+                    "Active trap.",
+                    "",
+                    "Active reflex.",
+                    "Active probe?",
+                    "makeflow",
+                    '["python"]',
+                    '["python"]',
+                    1,
+                    1,
+                    "active",
+                    None,
+                ),
+                (
+                    "SCAR-LANG-PYTHON-ZZZ-0999",
+                    "Graduated Semgrep Scar",
+                    "SEC",
+                    "sec",
+                    "public",
+                    '["Target 30: tdd"]',
+                    "Pickle loading",
+                    "Graduated wound.",
+                    "Graduated trap.",
+                    "",
+                    "Graduated reflex.",
+                    "Graduated probe?",
+                    "makeflow",
+                    '["python"]',
+                    '["python"]',
+                    1,
+                    1,
+                    "graduated",
+                    "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+                ),
+            ],
+        )
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      # With limit=1 and semgrep missing, only the active scar is returned -> no fallback warning.
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        resp = mcp_server.handle_tools_call(
+            10,
+            "workflow_query_scars",
+            {
+                "workspaceDir": tmp_dir,
+                "dbPath": db_path,
+                "language": "python",
+                "limit": 1,
+                "refreshLoaded": True,
+            },
+        )
+        self.assertFalse(resp["result"].get("isError", False), resp)
+        payload = json.loads(resp["result"]["content"][0]["text"])
+        self.assertEqual([item["id"] for item in payload["scars"]], ["SCAR-LANG-PYTHON-AAA-0001"])
+        self.assertNotIn("warnings", payload)
+
+
+class TestMakefileAndStateMakefileWiring(unittest.TestCase):
+  """Slice 5: Verify Makefile and .workflow/state/Makefile Semgrep wiring (GH-525)."""
+
+  def test_root_makefile_wires_semgrep_check_validate_and_setup_venv(self) -> None:
+    """Root Makefile wires semgrep-check into test-static, validates rules, and installs ruff+semgrep."""
+    with open(os.path.join(REPO_ROOT, "Makefile"), "r", encoding="utf-8") as fh:
+      mk_text = fh.read()
+
+    self.assertIn("semgrep-check", mk_text)
+    self.assertIn("test-semgrep", mk_text)
+    self.assertIn("VENV_PYTHON", mk_text)
+    self.assertIn("$(wildcard $(VENV_DIR)/bin/semgrep)", mk_text)
+    self.assertIn("$(wildcard $(VENV_DIR)/bin/python)", mk_text)
+    self.assertIn("test-static: ast-lint semgrep-check", mk_text)
+    self.assertIn("test: test-static\n", mk_text)
+    self.assertIn("install --upgrade ruff semgrep", mk_text)
+    self.assertIn("semgrep_check.py\" --validate-rules --strict", mk_text)
+
+  def test_make_test_with_temp_tests_dir_and_venv_semgrep_succeeds(self) -> None:
+    """make test with overridden TESTS_DIR=<tmp> succeeds even when VENV_DIR has semgrep + python (BLOCKER-2)."""
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      _write_text(
+          os.path.join(tmp_tests, "test_dummy_discovery.py"),
+          (
+              "import unittest\n"
+              "class TestDummy(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    self.assertTrue(True)\n"
+          ),
+      )
+      stub_venv = os.path.join(tmp_dir, "stub_venv")
+      _write_executable(
+          os.path.join(stub_venv, "bin", "python"),
+          f"#!/bin/sh\nexec {sys.executable!r} \"$@\"\n",
+      )
+      _write_executable(
+          os.path.join(stub_venv, "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              "print(json.dumps({'results': [], 'errors': []}))\n"
+              "sys.exit(0)\n"
+          ),
+      )
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "test",
+              f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={stub_venv}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          0,
+          f"make test with temp TESTS_DIR and stub venv failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+
+  def test_state_makefile_declares_semgrep_check_and_test_static(self) -> None:
+    """generate_state_makefile declares semgrep-check and test-static while preserving ast-lint."""
+    from lib.gates.state_makefile import generate_state_makefile
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      mk_text = generate_state_makefile(tmp_dir)
+      self.assertIn("semgrep-check", mk_text)
+      self.assertIn("semgrep-check:", mk_text)
+      self.assertIn("test-static: ast-lint semgrep-check", mk_text)
+      self.assertIn("semgrep_check.py", mk_text)
+      self.assertIn("ast-lint:", mk_text)
+
+
+if __name__ == "__main__":
+  unittest.main()
