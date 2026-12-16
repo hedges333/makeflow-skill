@@ -30,6 +30,12 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "DEFAULT_REGISTRY_URL": schema.DEFAULT_REGISTRY_URL,
         "PERMISSIVE_SCAR_LICENSES": schema.PERMISSIVE_SCAR_LICENSES,
         "RAW_HASH_VERSION": schema.RAW_HASH_VERSION,
+        "LIFECYCLE_ACTIVE": schema.LIFECYCLE_ACTIVE,
+        "LIFECYCLE_HYBRID": schema.LIFECYCLE_HYBRID,
+        "LIFECYCLE_AUTOMATED": schema.LIFECYCLE_AUTOMATED,
+        "LIFECYCLE_DORMANT": schema.LIFECYCLE_DORMANT,
+        "ENFORCED_SCAR_LIFECYCLES": schema.ENFORCED_SCAR_LIFECYCLES,
+        "LEGACY_LIFECYCLE_ALIASES": schema.LEGACY_LIFECYCLE_ALIASES,
         "VALID_SCAR_LIFECYCLES": schema.VALID_SCAR_LIFECYCLES,
         "VALID_QUERY_LIFECYCLES": schema.VALID_QUERY_LIFECYCLES,
         "GraduationAssessment": schema.GraduationAssessment,
@@ -411,10 +417,17 @@ class TestScarsInjectableSeams(unittest.TestCase):
             ),
             (
                 "SCAR-LOCAL-TEST-0503",
-                "Graduated Scar",
-                "graduated",
+                "Automated Scar",
+                "automated",
                 "lib/guards/ast_scrub.py",
                 "Graduated (Enforced)",
+            ),
+            (
+                "SCAR-LOCAL-TEST-0504",
+                "Hybrid Scar",
+                "hybrid",
+                "lib/guards/output_limit_guard.py",
+                "graduated",
             ),
         )
         for scar_id, title, lifecycle, enforced_by, grad_status in rows_spec:
@@ -437,29 +450,32 @@ class TestScarsInjectableSeams(unittest.TestCase):
       finally:
         conn.close()
 
-      # Default omits include_dormant -> includes active + dormant, excludes graduated
+      # Default omits include_dormant -> includes active + hybrid + dormant, excludes automated
       default_rows = query_scars(db_file, language="python")
       self.assertEqual(
           sorted(r["id"] for r in default_rows),
-          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502", "SCAR-LOCAL-TEST-0504"],
       )
 
-      # ScarQueryFilter default also includes dormant while excluding graduated
+      # ScarQueryFilter default also includes hybrid + dormant while excluding automated
       filter_rows = query_scars(
           db_file, query_filter=ScarQueryFilter(language="python")
       )
       self.assertEqual(
           sorted(r["id"] for r in filter_rows),
-          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502", "SCAR-LOCAL-TEST-0504"],
       )
 
-      # Config override to False excludes dormant rows
+      # Config override to False excludes dormant rows while keeping active + hybrid
       cfg_false = query_scars(
           db_file,
           language="python",
           config={"scars": {"includeDormant": False}},
       )
-      self.assertEqual([r["id"] for r in cfg_false], ["SCAR-LOCAL-TEST-0501"])
+      self.assertEqual(
+          sorted(r["id"] for r in cfg_false),
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0504"],
+      )
 
       # Explicit include_dormant=False overrides default True and config True
       explicit_false = query_scars(
@@ -468,7 +484,10 @@ class TestScarsInjectableSeams(unittest.TestCase):
           include_dormant=False,
           config={"scars": {"includeDormant": True}},
       )
-      self.assertEqual([r["id"] for r in explicit_false], ["SCAR-LOCAL-TEST-0501"])
+      self.assertEqual(
+          sorted(r["id"] for r in explicit_false),
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0504"],
+      )
 
       # Explicit include_dormant=True overrides config False
       explicit_true = query_scars(
@@ -479,7 +498,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
       )
       self.assertEqual(
           sorted(r["id"] for r in explicit_true),
-          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502"],
+          ["SCAR-LOCAL-TEST-0501", "SCAR-LOCAL-TEST-0502", "SCAR-LOCAL-TEST-0504"],
       )
 
       # Explicit lifecycle="active" takes precedence over include_dormant=True

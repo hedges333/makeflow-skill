@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Offline Semgrep graduated-scar static check runner (GH-525, SCAR-ARCH-05).
+Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05).
 
 Detects subproject languages, selects matching Makeflow MIT Semgrep rule packs
 under ``skills/makeflow/data/rules/<lang>/``, executes ``semgrep`` strictly
@@ -59,7 +59,7 @@ Returns:
 
 ### `class SemgrepCheckScript(BaseScript)`
 
-CLI runner for offline Semgrep graduated-scar checks and rule validation (GH-525).
+CLI runner for offline Semgrep automated-scar checks and rule validation (GH-525).
 
 #### `SemgrepCheckScript.__init__(self) -> None`
 
@@ -74,7 +74,7 @@ Args:
 
 #### `SemgrepCheckScript.run(self) -> int`
 
-Executes rule validation or offline Semgrep graduated-scar scanning.
+Executes rule validation or offline Semgrep automated-scar scanning.
 
 Returns:
   Zero on pass or safe missing-semgrep fallback, ``2`` on strict violations
@@ -115,7 +115,7 @@ Returns:
 
 ### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS) -> SemgrepRunResult`
 
-Executes offline Makeflow Semgrep graduated-scar rules against ``targets``.
+Executes offline Makeflow Semgrep automated-scar rules against ``targets``.
 
 Args:
   targets: Single path or iterable of target files or directories to scan.

@@ -6246,10 +6246,10 @@ class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
 
 
 class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
-  """GH-527: Tests configurable scars.includeDormant (default true), config/env overrides, per-call overrides, and graduated exclusion in MCP."""
+  """GH-527 / GH-531: Tests configurable scars.includeDormant, hybrid inclusion, and automated exclusion in MCP."""
 
   def _seed_lifecycle_scars_db(self, db_path: str) -> None:
-    """Seeds an isolated SQLite scars DB with active, dormant, and graduated Python scars."""
+    """Seeds an isolated SQLite scars DB with active, hybrid, dormant, and automated Python scars."""
     from lib.scars.indexing import enrich_scars_cursor, populate_scars_fts
     from lib.scars.schema import init_scars_db_schema
 
@@ -6269,10 +6269,17 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
           ),
           (
               "SCAR-LOCAL-TEST-0703",
-              "Graduated MCP Dormant Test",
-              "graduated",
+              "Automated MCP Dormant Test",
+              "automated",
               "lib/guards/ast_scrub.py",
               "Graduated (Enforced)",
+          ),
+          (
+              "SCAR-LOCAL-TEST-0704",
+              "Hybrid MCP Dormant Test",
+              "hybrid",
+              "lib/guards/output_limit_guard.py",
+              "",
           ),
       )
       for scar_id, title, lifecycle, enforced_by, grad_status in rows_spec:
@@ -6351,7 +6358,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
       self.assertIn("scars.includeDormant", props["includeDormant"]["description"])
       self.assertIn("true", props["includeDormant"]["description"].lower())
 
-      # 2. Default omits includeDormant -> returns active + dormant, excludes graduated
+      # 2. Default omits includeDormant -> returns active + hybrid + dormant, excludes automated
       self.assertEqual(
           self._query_ids(
               proc,
@@ -6363,10 +6370,10 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0704"],
       )
 
-      # 3. Per-call includeDormant: false and lifecycle: "active" exclude dormant
+      # 3. Per-call includeDormant: false returns active + hybrid; lifecycle: "active" returns active only
       self.assertEqual(
           self._query_ids(
               proc,
@@ -6379,7 +6386,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0704"],
       )
       self.assertEqual(
           self._query_ids(
@@ -6396,7 +6403,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
           ["SCAR-LOCAL-TEST-0701"],
       )
 
-      # 4. Project-local .workflow/config.json scars.includeDormant=false excludes dormant (stacked and explicit dbPath)
+      # 4. Project-local .workflow/config.json scars.includeDormant=false excludes dormant while keeping hybrid
       cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
       os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
       with open(cfg_path, "w", encoding="utf-8") as fh:
@@ -6413,7 +6420,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0704"],
       )
       self.assertEqual(
           self._query_ids(
@@ -6427,10 +6434,10 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0704"],
       )
 
-      # 5. Per-call includeDormant: true overrides config false while still excluding graduated
+      # 5. Per-call includeDormant: true overrides config false while still excluding automated
       self.assertEqual(
           self._query_ids(
               proc,
@@ -6443,24 +6450,39 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0704"],
       )
 
-      # 6. Explicit lifecycle="graduated" and "all" take precedence over config false
+      # 6. Explicit lifecycle="hybrid", "automated", legacy "graduated", and "all" take precedence over config false
       self.assertEqual(
           self._query_ids(
               proc,
-              957,
+              961,
               {
                   "query": "mcpdormantprobe",
                   "language": "python",
                   "workspaceDir": ws_dir,
-                  "lifecycle": "graduated",
+                  "lifecycle": "hybrid",
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0703"],
+          ["SCAR-LOCAL-TEST-0704"],
       )
+      for req_id, lc_val in ((957, "automated"), (962, "graduated")):
+        self.assertEqual(
+            self._query_ids(
+                proc,
+                req_id,
+                {
+                    "query": "mcpdormantprobe",
+                    "language": "python",
+                    "workspaceDir": ws_dir,
+                    "lifecycle": lc_val,
+                    "refreshLoaded": True,
+                },
+            ),
+            ["SCAR-LOCAL-TEST-0703"],
+        )
       self.assertEqual(
           self._query_ids(
               proc,
@@ -6473,7 +6495,12 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0703"],
+          [
+              "SCAR-LOCAL-TEST-0701",
+              "SCAR-LOCAL-TEST-0702",
+              "SCAR-LOCAL-TEST-0703",
+              "SCAR-LOCAL-TEST-0704",
+          ],
       )
 
       # 7. MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT env override wins over project-local config
@@ -6497,7 +6524,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0704"],
       )
       self.assertEqual(
           self._query_ids(
@@ -6511,7 +6538,7 @@ class TestWorkflowQueryScarsIncludeDormant(unittest.TestCase):
                   "refreshLoaded": True,
               },
           ),
-          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702"],
+          ["SCAR-LOCAL-TEST-0701", "SCAR-LOCAL-TEST-0702", "SCAR-LOCAL-TEST-0704"],
       )
 
 

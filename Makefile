@@ -39,7 +39,7 @@ help:
 	@echo "  make test               - Run all automated test suites and plugin structure gates"
 	@echo "  make test-static        - Run pre-flight structural static analysis and Semgrep scar checks"
 	@echo "  make semgrep-check      - Validate MIT Semgrep scar rules and run offline Semgrep checks"
-	@echo "  make test-semgrep       - Test Semgrep graduated-scar infrastructure and optional-tool UX (GH-525)"
+	@echo "  make test-semgrep       - Test Semgrep automated-scar infrastructure and optional-tool UX (GH-525)"
 	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-05)"
 	@echo "  make test-env-preflight - Test native runtime environment path pre-flight (SCAR-SYS-06)"
 	@echo "  make test-signal-trap   - Test POSIX signal trapping and worker cleanup (SCAR-SYS-07)"
@@ -290,12 +290,12 @@ test-ast-scrub:
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_ast_scrub.py directly, fix the regression, and re-run make test-ast-scrub."
 
 test-semgrep:
-	@echo "Testing Semgrep graduated-scar infrastructure and optional-tool UX..."
+	@echo "Testing Semgrep automated-scar infrastructure and optional-tool UX..."
 	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-10 \
 		--code SEMGREP_GUARD_SUITE_FAILED \
 		--trigger "tests/test_semgrep_graduated_scars.py failed." \
-		--rejected "Breaking Semgrep graduated-scar rules, offline runner, MCP fallback, or optional-tool UX." \
+		--rejected "Breaking Semgrep automated-scar rules, offline runner, MCP fallback, or optional-tool UX." \
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_semgrep_graduated_scars.py directly, fix the regression, and re-run make test-semgrep."
 
 test-workspace-mutex:

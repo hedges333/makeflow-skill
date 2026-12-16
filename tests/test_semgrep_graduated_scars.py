@@ -432,7 +432,7 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
         "SCAR-LANG-PYTHON-SEC-0001": {
             "id": "SCAR-LANG-PYTHON-SEC-0001",
             "languages": ["python"],
-            "lifecycle": "graduated",
+            "lifecycle": "automated",
             "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
         }
     }
@@ -502,7 +502,7 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
           "SCAR-LANG-PYTHON-SEC-0001": {
               "id": "SCAR-LANG-PYTHON-SEC-0001",
               "languages": ["python"],
-              "lifecycle": "graduated",
+              "lifecycle": "automated",
               "enforced_by": "semgrep:../../etc/passwd",
           }
       }
@@ -570,32 +570,34 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
           dup_res.errors,
       )
 
-      # 8. Dangling enforced_by pointing to a missing file rejected.
+      # 8. Dangling enforced_by pointing to a missing file rejected (for both automated and hybrid).
       _write_text(rule_file, valid_rule)
-      missing_file_scars = dict(known_scars)
-      missing_file_scars["SCAR-LANG-PYTHON-SEC-0002"] = {
-          "id": "SCAR-LANG-PYTHON-SEC-0002",
-          "languages": ["python"],
-          "lifecycle": "graduated",
-          "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0002.yaml",
-      }
-      missing_res = validate_semgrep_rules(
-          rules_dir=rules_dir,
-          repo_root=tmp_dir,
-          known_scars=missing_file_scars,
-      )
-      self.assertFalse(missing_res.ok)
-      self.assertTrue(
-          any("rule file not found" in err.lower() for err in missing_res.errors),
-          missing_res.errors,
-      )
+      for enforced_lc in ("automated", "hybrid"):
+        with self.subTest(enforced_lifecycle=enforced_lc):
+          missing_file_scars = dict(known_scars)
+          missing_file_scars["SCAR-LANG-PYTHON-SEC-0002"] = {
+              "id": "SCAR-LANG-PYTHON-SEC-0002",
+              "languages": ["python"],
+              "lifecycle": enforced_lc,
+              "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0002.yaml",
+          }
+          missing_res = validate_semgrep_rules(
+              rules_dir=rules_dir,
+              repo_root=tmp_dir,
+              known_scars=missing_file_scars,
+          )
+          self.assertFalse(missing_res.ok)
+          self.assertTrue(
+              any("rule file not found" in err.lower() for err in missing_res.errors),
+              missing_res.errors,
+          )
 
       # 9. Dangling enforced_by pointing to an existing file with mismatched scar_id rejected.
       mismatch_scars = dict(known_scars)
       mismatch_scars["SCAR-LANG-PYTHON-SEC-0002"] = {
           "id": "SCAR-LANG-PYTHON-SEC-0002",
           "languages": ["python"],
-          "lifecycle": "graduated",
+          "lifecycle": "automated",
           "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
       }
       mismatch_res = validate_semgrep_rules(
@@ -1264,12 +1266,12 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
                     '["python"]',
                     1,
                     1,
-                    "graduated",
+                    "automated",
                     "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
                 ),
                 (
                     "SCAR-LANG-PYTHON-AST-0902",
-                    "AST Graduated Rule",
+                    "AST Automated Rule",
                     "AST",
                     "ast",
                     "public",
@@ -1285,7 +1287,7 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
                     '["python"]',
                     1,
                     1,
-                    "graduated",
+                    "automated",
                     "lib/guards/ast_scrub.py",
                 ),
             ],
@@ -1405,31 +1407,33 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
         )
         self.assertNotIn("warnings", payload_present)
 
-        # Explicit lifecycle='graduated' + includeMetadata=True still surfaces the enforced_by pointer.
-        resp_grad = mcp_server.handle_tools_call(
-            3,
-            "workflow_query_scars",
-            {
-                "workspaceDir": ws_dir,
-                "dbPath": bundled_db,
-                "query": "SCAR-LANG-PYTHON-SEC-0001",
-                "language": "python",
-                "lifecycle": "graduated",
-                "includeMetadata": True,
-                "limit": 10,
-                "refreshLoaded": True,
-            },
-        )
-        self.assertFalse(resp_grad["result"].get("isError", False), resp_grad)
-        payload_grad = json.loads(resp_grad["result"]["content"][0]["text"])
-        self.assertEqual(
-            [item["id"] for item in payload_grad["scars"]],
-            ["SCAR-LANG-PYTHON-SEC-0001"],
-        )
-        self.assertEqual(
-            payload_grad["scars"][0]["enforced_by"],
-            "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
-        )
+        # Explicit lifecycle='automated' and legacy 'graduated' + includeMetadata=True surface enforced_by.
+        for req_id, lc_val in ((3, "automated"), (4, "graduated")):
+          resp_auto = mcp_server.handle_tools_call(
+              req_id,
+              "workflow_query_scars",
+              {
+                  "workspaceDir": ws_dir,
+                  "dbPath": bundled_db,
+                  "query": "SCAR-LANG-PYTHON-SEC-0001",
+                  "language": "python",
+                  "lifecycle": lc_val,
+                  "includeMetadata": True,
+                  "limit": 10,
+                  "refreshLoaded": True,
+              },
+          )
+          self.assertFalse(resp_auto["result"].get("isError", False), resp_auto)
+          payload_auto = json.loads(resp_auto["result"]["content"][0]["text"])
+          self.assertEqual(
+              [item["id"] for item in payload_auto["scars"]],
+              ["SCAR-LANG-PYTHON-SEC-0001"],
+          )
+          self.assertEqual(payload_auto["scars"][0]["lifecycle"], "automated")
+          self.assertEqual(
+              payload_auto["scars"][0]["enforced_by"],
+              "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+          )
 
   def test_mcp_fallback_warning_omitted_when_graduated_scar_is_truncated_past_limit(
       self,
@@ -1494,7 +1498,7 @@ class TestScarQueryAndMcpSemgrepFallback(unittest.TestCase):
                     '["python"]',
                     1,
                     1,
-                    "graduated",
+                    "automated",
                     "semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
                 ),
             ],
@@ -1607,6 +1611,52 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
       self.assertIn("test-static: ast-lint semgrep-check", mk_text)
       self.assertIn("semgrep_check.py", mk_text)
       self.assertIn("ast-lint:", mk_text)
+
+  def test_semgrep_cli_and_optional_tool_wording_uses_automated_terminology(
+      self,
+  ) -> None:
+    """GH-531 NBO-3: Optional tool registry and SemgrepCheckScript output use automated-scar wording."""
+    from lib.guards.semgrep_guard import SemgrepCheckScript
+    from lib.optional_tools import OPTIONAL_TOOL_SPECS
+
+    spec = OPTIONAL_TOOL_SPECS["semgrep"]
+    self.assertIn("automated-scar", spec.summary)
+    self.assertNotIn("graduated", spec.summary.lower())
+    self.assertIn("Semgrep-automated", spec.fallback_note)
+    self.assertNotIn("graduated", spec.fallback_note.lower())
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      empty_dir = os.path.join(tmp_dir, "empty_repo")
+      os.makedirs(empty_dir, exist_ok=True)
+      out_buf = io.StringIO()
+      err_buf = io.StringIO()
+      rc = SemgrepCheckScript().execute(
+          args=["--repo-root", empty_dir],
+          stdout=out_buf,
+          stderr=err_buf,
+      )
+      self.assertEqual(rc, 0)
+      self.assertIn("automated-scar", out_buf.getvalue())
+      self.assertNotIn("graduated", out_buf.getvalue().lower())
+
+      py_dir = os.path.join(tmp_dir, "py_repo")
+      _write_text(os.path.join(py_dir, "app.py"), "x = 1\n")
+      out_buf2 = io.StringIO()
+      err_buf2 = io.StringIO()
+      with mock.patch.dict(
+          os.environ,
+          {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+          clear=True,
+      ):
+        rc2 = SemgrepCheckScript().execute(
+            args=["--repo-root", py_dir],
+            stdout=out_buf2,
+            stderr=err_buf2,
+        )
+      self.assertEqual(rc2, 0)
+      self.assertIn("automated-scar", err_buf2.getvalue())
+      self.assertIn("Semgrep-automated", err_buf2.getvalue())
+      self.assertNotIn("graduated", err_buf2.getvalue().lower())
 
 
 if __name__ == "__main__":

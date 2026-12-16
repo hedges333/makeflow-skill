@@ -53,8 +53,8 @@
   "license": "MIT",
   "reference_source": null,
   "reference_url": null,
-  "lifecycle": "active",
-  "enforced_by": null,
+  "lifecycle": "hybrid",
+  "enforced_by": "lib/guards/output_limit_guard.py",
   "active": 1,
   "vetted": 1
 }

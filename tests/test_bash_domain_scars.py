@@ -171,7 +171,7 @@ BATCH_ONE_SPECS = (
         trigger_queries=("bash dynamic command arguments array", "validate integer input bash"),
         expected_license="CC-BY-3.0",
         require_reference=True,
-        expected_lifecycle="graduated",
+        expected_lifecycle="automated",
         expected_enforced_by="semgrep:skills/makeflow/data/rules/bash/SCAR-LANG-BASH-SEC-0001.yaml",
     ),
     ScarContractSpec(

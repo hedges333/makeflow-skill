@@ -1976,6 +1976,91 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
       self.assertEqual(res_close["alreadyHandledCount"], 1)
       self.assertEqual(res_close["savedScarIds"], ["SCAR-LOCAL-PROC-0001"])
 
+  def test_closeout_cli_supports_hybrid_and_automated_flags_and_candidates(
+      self,
+  ) -> None:
+    """GH-531: scar_miner closeout supports --hybrid, --automated, and mixed candidate specs."""
+    with tempfile.TemporaryDirectory() as ws_dir:
+      self._seed_two_blocker_workspace(ws_dir)
+      out_mix, err_mix = io.StringIO(), io.StringIO()
+      rc_mix = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              ws_dir,
+              "--candidate",
+              "1:hybrid:axis1:SCAR-LOCAL-TOOL-0016",
+              "--candidate",
+              "2:automated:axis1:SCAR-LOCAL-SEC-0001",
+              "--reason",
+              "Hybrid and automated guards added.",
+          ],
+          stdout=out_mix,
+          stderr=err_mix,
+      )
+      self.assertEqual(rc_mix, 0, msg=err_mix.getvalue())
+      res_mix = json.loads(out_mix.getvalue())
+      self.assertEqual(res_mix["disposition"], "hybrid")
+      self.assertEqual(res_mix["hybridScarIds"], ["SCAR-LOCAL-TOOL-0016"])
+      self.assertEqual(res_mix["automatedScarIds"], ["SCAR-LOCAL-SEC-0001"])
+
+      # Single-item --automated and --hybrid flags work cleanly
+      ws_one = os.path.join(ws_dir, "single")
+      state_one = os.path.join(ws_one, ".workflow", "state")
+      os.makedirs(state_one, exist_ok=True)
+      with open(os.path.join(state_one, "10_ticket.json"), "w", encoding="utf-8") as fh:
+        json.dump({"ticketId": "GH-531"}, fh)
+      with open(
+          os.path.join(state_one, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "REJECTED",
+                "blockers": [
+                    {
+                        "id": "BLK-1",
+                        "pillar": "Architecture",
+                        "location": "lib/scars/schema.py:10",
+                        "wound": "Single blocker.",
+                        "trap": "Trap.",
+                        "diagnostic_invariant": "Inv.",
+                    }
+                ],
+            },
+            fh,
+        )
+      for flag, expected_disp, expected_key, scar_id in (
+          ("--hybrid", "hybrid", "hybridScarIds", "SCAR-LOCAL-TOOL-0016"),
+          ("--automated", "automated", "automatedScarIds", "SCAR-LOCAL-SEC-0001"),
+      ):
+        with self.subTest(flag=flag):
+          out_s, err_s = io.StringIO(), io.StringIO()
+          rc_s = ScarMinerScript().execute(
+              args=[
+                  "closeout",
+                  "--workspace",
+                  ws_one,
+                  "--home",
+                  ws_one,
+                  flag,
+                  "--scar-id",
+                  scar_id,
+                  "--reason",
+                  f"Closed out as {expected_disp}.",
+              ],
+              stdout=out_s,
+              stderr=err_s,
+          )
+          self.assertEqual(rc_s, 0, msg=err_s.getvalue())
+          res_s = json.loads(out_s.getvalue())
+          self.assertEqual(res_s["disposition"], expected_disp)
+          self.assertEqual(res_s[expected_key], [scar_id])
+
 
 if __name__ == "__main__":
   unittest.main()

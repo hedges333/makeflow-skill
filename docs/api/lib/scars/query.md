@@ -31,12 +31,13 @@ Attributes:
   mf_target: Optional Makeflow integer target filter.
   exclude_categories: Optional tuple of excluded category tokens.
   include_dormant: When True and ``lifecycle`` is None, include dormant rows
-    alongside active rows while still excluding graduated rows (default True).
-  lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-    ``graduated``, or ``all``). Takes precedence over ``include_dormant``
-    when set.
+    alongside active and hybrid rows while still excluding automated rows
+    (default True).
+  lifecycle: Optional explicit lifecycle filter (``active``, ``hybrid``,
+    ``automated``, ``dormant``, or ``all``; legacy ``graduated`` normalizes
+    to ``automated``). Takes precedence over ``include_dormant`` when set.
   missing_enforcers: Optional tuple of lowercase enforcer tool prefixes (for
-    example ``("semgrep",)``) whose ``graduated`` scars stay active as prose
+    example ``("semgrep",)``) whose ``automated`` scars stay active as prose
     during default or ``active`` hot queries.
 
 ## Functions
@@ -82,7 +83,7 @@ Returns:
   Dictionary with keys ``total``, ``complete``, ``needs_importer``,
   ``needs_probe_writer``, ``needs_processing``, ``needs_reconciliation``,
   ``active``, ``inactive``, ``vetted``, ``unvetted``, ``overridden``,
-  ``lifecycle_active``, ``dormant``, and ``graduated``.
+  ``lifecycle_active``, ``hybrid``, ``automated``, and ``dormant``.
 
 ### `select_scars_needing_importer(cur: sqlite3.Cursor) -> List[Dict[str, Any]]`
 
@@ -174,13 +175,13 @@ Queries ordered SQLite scars databases in precedence order with namespace-safe I
 Returns only complete processed scars (non-empty ``wound``, ``trap``,
 ``reflex``, ``socratic_probe``, plus non-empty ``circuit_breaker`` whenever
 ``raw_circuit_breaker`` is non-empty). Resolves omitted ``include_dormant``
-from ``config["scars"]["includeDormant"]`` (default ``True``) so active and
-dormant scars stay included while code-graduated scars remain excluded unless
-selected via ``lifecycle`` or kept active via ``missing_enforcers`` when their
-external CLI enforcer is absent. Sibling rows inside the same SQLite database
-never shadow one another. Between tiers, higher-precedence primary IDs and
-legacy ``original_id`` aliases shadow matching lower-precedence rows without
-reading upstream ``ss_id`` values.
+from ``config["scars"]["includeDormant"]`` (default ``True``) so active,
+hybrid, and dormant scars stay included while automated scars remain excluded
+unless selected via ``lifecycle`` or kept active via ``missing_enforcers``
+when their external CLI enforcer is absent. Sibling rows inside the same
+SQLite database never shadow one another. Between tiers, higher-precedence
+primary IDs and legacy ``original_id`` aliases shadow matching
+lower-precedence rows without reading upstream ``ss_id`` values.
 
 Args:
   db_path: Single SQLite database file path or ordered sequence of paths.
@@ -203,11 +204,12 @@ Args:
     ``WORKFLOW`` to exclude from results.
   include_dormant: Optional boolean overriding ``config["scars"]["includeDormant"]``
     when ``lifecycle`` is None. Defaults to ``resolve_scar_include_dormant(config)``
-    (True) while still excluding graduated scars.
-  lifecycle: Optional explicit lifecycle filter (``active``, ``dormant``,
-    ``graduated``, or ``all``). Takes precedence over ``include_dormant``.
+    (True) while still excluding automated scars.
+  lifecycle: Optional explicit lifecycle filter (``active``, ``hybrid``,
+    ``automated``, ``dormant``, or ``all``; legacy ``graduated`` normalizes
+    to ``automated``). Takes precedence over ``include_dormant``.
   missing_enforcers: Optional iterable of lowercase enforcer prefixes (for
-    example ``("semgrep",)``) whose ``graduated`` scars remain active as
+    example ``("semgrep",)``) whose ``automated`` scars remain active as
     prose during default or ``active`` queries.
   config: Optional workflow configuration mapping supplying
     ``scars.queryLimit`` and ``scars.includeDormant`` when per-call overrides

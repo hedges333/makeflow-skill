@@ -43,7 +43,7 @@ On BSD or Solaris systems, Makeflow automatically falls back to `gmake` when `ma
 You can also point the `MAKE` environment variable to any GNU Make 3.81+ binary.
 Optional static-analysis tools (`ruff` and `semgrep`) run offline checks across `.venv/bin` and `PATH`.
 Inside a Makeflow checkout, run `make setup-venv` to install both `ruff` and `semgrep` into `.venv`.
-When `semgrep` is absent, Semgrep-graduated scars stay active as prose in `workflow_query_scars`.
+When `semgrep` is absent, Semgrep-automated scars stay active as prose in `workflow_query_scars`.
 
 ### Google Antigravity CLI (`agy`)
 

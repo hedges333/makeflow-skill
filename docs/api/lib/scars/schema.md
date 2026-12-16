@@ -4,12 +4,13 @@
 
 [Back to API Reference](../../index.md)
 
-SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391).
+SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391, GH-531).
 
-Owns canonical ``scars`` column definitions, three-state lifecycle and
-``D < N * C`` graduation helpers, pipeline SQL predicates, FTS5 table creation
-and rebuild helpers, curation-column migrations, raw-hash backfills, and
-collision-free tier-scoped scar ID allocation.
+Owns canonical ``scars`` column definitions, four-state lifecycle
+(``active``, ``hybrid``, ``automated``, ``dormant``) and ``D < N * C``
+graduation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
+helpers, curation-column and legacy lifecycle migrations, raw-hash backfills,
+and collision-free tier-scoped scar ID allocation.
 
 ## Classes
 
@@ -35,7 +36,7 @@ Returns:
 
 ## Functions
 
-### `normalize_lifecycle(value: Any, *, default: str = LIFECYCLE_ACTIVE, allow_all: bool = False) -> str`
+### `normalize_lifecycle(value: Any, *, default: str = LIFECYCLE_ACTIVE, allow_all: bool = False, allow_legacy: bool = True) -> str`
 
 Normalize and validate a scar lifecycle token.
 
@@ -43,9 +44,11 @@ Args:
   value: Raw lifecycle string or None.
   default: Default lifecycle when ``value`` is None or empty.
   allow_all: When True, also accept ``"all"`` for query filters.
+  allow_legacy: When True (default), map legacy lifecycle alias
+    ``"graduated"`` to ``"automated"``.
 
 Returns:
-  Normalized lowercase lifecycle string.
+  Normalized lowercase canonical lifecycle string.
 
 Raises:
   ValueError: If ``value`` is not a recognized lifecycle token.

@@ -127,7 +127,7 @@ Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=tdd_report` to ve
 
 In repositories with multiple subprojects (for example `backend/`, `frontend/`, and `scripts/`), keep inner loops fast:
 
-1. Run fast pre-flight structural static analysis before you execute functional tests (`SCAR-TEST-10`). Catch syntax errors and undefined symbols early using `ruff`, `flake8`, or standard library AST parsers. Run `make -f .workflow/state/Makefile test-static` (`ast-lint` and offline `semgrep-check`) to enforce graduated polyglot scars when `semgrep` is installed.
+1. Run fast pre-flight structural static analysis before you execute functional tests (`SCAR-TEST-10`). Catch syntax errors and undefined symbols early using `ruff`, `flake8`, or standard library AST parsers. Run `make -f .workflow/state/Makefile test-static` (`ast-lint` and offline `semgrep-check`) to enforce automated polyglot scars when `semgrep` is installed.
 2. Run inner Red-Green loops only inside the modified subproject directory during Target 30 (`SCAR-PROC-104`).
 3. Run targeted tests in tight loops with fail-fast flags (`pytest path/to/test.py::test_name -v -x` or script equivalent) until green (`SCAR-TEST-09`).
 4. Before Target 40, run `make -f .workflow/state/Makefile verify-regression` to catch regressions inside the active subproject.

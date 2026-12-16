@@ -809,7 +809,7 @@ class TestSyncSyntheticScarsJsonRoundTrip(unittest.TestCase):
               socratic_probe="Did you keep the custom override?",
           ),
       )
-      # 3. Existing locally graduated scar whose status changes upstream.
+      # 3. Existing locally automated scar whose status changes upstream.
       write_upstream_scar_json(
           up_dir,
           _make_valid_upstream_json(
@@ -819,7 +819,7 @@ class TestSyncSyntheticScarsJsonRoundTrip(unittest.TestCase):
               languages=["universal"],
               mf_targets=[20, 30],
               workflow_phases=["Target 20: plan", "Target 30: tdd"],
-              lifecycle="graduated",
+              lifecycle="automated",
               enforced_by="lib/guards/ast_scrub.py",
           ),
       )
@@ -944,8 +944,8 @@ class TestSyncSyntheticScarsJsonRoundTrip(unittest.TestCase):
           "New upstream text on overridden scar.",
       )
 
-      # Locally graduated scar preserved lifecycle='graduated' and enforced_by.
-      self.assertEqual(by_id["SCAR-TEST-0003"]["lifecycle"], "graduated")
+      # Locally automated scar preserved lifecycle='automated' and enforced_by.
+      self.assertEqual(by_id["SCAR-TEST-0003"]["lifecycle"], "automated")
       self.assertEqual(
           by_id["SCAR-TEST-0003"]["enforced_by"], "lib/guards/ast_scrub.py"
       )
@@ -1205,7 +1205,7 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
       parity_after_save = check_scars_db_parity(db_path, mf_dir, upstream_dir=up_dir)
       self.assertTrue(parity_after_save.in_sync, parity_after_save.to_dict())
 
-      # graduate updates upstream JSON lifecycle='graduated' + enforced_by and rebuilds DB.
+      # graduate updates upstream JSON lifecycle='automated' + enforced_by and rebuilds DB.
       out_g = io.StringIO()
       err_g = io.StringIO()
       rc_g = MaintainScarsScript().execute(
@@ -1232,8 +1232,42 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
           encoding="utf-8",
       ) as handle:
         grad_json = json.load(handle)
-      self.assertEqual(grad_json["lifecycle"], "graduated")
+      self.assertEqual(grad_json["lifecycle"], "automated")
       self.assertEqual(grad_json["enforced_by"], "lib/guards/turn_boundary.py")
+
+      # graduate --lifecycle hybrid updates Makeflow JSON to lifecycle='hybrid' and rebuilds DB.
+      out_gh = io.StringIO()
+      err_gh = io.StringIO()
+      rc_gh = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--upstream-dir",
+              up_dir,
+              "--scars-dir",
+              mf_dir,
+              "--id",
+              "SCAR-LANG-PYTHON-DATA-0099",
+              "--lifecycle",
+              "hybrid",
+              "--enforced-by",
+              "lib/guards/output_limit_guard.py",
+          ],
+          stdout=out_gh,
+          stderr=err_gh,
+      )
+      self.assertEqual(rc_gh, 0, err_gh.getvalue())
+      with open(
+          os.path.join(mf_dir, "python", "SCAR-LANG-PYTHON-DATA-0099.json"),
+          "r",
+          encoding="utf-8",
+      ) as handle:
+        hyb_json = json.load(handle)
+      self.assertEqual(hyb_json["lifecycle"], "hybrid")
+      self.assertEqual(
+          hyb_json["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
 
       # finalize rebuilds SQLite cleanly with VACUUM and reports zero pending scars.
       out_f = io.StringIO()
@@ -1256,7 +1290,8 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
       self.assertEqual(fin_payload["counts"]["needs_processing"], 0)
       self.assertEqual(fin_payload["counts"]["needs_reconciliation"], 0)
       self.assertEqual(fin_payload["counts"]["unvetted"], 0)
-      self.assertEqual(fin_payload["counts"]["graduated"], 1)
+      self.assertEqual(fin_payload["counts"]["automated"], 1)
+      self.assertEqual(fin_payload["counts"]["hybrid"], 1)
       self.assertEqual(fin_payload["counts"]["inactive"], 1)
 
       parity_final = check_scars_db_parity(db_path, mf_dir, upstream_dir=up_dir)

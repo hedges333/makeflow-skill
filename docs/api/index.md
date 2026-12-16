@@ -61,7 +61,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521). |
 | [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-05). |
 | [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12). |
-| [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep graduated-scar static check runner (GH-525, SCAR-ARCH-05). |
+| [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05). |
 | [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
 | [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |
 | [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-10). |
@@ -95,7 +95,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/paths.py`](lib/scars/paths.md) | SQLite synthetic scars database path resolution across configured tiers (GH-317). |
 | [`lib/scars/query.py`](lib/scars/query.md) | Multi-dimensional SQLite scar query engine, pipeline selectors, and tier shadowing (GH-317). |
 | [`lib/scars/sanitizer.py`](lib/scars/sanitizer.md) | Privacy sanitization, allowlist telemetry export, and mandatory preview airlock (GH-394). |
-| [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, three-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391). |
+| [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391, GH-531). |
 | [`lib/scars/session.py`](lib/scars/session.md) | Per-ticket synthetic scar session ledger and reminder formatting (GH-317). |
 | [`lib/scars/spans.py`](lib/scars/spans.md) | Pure protected-span extraction and Simple English scar verification helpers (GH-317). |
 | [`lib/scars/spoke_parity.py`](lib/scars/spoke_parity.md) | Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492). |

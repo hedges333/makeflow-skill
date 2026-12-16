@@ -452,8 +452,8 @@ def validate_upstream_scar_json_record(
 
   Accepts active complete scars, overridden scars (``override = 1`` with
   non-empty ``override_notes``), inactive scars (``active = 0, vetted = 1``),
-  dormant or graduated lifecycle scars, and newly synced unprocessed scars
-  (``active = 1, vetted = 0, override = 0`` with ``null`` curated prose).
+  hybrid, automated, or dormant lifecycle scars, and newly synced unprocessed
+  scars (``active = 1, vetted = 0, override = 0`` with ``null`` curated prose).
 
   Args:
     record: Decoded JSON object representing one upstream synthetic scar.

@@ -390,17 +390,17 @@ def assert_scar_fts_discovery(
     limit: Maximum hits requested per trigger query (default 10).
   """
   query_kwargs: Dict[str, Any] = {}
-  if spec.expected_lifecycle == "graduated":
+  if spec.expected_lifecycle in ("automated", "graduated"):
     enforced_ref = str(spec.expected_enforced_by or "").strip().lower()
     if enforced_ref.startswith("semgrep:"):
       test_case.assertEqual(
           query_scars(db_path, query=spec.scar_id, limit=5),
           [],
-          f"Graduated scar {spec.scar_id} must stay excluded when semgrep is available",
+          f"Automated scar {spec.scar_id} must stay excluded when semgrep is available",
       )
       query_kwargs["missing_enforcers"] = ("semgrep",)
     else:
-      query_kwargs["lifecycle"] = "graduated"
+      query_kwargs["lifecycle"] = spec.expected_lifecycle
 
   by_id = query_scars(db_path, query=spec.scar_id, limit=5, **query_kwargs)
   test_case.assertEqual([r["id"] for r in by_id], [spec.scar_id])

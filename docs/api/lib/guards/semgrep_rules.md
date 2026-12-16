@@ -113,7 +113,7 @@ Validates canonical Semgrep rule YAML files, MIT licensing, and scar mapping.
 Checks YAML syntax (via ``ruamel.yaml`` or ``PyYAML``), ``<lang>/<SCAR-ID>.yaml``
 layout, required Semgrep rule fields, strict ``MIT`` license attribution in
 ``metadata.license``, duplicate rule IDs, and bidirectional parity with
-``semgrep:`` graduated scars. Returns a skipped result when neither YAML
+``semgrep:`` automated or hybrid scars. Returns a skipped result when neither YAML
 library is installed.
 
 Args:

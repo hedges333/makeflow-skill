@@ -2462,6 +2462,173 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
           seal_scar_mining_receipt(state_one, **kwargs)
         self.assertEqual(ctx_s.exception.exit_code, 2)
 
+  def test_hybrid_and_automated_closeout_dispositions_and_telemetry(
+      self,
+  ) -> None:
+    """GH-531: Target 90 closeout supports hybrid and automated dispositions alongside legacy graduated."""
+    import sqlite3
+    from lib.scars.closeout import (
+        CloseoutValidationError,
+        SCAR_MINING_RECEIPT_FILENAME,
+        parse_candidate_disposition_spec,
+        seal_scar_mining_receipt,
+        validate_scar_mining_receipt,
+    )
+    from lib.scars.telemetry import ScarTelemetryStore
+
+    hyb_spec = parse_candidate_disposition_spec(
+        "1:hybrid:axis1:SCAR-LOCAL-TOOL-0016"
+    )
+    self.assertEqual(
+        hyb_spec,
+        {
+            "candidateIndex": 1,
+            "disposition": "hybrid",
+            "axis": "axis1",
+            "scarId": "SCAR-LOCAL-TOOL-0016",
+        },
+    )
+    auto_spec = parse_candidate_disposition_spec(
+        "2:automated:axis1:SCAR-LOCAL-SEC-0001"
+    )
+    self.assertEqual(
+        auto_spec,
+        {
+            "candidateIndex": 2,
+            "disposition": "automated",
+            "axis": "axis1",
+            "scarId": "SCAR-LOCAL-SEC-0001",
+        },
+    )
+    for bad in ("1:hybrid:axis1", "1:automated:axis1"):
+      with self.assertRaises(CloseoutValidationError):
+        parse_candidate_disposition_spec(bad)
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_one = self._seed_state(
+          ws_dir,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Architecture",
+                  "location": "lib/scars/schema.py:10",
+                  "wound": "Single blocker.",
+                  "trap": "Trap.",
+                  "diagnostic_invariant": "Invariant.",
+              }
+          ],
+          round2_approved=True,
+      )
+      rec_hyb = seal_scar_mining_receipt(
+          state_one,
+          disposition="hybrid",
+          hybrid_scar_ids=("SCAR-LOCAL-TOOL-0016",),
+          reason="Partially automated with guard.",
+      )
+      self.assertEqual(rec_hyb.disposition, "hybrid")
+      self.assertEqual(rec_hyb.hybrid_scar_ids, ("SCAR-LOCAL-TOOL-0016",))
+      self.assertEqual(rec_hyb.to_dict()["hybridScarIds"], ["SCAR-LOCAL-TOOL-0016"])
+      ok_h, msg_h, loaded_h = validate_scar_mining_receipt(
+          state_one, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_h, msg_h)
+      self.assertEqual(loaded_h.hybrid_scar_ids, ("SCAR-LOCAL-TOOL-0016",))
+
+      rec_auto = seal_scar_mining_receipt(
+          state_one,
+          disposition="automated",
+          automated_scar_ids=("SCAR-LOCAL-SEC-0001",),
+          reason="Fully automated with Semgrep rule.",
+      )
+      self.assertEqual(rec_auto.disposition, "automated")
+      self.assertEqual(rec_auto.automated_scar_ids, ("SCAR-LOCAL-SEC-0001",))
+      self.assertEqual(
+          rec_auto.to_dict()["automatedScarIds"], ["SCAR-LOCAL-SEC-0001"]
+      )
+      ok_a, msg_a, loaded_a = validate_scar_mining_receipt(
+          state_one, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_a, msg_a)
+      self.assertEqual(loaded_a.automated_scar_ids, ("SCAR-LOCAL-SEC-0001",))
+
+      # Forged automated receipt without automatedScarIds must fail validation
+      _write_json(
+          os.path.join(state_one, SCAR_MINING_RECEIPT_FILENAME),
+          {
+              "schemaVersion": 1,
+              "ticketId": "GH-427",
+              "disposition": "automated",
+              "reason": "Forged automated.",
+              "regretSignalCount": 1,
+              "savedScarIds": [],
+              "hybridScarIds": [],
+              "automatedScarIds": [],
+              "graduatedScarIds": [],
+              "axisTriage": [
+                  {"candidateIndex": 1, "axis": "axis1", "disposition": "automated"}
+              ],
+          },
+      )
+      ok_bad, _, _ = validate_scar_mining_receipt(
+          state_one, expected_ticket_id="GH-427"
+      )
+      self.assertFalse(ok_bad)
+
+    with tempfile.TemporaryDirectory() as ws_two:
+      state_two = self._seed_state(
+          ws_two,
+          blockers=[
+              {
+                  "id": "BLK-1",
+                  "pillar": "Architecture",
+                  "location": "lib/scars/schema.py:10",
+                  "wound": "Blocker 1.",
+                  "trap": "Trap 1.",
+                  "diagnostic_invariant": "Inv 1.",
+              },
+              {
+                  "id": "BLK-2",
+                  "pillar": "Verification",
+                  "location": "lib/scars/query.py:20",
+                  "wound": "Blocker 2.",
+                  "trap": "Trap 2.",
+                  "diagnostic_invariant": "Inv 2.",
+              },
+          ],
+          round2_approved=True,
+      )
+      rec_mix = seal_scar_mining_receipt(
+          state_two,
+          reason="Mixed hybrid and automated closeout.",
+          candidates=[hyb_spec, auto_spec],
+      )
+      self.assertEqual(rec_mix.disposition, "hybrid")
+      self.assertEqual(rec_mix.hybrid_scar_ids, ("SCAR-LOCAL-TOOL-0016",))
+      self.assertEqual(rec_mix.automated_scar_ids, ("SCAR-LOCAL-SEC-0001",))
+      ok_m, msg_m, _ = validate_scar_mining_receipt(
+          state_two, expected_ticket_id="GH-427"
+      )
+      self.assertTrue(ok_m, msg_m)
+
+      tel_db = os.path.join(ws_two, "scar_telemetry.db")
+      ScarTelemetryStore(tel_db).ingest_receipt(
+          rec_mix, repo_fingerprint="fp-gh531", makeflow_version="1.0.0"
+      )
+      conn = sqlite3.connect(tel_db)
+      try:
+        rows = conn.execute(
+            "SELECT scar_id, axis, disposition FROM axis_events ORDER BY disposition"
+        ).fetchall()
+      finally:
+        conn.close()
+      self.assertEqual(
+          rows,
+          [
+              ("SCAR-LOCAL-SEC-0001", "axis1", "automated"),
+              ("SCAR-LOCAL-TOOL-0016", "axis1", "hybrid"),
+          ],
+      )
+
 
 if __name__ == "__main__":
   unittest.main()

@@ -42,7 +42,7 @@
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",
   "reference_url": "https://google.github.io/styleguide/shellguide.html#eval",
-  "lifecycle": "graduated",
+  "lifecycle": "automated",
   "enforced_by": "semgrep:skills/makeflow/data/rules/bash/SCAR-LANG-BASH-SEC-0001.yaml",
   "active": 1,
   "vetted": 1

@@ -57,6 +57,8 @@ VALID_EXPOSURE_KINDS: Tuple[str, ...] = (
 )
 VALID_AXIS_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
+    "hybrid",
+    "automated",
     "graduated",
     "dismissed",
     "already_handled",
@@ -246,7 +248,7 @@ def _read_sqlite_scar_ids_readonly(db_path: Optional[str]) -> Set[str]:
       where_parts.append("COALESCE(active, 1) = 1")
     if "lifecycle" in cols:
       where_parts.append(
-          "COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') = 'active'"
+          "COALESCE(LOWER(NULLIF(TRIM(lifecycle), '')), 'active') IN ('active', 'hybrid')"
       )
     cur.execute(f"SELECT id FROM scars WHERE {' AND '.join(where_parts)}")
     return {
@@ -482,6 +484,7 @@ class ScarTelemetryStore:
     axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
     first_axis: Optional[str] = None
     scar_axis_by_key: Dict[Tuple[str, str], str] = {}
+    scar_id_disps = ("saved", "hybrid", "automated", "graduated")
     for entry in receipt.axis_triage:
       ax = str(entry.get("axis") or "").strip().lower()
       if ax in VALID_TRI_AXIS:
@@ -493,33 +496,31 @@ class ScarTelemetryStore:
         entry_sid = str(
             entry.get("scarId") or entry.get("scar_id") or ""
         ).strip().upper()
-        if entry_sid and entry_disp in ("saved", "graduated"):
+        if entry_sid and entry_disp in scar_id_disps:
           scar_axis_by_key.setdefault((entry_disp, entry_sid), ax)
     primary_axis = first_axis or "axis1"
 
     recorded_scar_keys: Set[Tuple[str, str]] = set()
-    for sid in receipt.saved_scar_ids:
-      norm_sid = sid.strip().upper()
-      if norm_sid:
-        ax_val = scar_axis_by_key.get(("saved", norm_sid), primary_axis)
-        axis_rows.append(
-            (norm_sid, _classify_scar_tier(norm_sid), ax_val, "saved", completed_at)
-        )
-        recorded_scar_keys.add(("saved", norm_sid))
-    for sid in receipt.graduated_scar_ids:
-      norm_sid = sid.strip().upper()
-      if norm_sid:
-        ax_val = scar_axis_by_key.get(("graduated", norm_sid), primary_axis)
-        axis_rows.append(
-            (
-                norm_sid,
-                _classify_scar_tier(norm_sid),
-                ax_val,
-                "graduated",
-                completed_at,
-            )
-        )
-        recorded_scar_keys.add(("graduated", norm_sid))
+    for disp_key, id_seq in (
+        ("saved", receipt.saved_scar_ids),
+        ("hybrid", receipt.hybrid_scar_ids),
+        ("automated", receipt.automated_scar_ids),
+        ("graduated", receipt.graduated_scar_ids),
+    ):
+      for sid in id_seq:
+        norm_sid = sid.strip().upper()
+        if norm_sid:
+          ax_val = scar_axis_by_key.get((disp_key, norm_sid), primary_axis)
+          axis_rows.append(
+              (
+                  norm_sid,
+                  _classify_scar_tier(norm_sid),
+                  ax_val,
+                  disp_key,
+                  completed_at,
+              )
+          )
+          recorded_scar_keys.add((disp_key, norm_sid))
 
     for entry in receipt.axis_triage:
       ax = str(entry.get("axis") or "").strip().lower()
@@ -529,7 +530,7 @@ class ScarTelemetryStore:
       if disp not in VALID_AXIS_DISPOSITIONS:
         continue
       raw_sid = str(entry.get("scarId") or entry.get("scar_id") or "").strip().upper()
-      if disp in ("saved", "graduated") and (
+      if disp in scar_id_disps and (
           (raw_sid and (disp, raw_sid) in recorded_scar_keys)
           or (not raw_sid and any(k[0] == disp for k in recorded_scar_keys))
       ):
@@ -638,8 +639,8 @@ class ScarTelemetryStore:
     Args:
       run_id: Target ``ticket_runs.run_id`` identifier.
       axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
-      disposition: Canonical disposition (``saved``, ``graduated``,
-        ``dismissed``, ``already_handled``, or ``upstream_bug``).
+      disposition: Canonical disposition (``saved``, ``hybrid``, ``automated``,
+        ``graduated``, ``dismissed``, ``already_handled``, or ``upstream_bug``).
       scar_id: Optional associated scar identifier.
       source_tier: Optional associated source tier.
       recorded_at: Optional UTC ISO-8601 timestamp override.

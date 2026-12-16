@@ -31,15 +31,25 @@ VALID_TRI_AXIS: Tuple[str, ...] = ("axis1", "axis2", "axis3a", "axis3b")
 VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
     "no_scars",
     "saved",
+    "hybrid",
+    "automated",
     "graduated",
     "dismissed",
     "already_handled",
 )
 VALID_CANDIDATE_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
+    "hybrid",
+    "automated",
     "graduated",
     "dismissed",
     "already_handled",
+)
+_SCAR_ID_DISPOSITIONS: Tuple[str, ...] = (
+    "saved",
+    "hybrid",
+    "automated",
+    "graduated",
 )
 
 
@@ -663,13 +673,15 @@ class ScarMiningReceipt:
   Attributes:
     schema_version: Integer schema version (currently ``1``).
     ticket_id: Canonical ticket identifier bound to this closeout.
-    disposition: Closeout outcome (``no_scars``, ``saved``, ``graduated``,
-      ``dismissed``, or ``already_handled``).
+    disposition: Closeout outcome (``no_scars``, ``saved``, ``hybrid``,
+      ``automated``, ``graduated``, ``dismissed``, or ``already_handled``).
     reason: Concise explanation of the closeout decision.
     regret_signal_count: Number of objective regret signals present at audit.
     axis_triage: Tuple of Tri-Axis classification records.
     saved_scar_ids: Tuple of scar IDs saved during Target 90.
-    graduated_scar_ids: Tuple of scar IDs graduated during Target 90.
+    graduated_scar_ids: Tuple of scar IDs graduated during Target 90 (legacy).
+    hybrid_scar_ids: Tuple of scar IDs transitioned to ``hybrid`` during Target 90.
+    automated_scar_ids: Tuple of scar IDs transitioned to ``automated`` during Target 90.
     scars_exposed: Tuple of serialized ``ExposedScarEntry`` dictionaries.
     critic_rounds: Observed Target 40 review round count.
     critic_blockers: Observed Target 40 blocker count.
@@ -688,6 +700,8 @@ class ScarMiningReceipt:
   axis_triage: Tuple[Dict[str, Any], ...] = ()
   saved_scar_ids: Tuple[str, ...] = ()
   graduated_scar_ids: Tuple[str, ...] = ()
+  hybrid_scar_ids: Tuple[str, ...] = ()
+  automated_scar_ids: Tuple[str, ...] = ()
   scars_exposed: Tuple[Dict[str, str], ...] = ()
   critic_rounds: int = 0
   critic_blockers: int = 0
@@ -721,6 +735,8 @@ class ScarMiningReceipt:
         "alreadyHandledCount": already_handled_count,
         "axisTriage": [dict(item) for item in self.axis_triage],
         "savedScarIds": list(self.saved_scar_ids),
+        "hybridScarIds": list(self.hybrid_scar_ids),
+        "automatedScarIds": list(self.automated_scar_ids),
         "graduatedScarIds": list(self.graduated_scar_ids),
         "scarsExposed": [dict(item) for item in self.scars_exposed],
         "criticRounds": self.critic_rounds,
@@ -812,6 +828,8 @@ class ScarMiningReceipt:
         axis_triage=tuple(axis_items),
         saved_scar_ids=_str_tuple("savedScarIds"),
         graduated_scar_ids=_str_tuple("graduatedScarIds"),
+        hybrid_scar_ids=_str_tuple("hybridScarIds"),
+        automated_scar_ids=_str_tuple("automatedScarIds"),
         scars_exposed=tuple(exposed_items),
         critic_rounds=_int_field("criticRounds"),
         critic_blockers=_int_field("criticBlockers"),
@@ -1319,10 +1337,10 @@ class Target90CloseoutStore:
 def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
   """Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id-or-reference>]``.
 
-  Supports ``saved`` and ``graduated`` with a required ``scarId``, ``dismissed``
-  without a fourth token, and ``already_handled`` with a required ``reference``
-  (preserving colons such as ``tests/test_scar_miner.py:1340`` or issue URLs)
-  (GH-414, GH-427).
+  Supports ``saved``, ``hybrid``, ``automated``, and legacy ``graduated`` with
+  a required ``scarId``, ``dismissed`` without a fourth token, and
+  ``already_handled`` with a required ``reference`` (preserving colons such as
+  ``tests/test_scar_miner.py:1340`` or issue URLs) (GH-414, GH-427, GH-531).
 
   Args:
     raw: Raw colon-delimited candidate specification string.
@@ -1385,7 +1403,7 @@ def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
         f"Invalid --candidate value '{raw}'. Expected "
         "'<index>:<disposition>:<axis>[:<scar-id>]'."
     )
-  if disp in ("saved", "graduated") and not raw_tail:
+  if disp in _SCAR_ID_DISPOSITIONS and not raw_tail:
     raise CloseoutValidationError(
         f"Candidate {raw_idx} with disposition='{disp}' requires a non-empty "
         f"scarId in '--candidate {raw}'."
@@ -1463,7 +1481,7 @@ def _normalize_candidate_entries(
     candidates: Sequence[Dict[str, Any]],
     expected_count: int,
     default_reason: str,
-) -> Tuple[Tuple[Dict[str, Any], ...], Tuple[str, ...], Tuple[str, ...]]:
+) -> Tuple[Tuple[Dict[str, Any], ...], Dict[str, Tuple[str, ...]]]:
   """Validates 1-to-1 per-candidate triage entries covering indices ``1..expected_count``."""
   if expected_count <= 0:
     raise CloseoutValidationError(
@@ -1477,8 +1495,9 @@ def _normalize_candidate_entries(
     )
 
   by_index: Dict[int, Dict[str, Any]] = {}
-  saved_ids: List[str] = []
-  grad_ids: List[str] = []
+  ids_by_disp: Dict[str, List[str]] = {
+      key: [] for key in _SCAR_ID_DISPOSITIONS
+  }
 
   for pos, raw in enumerate(candidates, start=1):
     if not isinstance(raw, dict):
@@ -1511,7 +1530,7 @@ def _normalize_candidate_entries(
       )
 
     axis = str(raw.get("axis") or "").strip().lower()
-    if not axis and disp in ("saved", "graduated"):
+    if not axis and disp in _SCAR_ID_DISPOSITIONS:
       axis = "axis1"
     if axis not in VALID_TRI_AXIS:
       raise CloseoutValidationError(
@@ -1520,7 +1539,7 @@ def _normalize_candidate_entries(
       )
 
     raw_scar = str(raw.get("scarId") or raw.get("scar_id") or "").strip().upper()
-    if disp in ("saved", "graduated") and not raw_scar:
+    if disp in _SCAR_ID_DISPOSITIONS and not raw_scar:
       raise CloseoutValidationError(
           f"Candidate {raw_idx} with disposition='{disp}' requires a non-empty scarId."
       )
@@ -1570,10 +1589,8 @@ def _normalize_candidate_entries(
     }
     if raw_scar:
       normalized["scarId"] = raw_scar
-      if disp == "saved" and raw_scar not in saved_ids:
-        saved_ids.append(raw_scar)
-      elif disp == "graduated" and raw_scar not in grad_ids:
-        grad_ids.append(raw_scar)
+      if disp in ids_by_disp and raw_scar not in ids_by_disp[disp]:
+        ids_by_disp[disp].append(raw_scar)
     by_index[raw_idx] = normalized
 
   expected_indices = list(range(1, expected_count + 1))
@@ -1587,7 +1604,7 @@ def _normalize_candidate_entries(
     )
 
   ordered = tuple(by_index[idx] for idx in expected_indices)
-  return ordered, tuple(saved_ids), tuple(grad_ids)
+  return ordered, {key: tuple(vals) for key, vals in ids_by_disp.items()}
 
 
 def seal_scar_mining_receipt(
@@ -1599,6 +1616,8 @@ def seal_scar_mining_receipt(
     reference: str = "",
     saved_scar_ids: Sequence[str] = (),
     graduated_scar_ids: Sequence[str] = (),
+    hybrid_scar_ids: Sequence[str] = (),
+    automated_scar_ids: Sequence[str] = (),
     candidates: Optional[Sequence[Dict[str, Any]]] = None,
     ticket_id: str = "",
     transcript_path: str = "",
@@ -1607,17 +1626,19 @@ def seal_scar_mining_receipt(
 
   Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
   ``report.regret_signal_count`` for all caught issues (``1..N``), supports
-  mixed dispositions including ``already_handled`` via ``candidates``,
-  preserves single-candidate ergonomics when ``regret_signal_count == 1``,
-  preserves ``session_audit`` (GH-419), and verifies post-T90 human
-  confirmation and 1-to-1 ``ask_question`` coverage strictly over actionable
-  candidates whenever any actionable candidate is dismissed (GH-414, GH-427).
+  mixed dispositions including ``hybrid``, ``automated``, ``graduated``, and
+  ``already_handled`` via ``candidates``, preserves single-candidate ergonomics
+  when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
+  verifies post-T90 human confirmation and 1-to-1 ``ask_question`` coverage
+  strictly over actionable candidates whenever any actionable candidate is
+  dismissed (GH-414, GH-427, GH-531).
 
   Args:
     state_dir: Path to ``.workflow/state``.
-    disposition: One of ``no_scars``, ``saved``, ``graduated``, ``dismissed``,
-      or ``already_handled``. May be empty when ``candidates`` is provided so
-      top-level disposition is derived automatically.
+    disposition: One of ``no_scars``, ``saved``, ``hybrid``, ``automated``,
+      ``graduated``, ``dismissed``, or ``already_handled``. May be empty when
+      ``candidates`` is provided so top-level disposition is derived
+      automatically.
     reason: Concise explanation (or plain-English summary for single-item
       ``already_handled``) for the closeout decision.
     axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
@@ -1625,8 +1646,9 @@ def seal_scar_mining_receipt(
     reference: Concrete PR/test path or open issue ID reference; required for
       single-candidate ``disposition == "already_handled"``.
     saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
-    graduated_scar_ids: Scar IDs graduated during Target 90 when
-      ``disposition == "graduated"``.
+    graduated_scar_ids: Legacy graduated scar IDs when ``disposition == "graduated"``.
+    hybrid_scar_ids: Scar IDs transitioned to ``hybrid`` when ``disposition == "hybrid"``.
+    automated_scar_ids: Scar IDs transitioned to ``automated`` when ``disposition == "automated"``.
     candidates: Optional sequence of per-candidate triage dictionaries covering
       candidate indices ``1..N`` (required when ``regret_signal_count >= 2``).
     ticket_id: Optional explicit ticket ID override.
@@ -1653,12 +1675,16 @@ def seal_scar_mining_receipt(
   clean_reason = str(reason or "").strip()
   clean_axis = str(axis or "").strip().lower()
   clean_reference = str(reference or "").strip()
-  explicit_saved = [
-      str(x).strip().upper() for x in saved_scar_ids if str(x).strip()
-  ]
-  explicit_grad = [
-      str(x).strip().upper() for x in graduated_scar_ids if str(x).strip()
-  ]
+  explicit_ids_by_disp: Dict[str, List[str]] = {
+      "saved": [str(x).strip().upper() for x in saved_scar_ids if str(x).strip()],
+      "hybrid": [str(x).strip().upper() for x in hybrid_scar_ids if str(x).strip()],
+      "automated": [
+          str(x).strip().upper() for x in automated_scar_ids if str(x).strip()
+      ],
+      "graduated": [
+          str(x).strip().upper() for x in graduated_scar_ids if str(x).strip()
+      ],
+  }
 
   report = audit_target90_state(state_dir, transcript_path=transcript_path)
   eff_ticket_id = (
@@ -1672,8 +1698,9 @@ def seal_scar_mining_receipt(
     )
 
   axis_entries: Tuple[Dict[str, Any], ...] = ()
-  clean_saved: Tuple[str, ...] = tuple(explicit_saved)
-  clean_grad: Tuple[str, ...] = tuple(explicit_grad)
+  clean_ids_by_disp: Dict[str, Tuple[str, ...]] = {
+      key: tuple(vals) for key, vals in explicit_ids_by_disp.items()
+  }
 
   if candidates is not None:
     if clean_disp == "no_scars":
@@ -1685,85 +1712,73 @@ def seal_scar_mining_receipt(
           "Do not combine top-level --reference with per-candidate triage "
           "entries. Place reference inside each already_handled candidate."
       )
-    axis_entries, cand_saved, cand_grad = _normalize_candidate_entries(
+    axis_entries, cand_ids_by_disp = _normalize_candidate_entries(
         candidates, report.regret_signal_count, clean_reason
     )
     cand_disps = {entry["disposition"] for entry in axis_entries}
     if not clean_disp:
-      if "saved" in cand_disps:
-        clean_disp = "saved"
-      elif "graduated" in cand_disps:
-        clean_disp = "graduated"
-      elif "dismissed" in cand_disps:
-        clean_disp = "dismissed"
-      else:
-        clean_disp = "already_handled"
+      for pref in (*_SCAR_ID_DISPOSITIONS, "dismissed", "already_handled"):
+        if pref in cand_disps:
+          clean_disp = pref
+          break
     elif clean_disp == "already_handled" and cand_disps != {"already_handled"}:
       raise CloseoutValidationError(
           "Top-level --already-handled cannot be combined with actionable "
-          "saved, graduated, or dismissed candidates."
+          "saved, hybrid, automated, graduated, or dismissed candidates."
       )
     elif clean_disp == "dismissed" and (
-        "saved" in cand_disps
-        or "graduated" in cand_disps
+        any(d in cand_disps for d in _SCAR_ID_DISPOSITIONS)
         or "dismissed" not in cand_disps
     ):
       raise CloseoutValidationError(
           "Top-level --dismissed requires at least one dismissed candidate and "
-          "cannot be combined with saved or graduated candidates."
+          "cannot be combined with saved, hybrid, automated, or graduated candidates."
       )
-    elif clean_disp == "saved" and not cand_saved:
+    elif clean_disp in _SCAR_ID_DISPOSITIONS and not cand_ids_by_disp[clean_disp]:
       raise CloseoutValidationError(
-          "Closeout with --saved requires at least one saved candidate scarId."
-      )
-    elif clean_disp == "graduated" and not cand_grad:
-      raise CloseoutValidationError(
-          "Closeout with --graduated requires at least one graduated candidate scarId."
+          f"Closeout with --{clean_disp} requires at least one {clean_disp} candidate scarId."
       )
 
-    extra_saved = [sid for sid in explicit_saved if sid not in cand_saved]
-    if extra_saved:
-      raise CloseoutValidationError(
-          "Explicit saved_scar_ids do not match per-candidate saved entries: "
-          f"{', '.join(extra_saved)}."
-      )
-    extra_grad = [sid for sid in explicit_grad if sid not in cand_grad]
-    if extra_grad:
-      raise CloseoutValidationError(
-          "Explicit graduated_scar_ids do not match per-candidate graduated entries: "
-          f"{', '.join(extra_grad)}."
-      )
-    clean_saved = cand_saved
-    clean_grad = cand_grad
+    for key in _SCAR_ID_DISPOSITIONS:
+      extra = [
+          sid
+          for sid in explicit_ids_by_disp[key]
+          if sid not in cand_ids_by_disp[key]
+      ]
+      if extra:
+        raise CloseoutValidationError(
+            f"Explicit {key}_scar_ids do not match per-candidate {key} entries: "
+            f"{', '.join(extra)}."
+        )
+    clean_ids_by_disp = cand_ids_by_disp
   else:
     if not clean_disp:
       raise CloseoutValidationError(
-          "Closeout requires a disposition (--no-scars, --saved, --graduated, "
-          "--dismissed, --already-handled) or per-candidate triage "
-          "(--candidate / --triage-json)."
+          "Closeout requires a disposition (--no-scars, --saved, --hybrid, "
+          "--automated, --graduated, --dismissed, --already-handled) or "
+          "per-candidate triage (--candidate / --triage-json)."
       )
     if clean_reference and clean_disp != "already_handled":
       raise CloseoutValidationError(
           f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
           "--reference. Pass --reference only with --already-handled."
       )
-    if (explicit_saved or explicit_grad) and clean_disp in (
+    has_any_explicit_ids = any(explicit_ids_by_disp.values())
+    if has_any_explicit_ids and clean_disp in (
         "no_scars",
         "dismissed",
         "already_handled",
     ):
       raise CloseoutValidationError(
           f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
-          "--scar-id, saved_scar_ids, or graduated_scar_ids."
+          "--scar-id, saved_scar_ids, hybrid_scar_ids, automated_scar_ids, or graduated_scar_ids."
       )
-    if clean_disp == "saved" and explicit_grad:
-      raise CloseoutValidationError(
-          "Closeout with --saved must not specify graduated_scar_ids."
-      )
-    if clean_disp == "graduated" and explicit_saved:
-      raise CloseoutValidationError(
-          "Closeout with --graduated must not specify saved_scar_ids."
-      )
+    if clean_disp in _SCAR_ID_DISPOSITIONS:
+      for other_key in _SCAR_ID_DISPOSITIONS:
+        if other_key != clean_disp and explicit_ids_by_disp[other_key]:
+          raise CloseoutValidationError(
+              f"Closeout with --{clean_disp} must not specify {other_key}_scar_ids."
+          )
     if clean_disp == "no_scars":
       if report.regret_signal_count > 0:
         raise CloseoutValidationError(
@@ -1805,17 +1820,10 @@ def seal_scar_mining_receipt(
             "Closeout with --already-handled requires a non-empty --reason "
             "containing a concise plain-English summary."
         )
-    elif clean_disp == "saved":
-      if not clean_saved:
+    elif clean_disp in _SCAR_ID_DISPOSITIONS:
+      if not clean_ids_by_disp[clean_disp]:
         raise CloseoutValidationError(
-            "Closeout with --saved requires at least one --scar-id."
-        )
-      if not clean_axis:
-        clean_axis = "axis1"
-    elif clean_disp == "graduated":
-      if not clean_grad:
-        raise CloseoutValidationError(
-            "Closeout with --graduated requires at least one --scar-id."
+            f"Closeout with --{clean_disp} requires at least one --scar-id."
         )
       if not clean_axis:
         clean_axis = "axis1"
@@ -1848,10 +1856,8 @@ def seal_scar_mining_receipt(
         }
         if report.regret_signal_count == 1:
           single_entry["candidateIndex"] = 1
-        if clean_disp == "saved" and clean_saved:
-          single_entry["scarId"] = clean_saved[0]
-        elif clean_disp == "graduated" and clean_grad:
-          single_entry["scarId"] = clean_grad[0]
+        if clean_disp in _SCAR_ID_DISPOSITIONS and clean_ids_by_disp[clean_disp]:
+          single_entry["scarId"] = clean_ids_by_disp[clean_disp][0]
       axis_entries = (single_entry,)
 
   actionable_count = sum(
@@ -1880,8 +1886,10 @@ def seal_scar_mining_receipt(
       reason=clean_reason or f"Closed out via {clean_disp}.",
       regret_signal_count=report.regret_signal_count,
       axis_triage=axis_entries,
-      saved_scar_ids=clean_saved,
-      graduated_scar_ids=clean_grad,
+      saved_scar_ids=clean_ids_by_disp["saved"],
+      graduated_scar_ids=clean_ids_by_disp["graduated"],
+      hybrid_scar_ids=clean_ids_by_disp["hybrid"],
+      automated_scar_ids=clean_ids_by_disp["automated"],
       scars_exposed=tuple(e.to_dict() for e in report.scars_exposed),
       critic_rounds=report.critic_rounds,
       critic_blockers=report.critic_blockers,
@@ -2013,24 +2021,39 @@ def validate_scar_mining_receipt(
         receipt,
     )
 
-  if receipt.disposition == "saved" and not receipt.saved_scar_ids:
+  scar_id_sets = {
+      "saved": {s.upper() for s in receipt.saved_scar_ids},
+      "hybrid": {s.upper() for s in receipt.hybrid_scar_ids},
+      "automated": {s.upper() for s in receipt.automated_scar_ids},
+      "graduated": {s.upper() for s in receipt.graduated_scar_ids},
+  }
+  scar_id_field_names = {
+      "saved": "savedScarIds",
+      "hybrid": "hybridScarIds",
+      "automated": "automatedScarIds",
+      "graduated": "graduatedScarIds",
+  }
+  has_any_scar_ids = any(scar_id_sets.values())
+
+  if receipt.disposition in _SCAR_ID_DISPOSITIONS and not scar_id_sets[receipt.disposition]:
+    field_name = scar_id_field_names[receipt.disposition]
     return (
         False,
-        "Closeout receipt with disposition='saved' requires non-empty savedScarIds.",
+        f"Closeout receipt with disposition='{receipt.disposition}' requires non-empty {field_name}.",
         receipt,
     )
-  if receipt.disposition == "graduated" and not receipt.graduated_scar_ids:
+  if receipt.disposition == "no_scars" and has_any_scar_ids:
     return (
         False,
-        "Closeout receipt with disposition='graduated' requires non-empty graduatedScarIds.",
+        "Closeout receipt with disposition='no_scars' must not contain scar ID lists.",
         receipt,
     )
   if receipt.disposition == "dismissed":
-    if receipt.saved_scar_ids or receipt.graduated_scar_ids:
+    if has_any_scar_ids:
       return (
           False,
           "Closeout receipt with disposition='dismissed' must not contain "
-          "savedScarIds or graduatedScarIds.",
+          "savedScarIds, hybridScarIds, automatedScarIds, or graduatedScarIds.",
           receipt,
       )
     if not receipt.reason:
@@ -2053,11 +2076,11 @@ def validate_scar_mining_receipt(
       )
 
   if receipt.disposition == "already_handled":
-    if receipt.saved_scar_ids or receipt.graduated_scar_ids:
+    if has_any_scar_ids:
       return (
           False,
           "Closeout receipt with disposition='already_handled' must not contain "
-          "savedScarIds or graduatedScarIds.",
+          "savedScarIds, hybridScarIds, automatedScarIds, or graduatedScarIds.",
           receipt,
       )
     if not receipt.axis_triage:
@@ -2097,8 +2120,6 @@ def validate_scar_mining_receipt(
       )
     seen_indices = set()
     seen_disps = set()
-    saved_id_set = {s.upper() for s in receipt.saved_scar_ids}
-    grad_id_set = {s.upper() for s in receipt.graduated_scar_ids}
     for pos, item in enumerate(receipt.axis_triage, start=1):
       if not isinstance(item, dict):
         return (
@@ -2124,36 +2145,22 @@ def validate_scar_mining_receipt(
         )
       seen_disps.add(entry_disp)
       entry_scar_id = str(item.get("scarId") or "").strip().upper()
-      if entry_disp == "saved":
-        if not saved_id_set:
+      if entry_disp in _SCAR_ID_DISPOSITIONS:
+        expected_set = scar_id_sets[entry_disp]
+        field_name = scar_id_field_names[entry_disp]
+        if not expected_set:
           return (
               False,
-              "Closeout receipt has a saved candidate entry without savedScarIds.",
+              f"Closeout receipt has a {entry_disp} candidate entry without {field_name}.",
               receipt,
           )
         if expected_count >= 2 and (
-            not entry_scar_id or entry_scar_id not in saved_id_set
+            not entry_scar_id or entry_scar_id not in expected_set
         ):
           return (
               False,
-              f"Closeout receipt axisTriage entry #{pos} with disposition='saved' "
-              "requires a scarId present in savedScarIds.",
-              receipt,
-          )
-      if entry_disp == "graduated":
-        if not grad_id_set:
-          return (
-              False,
-              "Closeout receipt has a graduated candidate entry without graduatedScarIds.",
-              receipt,
-          )
-        if expected_count >= 2 and (
-            not entry_scar_id or entry_scar_id not in grad_id_set
-        ):
-          return (
-              False,
-              f"Closeout receipt axisTriage entry #{pos} with disposition='graduated' "
-              "requires a scarId present in graduatedScarIds.",
+              f"Closeout receipt axisTriage entry #{pos} with disposition='{entry_disp}' "
+              f"requires a scarId present in {field_name}.",
               receipt,
           )
       if entry_disp == "dismissed" and expected_count >= 2:
@@ -2223,28 +2230,20 @@ def validate_scar_mining_receipt(
           receipt,
       )
     if receipt.disposition == "dismissed" and (
-        "saved" in seen_disps
-        or "graduated" in seen_disps
+        any(d in seen_disps for d in _SCAR_ID_DISPOSITIONS)
         or "dismissed" not in seen_disps
     ):
       return (
           False,
           "Closeout receipt with disposition='dismissed' requires at least one "
-          "dismissed candidate entry and forbids saved or graduated entries.",
+          "dismissed candidate entry and forbids saved, hybrid, automated, or graduated entries.",
           receipt,
       )
-    if receipt.disposition == "saved" and "saved" not in seen_disps:
+    if receipt.disposition in _SCAR_ID_DISPOSITIONS and receipt.disposition not in seen_disps:
       return (
           False,
-          "Closeout receipt with disposition='saved' requires at least one "
-          "saved candidate entry in axisTriage.",
-          receipt,
-      )
-    if receipt.disposition == "graduated" and "graduated" not in seen_disps:
-      return (
-          False,
-          "Closeout receipt with disposition='graduated' requires at least one "
-          "graduated candidate entry in axisTriage.",
+          f"Closeout receipt with disposition='{receipt.disposition}' requires at least one "
+          f"{receipt.disposition} candidate entry in axisTriage.",
           receipt,
       )
 

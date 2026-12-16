@@ -125,32 +125,65 @@ class TestLifecycleDomainModel(unittest.TestCase):
   """Tests lib/scars/schema.py pure lifecycle helpers and D < N * C evaluation."""
 
   def test_normalize_and_validate_lifecycle_enforcement(self) -> None:
-    """Lifecycle normalization and enforced_by validation enforce three-state invariants."""
+    """Lifecycle normalization and enforced_by validation enforce four-state invariants."""
     from lib.scars.schema import (
+        ENFORCED_SCAR_LIFECYCLES,
+        LEGACY_LIFECYCLE_ALIASES,
+        LIFECYCLE_AUTOMATED,
+        LIFECYCLE_HYBRID,
+        VALID_QUERY_LIFECYCLES,
         VALID_SCAR_LIFECYCLES,
         normalize_lifecycle,
         validate_lifecycle_enforcement,
     )
 
-    self.assertEqual(VALID_SCAR_LIFECYCLES, ("active", "dormant", "graduated"))
+    self.assertEqual(
+        VALID_SCAR_LIFECYCLES, ("active", "hybrid", "automated", "dormant")
+    )
+    self.assertEqual(
+        VALID_QUERY_LIFECYCLES,
+        ("active", "hybrid", "automated", "dormant", "all"),
+    )
+    self.assertEqual(ENFORCED_SCAR_LIFECYCLES, ("hybrid", "automated"))
+    self.assertEqual(LIFECYCLE_HYBRID, "hybrid")
+    self.assertEqual(LIFECYCLE_AUTOMATED, "automated")
+    self.assertEqual(LEGACY_LIFECYCLE_ALIASES, {"graduated": "automated"})
     self.assertEqual(normalize_lifecycle(None), "active")
     self.assertEqual(normalize_lifecycle(""), "active")
     self.assertEqual(normalize_lifecycle("  DORMANT "), "dormant")
-    self.assertEqual(normalize_lifecycle("Graduated"), "graduated")
+    self.assertEqual(normalize_lifecycle("  Hybrid "), "hybrid")
+    self.assertEqual(normalize_lifecycle("Automated"), "automated")
+    self.assertEqual(normalize_lifecycle("Graduated"), "automated")
+    with self.assertRaises(ValueError):
+      normalize_lifecycle("graduated", allow_legacy=False)
     with self.assertRaises(ValueError):
       normalize_lifecycle("archived")
 
     self.assertEqual(validate_lifecycle_enforcement("active", None), [])
     self.assertEqual(validate_lifecycle_enforcement("dormant", ""), [])
     self.assertEqual(
+        validate_lifecycle_enforcement("hybrid", "lib/guards/output_limit_guard.py"),
+        [],
+    )
+    self.assertEqual(
+        validate_lifecycle_enforcement("automated", "lib/guards/ast_scrub.py"),
+        [],
+    )
+    self.assertEqual(
         validate_lifecycle_enforcement("graduated", "lib/guards/ast_scrub.py"),
         [],
     )
-    self.assertTrue(validate_lifecycle_enforcement("graduated", None))
-    self.assertTrue(validate_lifecycle_enforcement("graduated", "   "))
+    self.assertTrue(validate_lifecycle_enforcement("hybrid", None))
+    self.assertTrue(validate_lifecycle_enforcement("hybrid", "   "))
     self.assertTrue(
-        validate_lifecycle_enforcement("graduated", "lib/a.py\nlib/b.py")
+        validate_lifecycle_enforcement("hybrid", "lib/a.py\nlib/b.py")
     )
+    self.assertTrue(validate_lifecycle_enforcement("automated", None))
+    self.assertTrue(validate_lifecycle_enforcement("automated", "   "))
+    self.assertTrue(
+        validate_lifecycle_enforcement("automated", "lib/a.py\nlib/b.py")
+    )
+    self.assertTrue(validate_lifecycle_enforcement("graduated", None))
     self.assertTrue(
         validate_lifecycle_enforcement("active", "lib/guards/ast_scrub.py")
     )
@@ -176,15 +209,19 @@ class TestLifecycleDomainModel(unittest.TestCase):
         classify_upstream_lifecycle(
             "Graduated (Enforced)", enforced_by="lib/guards/turn_boundary.py"
         ),
-        ("graduated", "lib/guards/turn_boundary.py"),
+        ("automated", "lib/guards/turn_boundary.py"),
     )
     self.assertEqual(
         classify_upstream_lifecycle("Graduated (Deterministic)"),
-        ("graduated", "upstream:Graduated (Deterministic)"),
+        ("automated", "upstream:Graduated (Deterministic)"),
     )
     self.assertEqual(
         classify_upstream_lifecycle("code-graduated"),
-        ("graduated", "upstream:code-graduated"),
+        ("automated", "upstream:code-graduated"),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle("automated"),
+        ("automated", "upstream:automated"),
     )
     self.assertEqual(
         classify_upstream_lifecycle("", lifecycle="unknown_future_state"),
@@ -202,7 +239,13 @@ class TestLifecycleDomainModel(unittest.TestCase):
         classify_upstream_lifecycle(
             "", lifecycle="graduated", enforced_by="lib/guards/ast_scrub.py"
         ),
-        ("graduated", "lib/guards/ast_scrub.py"),
+        ("automated", "lib/guards/ast_scrub.py"),
+    )
+    self.assertEqual(
+        classify_upstream_lifecycle(
+            "", lifecycle="hybrid", enforced_by="lib/guards/output_limit_guard.py"
+        ),
+        ("hybrid", "lib/guards/output_limit_guard.py"),
     )
 
   def test_evaluate_graduation_crossover_and_prompt(self) -> None:
@@ -217,6 +260,8 @@ class TestLifecycleDomainModel(unittest.TestCase):
     self.assertIsInstance(yes, GraduationAssessment)
     self.assertTrue(yes.should_graduate)
     self.assertEqual(yes.projected_prose_cost, 25.0)
+    self.assertIn("automated", yes.recommendation.lower())
+    self.assertIn("hybrid", yes.recommendation.lower())
     with self.assertRaises(FrozenInstanceError):
       yes.should_graduate = False  # type: ignore[misc]
 
@@ -337,10 +382,55 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
     finally:
       conn.close()
 
+  def test_init_schema_migrates_legacy_graduated_lifecycle_to_automated(
+      self,
+  ) -> None:
+    """GH-531: init_scars_db_schema idempotently migrates legacy lifecycle='graduated' rows to 'automated'."""
+    conn = sqlite3.connect(":memory:")
+    try:
+      init_scars_db_schema(conn)
+      cur = conn.cursor()
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0151",
+          title="Legacy Graduated Row",
+          lifecycle="graduated",
+          enforced_by="lib/guards/ast_scrub.py",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0152",
+          title="Hybrid Row Preserved",
+          lifecycle="hybrid",
+          enforced_by="lib/guards/output_limit_guard.py",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0153",
+          title="Active Row Preserved",
+          lifecycle="active",
+      )
+      conn.commit()
+
+      init_scars_db_schema(conn)
+      cur.execute(
+          "SELECT id, lifecycle, enforced_by FROM scars ORDER BY id"
+      )
+      self.assertEqual(
+          cur.fetchall(),
+          [
+              ("SCAR-TEST-0151", "automated", "lib/guards/ast_scrub.py"),
+              ("SCAR-TEST-0152", "hybrid", "lib/guards/output_limit_guard.py"),
+              ("SCAR-TEST-0153", "active", None),
+          ],
+      )
+    finally:
+      conn.close()
+
   def test_query_defaults_to_active_and_supports_include_dormant_and_lifecycle_filters(
       self,
   ) -> None:
-    """Default queries include active and dormant scars while excluding graduated rows; include_dormant=False and lifecycle override."""
+    """Default queries include active, hybrid, and dormant (when includeDormant=True) while excluding automated and active=0."""
     conn = sqlite3.connect(":memory:")
     try:
       init_scars_db_schema(conn)
@@ -361,9 +451,9 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
       _insert_complete_row(
           cur,
           scar_id="SCAR-TEST-0103",
-          title="Graduated Lifecycle Guard",
+          title="Automated Lifecycle Guard",
           graduation_status="Graduated (Enforced)",
-          lifecycle="graduated",
+          lifecycle="automated",
           enforced_by="lib/guards/ast_scrub.py",
       )
       _insert_complete_row(
@@ -373,6 +463,13 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
           active=0,
           lifecycle="active",
       )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0105",
+          title="Hybrid Lifecycle Guard",
+          lifecycle="hybrid",
+          enforced_by="lib/guards/output_limit_guard.py",
+      )
       enrich_scars_cursor(cur)
       populate_scars_fts(cur)
       conn.commit()
@@ -380,15 +477,24 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
       default_rows = _query_scars_connection(conn, query="lifecycle", limit=10)
       self.assertEqual(
           sorted(r["id"] for r in default_rows),
-          ["SCAR-TEST-0101", "SCAR-TEST-0102"],
+          ["SCAR-TEST-0101", "SCAR-TEST-0102", "SCAR-TEST-0105"],
       )
 
       without_dormant = _query_scars_connection(
           conn, query="lifecycle", include_dormant=False, limit=10
       )
-      self.assertEqual([r["id"] for r in without_dormant], ["SCAR-TEST-0101"])
-      self.assertEqual(without_dormant[0]["lifecycle"], "active")
-      self.assertIsNone(without_dormant[0]["enforcedBy"])
+      self.assertEqual(
+          sorted(r["id"] for r in without_dormant),
+          ["SCAR-TEST-0101", "SCAR-TEST-0105"],
+      )
+      by_id = {r["id"]: r for r in without_dormant}
+      self.assertEqual(by_id["SCAR-TEST-0101"]["lifecycle"], "active")
+      self.assertIsNone(by_id["SCAR-TEST-0101"]["enforcedBy"])
+      self.assertEqual(by_id["SCAR-TEST-0105"]["lifecycle"], "hybrid")
+      self.assertEqual(
+          by_id["SCAR-TEST-0105"]["enforced_by"],
+          "lib/guards/output_limit_guard.py",
+      )
 
       cfg_without_dormant = _query_scars_connection(
           conn,
@@ -397,7 +503,8 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
           limit=10,
       )
       self.assertEqual(
-          [r["id"] for r in cfg_without_dormant], ["SCAR-TEST-0101"]
+          sorted(r["id"] for r in cfg_without_dormant),
+          ["SCAR-TEST-0101", "SCAR-TEST-0105"],
       )
 
       active_only_lifecycle = _query_scars_connection(
@@ -411,12 +518,21 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
           [r["id"] for r in active_only_lifecycle], ["SCAR-TEST-0101"]
       )
 
+      hybrid_only = _query_scars_connection(
+          conn, lifecycle="hybrid", limit=10
+      )
+      self.assertEqual([r["id"] for r in hybrid_only], ["SCAR-TEST-0105"])
+      self.assertEqual(hybrid_only[0]["lifecycle"], "hybrid")
+      self.assertEqual(
+          hybrid_only[0]["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
+
       with_dormant = _query_scars_connection(
           conn, query="lifecycle", include_dormant=True, limit=10
       )
       self.assertEqual(
           sorted(r["id"] for r in with_dormant),
-          ["SCAR-TEST-0101", "SCAR-TEST-0102"],
+          ["SCAR-TEST-0101", "SCAR-TEST-0102", "SCAR-TEST-0105"],
       )
 
       dormant_only = _query_scars_connection(
@@ -425,24 +541,36 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
       self.assertEqual([r["id"] for r in dormant_only], ["SCAR-TEST-0102"])
       self.assertEqual(dormant_only[0]["lifecycle"], "dormant")
 
-      graduated_only = _query_scars_connection(
+      automated_only = _query_scars_connection(
+          conn, lifecycle="automated", limit=10
+      )
+      self.assertEqual([r["id"] for r in automated_only], ["SCAR-TEST-0103"])
+      self.assertEqual(automated_only[0]["lifecycle"], "automated")
+      self.assertEqual(
+          automated_only[0]["enforcedBy"], "lib/guards/ast_scrub.py"
+      )
+      self.assertEqual(
+          automated_only[0]["enforced_by"], "lib/guards/ast_scrub.py"
+      )
+
+      # Legacy lifecycle='graduated' query alias maps cleanly to 'automated'
+      legacy_alias = _query_scars_connection(
           conn, lifecycle="graduated", limit=10
       )
-      self.assertEqual([r["id"] for r in graduated_only], ["SCAR-TEST-0103"])
-      self.assertEqual(graduated_only[0]["lifecycle"], "graduated")
-      self.assertEqual(
-          graduated_only[0]["enforcedBy"], "lib/guards/ast_scrub.py"
-      )
-      self.assertEqual(
-          graduated_only[0]["enforced_by"], "lib/guards/ast_scrub.py"
-      )
+      self.assertEqual([r["id"] for r in legacy_alias], ["SCAR-TEST-0103"])
+      self.assertEqual(legacy_alias[0]["lifecycle"], "automated")
 
       all_lifecycles = _query_scars_connection(
           conn, lifecycle="all", limit=10
       )
       self.assertEqual(
           sorted(r["id"] for r in all_lifecycles),
-          ["SCAR-TEST-0101", "SCAR-TEST-0102", "SCAR-TEST-0103"],
+          [
+              "SCAR-TEST-0101",
+              "SCAR-TEST-0102",
+              "SCAR-TEST-0103",
+              "SCAR-TEST-0105",
+          ],
       )
 
       with self.assertRaises(ValueError):
@@ -450,10 +578,60 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
 
       counts = count_scar_pipeline_status(cur)
       self.assertEqual(counts["lifecycle_active"], 2)
+      self.assertEqual(counts["hybrid"], 1)
+      self.assertEqual(counts["automated"], 1)
       self.assertEqual(counts["dormant"], 1)
-      self.assertEqual(counts["graduated"], 1)
     finally:
       conn.close()
+
+  def test_readonly_unmigrated_graduated_rows_normalize_to_automated_without_mutating(
+      self,
+  ) -> None:
+    """GH-531: Read-only queries normalize unmigrated lifecycle='graduated' rows to 'automated' without writes."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "legacy_graduated.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0251",
+            title="Legacy Unmigrated Graduated Row",
+            lifecycle="graduated",
+            enforced_by="lib/guards/ast_scrub.py",
+        )
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0252",
+            title="Hybrid Active Row",
+            lifecycle="hybrid",
+            enforced_by="lib/guards/output_limit_guard.py",
+        )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      ro_conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+      try:
+        default_rows = _query_scars_connection(
+            ro_conn, query="lifecycle", include_dormant=False, limit=10
+        )
+        self.assertEqual([r["id"] for r in default_rows], ["SCAR-TEST-0252"])
+
+        auto_rows = _query_scars_connection(
+            ro_conn, lifecycle="automated", limit=10
+        )
+        self.assertEqual([r["id"] for r in auto_rows], ["SCAR-TEST-0251"])
+        self.assertEqual(auto_rows[0]["lifecycle"], "automated")
+
+        counts = count_scar_pipeline_status(ro_conn.cursor())
+        self.assertEqual(counts["automated"], 1)
+        self.assertEqual(counts["hybrid"], 1)
+      finally:
+        ro_conn.close()
 
   def test_readonly_legacy_db_excludes_dormant_rows_without_mutating(
       self,
@@ -549,29 +727,32 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
   def test_upsert_scar_persists_lifecycle_and_enforces_graduated_reference(
       self,
   ) -> None:
-    """upsert_scar validates lifecycle and enforced_by and hides graduated rows from default queries."""
+    """upsert_scar validates automated/hybrid enforced_by, normalizes legacy graduated, and filters queries."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "scars.db")
-      with self.assertRaises(ValueError):
-        upsert_scar(
-            db_path,
-            {
-                "id": "SCAR-LOCAL-TEST-0001",
-                "title": "Graduated Without Enforcer",
-                "category": "TEST",
-                "wound": "Wound.",
-                "trap": "Trap.",
-                "reflex": "Reflex.",
-                "socratic_probe": "Did you check it?",
-                "lifecycle": "graduated",
-            },
-        )
+      for bad_lc in ("automated", "hybrid", "graduated"):
+        with self.subTest(bad_lifecycle=bad_lc):
+          with self.assertRaises(ValueError):
+            upsert_scar(
+                db_path,
+                {
+                    "id": "SCAR-LOCAL-TEST-0001",
+                    "title": "Enforced Without Enforcer",
+                    "category": "TEST",
+                    "wound": "Wound.",
+                    "trap": "Trap.",
+                    "reflex": "Reflex.",
+                    "socratic_probe": "Did you check it?",
+                    "lifecycle": bad_lc,
+                },
+            )
 
+      # Legacy 'graduated' input normalizes cleanly to 'automated'
       receipt = upsert_scar(
           db_path,
           {
               "id": "SCAR-LOCAL-TEST-0001",
-              "title": "Graduated With Enforcer",
+              "title": "Automated With Enforcer",
               "category": "TEST",
               "wound": "Wound.",
               "trap": "Trap.",
@@ -581,21 +762,53 @@ class TestLifecycleSchemaAndQueryFiltering(unittest.TestCase):
               "enforced_by": "lib/guards/ast_scrub.py",
           },
       )
-      self.assertEqual(receipt["lifecycle"], "graduated")
+      self.assertEqual(receipt["lifecycle"], "automated")
       self.assertEqual(receipt["enforced_by"], "lib/guards/ast_scrub.py")
 
       self.assertEqual(
           query_scars(db_path, query="SCAR-LOCAL-TEST-0001", limit=5),
           [],
       )
-      grad_rows = query_scars(
+      auto_rows = query_scars(
           db_path,
           query="SCAR-LOCAL-TEST-0001",
-          lifecycle="graduated",
+          lifecycle="automated",
           limit=5,
       )
-      self.assertEqual([r["id"] for r in grad_rows], ["SCAR-LOCAL-TEST-0001"])
-      self.assertEqual(grad_rows[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+      self.assertEqual([r["id"] for r in auto_rows], ["SCAR-LOCAL-TEST-0001"])
+      self.assertEqual(auto_rows[0]["lifecycle"], "automated")
+      self.assertEqual(auto_rows[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+
+      # Hybrid scar stays visible in default queries and carries enforced_by
+      hybrid_receipt = upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-LOCAL-TEST-0002",
+              "title": "Hybrid With Enforcer",
+              "category": "TEST",
+              "wound": "Wound.",
+              "trap": "Trap.",
+              "reflex": "Reflex.",
+              "socratic_probe": "Did you check hybrid?",
+              "lifecycle": "hybrid",
+              "enforced_by": "lib/guards/output_limit_guard.py",
+          },
+      )
+      self.assertEqual(hybrid_receipt["lifecycle"], "hybrid")
+      self.assertEqual(
+          hybrid_receipt["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
+      hybrid_hot = query_scars(
+          db_path,
+          query="SCAR-LOCAL-TEST-0002",
+          include_dormant=False,
+          limit=5,
+      )
+      self.assertEqual([r["id"] for r in hybrid_hot], ["SCAR-LOCAL-TEST-0002"])
+      self.assertEqual(hybrid_hot[0]["lifecycle"], "hybrid")
+      self.assertEqual(
+          hybrid_hot[0]["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
 
 
 class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
@@ -626,7 +839,14 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
     props = query_tool["inputSchema"]["properties"]
     self.assertIn("includeDormant", props)
     self.assertIn("lifecycle", props)
+    self.assertEqual(
+        props["lifecycle"]["enum"],
+        ["active", "hybrid", "automated", "dormant", "all"],
+    )
     self.assertIn("scars.includeDormant", props["includeDormant"]["description"])
+    self.assertIn("automated", props["includeDormant"]["description"])
+    self.assertIn("hybrid", props["lifecycle"]["description"])
+    self.assertIn("automated", props["lifecycle"]["description"])
     self.assertNotIn(";", props["includeDormant"]["description"])
     self.assertNotIn(";", props["lifecycle"]["description"])
 
@@ -657,10 +877,17 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         _insert_complete_row(
             cur,
             scar_id="SCAR-TEST-0303",
-            title="MCP Graduated Guard",
+            title="MCP Automated Guard",
             graduation_status="Graduated (Enforced)",
-            lifecycle="graduated",
+            lifecycle="automated",
             enforced_by="lib/guards/turn_boundary.py",
+        )
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0304",
+            title="MCP Hybrid Guard",
+            lifecycle="hybrid",
+            enforced_by="lib/guards/output_limit_guard.py",
         )
         enrich_scars_cursor(cur)
         populate_scars_fts(cur)
@@ -678,7 +905,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
       isolated_env["MAKEFLOW_AGENT"] = "gemini"
 
       with mock.patch.dict(os.environ, isolated_env, clear=True):
-        # Default omits includeDormant and lifecycle -> includes active + dormant, excludes graduated
+        # Default omits includeDormant and lifecycle -> includes active + hybrid + dormant, excludes automated
         is_err, payload = self._call_mcp_query({
             "workspaceDir": ws_dir,
             "dbPath": db_path,
@@ -689,10 +916,10 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         self.assertFalse(is_err, payload)
         self.assertEqual(
             sorted(s["id"] for s in payload["scars"]),
-            ["SCAR-TEST-0301", "SCAR-TEST-0302"],
+            ["SCAR-TEST-0301", "SCAR-TEST-0302", "SCAR-TEST-0304"],
         )
 
-        # Explicit includeDormant: False excludes dormant rows
+        # Explicit includeDormant: False returns active + hybrid, excludes dormant and automated
         is_err, payload = self._call_mcp_query({
             "workspaceDir": ws_dir,
             "dbPath": db_path,
@@ -702,7 +929,10 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
             "refreshLoaded": True,
         })
         self.assertFalse(is_err, payload)
-        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0301"])
+        self.assertEqual(
+            sorted(s["id"] for s in payload["scars"]),
+            ["SCAR-TEST-0301", "SCAR-TEST-0304"],
+        )
 
         # Explicit lifecycle: "active" takes precedence over includeDormant: True
         is_err, payload = self._call_mcp_query({
@@ -721,6 +951,22 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
             "workspaceDir": ws_dir,
             "dbPath": db_path,
             "query": "lifecycle",
+            "lifecycle": "hybrid",
+            "includeMetadata": True,
+            "limit": 10,
+            "refreshLoaded": True,
+        })
+        self.assertFalse(is_err, payload)
+        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0304"])
+        self.assertEqual(
+            payload["scars"][0]["enforced_by"],
+            "lib/guards/output_limit_guard.py",
+        )
+
+        is_err, payload = self._call_mcp_query({
+            "workspaceDir": ws_dir,
+            "dbPath": db_path,
+            "query": "lifecycle",
             "includeDormant": True,
             "limit": 10,
             "refreshLoaded": True,
@@ -728,7 +974,7 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         self.assertFalse(is_err, payload)
         self.assertEqual(
             sorted(s["id"] for s in payload["scars"]),
-            ["SCAR-TEST-0301", "SCAR-TEST-0302"],
+            ["SCAR-TEST-0301", "SCAR-TEST-0302", "SCAR-TEST-0304"],
         )
 
         is_err, payload = self._call_mcp_query({
@@ -741,32 +987,35 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
         self.assertFalse(is_err, payload)
         self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0302"])
 
-        is_err, payload = self._call_mcp_query({
-            "workspaceDir": ws_dir,
-            "dbPath": db_path,
-            "lifecycle": "graduated",
-            "limit": 10,
-            "refreshLoaded": True,
-        })
-        self.assertFalse(is_err, payload)
-        self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
-        self.assertNotIn("enforcedBy", payload["scars"][0])
-        self.assertNotIn("enforced_by", payload["scars"][0])
+        for req_lc in ("automated", "graduated"):
+          with self.subTest(requested_lifecycle=req_lc):
+            is_err, payload = self._call_mcp_query({
+                "workspaceDir": ws_dir,
+                "dbPath": db_path,
+                "lifecycle": req_lc,
+                "limit": 10,
+                "refreshLoaded": True,
+            })
+            self.assertFalse(is_err, payload)
+            self.assertEqual([s["id"] for s in payload["scars"]], ["SCAR-TEST-0303"])
+            self.assertNotIn("enforcedBy", payload["scars"][0])
+            self.assertNotIn("enforced_by", payload["scars"][0])
 
-        is_err, meta_payload = self._call_mcp_query({
-            "workspaceDir": ws_dir,
-            "dbPath": db_path,
-            "lifecycle": "graduated",
-            "limit": 10,
-            "refreshLoaded": True,
-            "includeMetadata": True,
-        })
-        self.assertFalse(is_err, meta_payload)
-        self.assertEqual(
-            meta_payload["scars"][0]["enforced_by"],
-            "lib/guards/turn_boundary.py",
-        )
-        self.assertNotIn("enforcedBy", meta_payload["scars"][0])
+            is_err, meta_payload = self._call_mcp_query({
+                "workspaceDir": ws_dir,
+                "dbPath": db_path,
+                "lifecycle": req_lc,
+                "limit": 10,
+                "refreshLoaded": True,
+                "includeMetadata": True,
+            })
+            self.assertFalse(is_err, meta_payload)
+            self.assertEqual(meta_payload["scars"][0]["lifecycle"], "automated")
+            self.assertEqual(
+                meta_payload["scars"][0]["enforced_by"],
+                "lib/guards/turn_boundary.py",
+            )
+            self.assertNotIn("enforcedBy", meta_payload["scars"][0])
 
         is_err, msg = self._call_mcp_query({
             "workspaceDir": ws_dir,
@@ -836,6 +1085,28 @@ class TestMcpLifecycleQueriesAndBundledRegistry(unittest.TestCase):
       )
       actual_active_ids = [r[0] for r in cur.fetchall()]
       self.assertEqual(actual_active_ids, expected_active_ids)
+
+      cur.execute("SELECT COUNT(*) FROM scars WHERE lifecycle = 'graduated'")
+      self.assertEqual(cur.fetchone()[0], 0)
+
+      cur.execute(
+          "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TOOL-0016'"
+      )
+      self.assertEqual(
+          cur.fetchone(), ("hybrid", "lib/guards/output_limit_guard.py")
+      )
+
+      cur.execute(
+          "SELECT id, lifecycle FROM scars WHERE id IN "
+          "('SCAR-LANG-BASH-SEC-0001', 'SCAR-LANG-PYTHON-SEC-0001') ORDER BY id"
+      )
+      self.assertEqual(
+          cur.fetchall(),
+          [
+              ("SCAR-LANG-BASH-SEC-0001", "automated"),
+              ("SCAR-LANG-PYTHON-SEC-0001", "automated"),
+          ],
+      )
     finally:
       conn.close()
 
@@ -993,7 +1264,8 @@ class TestSyncLifecycleClassification(unittest.TestCase):
       self.assertEqual(rc, 0, stderr_buf.getvalue())
       out_text = stdout_buf.getvalue()
       self.assertIn("Dormant scars: 2", out_text)
-      self.assertIn("Graduated scars: 1", out_text)
+      self.assertIn("Hybrid scars: 0", out_text)
+      self.assertIn("Automated scars: 1", out_text)
 
       conn = sqlite3.connect(db_path)
       cur = conn.cursor()
@@ -1009,9 +1281,9 @@ class TestSyncLifecycleClassification(unittest.TestCase):
           rows["SCAR-TEST-0401"],
           ("dormant", None, "Dormant (Model-Superseded)", "Simple wound.", 1),
       )
-      # Unmatched dormant and graduated inserts classified cleanly
+      # Unmatched dormant and automated inserts classified cleanly
       self.assertEqual(rows["SCAR-TEST-0402"][0], "dormant")
-      self.assertEqual(rows["SCAR-TEST-0403"][0], "graduated")
+      self.assertEqual(rows["SCAR-TEST-0403"][0], "automated")
       self.assertEqual(rows["SCAR-TEST-0403"][1], "lib/guards/ast_scrub.py")
       # Makeflow row preserved untouched
       self.assertEqual(rows["SCAR-CRAFT-0999"][0], "active")
@@ -1084,10 +1356,42 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
           [scar_id],
       )
 
-      # Saving graduated without --enforced-by must fail
-      bad_out = io.StringIO()
-      bad_err = io.StringIO()
-      bad_rc = ScarMinerScript().execute(
+      # Saving automated or hybrid without --enforced-by must fail
+      for bad_lc in ("automated", "hybrid", "graduated"):
+        with self.subTest(bad_lifecycle=bad_lc):
+          bad_out = io.StringIO()
+          bad_err = io.StringIO()
+          bad_rc = ScarMinerScript().execute(
+              args=[
+                  "save",
+                  "--tier",
+                  "custom",
+                  "--custom-db",
+                  db_path,
+                  "--title",
+                  "Invalid Enforced Save",
+                  "--category",
+                  "SYS",
+                  "--wound",
+                  "Bad wound.",
+                  "--trap",
+                  "Bad trap.",
+                  "--reflex",
+                  "Good reflex.",
+                  "--socratic-probe",
+                  "Did you verify the reflex?",
+                  "--lifecycle",
+                  bad_lc,
+              ],
+              stdout=bad_out,
+              stderr=bad_err,
+          )
+          self.assertNotEqual(bad_rc, 0)
+
+      # Saving hybrid with --enforced-by succeeds and remains in default hot queries
+      hyb_out = io.StringIO()
+      hyb_err = io.StringIO()
+      hyb_rc = ScarMinerScript().execute(
           args=[
               "save",
               "--tier",
@@ -1095,26 +1399,40 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
               "--custom-db",
               db_path,
               "--title",
-              "Invalid Graduated Save",
+              "Hybrid Output Guard",
               "--category",
-              "SYS",
+              "TOOL",
               "--wound",
-              "Bad wound.",
+              "Arbitrary cap skipped rows.",
               "--trap",
-              "Bad trap.",
+              "Script added a slice cap.",
               "--reflex",
-              "Good reflex.",
+              "Count rows before capping output.",
               "--socratic-probe",
-              "Did you verify the reflex?",
+              "Did you count rows before capping output?",
               "--lifecycle",
-              "graduated",
+              "hybrid",
+              "--enforced-by",
+              "lib/guards/output_limit_guard.py",
           ],
-          stdout=bad_out,
-          stderr=bad_err,
+          stdout=hyb_out,
+          stderr=hyb_err,
       )
-      self.assertNotEqual(bad_rc, 0)
+      self.assertEqual(hyb_rc, 0, hyb_err.getvalue())
+      hyb_receipt = json.loads(hyb_out.getvalue())
+      self.assertEqual(hyb_receipt["lifecycle"], "hybrid")
+      self.assertEqual(
+          hyb_receipt["enforcedBy"], "lib/guards/output_limit_guard.py"
+      )
+      self.assertEqual(
+          [
+              r["id"]
+              for r in query_scars(db_path, query=hyb_receipt["scarId"], limit=5)
+          ],
+          [hyb_receipt["scarId"]],
+      )
 
-      # Graduate the active scar with D < N * C metrics
+      # Graduate the active scar with D < N * C metrics (defaults to automated)
       grad_out = io.StringIO()
       grad_err = io.StringIO()
       grad_rc = ScarMinerScript().execute(
@@ -1141,21 +1459,49 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       self.assertEqual(grad_rc, 0, grad_err.getvalue())
       grad_receipt = json.loads(grad_out.getvalue())
       self.assertEqual(grad_receipt["scarId"], scar_id)
-      self.assertEqual(grad_receipt["lifecycle"], "graduated")
+      self.assertEqual(grad_receipt["lifecycle"], "automated")
       self.assertEqual(
           grad_receipt["enforcedBy"], "lib/guards/turn_boundary.py"
       )
       self.assertTrue(grad_receipt["assessment"]["shouldGraduate"])
       self.assertEqual(grad_receipt["assessment"]["projectedProseCost"], 20.0)
 
-      # Graduated scar is excluded from default hot queries
+      # Automated scar is excluded from default hot queries
       self.assertEqual(query_scars(db_path, query=scar_id, limit=5), [])
-      grad_hits = query_scars(
-          db_path, query=scar_id, lifecycle="graduated", limit=5
+      auto_hits = query_scars(
+          db_path, query=scar_id, lifecycle="automated", limit=5
       )
-      self.assertEqual([r["id"] for r in grad_hits], [scar_id])
+      self.assertEqual([r["id"] for r in auto_hits], [scar_id])
       self.assertEqual(
-          grad_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
+          auto_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
+      )
+
+      # Transition scar to hybrid via graduate --lifecycle hybrid
+      gh_out = io.StringIO()
+      gh_err = io.StringIO()
+      gh_rc = ScarMinerScript().execute(
+          args=[
+              "graduate",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--id",
+              scar_id,
+              "--lifecycle",
+              "hybrid",
+              "--enforced-by",
+              "lib/guards/output_limit_guard.py",
+          ],
+          stdout=gh_out,
+          stderr=gh_err,
+      )
+      self.assertEqual(gh_rc, 0, gh_err.getvalue())
+      gh_receipt = json.loads(gh_out.getvalue())
+      self.assertEqual(gh_receipt["lifecycle"], "hybrid")
+      self.assertEqual(
+          [r["id"] for r in query_scars(db_path, query=scar_id, limit=5)],
+          [scar_id],
       )
 
   def test_maintain_scars_pending_validate_save_graduate_and_query_dormant(
@@ -1183,10 +1529,17 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       _insert_complete_row(
           cur,
           scar_id="SCAR-TEST-0503",
-          title="Graduated Maint Scar",
+          title="Automated Maint Scar",
           graduation_status="Graduated (Enforced)",
-          lifecycle="graduated",
+          lifecycle="automated",
           enforced_by="lib/guards/ast_scrub.py",
+      )
+      _insert_complete_row(
+          cur,
+          scar_id="SCAR-TEST-0504",
+          title="Hybrid Maint Scar",
+          lifecycle="hybrid",
+          enforced_by="lib/guards/output_limit_guard.py",
       )
       cur.execute(
           "UPDATE scars SET vetted = 0 WHERE id = 'SCAR-TEST-0501'"
@@ -1226,7 +1579,7 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
           [s["id"] for s in q_data["scars"]], ["SCAR-TEST-0502"]
       )
 
-      # query --scars=all returns active, dormant, and graduated
+      # query --scars=all returns active, hybrid, dormant, and automated
       q_all_out = io.StringIO()
       rc = MaintainScarsScript().execute(
           args=["query", "--db-path", db_path, "--scars=all"],
@@ -1236,7 +1589,25 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       self.assertEqual(rc, 0)
       self.assertEqual(
           sorted(s["id"] for s in json.loads(q_all_out.getvalue())["scars"]),
-          ["SCAR-TEST-0501", "SCAR-TEST-0502", "SCAR-TEST-0503"],
+          [
+              "SCAR-TEST-0501",
+              "SCAR-TEST-0502",
+              "SCAR-TEST-0503",
+              "SCAR-TEST-0504",
+          ],
+      )
+
+      # query --scars=hybrid returns hybrid rows only
+      q_hyb_out = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["query", "--db-path", db_path, "--scars=hybrid"],
+          stdout=q_hyb_out,
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc, 0)
+      self.assertEqual(
+          [s["id"] for s in json.loads(q_hyb_out.getvalue())["scars"]],
+          ["SCAR-TEST-0504"],
       )
 
       # 3. validate rejects lifecycle='graduated' without enforced_by
@@ -1294,24 +1665,56 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       self.assertEqual(rc, 0, g_err.getvalue())
       g_data = json.loads(g_out.getvalue())
       self.assertEqual(g_data["id"], "SCAR-TEST-0501")
-      self.assertEqual(g_data["lifecycle"], "graduated")
+      self.assertEqual(g_data["lifecycle"], "automated")
       self.assertEqual(g_data["enforced_by"], "lib/guards/turn_boundary.py")
       self.assertTrue(g_data["assessment"]["shouldGraduate"])
 
-      # Active query now returns empty; graduated query returns both graduated scars
+      # Active query now returns empty; automated and legacy graduated queries return both automated scars
       self.assertEqual(
           query_scars(db_path, query="SCAR-TEST-0501", limit=5), []
       )
-      q_grad_out = io.StringIO()
-      rc = MaintainScarsScript().execute(
-          args=["query", "--db-path", db_path, "--scars=graduated"],
-          stdout=q_grad_out,
-          stderr=io.StringIO(),
+      for flag_val in ("automated", "graduated"):
+        q_auto_out = io.StringIO()
+        rc = MaintainScarsScript().execute(
+            args=["query", "--db-path", db_path, f"--scars={flag_val}"],
+            stdout=q_auto_out,
+            stderr=io.StringIO(),
+        )
+        self.assertEqual(rc, 0)
+        q_auto_payload = json.loads(q_auto_out.getvalue())
+        self.assertEqual(q_auto_payload["lifecycle"], "automated")
+        self.assertEqual(
+            sorted(s["id"] for s in q_auto_payload["scars"]),
+            ["SCAR-TEST-0501", "SCAR-TEST-0503"],
+        )
+
+      # 5. graduate --lifecycle hybrid transitions to hybrid and keeps scar in default queries
+      h_out = io.StringIO()
+      h_err = io.StringIO()
+      rc_h = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--id",
+              "SCAR-TEST-0501",
+              "--lifecycle",
+              "hybrid",
+              "--enforced-by",
+              "lib/guards/output_limit_guard.py",
+          ],
+          stdout=h_out,
+          stderr=h_err,
       )
-      self.assertEqual(rc, 0)
+      self.assertEqual(rc_h, 0, h_err.getvalue())
+      h_data = json.loads(h_out.getvalue())
+      self.assertEqual(h_data["lifecycle"], "hybrid")
       self.assertEqual(
-          sorted(s["id"] for s in json.loads(q_grad_out.getvalue())["scars"]),
-          ["SCAR-TEST-0501", "SCAR-TEST-0503"],
+          h_data["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
+      self.assertEqual(
+          [r["id"] for r in query_scars(db_path, query="SCAR-TEST-0501", limit=5)],
+          ["SCAR-TEST-0501"],
       )
 
 
@@ -1394,13 +1797,13 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       cur.execute(
           "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TEST-0601'"
       )
-      self.assertEqual(cur.fetchone(), ("graduated", "lib/guards/ast_scrub.py"))
+      self.assertEqual(cur.fetchone(), ("automated", "lib/guards/ast_scrub.py"))
       conn.close()
       self.assertEqual(
           query_scars(db_path, query="SCAR-TEST-0601", limit=5), []
       )
 
-      # Upstream prose change also preserves local graduation and emits a notice
+      # Upstream prose change also preserves local automation and emits a notice
       payload_changed = {
           "scars": [{
               "id": "SCAR-TEST-0601",
@@ -1428,14 +1831,71 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
             stderr=io.StringIO(),
         )
       self.assertEqual(rc_sync2, 0)
-      self.assertIn("graduated", sync_out.getvalue().lower())
+      self.assertIn("automated", sync_out.getvalue().lower())
       conn = sqlite3.connect(db_path)
       cur = conn.cursor()
       cur.execute(
           "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TEST-0601'"
       )
-      self.assertEqual(cur.fetchone(), ("graduated", "lib/guards/ast_scrub.py"))
+      self.assertEqual(cur.fetchone(), ("automated", "lib/guards/ast_scrub.py"))
       conn.close()
+
+      # Transition to hybrid and verify upstream status change also preserves hybrid + enforced_by
+      rc_hyb = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--id",
+              "SCAR-TEST-0601",
+              "--lifecycle",
+              "hybrid",
+              "--enforced-by",
+              "lib/guards/output_limit_guard.py",
+          ],
+          stdout=io.StringIO(),
+          stderr=io.StringIO(),
+      )
+      self.assertEqual(rc_hyb, 0)
+      payload_status = {
+          "scars": [{
+              "id": "SCAR-TEST-0601",
+              "title": "Locally Graduated Upstream Scar",
+              "category": "TEST",
+              "categorySlug": "test",
+              "visibility": "public",
+              "workflowPhases": ["Target 30: tdd"],
+              "appliesWhen": "Testing",
+              "graduationStatus": "Dormant (Model-Superseded)",
+              "wound": "Updated raw wound.",
+              "trap": "Raw trap.",
+              "circuitBreaker": "",
+              "reflex": "Raw reflex.",
+          }]
+      }
+      sync_hyb_out = io.StringIO()
+      with mock.patch(
+          "urllib.request.urlopen",
+          return_value=FakeHttpJsonResponse(payload_status, etag='"etag-hyb"'),
+      ):
+        rc_sync3 = SyncSyntheticScarsScript().execute(
+            args=["--db-path", db_path],
+            stdout=sync_hyb_out,
+            stderr=io.StringIO(),
+        )
+      self.assertEqual(rc_sync3, 0)
+      self.assertIn("hybrid", sync_hyb_out.getvalue().lower())
+      conn = sqlite3.connect(db_path)
+      try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT lifecycle, enforced_by FROM scars WHERE id = 'SCAR-TEST-0601'"
+        )
+        self.assertEqual(
+            cur.fetchone(), ("hybrid", "lib/guards/output_limit_guard.py")
+        )
+      finally:
+        conn.close()
 
   def test_blocker2_reactivated_dormant_scar_persists_across_init_schema(
       self,
@@ -1684,6 +2144,62 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
           grad_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
       )
 
+  def test_nbo1_legacy_graduated_candidate_preserves_existing_enforced_by(
+      self,
+  ) -> None:
+    """GH-531 NBO-1: Validating legacy lifecycle='graduated' on an automated scar preserves existing enforced_by."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "legacy_validate.db")
+      conn = sqlite3.connect(db_path)
+      try:
+        init_scars_db_schema(conn)
+        cur = conn.cursor()
+        _insert_complete_row(
+            cur,
+            scar_id="SCAR-TEST-0605",
+            title="Existing Automated Scar",
+            lifecycle="automated",
+            enforced_by="lib/guards/ast_scrub.py",
+        )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      cand_json = os.path.join(tmpdir, "legacy_cand.json")
+      with open(cand_json, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "id": "SCAR-TEST-0605",
+                "wound": "Simple wound.",
+                "trap": "Simple trap.",
+                "circuit_breaker": "",
+                "reflex": "Simple reflex.",
+                "socratic_probe": "Did you verify the lifecycle guard?",
+                "keywords": ["lifecycle", "guard", "testing", "sqlite", "check"],
+                "active": 1,
+                "vetted": 1,
+                "override": 0,
+                "override_notes": None,
+                "lifecycle": "graduated",
+            },
+            fh,
+        )
+
+      val_out = io.StringIO()
+      val_err = io.StringIO()
+      rc = MaintainScarsScript().execute(
+          args=["validate", "--db-path", db_path, "--input", cand_json],
+          stdout=val_out,
+          stderr=val_err,
+      )
+      self.assertEqual(rc, 0, val_out.getvalue() + val_err.getvalue())
+      payload = json.loads(val_out.getvalue())
+      self.assertEqual(payload["errors"], [])
+      self.assertTrue(payload["valid"])
+      self.assertEqual(payload["checked"], 1)
+
 
 class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
   """Direct hermetic unit tests for shared SQLite graduation CRUD helpers (GH-523)."""
@@ -1729,7 +2245,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       )
       self.assertEqual(result["id"], "SCAR-TEST-0701")
       self.assertEqual(result["db_path"], os.path.abspath(db_path))
-      self.assertEqual(result["lifecycle"], "graduated")
+      self.assertEqual(result["lifecycle"], "automated")
       self.assertEqual(result["enforced_by"], "lib/guards/ast_scrub.py")
       self.assertGreater(result["db_size_bytes"], 0)
 
@@ -1742,7 +2258,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         )
         self.assertEqual(
             cur.fetchone(),
-            ("graduated", "lib/guards/ast_scrub.py", 1, "upstream-marker"),
+            ("automated", "lib/guards/ast_scrub.py", 1, "upstream-marker"),
         )
         cur.execute("SELECT value FROM meta WHERE key = 'db_size_bytes'")
         self.assertEqual(cur.fetchone()[0], str(result["db_size_bytes"]))
@@ -1752,11 +2268,34 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(
           query_scars(db_path, query="SCAR-TEST-0701", limit=5), []
       )
-      grad_hits = query_scars(
-          db_path, query="SCAR-TEST-0701", lifecycle="graduated", limit=5
+      auto_hits = query_scars(
+          db_path, query="SCAR-TEST-0701", lifecycle="automated", limit=5
       )
-      self.assertEqual([r["id"] for r in grad_hits], ["SCAR-TEST-0701"])
-      self.assertEqual(grad_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+      self.assertEqual([r["id"] for r in auto_hits], ["SCAR-TEST-0701"])
+      self.assertEqual(auto_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+
+      # Transitioning to hybrid via graduate_scar_in_db keeps scar in default queries and sets vetted=1
+      hybrid_res = graduate_scar_in_db(
+          db_path,
+          "SCAR-TEST-0701",
+          "lib/guards/output_limit_guard.py",
+          lifecycle="hybrid",
+      )
+      self.assertEqual(hybrid_res["lifecycle"], "hybrid")
+      self.assertEqual(
+          hybrid_res["enforced_by"], "lib/guards/output_limit_guard.py"
+      )
+      self.assertEqual(
+          [r["id"] for r in query_scars(db_path, query="SCAR-TEST-0701", limit=5)],
+          ["SCAR-TEST-0701"],
+      )
+      with self.assertRaises(ValueError):
+        graduate_scar_in_db(
+            db_path,
+            "SCAR-TEST-0701",
+            "lib/guards/output_limit_guard.py",
+            lifecycle="active",
+        )
 
     # Caller-owned in-memory connection remains open after helper returns
     mem_conn = sqlite3.connect(":memory:")
@@ -1782,7 +2321,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       )
       self.assertEqual(mem_res["id"], "SCAR-TEST-0702")
       self.assertEqual(mem_res["db_path"], ":memory:")
-      self.assertEqual(mem_res["lifecycle"], "graduated")
+      self.assertEqual(mem_res["lifecycle"], "automated")
       self.assertEqual(mem_res["enforced_by"], "lib/guards/turn_boundary.py")
       self.assertEqual(mem_res["db_size_bytes"], 0)
 
@@ -1790,7 +2329,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
           "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0702'"
       )
       self.assertEqual(
-          cur.fetchone(), ("graduated", "lib/guards/turn_boundary.py", 1)
+          cur.fetchone(), ("automated", "lib/guards/turn_boundary.py", 1)
       )
     finally:
       mem_conn.close()
@@ -2034,7 +2573,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       res = graduate_scar_in_db(
           db_path, "SCAR-TEST-0706", "lib/guards/ast_scrub.py"
       )
-      self.assertEqual(res["lifecycle"], "graduated")
+      self.assertEqual(res["lifecycle"], "automated")
       self.assertEqual(res["enforced_by"], "lib/guards/ast_scrub.py")
 
       check_conn = sqlite3.connect(db_path)
@@ -2049,12 +2588,12 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       finally:
         check_conn.close()
 
-      # Default hot query excludes graduated scar; graduated FTS query finds repopulated entry
+      # Default hot query excludes automated scar; automated FTS query finds repopulated entry
       self.assertEqual(
           query_scars(db_path, query="repopulation", limit=5), []
       )
       grad_hits = query_scars(
-          db_path, query="repopulation", lifecycle="graduated", limit=5
+          db_path, query="repopulation", lifecycle="automated", limit=5
       )
       self.assertEqual([r["id"] for r in grad_hits], ["SCAR-TEST-0706"])
       self.assertEqual(grad_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
@@ -2080,14 +2619,14 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
           "lib/guards/turn_boundary.py",
           conn=mem_conn,
       )
-      self.assertEqual(no_fts_res["lifecycle"], "graduated")
+      self.assertEqual(no_fts_res["lifecycle"], "automated")
       self.assertEqual(no_fts_res["enforced_by"], "lib/guards/turn_boundary.py")
 
       cur.execute(
           "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = 'SCAR-TEST-0707'"
       )
       self.assertEqual(
-          cur.fetchone(), ("graduated", "lib/guards/turn_boundary.py", 1)
+          cur.fetchone(), ("automated", "lib/guards/turn_boundary.py", 1)
       )
       cur.execute(
           "SELECT 1 FROM sqlite_master WHERE type='table' AND name='scars_fts'"
@@ -2205,7 +2744,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       )
       m_payload = json.loads(m_out.getvalue())
       self.assertEqual(m_payload["id"], "SCAR-TEST-0710")
-      self.assertEqual(m_payload["lifecycle"], "graduated")
+      self.assertEqual(m_payload["lifecycle"], "automated")
       self.assertEqual(m_payload["enforced_by"], "lib/guards/ast_scrub.py")
       self.assertGreater(m_payload["db_size_bytes"], 0)
 
@@ -2232,7 +2771,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       )
       r_payload = json.loads(r_out.getvalue())
       self.assertEqual(r_payload["scarId"], "SCAR-TEST-0711")
-      self.assertEqual(r_payload["lifecycle"], "graduated")
+      self.assertEqual(r_payload["lifecycle"], "automated")
       self.assertEqual(r_payload["enforcedBy"], "lib/guards/turn_boundary.py")
       self.assertEqual(r_payload["tier"], "custom")
       self.assertEqual(r_payload["graduationPrompt"]["formula"], "D < N * C")
@@ -2248,7 +2787,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
               "SELECT lifecycle, enforced_by, vetted FROM scars WHERE id = ?",
               (sid,),
           )
-          self.assertEqual(cur.fetchone(), ("graduated", expected_enforcer, 1))
+          self.assertEqual(cur.fetchone(), ("automated", expected_enforcer, 1))
         finally:
           conn.close()
 

@@ -1,4 +1,4 @@
-"""Offline Semgrep graduated-scar static check runner (GH-525, SCAR-ARCH-05).
+"""Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05).
 
 Detects subproject languages, selects matching Makeflow MIT Semgrep rule packs
 under ``skills/makeflow/data/rules/<lang>/``, executes ``semgrep`` strictly
@@ -364,7 +364,7 @@ def run_semgrep_scan(
     env: Optional[Mapping[str, str]] = None,
     timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS,
 ) -> SemgrepRunResult:
-  """Executes offline Makeflow Semgrep graduated-scar rules against ``targets``.
+  """Executes offline Makeflow Semgrep automated-scar rules against ``targets``.
 
   Args:
     targets: Single path or iterable of target files or directories to scan.
@@ -580,7 +580,7 @@ def validate_rules_with_semgrep(
 
 
 class SemgrepCheckScript(BaseScript):
-  """CLI runner for offline Semgrep graduated-scar checks and rule validation (GH-525)."""
+  """CLI runner for offline Semgrep automated-scar checks and rule validation (GH-525)."""
 
   def __init__(self) -> None:
     """Initializes default CLI state for Semgrep rule checks."""
@@ -604,7 +604,7 @@ class SemgrepCheckScript(BaseScript):
     parser = SilentArgumentParser(
         prog="semgrep_check.py",
         description=(
-            "Offline Makeflow Semgrep graduated-scar static check runner and "
+            "Offline Makeflow Semgrep automated-scar static check runner and "
             "MIT rule validator (GH-525)."
         ),
         epilog=(
@@ -754,7 +754,7 @@ class SemgrepCheckScript(BaseScript):
     return 1
 
   def run(self) -> int:
-    """Executes rule validation or offline Semgrep graduated-scar scanning.
+    """Executes rule validation or offline Semgrep automated-scar scanning.
 
     Returns:
       Zero on pass or safe missing-semgrep fallback, ``2`` on strict violations
@@ -788,21 +788,21 @@ class SemgrepCheckScript(BaseScript):
 
     if result.status == "NO_MATCHING_RULES":
       self.stdout.write(
-          "Semgrep graduated-scar check: No matching polyglot rule packs for detected files.\n"
+          "Semgrep automated-scar check: No matching polyglot rule packs for detected files.\n"
       )
       return 0
 
     if result.status == "PASSED":
       lang_str = ", ".join(result.languages)
       self.stdout.write(
-          f"✔ Semgrep graduated-scar check PASSED (offline, languages: {lang_str}).\n"
+          f"✔ Semgrep automated-scar check PASSED (offline, languages: {lang_str}).\n"
       )
       return 0
 
     if result.status == "SKIPPED_MISSING_SEMGREP":
       self.stderr.write(
           "WARNING: semgrep is not installed on PATH or in .venv/bin/semgrep. "
-          "Skipping offline Semgrep graduated-scar checks; Semgrep-graduated "
+          "Skipping offline Semgrep automated-scar checks; Semgrep-automated "
           "scars remain active as prose scars in workflow_query_scars. "
           f"Install semgrep ({result.install_instructions}).\n"
       )
@@ -812,7 +812,7 @@ class SemgrepCheckScript(BaseScript):
               scar_id="SCAR-TEST-10",
               code="SEMGREP_REQUIRED_TOOL_MISSING",
               trigger="semgrep executable not found on PATH or in .venv/bin/semgrep while --require-semgrep is set.",
-              rejected="Bypassing required deterministic Semgrep graduated-scar checks.",
+              rejected="Bypassing required deterministic Semgrep automated-scar checks.",
               reflex=f"Install semgrep ({result.install_instructions}) and re-run scripts/semgrep_check.py.",
               stream=self.stderr,
           )
@@ -828,9 +828,9 @@ class SemgrepCheckScript(BaseScript):
         emit_reflex(
             scar_id="SCAR-TEST-10",
             code="SEMGREP_SCAR_VIOLATION",
-            trigger=f"Semgrep detected {len(result.findings)} graduated-scar violation(s).",
+            trigger=f"Semgrep detected {len(result.findings)} automated-scar violation(s).",
             rejected="Advancing code that violates deterministic Makeflow Semgrep scar rules.",
-            reflex="Fix the reported graduated-scar findings above and re-run scripts/semgrep_check.py.",
+            reflex="Fix the reported automated-scar findings above and re-run scripts/semgrep_check.py.",
             stream=self.stderr,
         )
         return REFLEX_EXIT_CODE

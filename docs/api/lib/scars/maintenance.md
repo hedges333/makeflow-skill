@@ -16,11 +16,11 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
   (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
   ``reference_source``, and ``reference_url``) as structured JSON.
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
-  cohort (``--scars=active|dormant|graduated|all``) for post-model-upgrade
+  cohort (``--scars=active|hybrid|automated|dormant|all``) for post-model-upgrade
   regression audits.
-- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and flips
-  a scar atomically to ``lifecycle = 'graduated'`` with a required
-  ``enforced_by`` reference so hot prompt queries exclude it.
+- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and
+  transitions a scar atomically to ``lifecycle = 'automated'`` (default) or
+  ``lifecycle = 'hybrid'`` with a required ``enforced_by`` reference.
 - ``validate``: Validates candidate JSON records against Simple English rules,
   raw-span parity (for non-overrides), ``socratic_probe`` rules, happy-path
   ``keywords``, curated ``languages``, optional ``target_namespace`` and

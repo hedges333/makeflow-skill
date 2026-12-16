@@ -319,7 +319,7 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python serialize object cache", "pickle loads dumps python"),
-        expected_lifecycle="graduated",
+        expected_lifecycle="automated",
         expected_enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
     ),
     _py_spec(
@@ -717,7 +717,7 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
             "limit": 10,
             "refreshLoaded": True,
         }
-        if spec.expected_lifecycle == "graduated":
+        if spec.expected_lifecycle in ("automated", "graduated"):
           from unittest import mock
 
           with mock.patch.dict(os.environ, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"}):
