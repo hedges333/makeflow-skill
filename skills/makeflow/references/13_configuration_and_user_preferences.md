@@ -11,10 +11,9 @@ Different teams use different AI providers, API keys, and cost budgets. For that
 When a session starts or `workflow_get_config` runs, Makeflow cascades configuration from lowest to highest precedence:
 
 1. Canonical defaults in `./default_config.json` (packaged at repository root).
-2. Legacy global file: `~/.gemini/config/makeflow.json` (preserved for backward compatibility).
-3. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
-4. Project-local workspace file: `<workspace>/.workflow/config.json` (git-ignored).
-5. Environment variable overrides:
+2. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
+3. Project-local workspace file: `<workspace>/.workflow/config.json` (git-ignored).
+4. Environment variable overrides:
    - `MAKEFILE_WORKFLOW_CRITIC_MODE` and `MAKEFILE_WORKFLOW_CRITIC_MODEL` for `adversarial-critic`.
    - `MAKEFILE_WORKFLOW_WORKER_MODE`, `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODE`, `MAKEFILE_WORKFLOW_WORKER_MODEL`, or `MAKEFILE_WORKFLOW_ARCHAEOLOGY_MODEL` for `archaeology-worker`.
    - `MAKEFILE_WORKFLOW_TDD_MODE` and `MAKEFILE_WORKFLOW_TDD_MODEL` for `tdd-worker`.

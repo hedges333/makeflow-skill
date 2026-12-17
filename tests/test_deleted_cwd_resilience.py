@@ -145,7 +145,7 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
               [], agent="gemini", home_dir=fake_home, allow_cwd_fallback=True
           )
           layer_kinds = [kind for _, _, kind in candidates]
-          self.assertEqual(layer_kinds, ["legacy", "user_global"])
+          self.assertEqual(layer_kinds, ["user_global"])
 
           self.assertEqual(config_mod.find_state_dir([], None), "")
           self.assertEqual(
@@ -180,7 +180,7 @@ class TestSafeCwdAndConfigResilience(unittest.TestCase):
           candidates = config_mod._iter_cascaded_config_candidates(
               [], agent="gemini", home_dir=fake_home, allow_cwd_fallback=True
           )
-          self.assertEqual([kind for _, _, kind in candidates], ["legacy", "user_global"])
+          self.assertEqual([kind for _, _, kind in candidates], ["user_global"])
           self.assertEqual(config_mod.find_state_dir([], None), "")
           self.assertEqual(config_mod.resolve_state_dir({}), "")
           self.assertIsNone(config_mod.resolve_workspace_dir({}))

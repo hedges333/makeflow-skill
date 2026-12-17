@@ -2194,25 +2194,66 @@ class TestCiQuiescenceZeroConfigAndSessionStart(unittest.TestCase):
           self.assertEqual(mcp_cfg["ci"]["pollIntervalSeconds"], 30)
 
   def test_loaders_global_config_quiescence_zero(self):
-    """Tests global ~/.gemini/config/makeflow.json quiescenceSeconds=0 resolution (GH-217)."""
-    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
-      global_dir = os.path.join(fake_home, ".gemini", "config")
+    """Tests canonical user-global config quiescenceSeconds=0 while ignoring legacy ~/.gemini/config/makeflow.json (GH-217, GH-536)."""
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home, tempfile.TemporaryDirectory() as hook_cwd:
+      legacy_dir = os.path.join(fake_home, ".gemini", "config")
+      os.makedirs(legacy_dir)
+      legacy_cfg = os.path.join(legacy_dir, "makeflow.json")
+      with open(legacy_cfg, "w", encoding="utf-8") as f:
+        json.dump({"ci": {"quiescenceSeconds": 0}}, f)
+
+      # Legacy ~/.gemini/config/makeflow.json alone is ignored by loaders and SessionStart
+      with mock.patch.dict(os.environ, _clean_hook_env(fake_home), clear=True):
+        legacy_hook_cfg, legacy_hook_src = config_mod.get_workflow_config([ws_dir])
+        legacy_mcp_cfg = config_mod.resolve_workflow_config(ws_dir)
+        self.assertIsNone(legacy_hook_src)
+        self.assertEqual(legacy_hook_cfg["ci"]["quiescenceSeconds"], 180)
+        self.assertEqual(legacy_mcp_cfg["configSource"], "defaults")
+        self.assertEqual(legacy_mcp_cfg["configSources"], [])
+        self.assertEqual(legacy_mcp_cfg["ci"]["quiescenceSeconds"], 180)
+
+      legacy_res = run_hook(
+          SESSION_START,
+          {"workspacePaths": [ws_dir]},
+          cwd=hook_cwd,
+          env=_clean_hook_env(fake_home),
+      )
+      legacy_msg = legacy_res["injectSteps"][0]["systemMessage"]["systemMessage"]
+      self.assertNotIn("makeflow.json", legacy_msg)
+      self.assertNotIn("ci.quiescence=0s", legacy_msg)
+
+      # Canonical <agent_plugin_data>/config.json resolves quiescenceSeconds=0 cleanly
+      global_dir = os.path.join(
+          fake_home, ".gemini", "antigravity-cli", "plugin_data", "makeflow"
+      )
       os.makedirs(global_dir)
-      global_cfg = os.path.join(global_dir, "makeflow.json")
+      global_cfg = os.path.join(global_dir, "config.json")
       with open(global_cfg, "w", encoding="utf-8") as f:
         json.dump({"ci": {"quiescenceSeconds": 0}}, f)
 
       with mock.patch.dict(os.environ, _clean_hook_env(fake_home), clear=True):
         hook_cfg, hook_src = config_mod.get_workflow_config([ws_dir])
         mcp_cfg = config_mod.resolve_workflow_config(ws_dir)
-        self.assertEqual(hook_src, "~/.gemini/config/makeflow.json")
+        self.assertEqual(hook_src, global_cfg)
         self.assertIs(type(hook_cfg["ci"]["quiescenceSeconds"]), int)
         self.assertEqual(hook_cfg["ci"]["quiescenceSeconds"], 0)
         self.assertEqual(hook_cfg["ci"]["pollIntervalSeconds"], 30)
         self.assertEqual(mcp_cfg["configSource"], global_cfg)
+        self.assertEqual(mcp_cfg["configSources"], [global_cfg])
         self.assertIs(type(mcp_cfg["ci"]["quiescenceSeconds"]), int)
         self.assertEqual(mcp_cfg["ci"]["quiescenceSeconds"], 0)
         self.assertEqual(mcp_cfg["ci"]["pollIntervalSeconds"], 30)
+
+      canon_res = run_hook(
+          SESSION_START,
+          {"workspacePaths": [ws_dir]},
+          cwd=hook_cwd,
+          env=_clean_hook_env(fake_home),
+      )
+      canon_msg = canon_res["injectSteps"][0]["systemMessage"]["systemMessage"]
+      self.assertIn(global_cfg, canon_msg)
+      self.assertIn("ci.quiescence=0s", canon_msg)
+      self.assertNotIn("makeflow.json", canon_msg)
 
   def test_session_start_subprocess_quiescence_zero_and_sanitization(self):
     """Tests SessionStart subprocess output for quiescence=0, env overrides, and invalid CI config (GH-217)."""

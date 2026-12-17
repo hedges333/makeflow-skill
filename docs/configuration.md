@@ -9,10 +9,9 @@ Makeflow separates user preferences from plugin code. `./agents/*.md` files omit
 Makeflow merges configuration from lowest to highest precedence:
 
 1. Packaged canonical defaults in [`default_config.json`](../default_config.json).
-2. Legacy global file: `~/.gemini/config/makeflow.json`.
-3. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
-4. Project-local workspace file: `<workspace>/.workflow/config.json`.
-5. `MAKEFILE_WORKFLOW_*` environment variable overrides.
+2. Active agent user-global file: `<agent_plugin_data>/config.json` (selected by `MAKEFLOW_AGENT`, defaulting to `gemini`).
+3. Project-local workspace file: `<workspace>/.workflow/config.json`.
+4. `MAKEFILE_WORKFLOW_*` environment variable overrides.
 
 ### User-Global Paths by Agent
 

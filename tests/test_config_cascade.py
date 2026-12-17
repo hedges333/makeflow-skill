@@ -114,12 +114,12 @@ class TestAgentPathRegistry(unittest.TestCase):
               fake_home, ".config", "opencode", "plugin_data", "makeflow"
           ),
       }
-      legacy_cfg = os.path.join(fake_home, ".gemini", "config", "makeflow.json")
       for agent_name, expected_dir in expected_plugin_dirs.items():
         with self.subTest(agent=agent_name):
           profile = registry.get_profile(agent_name)
           self.assertIsInstance(profile, AgentPathProfile)
           self.assertFalse(hasattr(profile, "scars_dir"))
+          self.assertFalse(hasattr(profile, "legacy_config_paths"))
           self.assertEqual(profile.name, agent_name)
           self.assertEqual(profile.plugin_data_dir, expected_dir)
           self.assertEqual(
@@ -130,13 +130,13 @@ class TestAgentPathRegistry(unittest.TestCase):
               profile.scars_db_path,
               os.path.join(expected_dir, "scars_registry.db"),
           )
-          self.assertIn(legacy_cfg, profile.legacy_config_paths)
           with self.assertRaises(AttributeError):
             profile.name = "mutated"  # type: ignore[misc]
 
       summary = registry.to_dict(agent="claude", workspace_dir="/tmp/ws")
       self.assertNotIn("userScarsDir", summary)
       self.assertNotIn("projectScarsDir", summary)
+      self.assertNotIn("legacyConfigPaths", summary)
       self.assertIn("userScarsDbPath", summary)
       self.assertIn("projectScarsDbPath", summary)
       for agent_meta in summary["allAgents"].values():
@@ -442,7 +442,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       self.assertEqual(appended, [custom_first_db, expected_proj_db, env_extra_db])
 
   def test_full_config_cascade_layers_and_env_scar_db_insertion(self):
-    """Verifies default -> legacy -> user-global -> project-local -> env cascade with single scars.databases."""
+    """Verifies default -> user-global -> project-local -> env cascade ignores legacy ~/.gemini/config/makeflow.json (GH-536)."""
     with tempfile.TemporaryDirectory() as tmp_root:
       fs = _build_mock_fs_root(tmp_root)
       registry = AgentPathRegistry(home_dir=fs["home"])
@@ -450,7 +450,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       proj_custom_db = os.path.join(fs["shared"], "project_custom.db")
       env_custom_db = os.path.join(fs["shared"], "env_custom.db")
 
-      # 1. Legacy global config
+      # 1. Decoy legacy global config (must be ignored completely)
       legacy_path = os.path.join(fs["home"], ".gemini", "config", "makeflow.json")
       os.makedirs(os.path.dirname(legacy_path), exist_ok=True)
       with open(legacy_path, "w", encoding="utf-8") as fh:
@@ -547,7 +547,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       for cfg in (mcp_cfg, hook_cfg):
         self.assertEqual(
             cfg["workers"]["archaeology-worker"],
-            {"mode": "subagent", "model": "pro"},
+            {"mode": "supervisor"},
         )
         self.assertEqual(
             cfg["workers"]["adversarial-critic"],
@@ -562,7 +562,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
             {"mode": "subagent", "model": "pro"},
         )
         self.assertNotIn("models", cfg)
-        self.assertEqual(cfg["ci"]["pollIntervalSeconds"], 15)
+        self.assertEqual(cfg["ci"]["pollIntervalSeconds"], 30)
         self.assertEqual(cfg["ci"]["quiescenceSeconds"], 0)
         self.assertEqual(cfg["scars"]["databases"], expected_raw_dbs)
         self.assertNotIn("extraDatabases", cfg["scars"])
@@ -588,11 +588,11 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       for db_map in (mcp_cfg["database"], hook_cfg["database"], db_cfg):
         self.assertEqual(
             db_map["prodDatabases"],
-            ["legacy_prod", "global_prod", "env_prod"],
+            ["global_prod", "env_prod"],
         )
         self.assertEqual(
             db_map["prodHosts"],
-            ["legacy.db.internal", "local.prod.host"],
+            ["local.prod.host"],
         )
         self.assertEqual(
             db_map["testDatabases"],
@@ -602,23 +602,31 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
       self.assertEqual(mcp_cfg["configSource"], local_cfg_path)
       self.assertEqual(
           mcp_cfg["configSources"],
-          [legacy_path, claude_cfg_path, local_cfg_path],
+          [claude_cfg_path, local_cfg_path],
       )
+      self.assertNotIn(legacy_path, mcp_cfg["configSources"])
       self.assertIn(
           f"{SCARS_ENV_VAR}={env_custom_db},{proj_custom_db}",
           mcp_cfg["envOverrides"],
       )
       self.assertIsNotNone(hook_src)
       self.assertIn(SCARS_ENV_VAR, hook_src)
+      self.assertNotIn("makeflow.json", hook_src)
 
-  def test_legacy_global_only_preserves_backward_compatible_source_labels(self):
-    """Verifies legacy ~/.gemini/config/makeflow.json alone preserves GH-217 source labels."""
+  def test_legacy_global_config_ignored_while_canonical_user_global_loads(self):
+    """Verifies legacy ~/.gemini/config/makeflow.json is ignored while canonical user-global config loads (GH-536)."""
     with tempfile.TemporaryDirectory() as tmp_root:
       fs = _build_mock_fs_root(tmp_root)
       legacy_path = os.path.join(fs["home"], ".gemini", "config", "makeflow.json")
       os.makedirs(os.path.dirname(legacy_path), exist_ok=True)
       with open(legacy_path, "w", encoding="utf-8") as fh:
-        json.dump({"ci": {"quiescenceSeconds": 0}}, fh)
+        json.dump(
+            {
+                "ci": {"quiescenceSeconds": 0},
+                "database": {"prodDatabases": ["legacy_prod"]},
+            },
+            fh,
+        )
 
       with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
         hook_cfg, hook_src = get_workflow_config(
@@ -627,12 +635,48 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
         mcp_cfg = resolve_workflow_config(
             fs["workspace"], home_dir=fs["home"], plugin_root=fs["plugin_root"]
         )
+        db_cfg = load_database_config(
+            {"workspacePaths": [fs["workspace"]]}, home_dir=fs["home"]
+        )
 
-      self.assertEqual(hook_src, "~/.gemini/config/makeflow.json")
-      self.assertEqual(mcp_cfg["configSource"], legacy_path)
-      self.assertEqual(mcp_cfg["configSources"], [legacy_path])
+      self.assertIsNone(hook_src)
+      self.assertEqual(hook_cfg["ci"]["quiescenceSeconds"], 180)
+      self.assertEqual(mcp_cfg["ci"]["quiescenceSeconds"], 180)
+      self.assertEqual(mcp_cfg["configSource"], "defaults")
+      self.assertEqual(mcp_cfg["configSources"], [])
+      self.assertEqual(db_cfg["prodDatabases"], [])
       self.assertEqual(hook_cfg["scars"]["databases"], list(DEFAULT_SCAR_DATABASES))
       self.assertEqual(mcp_cfg["scars"]["databases"], list(DEFAULT_SCAR_DATABASES))
+
+      # Non-vacuous positive check: canonical user-global config loads cleanly
+      canonical_path = AgentPathRegistry(home_dir=fs["home"]).get_profile("gemini").global_config_path
+      os.makedirs(os.path.dirname(canonical_path), exist_ok=True)
+      with open(canonical_path, "w", encoding="utf-8") as fh:
+        json.dump(
+            {
+                "ci": {"quiescenceSeconds": 0},
+                "database": {"prodDatabases": ["canonical_prod"]},
+            },
+            fh,
+        )
+
+      with mock.patch.dict(os.environ, _isolated_env(fs["home"]), clear=True):
+        canon_hook_cfg, canon_hook_src = get_workflow_config(
+            [fs["workspace"]], home_dir=fs["home"], plugin_root=fs["plugin_root"]
+        )
+        canon_mcp_cfg = resolve_workflow_config(
+            fs["workspace"], home_dir=fs["home"], plugin_root=fs["plugin_root"]
+        )
+        canon_db_cfg = load_database_config(
+            {"workspacePaths": [fs["workspace"]]}, home_dir=fs["home"]
+        )
+
+      self.assertEqual(canon_hook_src, canonical_path)
+      self.assertEqual(canon_hook_cfg["ci"]["quiescenceSeconds"], 0)
+      self.assertEqual(canon_mcp_cfg["ci"]["quiescenceSeconds"], 0)
+      self.assertEqual(canon_mcp_cfg["configSource"], canonical_path)
+      self.assertEqual(canon_mcp_cfg["configSources"], [canonical_path])
+      self.assertEqual(canon_db_cfg["prodDatabases"], ["canonical_prod"])
 
   def test_corrupt_and_non_dict_json_recovery_and_workspace_fallback(self):
     """Verifies corrupt or non-dict JSON configs recover and fall back across workspace_paths."""
