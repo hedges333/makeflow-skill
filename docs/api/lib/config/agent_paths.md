@@ -8,8 +8,7 @@ Canonical cross-agent plugin data, configuration, and scar path registry (GH-117
 
 Maps all seven supported Makeflow agent platforms (gemini, claude, cursor,
 copilot, codex, chatgpt, opencode) to immutable AgentPathProfile value objects
-covering user-global JSON config files, legacy config fallbacks, and user-wide
-SQLite scar registries.
+covering user-global JSON config files and user-wide SQLite scar registries.
 
 ## Classes
 
@@ -36,7 +35,6 @@ Attributes:
   name: Canonical agent name in ``SUPPORTED_AGENTS``.
   plugin_data_dir: Absolute path to agent-specific Makeflow plugin data root.
   global_config_path: Absolute path to user-global JSON configuration file.
-  legacy_config_paths: Ordered tuple of backward-compatible legacy config paths.
   scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
   telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
 

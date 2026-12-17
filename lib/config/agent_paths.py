@@ -2,8 +2,7 @@
 
 Maps all seven supported Makeflow agent platforms (gemini, claude, cursor,
 copilot, codex, chatgpt, opencode) to immutable AgentPathProfile value objects
-covering user-global JSON config files, legacy config fallbacks, and user-wide
-SQLite scar registries.
+covering user-global JSON config files and user-wide SQLite scar registries.
 """
 
 from dataclasses import dataclass
@@ -234,7 +233,6 @@ class AgentPathProfile:
     name: Canonical agent name in ``SUPPORTED_AGENTS``.
     plugin_data_dir: Absolute path to agent-specific Makeflow plugin data root.
     global_config_path: Absolute path to user-global JSON configuration file.
-    legacy_config_paths: Ordered tuple of backward-compatible legacy config paths.
     scars_db_path: Absolute path to user-wide SQLite synthetic scars registry.
     telemetry_db_path: Absolute path to user-local SQLite scar telemetry store.
   """
@@ -242,7 +240,6 @@ class AgentPathProfile:
   name: str
   plugin_data_dir: str
   global_config_path: str
-  legacy_config_paths: Tuple[str, ...]
   scars_db_path: str
   telemetry_db_path: str = ""
 
@@ -258,9 +255,6 @@ class AgentPathRegistry:
     """
     raw_home = home_dir if home_dir is not None else os.path.expanduser("~")
     self.home_dir = safe_abspath(os.path.expanduser(raw_home))
-    legacy_path = os.path.join(
-        self.home_dir, ".gemini", "config", "makeflow.json"
-    )
     self._profiles: Dict[str, AgentPathProfile] = {}
     for agent_name in SUPPORTED_AGENTS:
       segments = _AGENT_PLUGIN_DATA_SEGMENTS[agent_name]
@@ -269,7 +263,6 @@ class AgentPathRegistry:
           name=agent_name,
           plugin_data_dir=plugin_data_dir,
           global_config_path=os.path.join(plugin_data_dir, "config.json"),
-          legacy_config_paths=(legacy_path,),
           scars_db_path=os.path.join(plugin_data_dir, "scars_registry.db"),
           telemetry_db_path=os.path.join(plugin_data_dir, "scar_telemetry.db"),
       )
@@ -378,7 +371,6 @@ class AgentPathRegistry:
         "activeAgent": profile.name,
         "pluginDataDir": profile.plugin_data_dir,
         "userConfigPath": profile.global_config_path,
-        "legacyConfigPaths": list(profile.legacy_config_paths),
         "userScarsDbPath": profile.scars_db_path,
         "userTelemetryDbPath": profile.telemetry_db_path,
         "projectConfigPath": (

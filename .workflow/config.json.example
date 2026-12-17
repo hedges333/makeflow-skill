@@ -1,5 +1,5 @@
 {
-  "$comment": "Makefile Workflow User Configuration Template. Cascades default -> legacy ~/.gemini/config/makeflow.json -> agent plugin_data/makeflow/config.json -> .workflow/config.json -> env. Each worker role declares mode ('supervisor' or 'subagent') and optional model ('inherit', 'flash_lite', 'flash', or 'pro' on Google Antigravity). When model is 'inherit', subagents inherit the active model and session reasoning effort (/effort).",
+  "$comment": "Makefile Workflow User Configuration Template. Cascades default -> agent plugin_data/makeflow/config.json -> .workflow/config.json -> env. Each worker role declares mode ('supervisor' or 'subagent') and optional model ('inherit', 'flash_lite', 'flash', or 'pro' on Google Antigravity). When model is 'inherit', subagents inherit the active model and session reasoning effort (/effort).",
   "workers": {
     "adversarial-critic": {
       "mode": "subagent",

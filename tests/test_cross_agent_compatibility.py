@@ -1485,6 +1485,52 @@ class TestOpenCodeCrossAgentParity(unittest.TestCase):
     )
     self.assertEqual(_find_legacy_five_sequences(sample_legacy_table), [1])
 
+  def test_single_canonical_global_config_path_across_docs_templates_and_adapters(
+      self,
+  ) -> None:
+    """Verifies templates, docs, API docs, and all six adapters omit legacy ~/.gemini/config/makeflow.json (GH-536)."""
+    canonical_adapter_paths = {
+        "CLAUDE.md": "~/.claude/plugin_data/makeflow/config.json",
+        ".cursorrules": "~/.cursor/plugin_data/makeflow/config.json",
+        ".cursor/rules/makeflow.mdc": "~/.cursor/plugin_data/makeflow/config.json",
+        ".github/copilot-instructions.md": "~/.copilot/plugin_data/makeflow/config.json",
+        "adapters/chatgpt/instructions.md": "~/.chatgpt/plugin_data/makeflow/config.json",
+        "adapters/opencode/AGENTS.md": "~/.config/opencode/plugin_data/makeflow/config.json",
+    }
+    self.assertEqual(
+        tuple(canonical_adapter_paths.keys()), CROSS_AGENT_ADAPTER_FILES
+    )
+
+    files_forbidding_legacy = (
+        "default_config.json",
+        ".workflow/config.json.example",
+        "docs/configuration.md",
+        "skills/makeflow/references/13_configuration_and_user_preferences.md",
+        "docs/api/lib/config/agent_paths.md",
+        "docs/api/lib/config/loader.md",
+        *CROSS_AGENT_ADAPTER_FILES,
+    )
+    for rel_path in files_forbidding_legacy:
+      with self.subTest(file=rel_path):
+        with open(repo_path(rel_path), "r", encoding="utf-8") as fh:
+          content = fh.read()
+        self.assertNotIn(
+            "~/.gemini/config/makeflow.json",
+            content,
+            f"{rel_path} still references retired legacy ~/.gemini/config/makeflow.json",
+        )
+        self.assertNotIn(
+            "legacy_config_paths",
+            content,
+            f"{rel_path} still references retired legacy_config_paths",
+        )
+        if rel_path in canonical_adapter_paths:
+          self.assertIn(
+              canonical_adapter_paths[rel_path],
+              content,
+              f"{rel_path} missing canonical user-global config path",
+          )
+
 
 if __name__ == "__main__":
   unittest.main()

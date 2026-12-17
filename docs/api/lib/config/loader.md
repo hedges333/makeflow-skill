@@ -88,9 +88,8 @@ Returns:
 
 Resolves normalized hook workflow configuration and source label.
 
-Cascades ``default_config.json`` -> legacy ``~/.gemini/config/makeflow.json``
--> active agent user-global ``config.json`` -> project-local
-``.workflow/config.json`` -> environment overrides.
+Cascades ``default_config.json`` -> active agent user-global ``config.json``
+-> project-local ``.workflow/config.json`` -> environment overrides.
 
 Args:
   workspace_paths: List of candidate workspace root paths.
@@ -131,9 +130,9 @@ Returns:
 Resolves cascaded workflow configuration from global, workspace, and env layers.
 
 Precedence order:
-  ``default_config.json`` -> legacy ``~/.gemini/config/makeflow.json`` ->
-  active agent user-global ``config.json`` -> project-local
-  ``.workflow/config.json`` -> ``MAKEFILE_WORKFLOW_*`` environment variables.
+  ``default_config.json`` -> active agent user-global ``config.json`` ->
+  project-local ``.workflow/config.json`` -> ``MAKEFILE_WORKFLOW_*``
+  environment variables.
 
 Args:
   workspace_dir: Optional project root directory path.

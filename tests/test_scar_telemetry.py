@@ -60,11 +60,11 @@ class TestAgentTelemetryPaths(unittest.TestCase):
             registry.get_profile(agent_name).telemetry_db_path,
         )
 
-      # Additive backward-compatibility: 5-arg AgentPathProfile still works
-      legacy_profile = AgentPathProfile(
-          "gemini", "/tmp/data", "/tmp/data/config.json", (), "/tmp/data/scars_registry.db"
+      # Additive backward-compatibility: 4-arg AgentPathProfile defaults telemetry_db_path to ""
+      minimal_profile = AgentPathProfile(
+          "gemini", "/tmp/data", "/tmp/data/config.json", "/tmp/data/scars_registry.db"
       )
-      self.assertEqual(legacy_profile.telemetry_db_path, "")
+      self.assertEqual(minimal_profile.telemetry_db_path, "")
 
 
 def _write_json(path: str, payload: dict) -> None:
