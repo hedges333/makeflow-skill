@@ -5,9 +5,8 @@ Verifies skills/makeflow/references/polyglot/python.md Idiomatic Design Defaults
 and curated permissive lookup links, all 47 Python per-scar JSON files under
 skills/makeflow/data/scars/python/, bundled SQLite registry compilation parity,
 Simple English/probe/keyword/SPDX provenance contracts, negative falsification,
-happy-path FTS5 and MCP workflow_query_scars recall, isolated upstream sync
-survival, and maintainer pending cleanliness (SCAR-TEST-08, SCAR-TEST-45,
-SCAR-LANG-PYTHON-SYS-0005, SCAR-TEST-50).
+happy-path FTS5 and MCP workflow_query_scars recall, and isolated upstream sync
+survival (SCAR-TEST-08, SCAR-TEST-45, SCAR-LANG-PYTHON-SYS-0005, SCAR-TEST-50).
 """
 
 import json
@@ -39,7 +38,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -737,10 +735,10 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
             f"MCP workflow_query_scars missed {spec.scar_id} for query '{spec.trigger_queries[0]}'",
         )
 
-  def test_all_python_scars_survive_upstream_sync_and_pending_is_clean(
+  def test_all_python_scars_survive_upstream_sync(
       self,
   ) -> None:
-    """Isolated sync-scars preserves all 48 Python Makeflow scars and pending has zero unvetted rows."""
+    """Isolated sync-scars preserves all 48 Python Makeflow scars."""
     all_python_ids = ("SCAR-LANG-PYTHON-SYS-0005",) + tuple(
         spec.scar_id for spec in PYTHON_SCAR_SPECS
     )
@@ -750,7 +748,6 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
         all_python_ids,
         etag='"mock-python-449-etag"',
     )
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 if __name__ == "__main__":

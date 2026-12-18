@@ -26,7 +26,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -579,10 +578,6 @@ class TestStandardSqlScarsContracts(unittest.TestCase):
         [spec.scar_id for spec in STANDARD_SQL_SCAR_SPECS],
         etag='"mock-standard-sql-etag"',
     )
-
-  def test_maintain_scars_pending_clean_after_standard_sql_build(self) -> None:
-    """MaintainScarsScript pending reports zero unprocessed or unvetted rows."""
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 if __name__ == "__main__":

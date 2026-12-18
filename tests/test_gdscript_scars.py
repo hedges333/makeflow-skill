@@ -4,10 +4,9 @@
 Verifies all 28 per-scar JSON source files under skills/makeflow/data/scars/gdscript/,
 compiled SQLite parity in skills/makeflow/data/scars_registry.db, CC-BY-3.0 permissive
 SPDX provenance, Simple English and Socratic probe rules, specific negative falsification
-diagnostics, happy-path FTS5 and MCP workflow_query_scars recall, isolated sync-scars
-survival, and maintainer pending cleanliness using read-only SQLite URI opens and
-TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-47, SCAR-TEST-50,
-SCAR-SYS-05).
+diagnostics, happy-path FTS5 and MCP workflow_query_scars recall, and isolated
+sync-scars survival using read-only SQLite URI opens and TemporaryDirectory
+copies (SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
 """
 
 import json
@@ -36,7 +35,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -614,7 +612,7 @@ class TestGdscriptScarsRegistryAndDiscovery(unittest.TestCase):
             f"MCP workflow_query_scars did not recall {expected_id} for '{mcp_query}'",
         )
 
-  def test_gdscript_scars_survive_upstream_sync_and_pending_is_clean(self) -> None:
+  def test_gdscript_scars_survive_upstream_sync(self) -> None:
     """All 28 GDScript scars survive isolated upstream sync with CC-BY-3.0 provenance intact."""
     assert_scars_survive_upstream_sync(
         self,
@@ -622,7 +620,6 @@ class TestGdscriptScarsRegistryAndDiscovery(unittest.TestCase):
         [spec.scar_id for spec in GDSCRIPT_SCAR_SPECS],
         etag='"mock-gdscript-471-etag"',
     )
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 class TestGdscriptPolyglotGuideContract(unittest.TestCase):

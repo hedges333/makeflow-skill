@@ -3,9 +3,9 @@
 
 Verifies the per-scar JSON source under skills/makeflow/data/scars/universal/,
 compiled SQLite parity in skills/makeflow/data/scars_registry.db, FTS5 and MCP
-workflow_query_scars recall, mocked upstream sync survival, and maintainer
-pending cleanliness using read-only SQLite URIs and TemporaryDirectory copies
-(SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
+workflow_query_scars recall, and mocked upstream sync survival using read-only
+SQLite URIs and TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45,
+SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
 """
 
 import json
@@ -33,7 +33,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -267,17 +266,16 @@ class TestVacuousNegativeTestScarRegistry(unittest.TestCase):
             f"MCP workflow_query_scars did not recall {CANONICAL_SCAR_ID} for '{mcp_query}'",
         )
 
-  def test_upstream_sync_preserves_scar_and_pending_queue_is_clean(
+  def test_upstream_sync_preserves_scar(
       self,
   ) -> None:
-    """SCAR-TEST-0050 survives isolated upstream sync and leaves zero unvetted pending rows."""
+    """SCAR-TEST-0050 survives isolated upstream sync."""
     assert_scars_survive_upstream_sync(
         self,
         BUNDLED_SCARS_DB,
         [CANONICAL_SCAR_ID],
         etag='"mock-test50-etag"',
     )
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 class TestVacuousNegativeTestScarDocsAndRouting(unittest.TestCase):

@@ -527,6 +527,10 @@ def assert_maintain_scars_pending_clean(
 ) -> None:
   """Verify ``MaintainScarsScript pending`` reports zero unprocessed or unvetted rows.
 
+  ``tests/test_build_scars_db.py`` enforces bundled
+  ``skills/makeflow/data/scars_registry.db`` cleanliness globally once.
+  Domain-scar suites must not call this helper against the bundled database.
+
   Args:
     test_case: Active ``unittest.TestCase`` providing assertion methods.
     db_path: Path to the SQLite scars registry opened read-only by ``pending``.

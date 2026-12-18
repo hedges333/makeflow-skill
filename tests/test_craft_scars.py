@@ -25,7 +25,6 @@ from lib.scars.candidate import (
     validate_keywords,
     validate_socratic_probe,
 )
-from lib.scars.maintenance import MaintainScarsScript
 from lib.scars.db import compute_raw_fields_hash, query_scars
 from lib.scars.sync import SyncSyntheticScarsScript
 from tests.scar_contract_helpers import (
@@ -231,7 +230,7 @@ class TestDistilledCraftScarsSchemaAndQuality(unittest.TestCase):
 
 
 class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
-  """Verify universal FTS5 discovery, pending cleanliness, and sync survival (GH-382)."""
+  """Verify universal FTS5 discovery and sync survival (GH-382)."""
 
   def test_universal_fts5_queries_discover_all_eight_craft_scars_by_id_trigger_and_target(
       self,
@@ -313,24 +312,6 @@ class TestDistilledCraftScarsDiscoveryAndSync(unittest.TestCase):
 
           synced_query = query_scars(db_copy, query=scar_id, limit=5)
           self.assertEqual([r["id"] for r in synced_query], [scar_id])
-
-  def test_maintain_scars_pending_reports_zero_pending_or_unvetted_rows(
-      self,
-  ) -> None:
-    """MaintainScarsScript pending reports zero unprocessed or unvetted rows on bundled DB."""
-    stdout_buf = io.StringIO()
-    stderr_buf = io.StringIO()
-    exit_code = MaintainScarsScript().execute(
-        args=["pending", "--db-path", BUNDLED_DB],
-        stdout=stdout_buf,
-        stderr=stderr_buf,
-    )
-    self.assertEqual(exit_code, 0, stderr_buf.getvalue())
-    payload = json.loads(stdout_buf.getvalue())
-    self.assertEqual(payload["needs_processing"], [])
-    self.assertEqual(payload["needs_reconciliation"], [])
-    self.assertEqual(payload["unvetted_complete"], [])
-    self.assertEqual(payload["counts"]["unvetted"], 0)
 
 
 if __name__ == "__main__":
