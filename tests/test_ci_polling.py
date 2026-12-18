@@ -1355,5 +1355,835 @@ class TestMultiContributorPeerReviewsAndParking(unittest.TestCase):
       self.assertEqual(res_to["requiredApprovals"], 2)
 
 
+class TestCiPollTimingMetadata(unittest.TestCase):
+  """Hermetic unit tests for CI polling timing metadata exposed in workflow_poll_ci (GH-537)."""
+
+  def test_single_probe_pending_ci_exposes_config_poll_interval_and_quiescence(
+      self,
+  ):
+    """Single-probe pending CI surfaces pollIntervalSeconds, quiescenceSeconds, remaining, and recommendation."""
+    pending_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }]
+    )
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir,
+          {"pollIntervalSeconds": 5, "quiescenceSeconds": 180},
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True), mock.patch(
+          "subprocess.run",
+          return_value=mock.MagicMock(
+              stdout=json.dumps(pending_payload), stderr="", returncode=0
+          ),
+      ), mock.patch("time.sleep") as mock_sleep:
+        res = poll_ci_status(
+            pr_number=537,
+            ws=ws_dir,
+            max_wait_sec=1,
+            hosting_mode="github",
+            expected_branch="feat/47-multi-contributor",
+        )
+      mock_sleep.assert_not_called()
+      self.assertEqual(res["ciStatus"], "PENDING")
+      self.assertEqual(res["sessionStatus"], "PENDING")
+      self.assertEqual(res["pollIntervalSeconds"], 5)
+      self.assertEqual(res["quiescenceSeconds"], 180)
+      self.assertEqual(res["quiescenceRemainingSeconds"], 180)
+      self.assertEqual(res["recommendedNextPollSeconds"], 5)
+
+      # With quiescenceSeconds=0 and checks still IN_PROGRESS, remaining is 0 and next poll is pollIntervalSeconds
+      _write_ci_config(
+          ws_dir,
+          {"pollIntervalSeconds": 5, "quiescenceSeconds": 0},
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True), mock.patch(
+          "subprocess.run",
+          return_value=mock.MagicMock(
+              stdout=json.dumps(pending_payload), stderr="", returncode=0
+          ),
+      ):
+        res_zero_q = poll_ci_status(
+            pr_number=537,
+            ws=ws_dir,
+            max_wait_sec=1,
+            hosting_mode="github",
+            expected_branch="feat/47-multi-contributor",
+        )
+      self.assertEqual(res_zero_q["pollIntervalSeconds"], 5)
+      self.assertEqual(res_zero_q["quiescenceSeconds"], 0)
+      self.assertEqual(res_zero_q["quiescenceRemainingSeconds"], 0)
+      self.assertEqual(res_zero_q["recommendedNextPollSeconds"], 5)
+
+  def test_single_probe_post_ci_quiescence_wait_and_peer_review_and_timeout(
+      self,
+  ):
+    """Computes quiescenceRemainingSeconds with ceiling rounding, min cap, peer review wait, and timeout."""
+    completed_ts = datetime.datetime(
+        2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc
+    ).timestamp()
+    completed_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "completedAt": "2026-11-23T12:00:00Z",
+        }]
+    )
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. 175s of 180s elapsed with pollInterval=30 -> remaining=5, recommended=5 (capped)
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 175.0):
+          res_cap = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=30,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertIs(res_cap["quiescenceSatisfied"], False)
+        self.assertEqual(res_cap["pollIntervalSeconds"], 30)
+        self.assertEqual(res_cap["quiescenceSeconds"], 180)
+        self.assertEqual(res_cap["quiescenceRemainingSeconds"], 5)
+        self.assertEqual(res_cap["recommendedNextPollSeconds"], 5)
+
+        # 2. 10s of 180s elapsed with pollInterval=5 -> remaining=170, recommended=5
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 10.0):
+          res_short = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=5,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_short["quiescenceRemainingSeconds"], 170)
+        self.assertEqual(res_short["recommendedNextPollSeconds"], 5)
+
+        # 3. 9.4s of 10s elapsed -> math.ceil(0.6) == 1 (never 0 while quiescenceSatisfied is False)
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 9.4):
+          res_ceil = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=10,
+              poll_interval_sec=5,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertIs(res_ceil["quiescenceSatisfied"], False)
+        self.assertEqual(res_ceil["quiescenceRemainingSeconds"], 1)
+        self.assertEqual(res_ceil["recommendedNextPollSeconds"], 1)
+
+        # 4. Quiescence satisfied but WAITING_REVIEW -> remaining=0, recommended=pollIntervalSeconds
+        waiting_review_payload = _make_graphql_pr_payload(
+            review_decision="REVIEW_REQUIRED",
+            branch_protection={
+                "requiredApprovingReviewCount": 1,
+                "dismissesStaleReviews": False,
+                "requiresCodeOwnerReviews": False,
+            },
+            checks=[{
+                "__typename": "CheckRun",
+                "name": "ci",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+                "completedAt": "2026-11-23T12:00:00Z",
+            }],
+        )
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(waiting_review_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 200.0):
+          res_wait = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=8,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+              enable_peer_reviews=True,
+          )
+        self.assertEqual(res_wait["sessionStatus"], "WAITING_REVIEW")
+        self.assertIs(res_wait["quiescenceSatisfied"], True)
+        self.assertEqual(res_wait["pollIntervalSeconds"], 8)
+        self.assertEqual(res_wait["quiescenceSeconds"], 180)
+        self.assertEqual(res_wait["quiescenceRemainingSeconds"], 0)
+        self.assertEqual(res_wait["recommendedNextPollSeconds"], 8)
+
+        # 5. TIMEOUT preserves timing metadata and computes recommendedNextPollSeconds
+        clock = [completed_ts + 175.0, completed_ts + 175.0, completed_ts + 250.0]
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(completed_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", side_effect=clock), mock.patch("time.sleep"):
+          res_to = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=30,
+              max_wait_sec=60,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_to["ciStatus"], "TIMEOUT")
+        self.assertEqual(res_to["pollIntervalSeconds"], 30)
+        self.assertEqual(res_to["quiescenceSeconds"], 180)
+        self.assertEqual(res_to["quiescenceRemainingSeconds"], 5)
+        self.assertEqual(res_to["recommendedNextPollSeconds"], 5)
+
+  def test_non_pending_github_responses_keep_config_and_omit_next_poll_fields(
+      self,
+  ):
+    """READY, REMEDIATION_REQUIRED, ERROR, branchMismatch, MERGED, and CLOSED omit next-poll keys."""
+    completed_ts = datetime.datetime(
+        2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc
+    ).timestamp()
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir, {"pollIntervalSeconds": 7, "quiescenceSeconds": 60}
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. READY
+        ready_payload = _make_graphql_pr_payload(
+            checks=[{
+                "__typename": "CheckRun",
+                "name": "ci",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+                "completedAt": "2026-11-23T12:00:00Z",
+            }]
+        )
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(ready_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 120.0):
+          res_ready = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_ready["sessionStatus"], "READY")
+        self.assertEqual(res_ready["pollIntervalSeconds"], 7)
+        self.assertEqual(res_ready["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_ready)
+        self.assertNotIn("recommendedNextPollSeconds", res_ready)
+
+        # 2. CI FAILURE -> REMEDIATION_REQUIRED
+        fail_payload = _make_graphql_pr_payload(
+            checks=[{
+                "__typename": "CheckRun",
+                "name": "ci",
+                "status": "COMPLETED",
+                "conclusion": "FAILURE",
+            }]
+        )
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(fail_payload), stderr="", returncode=0
+            ),
+        ):
+          res_fail = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_fail["sessionStatus"], "REMEDIATION_REQUIRED")
+        self.assertEqual(res_fail["pollIntervalSeconds"], 7)
+        self.assertEqual(res_fail["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_fail)
+        self.assertNotIn("recommendedNextPollSeconds", res_fail)
+
+        # 3. Bot comment during unelapsed quiescence -> REMEDIATION_REQUIRED
+        bot_payload = _make_graphql_pr_payload(
+            checks=[{
+                "__typename": "CheckRun",
+                "name": "ci",
+                "status": "COMPLETED",
+                "conclusion": "SUCCESS",
+                "completedAt": "2026-11-23T12:00:00Z",
+            }],
+            comments=[{
+                "author": {"login": "coderabbitai[bot]"},
+                "body": "Fix bug",
+                "createdAt": "2026-11-23T12:00:05Z",
+            }],
+        )
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(bot_payload), stderr="", returncode=0
+            ),
+        ), mock.patch("time.time", return_value=completed_ts + 10.0):
+          res_bot = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_bot["sessionStatus"], "REMEDIATION_REQUIRED")
+        self.assertEqual(res_bot["pollIntervalSeconds"], 7)
+        self.assertEqual(res_bot["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_bot)
+        self.assertNotIn("recommendedNextPollSeconds", res_bot)
+
+        # 4. Single-probe pending CI + CONFLICTING -> REMEDIATION_REQUIRED
+        conflict_payload = _make_graphql_pr_payload(
+            checks=[{
+                "__typename": "CheckRun",
+                "name": "ci",
+                "status": "IN_PROGRESS",
+                "conclusion": None,
+            }],
+            mergeable="CONFLICTING",
+            merge_state="DIRTY",
+        )
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(conflict_payload), stderr="", returncode=0
+            ),
+        ):
+          res_conf = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_conf["sessionStatus"], "REMEDIATION_REQUIRED")
+        self.assertEqual(res_conf["pollIntervalSeconds"], 7)
+        self.assertEqual(res_conf["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_conf)
+        self.assertNotIn("recommendedNextPollSeconds", res_conf)
+
+        # 5. ERROR (CLI error, JSON parse error, branchMismatch) and MERGED/CLOSED
+        with mock.patch(
+            "subprocess.run",
+            side_effect=subprocess.CalledProcessError(
+                returncode=1, cmd=["gh"], stderr="auth fail"
+            ),
+        ):
+          res_err = poll_ci_status(
+              pr_number=537, ws=ws_dir, max_wait_sec=1, hosting_mode="github"
+          )
+        self.assertEqual(res_err["pollIntervalSeconds"], 7)
+        self.assertEqual(res_err["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_err)
+        self.assertNotIn("recommendedNextPollSeconds", res_err)
+
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout="{bad json", stderr="", returncode=0
+            ),
+        ):
+          res_parse = poll_ci_status(
+              pr_number=537, ws=ws_dir, max_wait_sec=1, hosting_mode="github"
+          )
+        self.assertEqual(res_parse["pollIntervalSeconds"], 7)
+        self.assertEqual(res_parse["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_parse)
+        self.assertNotIn("recommendedNextPollSeconds", res_parse)
+
+        with mock.patch(
+            "subprocess.run",
+            return_value=mock.MagicMock(
+                stdout=json.dumps(ready_payload), stderr="", returncode=0
+            ),
+        ):
+          res_mm = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="github",
+              expected_branch="feat/other-branch",
+          )
+        self.assertIs(res_mm["branchMismatch"], True)
+        self.assertEqual(res_mm["pollIntervalSeconds"], 7)
+        self.assertEqual(res_mm["quiescenceSeconds"], 60)
+        self.assertNotIn("quiescenceRemainingSeconds", res_mm)
+        self.assertNotIn("recommendedNextPollSeconds", res_mm)
+
+        for terminal_state in ("MERGED", "CLOSED"):
+          with self.subTest(terminal_state=terminal_state):
+            term_payload = _make_graphql_pr_payload()
+            term_payload["data"]["repository"]["pullRequest"]["state"] = (
+                terminal_state
+            )
+            with mock.patch(
+                "subprocess.run",
+                return_value=mock.MagicMock(
+                    stdout=json.dumps(term_payload), stderr="", returncode=0
+                ),
+            ):
+              res_term = poll_ci_status(
+                  pr_number=537,
+                  ws=ws_dir,
+                  max_wait_sec=1,
+                  hosting_mode="github",
+                  expected_branch="feat/47-multi-contributor",
+              )
+            self.assertEqual(res_term["sessionStatus"], f"PR_{terminal_state}")
+            self.assertEqual(res_term["pollIntervalSeconds"], 7)
+            self.assertEqual(res_term["quiescenceSeconds"], 60)
+            self.assertNotIn("quiescenceRemainingSeconds", res_term)
+            self.assertNotIn("recommendedNextPollSeconds", res_term)
+
+  def test_pending_ci_short_quiescence_preserves_poll_interval(self):
+    """While CI is IN_PROGRESS, recommendedNextPollSeconds uses pollIntervalSeconds even if quiescenceSeconds is smaller."""
+    pending_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }]
+    )
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir, {"pollIntervalSeconds": 30, "quiescenceSeconds": 5}
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True), mock.patch(
+          "subprocess.run",
+          return_value=mock.MagicMock(
+              stdout=json.dumps(pending_payload), stderr="", returncode=0
+          ),
+      ):
+        res = poll_ci_status(
+            pr_number=537,
+            ws=ws_dir,
+            max_wait_sec=1,
+            hosting_mode="github",
+            expected_branch="feat/47-multi-contributor",
+        )
+      self.assertEqual(res["ciStatus"], "PENDING")
+      self.assertEqual(res["pollIntervalSeconds"], 30)
+      self.assertEqual(res["quiescenceSeconds"], 5)
+      self.assertEqual(res["quiescenceRemainingSeconds"], 5)
+      self.assertEqual(res["recommendedNextPollSeconds"], 30)
+
+  def test_facade_normalizes_timing_for_pure_git_and_custom_forge_providers(
+      self,
+  ):
+    """poll_ci_status sets pollIntervalSeconds/quiescenceSeconds on pure_git and pending defaults on custom forges."""
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir, {"pollIntervalSeconds": 11, "quiescenceSeconds": 45}
+      )
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        res_pure = poll_ci_status(
+            pr_number=0, ws=ws_dir, hosting_mode="pure_git"
+        )
+        self.assertEqual(res_pure["mode"], "pure_git")
+        self.assertEqual(res_pure["pollIntervalSeconds"], 11)
+        self.assertEqual(res_pure["quiescenceSeconds"], 45)
+        self.assertNotIn("quiescenceRemainingSeconds", res_pure)
+        self.assertNotIn("recommendedNextPollSeconds", res_pure)
+
+        fake_forge = mock.MagicMock()
+        fake_forge.provider_name = "custom_forge"
+        fake_forge.poll_change_request.return_value = {
+            "mode": "custom_forge",
+            "ciStatus": "PENDING",
+            "quiescenceSatisfied": False,
+            "readyToLand": False,
+            "sessionStatus": "PENDING",
+            "parkingRecommended": False,
+            "unresolvedBotCommentsCount": 0,
+            "botComments": [],
+            "message": "CI running on custom forge.",
+        }
+        with mock.patch(
+            "lib.ci_polling.resolve_forge_provider", return_value=fake_forge
+        ):
+          res_custom = poll_ci_status(
+              pr_number=99,
+              ws=ws_dir,
+              max_wait_sec=1,
+              hosting_mode="custom_forge",
+          )
+        self.assertEqual(res_custom["pollIntervalSeconds"], 11)
+        self.assertEqual(res_custom["quiescenceSeconds"], 45)
+        self.assertEqual(res_custom["quiescenceRemainingSeconds"], 45)
+        self.assertEqual(res_custom["recommendedNextPollSeconds"], 11)
+
+  def test_env_override_explicit_override_and_mcp_workflow_poll_ci_payload(
+      self,
+  ):
+    """MCP workflow_poll_ci exposes config, env, and explicit overrides plus tool schema docs."""
+    pending_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }]
+    )
+    tools = mcp_server.handle_tools_list(1)["result"]["tools"]
+    poll_tool = next(t for t in tools if t["name"] == "workflow_poll_ci")
+    self.assertIn("pollIntervalSeconds", poll_tool["description"])
+    self.assertIn("recommendedNextPollSeconds", poll_tool["description"])
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      _write_ci_config(
+          ws_dir, {"pollIntervalSeconds": 5, "quiescenceSeconds": 180}
+      )
+      env = _clean_env(fake_home, MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="9")
+      with mock.patch.dict(os.environ, env, clear=True), mock.patch(
+          "lib.ci_polling.detect_hosting_mode", return_value="github"
+      ), mock.patch(
+          "subprocess.run",
+          return_value=mock.MagicMock(
+              stdout=json.dumps(pending_payload), stderr="", returncode=0
+          ),
+      ):
+        # 1. Env override (9s) beats config (5s) through MCP workflow_poll_ci
+        resp_env = mcp_server.handle_tools_call(
+            10,
+            "workflow_poll_ci",
+            {
+                "prNumber": 537,
+                "workspaceDir": ws_dir,
+                "maxWaitSeconds": 1,
+                "expectedBranch": "feat/47-multi-contributor",
+            },
+        )
+        self.assertFalse(resp_env["result"].get("isError"))
+        body_env = json.loads(resp_env["result"]["content"][0]["text"])
+        self.assertEqual(body_env["pollIntervalSeconds"], 9)
+        self.assertEqual(body_env["quiescenceSeconds"], 180)
+        self.assertEqual(body_env["quiescenceRemainingSeconds"], 180)
+        self.assertEqual(body_env["recommendedNextPollSeconds"], 9)
+
+        # 2. Explicit MCP pollIntervalSeconds argument (4s) beats env (9s) and config (5s)
+        resp_arg = mcp_server.handle_tools_call(
+            11,
+            "workflow_poll_ci",
+            {
+                "prNumber": 537,
+                "workspaceDir": ws_dir,
+                "pollIntervalSeconds": 4,
+                "maxWaitSeconds": 1,
+                "expectedBranch": "feat/47-multi-contributor",
+            },
+        )
+        self.assertFalse(resp_arg["result"].get("isError"))
+        body_arg = json.loads(resp_arg["result"]["content"][0]["text"])
+        self.assertEqual(body_arg["pollIntervalSeconds"], 4)
+        self.assertEqual(body_arg["recommendedNextPollSeconds"], 4)
+
+        # 3. Direct poll_ci_status rejects bool/zero override and falls back to env default (9s)
+        for bad_val in (0, -3, True):
+          with self.subTest(bad_val=bad_val):
+            res_fb = poll_ci_status(
+                pr_number=537,
+                ws=ws_dir,
+                poll_interval_sec=bad_val,
+                max_wait_sec=1,
+                hosting_mode="github",
+                expected_branch="feat/47-multi-contributor",
+            )
+            self.assertEqual(res_fb["pollIntervalSeconds"], 9)
+            self.assertEqual(res_fb["recommendedNextPollSeconds"], 9)
+
+  def test_target70_workflow_docs_bind_schedule_to_poll_interval(self):
+    """Verifies SKILL.md, 07_ci_and_bot_triage.md, and triage-worker prompts bind timer duration to pollIntervalSeconds."""
+    contract_files = {
+        "skills/makeflow/SKILL.md": (
+            "ci.pollIntervalSeconds",
+            "recommendedNextPollSeconds",
+            "DurationSeconds",
+        ),
+        "skills/makeflow/references/07_ci_and_bot_triage.md": (
+            "ci.pollIntervalSeconds",
+            "pollIntervalSeconds",
+            "quiescenceSeconds",
+            "quiescenceRemainingSeconds",
+            "recommendedNextPollSeconds",
+            "DurationSeconds",
+        ),
+        "agents/triage-worker.md": (
+            "ci.pollIntervalSeconds",
+            "recommendedNextPollSeconds",
+            "DurationSeconds",
+        ),
+        "adapters/opencode/agents/triage-worker.md": (
+            "ci.pollIntervalSeconds",
+            "recommendedNextPollSeconds",
+        ),
+    }
+    for rel_path, expected_tokens in contract_files.items():
+      full_path = os.path.join(REPO_ROOT, rel_path)
+      with open(full_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+      for token in expected_tokens:
+        with self.subTest(file=rel_path, token=token):
+          self.assertIn(token, content)
+
+  def test_direct_github_provider_sanitizes_invalid_poll_and_quiescence_inputs(
+      self,
+  ):
+    """Direct GitHubForgeProvider.poll_change_request rejects invalid or boolean timing inputs (NBO-3)."""
+    pending_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }]
+    )
+    with tempfile.TemporaryDirectory() as ws_dir:
+      provider = ci_polling.GitHubForgeProvider(repo_root=ws_dir)
+      for bad_poll, bad_quiescence in (
+          (0, -1),
+          (-5, -10),
+          (True, True),
+          (False, False),
+      ):
+        with self.subTest(bad_poll=bad_poll, bad_quiescence=bad_quiescence):
+          with mock.patch(
+              "subprocess.run",
+              return_value=mock.MagicMock(
+                  stdout=json.dumps(pending_payload), stderr="", returncode=0
+              ),
+          ):
+            res = provider.poll_change_request(
+                pr_number=537,
+                ws=ws_dir,
+                quiescence_sec=bad_quiescence,
+                poll_interval_sec=bad_poll,
+                max_wait_sec=1,
+                expected_branch="feat/47-multi-contributor",
+            )
+          self.assertEqual(res["pollIntervalSeconds"], 30)
+          self.assertEqual(res["quiescenceSeconds"], 180)
+          self.assertEqual(res["quiescenceRemainingSeconds"], 180)
+          self.assertEqual(res["recommendedNextPollSeconds"], 30)
+
+  def test_multi_iteration_blocking_loop_progression_and_restart_reset(self):
+    """Multi-iteration blocking loops sleep poll_interval_sec and reset quiescence state if checks restart (NBO-2)."""
+    base_dt = datetime.datetime(
+        2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc
+    )
+    base_ts = base_dt.timestamp()
+    pending_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "IN_PROGRESS",
+            "conclusion": None,
+        }]
+    )
+    completed_t0_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "completedAt": "2026-11-23T12:00:00Z",
+        }]
+    )
+    completed_t10_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "completedAt": "2026-11-23T12:00:10Z",
+        }]
+    )
+    completed_t195_payload = _make_graphql_pr_payload(
+        checks=[{
+            "__typename": "CheckRun",
+            "name": "ci",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+            "completedAt": "2026-11-23T12:03:15Z",
+        }]
+    )
+
+    with tempfile.TemporaryDirectory() as ws_dir, tempfile.TemporaryDirectory() as fake_home:
+      with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
+        # 1. Normal multi-iteration loop: IN_PROGRESS -> COMPLETED (wait quiescence) -> READY
+        now = [base_ts]
+        sleep_calls = []
+
+        def advance_sleep(sec):
+          sleep_calls.append(sec)
+          now[0] += sec
+
+        with mock.patch(
+            "subprocess.run",
+            side_effect=[
+                mock.MagicMock(
+                    stdout=json.dumps(pending_payload), stderr="", returncode=0
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t10_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t10_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t10_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t10_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+            ],
+        ), mock.patch("time.time", side_effect=lambda: now[0]), mock.patch(
+            "time.sleep", side_effect=advance_sleep
+        ):
+          res_prog = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=25,
+              poll_interval_sec=10,
+              max_wait_sec=120,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_prog["ciStatus"], "SUCCESS")
+        self.assertEqual(res_prog["sessionStatus"], "READY")
+        self.assertIs(res_prog["quiescenceSatisfied"], True)
+        self.assertIs(res_prog["readyToLand"], True)
+        self.assertEqual(res_prog["pollIntervalSeconds"], 10)
+        self.assertEqual(res_prog["quiescenceSeconds"], 25)
+        self.assertNotIn("quiescenceRemainingSeconds", res_prog)
+        self.assertNotIn("recommendedNextPollSeconds", res_prog)
+        self.assertEqual(sleep_calls, [10, 10, 10, 10])
+
+        # 2. Checks complete (5s quiescence left) -> re-enter IN_PROGRESS -> TIMEOUT resets stale remaining
+        now_restart = [base_ts + 175.0]
+        restart_sleeps = []
+
+        def advance_restart_sleep(sec):
+          restart_sleeps.append(sec)
+          now_restart[0] += sec
+
+        with mock.patch(
+            "subprocess.run",
+            side_effect=[
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t0_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(pending_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+            ],
+        ), mock.patch(
+            "time.time", side_effect=lambda: now_restart[0]
+        ), mock.patch("time.sleep", side_effect=advance_restart_sleep):
+          res_restart_to = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=30,
+              max_wait_sec=55,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_restart_to["ciStatus"], "TIMEOUT")
+        self.assertEqual(res_restart_to["pollIntervalSeconds"], 30)
+        self.assertEqual(res_restart_to["quiescenceSeconds"], 180)
+        self.assertEqual(res_restart_to["quiescenceRemainingSeconds"], 180)
+        self.assertEqual(res_restart_to["recommendedNextPollSeconds"], 30)
+        self.assertEqual(restart_sleeps, [30, 30])
+
+        # 3. Checks complete -> re-enter IN_PROGRESS -> complete again with newer timestamp (fresh quiescence)
+        now_recomplete = [base_ts + 175.0]
+        recomplete_sleeps = []
+
+        def advance_recomplete_sleep(sec):
+          recomplete_sleeps.append(sec)
+          now_recomplete[0] += sec
+
+        with mock.patch(
+            "subprocess.run",
+            side_effect=[
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t0_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(pending_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+                mock.MagicMock(
+                    stdout=json.dumps(completed_t195_payload),
+                    stderr="",
+                    returncode=0,
+                ),
+            ],
+        ), mock.patch(
+            "time.time", side_effect=lambda: now_recomplete[0]
+        ), mock.patch("time.sleep", side_effect=advance_recomplete_sleep):
+          res_recomplete = poll_ci_status(
+              pr_number=537,
+              ws=ws_dir,
+              quiescence_sec=180,
+              poll_interval_sec=10,
+              max_wait_sec=25,
+              hosting_mode="github",
+              expected_branch="feat/47-multi-contributor",
+          )
+        self.assertEqual(res_recomplete["ciStatus"], "TIMEOUT")
+        self.assertIs(res_recomplete["readyToLand"], False)
+        self.assertEqual(res_recomplete["quiescenceRemainingSeconds"], 180)
+        self.assertEqual(res_recomplete["recommendedNextPollSeconds"], 10)
+        self.assertEqual(recomplete_sleeps, [10, 10, 10])
+
+
 if __name__ == "__main__":
   unittest.main()
