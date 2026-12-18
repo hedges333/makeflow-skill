@@ -10,9 +10,8 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Tuple, Union
 
+from lib.active_state import TICKET_JSON_FILENAME
 from lib.trackers.registry import canonicalize_registered_ticket_id
-
-TICKET_JSON_FILENAME = "10_ticket.json"
 
 
 def _clean_str(value: Any) -> str:

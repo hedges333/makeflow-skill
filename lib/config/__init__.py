@@ -5,6 +5,7 @@ normalizers, path resolvers, planning BDD helpers, and cascaded loader APIs
 from focused submodules under ``lib/config/``.
 """
 
+from lib.active_state import TICKET_JSON_FILENAME
 from lib.config.agent_paths import (
     AgentPathRegistry,
     PathContext,
@@ -114,7 +115,6 @@ from lib.config.planning import (
     save_planning_bdd_mode,
     should_prompt_planning_bdd_mode,
 )
-from lib.ticket_state import TICKET_JSON_FILENAME
 
 __all__ = [
     "AgentPathRegistry",
