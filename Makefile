@@ -10,6 +10,7 @@ INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
 TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
+VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
 VENV_PYTHON := $(if $(and $(wildcard $(VENV_DIR)/bin/semgrep),$(wildcard $(VENV_DIR)/bin/python)),$(VENV_DIR)/bin/python,$(PYTHON))
 REPO_ROOT ?= $(MKFILE_DIR)
 TICKET ?=
@@ -291,7 +292,7 @@ test-ast-scrub:
 
 test-semgrep:
 	@echo "Testing Semgrep automated-scar infrastructure and optional-tool UX..."
-	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" "$(TESTS_DIR)/test_semgrep_user_rules.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@(test -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" && test -f "$(TESTS_DIR)/test_semgrep_user_rules.py" && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_graduated_scars.py" -v -f && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_user_rules.py" -v -f) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-10 \
 		--code SEMGREP_GUARD_SUITE_FAILED \
 		--trigger "tests/test_semgrep_graduated_scars.py or tests/test_semgrep_user_rules.py failed." \
@@ -373,7 +374,7 @@ test: test-static
 		--trigger "Automatic unittest discovery across tests/test_*.py failed." \
 		--rejected "Proceeding when any discovered test fails." \
 		--reflex "Run $(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v -f directly, fix the failing test, and re-run make test."
-	@if [ "$(VENV_PYTHON)" != "$(PYTHON)" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
+	@if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
 		$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
 	fi
 	@echo "Testing file structure and skill context budget..."
@@ -389,8 +390,8 @@ setup-venv:
 		echo "Creating virtual environment in $(VENV_DIR)..."; \
 		"$(PYTHON)" -m venv "$(VENV_DIR)"; \
 	fi
-	@echo "Installing ruff and semgrep in $(VENV_DIR)..."
-	@"$(VENV_DIR)/bin/pip" install --upgrade ruff semgrep
+	@echo "Installing pinned ruff and semgrep from $(VENV_REQUIREMENTS) in $(VENV_DIR)..."
+	@"$(VENV_DIR)/bin/pip" install -r "$(VENV_REQUIREMENTS)"
 
 setup-hooks:
 	@git -C "$(REPO_ROOT)" config core.hooksPath .githooks

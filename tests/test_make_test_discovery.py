@@ -474,13 +474,20 @@ class TestMakeTestDiscovery(unittest.TestCase):
       self.assertIn("-m unittest -v -f", proc.stderr)
 
   def test_ci_workflow_runs_mcp_tests_via_unittest_runner(self):
-    """Verifies .github/workflows/ci.yml runs tests/test_mcp_server.py via unittest -v -f (GH-216)."""
+    """Verifies .github/workflows/ci.yml delegates tests/test_mcp_server.py to make test without duplication (GH-216, GH-549)."""
     ci_path = os.path.join(REPO_ROOT, ".github", "workflows", "ci.yml")
     with open(ci_path, "r", encoding="utf-8") as f:
       ci_text = f.read()
     self.assertIn(
-        "python3 -m unittest -v -f tests/test_mcp_server.py",
+        'make test PYTHON="$PWD/.venv/bin/python"',
         ci_text,
+    )
+    self.assertNotIn(
+        "tests/test_mcp_server.py",
+        ci_text,
+    )
+    self.assertTrue(
+        os.path.isfile(os.path.join(TESTS_DIR, "test_mcp_server.py"))
     )
 
   def test_mcp_server_module_has_discrete_testcase_methods_without_premature_banner(self):

@@ -245,14 +245,22 @@ def validate_three_layer_python_architecture():
       ci_text = f.read()
     if "scripts/test_" in ci_text:
       errors.append(f"{ci_rel} must not reference relocated scripts/test_*.py paths")
-    for expected_ci_test in (
+    if 'make test PYTHON="$PWD/.venv/bin/python"' not in ci_text:
+      errors.append(
+          f'{ci_rel} must invoke make test PYTHON="$PWD/.venv/bin/python"'
+      )
+    for covered_suite in (
         "tests/test_cross_agent_compatibility.py",
         "tests/test_compat_cwd.py",
         "tests/test_mcp_server.py",
         "tests/test_hooks.py",
     ):
-      if expected_ci_test not in ci_text:
-        errors.append(f"{ci_rel} must reference {expected_ci_test}")
+      if not os.path.isfile(repo_path(covered_suite)):
+        errors.append(f"Missing {covered_suite} for make test discovery")
+      if covered_suite in ci_text:
+        errors.append(
+            f"{ci_rel} must not duplicate standalone pre-step for {covered_suite}"
+        )
 
   mk_rel = "Makefile"
   mk_path = repo_path(mk_rel)

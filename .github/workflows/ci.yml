@@ -15,27 +15,24 @@ jobs:
       uses: actions/checkout@v4
 
     - name: Set up Python
+      id: setup-python
       uses: actions/setup-python@v5
       with:
         python-version: '3.11'
 
-    - name: Check cross-agent compatibility
-      run: python3 tests/test_cross_agent_compatibility.py
+    - name: Cache static-analysis virtual environment
+      id: cache-venv
+      uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('requirements-dev.txt') }}
 
-    - name: Test arbitrary CWD subprocess timeout
-      run: python3 -m unittest -v tests/test_compat_cwd.py
-
-    - name: Test MCP server JSON-RPC
-      run: python3 -m unittest -v -f tests/test_mcp_server.py
-
-    - name: Test lifecycle hooks
-      run: python3 tests/test_hooks.py
-
-    - name: Set up ruff virtual environment
+    - name: Set up static-analysis virtual environment
+      if: steps.cache-venv.outputs.cache-hit != 'true'
       run: make setup-venv
 
     - name: Run Makefile test suite
-      run: make test
+      run: make test PYTHON="$PWD/.venv/bin/python"
 
     - name: Check installer script syntax
       run: bash -n install.sh

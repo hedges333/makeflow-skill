@@ -7,6 +7,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 ## Sections
 
 - [CLI Entrypoints (`scripts/`)](scripts/index.md) (25 scripts)
+- [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
 ## Library Modules (`lib/`)
