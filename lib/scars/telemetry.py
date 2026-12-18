@@ -416,6 +416,33 @@ class ScarTelemetryStore:
     )
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
+  def compute_run_id(
+      self,
+      repo_fingerprint: str,
+      ticket_id: str,
+      completed_at: str = "",
+  ) -> str:
+    """Compute the deterministic telemetry ``run_id`` for a repo and ticket.
+
+    Args:
+      repo_fingerprint: Local hashed repository identifier.
+      ticket_id: Canonical or raw ticket identifier string.
+      completed_at: Optional UTC timestamp fallback when ``ticket_id`` is empty.
+
+    Returns:
+      32-character hexadecimal run identifier string.
+    """
+    raw_ticket = (
+        canonicalize_ticket_id(ticket_id)
+        if ticket_id and str(ticket_id).strip()
+        else ""
+    )
+    return self._deterministic_run_id(
+        str(repo_fingerprint or "").strip(),
+        raw_ticket,
+        completed_at or _utc_now_iso(),
+    )
+
   def ingest_receipt(
       self,
       receipt: ScarMiningReceipt,
@@ -423,6 +450,7 @@ class ScarTelemetryStore:
       repo_fingerprint: str,
       makeflow_version: str = "unknown",
       run_id: Optional[str] = None,
+      cited_scar_ids: Sequence[str] = (),
   ) -> Dict[str, Any]:
     """Atomically ingest a sealed Target 90 ``ScarMiningReceipt`` into SQLite.
 
@@ -435,6 +463,8 @@ class ScarTelemetryStore:
       repo_fingerprint: Local hashed repository identifier (never exported).
       makeflow_version: Installed Makeflow version string from ``plugin.json``.
       run_id: Optional explicit run identifier override.
+      cited_scar_ids: Optional sequence of scar IDs explicitly cited during the
+        session so ``scar_exposures`` tracks citation rows alongside queried rows.
 
     Returns:
       Structured ingestion summary dictionary with ``runId``, ``ticketId``,
@@ -462,6 +492,7 @@ class ScarTelemetryStore:
 
     exposures: List[Tuple[str, str, str]] = []
     seen_exposures: Set[Tuple[str, str, str]] = set()
+    tier_by_scar: Dict[str, str] = {}
     for item in receipt.scars_exposed:
       if not isinstance(item, dict):
         continue
@@ -476,7 +507,18 @@ class ScarTelemetryStore:
           item.get("exposureKind") or item.get("exposure_kind") or "queried"
       ).strip().lower()
       kind = raw_kind if raw_kind in VALID_EXPOSURE_KINDS else "queried"
+      tier_by_scar.setdefault(sid, tier)
       key = (sid, tier, kind)
+      if key not in seen_exposures:
+        seen_exposures.add(key)
+        exposures.append(key)
+
+    for raw_cited in cited_scar_ids:
+      if not isinstance(raw_cited, str) or not raw_cited.strip():
+        continue
+      sid = raw_cited.strip().upper()
+      tier = tier_by_scar.get(sid, _classify_scar_tier(sid))
+      key = (sid, tier, "cited")
       if key not in seen_exposures:
         seen_exposures.add(key)
         exposures.append(key)
@@ -821,36 +863,12 @@ class ScarTelemetryStore:
         "soakUpdatedAt": updated_at,
     }
 
-  def compute_stats(
+  def _load_telemetry_snapshot_ro(
       self,
       *,
-      tier: str = "all",
-      known_scars_by_tier: Optional[Dict[str, Sequence[str]]] = None,
+      clean_tier: str,
   ) -> Dict[str, Any]:
-    """Aggregate cross-repo ``N_exposed``, ``W_soak``, Axis 1/3a/3b, and zero-exposure metrics.
-
-    Reads ``scar_telemetry.db`` strictly in read-only mode (and returns clean
-    zero counts when the database file does not exist yet).
-
-    Args:
-      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
-        ``custom``, or ``all``).
-      known_scars_by_tier: Optional mapping of tier names to known scar IDs
-        used to compute zero-exposure scars.
-
-    Returns:
-      Structured statistics dictionary with ``dbPath``, ``tier``, ``summary``,
-      ``scars``, and ``zeroExposureScars``.
-
-    Raises:
-      ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
-    """
-    clean_tier = str(tier or "all").strip().lower()
-    if clean_tier not in VALID_STATS_TIERS:
-      raise ValueError(
-          f"Invalid tier filter '{tier}'. Expected one of: {', '.join(VALID_STATS_TIERS)}."
-      )
-
+    """Load ticket runs, exposures by kind, and axis events strictly read-only."""
     soak_outcomes: Dict[str, int] = {status: 0 for status in VALID_SOAK_STATUSES}
     axis_counts: Dict[str, int] = {ax: 0 for ax in VALID_TRI_AXIS}
     total_runs = 0
@@ -859,6 +877,8 @@ class ScarTelemetryStore:
     total_bot_accepted = 0
     runs_by_id: Dict[str, Dict[str, Any]] = {}
     exposures_by_scar: Dict[Tuple[str, str], Set[str]] = {}
+    cited_by_scar: Dict[Tuple[str, str], Set[str]] = {}
+    triggered_by_scar: Dict[Tuple[str, str], Set[str]] = {}
     all_exposed_keys: Set[Tuple[str, str]] = set()
     axis_events_by_run: Dict[
         str, List[Tuple[Optional[str], Optional[str], str, str]]
@@ -899,17 +919,24 @@ class ScarTelemetryStore:
             }
 
           cur.execute(
-              "SELECT run_id, scar_id, source_tier FROM scar_exposures"
+              "SELECT run_id, scar_id, source_tier, exposure_kind FROM scar_exposures"
           )
-          for rid, sid, src_tier in cur.fetchall():
+          for rid, sid, src_tier, exp_kind in cur.fetchall():
             norm_sid = str(sid or "").strip().upper()
             norm_tier = str(src_tier or "").strip().lower()
+            norm_kind = str(exp_kind or "queried").strip().lower()
             if not norm_sid:
               continue
             all_exposed_keys.add((norm_sid, norm_tier))
             if clean_tier != "all" and norm_tier != clean_tier:
               continue
-            exposures_by_scar.setdefault((norm_sid, norm_tier), set()).add(str(rid))
+            key = (norm_sid, norm_tier)
+            run_token = str(rid)
+            exposures_by_scar.setdefault(key, set()).add(run_token)
+            if norm_kind == "cited":
+              cited_by_scar.setdefault(key, set()).add(run_token)
+            elif norm_kind == "triggered":
+              triggered_by_scar.setdefault(key, set()).add(run_token)
 
           cur.execute(
               "SELECT run_id, scar_id, source_tier, axis, disposition FROM axis_events"
@@ -930,9 +957,41 @@ class ScarTelemetryStore:
       finally:
         conn.close()
 
-    scar_stats: List[Dict[str, Any]] = []
+    return {
+        "soak_outcomes": soak_outcomes,
+        "axis_counts": axis_counts,
+        "total_runs": total_runs,
+        "total_critic_rounds": total_critic_rounds,
+        "total_critic_blockers": total_critic_blockers,
+        "total_bot_accepted": total_bot_accepted,
+        "runs_by_id": runs_by_id,
+        "exposures_by_scar": exposures_by_scar,
+        "cited_by_scar": cited_by_scar,
+        "triggered_by_scar": triggered_by_scar,
+        "all_exposed_keys": all_exposed_keys,
+        "axis_events_by_run": axis_events_by_run,
+    }
+
+  def _rollup_scar_metrics(
+      self,
+      snapshot: Dict[str, Any],
+      *,
+      scar_id_filter: Optional[Set[str]] = None,
+  ) -> List[Dict[str, Any]]:
+    """Roll up per-scar exposure, citation, trigger, soak, and Axis counts."""
+    runs_by_id = snapshot["runs_by_id"]
+    exposures_by_scar = snapshot["exposures_by_scar"]
+    cited_by_scar = snapshot["cited_by_scar"]
+    triggered_by_scar = snapshot["triggered_by_scar"]
+    axis_events_by_run = snapshot["axis_events_by_run"]
+
+    rolled: List[Dict[str, Any]] = []
     for (scar_id, source_tier) in sorted(exposures_by_scar.keys()):
+      if scar_id_filter is not None and scar_id not in scar_id_filter:
+        continue
       run_ids = exposures_by_scar[(scar_id, source_tier)]
+      cited_runs = cited_by_scar.get((scar_id, source_tier), set())
+      triggered_runs = triggered_by_scar.get((scar_id, source_tier), set())
       n_exposed = len(run_ids)
       soak_pending = 0
       soak_healthy = 0
@@ -974,10 +1033,15 @@ class ScarTelemetryStore:
           axis3b_count += 1
 
       failure_rate = round(axis1_regressions / n_exposed, 4) if n_exposed > 0 else 0.0
-      scar_stats.append({
+      rolled.append({
           "scarId": scar_id,
           "sourceTier": source_tier,
           "nExposed": n_exposed,
+          "nCited": len(cited_runs),
+          "nTriggered": len(triggered_runs),
+          "runIds": frozenset(run_ids),
+          "citedRunIds": frozenset(cited_runs),
+          "triggeredRunIds": frozenset(triggered_runs),
           "soakPending": soak_pending,
           "soakHealthy": soak_healthy,
           "soakHotfix": soak_hotfix,
@@ -987,7 +1051,90 @@ class ScarTelemetryStore:
           "axis3aCount": axis3a_count,
           "axis3bCount": axis3b_count,
       })
+    return rolled
 
+  def get_scar_exposure_metrics(
+      self,
+      *,
+      scar_ids: Optional[Sequence[str]] = None,
+      tier: str = "all",
+  ) -> Dict[Tuple[str, str], Dict[str, Any]]:
+    """Read cumulative exposure, citation, trigger, and soak metrics per scar read-only.
+
+    Returns exact ``runIds``, ``citedRunIds``, and ``triggeredRunIds`` sets so
+    callers can merge an active uningested session without double counting.
+
+    Args:
+      scar_ids: Optional sequence of scar IDs to filter results to.
+      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
+        ``custom``, or ``all``).
+
+    Returns:
+      Mapping from ``(scar_id, source_tier)`` to cumulative telemetry metrics.
+
+    Raises:
+      ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
+    """
+    clean_tier = str(tier or "all").strip().lower()
+    if clean_tier not in VALID_STATS_TIERS:
+      raise ValueError(
+          f"Invalid tier filter '{tier}'. Expected one of: {', '.join(VALID_STATS_TIERS)}."
+      )
+    id_filter: Optional[Set[str]] = None
+    if scar_ids is not None:
+      id_filter = {
+          str(sid).strip().upper()
+          for sid in scar_ids
+          if isinstance(sid, str) and sid.strip()
+      }
+      if not id_filter:
+        return {}
+    snapshot = self._load_telemetry_snapshot_ro(clean_tier=clean_tier)
+    rolled = self._rollup_scar_metrics(snapshot, scar_id_filter=id_filter)
+    return {(row["scarId"], row["sourceTier"]): row for row in rolled}
+
+  def compute_stats(
+      self,
+      *,
+      tier: str = "all",
+      known_scars_by_tier: Optional[Dict[str, Sequence[str]]] = None,
+  ) -> Dict[str, Any]:
+    """Aggregate cross-repo ``N_exposed``, ``W_soak``, Axis 1/3a/3b, and zero-exposure metrics.
+
+    Reads ``scar_telemetry.db`` strictly in read-only mode (and returns clean
+    zero counts when the database file does not exist yet).
+
+    Args:
+      tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
+        ``custom``, or ``all``).
+      known_scars_by_tier: Optional mapping of tier names to known scar IDs
+        used to compute zero-exposure scars.
+
+    Returns:
+      Structured statistics dictionary with ``dbPath``, ``tier``, ``summary``,
+      ``scars``, and ``zeroExposureScars``.
+
+    Raises:
+      ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
+    """
+    clean_tier = str(tier or "all").strip().lower()
+    if clean_tier not in VALID_STATS_TIERS:
+      raise ValueError(
+          f"Invalid tier filter '{tier}'. Expected one of: {', '.join(VALID_STATS_TIERS)}."
+      )
+
+    snapshot = self._load_telemetry_snapshot_ro(clean_tier=clean_tier)
+    rolled = self._rollup_scar_metrics(snapshot)
+    scar_stats: List[Dict[str, Any]] = [
+        {
+            k: v
+            for k, v in row.items()
+            if k not in ("runIds", "citedRunIds", "triggeredRunIds")
+        }
+        for row in rolled
+    ]
+
+    all_exposed_keys = snapshot["all_exposed_keys"]
     zero_exposure: List[Dict[str, str]] = []
     if known_scars_by_tier:
       tiers_to_check = (
@@ -999,21 +1146,22 @@ class ScarTelemetryStore:
           if norm_sid and (norm_sid, t_name) not in all_exposed_keys:
             zero_exposure.append({"scarId": norm_sid, "sourceTier": t_name})
 
+    axis_counts = snapshot["axis_counts"]
     return {
         "schemaVersion": TELEMETRY_SCHEMA_VERSION,
         "dbPath": self.db_path,
         "tier": clean_tier,
         "summary": {
-            "totalRuns": total_runs,
+            "totalRuns": snapshot["total_runs"],
             "uniqueScarsExposed": len(scar_stats),
             "zeroExposureCount": len(zero_exposure),
-            "soakOutcomes": soak_outcomes,
+            "soakOutcomes": snapshot["soak_outcomes"],
             "axisCounts": axis_counts,
             "axis3aCount": axis_counts["axis3a"],
             "axis3bCount": axis_counts["axis3b"],
-            "totalCriticRounds": total_critic_rounds,
-            "totalCriticBlockers": total_critic_blockers,
-            "totalBotFindingsAccepted": total_bot_accepted,
+            "totalCriticRounds": snapshot["total_critic_rounds"],
+            "totalCriticBlockers": snapshot["total_critic_blockers"],
+            "totalBotFindingsAccepted": snapshot["total_bot_accepted"],
         },
         "scars": scar_stats,
         "zeroExposureScars": zero_exposure,

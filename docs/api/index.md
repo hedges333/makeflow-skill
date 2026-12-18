@@ -83,6 +83,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/review_chat_template.py`](lib/review_chat_template.md) | Target 42 and Target 45 chat display template renderer and validator (GH-410). |
 | [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
 | [`lib/scars/__init__.py`](lib/scars/__init__.md) | Synthetic scars SQLite registry, query engine, indexing, and maintenance subpackage (GH-317). |
+| [`lib/scars/automation.py`](lib/scars/automation.md) | Target 90 session-wide non-enforced scar evaluation and deterministic automation classification. |
 | [`lib/scars/builder.py`](lib/scars/builder.md) | Deterministic per-scar JSON compiler and parity checker for bundled scars (GH-477, GH-507). |
 | [`lib/scars/candidate.py`](lib/scars/candidate.md) | Validation library for synthetic scar prose and Socratic probes (GH-146, GH-209). |
 | [`lib/scars/closeout.py`](lib/scars/closeout.md) | Target 90 regret-signal auditing, Tri-Axis triage, and scar-mining receipts (GH-402). |

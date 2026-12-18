@@ -83,6 +83,10 @@ Attributes:
   graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
   session_audit: Optional compact scoped session transcript audit summary
     captured before Target 90 workspace cleanup (GH-419).
+  cited_scar_ids: Ordered tuple of canonical scar IDs explicitly cited in
+    Target 15, 30, or 40 structured state reports during this session.
+  automation_evaluation: Optional ``AutomationEvaluationReport`` summarizing
+    threshold-crossing non-enforced scars exposed in this session.
 
 #### `CloseoutAuditReport.regret_signal_count(self) -> int`
 
@@ -224,19 +228,49 @@ Args:
 Returns:
   Formatted plain-English Markdown retrospective briefing template.
 
-### `audit_target90_state(state_dir: str, workspace_dir: Optional[str] = None, transcript_path: str = '') -> CloseoutAuditReport`
+### `evaluate_session_automation_candidates(scars_exposed: Sequence[Any], *, cited_scar_ids: Sequence[str] = (), ticket_id: str = '', workspace_dir: Optional[str] = None, telemetry_db_path: Optional[str] = None, exposure_threshold: Optional[int] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None, current_run_id: str = '') -> Any`
 
-Audits ``.workflow/state/`` for objective regret signals and exposed scars.
+Evaluate session-exposed scars against configured registries and telemetry read-only.
+
+Args:
+  scars_exposed: Sequence of ``ExposedScarEntry`` objects or serialized dicts.
+  cited_scar_ids: Optional sequence of canonical scar IDs cited in session artifacts.
+  ticket_id: Active canonical ticket identifier used to compute ``run_id``.
+  workspace_dir: Optional repository root path for scar database resolution
+    and repo fingerprint derivation.
+  telemetry_db_path: Optional path to ``scar_telemetry.db`` opened strictly
+    read-only. When ``None``, evaluates without reading host telemetry files.
+  exposure_threshold: Optional explicit positive integer threshold override.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional Makeflow plugin root directory override.
+  config: Optional pre-resolved workflow configuration dictionary.
+  current_run_id: Optional explicit deterministic run identifier.
+
+Returns:
+  Frozen ``AutomationEvaluationReport`` summarizing eligible candidates.
+
+### `audit_target90_state(state_dir: str, workspace_dir: Optional[str] = None, transcript_path: str = '', *, telemetry_db_path: Optional[str] = None, exposure_threshold: Optional[int] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, config: Optional[Dict[str, Any]] = None) -> CloseoutAuditReport`
+
+Audits ``.workflow/state/`` for objective regret signals, exposed scars, and automation candidates.
 
 Args:
   state_dir: Path to the active ``.workflow/state`` directory.
-  workspace_dir: Optional repository root directory (unused when ``state_dir``
-    is explicit, retained for symmetrical caller contracts).
+  workspace_dir: Optional repository root directory used for scar database
+    resolution and telemetry fingerprinting.
   transcript_path: Optional session transcript JSONL path for triggered hook
     scar extraction.
+  telemetry_db_path: Optional path to ``scar_telemetry.db`` opened strictly
+    read-only for cumulative exposure and soak metrics.
+  exposure_threshold: Optional explicit positive integer exposure threshold.
+  agent: Optional active agent override.
+  home_dir: Optional home directory override for isolated testing.
+  plugin_root: Optional Makeflow plugin root directory override.
+  config: Optional pre-resolved workflow configuration dictionary.
 
 Returns:
-  Immutable ``CloseoutAuditReport`` summarizing regret signals and exposures.
+  Immutable ``CloseoutAuditReport`` summarizing regret signals, exposures,
+  and threshold-crossing automation candidates.
 
 ### `verify_human_dismissal_turn(transcript_path: str, state_dir: Optional[str] = None, expected_question_count: int = 1) -> Tuple[bool, str]`
 

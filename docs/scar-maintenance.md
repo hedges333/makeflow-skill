@@ -333,3 +333,14 @@ It excludes executed `run_command` reflex output and unit test stdout.
 During Target 90, `scar_miner.py audit`, `scar_miner.py closeout`, and `make finish` run this audit on the active session transcript.
 The audit runs before state cleanup removes `20_plan.md` and `40_critic_review.md`.
 Pass `--update-history` to `scripts/scar_miner.py closeout` to save path-free `session_audit` metrics in `.workflow/history.json`.
+
+## Target 90 Session-Wide Automation Candidate Evaluation
+
+During Target 90 `audit` and `closeout`, Makeflow inspects every non-enforced SQLite scar queried or cited during the session across `project`, `user`, `custom`, and `bundled` tiers:
+
+- `scar_miner.py audit` reads `<agent_plugin_data>/scar_telemetry.db` and configured SQLite scar registries strictly read-only. It merges the active session into cumulative `N_exposed` and `N_cited` metrics without double counting or mutating disk.
+- `scar_miner.py closeout` records both `queried` and `cited` session exposures idempotently in `scar_telemetry.db` and reports the same cumulative metrics.
+- Configure the threshold with `scars.automationExposureThreshold` (default `3`), `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD`, or CLI `--threshold <N>`.
+- Already-enforced (`automated` or `hybrid`), inactive (`active = 0`), unresolved, and below-threshold scars are omitted with zero prompt noise.
+- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py graduate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-108`.
+

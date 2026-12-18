@@ -76,7 +76,8 @@
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
     ],
     "queryLimit": 25,
-    "includeDormant": true
+    "includeDormant": true,
+    "automationExposureThreshold": 3
   },
   "targets": {
     "T00": {

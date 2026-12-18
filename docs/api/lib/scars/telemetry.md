@@ -28,7 +28,19 @@ Args:
 Raises:
   ValueError: If ``db_path`` is empty, contains null bytes, or is a directory.
 
-#### `ScarTelemetryStore.ingest_receipt(self, receipt: ScarMiningReceipt, *, repo_fingerprint: str, makeflow_version: str = 'unknown', run_id: Optional[str] = None) -> Dict[str, Any]`
+#### `ScarTelemetryStore.compute_run_id(self, repo_fingerprint: str, ticket_id: str, completed_at: str = '') -> str`
+
+Compute the deterministic telemetry ``run_id`` for a repo and ticket.
+
+Args:
+  repo_fingerprint: Local hashed repository identifier.
+  ticket_id: Canonical or raw ticket identifier string.
+  completed_at: Optional UTC timestamp fallback when ``ticket_id`` is empty.
+
+Returns:
+  32-character hexadecimal run identifier string.
+
+#### `ScarTelemetryStore.ingest_receipt(self, receipt: ScarMiningReceipt, *, repo_fingerprint: str, makeflow_version: str = 'unknown', run_id: Optional[str] = None, cited_scar_ids: Sequence[str] = ()) -> Dict[str, Any]`
 
 Atomically ingest a sealed Target 90 ``ScarMiningReceipt`` into SQLite.
 
@@ -41,6 +53,8 @@ Args:
   repo_fingerprint: Local hashed repository identifier (never exported).
   makeflow_version: Installed Makeflow version string from ``plugin.json``.
   run_id: Optional explicit run identifier override.
+  cited_scar_ids: Optional sequence of scar IDs explicitly cited during the
+    session so ``scar_exposures`` tracks citation rows alongside queried rows.
 
 Returns:
   Structured ingestion summary dictionary with ``runId``, ``ticketId``,
@@ -88,6 +102,24 @@ Raises:
   ValueError: If ``soak_status`` is invalid, neither ``run_id`` nor
     ``ticket_id`` is provided, no matching run exists, or multiple repos
     match ``ticket_id`` without disambiguation.
+
+#### `ScarTelemetryStore.get_scar_exposure_metrics(self, *, scar_ids: Optional[Sequence[str]] = None, tier: str = 'all') -> Dict[Tuple[str, str], Dict[str, Any]]`
+
+Read cumulative exposure, citation, trigger, and soak metrics per scar read-only.
+
+Returns exact ``runIds``, ``citedRunIds``, and ``triggeredRunIds`` sets so
+callers can merge an active uningested session without double counting.
+
+Args:
+  scar_ids: Optional sequence of scar IDs to filter results to.
+  tier: Tier filter (``core-md``, ``bundled``, ``user``, ``project``,
+    ``custom``, or ``all``).
+
+Returns:
+  Mapping from ``(scar_id, source_tier)`` to cumulative telemetry metrics.
+
+Raises:
+  ValueError: If ``tier`` is not in ``VALID_STATS_TIERS``.
 
 #### `ScarTelemetryStore.compute_stats(self, *, tier: str = 'all', known_scars_by_tier: Optional[Dict[str, Sequence[str]]] = None) -> Dict[str, Any]`
 

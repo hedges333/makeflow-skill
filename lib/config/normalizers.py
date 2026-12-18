@@ -16,6 +16,7 @@ from lib.config.defaults import (
     CI_ENV_MAPPINGS,
     CI_STR_ENV_MAPPINGS,
     DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
+    DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
     DEFAULT_SCAR_DATABASES,
     DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
@@ -25,6 +26,7 @@ from lib.config.defaults import (
     GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR,
     RELEASE_PROMPT_ON_FINISH_ENV_VAR,
     REVIEW_NBO_DISPLAY_FORMAT_ENV_VAR,
+    SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
     SCARS_INCLUDE_DORMANT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
@@ -394,7 +396,7 @@ def _normalize_sync_config(raw_sync):
 
 
 def _normalize_scars_config(raw_scars, home_dir=None):
-  """Normalizes ``scars`` configuration block to ``databases``, positive ``queryLimit``, and boolean ``includeDormant``."""
+  """Normalizes ``scars`` config to ``databases``, ``queryLimit``, ``includeDormant``, and ``automationExposureThreshold``."""
   scars_dict = raw_scars if isinstance(raw_scars, dict) else {}
   raw_dbs = scars_dict.get("databases")
   if isinstance(raw_dbs, list):
@@ -410,10 +412,15 @@ def _normalize_scars_config(raw_scars, home_dir=None):
       if isinstance(raw_include_dormant, bool)
       else DEFAULT_SCAR_INCLUDE_DORMANT
   )
+  automation_threshold = _parse_positive_int(
+      scars_dict.get("automationExposureThreshold"),
+      DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
+  )
   return {
       "databases": databases,
       "queryLimit": query_limit,
       "includeDormant": include_dormant,
+      "automationExposureThreshold": automation_threshold,
   }
 
 
@@ -431,6 +438,12 @@ def _apply_scars_env_overrides(
   if parsed_dormant is not None:
     scars_cfg["includeDormant"] = parsed_dormant
     applied.append((SCARS_INCLUDE_DORMANT_ENV_VAR, parsed_dormant))
+  auto_threshold = _parse_positive_int(
+      source.get(SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR), None
+  )
+  if auto_threshold is not None:
+    scars_cfg["automationExposureThreshold"] = auto_threshold
+    applied.append((SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR, auto_threshold))
   return applied
 
 

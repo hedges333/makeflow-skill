@@ -1838,8 +1838,8 @@ class TestCriticReviewDisplayAndArtifactContract(unittest.TestCase):
 
     mut_long = dict(base)
     mut_long[r04_rel] = mut_long[r04_rel].replace(
-        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)\n",
-        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)\n"
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)\n",
+        "### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)\n"
         "Always present every single numbered observation and recommended action with complete detail across every single review round so operators never have to open external files.\n",
         1,
     )
