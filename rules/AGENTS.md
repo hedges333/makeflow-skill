@@ -115,6 +115,7 @@ Never connect tests or agent commands to live production databases or mutable pr
 6. Polyglot layer separation (`SCAR-ARCH-08`): Follow `skills/makeflow/references/polyglot/<lang>.md` (`entrypoints -> library`) and offer a Target 20 user choice if an existing layout is messy.
 7. Preserve structured data (`SCAR-ARCH-10`, `SCAR-TOOL-13`): Persist upstream JSON via `workflow_submit_report` instead of regex-scraping Markdown.
 8. Automatic documentation sync (`SCAR-PROC-159`, `SCAR-DOC-16`): Inventory affected docs at Target 15 and disclose updates in `20_plan.md`. Update docs in Target 30 and verify builds at Targets 40 and 50.
+9. Semgrep discovery: On `"Please add my semgrep libraries to makeflow-skill config"`, run `scripts/discover_semgrep_rules.py --json`, list results, prompt with `ask_question` for `.workflow/config.json` or global config, and save via `--add --scope`.
 
 ### 3.1 Temporary Script and Automation Rules (`SCAR-SH-01`, `SCAR-TOOL-07`, `SCAR-ARCH-05`)
 

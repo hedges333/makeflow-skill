@@ -13,6 +13,7 @@ Each executable script in `scripts/` is a thin wrapper that delegates to a `Base
 | `scripts/build_scars_db.py` | Thin CLI entrypoint for compiling Makeflow and upstream per-scar JSON files into SQLite (GH-477, GH-507). |
 | `scripts/changelog.py` | Target 90 Changelog Formatter and Validator CLI entrypoint (GH-228). |
 | `scripts/commit_msg.py` | Commit Message Formatter and Validator CLI entrypoint. |
+| `scripts/discover_semgrep_rules.py` | System Semgrep rule library discovery and config updater CLI wrapper (GH-528, SCAR-ARCH-05). |
 | `scripts/emit_reflex.py` | Standardized SCAR Reflex Emitter CLI entrypoint. |
 | `scripts/env_preflight.py` | Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-06). |
 | `scripts/generate_docs.py` | Documentation generator and verifier CLI entrypoint (GH-344). |

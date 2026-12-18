@@ -9,6 +9,7 @@ This directory organizes Makeflow documentation as a progressive disclosure tree
 - [Multi-Agent Setup and Enforcement](multi-agent.md): Setup instructions for Google Antigravity, Claude Code, OpenAI Codex, Cursor, GitHub Copilot, ChatGPT, and OpenCode.
 - [OpenCode Setup and Operations Guide](opencode.md): Dedicated OpenCode guide for global or project-local installation, ESM plugin hooks, MCP configuration, subagents, and clean uninstallation.
 - [Polyglot Support: 28 Languages](polyglot.md): Detection markers, test runners, smoke test templates, and linters for all 28 supported stacks.
+- [Semgrep Rules and User Rulesets](semgrep.md): Four-tier rule discovery, language-safe scoping, Community/Registry/Pro/third-party packs, licensing boundaries, and system library detection.
 
 ## Architecture and Maintainer Guides
 

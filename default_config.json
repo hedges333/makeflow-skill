@@ -79,6 +79,12 @@
     "includeDormant": true,
     "automationExposureThreshold": 3
   },
+  "semgrep": {
+    "$comment": "Optional user Semgrep rule directories and Pro/Registry rulesets. Makeflow auto-discovers .workflow/rules/, {agent_data}/rules/, and bundled Tier 1 MIT rules offline. Add extraRuleDirs for Semgrep Community Edition packs, cloned semgrep-rules, GitLab sast-rules, Trail of Bits, or custom team rules. Paths union across user-global and project-local configs. Add extraConfigs for opt-in Semgrep Registry packs (p/security-audit, r/...) or local config files. Set enablePro to true to pass --pro and forward SEMGREP_APP_TOKEN.",
+    "extraRuleDirs": [],
+    "extraConfigs": [],
+    "enablePro": false
+  },
   "targets": {
     "T00": {
       "next": ["T10", "T15", "T20", "T30", "T40", "T42", "T45", "T50", "T60", "T70", "T75", "T80", "T90"],
