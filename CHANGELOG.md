@@ -94,6 +94,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-525: Add MIT Semgrep rule packs, offline static runner, missing-semgrep scar prose fallback, unified setup-venv, SessionStart install UX, and two graduated seed rules.
 - GH-526: Add session-wide Target 90 scar automation evaluation in lib/scars/automation.py, scars.automationExposureThreshold config and telemetry rollup, and four-digit SQLite citation filtering.
 - GH-528: Add user Semgrep rule directories, Registry and Pro rulesets, four-tier auto-discovery, language-safe external rule scoping, and system library discovery CLI.
+- GH-538: Add parallel test execution and GitHub Actions CI speedup benchmark study in `notes/parallel_test_ci_study.md`.
 
 ### Changed
 
