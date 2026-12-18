@@ -93,6 +93,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-521: Add configurable three-mode SCAR-TOOL-16 output-limit guard across PreToolUse and MCP, active bundled SCAR-TOOL-0016 FTS5 recall, and synchronized documentation.
 - GH-525: Add MIT Semgrep rule packs, offline static runner, missing-semgrep scar prose fallback, unified setup-venv, SessionStart install UX, and two graduated seed rules.
 - GH-526: Add session-wide Target 90 scar automation evaluation in lib/scars/automation.py, scars.automationExposureThreshold config and telemetry rollup, and four-digit SQLite citation filtering.
+- GH-528: Add user Semgrep rule directories, Registry and Pro rulesets, four-tier auto-discovery, language-safe external rule scoping, and system library discovery CLI.
 
 ### Changed
 
