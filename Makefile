@@ -291,12 +291,12 @@ test-ast-scrub:
 
 test-semgrep:
 	@echo "Testing Semgrep automated-scar infrastructure and optional-tool UX..."
-	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@$(TEST_ENV) $(VENV_PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" "$(TESTS_DIR)/test_semgrep_user_rules.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-10 \
 		--code SEMGREP_GUARD_SUITE_FAILED \
-		--trigger "tests/test_semgrep_graduated_scars.py failed." \
-		--rejected "Breaking Semgrep automated-scar rules, offline runner, MCP fallback, or optional-tool UX." \
-		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_semgrep_graduated_scars.py directly, fix the regression, and re-run make test-semgrep."
+		--trigger "tests/test_semgrep_graduated_scars.py or tests/test_semgrep_user_rules.py failed." \
+		--rejected "Breaking Semgrep automated-scar rules, user ruleset scoping, offline runner, MCP fallback, or optional-tool UX." \
+		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_semgrep_graduated_scars.py tests/test_semgrep_user_rules.py directly, fix the regression, and re-run make test-semgrep."
 
 test-workspace-mutex:
 	@echo "Testing multi-workspace ticket mutual exclusion and collision detection..."

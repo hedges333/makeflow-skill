@@ -35,6 +35,31 @@ Raises:
   TypeError: If ``context`` is not ``None`` and not a ``PathContext``.
   ValueError: If ``context`` is mixed with any legacy path keyword argument.
 
+### `expand_semgrep_rule_path(raw_path: str, workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, *, context: Optional[PathContext] = None) -> Optional[str]`
+
+Expands tokens and relative segments in a configured Semgrep rule path.
+
+Supports ``{workspace}``, ``{agent_data}``, ``{plugin_root}``, leading ``~``,
+and workspace-relative paths using the same token contract as
+``expand_scar_database_path``.
+
+Args:
+  raw_path: Raw configured Semgrep rule directory or file path template.
+  workspace_dir: Optional project root directory for ``{workspace}`` and
+    relative paths.
+  agent: Optional active agent override for ``{agent_data}``.
+  home_dir: Optional home directory override for tilde and agent paths.
+  plugin_root: Optional Makeflow plugin root override for ``{plugin_root}``.
+  context: Optional bundled ``PathContext`` overriding legacy path kwargs.
+
+Returns:
+  Normalized absolute filesystem path string, or ``None`` when the path is
+  empty or requires a workspace directory that was not provided.
+
+Raises:
+  TypeError: If ``context`` is not ``None`` and not a ``PathContext``.
+  ValueError: If ``context`` is mixed with any legacy path keyword argument.
+
 ### `insert_scar_databases_before_bundled(databases: List[str], extra_dbs: List[str], workspace_dir: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None, *, context: Optional[PathContext] = None) -> List[str]`
 
 Inserts extra SQLite scar DB paths immediately before the bundled registry entry.

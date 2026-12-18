@@ -43,3 +43,4 @@ Makeflow resolves `semgrep` across `<repo>/.venv/bin/semgrep` and `PATH` and nev
 When `semgrep` is absent, Makeflow emits a non-fatal warning with platform-default and local `.venv` install instructions.
 In that state, `workflow_query_scars` keeps `semgrep:` automated scars active as prose so safety rules never disappear silently.
 Inside a Makeflow checkout, run `make setup-venv` to install both `ruff` and `semgrep` into `.venv`.
+Read [Semgrep Rules and User Rulesets](semgrep.md) to configure extra local rule directories, third-party packs, Semgrep Registry or Pro rulesets, and system library detection.

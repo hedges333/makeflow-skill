@@ -121,6 +121,11 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
     "queryLimit": 25,
     "includeDormant": true,
     "automationExposureThreshold": 3
+  },
+  "semgrep": {
+    "extraRuleDirs": [],
+    "extraConfigs": [],
+    "enablePro": false
   }
 }
 ```
@@ -158,6 +163,9 @@ export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
 export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="25"
 export MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT="true"
 export MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD="3"
+export MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS="~/semgrep-rules,.semgrep"
+export MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS="p/security-audit"
+export MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO="false"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
 export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
 export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"
@@ -190,6 +198,20 @@ export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 - `"approve"` (default): Denies commands without `MAKEFLOW_LIMIT_REASON`, then escalates retries carrying a non-trivial `MAKEFLOW_LIMIT_REASON` to `force_ask` displaying the rationale for operator approval.
 - `"reason"` (unattended opt-in): Denies autopilot limits first. Allows retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local `SCAR-TOOL-16` bump or volume check (`wc`, `ls`, `du`, `stat`, `SELECT COUNT`).
 - `"strict"`: Always denies arbitrary limits with zero environment-variable override.
+
+---
+
+## Semgrep User Rulesets and Pro/Registry Packs (`semgrep`)
+
+Makeflow auto-discovers optional project-local `.workflow/rules/`, user-global `<agent_plugin_data>/rules/`, and bundled MIT rules offline.
+Use the `semgrep` block to add extra local packs (Semgrep Community Edition, third-party packs, or custom rules) and opt-in Registry or Pro packs:
+
+- `semgrep.extraRuleDirs`: List of local rule directories or YAML files (supports `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and relative paths). Unions across user-global config, project-local config, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`. Missing paths fail closed with an error.
+- `semgrep.extraConfigs`: List of opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths. Unions across user-global config, project-local config, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`.
+- `semgrep.enablePro`: Boolean toggle (default `false`) that passes `--pro` and forwards `SEMGREP_APP_TOKEN` when `true`. Override with `MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO`.
+
+Say `"Please add my semgrep libraries to makeflow-skill config"` to run `scripts/discover_semgrep_rules.py` and interactively add detected system packs.
+Read [Semgrep Rules and User Rulesets](semgrep.md) for all supported layouts, sources, language-safe scoping, and licensing boundaries.
 
 ---
 

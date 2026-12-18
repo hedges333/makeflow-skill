@@ -48,6 +48,8 @@ Attributes:
   semgrep_path: Resolved ``semgrep`` executable path, or empty string.
   install_instructions: Actionable install instructions when ``semgrep`` is
     missing.
+  extra_configs: Tuple of opt-in remote Registry or Pro ``--config`` specs.
+  pro_enabled: True when Semgrep Pro Engine (``--pro``) was explicitly enabled.
 
 #### `SemgrepRunResult.to_dict(self) -> Dict[str, Any]`
 
@@ -55,7 +57,7 @@ Serializes this scan result to a JSON-ready dictionary.
 
 Returns:
   Dictionary with status, detected languages, rule packs, findings, errors,
-  executable path, and install instructions.
+  executable path, install instructions, extra configs, and Pro toggle.
 
 ### `class SemgrepCheckScript(BaseScript)`
 
@@ -97,35 +99,129 @@ Args:
 Returns:
   Sorted tuple of unique canonical lowercase language identifiers.
 
-### `select_rule_packs(languages: Sequence[str], *, rules_dir: str = DEFAULT_RULES_DIR) -> Tuple[str, ...]`
+### `detect_config_languages(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, ignore_dirs: Sequence[str] = tuple(sorted(SKIP_SCAN_DIRS))) -> Tuple[str, ...]`
+
+Detects configuration and IaC languages present across target paths.
+
+Inspects files for Dockerfile, Terraform, HCL, YAML, JSON, HTML, XML, TOML,
+and Solidity markers without changing ``detect_repo_languages`` behavior.
+
+Args:
+  targets: Single path or iterable of files or directories to inspect.
+  repo_root: Optional base directory used to resolve relative targets.
+  ignore_dirs: Directory basenames excluded during traversal.
+
+Returns:
+  Sorted tuple of unique detected configuration or IaC language identifiers.
+
+### `is_remote_semgrep_config(config_spec: str) -> bool`
+
+Returns True when ``config_spec`` names a Semgrep Registry pack or remote URL.
+
+Args:
+  config_spec: Raw Semgrep ``--config`` string such as ``"p/security-audit"``,
+    ``"r/python.lang"``, ``"auto"``, ``"https://..."``, or a local path.
+
+Returns:
+  True when the spec resolves remotely via Semgrep Registry or HTTP(S),
+  False when it represents a local filesystem directory or file path.
+
+### `select_extra_rule_configs(extra_rule_dirs: Sequence[str], extra_configs: Sequence[str], detected_languages: Sequence[str], config_languages: Sequence[str] = (), *, has_scannable_files: bool = True, repo_root: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None) -> Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]`
+
+Validates and filters user-configured Semgrep rule directories and configs safely.
+
+Prunes non-matching language subdirectories (including community packs and
+GitLab ``rules/<license>/<lang>/`` layouts), skips non-Semgrep YAML files
+such as ``mappings/``, filters flat YAML rule files by declared ``languages``
+so language-A rules never load for language-B-only targets, and fails closed
+on missing local paths.
+
+Args:
+  extra_rule_dirs: Configured local rule directory or file paths.
+  extra_configs: Configured Semgrep Registry specs (``p/...``, ``r/...``) or
+    local config paths.
+  detected_languages: Detected programming languages in the scan targets.
+  config_languages: Detected config/IaC languages (such as ``terraform`` or
+    ``dockerfile``) in the scan targets.
+  has_scannable_files: True when targets contain scannable files so
+    ``generic`` and ``universal`` rules may apply.
+  repo_root: Optional workspace root for relative and ``{workspace}`` paths.
+  agent: Optional active agent name for ``{agent_data}`` token expansion.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
+
+Returns:
+  Three-tuple ``(local_configs, remote_configs, errors)`` containing
+  deduplicated local paths, opt-in remote Registry specs, and validation
+  error messages for any missing local paths.
+
+### `resolve_default_rule_tiers(*, repo_root: Optional[str] = None, agent: Optional[str] = None, home_dir: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR) -> Tuple[str, ...]`
+
+Resolves existing Makeflow default Semgrep rule tier directories in precedence order.
+
+Probes optional project-local ``<repo_root>/.workflow/rules``, optional
+user-global ``<agent_plugin_data>/rules``, and bundled Tier 1 ``rules_dir``.
+Absent optional tiers are skipped without error and remaining paths are
+deduplicated by ``os.path.realpath``.
+
+Args:
+  repo_root: Optional workspace root directory for project-local tier discovery.
+  agent: Optional active agent name override for user-global tier discovery.
+  home_dir: Optional home directory override for hermetic testing.
+  rules_dir: Bundled Tier 1 Semgrep rules root directory.
+
+Returns:
+  Ordered tuple of existing absolute rule tier directory paths.
+
+### `select_rule_packs(languages: Sequence[str], *, rules_dir: str = DEFAULT_RULES_DIR, include_generic: bool = False) -> Tuple[str, ...]`
 
 Selects existing local Semgrep rule pack directories for ``languages``.
 
 Expands superset languages via ``expand_query_languages`` (for example
 ``typescript`` also checks ``javascript`` rules, and ``cpp`` also checks ``c``
-rules).
+rules). When ``include_generic`` is True, also includes language-agnostic
+``generic`` and ``universal`` subdirectories when present.
 
 Args:
   languages: Detected or requested canonical language names.
   rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+  include_generic: When True, include ``generic`` and ``universal`` rule
+    subdirectories alongside matching language packs.
 
 Returns:
   Sorted tuple of absolute language pack directory paths containing at least
   one ``*.yaml`` or ``*.yml`` rule file.
 
-### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS) -> SemgrepRunResult`
+### `run_semgrep_scan(targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]], *, repo_root: Optional[str] = None, rules_dir: str = DEFAULT_RULES_DIR, languages: Optional[Sequence[str]] = None, semgrep_path: Optional[str] = None, env: Optional[Mapping[str, str]] = None, timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS, extra_rule_dirs: Sequence[str] = (), extra_configs: Sequence[str] = (), enable_pro: bool = False, include_default_tiers: bool = True, agent: Optional[str] = None, home_dir: Optional[str] = None, plugin_root: Optional[str] = None) -> SemgrepRunResult`
 
-Executes offline Makeflow Semgrep automated-scar rules against ``targets``.
+Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
+
+Defaults to strictly offline execution across project-local
+(``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
+Tier 1 rules, and configured ``extra_rule_dirs``. Opt-in ``enable_pro`` and
+remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
+variables only when explicitly enabled.
 
 Args:
   targets: Single path or iterable of target files or directories to scan.
   repo_root: Repository root directory used for ``.venv/bin`` discovery,
     relative target resolution, and subprocess working directory.
-  rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` packs.
+  rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``.
   languages: Optional explicit language filter overriding auto-detection.
   semgrep_path: Optional explicit path to the ``semgrep`` executable.
   env: Optional environment mapping overriding ``os.environ``.
   timeout: Subprocess timeout in seconds (default 120).
+  extra_rule_dirs: Optional user-configured local Semgrep rule directories or
+    YAML files filtered safely by detected languages.
+  extra_configs: Optional Semgrep Registry specs (such as ``p/security-audit``)
+    or local config paths.
+  enable_pro: When True, passes ``--pro`` and forwards ``SEMGREP_APP_TOKEN``.
+  include_default_tiers: When True, auto-discovers existing
+    ``.workflow/rules`` and ``<agent_plugin_data>/rules`` alongside
+    ``rules_dir``.
+  agent: Optional active agent identifier for user-global path expansion.
+  home_dir: Optional home directory override for hermetic testing.
+  plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
 
 Returns:
   Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe

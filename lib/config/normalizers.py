@@ -29,6 +29,9 @@ from lib.config.defaults import (
     SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
     SCARS_INCLUDE_DORMANT_ENV_VAR,
     SCARS_QUERY_LIMIT_ENV_VAR,
+    SEMGREP_ENABLE_PRO_ENV_VAR,
+    SEMGREP_EXTRA_CONFIGS_ENV_VAR,
+    SEMGREP_EXTRA_RULE_DIRS_ENV_VAR,
     TRACKER_BOOL_ENV_MAPPINGS,
     TRACKER_STR_ENV_MAPPINGS,
     VALID_GUARDS_OUTPUT_LIMIT_MODES,
@@ -596,4 +599,45 @@ def _apply_guards_env_overrides(
     if cleaned in VALID_GUARDS_OUTPUT_LIMIT_MODES:
       guards_cfg["outputLimitMode"] = cleaned
       applied.append((GUARDS_OUTPUT_LIMIT_MODE_ENV_VAR, cleaned))
+  return applied
+
+
+def _normalize_semgrep_config(raw_semgrep, home_dir=None):
+  """Normalizes ``semgrep`` configuration block to validated rule lists and Pro toggle."""
+  semgrep_dict = raw_semgrep if isinstance(raw_semgrep, dict) else {}
+  extra_rule_dirs = _union_path_lists(
+      semgrep_dict.get("extraRuleDirs"), home_dir=home_dir
+  )
+  extra_configs = _union_str_lists(semgrep_dict.get("extraConfigs"))
+  raw_pro = semgrep_dict.get("enablePro")
+  enable_pro = raw_pro if isinstance(raw_pro, bool) else False
+  return {
+      "extraRuleDirs": extra_rule_dirs,
+      "extraConfigs": extra_configs,
+      "enablePro": enable_pro,
+  }
+
+
+def _apply_semgrep_env_overrides(
+    semgrep_cfg, env: Optional[Mapping[str, str]] = None, home_dir=None
+):
+  """Applies validated ``semgrep`` environment overrides onto ``semgrep_cfg``."""
+  source = os.environ if env is None else env
+  applied = []
+  extra_dirs = _parse_csv_env(SEMGREP_EXTRA_RULE_DIRS_ENV_VAR, env=source)
+  if extra_dirs:
+    semgrep_cfg["extraRuleDirs"] = _union_path_lists(
+        semgrep_cfg.get("extraRuleDirs"), extra_dirs, home_dir=home_dir
+    )
+    applied.append((SEMGREP_EXTRA_RULE_DIRS_ENV_VAR, ",".join(extra_dirs)))
+  extra_configs = _parse_csv_env(SEMGREP_EXTRA_CONFIGS_ENV_VAR, env=source)
+  if extra_configs:
+    semgrep_cfg["extraConfigs"] = _union_str_lists(
+        semgrep_cfg.get("extraConfigs"), extra_configs
+    )
+    applied.append((SEMGREP_EXTRA_CONFIGS_ENV_VAR, ",".join(extra_configs)))
+  parsed_pro = _parse_bool_env(source.get(SEMGREP_ENABLE_PRO_ENV_VAR))
+  if parsed_pro is not None:
+    semgrep_cfg["enablePro"] = parsed_pro
+    applied.append((SEMGREP_ENABLE_PRO_ENV_VAR, parsed_pro))
   return applied

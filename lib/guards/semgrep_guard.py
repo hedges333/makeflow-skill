@@ -16,11 +16,19 @@ import tempfile
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 from lib.base_script import BaseScript, SilentArgumentParser
-from lib.config.agent_paths import safe_abspath, safe_getcwd
+from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath, safe_getcwd
 from lib.config.defaults import PLUGIN_ROOT
+from lib.config.loader import WorkflowConfigLoader
+from lib.config.normalizers import _union_path_lists, _union_str_lists
+from lib.config.paths import expand_semgrep_rule_path
 from lib.guards.semgrep_rules import (
     DEFAULT_RULES_DIR,
+    EXTERNAL_LANGUAGE_DIR_ALIASES,
+    EXTERNAL_NON_RULE_DIRS,
+    GENERIC_SEMGREP_LANGUAGES,
+    SEMGREP_LANGUAGE_ALIASES,
     discover_semgrep_rule_files,
+    extract_rule_file_languages,
     validate_semgrep_rules,
 )
 from lib.optional_tools import (
@@ -96,6 +104,28 @@ _ALLOWED_SEMGREP_ENV_KEYS: Tuple[str, ...] = (
     "PYTHONUTF8",
 )
 
+_OPT_IN_SEMGREP_AUTH_ENV_KEYS: Tuple[str, ...] = (
+    "SEMGREP_APP_TOKEN",
+    "SEMGREP_SETTINGS_FILE",
+)
+
+CONFIG_EXTENSION_TO_LANGUAGE: Dict[str, str] = {
+    ".dockerfile": "dockerfile",
+    ".hcl": "hcl",
+    ".htm": "html",
+    ".html": "html",
+    ".json": "json",
+    ".sol": "solidity",
+    ".tf": "terraform",
+    ".tfvars": "terraform",
+    ".toml": "toml",
+    ".xml": "xml",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+}
+
+_EXTERNAL_NON_RULE_DIRS = EXTERNAL_NON_RULE_DIRS
+
 
 @dataclass(frozen=True)
 class SemgrepFinding:
@@ -148,6 +178,8 @@ class SemgrepRunResult:
     semgrep_path: Resolved ``semgrep`` executable path, or empty string.
     install_instructions: Actionable install instructions when ``semgrep`` is
       missing.
+    extra_configs: Tuple of opt-in remote Registry or Pro ``--config`` specs.
+    pro_enabled: True when Semgrep Pro Engine (``--pro``) was explicitly enabled.
   """
 
   status: str
@@ -157,13 +189,15 @@ class SemgrepRunResult:
   errors: Tuple[str, ...] = ()
   semgrep_path: str = ""
   install_instructions: str = ""
+  extra_configs: Tuple[str, ...] = ()
+  pro_enabled: bool = False
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this scan result to a JSON-ready dictionary.
 
     Returns:
       Dictionary with status, detected languages, rule packs, findings, errors,
-      executable path, and install instructions.
+      executable path, install instructions, extra configs, and Pro toggle.
     """
     return {
         "status": self.status,
@@ -173,6 +207,8 @@ class SemgrepRunResult:
         "errors": list(self.errors),
         "semgrep_path": self.semgrep_path,
         "install_instructions": self.install_instructions,
+        "extra_configs": list(self.extra_configs),
+        "pro_enabled": self.pro_enabled,
     }
 
 
@@ -228,30 +264,387 @@ def detect_repo_languages(
   return tuple(sorted(detected))
 
 
+def _detect_config_lang_for_file(filename: str) -> Optional[str]:
+  """Maps a single filename to a Semgrep config/IaC language token if known."""
+  base = os.path.basename(filename).lower()
+  if base == "dockerfile" or base.startswith("dockerfile."):
+    return "dockerfile"
+  ext = os.path.splitext(base)[1]
+  return CONFIG_EXTENSION_TO_LANGUAGE.get(ext)
+
+
+def detect_config_languages(
+    targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]],
+    *,
+    repo_root: Optional[str] = None,
+    ignore_dirs: Sequence[str] = tuple(sorted(SKIP_SCAN_DIRS)),
+) -> Tuple[str, ...]:
+  """Detects configuration and IaC languages present across target paths.
+
+  Inspects files for Dockerfile, Terraform, HCL, YAML, JSON, HTML, XML, TOML,
+  and Solidity markers without changing ``detect_repo_languages`` behavior.
+
+  Args:
+    targets: Single path or iterable of files or directories to inspect.
+    repo_root: Optional base directory used to resolve relative targets.
+    ignore_dirs: Directory basenames excluded during traversal.
+
+  Returns:
+    Sorted tuple of unique detected configuration or IaC language identifiers.
+  """
+  ignored_set = frozenset(ignore_dirs)
+  abs_base = os.path.abspath(repo_root) if repo_root else None
+  detected: Set[str] = set()
+
+  for raw_target in normalize_targets(targets):
+    if os.path.isabs(raw_target) or abs_base is None:
+      abs_target = os.path.abspath(raw_target)
+    else:
+      abs_target = os.path.abspath(os.path.join(abs_base, raw_target))
+
+    if os.path.isfile(abs_target):
+      lang = _detect_config_lang_for_file(abs_target)
+      if lang:
+        detected.add(lang)
+      continue
+
+    if not os.path.isdir(abs_target):
+      continue
+    if is_ignored_dir_target(abs_target, base_dir=abs_base, ignore_dirs=ignored_set):
+      continue
+
+    for _root, dirs, filenames in os.walk(abs_target, followlinks=False):
+      dirs[:] = sorted(d for d in dirs if d not in ignored_set)
+      for fname in filenames:
+        lang = _detect_config_lang_for_file(fname)
+        if lang:
+          detected.add(lang)
+
+  return tuple(sorted(detected))
+
+
+def _has_scannable_files(
+    targets: Union[str, os.PathLike, Iterable[Union[str, os.PathLike]]],
+    *,
+    repo_root: Optional[str] = None,
+    ignore_dirs: Sequence[str] = tuple(sorted(SKIP_SCAN_DIRS)),
+) -> bool:
+  """Returns True when at least one non-ignored file exists in ``targets``."""
+  ignored_set = frozenset(ignore_dirs)
+  abs_base = os.path.abspath(repo_root) if repo_root else None
+
+  for raw_target in normalize_targets(targets):
+    if os.path.isabs(raw_target) or abs_base is None:
+      abs_target = os.path.abspath(raw_target)
+    else:
+      abs_target = os.path.abspath(os.path.join(abs_base, raw_target))
+
+    if os.path.isfile(abs_target):
+      return True
+    if not os.path.isdir(abs_target):
+      continue
+    if is_ignored_dir_target(abs_target, base_dir=abs_base, ignore_dirs=ignored_set):
+      continue
+    for _root, dirs, filenames in os.walk(abs_target, followlinks=False):
+      dirs[:] = sorted(d for d in dirs if d not in ignored_set)
+      if filenames:
+        return True
+  return False
+
+
+def is_remote_semgrep_config(config_spec: str) -> bool:
+  """Returns True when ``config_spec`` names a Semgrep Registry pack or remote URL.
+
+  Args:
+    config_spec: Raw Semgrep ``--config`` string such as ``"p/security-audit"``,
+      ``"r/python.lang"``, ``"auto"``, ``"https://..."``, or a local path.
+
+  Returns:
+    True when the spec resolves remotely via Semgrep Registry or HTTP(S),
+    False when it represents a local filesystem directory or file path.
+  """
+  cleaned = str(config_spec or "").strip()
+  if not cleaned:
+    return False
+  lowered = cleaned.lower()
+  if lowered in ("auto", "policy"):
+    return True
+  return lowered.startswith(("p/", "r/", "s/", "http://", "https://"))
+
+
+def _dir_has_yaml_files(directory: str) -> bool:
+  """Returns True when ``directory`` contains at least one ``.yaml`` or ``.yml`` file."""
+  for _root, dirs, files in os.walk(directory, followlinks=False):
+    dirs[:] = sorted(
+        d
+        for d in dirs
+        if d not in _EXTERNAL_NON_RULE_DIRS
+        and d.lower() not in _EXTERNAL_NON_RULE_DIRS
+    )
+    for fname in files:
+      if fname.lower().endswith((".yaml", ".yml")):
+        return True
+  return False
+
+
+def _rule_file_matches_languages(
+    abs_file: str,
+    active_semgrep_tokens: Set[str],
+    generic_allowed: bool,
+) -> bool:
+  """Checks whether a candidate rule file matches active target languages or generic rules."""
+  file_langs = extract_rule_file_languages(abs_file)
+  if file_langs is None:
+    return False
+  for tok in file_langs:
+    if tok in GENERIC_SEMGREP_LANGUAGES and generic_allowed:
+      return True
+    canonical = EXTERNAL_LANGUAGE_DIR_ALIASES.get(tok, tok)
+    if tok in active_semgrep_tokens or canonical in active_semgrep_tokens:
+      return True
+  return False
+
+
+def _collect_language_safe_from_dir(
+    abs_dir: str,
+    active_canonical_langs: Set[str],
+    active_semgrep_tokens: Set[str],
+    generic_allowed: bool,
+    out_paths: List[str],
+) -> None:
+  """Recursively selects language-matched packs and rule files from an external rule directory."""
+  try:
+    entries = sorted(os.listdir(abs_dir))
+  except OSError:
+    return
+
+  for name in entries:
+    lowered = name.lower()
+    if name in _EXTERNAL_NON_RULE_DIRS or lowered in _EXTERNAL_NON_RULE_DIRS:
+      continue
+    child_path = os.path.abspath(os.path.join(abs_dir, name))
+    if os.path.isdir(child_path):
+      if os.path.islink(child_path):
+        continue
+      mapped_lang = EXTERNAL_LANGUAGE_DIR_ALIASES.get(lowered)
+      if mapped_lang is not None:
+        if mapped_lang == "generic":
+          if generic_allowed and _dir_has_yaml_files(child_path):
+            out_paths.append(child_path)
+        elif mapped_lang in active_canonical_langs:
+          if _dir_has_yaml_files(child_path):
+            out_paths.append(child_path)
+        continue
+      _collect_language_safe_from_dir(
+          child_path,
+          active_canonical_langs,
+          active_semgrep_tokens,
+          generic_allowed,
+          out_paths,
+      )
+    elif os.path.isfile(child_path) and lowered.endswith((".yaml", ".yml")):
+      if _rule_file_matches_languages(
+          child_path,
+          active_semgrep_tokens,
+          generic_allowed,
+      ):
+        out_paths.append(child_path)
+
+
+def select_extra_rule_configs(
+    extra_rule_dirs: Sequence[str],
+    extra_configs: Sequence[str],
+    detected_languages: Sequence[str],
+    config_languages: Sequence[str] = (),
+    *,
+    has_scannable_files: bool = True,
+    repo_root: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+) -> Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]:
+  """Validates and filters user-configured Semgrep rule directories and configs safely.
+
+  Prunes non-matching language subdirectories (including community packs and
+  GitLab ``rules/<license>/<lang>/`` layouts), skips non-Semgrep YAML files
+  such as ``mappings/``, filters flat YAML rule files by declared ``languages``
+  so language-A rules never load for language-B-only targets, and fails closed
+  on missing local paths.
+
+  Args:
+    extra_rule_dirs: Configured local rule directory or file paths.
+    extra_configs: Configured Semgrep Registry specs (``p/...``, ``r/...``) or
+      local config paths.
+    detected_languages: Detected programming languages in the scan targets.
+    config_languages: Detected config/IaC languages (such as ``terraform`` or
+      ``dockerfile``) in the scan targets.
+    has_scannable_files: True when targets contain scannable files so
+      ``generic`` and ``universal`` rules may apply.
+    repo_root: Optional workspace root for relative and ``{workspace}`` paths.
+    agent: Optional active agent name for ``{agent_data}`` token expansion.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
+
+  Returns:
+    Three-tuple ``(local_configs, remote_configs, errors)`` containing
+    deduplicated local paths, opt-in remote Registry specs, and validation
+    error messages for any missing local paths.
+  """
+  active_canonical_langs: Set[str] = set()
+  for lang in detected_languages:
+    active_canonical_langs.update(expand_query_languages(lang))
+  for cfg_lang in config_languages:
+    cleaned_cfg = str(cfg_lang or "").strip().lower()
+    if cleaned_cfg:
+      active_canonical_langs.add(cleaned_cfg)
+
+  active_semgrep_tokens: Set[str] = set(active_canonical_langs)
+  for lang in list(active_canonical_langs):
+    active_semgrep_tokens.update(SEMGREP_LANGUAGE_ALIASES.get(lang, ()))
+  for alias, canonical in EXTERNAL_LANGUAGE_DIR_ALIASES.items():
+    if canonical in active_canonical_langs:
+      active_semgrep_tokens.add(alias)
+
+  generic_allowed = bool(has_scannable_files)
+
+  local_candidates: List[str] = []
+  remote_configs: List[str] = []
+  seen_remote: Set[str] = set()
+  errors: List[str] = []
+
+  def _process_local_entry(raw_entry: str, field_name: str) -> None:
+    cleaned = str(raw_entry or "").strip()
+    if not cleaned:
+      return
+    expanded = expand_semgrep_rule_path(
+        cleaned,
+        workspace_dir=repo_root,
+        agent=agent,
+        home_dir=home_dir,
+        plugin_root=plugin_root,
+    )
+    if not expanded or not os.path.exists(expanded):
+      errors.append(
+          f"Configured {field_name} path does not exist: '{cleaned}'."
+      )
+      return
+    if os.path.isfile(expanded):
+      if _rule_file_matches_languages(
+          expanded,
+          active_semgrep_tokens,
+          generic_allowed,
+      ):
+        local_candidates.append(expanded)
+      return
+    if os.path.isdir(expanded):
+      _collect_language_safe_from_dir(
+          expanded,
+          active_canonical_langs,
+          active_semgrep_tokens,
+          generic_allowed,
+          local_candidates,
+      )
+
+  for raw_dir in extra_rule_dirs or ():
+    _process_local_entry(raw_dir, "semgrep.extraRuleDirs")
+
+  for raw_cfg in extra_configs or ():
+    cleaned = str(raw_cfg or "").strip()
+    if not cleaned:
+      continue
+    if is_remote_semgrep_config(cleaned):
+      if cleaned not in seen_remote:
+        seen_remote.add(cleaned)
+        remote_configs.append(cleaned)
+    else:
+      _process_local_entry(cleaned, "semgrep.extraConfigs")
+
+  deduped_local: List[str] = []
+  seen_real: Set[str] = set()
+  for path in local_candidates:
+    real_key = os.path.realpath(path)
+    if real_key not in seen_real:
+      seen_real.add(real_key)
+      deduped_local.append(path)
+
+  return tuple(deduped_local), tuple(remote_configs), tuple(errors)
+
+
+def resolve_default_rule_tiers(
+    *,
+    repo_root: Optional[str] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    rules_dir: str = DEFAULT_RULES_DIR,
+) -> Tuple[str, ...]:
+  """Resolves existing Makeflow default Semgrep rule tier directories in precedence order.
+
+  Probes optional project-local ``<repo_root>/.workflow/rules``, optional
+  user-global ``<agent_plugin_data>/rules``, and bundled Tier 1 ``rules_dir``.
+  Absent optional tiers are skipped without error and remaining paths are
+  deduplicated by ``os.path.realpath``.
+
+  Args:
+    repo_root: Optional workspace root directory for project-local tier discovery.
+    agent: Optional active agent name override for user-global tier discovery.
+    home_dir: Optional home directory override for hermetic testing.
+    rules_dir: Bundled Tier 1 Semgrep rules root directory.
+
+  Returns:
+    Ordered tuple of existing absolute rule tier directory paths.
+  """
+  candidates: List[str] = []
+  if repo_root:
+    candidates.append(os.path.abspath(os.path.join(repo_root, ".workflow", "rules")))
+  profile = AgentPathRegistry(home_dir=home_dir).get_profile(agent)
+  candidates.append(os.path.abspath(os.path.join(profile.plugin_data_dir, "rules")))
+  if rules_dir:
+    candidates.append(os.path.abspath(rules_dir))
+
+  existing: List[str] = []
+  seen_real: Set[str] = set()
+  for path in candidates:
+    if not os.path.isdir(path):
+      continue
+    real_key = os.path.realpath(path)
+    if real_key not in seen_real:
+      seen_real.add(real_key)
+      existing.append(path)
+  return tuple(existing)
+
+
 def select_rule_packs(
     languages: Sequence[str],
     *,
     rules_dir: str = DEFAULT_RULES_DIR,
+    include_generic: bool = False,
 ) -> Tuple[str, ...]:
   """Selects existing local Semgrep rule pack directories for ``languages``.
 
   Expands superset languages via ``expand_query_languages`` (for example
   ``typescript`` also checks ``javascript`` rules, and ``cpp`` also checks ``c``
-  rules).
+  rules). When ``include_generic`` is True, also includes language-agnostic
+  ``generic`` and ``universal`` subdirectories when present.
 
   Args:
     languages: Detected or requested canonical language names.
     rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+    include_generic: When True, include ``generic`` and ``universal`` rule
+      subdirectories alongside matching language packs.
 
   Returns:
     Sorted tuple of absolute language pack directory paths containing at least
     one ``*.yaml`` or ``*.yml`` rule file.
   """
-  if not languages or not rules_dir or not os.path.isdir(rules_dir):
+  if not rules_dir or not os.path.isdir(rules_dir):
+    return ()
+  if not languages and not include_generic:
     return ()
   candidate_langs: Set[str] = set()
   for lang in languages:
     candidate_langs.update(expand_query_languages(lang))
+  if include_generic:
+    candidate_langs.update(("generic", "universal"))
 
   selected: List[str] = []
   for lang in sorted(candidate_langs):
@@ -260,7 +653,7 @@ def select_rule_packs(
       continue
     try:
       has_yaml = any(
-          fname.endswith((".yaml", ".yml"))
+          fname.lower().endswith((".yaml", ".yml"))
           for fname in os.listdir(pack_dir)
           if os.path.isfile(os.path.join(pack_dir, fname))
       )
@@ -273,11 +666,18 @@ def select_rule_packs(
 
 def _build_semgrep_env(
     env: Optional[Mapping[str, str]] = None,
+    *,
+    allow_auth_env: bool = False,
 ) -> Dict[str, str]:
-  """Constructs a minimal allowlisted subprocess environment for offline Semgrep."""
+  """Constructs a minimal allowlisted subprocess environment for Semgrep."""
   source = os.environ if env is None else env
   clean: Dict[str, str] = {}
-  for key in _ALLOWED_SEMGREP_ENV_KEYS:
+  allowed_keys = (
+      _ALLOWED_SEMGREP_ENV_KEYS + _OPT_IN_SEMGREP_AUTH_ENV_KEYS
+      if allow_auth_env
+      else _ALLOWED_SEMGREP_ENV_KEYS
+  )
+  for key in allowed_keys:
     val = source.get(key)
     if val is not None:
       clean[key] = val
@@ -363,18 +763,42 @@ def run_semgrep_scan(
     semgrep_path: Optional[str] = None,
     env: Optional[Mapping[str, str]] = None,
     timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS,
+    extra_rule_dirs: Sequence[str] = (),
+    extra_configs: Sequence[str] = (),
+    enable_pro: bool = False,
+    include_default_tiers: bool = True,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
 ) -> SemgrepRunResult:
-  """Executes offline Makeflow Semgrep automated-scar rules against ``targets``.
+  """Executes Makeflow Semgrep automated-scar and user-configured rules against ``targets``.
+
+  Defaults to strictly offline execution across project-local
+  (``.workflow/rules``), user-global (``<agent_plugin_data>/rules``), bundled
+  Tier 1 rules, and configured ``extra_rule_dirs``. Opt-in ``enable_pro`` and
+  remote Registry ``extra_configs`` pass ``--pro`` and allowlisted Semgrep auth
+  variables only when explicitly enabled.
 
   Args:
     targets: Single path or iterable of target files or directories to scan.
     repo_root: Repository root directory used for ``.venv/bin`` discovery,
       relative target resolution, and subprocess working directory.
-    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` packs.
+    rules_dir: Bundled Tier 1 root directory containing ``<lang>/<SCAR-ID>.yaml``.
     languages: Optional explicit language filter overriding auto-detection.
     semgrep_path: Optional explicit path to the ``semgrep`` executable.
     env: Optional environment mapping overriding ``os.environ``.
     timeout: Subprocess timeout in seconds (default 120).
+    extra_rule_dirs: Optional user-configured local Semgrep rule directories or
+      YAML files filtered safely by detected languages.
+    extra_configs: Optional Semgrep Registry specs (such as ``p/security-audit``)
+      or local config paths.
+    enable_pro: When True, passes ``--pro`` and forwards ``SEMGREP_APP_TOKEN``.
+    include_default_tiers: When True, auto-discovers existing
+      ``.workflow/rules`` and ``<agent_plugin_data>/rules`` alongside
+      ``rules_dir``.
+    agent: Optional active agent identifier for user-global path expansion.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional plugin root override for ``{plugin_root}`` expansion.
 
   Returns:
     Immutable ``SemgrepRunResult`` capturing scan status, findings, or safe
@@ -385,17 +809,82 @@ def run_semgrep_scan(
   if not target_list:
     target_list = [active_root]
 
-  detected_langs = (
-      tuple(sorted({str(lang).strip().lower() for lang in languages if str(lang).strip()}))
-      if languages is not None
-      else detect_repo_languages(target_list, repo_root=active_root)
+  effective_home = (
+      home_dir
+      if home_dir is not None
+      else (env.get("HOME") if env is not None else None)
   )
-  packs = select_rule_packs(detected_langs, rules_dir=rules_dir)
-  if not packs:
+
+  if languages is not None:
+    detected_langs = tuple(
+        sorted({str(lang).strip().lower() for lang in languages if str(lang).strip()})
+    )
+    config_langs: Tuple[str, ...] = ()
+    has_files = any(
+        lang in GENERIC_SEMGREP_LANGUAGES or lang == "universal"
+        for lang in detected_langs
+    )
+  else:
+    detected_langs = detect_repo_languages(target_list, repo_root=active_root)
+    config_langs = detect_config_languages(target_list, repo_root=active_root)
+    has_files = bool(detected_langs or config_langs) or _has_scannable_files(
+        target_list, repo_root=active_root
+    )
+
+  extra_local_packs, remote_configs, config_errors = select_extra_rule_configs(
+      extra_rule_dirs=extra_rule_dirs,
+      extra_configs=extra_configs,
+      detected_languages=detected_langs,
+      config_languages=config_langs,
+      has_scannable_files=has_files,
+      repo_root=active_root,
+      agent=agent,
+      home_dir=effective_home,
+      plugin_root=plugin_root,
+  )
+  if config_errors:
+    return SemgrepRunResult(
+        status="ERROR",
+        languages=detected_langs,
+        errors=config_errors,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
+    )
+
+  tier_dirs = (
+      resolve_default_rule_tiers(
+          repo_root=active_root,
+          agent=agent,
+          home_dir=effective_home,
+          rules_dir=rules_dir,
+      )
+      if include_default_tiers
+      else ((os.path.abspath(rules_dir),) if rules_dir and os.path.isdir(rules_dir) else ())
+  )
+  combined_packs: List[str] = []
+  seen_real: Set[str] = set()
+  for tier_dir in tier_dirs:
+    for pack in select_rule_packs(
+        detected_langs, rules_dir=tier_dir, include_generic=has_files
+    ):
+      real_key = os.path.realpath(pack)
+      if real_key not in seen_real:
+        seen_real.add(real_key)
+        combined_packs.append(pack)
+  for extra_pack in extra_local_packs:
+    real_key = os.path.realpath(extra_pack)
+    if real_key not in seen_real:
+      seen_real.add(real_key)
+      combined_packs.append(extra_pack)
+
+  packs = tuple(combined_packs)
+  if not packs and not remote_configs:
     return SemgrepRunResult(
         status="NO_MATCHING_RULES",
         languages=detected_langs,
         rule_packs=(),
+        extra_configs=(),
+        pro_enabled=bool(enable_pro),
     )
 
   resolved_semgrep = semgrep_path or find_optional_tool(
@@ -411,6 +900,8 @@ def run_semgrep_scan(
         languages=detected_langs,
         rule_packs=packs,
         install_instructions=instructions,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
 
   cmd: List[str] = [
@@ -420,12 +911,18 @@ def run_semgrep_scan(
       "--disable-version-check",
       "--json",
   ]
+  if enable_pro:
+    cmd.append("--pro")
   for pack in packs:
     cmd.extend(["--config", pack])
+  for remote_cfg in remote_configs:
+    cmd.extend(["--config", remote_cfg])
   for ignored in sorted(SKIP_SCAN_DIRS):
     cmd.extend(["--exclude", ignored])
   cmd.append("--")
   cmd.extend(target_list)
+
+  allow_auth_env = bool(enable_pro or remote_configs)
 
   try:
     proc = subprocess.run(
@@ -433,7 +930,7 @@ def run_semgrep_scan(
         capture_output=True,
         text=True,
         cwd=active_root,
-        env=_build_semgrep_env(env),
+        env=_build_semgrep_env(env, allow_auth_env=allow_auth_env),
         timeout=timeout,
         shell=False,
         check=False,
@@ -445,6 +942,8 @@ def run_semgrep_scan(
         rule_packs=packs,
         errors=(f"Failed to execute semgrep: {exc}",),
         semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
 
   try:
@@ -457,6 +956,8 @@ def run_semgrep_scan(
         rule_packs=packs,
         errors=(f"Failed to parse semgrep JSON output: {err_detail}",),
         semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
 
   if findings:
@@ -467,6 +968,8 @@ def run_semgrep_scan(
         findings=findings,
         errors=engine_errors,
         semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
 
   if proc.returncode != 0 or engine_errors:
@@ -482,6 +985,8 @@ def run_semgrep_scan(
         rule_packs=packs,
         errors=tuple(err_msgs),
         semgrep_path=resolved_semgrep,
+        extra_configs=remote_configs,
+        pro_enabled=bool(enable_pro),
     )
 
   return SemgrepRunResult(
@@ -489,6 +994,8 @@ def run_semgrep_scan(
       languages=detected_langs,
       rule_packs=packs,
       semgrep_path=resolved_semgrep,
+      extra_configs=remote_configs,
+      pro_enabled=bool(enable_pro),
   )
 
 
@@ -593,6 +1100,10 @@ class SemgrepCheckScript(BaseScript):
     self.strict: bool = False
     self.as_json: bool = False
     self.require_semgrep: bool = False
+    self.extra_rule_dirs: List[str] = []
+    self.extra_configs: List[str] = []
+    self.enable_pro: bool = False
+    self.no_config: bool = False
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI options for Semgrep rule validation and scanning.
@@ -653,6 +1164,32 @@ class SemgrepCheckScript(BaseScript):
         help="Fail instead of warning when semgrep is not installed.",
     )
     parser.add_argument(
+        "--extra-rule-dir",
+        action="append",
+        dest="extra_rule_dirs",
+        default=[],
+        help="Additional local Semgrep rule directory or YAML file (repeatable).",
+    )
+    parser.add_argument(
+        "--extra-config",
+        action="append",
+        dest="extra_configs",
+        default=[],
+        help="Additional Semgrep Registry pack (for example p/security-audit) or local config path.",
+    )
+    parser.add_argument(
+        "--pro",
+        action="store_true",
+        dest="enable_pro",
+        help="Opt into Semgrep Pro Engine (--pro) and allow SEMGREP_APP_TOKEN.",
+    )
+    parser.add_argument(
+        "--no-config",
+        action="store_true",
+        dest="no_config",
+        help="Skip loading semgrep.* settings from cascaded workflow config files.",
+    )
+    parser.add_argument(
         "targets",
         nargs="*",
         help="Optional explicit files or directories to scan.",
@@ -665,6 +1202,10 @@ class SemgrepCheckScript(BaseScript):
     self.strict = bool(parsed.strict)
     self.as_json = bool(parsed.as_json)
     self.require_semgrep = bool(parsed.require_semgrep)
+    self.extra_rule_dirs = list(parsed.extra_rule_dirs or [])
+    self.extra_configs = list(parsed.extra_configs or [])
+    self.enable_pro = bool(parsed.enable_pro)
+    self.no_config = bool(parsed.no_config)
     self.targets = list(parsed.targets or [])
 
   def _run_rule_validation(self) -> int:
@@ -770,10 +1311,36 @@ class SemgrepCheckScript(BaseScript):
     else:
       scan_targets = [self.repo_root]
 
+    cfg_extra_dirs: List[str] = []
+    cfg_extra_configs: List[str] = []
+    cfg_enable_pro = False
+    home_dir = os.environ.get("HOME")
+    if not self.no_config:
+      loaded_cfg = WorkflowConfigLoader(
+          context=PathContext(workspace_dir=self.repo_root, home_dir=home_dir)
+      ).resolve_workflow_config()
+      semgrep_cfg = loaded_cfg.get("semgrep")
+      if isinstance(semgrep_cfg, dict):
+        cfg_extra_dirs = list(semgrep_cfg.get("extraRuleDirs") or [])
+        cfg_extra_configs = list(semgrep_cfg.get("extraConfigs") or [])
+        cfg_enable_pro = bool(semgrep_cfg.get("enablePro"))
+
+    merged_extra_dirs = _union_path_lists(
+        cfg_extra_dirs, self.extra_rule_dirs, home_dir=home_dir
+    )
+    merged_extra_configs = _union_str_lists(
+        cfg_extra_configs, self.extra_configs
+    )
+    merged_enable_pro = bool(cfg_enable_pro or self.enable_pro)
+
     result = run_semgrep_scan(
         scan_targets,
         repo_root=self.repo_root,
         rules_dir=self.rules_dir,
+        extra_rule_dirs=merged_extra_dirs,
+        extra_configs=merged_extra_configs,
+        enable_pro=merged_enable_pro,
+        home_dir=home_dir,
     )
 
     if self.as_json:
@@ -793,9 +1360,15 @@ class SemgrepCheckScript(BaseScript):
       return 0
 
     if result.status == "PASSED":
-      lang_str = ", ".join(result.languages)
+      lang_str = ", ".join(result.languages) if result.languages else "generic/config"
+      if result.pro_enabled:
+        mode_str = "pro/online"
+      elif result.extra_configs:
+        mode_str = "online"
+      else:
+        mode_str = "offline"
       self.stdout.write(
-          f"✔ Semgrep automated-scar check PASSED (offline, languages: {lang_str}).\n"
+          f"✔ Semgrep automated-scar check PASSED ({mode_str}, languages: {lang_str}).\n"
       )
       return 0
 

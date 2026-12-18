@@ -106,6 +106,23 @@ Args:
 Returns:
   Sorted list of absolute rule file paths (empty when directory is absent).
 
+### `extract_rule_file_languages(file_path: str) -> Optional[Tuple[str, ...]]`
+
+Extracts declared Semgrep language tokens from a candidate YAML rule file.
+
+Distinguishes genuine Semgrep rule files (top-level ``rules:`` list of rule
+mappings declaring ``id`` and non-empty ``languages``) from non-rule YAML
+files such as CI workflows, GitLab ``mappings/`` files, or test fixtures.
+Uses ``ruamel.yaml`` or ``PyYAML`` when installed and falls back to a
+zero-dependency full-file text parser when neither YAML library is available.
+
+Args:
+  file_path: Filesystem path to a candidate ``*.yaml`` or ``*.yml`` file.
+
+Returns:
+  Sorted deduplicated tuple of lowercase Semgrep language tokens declared in
+  the file, or ``None`` if the file is not a valid Semgrep rule document.
+
 ### `validate_semgrep_rules(*, rules_dir: str = DEFAULT_RULES_DIR, repo_root: Optional[str] = None, known_scars: Optional[Mapping[str, Mapping[str, Any]]] = None) -> SemgrepValidationResult`
 
 Validates canonical Semgrep rule YAML files, MIT licensing, and scar mapping.

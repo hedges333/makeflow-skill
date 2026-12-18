@@ -16,6 +16,7 @@ import re
 from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
 
 from lib.config.defaults import PLUGIN_ROOT
+from lib.python_files import SKIP_SCAN_DIRS
 from lib.scars.ontology import VALID_SCAR_LANGUAGES
 
 DEFAULT_RULES_DIR = os.path.join(
@@ -46,6 +47,7 @@ SEMGREP_LANGUAGE_ALIASES: Dict[str, Tuple[str, ...]] = {
     "csharp": ("csharp", "c#"),
     "dart": ("dart",),
     "elixir": ("elixir",),
+    "generic": ("generic", "regex"),
     "go": ("go", "golang"),
     "java": ("java",),
     "javascript": ("javascript", "js"),
@@ -62,6 +64,65 @@ SEMGREP_LANGUAGE_ALIASES: Dict[str, Tuple[str, ...]] = {
     "sql": ("sql",),
     "swift": ("swift",),
     "typescript": ("typescript", "ts"),
+    "universal": ("generic", "regex"),
+}
+
+GENERIC_SEMGREP_LANGUAGES = frozenset({"generic", "regex", "none"})
+
+EXTERNAL_NON_RULE_DIRS = frozenset({"mappings", ".github", "stats"}) | SKIP_SCAN_DIRS
+
+_INLINE_LANGS_RE = re.compile(r"(?m)^\s*languages\s*:\s*\[([^\]]*)\]")
+_BLOCK_LANG_ITEM_RE = re.compile(r"^\s*-\s*['\"]?([A-Za-z0-9_+#-]+)['\"]?\s*(?:#.*)?$")
+
+EXTERNAL_LANGUAGE_DIR_ALIASES: Dict[str, str] = {
+    "bash": "bash",
+    "sh": "bash",
+    "shell": "bash",
+    "c": "c",
+    "clojure": "clojure",
+    "cpp": "cpp",
+    "c++": "cpp",
+    "csharp": "csharp",
+    "c#": "csharp",
+    "dart": "dart",
+    "dockerfile": "dockerfile",
+    "docker": "dockerfile",
+    "elixir": "elixir",
+    "generic": "generic",
+    "go": "go",
+    "golang": "go",
+    "hcl": "hcl",
+    "html": "html",
+    "java": "java",
+    "javascript": "javascript",
+    "js": "javascript",
+    "json": "json",
+    "julia": "julia",
+    "kotlin": "kotlin",
+    "kt": "kotlin",
+    "lua": "lua",
+    "ocaml": "ocaml",
+    "php": "php",
+    "python": "python",
+    "py": "python",
+    "r": "r",
+    "regex": "generic",
+    "ruby": "ruby",
+    "rb": "ruby",
+    "rust": "rust",
+    "scala": "scala",
+    "solidity": "solidity",
+    "sql": "sql",
+    "swift": "swift",
+    "terraform": "terraform",
+    "tf": "terraform",
+    "toml": "toml",
+    "typescript": "typescript",
+    "ts": "typescript",
+    "universal": "generic",
+    "xml": "xml",
+    "yaml": "yaml",
+    "yml": "yaml",
 }
 
 _CANONICAL_SCAR_ID_RE = re.compile(
@@ -246,6 +307,105 @@ def discover_semgrep_rule_files(
   return sorted(found)
 
 
+def _extract_languages_zero_dep(raw_text: str) -> Optional[Tuple[str, ...]]:
+  """Zero-dependency Semgrep rule language extractor used when YAML libs are absent."""
+  if not re.search(r"(?m)^rules\s*:", raw_text):
+    return None
+  if not re.search(r"(?m)^\s*-?\s*id\s*:\s*\S+", raw_text):
+    return None
+  if not re.search(r"(?m)^\s*languages\s*:", raw_text):
+    return None
+
+  langs: Set[str] = set()
+  for match in _INLINE_LANGS_RE.finditer(raw_text):
+    for tok in match.group(1).split(","):
+      cleaned = tok.strip().strip("'\"").lower()
+      if cleaned:
+        langs.add(cleaned)
+
+  in_langs_block = False
+  for line in raw_text.splitlines():
+    if re.match(r"^\s*languages\s*:\s*(?:#.*)?$", line):
+      in_langs_block = True
+      continue
+    if in_langs_block:
+      stripped = line.strip()
+      if not stripped or stripped.startswith("#"):
+        continue
+      item_match = _BLOCK_LANG_ITEM_RE.match(line)
+      if item_match:
+        tok = item_match.group(1).strip().lower()
+        if tok:
+          langs.add(tok)
+      else:
+        in_langs_block = False
+
+  if not langs:
+    return None
+  return tuple(sorted(langs))
+
+
+def extract_rule_file_languages(file_path: str) -> Optional[Tuple[str, ...]]:
+  """Extracts declared Semgrep language tokens from a candidate YAML rule file.
+
+  Distinguishes genuine Semgrep rule files (top-level ``rules:`` list of rule
+  mappings declaring ``id`` and non-empty ``languages``) from non-rule YAML
+  files such as CI workflows, GitLab ``mappings/`` files, or test fixtures.
+  Uses ``ruamel.yaml`` or ``PyYAML`` when installed and falls back to a
+  zero-dependency full-file text parser when neither YAML library is available.
+
+  Args:
+    file_path: Filesystem path to a candidate ``*.yaml`` or ``*.yml`` file.
+
+  Returns:
+    Sorted deduplicated tuple of lowercase Semgrep language tokens declared in
+    the file, or ``None`` if the file is not a valid Semgrep rule document.
+  """
+  if not file_path or not os.path.isfile(file_path):
+    return None
+  try:
+    with open(file_path, "r", encoding="utf-8") as handle:
+      raw_text = handle.read()
+  except (OSError, UnicodeDecodeError):
+    return None
+
+  if detect_yaml_parser() is None:
+    return _extract_languages_zero_dep(raw_text)
+
+  try:
+    doc = load_yaml_document(raw_text)
+  except YamlParserUnavailableError:
+    return _extract_languages_zero_dep(raw_text)
+  except YamlParseError:
+    return None
+
+  raw_rules = doc.get("rules")
+  if not isinstance(raw_rules, list) or not raw_rules:
+    return None
+
+  langs: Set[str] = set()
+  has_valid_rule = False
+  for entry in raw_rules:
+    if not isinstance(entry, dict):
+      continue
+    rule_id = str(entry.get("id") or "").strip()
+    raw_langs = entry.get("languages")
+    if not rule_id or not isinstance(raw_langs, list) or not raw_langs:
+      continue
+    entry_langs = [
+        str(tok or "").strip().lower()
+        for tok in raw_langs
+        if str(tok or "").strip()
+    ]
+    if entry_langs:
+      has_valid_rule = True
+      langs.update(entry_langs)
+
+  if not has_valid_rule:
+    return None
+  return tuple(sorted(langs))
+
+
 def _load_known_scars_from_json(repo_root: str) -> Dict[str, Dict[str, Any]]:
   """Loads bundled Makeflow and upstream scar metadata from JSON trees."""
   scars: Dict[str, Dict[str, Any]] = {}
@@ -352,7 +512,7 @@ def validate_semgrep_rules(
       continue
 
     lang_dir, filename = parts
-    if lang_dir not in VALID_SCAR_LANGUAGES or lang_dir == "universal":
+    if lang_dir not in VALID_SCAR_LANGUAGES:
       errors.append(
           f"Rule '{rel_to_rules}' uses unsupported language directory '{lang_dir}'."
       )

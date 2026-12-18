@@ -78,5 +78,11 @@
     "queryLimit": 25,
     "includeDormant": true,
     "automationExposureThreshold": 3
+  },
+  "semgrep": {
+    "$comment": "Optional user Semgrep rule packs and Pro/Registry rulesets. Makeflow auto-discovers .workflow/rules/, {agent_data}/rules/, and bundled MIT rules offline. Add extraRuleDirs for Semgrep Community Edition rules, cloned semgrep-rules, cached Registry bundles (~/.semgrep/cache), or paid Semgrep Pro exports. You can also add third-party packs such as Trail of Bits, GitLab sast-rules, OWASP, or custom team repos. Both extraRuleDirs and extraConfigs union across user-global and project-local configs (like database.*). Add opt-in Registry packs (p/security-audit, r/...) to extraConfigs and set enablePro to true for --pro with SEMGREP_APP_TOKEN. Env overrides: MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS, MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS, MAKEFILE_WORKFLOW_SEMGREP_ENABLE_PRO.",
+    "extraRuleDirs": [],
+    "extraConfigs": [],
+    "enablePro": false
   }
 }

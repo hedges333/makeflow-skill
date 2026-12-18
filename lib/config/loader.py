@@ -34,6 +34,7 @@ from lib.config.normalizers import (
     _apply_release_env_overrides,
     _apply_review_env_overrides,
     _apply_scars_env_overrides,
+    _apply_semgrep_env_overrides,
     _apply_tracker_env_overrides,
     _apply_worker_env_overrides,
     _normalize_ci_config,
@@ -43,11 +44,13 @@ from lib.config.normalizers import (
     _normalize_release_config,
     _normalize_review_config,
     _normalize_scars_config,
+    _normalize_semgrep_config,
     _normalize_sync_config,
     _normalize_testing_config,
     _normalize_tracker_config,
     _normalize_workers_config,
     _parse_csv_env,
+    _union_path_lists,
     _union_str_lists,
     deep_merge,
     expand_user_path,
@@ -109,6 +112,10 @@ def _load_cascaded_config_layers(
       "testDatabases": [],
       "prodHosts": [],
   }
+  semgrep_lists_by_key = {
+      "extraRuleDirs": [],
+      "extraConfigs": [],
+  }
 
   loaded_project_local = False
   for cfg_path, label, layer_kind in candidates:
@@ -129,6 +136,11 @@ def _load_cascaded_config_layers(
           for db_key in ("prodDatabases", "testDatabases", "prodHosts"):
             if db_key in raw_db:
               db_lists_by_key[db_key].append(raw_db[db_key])
+        raw_semgrep = loaded.get("semgrep")
+        if isinstance(raw_semgrep, dict):
+          for sg_key in ("extraRuleDirs", "extraConfigs"):
+            if sg_key in raw_semgrep:
+              semgrep_lists_by_key[sg_key].append(raw_semgrep[sg_key])
     except (OSError, json.JSONDecodeError, UnicodeDecodeError):
       pass
 
@@ -136,7 +148,13 @@ def _load_cascaded_config_layers(
       db_key: _union_str_lists(*db_lists_by_key[db_key])
       for db_key in ("prodDatabases", "testDatabases", "prodHosts")
   }
-  return loaded_layers, loaded_sources, union_db_cfg
+  union_semgrep_cfg = {
+      "extraRuleDirs": _union_path_lists(
+          *semgrep_lists_by_key["extraRuleDirs"], home_dir=home_dir
+      ),
+      "extraConfigs": _union_str_lists(*semgrep_lists_by_key["extraConfigs"]),
+  }
+  return loaded_layers, loaded_sources, union_db_cfg, union_semgrep_cfg
 
 
 def load_default_config(plugin_root=None):
@@ -228,8 +246,10 @@ class WorkflowConfigLoader:
     )
 
     merged_cfg = load_default_config(plugin_root=ctx.plugin_root)
-    loaded_layers, loaded_sources, union_db_cfg = _load_cascaded_config_layers(
-        ws_paths, agent=ctx.agent, home_dir=ctx.home_dir
+    loaded_layers, loaded_sources, union_db_cfg, union_semgrep_cfg = (
+        _load_cascaded_config_layers(
+            ws_paths, agent=ctx.agent, home_dir=ctx.home_dir
+        )
     )
     for _, layer_data in loaded_layers:
       merged_cfg = deep_merge(merged_cfg, layer_data)
@@ -248,6 +268,18 @@ class WorkflowConfigLoader:
     }
     scars_cfg = _normalize_scars_config(
         merged_cfg.get("scars"), home_dir=ctx.home_dir
+    )
+    semgrep_cfg = _normalize_semgrep_config(
+        merged_cfg.get("semgrep"), home_dir=ctx.home_dir
+    )
+    semgrep_cfg["extraRuleDirs"] = _union_path_lists(
+        union_semgrep_cfg["extraRuleDirs"],
+        semgrep_cfg["extraRuleDirs"],
+        home_dir=ctx.home_dir,
+    )
+    semgrep_cfg["extraConfigs"] = _union_str_lists(
+        union_semgrep_cfg["extraConfigs"],
+        semgrep_cfg["extraConfigs"],
     )
     ci_cfg = _normalize_ci_config(merged_cfg.get("ci"))
     forge_cfg = _normalize_forge_config(merged_cfg.get("forge"))
@@ -297,6 +329,11 @@ class WorkflowConfigLoader:
     for env_var, _ in _apply_scars_env_overrides(scars_cfg, env=env_map):
       env_applied.append(env_var)
 
+    for env_var, _ in _apply_semgrep_env_overrides(
+        semgrep_cfg, env=env_map, home_dir=ctx.home_dir
+    ):
+      env_applied.append(env_var)
+
     state_cfg = {"completedCardAction": "unlink"}
     raw_state = merged_cfg.get("state")
     if isinstance(raw_state, dict):
@@ -332,6 +369,7 @@ class WorkflowConfigLoader:
         "sync": sync_cfg,
         "release": release_cfg,
         "scars": scars_cfg,
+        "semgrep": semgrep_cfg,
         "configSources": [path for path, _ in loaded_sources],
     }, source
 
@@ -349,7 +387,7 @@ class WorkflowConfigLoader:
     ctx = self.context
     env_map = self.env
     workspace_paths = (payload or {}).get("workspacePaths") or []
-    _, _, union_db_cfg = _load_cascaded_config_layers(
+    _, _, union_db_cfg, _ = _load_cascaded_config_layers(
         workspace_paths, agent=ctx.agent, home_dir=ctx.home_dir
     )
     db_cfg = {
@@ -399,11 +437,13 @@ class WorkflowConfigLoader:
     ws_list = [ws] if ws else []
 
     config = load_default_config(plugin_root=ctx.plugin_root)
-    loaded_layers, loaded_sources, union_db_cfg = _load_cascaded_config_layers(
-        ws_list,
-        agent=ctx.agent,
-        home_dir=ctx.home_dir,
-        allow_cwd_fallback=allow_cwd_fallback,
+    loaded_layers, loaded_sources, union_db_cfg, union_semgrep_cfg = (
+        _load_cascaded_config_layers(
+            ws_list,
+            agent=ctx.agent,
+            home_dir=ctx.home_dir,
+            allow_cwd_fallback=allow_cwd_fallback,
+        )
     )
     for _, layer_data in loaded_layers:
       config = deep_merge(config, layer_data)
@@ -416,6 +456,21 @@ class WorkflowConfigLoader:
     config["scars"] = _normalize_scars_config(
         config.get("scars"), home_dir=ctx.home_dir
     )
+    default_semgrep = _normalize_semgrep_config(
+        config.get("semgrep"), home_dir=ctx.home_dir
+    )
+    config["semgrep"] = {
+        "extraRuleDirs": _union_path_lists(
+            union_semgrep_cfg["extraRuleDirs"],
+            default_semgrep["extraRuleDirs"],
+            home_dir=ctx.home_dir,
+        ),
+        "extraConfigs": _union_str_lists(
+            union_semgrep_cfg["extraConfigs"],
+            default_semgrep["extraConfigs"],
+        ),
+        "enablePro": default_semgrep["enablePro"],
+    }
     config["configSources"] = [path for path, _ in loaded_sources]
     config["configSource"] = (
         loaded_sources[-1][0] if loaded_sources else "defaults"
@@ -460,6 +515,11 @@ class WorkflowConfigLoader:
 
     for env_var, val in _apply_scars_env_overrides(
         config["scars"], env=env_map
+    ):
+      config["envOverrides"].append(f"{env_var}={val}")
+
+    for env_var, val in _apply_semgrep_env_overrides(
+        config["semgrep"], env=env_map, home_dir=ctx.home_dir
     ):
       config["envOverrides"].append(f"{env_var}={val}")
 
