@@ -92,6 +92,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-527: Add scars.includeDormant config option (default true) and MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT across lib/config/, lib/scars/query.py, and mcp/server.py while keeping graduated scars excluded.
 - GH-521: Add configurable three-mode SCAR-TOOL-16 output-limit guard across PreToolUse and MCP, active bundled SCAR-TOOL-0016 FTS5 recall, and synchronized documentation.
 - GH-525: Add MIT Semgrep rule packs, offline static runner, missing-semgrep scar prose fallback, unified setup-venv, SessionStart install UX, and two graduated seed rules.
+- GH-526: Add session-wide Target 90 scar automation evaluation in lib/scars/automation.py, scars.automationExposureThreshold config and telemetry rollup, and four-digit SQLite citation filtering.
 
 ### Changed
 
