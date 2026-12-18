@@ -177,6 +177,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-509: Accept zero-NBO chat notices with trailing pause-gate prose on Target 42 and Target 45 while keeping non-empty NBO validation strict.
 - GH-505: Tighten the docker framework regex in lib/scars/metadata.py, clean stale upstream docker tags, and rebuild skills/makeflow/data/scars_registry.db.
 - GH-537: Expose polling timing metadata from workflow_poll_ci and bind Target 70 schedule timers to ci.pollIntervalSeconds.
+- GH-547: Move TICKET_JSON_FILENAME to leaf lib/active_state.py to break the cold-import cycle with lib/config and add cold-import regression tests.
 
 ### Removed
 
