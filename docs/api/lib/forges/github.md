@@ -101,7 +101,10 @@ Args:
   enable_session_parking: True to recommend parking when checks or reviews wait.
 
 Returns:
-  Normalized dictionary matching the ``poll_ci_status`` response schema.
+  Normalized dictionary matching the ``poll_ci_status`` response schema,
+  including ``pollIntervalSeconds``, ``quiescenceSeconds``, and (when
+  pending) ``quiescenceRemainingSeconds`` and
+  ``recommendedNextPollSeconds``.
 
 #### `GitHubForgeProvider.merge_change_request(self, pr_number: int = 0, branch: str = '', strategy: str = 'squash', delete_branch: bool = True) -> Dict[str, Any]`
 

@@ -119,7 +119,10 @@ def poll_ci_status(
   Returns:
     Dictionary describing CI completion, bot comments, peer review status,
     branch firewalling, session parking recommendation, landing readiness,
-    and decoupled ``forgeMode`` / ``trackerMode`` identifiers.
+    polling timing metadata (``pollIntervalSeconds``, ``quiescenceSeconds``,
+    and when pending ``quiescenceRemainingSeconds`` and
+    ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
+    ``trackerMode`` identifiers.
 
   Raises:
     TypeError: If ``context`` is not ``None`` and not a ``PathContext`` instance.
@@ -223,6 +226,22 @@ def poll_ci_status(
 
   result.setdefault("forgeMode", forge.provider_name)
   result.setdefault("trackerMode", tracker_mode)
+  result.setdefault("pollIntervalSeconds", p_sec)
+  result.setdefault("quiescenceSeconds", q_sec)
+  session_status = str(result.get("sessionStatus") or "").upper()
+  ci_status = str(result.get("ciStatus") or "").upper()
+  is_pending = (
+      not bool(result.get("readyToLand"))
+      and session_status
+      not in ("REMEDIATION_REQUIRED", "ERROR", "PR_MERGED", "PR_CLOSED")
+      and (
+          session_status in ("PENDING", "WAITING_REVIEW", "PARKED")
+          or ci_status in ("PENDING", "TIMEOUT")
+      )
+  )
+  if is_pending:
+    result.setdefault("quiescenceRemainingSeconds", q_sec)
+    result.setdefault("recommendedNextPollSeconds", p_sec)
   return result
 
 

@@ -8,6 +8,7 @@ declarations into one cohesive ``GitForgeProvider`` subclass.
 from dataclasses import dataclass
 import datetime
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ import time
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 import urllib.parse
 
-from lib.config import _parse_non_negative_int
+from lib.config import _parse_non_negative_int, _parse_positive_int
 from lib.forges.base import (
     ForgeCapabilities,
     GitForgeProvider,
@@ -697,6 +698,33 @@ def _build_parking_reason(
   return "Awaiting external review or CI completion"
 
 
+def _build_poll_timing_fields(
+    poll_interval_sec: int,
+    quiescence_sec: int,
+    *,
+    is_pending: bool,
+    quiescence_remaining: Optional[int] = None,
+) -> Dict[str, Any]:
+  """Builds additive polling interval and quiescence timing response fields."""
+  fields: Dict[str, Any] = {
+      "pollIntervalSeconds": poll_interval_sec,
+      "quiescenceSeconds": quiescence_sec,
+  }
+  if not is_pending:
+    return fields
+  if quiescence_remaining is None:
+    fields["quiescenceRemainingSeconds"] = quiescence_sec
+    fields["recommendedNextPollSeconds"] = poll_interval_sec
+    return fields
+  remaining = max(0, quiescence_remaining)
+  recommended = (
+      min(poll_interval_sec, remaining) if remaining > 0 else poll_interval_sec
+  )
+  fields["quiescenceRemainingSeconds"] = remaining
+  fields["recommendedNextPollSeconds"] = max(1, recommended)
+  return fields
+
+
 class GitHubForgeProvider(GitForgeProvider):
   """GitHub hosted forge provider backed by the ``gh`` CLI and GraphQL API."""
 
@@ -845,8 +873,13 @@ class GitHubForgeProvider(GitForgeProvider):
       enable_session_parking: True to recommend parking when checks or reviews wait.
 
     Returns:
-      Normalized dictionary matching the ``poll_ci_status`` response schema.
+      Normalized dictionary matching the ``poll_ci_status`` response schema,
+      including ``pollIntervalSeconds``, ``quiescenceSeconds``, and (when
+      pending) ``quiescenceRemainingSeconds`` and
+      ``recommendedNextPollSeconds``.
     """
+    eff_quiescence_sec = _parse_non_negative_int(quiescence_sec, 180)
+    eff_poll_interval_sec = _parse_positive_int(poll_interval_sec, 30)
     resolved_expected_branch = (
         expected_branch.strip()
         if isinstance(expected_branch, str) and expected_branch.strip()
@@ -859,6 +892,7 @@ class GitHubForgeProvider(GitForgeProvider):
 
     start_time = time.time()
     ci_completed_at: Optional[float] = None
+    last_quiescence_remaining: Optional[int] = None
     last_common_meta: Dict[str, Any] = {}
     graphql_query = (
         _PR_WITH_PROTECTION_GRAPHQL_QUERY
@@ -885,6 +919,12 @@ class GitHubForgeProvider(GitForgeProvider):
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
             **last_common_meta,
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=True,
+                quiescence_remaining=last_quiescence_remaining,
+            ),
             "message": (
                 f"Timed out after {int(elapsed_total)}s waiting for CI or"
                 " quiescence."
@@ -920,6 +960,11 @@ class GitHubForgeProvider(GitForgeProvider):
             "parkingRecommended": False,
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
             "message": f"gh api graphql failed: {stderr}",
         }
       except (
@@ -938,6 +983,11 @@ class GitHubForgeProvider(GitForgeProvider):
             "parkingRecommended": False,
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
             "message": f"Error parsing gh output: {exc}",
         }
 
@@ -964,6 +1014,11 @@ class GitHubForgeProvider(GitForgeProvider):
             "parkingRecommended": False,
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
             "message": (
                 f"PR #{pr_number} headRefName '{pr_head_branch}' does not match"
                 f" expected branch '{resolved_expected_branch}' (PR branch"
@@ -1014,6 +1069,11 @@ class GitHubForgeProvider(GitForgeProvider):
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
             **common_meta,
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
             "message": f"Pull request #{pr_number} is already {pr_state}.",
         }
 
@@ -1029,6 +1089,11 @@ class GitHubForgeProvider(GitForgeProvider):
             "unresolvedBotCommentsCount": 0,
             "botComments": [],
             **common_meta,
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=False,
+            ),
             "message": f"CI checks failed: {failed_checks}",
         }
 
@@ -1085,8 +1150,14 @@ class GitHubForgeProvider(GitForgeProvider):
           if ts is not None and ts > latest_activity:
             latest_activity = min(now, ts)
 
-        elapsed_since_activity = now - latest_activity
-        quiescence_ok = elapsed_since_activity >= quiescence_sec
+        elapsed_since_activity = max(0.0, now - latest_activity)
+        quiescence_ok = elapsed_since_activity >= eff_quiescence_sec
+        quiescence_remaining = (
+            0
+            if quiescence_ok
+            else math.ceil(max(0.0, eff_quiescence_sec - elapsed_since_activity))
+        )
+        last_quiescence_remaining = quiescence_remaining
         if quiescence_ok or max_wait_sec <= 1:
           remediation_required = (
               has_conflict or has_changes_requested or len(bot_comments) > 0
@@ -1162,7 +1233,7 @@ class GitHubForgeProvider(GitForgeProvider):
           elif not quiescence_ok:
             msg = (
                 f"CI completed; {int(elapsed_since_activity)}s of"
-                f" {quiescence_sec}s quiescence elapsed."
+                f" {eff_quiescence_sec}s quiescence elapsed."
             )
           elif peer_review_pending:
             msg = parking_reason + "."
@@ -1172,6 +1243,7 @@ class GitHubForgeProvider(GitForgeProvider):
                 f" {len(bot_comments)} unresolved bot comment(s)."
             )
 
+          is_pending = not ready_to_land and not remediation_required
           return {
               "mode": "github",
               "ciStatus": "SUCCESS",
@@ -1183,8 +1255,17 @@ class GitHubForgeProvider(GitForgeProvider):
               "unresolvedBotCommentsCount": len(bot_comments),
               "botComments": bot_comments,
               **common_meta,
+              **_build_poll_timing_fields(
+                  eff_poll_interval_sec,
+                  eff_quiescence_sec,
+                  is_pending=is_pending,
+                  quiescence_remaining=quiescence_remaining,
+              ),
               "message": msg,
           }
+      else:
+        ci_completed_at = None
+        last_quiescence_remaining = None
 
       if max_wait_sec <= 1:
         ci_status = "PENDING" if not all_completed else "SUCCESS"
@@ -1206,6 +1287,11 @@ class GitHubForgeProvider(GitForgeProvider):
               "unresolvedBotCommentsCount": len(bot_comments),
               "botComments": bot_comments,
               **common_meta,
+              **_build_poll_timing_fields(
+                  eff_poll_interval_sec,
+                  eff_quiescence_sec,
+                  is_pending=False,
+              ),
               "message": remediation_msg,
           }
         parking_reason = _build_parking_reason(
@@ -1226,10 +1312,16 @@ class GitHubForgeProvider(GitForgeProvider):
             "unresolvedBotCommentsCount": len(bot_comments),
             "botComments": bot_comments,
             **common_meta,
+            **_build_poll_timing_fields(
+                eff_poll_interval_sec,
+                eff_quiescence_sec,
+                is_pending=True,
+                quiescence_remaining=None,
+            ),
             "message": "CI in progress or awaiting quiescence window.",
         }
 
-      time.sleep(poll_interval_sec)
+      time.sleep(eff_poll_interval_sec)
 
   def merge_change_request(
       self,

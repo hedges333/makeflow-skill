@@ -55,7 +55,10 @@ Args:
 Returns:
   Dictionary describing CI completion, bot comments, peer review status,
   branch firewalling, session parking recommendation, landing readiness,
-  and decoupled ``forgeMode`` / ``trackerMode`` identifiers.
+  polling timing metadata (``pollIntervalSeconds``, ``quiescenceSeconds``,
+  and when pending ``quiescenceRemainingSeconds`` and
+  ``recommendedNextPollSeconds``), and decoupled ``forgeMode`` /
+  ``trackerMode`` identifiers.
 
 Raises:
   TypeError: If ``context`` is not ``None`` and not a ``PathContext`` instance.

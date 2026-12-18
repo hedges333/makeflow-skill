@@ -12,7 +12,7 @@ After opening a pull request, do not merge right away. Wait for remote continuou
 
 Check `workers["triage-worker"].mode` (default `"supervisor"`):
 
-- When `"supervisor"`, run Target 70 CI polling and bot triage directly in the supervisor session using single-probe `workflow_poll_ci` (`maxWaitSeconds: 1`) and timer-based wakeup without calling `invoke_subagent` or running shell `sleep` loops.
+- When `"supervisor"`, run Target 70 CI polling and bot triage directly in the supervisor session using single-probe `workflow_poll_ci` (`maxWaitSeconds: 1`) and timer-based wakeup without calling `invoke_subagent` or running shell `sleep` loops. Pass `recommendedNextPollSeconds` from `workflow_poll_ci` (or `ci.pollIntervalSeconds`) as `DurationSeconds` to `schedule(...)`. Never pick an arbitrary timer duration.
 - When `"subagent"`, delegate to an isolated child worker:
 
 1. **Never Sleep-Poll in the Supervisor**:
@@ -51,9 +51,9 @@ Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=bot_triage` to co
 
 In single-agent environments without subagent tools (such as basic command-line interfaces):
 1. **Single-Probe Non-Blocking Query**:
-   Call `workflow_poll_ci` with `maxWaitSeconds: 1` to query current CI status instantly without sleeping.
+   Call `workflow_poll_ci` with `maxWaitSeconds: 1` to query current CI status instantly without sleeping. The response includes `pollIntervalSeconds`, `quiescenceSeconds`, and (when pending) `quiescenceRemainingSeconds` and `recommendedNextPollSeconds`.
 2. **Timer-Based Wakeup**:
-   If CI is pending, schedule a one-shot timer or pause between probes rather than running continuous shell sleep loops.
+   If CI or quiescence is pending, call `schedule(DurationSeconds=...)` with `recommendedNextPollSeconds` from `workflow_poll_ci`. Use `ci.pollIntervalSeconds` when that field is omitted. Never pick an arbitrary delay or run shell sleep loops.
 
 ### 1.3 Review Bot Triage Actions
 

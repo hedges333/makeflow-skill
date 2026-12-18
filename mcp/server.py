@@ -409,7 +409,10 @@ def handle_tools_list(request_id):
           "name": "workflow_poll_ci",
           "description": (
               "Polls GitHub pull request checks and review comments until CI"
-              " completes and the review bot quiescence window passes."
+              " completes and the review bot quiescence window passes. Returns"
+              " pollIntervalSeconds, quiescenceSeconds, and (when pending)"
+              " quiescenceRemainingSeconds and recommendedNextPollSeconds for"
+              " timer-based wakeup."
           ),
           "inputSchema": {
               "type": "object",
