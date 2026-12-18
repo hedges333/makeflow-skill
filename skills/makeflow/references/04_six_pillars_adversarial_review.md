@@ -11,7 +11,7 @@ An agent that writes code possesses authoring bias. The author rationalizes comp
 ### 1.1 The Mandatory Un-Primed Context Gate
 Every code change must pass an adversarial code review before commit. The critic must not share the builder's conversational history. An un-primed context prevents the critic from inheriting the builder's false assumptions.
 
-### 1.2 The Dijkstra Blocker Barrier (`SCAR-REVIEW-05`, `SCAR-PROC-77`)
+### 1.2 The Dijkstra Blocker Barrier (`SCAR-REVIEW-0005`, `SCAR-PROC-77`)
 Adversarial review is an impassable boolean gate:
 $$\text{CanAdvanceToTarget45} \iff \operatorname{Count}(\text{CriticBlockers}) = 0$$
 
@@ -79,7 +79,7 @@ If a Tier 3 or Tier 2 subagent fails due to transient network or transport error
 
 ## 3. Target 40: Adversarial Review Protocol
 
-### 3.1 Verify Regression Receipt and Lock the Merkle Tree (`SCAR-GIT-23`, `SCAR-DIFF-05`, `SCAR-TEST-12`)
+### 3.1 Verify Regression Receipt and Lock the Merkle Tree (`SCAR-GIT-23`, `SCAR-DIFF-0005`, `SCAR-TEST-12`)
 Run the full active subproject regression sweep first. Stage all changes, record the Git Merkle tree hash, and enter Target 40:
 ```bash
 make -f .workflow/state/Makefile verify-regression
@@ -183,7 +183,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 
 ### 3. Architecture
 - **Contract and Symmetry Compliance**: Does the diff follow established project patterns and type contracts?
-- **API Diamond Invariant (`SCAR-API-06`)**: Does the design maintain a minimal, stable core spine with rich compositional periphery?
+- **API Diamond Invariant (`SCAR-API-0006`)**: Does the design maintain a minimal, stable core spine with rich compositional periphery?
 - **Anti-Speculative Defenses and Caller Grounding (`SCAR-ARCH-07`)**: Does the diff defend only against inputs and states reachable by verified, real callers? Prohibit speculative defense layers, multi-source prose regexes, or unrequested CLI flag-order permutation handling for internal scripts invoked only by deterministic targets. Balance "the problem could occur" against "the problem will occur": if an edge case is certain to occur for actual callers, it must be addressed; if it is merely hypothetical problem-hunting without observed failures, defer defense until a bug is observed or reported.
 - **Design Pattern Discipline**: Does the code use suitable Gang of Four or Game Programming Patterns (`14_design_patterns_and_architecture.md`) without introducing unnecessary abstraction layers?
 - **Persistence Boundaries**: Does the code use an ORM for standard entity relationships? If processing high-volume datasets, are parameterized queries cleanly encapsulated behind repository interfaces? Are all runtime values bound via parameters and dynamic SQL identifiers validated against static allowlists (`SCAR-SEC-0014`)?
@@ -205,7 +205,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 - **Intentional Non-Changes**: What trade-offs were made, and why were alternative approaches or untouched adjacent files intentionally left alone?
 - **Anticipation of Questions**: What questions will external human maintainers or automated bots raise? Are proactive explanations included?
 - **Documentation Content Accuracy and Code Snippet Parity (`SCAR-DOC-07`, `SCAR-PROC-159`)**: Do doc comments accurately describe every parameter, return type, raised exception, and usage example? Are documentation and README code snippets updated to match new API signatures and lifecycle invariants?
-- **Essential vs Counterfeit Invariants (`SCAR-INV-03`)**: Does the code defend essential business invariants rather than brittle implementation details?
+- **Essential vs Counterfeit Invariants (`SCAR-INV-0003`)**: Does the code defend essential business invariants rather than brittle implementation details?
 - **Simple English Compliance**: Do comments, plans, and commit messages follow this rule? Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Keep procedural sentences at 20 words or fewer.
 - **Socratic Probe**: What is the strongest objection an external reviewer could raise against this diff?
 
@@ -218,7 +218,7 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
   2. Re-throw unexpected errors in intermediate catch blocks.
   3. Release acquired locks in guaranteed `finally` blocks.
   4. Cancel pending timers or background subscriptions on teardown.
-- **Strict Exception Isolation (`SCAR-ERR-02`, `SCAR-ERR-03`)**:
+- **Strict Exception Isolation (`SCAR-LANG-DART-ERR-0002`, `SCAR-LANG-DART-ERR-0003`)**:
   Do boundary observers and catch blocks catch specific recoverable exception types (e.g. `on Exception catch`)? Broad, silent error-swallowing blocks (such as bare `catch` or catching root `Object`) are strictly prohibited.
 - **Defensive Validation & Range Clamping**:
   - Handle null pointers and empty collections explicitly.
@@ -295,7 +295,7 @@ Full review report: `.workflow/state/40_critic_review.md` (run `/artifact` in An
 Halt and wait for explicit human steering:
 - *"Proceed with remediation."*
 - *"Update documentation per the proposed strategy."*
-- *"Reject blocker as counterfeit per SCAR-INV-03."*
+- *"Reject blocker as counterfeit per SCAR-INV-0003."*
 - Confirm or adjust proposed NBO dispositions (`Apply`, `Skip`, or `Defer to issue`).
 
 After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
@@ -317,7 +317,7 @@ Present the review summary in chat using the exact six canonical headings. Write
 Running `approved-review` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
 `PreToolUse` verifies Target 45 chat conformance before allowing `T45 -> T50`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 
-### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-12`, `SCAR-REVIEW-28`, `SCAR-PROC-108`)
+### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)
 If the critic identifies non-blocking observations, read `review.nboDisplayFormat` from `workflow_get_config`.
 Format each item as a numbered entry when `review.nboDisplayFormat` is `"list"` (default).
 State the concrete problem from `.workflow/state/40_critic_review.md` under **Observation**.

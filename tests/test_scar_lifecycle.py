@@ -2832,5 +2832,460 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
     self.assertIn("CRUD", hits[0]["socratic_probe"])
 
 
+class TestAutomationExposureThresholdConfig(unittest.TestCase):
+  """Tests scars.automationExposureThreshold defaults, cascade, and env validation."""
+
+  def test_threshold_defaults_facade_parity_and_config_manifests(self) -> None:
+    """Default threshold is 3 across defaults.py, lib.config facade, default_config.json, and example."""
+    import lib.config as cfg
+    from lib.config import defaults
+
+    self.assertEqual(defaults.DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD, 3)
+    self.assertEqual(
+        defaults.SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
+        "MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD",
+    )
+    self.assertIs(
+        cfg.DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
+        defaults.DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
+    )
+    self.assertIs(
+        cfg.SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
+        defaults.SCARS_AUTOMATION_EXPOSURE_THRESHOLD_ENV_VAR,
+    )
+    self.assertEqual(
+        defaults.DEFAULT_WORKFLOW_CONFIG["scars"]["automationExposureThreshold"],
+        3,
+    )
+    for rel_path in ("default_config.json", os.path.join(".workflow", "config.json.example")):
+      with open(os.path.join(_REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+      self.assertEqual(data["scars"]["automationExposureThreshold"], 3)
+
+  def test_threshold_cascades_across_files_and_env_with_strict_validation(
+      self,
+  ) -> None:
+    """Config cascade honors positive integers and falls back to 3 on bool, zero, negative, or garbage."""
+    from lib.config.agent_paths import AgentPathRegistry, PathContext
+    from lib.config.loader import WorkflowConfigLoader
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "ws")
+      os.makedirs(fake_home)
+      os.makedirs(os.path.join(ws_dir, ".workflow"))
+
+      ctx = PathContext(workspace_dir=ws_dir, agent="gemini", home_dir=fake_home)
+      default_cfg = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
+      self.assertEqual(default_cfg["scars"]["automationExposureThreshold"], 3)
+
+      # User-global override
+      profile = AgentPathRegistry(home_dir=fake_home).get_profile("gemini")
+      os.makedirs(os.path.dirname(profile.global_config_path), exist_ok=True)
+      with open(profile.global_config_path, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"automationExposureThreshold": 5}}, fh)
+      global_cfg = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
+      self.assertEqual(global_cfg["scars"]["automationExposureThreshold"], 5)
+
+      # Project-local override beats user-global
+      local_cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      with open(local_cfg_path, "w", encoding="utf-8") as fh:
+        json.dump({"scars": {"automationExposureThreshold": 7}}, fh)
+      local_cfg = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
+      self.assertEqual(local_cfg["scars"]["automationExposureThreshold"], 7)
+
+      # Env override beats project-local
+      env_cfg = WorkflowConfigLoader(
+          context=ctx,
+          env={"MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD": "2"},
+      ).resolve_workflow_config()
+      self.assertEqual(env_cfg["scars"]["automationExposureThreshold"], 2)
+      self.assertIn(
+          "MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD=2",
+          env_cfg["envOverrides"],
+      )
+
+      # Invalid env values leave project-local value intact
+      for bad_env in ("0", "-1", "true", "abc", "\u0663"):
+        with self.subTest(bad_env=bad_env):
+          kept = WorkflowConfigLoader(
+              context=ctx,
+              env={"MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD": bad_env},
+          ).resolve_workflow_config()
+          self.assertEqual(kept["scars"]["automationExposureThreshold"], 7)
+
+      # Invalid file values (bool, 0, negative, string) fall back to 3
+      for bad_file in (True, False, 0, -2, "invalid", None):
+        with self.subTest(bad_file=bad_file):
+          with open(local_cfg_path, "w", encoding="utf-8") as fh:
+            json.dump({"scars": {"automationExposureThreshold": bad_file}}, fh)
+          fb = WorkflowConfigLoader(context=ctx, env={}).resolve_workflow_config()
+          self.assertEqual(fb["scars"]["automationExposureThreshold"], 3)
+
+
+class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
+  """Tests lib/scars/automation.py threshold filtering, fail-closed lookup, lifecycle exclusion, and classification."""
+
+  def test_lib_automation_module_has_no_shebang_and_resolves_threshold(self) -> None:
+    """lib/scars/automation.py obeys SCAR-ARCH-05 and validates threshold overrides strictly."""
+    from lib.scars.automation import resolve_automation_exposure_threshold
+
+    mod_path = os.path.join(_REPO_ROOT, "lib", "scars", "automation.py")
+    with open(mod_path, "r", encoding="utf-8") as fh:
+      self.assertFalse(fh.readline().startswith("#!"))
+
+    self.assertEqual(resolve_automation_exposure_threshold(), 3)
+    self.assertEqual(
+        resolve_automation_exposure_threshold(
+            {"scars": {"automationExposureThreshold": 5}}
+        ),
+        5,
+    )
+    self.assertEqual(
+        resolve_automation_exposure_threshold(
+            {"scars": {"automationExposureThreshold": 5}}, override=2
+        ),
+        2,
+    )
+    for bad_override in (0, -3, True, False, "2"):
+      with self.subTest(bad_override=bad_override):
+        with self.assertRaises(ValueError):
+          resolve_automation_exposure_threshold(override=bad_override)  # type: ignore[arg-type]
+
+  def test_classify_enforcement_mechanisms_covers_semgrep_ast_linter_and_hook(
+      self,
+  ) -> None:
+    """Enforcement classifier maps Python/Bash/workflow scars to deterministic checks with tier-aware hints."""
+    from lib.scars.automation import classify_enforcement_mechanisms
+
+    py_sec = classify_enforcement_mechanisms(
+        scar_id="SCAR-LANG-PYTHON-SEC-0099",
+        category="SEC",
+        languages=("python",),
+        title="Avoid insecure yaml.load calls",
+        reflex="Use yaml.safe_load instead of yaml.load.",
+        source_tier="bundled",
+    )
+    py_mechs = [opt.mechanism for opt in py_sec]
+    self.assertIn("semgrep", py_mechs)
+    self.assertIn("ast_check", py_mechs)
+    self.assertIn("linter", py_mechs)
+    semgrep_opt = [opt for opt in py_sec if opt.mechanism == "semgrep"][0]
+    self.assertIn(
+        "skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0099.yaml",
+        semgrep_opt.target_hint,
+    )
+
+    local_py = classify_enforcement_mechanisms(
+        scar_id="SCAR-LOCAL-DB-0001",
+        category="DB",
+        languages=("python",),
+        title="Validate DB URL",
+        reflex="Check URL before connect.",
+        source_tier="project",
+    )
+    local_semgrep = [opt for opt in local_py if opt.mechanism == "semgrep"][0]
+    self.assertIn(
+        ".workflow/rules/python/SCAR-LOCAL-DB-0001.yaml",
+        local_semgrep.target_hint,
+    )
+
+    wf_git = classify_enforcement_mechanisms(
+        scar_id="SCAR-LOCAL-GIT-0001",
+        category="GIT",
+        languages=("universal",),
+        title="Block force push to protected branches",
+        reflex="Halt any PreToolUse git push --force command before execution.",
+        source_tier="project",
+    )
+    wf_mechs = [opt.mechanism for opt in wf_git]
+    self.assertEqual(wf_mechs[0], "hook_script")
+
+    sh_lint = classify_enforcement_mechanisms(
+        scar_id="SCAR-LANG-BASH-SH-0009",
+        category="SH",
+        languages=("bash",),
+        title="Quote shell variables in subshells",
+        reflex="Quote every shell expansion.",
+        source_tier="bundled",
+    )
+    sh_mechs = [opt.mechanism for opt in sh_lint]
+    self.assertIn("linter", sh_mechs)
+    self.assertIn("semgrep", sh_mechs)
+    self.assertIn("hook_script", sh_mechs)
+
+  def test_evaluator_excludes_enforced_legacy_inactive_and_fails_closed_on_missing_or_corrupt_db(
+      self,
+  ) -> None:
+    """Evaluator handles active/dormant/user/custom tiers, excludes automated/hybrid/legacy/enforced_by/inactive, and fails closed on missing or corrupt DB rows."""
+    from lib.scars.automation import (
+        SessionAutomationEvaluator,
+        render_automation_candidates_markdown,
+    )
+    from lib.scars.closeout import ExposedScarEntry
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      proj_db = os.path.join(tmp_root, "project_scars.db")
+      user_db = os.path.join(tmp_root, "user_scars.db")
+      custom_db = os.path.join(tmp_root, "custom_scars.db")
+      bundled_db = os.path.join(tmp_root, "bundled_scars.db")
+      corrupt_db = os.path.join(tmp_root, "corrupt_scars.db")
+
+      with open(corrupt_db, "wb") as fh:
+        fh.write(b"not a valid sqlite database file")
+
+      conn_b = sqlite3.connect(bundled_db)
+      try:
+        init_scars_db_schema(conn_b)
+        cur_b = conn_b.cursor()
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-LANG-PYTHON-DB-0001",
+            title="Close sqlite3 connections explicitly",
+            lifecycle="active",
+            languages='["python"]',
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-LANG-PYTHON-SEC-0001",
+            title="Already automated scar",
+            lifecycle="automated",
+            enforced_by="semgrep:skills/makeflow/data/rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+            languages='["python"]',
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-TOOL-0016",
+            title="Already hybrid scar",
+            lifecycle="hybrid",
+            enforced_by="lib/guards/output_limit_guard.py",
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-WIRE-0001",
+            title="Bundled active but locally automated",
+            lifecycle="active",
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-ARCH-0099",
+            title="Ignored inactive scar",
+            active=0,
+            lifecycle="active",
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-LEGACY-0001",
+            title="Unmigrated legacy graduated scar",
+            lifecycle="graduated",
+            enforced_by="lib/guards/legacy_guard.py",
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-DORMANT-0001",
+            title="Dormant non-enforced scar still exposed",
+            lifecycle="dormant",
+            languages='["python"]',
+        )
+        _insert_complete_row(
+            cur_b,
+            scar_id="SCAR-ENFORCED-0001",
+            title="Active row carrying enforced_by reference",
+            lifecycle="active",
+            enforced_by="lib/guards/custom_guard.py",
+        )
+        conn_b.commit()
+      finally:
+        conn_b.close()
+
+      conn_p = sqlite3.connect(proj_db)
+      try:
+        init_scars_db_schema(conn_p)
+        cur_p = conn_p.cursor()
+        _insert_complete_row(
+            cur_p,
+            scar_id="SCAR-LOCAL-DB-0001",
+            title="Validate DB URL before connect",
+            source="local",
+            lifecycle="active",
+            languages='["python"]',
+        )
+        _insert_complete_row(
+            cur_p,
+            scar_id="SCAR-WIRE-0001",
+            title="Locally enforced override",
+            source="local",
+            lifecycle="automated",
+            enforced_by="lib/guards/wire_guard.py",
+        )
+        _insert_complete_row(
+            cur_p,
+            scar_id="SCAR-LOCAL-API-0002",
+            title="Below threshold local scar",
+            source="local",
+            lifecycle="active",
+        )
+        conn_p.commit()
+      finally:
+        conn_p.close()
+
+      conn_u = sqlite3.connect(user_db)
+      try:
+        init_scars_db_schema(conn_u)
+        cur_u = conn_u.cursor()
+        _insert_complete_row(
+            cur_u,
+            scar_id="SCAR-USER-API-0001",
+            title="Avoid bare HTTP requests",
+            source="user",
+            lifecycle="active",
+            languages='["python"]',
+        )
+        conn_u.commit()
+      finally:
+        conn_u.close()
+
+      conn_c = sqlite3.connect(custom_db)
+      try:
+        init_scars_db_schema(conn_c)
+        cur_c = conn_c.cursor()
+        _insert_complete_row(
+            cur_c,
+            scar_id="SCAR-CUSTOM-SEC-0001",
+            title="Check custom tenant header",
+            source="custom",
+            lifecycle="active",
+            languages='["python"]',
+        )
+        conn_c.commit()
+      finally:
+        conn_c.close()
+
+      def _m(runs, cited=(), healthy=0, hotfix=0, a1=0):
+        return {
+            "runIds": frozenset(runs),
+            "citedRunIds": frozenset(cited),
+            "triggeredRunIds": frozenset(),
+            "soakHealthy": healthy,
+            "soakHotfix": hotfix,
+            "soakRollback": 0,
+            "soakPending": 0,
+            "axis1Regressions": a1,
+        }
+
+      metrics = {
+          ("SCAR-LOCAL-DB-0001", "project"): _m(("r1", "r2"), ("r1",), healthy=2),
+          ("SCAR-USER-API-0001", "user"): _m(("r1", "r2"), healthy=2),
+          ("SCAR-CUSTOM-SEC-0001", "custom"): _m(("r1", "r2"), healthy=2),
+          ("SCAR-LANG-PYTHON-DB-0001", "bundled"): _m(
+              ("r1", "r2", "r3"), ("r2", "r3"), healthy=2, hotfix=1, a1=1
+          ),
+          ("SCAR-DORMANT-0001", "bundled"): _m(("r1", "r2"), healthy=2),
+          ("SCAR-LANG-PYTHON-SEC-0001", "bundled"): _m(("r1", "r2", "r3", "r4"), healthy=4),
+          ("SCAR-TOOL-0016", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-WIRE-0001", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-ARCH-0099", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-LEGACY-0001", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-ENFORCED-0001", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-PHANTOM-9999", "bundled"): _m(("r1", "r2", "r3"), healthy=3),
+          ("SCAR-LOCAL-API-0002", "project"): _m(("r1",), healthy=1),
+      }
+
+      exposed = (
+          ExposedScarEntry("SCAR-LOCAL-DB-0001", "project", "queried"),
+          ExposedScarEntry("SCAR-USER-API-0001", "user", "queried"),
+          ExposedScarEntry("SCAR-CUSTOM-SEC-0001", "custom", "queried"),
+          ExposedScarEntry("SCAR-LANG-PYTHON-DB-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-DORMANT-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-LANG-PYTHON-SEC-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-TOOL-0016", "bundled", "queried"),
+          ExposedScarEntry("SCAR-WIRE-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-ARCH-0099", "bundled", "queried"),
+          ExposedScarEntry("SCAR-LEGACY-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-ENFORCED-0001", "bundled", "queried"),
+          ExposedScarEntry("SCAR-PHANTOM-9999", "bundled", "queried"),
+          ExposedScarEntry("SCAR-LOCAL-API-0002", "project", "queried"),
+          ExposedScarEntry("SCAR-PROC-102", "core-md", "cited"),
+      )
+
+      evaluator = SessionAutomationEvaluator(
+          threshold=3,
+          db_paths=(proj_db, user_db, custom_db, bundled_db),
+          project_db=proj_db,
+          user_db=user_db,
+          bundled_db=bundled_db,
+          telemetry_metrics=metrics,
+      )
+      report = evaluator.evaluate(
+          exposed,
+          cited_scar_ids=("SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0001"),
+          current_run_id="r_current",
+      )
+      self.assertEqual(report.threshold, 3)
+      self.assertEqual(report.excluded_enforced_count, 6)
+      self.assertEqual(report.excluded_unresolved_count, 1)
+      self.assertEqual(report.below_threshold_count, 1)
+      self.assertEqual(
+          [c.scar_id for c in report.candidates],
+          [
+              "SCAR-LANG-PYTHON-DB-0001",
+              "SCAR-LOCAL-DB-0001",
+              "SCAR-CUSTOM-SEC-0001",
+              "SCAR-DORMANT-0001",
+              "SCAR-USER-API-0001",
+          ],
+      )
+
+      by_id = {c.scar_id: c for c in report.candidates}
+      # Verify every crossoverContext sentence stays <= 25 words (NBO-4)
+      for cand in report.candidates:
+        for sentence in [s.strip() for s in cand.crossover_context.split(".") if s.strip()]:
+          self.assertLessEqual(len(sentence.split()), 25, msg=sentence)
+
+      self.assertEqual(by_id["SCAR-LANG-PYTHON-DB-0001"].n_exposed, 4)
+      self.assertEqual(by_id["SCAR-LANG-PYTHON-DB-0001"].n_cited, 3)
+      self.assertEqual(
+          by_id["SCAR-LANG-PYTHON-DB-0001"].recommended_action_kind,
+          "upstream_automation_proposal",
+      )
+      self.assertIn("SCAR-PROC-108", by_id["SCAR-LANG-PYTHON-DB-0001"].recommended_action)
+      self.assertEqual(by_id["SCAR-DORMANT-0001"].lifecycle, "dormant")
+
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("--tier project", by_id["SCAR-LOCAL-DB-0001"].recommended_action)
+      self.assertEqual(by_id["SCAR-USER-API-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("--tier user", by_id["SCAR-USER-API-0001"].recommended_action)
+      self.assertEqual(by_id["SCAR-CUSTOM-SEC-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("--tier custom", by_id["SCAR-CUSTOM-SEC-0001"].recommended_action)
+      self.assertIn(custom_db, by_id["SCAR-CUSTOM-SEC-0001"].recommended_action)
+
+      # BLOCKER-2: Corrupt/unreadable SQLite registry fails closed with zero candidates
+      corrupt_eval = SessionAutomationEvaluator(
+          threshold=1,
+          db_paths=(corrupt_db,),
+          bundled_db=corrupt_db,
+          telemetry_metrics=metrics,
+      )
+      corrupt_report = corrupt_eval.evaluate(
+          (ExposedScarEntry("SCAR-LANG-PYTHON-SEC-0001", "bundled", "queried"),),
+          current_run_id="r_current",
+      )
+      self.assertEqual(corrupt_report.candidates, ())
+      self.assertEqual(corrupt_report.excluded_unresolved_count, 1)
+      self.assertEqual(corrupt_report.summary, "")
+      self.assertEqual(render_automation_candidates_markdown(corrupt_report), "")
+
+      # Re-evaluating with an already-recorded run_id does NOT double count
+      report_idempotent = evaluator.evaluate(
+          (ExposedScarEntry("SCAR-LOCAL-DB-0001", "project", "queried"),),
+          cited_scar_ids=("SCAR-LOCAL-DB-0001",),
+          current_run_id="r1",
+      )
+      self.assertEqual(report_idempotent.candidates, ())
+      self.assertEqual(report_idempotent.below_threshold_count, 1)
+      self.assertEqual(report_idempotent.summary, "")
+      self.assertEqual(render_automation_candidates_markdown(report_idempotent), "")
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -2062,5 +2062,531 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
           self.assertEqual(res_s[expected_key], [scar_id])
 
 
+class TestTelemetryCitationsAndExposedSqliteScars(unittest.TestCase):
+  """Tests ScarTelemetryStore citation metrics and closeout SQLite cited-scar extraction."""
+
+  def test_telemetry_store_persists_cited_exposures_and_computes_metrics_without_double_counting(
+      self,
+  ) -> None:
+    """ingest_receipt records cited_scar_ids and get_scar_exposure_metrics tracks distinct runs."""
+    from lib.scars.closeout import ScarMiningReceipt
+    from lib.scars.telemetry import ScarTelemetryStore, compute_repo_fingerprint
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      telemetry_db = os.path.join(tmp_root, "scar_telemetry.db")
+      store = ScarTelemetryStore(telemetry_db)
+      self.assertEqual(store.get_scar_exposure_metrics(), {})
+
+      fp = compute_repo_fingerprint(os.path.join(tmp_root, "repo"))
+      r1 = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-101",
+          disposition="no_scars",
+          reason="Clean run 1.",
+          regret_signal_count=0,
+          scars_exposed=(
+              {
+                  "scarId": "SCAR-LOCAL-DB-0001",
+                  "sourceTier": "project",
+                  "exposureKind": "queried",
+              },
+              {
+                  "scarId": "SCAR-LANG-PYTHON-DB-0001",
+                  "sourceTier": "bundled",
+                  "exposureKind": "queried",
+              },
+          ),
+          sealed_at="2026-12-16T10:00:00Z",
+      )
+      r2 = ScarMiningReceipt(
+          schema_version=1,
+          ticket_id="GH-102",
+          disposition="no_scars",
+          reason="Clean run 2.",
+          regret_signal_count=0,
+          scars_exposed=(
+              {
+                  "scarId": "SCAR-LOCAL-DB-0001",
+                  "sourceTier": "project",
+                  "exposureKind": "queried",
+              },
+          ),
+          sealed_at="2026-12-16T11:00:00Z",
+      )
+
+      ing1 = store.ingest_receipt(
+          r1,
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+          cited_scar_ids=("SCAR-LOCAL-DB-0001",),
+      )
+      ing2 = store.ingest_receipt(
+          r2,
+          repo_fingerprint=fp,
+          makeflow_version="1.0.0",
+          cited_scar_ids=(),
+      )
+      store.update_soak(
+          soak_status="healthy", run_id=ing1["runId"]
+      )
+
+      stats = store.compute_stats(tier="all")
+      by_id = {row["scarId"]: row for row in stats["scars"]}
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"]["nExposed"], 2)
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"]["nCited"], 1)
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"]["nTriggered"], 0)
+      self.assertEqual(by_id["SCAR-LOCAL-DB-0001"]["soakHealthy"], 1)
+
+      metrics = store.get_scar_exposure_metrics(scar_ids=("SCAR-LOCAL-DB-0001",))
+      proj_metric = metrics[("SCAR-LOCAL-DB-0001", "project")]
+      self.assertEqual(proj_metric["runIds"], frozenset({ing1["runId"], ing2["runId"]}))
+      self.assertEqual(proj_metric["citedRunIds"], frozenset({ing1["runId"]}))
+      self.assertEqual(proj_metric["soakHealthy"], 1)
+      self.assertEqual(proj_metric["soakPending"], 1)
+      self.assertNotIn(("SCAR-LANG-PYTHON-DB-0001", "bundled"), metrics)
+
+  def test_audit_extracts_cited_sqlite_scars_even_when_absent_from_loaded_scars(
+      self,
+  ) -> None:
+    """audit_target90_state retains cited SQLite scars across tiers and tracks cited_scar_ids."""
+    from lib.scars.closeout import audit_target90_state
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8") as fh:
+        json.dump({"ticketId": "GH-526"}, fh)
+      with open(os.path.join(state_dir, "loaded_scars.json"), "w", encoding="utf-8") as fh:
+        json.dump({"ticketId": "GH-526", "loadedIds": ["SCAR-LOCAL-DB-0001"]}, fh)
+      with open(
+          os.path.join(state_dir, "15_archaeology_receipt.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "applicable_scars": [
+                    {"id": "SCAR-LOCAL-DB-0001", "probe": "Check DB URL?"},
+                    {"id": "SCAR-USER-API-0004", "probe": "Check API flag?"},
+                ]
+            },
+            fh,
+        )
+      with open(
+          os.path.join(state_dir, "30_tdd_report.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "applied_scars": ["SCAR-CUSTOM-SEC-0002", "SCAR-LANG-PYTHON-DB-0001"],
+            },
+            fh,
+        )
+
+      report = audit_target90_state(state_dir)
+      exposed_by_id = {e.scar_id: e for e in report.scars_exposed}
+      self.assertEqual(exposed_by_id["SCAR-LOCAL-DB-0001"].exposure_kind, "queried")
+      self.assertEqual(exposed_by_id["SCAR-USER-API-0004"].source_tier, "user")
+      self.assertEqual(exposed_by_id["SCAR-USER-API-0004"].exposure_kind, "cited")
+      self.assertEqual(exposed_by_id["SCAR-CUSTOM-SEC-0002"].source_tier, "custom")
+      self.assertEqual(exposed_by_id["SCAR-CUSTOM-SEC-0002"].exposure_kind, "cited")
+      self.assertEqual(exposed_by_id["SCAR-LANG-PYTHON-DB-0001"].source_tier, "bundled")
+      self.assertEqual(exposed_by_id["SCAR-LANG-PYTHON-DB-0001"].exposure_kind, "cited")
+      self.assertIn("SCAR-LOCAL-DB-0001", report.cited_scar_ids)
+      self.assertIn("SCAR-USER-API-0004", report.cited_scar_ids)
+      self.assertIn("SCAR-CUSTOM-SEC-0002", report.cited_scar_ids)
+      self.assertIn("SCAR-LANG-PYTHON-DB-0001", report.cited_scar_ids)
+
+  def test_audit_ignores_two_digit_rubric_ids_as_bundled_sqlite_scars_and_resolves_workspace_config(
+      self,
+  ) -> None:
+    """BLOCKER-1 and NBO-3: 2-digit non-core-md IDs never enter bundled SQLite tier; direct audit reads workspace config."""
+    from lib.scars.closeout import audit_target90_state
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"scars": {"automationExposureThreshold": 1}}, fh)
+      with open(os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8") as fh:
+        json.dump({"ticketId": "GH-526"}, fh)
+      with open(
+          os.path.join(state_dir, "40_critic_review_round1.json"),
+          "w",
+          encoding="utf-8",
+      ) as fh:
+        json.dump(
+            {
+                "round": 1,
+                "verdict": "APPROVED",
+                "pillars": {
+                    "intent": "Checked SCAR-API-06, SCAR-DIFF-05, SCAR-ERR-02, SCAR-ERR-03, SCAR-INV-03, SCAR-REVIEW-05, SCAR-REVIEW-12, SCAR-REVIEW-28, SCAR-PROC-102, and SCAR-API-0006."
+                },
+                "blockers": [],
+                "non_blocking_observations": [],
+            },
+            fh,
+        )
+
+      report = audit_target90_state(
+          state_dir, workspace_dir=ws_dir, home_dir=fake_home
+      )
+      exposed_by_id = {e.scar_id: e for e in report.scars_exposed}
+      for stray_two_digit in (
+          "SCAR-API-06",
+          "SCAR-DIFF-05",
+          "SCAR-ERR-02",
+          "SCAR-ERR-03",
+          "SCAR-INV-03",
+          "SCAR-REVIEW-05",
+          "SCAR-REVIEW-12",
+          "SCAR-REVIEW-28",
+      ):
+        self.assertNotIn(stray_two_digit, exposed_by_id)
+      self.assertEqual(exposed_by_id["SCAR-PROC-102"].source_tier, "core-md")
+      self.assertEqual(exposed_by_id["SCAR-API-0006"].source_tier, "bundled")
+
+      # NBO-3: direct Python caller with config=None honors .workflow/config.json threshold=1
+      payload = report.to_dict()
+      self.assertEqual(payload["automationExposureThreshold"], 1)
+      self.assertEqual(
+          [c["scarId"] for c in payload["automationCandidates"]],
+          ["SCAR-API-0006"],
+      )
+
+
+class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
+  """Tests end-to-end Target 90 audit and closeout session automation evaluation (GH-526)."""
+
+  def _seed_session_state(
+      self,
+      state_dir: str,
+      *,
+      ticket_id: str,
+      loaded_ids: list,
+      applied_scars: list,
+  ) -> None:
+    os.makedirs(state_dir, exist_ok=True)
+    with open(os.path.join(state_dir, "10_ticket.json"), "w", encoding="utf-8") as fh:
+      json.dump({"ticketId": ticket_id}, fh)
+    with open(os.path.join(state_dir, "loaded_scars.json"), "w", encoding="utf-8") as fh:
+      json.dump({"ticketId": ticket_id, "loadedIds": loaded_ids}, fh)
+    with open(os.path.join(state_dir, "30_tdd_report.json"), "w", encoding="utf-8") as fh:
+      json.dump(
+          {
+              "ticket_id": ticket_id,
+              "changed_files": ["lib/example.py"],
+              "test_commands_run": [
+                  {"command": "unittest", "exit_code": 0, "phase": "green"}
+              ],
+              "applied_scars": applied_scars,
+              "summary": "Implemented.",
+          },
+          fh,
+      )
+
+  def test_multi_session_audit_and_closeout_surface_candidates_at_threshold_without_noise_or_double_counting(
+      self,
+  ) -> None:
+    """Target 90 audit stays read-only, suppresses below-threshold/enforced/unresolved noise, and surfaces threshold crossings."""
+    from lib.scars.db import upsert_scar
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(state_dir, exist_ok=True)
+
+      upsert_scar(
+          proj_db,
+          {
+              "id": "SCAR-LOCAL-DB-0001",
+              "title": "Validate DB URL before connect",
+              "category": "DB",
+              "languages": ["python"],
+              "wound": "Empty DB URL opened wrong file.",
+              "trap": "Assumed config always returned URL.",
+              "reflex": "Validate DB URL before opening sqlite3.",
+              "socratic_probe": "Did you validate the DB URL before connecting?",
+              "source": "local",
+              "lifecycle": "active",
+          },
+      )
+      upsert_scar(
+          proj_db,
+          {
+              "id": "SCAR-LOCAL-SEC-0001",
+              "title": "Already automated project scar",
+              "category": "SEC",
+              "languages": ["python"],
+              "wound": "Unsafe eval call.",
+              "trap": "Used eval on input.",
+              "reflex": "Reject eval.",
+              "socratic_probe": "Did you avoid eval?",
+              "source": "local",
+              "lifecycle": "automated",
+              "enforced_by": "semgrep:skills/makeflow/data/rules/python/SCAR-LOCAL-SEC-0001.yaml",
+          },
+      )
+      upsert_scar(
+          proj_db,
+          {
+              "id": "SCAR-LOCAL-TOOL-0016",
+              "title": "Already hybrid project scar",
+              "category": "TOOL",
+              "languages": ["universal"],
+              "wound": "Arbitrary limit flags truncated output.",
+              "trap": "Added --limit without asking.",
+              "reflex": "Ask before limiting output.",
+              "socratic_probe": "Did you avoid arbitrary output limits?",
+              "source": "local",
+              "lifecycle": "hybrid",
+              "enforced_by": "lib/guards/output_limit_guard.py",
+          },
+      )
+
+      exposed_ids = [
+          "SCAR-LOCAL-DB-0001",
+          "SCAR-LOCAL-SEC-0001",
+          "SCAR-LOCAL-TOOL-0016",
+          "SCAR-LANG-PYTHON-DB-0001",
+          "SCAR-LOCAL-PHANTOM-9999",
+      ]
+      cited_ids = ["SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0001"]
+
+      expected_telemetry_db = os.path.join(
+          fake_home,
+          ".gemini",
+          "antigravity-cli",
+          "plugin_data",
+          "makeflow",
+          "scar_telemetry.db",
+      )
+
+      # Session 1: below threshold (default 3) -> read-only audit creates zero DB and zero noise
+      self._seed_session_state(
+          state_dir,
+          ticket_id="GH-601",
+          loaded_ids=exposed_ids,
+          applied_scars=cited_ids,
+      )
+      out_a1, err_a1 = io.StringIO(), io.StringIO()
+      rc_a1 = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir, "--home", fake_home],
+          stdout=out_a1,
+          stderr=err_a1,
+      )
+      self.assertEqual(rc_a1, 0, msg=err_a1.getvalue())
+      self.assertFalse(os.path.exists(expected_telemetry_db))
+      audit1 = json.loads(out_a1.getvalue())
+      self.assertEqual(audit1["automationExposureThreshold"], 3)
+      self.assertEqual(audit1["automationCandidates"], [])
+      self.assertEqual(audit1["automationCandidateCount"], 0)
+      self.assertEqual(audit1["automationExcludedEnforcedCount"], 2)
+      self.assertEqual(audit1["automationExcludedUnresolvedCount"], 1)
+      self.assertEqual(audit1["automationSummary"], "")
+
+      out_md1, err_md1 = io.StringIO(), io.StringIO()
+      rc_md1 = ScarMinerScript().execute(
+          args=[
+              "audit",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--format",
+              "markdown",
+          ],
+          stdout=out_md1,
+          stderr=err_md1,
+      )
+      self.assertEqual(rc_md1, 0, msg=err_md1.getvalue())
+      self.assertNotIn("Automation Candidates", out_md1.getvalue())
+
+      # Close out Session 1 and Session 2
+      for tid in ("GH-601", "GH-602"):
+        self._seed_session_state(
+            state_dir,
+            ticket_id=tid,
+            loaded_ids=exposed_ids,
+            applied_scars=cited_ids,
+        )
+        out_c, err_c = io.StringIO(), io.StringIO()
+        rc_c = ScarMinerScript().execute(
+            args=[
+                "closeout",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--no-scars",
+                "--reason",
+                f"Clean run {tid}.",
+            ],
+            stdout=out_c,
+            stderr=err_c,
+        )
+        self.assertEqual(rc_c, 0, msg=err_c.getvalue())
+        closed = json.loads(out_c.getvalue())
+        self.assertTrue(closed["telemetryIngested"])
+        self.assertEqual(closed["automationCandidates"], [])
+
+      # Session 3: crosses threshold (3) on audit BEFORE closeout; phantom ID stays excluded
+      self._seed_session_state(
+          state_dir,
+          ticket_id="GH-603",
+          loaded_ids=exposed_ids,
+          applied_scars=cited_ids,
+      )
+      out_a3, err_a3 = io.StringIO(), io.StringIO()
+      rc_a3 = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir, "--home", fake_home],
+          stdout=out_a3,
+          stderr=err_a3,
+      )
+      self.assertEqual(rc_a3, 0, msg=err_a3.getvalue())
+      audit3 = json.loads(out_a3.getvalue())
+      self.assertEqual(audit3["automationCandidateCount"], 2)
+      self.assertEqual(audit3["automationExcludedEnforcedCount"], 2)
+      self.assertEqual(audit3["automationExcludedUnresolvedCount"], 1)
+      cand_by_id = {c["scarId"]: c for c in audit3["automationCandidates"]}
+      self.assertEqual(
+          set(cand_by_id.keys()),
+          {"SCAR-LOCAL-DB-0001", "SCAR-LANG-PYTHON-DB-0001"},
+      )
+      self.assertEqual(cand_by_id["SCAR-LOCAL-DB-0001"]["nExposed"], 3)
+      self.assertEqual(cand_by_id["SCAR-LOCAL-DB-0001"]["nCited"], 3)
+      self.assertEqual(
+          cand_by_id["SCAR-LOCAL-DB-0001"]["recommendedActionKind"],
+          "local_automate",
+      )
+      self.assertEqual(cand_by_id["SCAR-LANG-PYTHON-DB-0001"]["nExposed"], 3)
+      self.assertEqual(
+          cand_by_id["SCAR-LANG-PYTHON-DB-0001"]["recommendedActionKind"],
+          "upstream_automation_proposal",
+      )
+      self.assertIn("D < N * C", cand_by_id["SCAR-LOCAL-DB-0001"]["crossoverContext"])
+      self.assertTrue(len(cand_by_id["SCAR-LOCAL-DB-0001"]["candidateMechanisms"]) >= 1)
+
+      out_md3, err_md3 = io.StringIO(), io.StringIO()
+      rc_md3 = ScarMinerScript().execute(
+          args=[
+              "audit",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--format",
+              "markdown",
+          ],
+          stdout=out_md3,
+          stderr=err_md3,
+      )
+      self.assertEqual(rc_md3, 0, msg=err_md3.getvalue())
+      md3 = out_md3.getvalue()
+      self.assertIn("## Automation Candidates (D < N * C)", md3)
+      self.assertIn("SCAR-LOCAL-DB-0001", md3)
+      self.assertIn("SCAR-LANG-PYTHON-DB-0001", md3)
+      self.assertNotIn("SCAR-LOCAL-SEC-0001", md3)
+      self.assertNotIn("SCAR-LOCAL-TOOL-0016", md3)
+      self.assertNotIn("SCAR-LOCAL-PHANTOM-9999", md3)
+
+      # Closeout Session 3: persists telemetry and reports exact nExposed == 3 (no double counting)
+      out_c3, err_c3 = io.StringIO(), io.StringIO()
+      rc_c3 = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--no-scars",
+              "--reason",
+              "Clean run GH-603.",
+          ],
+          stdout=out_c3,
+          stderr=err_c3,
+      )
+      self.assertEqual(rc_c3, 0, msg=err_c3.getvalue())
+      closed3 = json.loads(out_c3.getvalue())
+      self.assertEqual(closed3["automationCandidateCount"], 2)
+      c3_by_id = {c["scarId"]: c for c in closed3["automationCandidates"]}
+      self.assertEqual(c3_by_id["SCAR-LOCAL-DB-0001"]["nExposed"], 3)
+      self.assertEqual(c3_by_id["SCAR-LOCAL-DB-0001"]["nCited"], 3)
+
+      # Re-running audit after closeout stays at exact nExposed == 3 (no double counting)
+      out_a3_post, err_a3_post = io.StringIO(), io.StringIO()
+      rc_a3_post = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir, "--home", fake_home],
+          stdout=out_a3_post,
+          stderr=err_a3_post,
+      )
+      self.assertEqual(rc_a3_post, 0, msg=err_a3_post.getvalue())
+      post_by_id = {
+          c["scarId"]: c
+          for c in json.loads(out_a3_post.getvalue())["automationCandidates"]
+      }
+      self.assertEqual(post_by_id["SCAR-LOCAL-DB-0001"]["nExposed"], 3)
+
+  def test_audit_honors_config_threshold_and_rejects_non_positive_cli_threshold(
+      self,
+  ) -> None:
+    """audit honors .workflow/config.json scars.automationExposureThreshold and rejects --threshold <= 0."""
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(ws_dir, ".workflow", "config.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"scars": {"automationExposureThreshold": 1}}, fh)
+
+      self._seed_session_state(
+          state_dir,
+          ticket_id="GH-701",
+          loaded_ids=["SCAR-LANG-PYTHON-DB-0001"],
+          applied_scars=[],
+      )
+      out, err = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=["audit", "--workspace", ws_dir, "--home", fake_home],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, msg=err.getvalue())
+      data = json.loads(out.getvalue())
+      self.assertEqual(data["automationExposureThreshold"], 1)
+      self.assertEqual(
+          [c["scarId"] for c in data["automationCandidates"]],
+          ["SCAR-LANG-PYTHON-DB-0001"],
+      )
+
+      out_bad, err_bad = io.StringIO(), io.StringIO()
+      rc_bad = ScarMinerScript().execute(
+          args=[
+              "audit",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--threshold",
+              "0",
+          ],
+          stdout=out_bad,
+          stderr=err_bad,
+      )
+      self.assertNotEqual(rc_bad, 0)
+
+
 if __name__ == "__main__":
   unittest.main()

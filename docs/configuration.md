@@ -119,7 +119,8 @@ Copy [`.workflow/config.json.example`](../.workflow/config.json.example) to `<wo
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
     ],
     "queryLimit": 25,
-    "includeDormant": true
+    "includeDormant": true,
+    "automationExposureThreshold": 3
   }
 }
 ```
@@ -156,6 +157,7 @@ export MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE="approve"
 export MAKEFILE_WORKFLOW_SCAR_DBS="/path/to/team_scars.db"
 export MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT="25"
 export MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT="true"
+export MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD="3"
 export MAKEFLOW_SCARS_DB="/path/to/custom_scars.db"
 export MAKEFILE_WORKFLOW_WORKSPACE="/path/to/project"
 export MAKEFILE_WORKFLOW_CI_POLL_INTERVAL="30"

@@ -194,6 +194,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
         "databases": expected_databases,
         "queryLimit": 25,
         "includeDormant": True,
+        "automationExposureThreshold": 3,
     }
     self.assertEqual(SCARS_ENV_VAR, "MAKEFILE_WORKFLOW_SCAR_DBS")
     self.assertEqual(list(DEFAULT_SCAR_DATABASES), expected_databases)

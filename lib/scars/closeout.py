@@ -169,6 +169,7 @@ TARGET90_TRIAGE_GUIDANCE: Dict[str, Any] = {
 }
 
 _ROUND_REVIEW_RE = re.compile(r"^40_critic_review_round([1-9][0-9]*)\.json$")
+_SQLITE_SCAR_ID_RE = re.compile(r"\bSCAR-(?:[A-Z0-9]+-)+\d{4,}\b")
 _CORE_PROCESS_SCAR_RE = re.compile(
     r"\bSCAR-(?:PROC|TEST|GIT|SH|SYS|ENV|DATA|DB|SEC|AUTH|TOOL|HCI|DOC|ARCH|AST)-\d{2,3}\b"
 )
@@ -353,6 +354,10 @@ class CloseoutAuditReport:
     graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
     session_audit: Optional compact scoped session transcript audit summary
       captured before Target 90 workspace cleanup (GH-419).
+    cited_scar_ids: Ordered tuple of canonical scar IDs explicitly cited in
+      Target 15, 30, or 40 structured state reports during this session.
+    automation_evaluation: Optional ``AutomationEvaluationReport`` summarizing
+      threshold-crossing non-enforced scars exposed in this session.
   """
 
   ticket_id: str
@@ -365,6 +370,8 @@ class CloseoutAuditReport:
   tdd_forensic_anomalies: int
   graduation_prompt: str = _DEFAULT_GRADUATION_QUESTION
   session_audit: Optional[Dict[str, Any]] = None
+  cited_scar_ids: Tuple[str, ...] = ()
+  automation_evaluation: Optional[Any] = None
 
   @property
   def regret_signal_count(self) -> int:
@@ -383,7 +390,7 @@ class CloseoutAuditReport:
       friction counts, graduation prompt, Tri-Axis descriptions, and optional
       scoped session transcript audit summary.
     """
-    return {
+    base_payload: Dict[str, Any] = {
         "ticketId": self.ticket_id,
         "regretSignalCount": self.regret_signal_count,
         "candidates": [sig.to_dict() for sig in self.regret_signals],
@@ -411,6 +418,24 @@ class CloseoutAuditReport:
         ),
         "humanBriefingTemplate": render_target90_briefing(self),
     }
+    if self.automation_evaluation is not None:
+      base_payload.update(self.automation_evaluation.to_dict())
+    else:
+      from lib.config.defaults import DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD
+
+      base_payload.update(
+          {
+              "automationExposureThreshold": DEFAULT_SCAR_AUTOMATION_EXPOSURE_THRESHOLD,
+              "automationInspectedCount": 0,
+              "automationExcludedEnforcedCount": 0,
+              "automationExcludedUnresolvedCount": 0,
+              "automationBelowThresholdCount": 0,
+              "automationCandidateCount": 0,
+              "automationCandidates": [],
+              "automationSummary": "",
+          }
+      )
+    return base_payload
 
 
 def _concise_signal_detail(sig: RegretSignal, max_chars: int = 120) -> str:
@@ -481,12 +506,28 @@ def build_target90_next_required_action(report: CloseoutAuditReport) -> str:
     and complete Target 90 triage and closeout in compliance with SCAR-HCI-08
     (GH-414, GH-427).
   """
+  auto_eval = report.automation_evaluation
+  auto_candidates = (
+      auto_eval.candidates
+      if auto_eval is not None and getattr(auto_eval, "candidates", ())
+      else ()
+  )
+  auto_suffix = ""
+  if auto_candidates:
+    a_count = len(auto_candidates)
+    a_noun = "candidate" if a_count == 1 else "candidates"
+    auto_suffix = (
+        f" Optionally mention the {a_count} threshold-crossing automation "
+        f"{a_noun} in automationCandidates without blocking closeout."
+    )
+
   count = report.regret_signal_count
   if count == 0:
     return (
         "Zero caught issues were detected. Run "
         "'python3 scripts/scar_miner.py closeout --workspace . --no-scars "
         "--reason \"<concise reason>\"' to seal 90_scar_mining_receipt.json."
+        + auto_suffix
     )
   noun = "issue" if count == 1 else "issues"
   return (
@@ -502,6 +543,7 @@ def build_target90_next_required_action(report: CloseoutAuditReport) -> str:
       "Step 2b (Class 1 draft review): Print full axis1 scar drafts in plain chat and stop (tool_calls: []). "
       f"Then run 'python3 scripts/scar_miner.py closeout' covering items 1..{count}. "
       "Record Already handled items with disposition already_handled, summary, and reference."
+      + auto_suffix
   )
 
 
@@ -585,7 +627,11 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
         ]
     )
     _append_session_audit_briefing_lines(lines, report.session_audit)
-    return "\n".join(lines) + "\n"
+    base_md = "\n".join(lines) + "\n"
+    from lib.scars.automation import render_automation_candidates_markdown
+
+    auto_md = render_automation_candidates_markdown(report.automation_evaluation)
+    return base_md + auto_md
 
   count = report.regret_signal_count
   noun = "item" if count == 1 else "items"
@@ -663,7 +709,11 @@ def render_target90_briefing(report: CloseoutAuditReport) -> str:
       ]
   )
   _append_session_audit_briefing_lines(lines, report.session_audit)
-  return "\n".join(lines) + "\n"
+  base_md = "\n".join(lines) + "\n"
+  from lib.scars.automation import render_automation_candidates_markdown
+
+  auto_md = render_automation_candidates_markdown(report.automation_evaluation)
+  return base_md + auto_md
 
 
 @dataclass(frozen=True)
@@ -841,10 +891,53 @@ class ScarMiningReceipt:
     )
 
 
+def _extract_cited_scar_ids(state_dir: str) -> Tuple[str, ...]:
+  """Collect unique Tier 1a core-md or 4+-digit SQLite scar IDs cited in structured reports."""
+  cited: List[str] = []
+  seen = set()
+
+  def _add(raw_id: Any) -> None:
+    if not isinstance(raw_id, str) or not raw_id.strip():
+      return
+    norm = raw_id.strip().upper()
+    if norm in seen:
+      return
+    if _CORE_PROCESS_SCAR_RE.fullmatch(norm) or _SQLITE_SCAR_ID_RE.fullmatch(norm):
+      seen.add(norm)
+      cited.append(norm)
+
+  arch_data = _read_json_dict(
+      os.path.join(state_dir, "15_archaeology_receipt.json")
+  )
+  if arch_data and isinstance(arch_data.get("applicable_scars"), list):
+    for item in arch_data["applicable_scars"]:
+      if isinstance(item, dict):
+        _add(item.get("id"))
+
+  tdd_data = _read_json_dict(os.path.join(state_dir, "30_tdd_report.json"))
+  if tdd_data and isinstance(tdd_data.get("applied_scars"), list):
+    for raw_id in tdd_data["applied_scars"]:
+      _add(raw_id)
+
+  for _, review_path in _list_critic_review_files(state_dir):
+    rev_data = _read_json_dict(review_path)
+    if rev_data:
+      blob = json.dumps(rev_data)
+      for match in _CORE_PROCESS_SCAR_RE.findall(blob):
+        _add(match)
+      for match in _SQLITE_SCAR_ID_RE.findall(blob):
+        _add(match)
+
+  return tuple(sorted(cited))
+
+
 def _extract_exposed_scars(
-    state_dir: str, transcript_path: str = ""
+    state_dir: str,
+    transcript_path: str = "",
+    *,
+    cited_scar_ids: Optional[Sequence[str]] = None,
 ) -> Tuple[ExposedScarEntry, ...]:
-  """Collects exposed SQLite scar IDs and cited or triggered Tier 1a scar IDs."""
+  """Collects exposed SQLite scar IDs and cited or triggered scar IDs across tiers."""
   by_id: Dict[str, ExposedScarEntry] = {}
 
   loaded_data = _read_json_dict(os.path.join(state_dir, "loaded_scars.json"))
@@ -858,36 +951,24 @@ def _extract_exposed_scars(
             exposure_kind="queried",
         )
 
-  # Collect cited Tier 1a core process scars from structured stage reports
-  cited_ids: List[str] = []
-  arch_data = _read_json_dict(
-      os.path.join(state_dir, "15_archaeology_receipt.json")
+  eff_cited = (
+      tuple(cited_scar_ids)
+      if cited_scar_ids is not None
+      else _extract_cited_scar_ids(state_dir)
   )
-  if arch_data and isinstance(arch_data.get("applicable_scars"), list):
-    for item in arch_data["applicable_scars"]:
-      if isinstance(item, dict) and isinstance(item.get("id"), str):
-        cited_ids.append(item["id"].strip().upper())
-
-  tdd_data = _read_json_dict(os.path.join(state_dir, "30_tdd_report.json"))
-  if tdd_data and isinstance(tdd_data.get("applied_scars"), list):
-    for raw_id in tdd_data["applied_scars"]:
-      if isinstance(raw_id, str) and raw_id.strip():
-        cited_ids.append(raw_id.strip().upper())
-
-  for _, review_path in _list_critic_review_files(state_dir):
-    rev_data = _read_json_dict(review_path)
-    if rev_data:
-      blob = json.dumps(rev_data)
-      for match in _CORE_PROCESS_SCAR_RE.findall(blob):
-        cited_ids.append(match.upper())
-
-  for scar_id in cited_ids:
+  for scar_id in eff_cited:
     if scar_id in by_id:
       continue
     if _CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
       by_id[scar_id] = ExposedScarEntry(
           scar_id=scar_id,
           source_tier="core-md",
+          exposure_kind="cited",
+      )
+    elif _SQLITE_SCAR_ID_RE.fullmatch(scar_id):
+      by_id[scar_id] = ExposedScarEntry(
+          scar_id=scar_id,
+          source_tier=_classify_sql_scar_tier(scar_id),
           exposure_kind="cited",
       )
 
@@ -935,24 +1016,107 @@ def _extract_exposed_scars(
   return tuple(by_id[k] for k in sorted(by_id))
 
 
-def audit_target90_state(
-    state_dir: str,
+def evaluate_session_automation_candidates(
+    scars_exposed: Sequence[Any],
+    *,
+    cited_scar_ids: Sequence[str] = (),
+    ticket_id: str = "",
     workspace_dir: Optional[str] = None,
-    transcript_path: str = "",
-) -> CloseoutAuditReport:
-  """Audits ``.workflow/state/`` for objective regret signals and exposed scars.
+    telemetry_db_path: Optional[str] = None,
+    exposure_threshold: Optional[int] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    config: Optional[Dict[str, Any]] = None,
+    current_run_id: str = "",
+) -> Any:
+  """Evaluate session-exposed scars against configured registries and telemetry read-only.
 
   Args:
-    state_dir: Path to the active ``.workflow/state`` directory.
-    workspace_dir: Optional repository root directory (unused when ``state_dir``
-      is explicit, retained for symmetrical caller contracts).
-    transcript_path: Optional session transcript JSONL path for triggered hook
-      scar extraction.
+    scars_exposed: Sequence of ``ExposedScarEntry`` objects or serialized dicts.
+    cited_scar_ids: Optional sequence of canonical scar IDs cited in session artifacts.
+    ticket_id: Active canonical ticket identifier used to compute ``run_id``.
+    workspace_dir: Optional repository root path for scar database resolution
+      and repo fingerprint derivation.
+    telemetry_db_path: Optional path to ``scar_telemetry.db`` opened strictly
+      read-only. When ``None``, evaluates without reading host telemetry files.
+    exposure_threshold: Optional explicit positive integer threshold override.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for hermetic testing.
+    plugin_root: Optional Makeflow plugin root directory override.
+    config: Optional pre-resolved workflow configuration dictionary.
+    current_run_id: Optional explicit deterministic run identifier.
 
   Returns:
-    Immutable ``CloseoutAuditReport`` summarizing regret signals and exposures.
+    Frozen ``AutomationEvaluationReport`` summarizing eligible candidates.
   """
-  del workspace_dir
+  from lib.config.agent_paths import PathContext
+  from lib.config.loader import resolve_workflow_config
+  from lib.config.scar_locations import resolve_scar_locations
+  from lib.scars.automation import (
+      SessionAutomationEvaluator,
+      resolve_automation_exposure_threshold,
+  )
+
+  ctx = PathContext(
+      workspace_dir=workspace_dir if workspace_dir else "",
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+  )
+  eff_config = config
+  if eff_config is None and (workspace_dir or home_dir or agent or plugin_root):
+    eff_config = resolve_workflow_config(context=ctx)
+
+  eff_threshold = resolve_automation_exposure_threshold(
+      eff_config, override=exposure_threshold
+  )
+  locations = resolve_scar_locations(context=ctx, config=eff_config)
+  telemetry_metrics: Dict[Tuple[str, str], Dict[str, Any]] = {}
+  eff_run_id = str(current_run_id or "").strip()
+  if telemetry_db_path:
+    from lib.scars.telemetry import (
+        ScarTelemetryStore,
+        compute_repo_fingerprint,
+    )
+
+    store = ScarTelemetryStore(telemetry_db_path)
+    exposed_ids = [
+        (
+            str(item.get("scarId") or item.get("scar_id") or "").strip().upper()
+            if isinstance(item, dict)
+            else str(getattr(item, "scar_id", "") or "").strip().upper()
+        )
+        for item in scars_exposed
+    ]
+    telemetry_metrics = store.get_scar_exposure_metrics(
+        scar_ids=[sid for sid in exposed_ids if sid]
+    )
+    if not eff_run_id and workspace_dir and ticket_id:
+      eff_run_id = store.compute_run_id(
+          compute_repo_fingerprint(workspace_dir), ticket_id
+      )
+
+  evaluator = SessionAutomationEvaluator(
+      threshold=eff_threshold,
+      db_paths=locations.existing_databases,
+      project_db=locations.project_db,
+      user_db=locations.user_db,
+      bundled_db=locations.bundled_db,
+      telemetry_metrics=telemetry_metrics,
+  )
+  return evaluator.evaluate(
+      scars_exposed,
+      cited_scar_ids=cited_scar_ids,
+      current_run_id=eff_run_id,
+  )
+
+
+def _audit_target90_core(
+    state_dir: str,
+    transcript_path: str = "",
+) -> CloseoutAuditReport:
+  """Collect regret signals, exposed scars, and session audit without automation evaluation."""
   ticket_id = _detect_ticket_id(state_dir)
   signals: List[RegretSignal] = []
 
@@ -1127,8 +1291,11 @@ def audit_target90_state(
   eff_transcript = resolve_active_session_transcript(
       state_dir, explicit_path=transcript_path
   )
+  cited_scar_ids = _extract_cited_scar_ids(state_dir)
   scars_exposed = _extract_exposed_scars(
-      state_dir, transcript_path=eff_transcript
+      state_dir,
+      transcript_path=eff_transcript,
+      cited_scar_ids=cited_scar_ids,
   )
   session_audit: Optional[Dict[str, Any]] = None
   if eff_transcript:
@@ -1157,6 +1324,81 @@ def audit_target90_state(
       tdd_forensic_anomalies=tdd_anomalies,
       graduation_prompt=grad_prompt,
       session_audit=session_audit,
+      cited_scar_ids=cited_scar_ids,
+  )
+
+
+def audit_target90_state(
+    state_dir: str,
+    workspace_dir: Optional[str] = None,
+    transcript_path: str = "",
+    *,
+    telemetry_db_path: Optional[str] = None,
+    exposure_threshold: Optional[int] = None,
+    agent: Optional[str] = None,
+    home_dir: Optional[str] = None,
+    plugin_root: Optional[str] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> CloseoutAuditReport:
+  """Audits ``.workflow/state/`` for objective regret signals, exposed scars, and automation candidates.
+
+  Args:
+    state_dir: Path to the active ``.workflow/state`` directory.
+    workspace_dir: Optional repository root directory used for scar database
+      resolution and telemetry fingerprinting.
+    transcript_path: Optional session transcript JSONL path for triggered hook
+      scar extraction.
+    telemetry_db_path: Optional path to ``scar_telemetry.db`` opened strictly
+      read-only for cumulative exposure and soak metrics.
+    exposure_threshold: Optional explicit positive integer exposure threshold.
+    agent: Optional active agent override.
+    home_dir: Optional home directory override for isolated testing.
+    plugin_root: Optional Makeflow plugin root directory override.
+    config: Optional pre-resolved workflow configuration dictionary.
+
+  Returns:
+    Immutable ``CloseoutAuditReport`` summarizing regret signals, exposures,
+    and threshold-crossing automation candidates.
+  """
+  core_report = _audit_target90_core(state_dir, transcript_path=transcript_path)
+  ws_anchor = (
+      workspace_dir
+      if isinstance(workspace_dir, str) and workspace_dir.strip()
+      else (
+          os.path.dirname(os.path.dirname(os.path.abspath(state_dir)))
+          if state_dir
+          and os.path.basename(os.path.normpath(state_dir)) == "state"
+          and os.path.basename(os.path.dirname(os.path.normpath(state_dir)))
+          == ".workflow"
+          else ""
+      )
+  )
+  automation_evaluation = evaluate_session_automation_candidates(
+      core_report.scars_exposed,
+      cited_scar_ids=core_report.cited_scar_ids,
+      ticket_id=core_report.ticket_id,
+      workspace_dir=ws_anchor,
+      telemetry_db_path=telemetry_db_path,
+      exposure_threshold=exposure_threshold,
+      agent=agent,
+      home_dir=home_dir,
+      plugin_root=plugin_root,
+      config=config,
+  )
+
+  return CloseoutAuditReport(
+      ticket_id=core_report.ticket_id,
+      regret_signals=core_report.regret_signals,
+      scars_exposed=core_report.scars_exposed,
+      critic_rounds=core_report.critic_rounds,
+      critic_blockers=core_report.critic_blockers,
+      bot_findings_accepted=core_report.bot_findings_accepted,
+      retracted_premise_bounces=core_report.retracted_premise_bounces,
+      tdd_forensic_anomalies=core_report.tdd_forensic_anomalies,
+      graduation_prompt=core_report.graduation_prompt,
+      session_audit=core_report.session_audit,
+      cited_scar_ids=core_report.cited_scar_ids,
+      automation_evaluation=automation_evaluation,
   )
 
 
@@ -1686,7 +1928,7 @@ def seal_scar_mining_receipt(
       ],
   }
 
-  report = audit_target90_state(state_dir, transcript_path=transcript_path)
+  report = _audit_target90_core(state_dir, transcript_path=transcript_path)
   eff_ticket_id = (
       canonicalize_ticket_id(ticket_id) if ticket_id else report.ticket_id
   )
@@ -2091,7 +2333,7 @@ def validate_scar_mining_receipt(
           receipt,
       )
 
-  live_audit = audit_target90_state(state_dir)
+  live_audit = _audit_target90_core(state_dir)
   expected_count = live_audit.regret_signal_count
   if receipt.disposition == "no_scars" and expected_count > 0:
     return (

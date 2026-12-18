@@ -23,6 +23,7 @@ from lib.config import (
     DEFAULT_SCAR_DATABASES,
     expand_user_path,
     insert_scar_databases_before_bundled,
+    resolve_workflow_config,
 )
 from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
 from lib.scars.closeout import (
@@ -30,7 +31,9 @@ from lib.scars.closeout import (
     VALID_TRI_AXIS,
     CloseoutCoverageError,
     CloseoutValidationError,
+    _extract_cited_scar_ids,
     audit_target90_state,
+    evaluate_session_automation_candidates,
     load_candidate_triage_json,
     parse_candidate_disposition_spec,
     record_session_audit_in_history,
@@ -1146,6 +1149,16 @@ Example (--triage-json payload):
 """
 
 
+def _parse_positive_int_arg(raw: str) -> int:
+  """Parse a strictly positive ASCII integer CLI flag value (>= 1)."""
+  cleaned = str(raw or "").strip()
+  if not cleaned.isascii() or not cleaned.isdigit() or int(cleaned) < 1:
+    raise argparse.ArgumentTypeError(
+        f"Invalid threshold '{raw}'. Expected a positive integer >= 1."
+    )
+  return int(cleaned)
+
+
 def _parse_lifecycle_arg(raw: str) -> str:
   """Normalize CLI ``--lifecycle`` values, mapping legacy ``graduated`` to ``automated``."""
   try:
@@ -1445,6 +1458,19 @@ class ScarMinerScript(BaseScript):
         default="json",
         help="Output format: structured 'json' (default) or plain-English 'markdown' briefing.",
     )
+    audit_p.add_argument("--agent", default=None, help="Agent name override.")
+    audit_p.add_argument("--home", default=None, help="Home directory override.")
+    audit_p.add_argument(
+        "--telemetry-db",
+        default=None,
+        help="Optional explicit scar_telemetry.db path override (opened read-only).",
+    )
+    audit_p.add_argument(
+        "--threshold",
+        type=_parse_positive_int_arg,
+        default=None,
+        help="Optional exposure threshold override (>= 1) for automation candidates.",
+    )
 
     closeout_p = subparsers.add_parser(
         "closeout",
@@ -1549,6 +1575,12 @@ class ScarMinerScript(BaseScript):
         "--telemetry-db",
         default=None,
         help="Optional explicit scar_telemetry.db path override.",
+    )
+    closeout_p.add_argument(
+        "--threshold",
+        type=_parse_positive_int_arg,
+        default=None,
+        help="Optional exposure threshold override (>= 1) for automation candidates.",
     )
     closeout_p.add_argument(
         "--update-history",
@@ -1784,10 +1816,30 @@ class ScarMinerScript(BaseScript):
   def _run_audit(self) -> int:
     ns = self.parsed_args
     state_dir = self._resolve_closeout_state_dir(ns)
+    ws_anchor = (
+        safe_abspath(expand_user_path(ns.workspace, home_dir=ns.home))
+        if ns.workspace
+        else os.path.dirname(os.path.dirname(state_dir))
+    )
+    cfg = resolve_workflow_config(
+        workspace_dir=ws_anchor,
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
+    telemetry_db = resolve_telemetry_db_path(
+        telemetry_db=ns.telemetry_db,
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
     report = audit_target90_state(
         state_dir,
-        workspace_dir=ns.workspace,
+        workspace_dir=ws_anchor,
         transcript_path=ns.transcript or "",
+        telemetry_db_path=telemetry_db,
+        exposure_threshold=ns.threshold,
+        agent=ns.agent,
+        home_dir=ns.home,
+        config=cfg,
     )
     if ns.output_format == "markdown":
       from lib.scars.closeout import render_target90_briefing
@@ -1889,14 +1941,34 @@ class ScarMinerScript(BaseScript):
         if ns.workspace
         else os.path.dirname(os.path.dirname(state_dir))
     )
+    cited_ids = _extract_cited_scar_ids(state_dir)
     ingest_result = ScarTelemetryStore(telemetry_db).ingest_receipt(
         receipt,
         repo_fingerprint=compute_repo_fingerprint(ws_anchor),
         makeflow_version=read_makeflow_version(),
+        cited_scar_ids=cited_ids,
     )
     payload["telemetryIngested"] = True
     payload["telemetryDbPath"] = ingest_result["dbPath"]
     payload["runId"] = ingest_result["runId"]
+    cfg = resolve_workflow_config(
+        workspace_dir=ws_anchor,
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
+    auto_report = evaluate_session_automation_candidates(
+        receipt.scars_exposed,
+        cited_scar_ids=cited_ids,
+        ticket_id=receipt.ticket_id,
+        workspace_dir=ws_anchor,
+        telemetry_db_path=telemetry_db,
+        exposure_threshold=ns.threshold,
+        agent=ns.agent,
+        home_dir=ns.home,
+        config=cfg,
+        current_run_id=ingest_result["runId"],
+    )
+    payload.update(auto_report.to_dict())
     if ns.update_history:
       history_path = os.path.join(ws_anchor, ".workflow", "history.json")
       payload["historyUpdated"] = record_session_audit_in_history(
