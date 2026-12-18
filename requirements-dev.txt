@@ -1,0 +1,3 @@
+# Pinned static-analysis tools installed by `make setup-venv` and cached in CI.
+ruff==0.17.8
+semgrep==1.190.0

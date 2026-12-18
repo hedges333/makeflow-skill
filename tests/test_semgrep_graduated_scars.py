@@ -1546,7 +1546,13 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
     self.assertIn("$(wildcard $(VENV_DIR)/bin/python)", mk_text)
     self.assertIn("test-static: ast-lint semgrep-check", mk_text)
     self.assertIn("test: test-static\n", mk_text)
-    self.assertIn("install --upgrade ruff semgrep", mk_text)
+    self.assertIn("VENV_REQUIREMENTS", mk_text)
+    self.assertIn("requirements-dev.txt", mk_text)
+    self.assertIn('install -r "$(VENV_REQUIREMENTS)"', mk_text)
+    self.assertIn("$(abspath $(VENV_PYTHON))", mk_text)
+    self.assertIn("$(abspath $(PYTHON))", mk_text)
+    self.assertIn('test -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py"', mk_text)
+    self.assertIn('test -f "$(TESTS_DIR)/test_semgrep_user_rules.py"', mk_text)
     self.assertIn("semgrep_check.py\" --validate-rules --strict", mk_text)
 
   def test_make_test_with_temp_tests_dir_and_venv_semgrep_succeeds(self) -> None:
@@ -1598,6 +1604,132 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
           proc.returncode,
           0,
           f"make test with temp TESTS_DIR and stub venv failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+
+  def test_make_test_skips_duplicate_test_semgrep_when_python_matches_venv(
+      self,
+  ) -> None:
+    """make test runs test_semgrep_graduated_scars.py once when PYTHON matches VENV_PYTHON (GH-549)."""
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      run_log = os.path.join(tmp_dir, "semgrep_runs.log")
+      _write_text(
+          os.path.join(tmp_tests, "test_semgrep_graduated_scars.py"),
+          (
+              "import unittest\n"
+              "class TestStubSemgrep(unittest.TestCase):\n"
+              "  def test_record_run(self):\n"
+              f"    with open({run_log!r}, 'a', encoding='utf-8') as fh:\n"
+              "      fh.write('ran\\n')\n"
+          ),
+      )
+      _write_text(
+          os.path.join(tmp_tests, "test_semgrep_user_rules.py"),
+          (
+              "import unittest\n"
+              "class TestStubUserRules(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    self.assertTrue(True)\n"
+          ),
+      )
+      stub_venv = os.path.join(tmp_dir, "stub_venv")
+      stub_venv_python = os.path.join(stub_venv, "bin", "python")
+      _write_executable(
+          stub_venv_python,
+          f"#!/bin/sh\nexec {sys.executable!r} \"$@\"\n",
+      )
+      _write_executable(
+          os.path.join(stub_venv, "bin", "semgrep"),
+          (
+              f"#!{sys.executable}\n"
+              "import json, sys\n"
+              "print(json.dumps({'results': [], 'errors': []}))\n"
+              "sys.exit(0)\n"
+          ),
+      )
+
+      rel_venv_python = os.path.relpath(stub_venv_python, REPO_ROOT)
+      cases = (
+          ("absolute_match", stub_venv_python, 1),
+          ("relative_match", rel_venv_python, 1),
+          ("different_python", sys.executable, 2),
+      )
+      for label, python_arg, expected_runs in cases:
+        if os.path.exists(run_log):
+          os.remove(run_log)
+        proc = subprocess.run(
+            [
+                "make",
+                "-s",
+                "-f",
+                os.path.join(REPO_ROOT, "Makefile"),
+                "test",
+                f"TESTS_DIR={tmp_tests}",
+                f"VENV_DIR={stub_venv}",
+                f"PYTHON={python_arg}",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"{label} failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+        )
+        with open(run_log, "r", encoding="utf-8") as fh:
+          runs = [line for line in fh.read().splitlines() if line.strip()]
+        self.assertEqual(
+            len(runs),
+            expected_runs,
+            f"{label}: expected {expected_runs} run(s) of test_semgrep_graduated_scars.py, got {len(runs)}",
+        )
+
+  def test_make_test_semgrep_fails_closed_when_suite_file_missing(self) -> None:
+    """make test-semgrep exits 2 when either expected Semgrep test file is absent (GH-549 NBO-2)."""
+    import subprocess
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      tmp_tests = os.path.join(tmp_dir, "tests")
+      _write_text(
+          os.path.join(tmp_tests, "test_semgrep_graduated_scars.py"),
+          (
+              "import unittest\n"
+              "class TestOnlyOne(unittest.TestCase):\n"
+              "  def test_ok(self):\n"
+              "    self.assertTrue(True)\n"
+          ),
+      )
+      proc = subprocess.run(
+          [
+              "make",
+              "-s",
+              "-f",
+              os.path.join(REPO_ROOT, "Makefile"),
+              "test-semgrep",
+              f"TESTS_DIR={tmp_tests}",
+              f"VENV_DIR={os.path.join(tmp_dir, 'no_venv')}",
+              f"PYTHON={sys.executable}",
+          ],
+          cwd=REPO_ROOT,
+          capture_output=True,
+          text=True,
+          check=False,
+      )
+      self.assertEqual(
+          proc.returncode,
+          2,
+          f"Expected make test-semgrep exit 2 when test_semgrep_user_rules.py is missing, got {proc.returncode}\n"
+          f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+      )
+      self.assertIn("SEMGREP_GUARD_SUITE_FAILED", proc.stderr)
+      self.assertNotIn(
+          "Ran 0 tests",
+          proc.stderr,
+          "test-semgrep must fail on explicit file-existence guard before unittest discover runs (Python 3.11 parity)",
       )
 
   def test_state_makefile_declares_semgrep_check_and_test_static(self) -> None:
