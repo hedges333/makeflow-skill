@@ -173,6 +173,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-514: Remove the 500-file repo-tree threshold wall, simplify unfiltered counts, use on-demand countOnly and pathPrefix exploration at Target 15, and update SCAR-PROC-0023.
 - GH-509: Accept zero-NBO chat notices with trailing pause-gate prose on Target 42 and Target 45 while keeping non-empty NBO validation strict.
 - GH-505: Tighten the docker framework regex in lib/scars/metadata.py, clean stale upstream docker tags, and rebuild skills/makeflow/data/scars_registry.db.
+- GH-537: Expose polling timing metadata from workflow_poll_ci and bind Target 70 schedule timers to ci.pollIntervalSeconds.
 
 ### Removed
 
