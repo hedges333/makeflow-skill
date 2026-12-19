@@ -98,6 +98,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-553: Add bundled Python synthetic scar SCAR-LANG-PYTHON-ARCH-0003 for PEP 420 namespace package shadowing in virtual environments.
 - GH-546: Codify universal scar SCAR-SH-04 (SCAR-SH-0004) for Makefile double-dollar escaping in shell and CI commands across JSON, SQLite, Tier 1 docs, and tests.
 - GH-548: Add zero-dependency stdlib parallel unittest runner (lib/test_runner.py, scripts/run_tests.py) and wire Makefile test: with JOBS ?= auto.
+- GH-534: Add interactive Target 90 scar automation authoring (automate-plan and author-rule) with three-tier Semgrep storage and rollback. Support scrubbed MIT Semgrep rules and examples in upstream-submit.
 
 ### Changed
 
