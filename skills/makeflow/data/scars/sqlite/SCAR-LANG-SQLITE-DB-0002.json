@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-SQLITE-DB-0002",
+  "original_id": null,
+  "title": "WAL Durability Misconfiguration Using PRAGMA synchronous = OFF",
+  "category": "DB",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring SQLite Write-Ahead Logging and commit durability pragmas",
+  "wound": "Setting `PRAGMA synchronous = OFF` leaves committed pages un-flushed in OS buffers. A power loss or OS reset corrupts the SQLite database file.",
+  "trap": "Developers disable `synchronous` to speed up writes in WAL mode instead of pairing WAL with `PRAGMA synchronous = NORMAL`.",
+  "circuit_breaker": "If production SQLite configuration sets `PRAGMA synchronous = OFF`, halt immediately before shipping.",
+  "reflex": "Pair `PRAGMA journal_mode = WAL` with `PRAGMA synchronous = NORMAL` for safe concurrency. Use `FULL` when every commit requires power-loss durability.",
+  "socratic_probe": "Does any SQLite connection configure `PRAGMA synchronous = OFF`? Did you pair `PRAGMA journal_mode = WAL` with `NORMAL` or `FULL` and halt on `OFF`?",
+  "keywords": [
+    "sqlite wal mode",
+    "PRAGMA journal_mode WAL",
+    "PRAGMA synchronous NORMAL",
+    "sqlite durability configuration",
+    "sqlite commit fsync settings",
+    "configure sqlite wal pragmas",
+    "sqlite write performance tuning"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Write-Ahead Logging Performance and Durability",
+  "reference_url": "https://www.sqlite.org/wal.html#performance_considerations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

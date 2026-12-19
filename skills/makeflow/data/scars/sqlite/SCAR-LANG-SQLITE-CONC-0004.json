@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQLITE-CONC-0004",
+  "original_id": null,
+  "title": "Shared-Cache Mode Triggering Table-Level SQLITE_LOCKED Contention",
+  "category": "CONC",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_LOCKED"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring multi-connection SQLite URIs or in-memory databases",
+  "wound": "Opening SQLite with `cache=shared` introduces table-level locks that return `SQLITE_LOCKED` without invoking `busy_timeout`. Concurrent queries across shared-cache connections stall or abort unexpectedly.",
+  "trap": "Developers copy `file:memdb?mode=memory&cache=shared` into production or multi-threaded connection pools thinking shared cache boosts concurrency.",
+  "circuit_breaker": "",
+  "reflex": "Avoid shared-cache mode in production and use WAL mode with private per-connection caches. For tests needing multiple connections, use a file inside a temporary directory.",
+  "socratic_probe": "Does this SQLite connection URI enable `cache=shared` where private caches and WAL mode work better? Will table-level `SQLITE_LOCKED` bypass `busy_timeout`?",
+  "keywords": [
+    "sqlite shared cache mode",
+    "sqlite cache=shared uri",
+    "SQLITE_LOCKED table lock",
+    "sqlite multi connection pool",
+    "sqlite private cache wal"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: SQLite Shared-Cache Mode",
+  "reference_url": "https://www.sqlite.org/sharedcache.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

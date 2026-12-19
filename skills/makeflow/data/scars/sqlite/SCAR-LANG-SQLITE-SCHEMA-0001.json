@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQLITE-SCHEMA-0001",
+  "original_id": null,
+  "title": "Ignored VARCHAR(n) Length Limits in SQLite Column Definitions",
+  "category": "SCHEMA",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing maximum string lengths or fixed numeric scales in SQLite schemas",
+  "wound": "SQLite parses `VARCHAR(50)` or `CHAR(2)` only to assign `TEXT` affinity and ignores the length limit completely. Oversized strings write cleanly and break downstream consumers.",
+  "trap": "Developers carry `VARCHAR(n)` declarations from ANSI SQL and assume SQLite rejects strings longer than `n` characters.",
+  "circuit_breaker": "",
+  "reflex": "Declare `TEXT` and enforce explicit bounds with `CHECK(length(col) <= n)` constraints. Validate binary byte sizes with `octet_length(col)` or `length(CAST(col AS BLOB))`.",
+  "socratic_probe": "Does this SQLite schema rely on `VARCHAR(n)` without a `CHECK(length(col) <= n)` constraint? How will SQLite enforce maximum text length?",
+  "keywords": [
+    "sqlite varchar length",
+    "sqlite check constraint length",
+    "sqlite text column max length",
+    "create table varchar sqlite",
+    "validate string length sqlite"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Datatypes In SQLite (Column Length)",
+  "reference_url": "https://www.sqlite.org/datatype3.html#determination_of_column_affinity",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

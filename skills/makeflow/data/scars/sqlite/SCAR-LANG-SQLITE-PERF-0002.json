@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQLITE-PERF-0002",
+  "original_id": null,
+  "title": "WITHOUT ROWID Write Amplification on Wide Rows and Secondary Indexes",
+  "category": "PERF",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing SQLite tables with WITHOUT ROWID clustered primary keys",
+  "wound": "`WITHOUT ROWID` stores full row payloads inside the primary key B-tree and duplicates the full primary key into every secondary index. Wide rows or large composite keys bloat pages and slow scans.",
+  "trap": "Engineers append `WITHOUT ROWID` to every non-integer primary key table assuming clustered storage is always faster.",
+  "circuit_breaker": "",
+  "reflex": "Reserve `WITHOUT ROWID` for narrow tables under 200 bytes per row with small primary keys and few secondary indexes. Keep default `rowid` tables for wide payloads.",
+  "socratic_probe": "Are rows in this `WITHOUT ROWID` table compact (under 200 bytes) with small primary keys? Will secondary indexes duplicate a large composite primary key?",
+  "keywords": [
+    "sqlite without rowid",
+    "sqlite clustered index table",
+    "sqlite composite primary key table",
+    "sqlite junction table design",
+    "sqlite secondary index layout"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Clustered Indexes and the WITHOUT ROWID Optimization",
+  "reference_url": "https://www.sqlite.org/withoutrowid.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

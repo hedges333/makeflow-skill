@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-DB-0004",
+  "original_id": null,
+  "title": "INSERT OR REPLACE Deleting Rows and Triggering Cascade Removals",
+  "category": "DB",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing upserts on SQLite tables with foreign keys, triggers, or default columns",
+  "wound": "`INSERT OR REPLACE` deletes the conflicting row before inserting a new row. Child rows vanish via `ON DELETE CASCADE`, unmentioned columns reset to defaults, and `rowid` changes.",
+  "trap": "Developers use `INSERT OR REPLACE` as shorthand for an in-place upsert without realizing SQLite implements it as delete-then-insert.",
+  "circuit_breaker": "If `INSERT OR REPLACE` targets a table with child foreign keys or unmentioned columns, halt and switch to `ON CONFLICT DO UPDATE`.",
+  "reflex": "Use `INSERT INTO tbl (...) VALUES (...) ON CONFLICT(...) DO UPDATE SET ...` for in-place upserts. Reserve `REPLACE` strictly for standalone cache tables.",
+  "socratic_probe": "Will `INSERT OR REPLACE` delete child rows or reset unmentioned columns on this SQLite table? Did you halt and switch to `ON CONFLICT DO UPDATE`?",
+  "keywords": [
+    "sqlite upsert query",
+    "sqlite INSERT OR REPLACE",
+    "sqlite ON CONFLICT DO UPDATE",
+    "update or insert sqlite row",
+    "sqlite conflict resolution clause",
+    "preserve foreign keys on upsert sqlite"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: UPSERT",
+  "reference_url": "https://www.sqlite.org/lang_upsert.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

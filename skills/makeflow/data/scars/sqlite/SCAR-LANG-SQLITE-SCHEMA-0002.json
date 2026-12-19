@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-SCHEMA-0002",
+  "original_id": null,
+  "title": "Unsafe SQLite Table Rebuilds Skipping the 12-Step Foreign-Key Protocol",
+  "category": "SCHEMA",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing unsupported SQLite ALTER TABLE migrations such as changing column types or constraints",
+  "wound": "Toggling `PRAGMA foreign_keys = OFF` inside a transaction does nothing, and dropping the old table breaks referencing foreign keys or leaves orphaned child rows undetected.",
+  "trap": "Migration scripts execute `PRAGMA foreign_keys = OFF` after `BEGIN` or skip `PRAGMA foreign_key_check` before committing a table swap.",
+  "circuit_breaker": "If a migration rebuilds a table via swap, halt until it follows the 12-step `PRAGMA foreign_key_check` protocol.",
+  "reflex": "Run `PRAGMA foreign_keys = OFF` before `BEGIN`. Create the new table, copy rows, drop the old table, and rename. Recreate indexes and triggers, run `PRAGMA foreign_key_check`, `COMMIT`, then enable `PRAGMA foreign_keys = ON`.",
+  "socratic_probe": "Does this SQLite table rebuild disable `foreign_keys` before `BEGIN` and verify `PRAGMA foreign_key_check` before `COMMIT`? When must you halt a manual table swap?",
+  "keywords": [
+    "sqlite alter table rebuild",
+    "sqlite 12 step migration",
+    "sqlite change column type",
+    "PRAGMA foreign_key_check migration",
+    "sqlite schema migration pattern",
+    "sqlite drop column workaround"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Making Other Kinds Of Table Schema Changes",
+  "reference_url": "https://www.sqlite.org/lang_altertable.html#otheralter",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

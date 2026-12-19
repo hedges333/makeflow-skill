@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-SQLITE-STORAGE-0002",
+  "original_id": null,
+  "title": "Copying Live WAL Databases Without VACUUM INTO or the Online Backup API",
+  "category": "STORAGE",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_CORRUPT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Backing up, snapshotting, or cloning a live SQLite database file",
+  "wound": "Running `cp`, `rsync`, or `shutil.copyfile` on a live WAL database omits uncheckpointed `-wal` pages or captures torn mid-write frames, producing a stale or `SQLITE_CORRUPT` backup.",
+  "trap": "Backup scripts copy only the main `.db` file assuming all committed data is already flushed into it.",
+  "circuit_breaker": "If a script copies a live SQLite file directly, halt and use `VACUUM INTO` or `sqlite3_backup`.",
+  "reflex": "Create consistent hot backups with `VACUUM INTO 'backup.db'` or the SQLite Online Backup API (`sqlite3_backup` / `conn.backup()`). Run `PRAGMA integrity_check` on backups during restore drills.",
+  "socratic_probe": "Does this backup routine use `VACUUM INTO` or the SQLite Online Backup API instead of raw file copies? Did you halt raw copying of a live WAL database?",
+  "keywords": [
+    "backup sqlite database",
+    "sqlite vacuum into",
+    "sqlite online backup api",
+    "copy sqlite wal database",
+    "snapshot sqlite database file",
+    "sqlite backup restore verification"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: How To Corrupt An SQLite Database File (Backup While Active)",
+  "reference_url": "https://www.sqlite.org/howtocorrupt.html#backup_or_restore_while_a_transaction_is_active",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

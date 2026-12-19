@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-DB-0003",
+  "original_id": null,
+  "title": "INTEGER PRIMARY KEY Rowid Aliasing Broken by INT or DESC",
+  "category": "DB",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining integer primary keys in SQLite CREATE TABLE statements",
+  "wound": "Writing `INT PRIMARY KEY`, `BIGINT PRIMARY KEY`, or `INTEGER PRIMARY KEY DESC` creates a separate auto-index instead of aliasing `rowid`. Non-`STRICT` tables then even accept `NULL` primary keys.",
+  "trap": "Engineers treat `INT`, `BIGINT`, and `INTEGER` as interchangeable primary key aliases in SQLite DDL.",
+  "circuit_breaker": "",
+  "reflex": "Write exact `INTEGER PRIMARY KEY` with ascending order to alias the 64-bit `rowid`. Add `NOT NULL` or `STRICT` when keys cannot be auto-generated.",
+  "socratic_probe": "Does this SQLite primary key declare exact `INTEGER PRIMARY KEY` instead of `INT` or `BIGINT`? Will `rowid` aliasing avoid an extra index?",
+  "keywords": [
+    "sqlite integer primary key",
+    "sqlite rowid alias",
+    "create table sqlite primary key",
+    "INT vs INTEGER sqlite",
+    "sqlite surrogate key definition",
+    "sqlite primary key column type"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: ROWIDs and the INTEGER PRIMARY KEY",
+  "reference_url": "https://www.sqlite.org/lang_createtable.html#rowid",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

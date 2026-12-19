@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-SEC-0001",
+  "original_id": null,
+  "title": "Raw User Search Input in FTS5 MATCH Allowing Operator and Column Injection",
+  "category": "SEC",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing user search strings into SQLite FTS5 MATCH queries",
+  "wound": "Even with parameterized `WHERE fts MATCH ?`, FTS5 parses operators (`NOT`, `NEAR`, `-`, `*`, unbalanced quotes, and `column:term`) inside the bound string. Hyphens throw syntax failures and `col:term` probes hidden columns.",
+  "trap": "Developers assume bind parameters (`MATCH ?`) sanitize FTS5 full-text query syntax the way they prevent SQL injection.",
+  "circuit_breaker": "If raw user text enters FTS5 `MATCH ?` unescaped, halt and sanitize terms inside double quotes.",
+  "reflex": "Tokenize user search text, escape internal `\"` as `\"\"`, and wrap each term in double quotes. Join sanitized terms explicitly with `AND` or `OR` before binding to `MATCH ?`.",
+  "socratic_probe": "Does user search text enter FTS5 `MATCH ?` without double-quote escaping? Did you halt to sanitize hyphens, unbalanced quotes, and `column:term` syntax?",
+  "keywords": [
+    "sqlite fts5 match",
+    "sqlite fts5 query syntax",
+    "escape fts5 search query",
+    "sqlite full text search input",
+    "fts5 parameterized match query",
+    "sanitize fts5 user query"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: FTS5 Full-Text Query Syntax",
+  "reference_url": "https://www.sqlite.org/fts5.html#full_text_query_syntax",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

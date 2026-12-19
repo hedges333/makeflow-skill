@@ -1,6 +1,6 @@
 ---
 name: makeflow
-description: Compaction-immune, DAG-based ticket resolution workflow using Stuart Feldman's Makefile architecture, persistent Memento state files, subagent isolation, 28-language polyglot TDD, design pattern guides, adversarial review, and human pause gates. Use whenever resolving tickets, implementing features, fixing bugs, or executing structured coding workflows.
+description: Compaction-immune, DAG-based ticket resolution workflow using Stuart Feldman's Makefile architecture, persistent Memento state files, subagent isolation, polyglot TDD, design pattern guides, adversarial review, and human pause gates. Use whenever resolving tickets, implementing features, fixing bugs, or executing structured coding workflows.
 compatibility: agy claude-code cursor copilot codex opencode
 ---
 
@@ -167,7 +167,7 @@ Read `references/07`, `references/09`, and `references/12`.
 
 ## Modular Reference Manuals
 
-Read [11: Polyglot Monorepo Orchestration](./references/11_polyglot_monorepos.md) for all 28 language guides in `./references/polyglot/`. Open these manuals for phase procedures:
+Read [11: Polyglot Monorepo Orchestration](./references/11_polyglot_monorepos.md) for all language and dialect guides in `./references/polyglot/`. Open these manuals for phase procedures:
 
 - [00: Quickstart and Mental Model](./references/00_quickstart_and_mental_model.md)
 - [01: Intake and Branching](./references/01_intake_and_branching.md)

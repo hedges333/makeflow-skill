@@ -85,8 +85,9 @@ class TestReferenceManualRegistry(unittest.TestCase):
         for name in os.listdir(polyglot_dir)
         if name.endswith(".md")
     }
-    self.assertEqual(len(disk_polyglot), 28)
     self.assertEqual(set(POLYGLOT_GUIDE_BY_LANGUAGE.values()), disk_polyglot)
+    self.assertIn("skills/makeflow/references/polyglot/sql.md", disk_polyglot)
+    self.assertIn("skills/makeflow/references/polyglot/sqlite.md", disk_polyglot)
     for retired in (
         "typescript_javascript.md",
         "c_cpp.md",
@@ -342,7 +343,9 @@ class TestReferenceManualRegistry(unittest.TestCase):
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["typescript"], ("javascript",))
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["cpp"], ("c",))
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["c++"], ("c",))
-    for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c"):
+    self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["sqlite"], ("sql",))
+    self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["sqlite3"], ("sql",))
+    for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c", "sql"):
       self.assertNotIn(independent, POLYGLOT_COMPANION_LANGUAGES)
     with self.assertRaises(TypeError):
       POLYGLOT_COMPANION_LANGUAGES["kotlin"] = ("java",)  # type: ignore[index]
@@ -403,6 +406,17 @@ class TestReferenceManualRegistry(unittest.TestCase):
           resolve_polyglot_manuals(["sql"], plugin_root=fake_root),
           (exp("sql.md"),),
       )
+      for sqlite_input in (
+          "sqlite",
+          "sqlite3",
+          "storage (app.sqlite)",
+          "storage (cache.sqlite3)",
+      ):
+        with self.subTest(sqlite_input=sqlite_input):
+          self.assertEqual(
+              resolve_polyglot_manuals([sqlite_input], plugin_root=fake_root),
+              (exp("sqlite.md"), exp("sql.md")),
+          )
 
     # Transitive chain and cycle safety
     self.assertEqual(

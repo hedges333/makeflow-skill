@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-agent compatibility contracts for 28-language polyglot guides, documentation standards, and canonical paths (GH-502)."""
+"""Cross-agent compatibility contracts for polyglot guides, documentation standards, and canonical paths (GH-502)."""
 
 import glob
 import os
@@ -54,6 +54,7 @@ POLYGLOT_DIRECTORY_STRUCTURE_REQUIREMENTS = {
     "rust.md": ("src/lib.rs", "src/main.rs", "#[cfg(test)]", "tests/"),
     "scala.md": ("src/main/scala/", "src/test/scala/"),
     "sql.md": ("migrations/", "models/", "tests/"),
+    "sqlite.md": ("schema/", "migrations/", "tests/"),
     "swift.md": ("Sources/", "Tests/", "Tests.swift"),
     "typescript.md": ("src/", "index.ts", ".test.ts"),
 }
@@ -70,7 +71,7 @@ POLYGLOT_STRUCTURE_MARKERS = (
 def _check_polyglot_directory_structure_guides(
     guide_files: dict[str, str],
 ) -> list[str]:
-  """Validates Idiomatic Directory and Module Structure sections across all 28 polyglot guides (GH-174, GH-494)."""
+  """Validates Idiomatic Directory and Module Structure sections across all polyglot guides (GH-174, GH-494, GH-499)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import (
@@ -137,7 +138,7 @@ def _check_polyglot_directory_structure_guides(
 
 
 def validate_polyglot_directory_and_module_structure() -> list[str]:
-  """Validates Idiomatic Directory and Module Structure sections across all 28 polyglot guides (GH-174, GH-494)."""
+  """Validates Idiomatic Directory and Module Structure sections across all polyglot guides (GH-174, GH-494, GH-499)."""
   errors = []
   base_rel = "skills/makeflow/references/polyglot"
   guide_files = {}
@@ -610,6 +611,12 @@ POLYGLOT_DOCUMENTATION_STANDARDS_REQUIREMENTS = {
         "COMMENT ON COLUMN",
         "dbt docs generate",
     ),
+    "sqlite.md": (
+        ".sqlfluff",
+        "sqlite_schema",
+        "sqlfluff lint --dialect sqlite",
+        "STRICT",
+    ),
     "swift.md": ("swift-docc-plugin", "DocC", "///", "generate-documentation"),
     "typescript.md": ("typedoc.json", "TSDoc", "npx typedoc"),
 }
@@ -626,7 +633,7 @@ POLYGLOT_DOCUMENTATION_MARKERS = (
 def _check_polyglot_documentation_standards_guides(
     guide_files: dict[str, str],
 ) -> list[str]:
-  """Validates Code Documentation Standards and Tree Assembly sections across all 28 polyglot guides (GH-44, GH-494)."""
+  """Validates Code Documentation Standards and Tree Assembly sections across all polyglot guides (GH-44, GH-494, GH-499)."""
   if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
   from lib.scars.candidate import (
@@ -693,7 +700,7 @@ def _check_polyglot_documentation_standards_guides(
 
 
 def validate_polyglot_documentation_standards() -> list[str]:
-  """Validates Code Documentation Standards and Tree Assembly sections across all 28 polyglot guides (GH-44, GH-494)."""
+  """Validates Code Documentation Standards and Tree Assembly sections across all polyglot guides (GH-44, GH-494, GH-499)."""
   errors: list[str] = []
   base_rel = "skills/makeflow/references/polyglot"
   guide_files: dict[str, str] = {}
@@ -1099,7 +1106,7 @@ class TestScarProc159DocumentationStandards(unittest.TestCase):
   """Hermetic unit and negative mutation falsification tests for GH-44 (SCAR-PROC-159, SCAR-DOC-16)."""
 
   def test_live_repository_polyglot_documentation_standards(self):
-    """Verifies all 28 polyglot guides satisfy Code Documentation Standards and Tree Assembly rules."""
+    """Verifies all polyglot guides satisfy Code Documentation Standards and Tree Assembly rules."""
     self.assertEqual(validate_polyglot_documentation_standards(), [])
 
   def test_live_repository_scar_proc_159_and_doc_16(self):
@@ -1336,7 +1343,7 @@ class TestPolyglotAndDocsContracts(unittest.TestCase):
   """Unittest wrappers for polyglot guide structure, canonical paths, and Reference 14 pointers."""
 
   def test_polyglot_directory_and_module_structure(self) -> None:
-    """Verifies 28-language polyglot directory and module structure sections (GH-174)."""
+    """Verifies polyglot directory and module structure sections across all guides (GH-174)."""
     errors = validate_polyglot_directory_and_module_structure()
     self.assertEqual(errors, [], "\n".join(errors))
 

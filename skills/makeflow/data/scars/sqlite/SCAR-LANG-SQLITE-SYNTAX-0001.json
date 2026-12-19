@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQLITE-SYNTAX-0001",
+  "original_id": null,
+  "title": "Double-Quoted String Literals Masking Misspelled Column Names",
+  "category": "SYNTAX",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing SQLite queries, WHERE predicates, and DDL defaults with string literals or quoted identifiers",
+  "wound": "With legacy `SQLITE_DBCONFIG_DQS_DML` and `DQS_DDL` enabled, SQLite treats misspelled double-quoted columns as string literals. A typo like `WHERE \"stauts\" = 'open'` returns wrong results silently.",
+  "trap": "Developers quote string constants with double quotes or rely on SQLite to reject misspelled double-quoted identifiers.",
+  "circuit_breaker": "",
+  "reflex": "Quote every SQLite string literal with single quotes (`'value'`) and reserve double quotes strictly for identifiers. Disable `DQS_DML` and `DQS_DDL` in drivers that expose connection config.",
+  "socratic_probe": "Does every SQLite string literal use single quotes instead of double quotes? Could `DQS_DML` turn a misspelled double-quoted column into a constant string?",
+  "keywords": [
+    "sqlite string literal quotes",
+    "sqlite double quotes identifier",
+    "SQLITE_DBCONFIG_DQS_DML",
+    "sqlite quoting conventions",
+    "sqlite where clause string quotes"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Quirks, Caveats, and Gotchas in SQLite (Double-Quoted String Literals)",
+  "reference_url": "https://www.sqlite.org/quirks.html#double_quoted_string_literals_are_accepted",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

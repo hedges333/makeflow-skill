@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-SQLITE-STORAGE-0003",
+  "original_id": null,
+  "title": "URI Read-Only Opens and immutable=1 Hazards on Mutable Databases",
+  "category": "STORAGE",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_READONLY",
+    "SQLITE_CORRUPT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening SQLite databases read-only with URI filenames (`mode=ro` or `immutable=1`)",
+  "wound": "Setting `immutable=1` disables all file locking and change detection. If any other process writes to the database, readers observe torn pages and `SQLITE_CORRUPT` reads.",
+  "trap": "Engineers pass `immutable=1` to bypass WAL `-shm` creation permissions on a read-only directory while another process still mutates the database file.",
+  "circuit_breaker": "If any process can write to a SQLite file, halt before using `immutable=1` and use `mode=ro`.",
+  "reflex": "Open read-only connections with `file:<escaped_path>?mode=ro` and URL-encode special path characters. Reserve `immutable=1` strictly for frozen read-only media or sealed static artifacts with zero writers.",
+  "socratic_probe": "Does this read-only SQLite URI use `mode=ro` instead of `immutable=1` whenever writers exist? Did you halt before enabling `immutable=1` on a writable database?",
+  "keywords": [
+    "sqlite uri mode=ro",
+    "sqlite read only connection",
+    "sqlite immutable=1 uri",
+    "open sqlite database read only",
+    "sqlite uri filename encoding"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Uniform Resource Identifiers",
+  "reference_url": "https://www.sqlite.org/uri.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

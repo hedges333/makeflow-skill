@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-SQLITE-DB-0001",
+  "original_id": null,
+  "title": "Foreign Key Enforcement Disabled by Default on Every Connection",
+  "category": "DB",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring foreign keys or cascading deletes in SQLite schemas and connection factories",
+  "wound": "SQLite disables foreign key checks on every new connection. Child rows silently orphan and `ON DELETE CASCADE` rules never run.",
+  "trap": "Engineers declare `FOREIGN KEY` constraints in DDL and expect SQLite to persist enforcement across connections. Running `PRAGMA foreign_keys = ON` inside a transaction also does nothing silently.",
+  "circuit_breaker": "If a SQLite schema declares `REFERENCES` or `ON DELETE`, halt until every connection runs `PRAGMA foreign_keys = ON`.",
+  "reflex": "Execute `PRAGMA foreign_keys = ON` outside any transaction immediately when opening each SQLite connection. Verify enforcement inside a shared connection factory.",
+  "socratic_probe": "Does every SQLite connection execute `PRAGMA foreign_keys = ON` outside a transaction? When must you halt before running queries against `FOREIGN KEY` tables?",
+  "keywords": [
+    "sqlite foreign keys",
+    "PRAGMA foreign_keys ON",
+    "sqlite ON DELETE CASCADE",
+    "sqlite connection factory setup",
+    "sqlite REFERENCES constraint",
+    "enable foreign keys sqlite",
+    "per connection pragma sqlite"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: SQLite Foreign Key Support",
+  "reference_url": "https://www.sqlite.org/foreignkeys.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
