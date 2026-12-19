@@ -102,6 +102,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-497: Add Database Migrations reference manual, Target 15 manifest routing in lib/reference_manuals.py, 16 universal migration scars (SCAR-SCHEMA-0001..0010, SCAR-DB-0001..0006), rebuilt scars_registry.db, and hermetic contract tests.
 - GH-499: Add SQLite child-dialect support, polyglot guide, and 23 curated SQLite scars in scars_registry.db with dynamic language parity checks.
 - GH-498: Add PostgreSQL child-dialect registration, polyglot guide, and 26 synthetic scars compiled into skills/makeflow/data/scars_registry.db.
+- GH-327: Add SCAR-SYS-09 and Python SQLite scar SCAR-LANG-PYTHON-SYS-0006 covering parallel worker SIGTERM broadcast and multithreaded subprocess shutdown.
 
 ### Changed
 
