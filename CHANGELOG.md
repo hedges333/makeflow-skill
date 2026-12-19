@@ -95,6 +95,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-526: Add session-wide Target 90 scar automation evaluation in lib/scars/automation.py, scars.automationExposureThreshold config and telemetry rollup, and four-digit SQLite citation filtering.
 - GH-528: Add user Semgrep rule directories, Registry and Pro rulesets, four-tier auto-discovery, language-safe external rule scoping, and system library discovery CLI.
 - GH-538: Add parallel test execution and GitHub Actions CI speedup benchmark study in `notes/parallel_test_ci_study.md`.
+- GH-553: Add bundled Python synthetic scar SCAR-LANG-PYTHON-ARCH-0003 for PEP 420 namespace package shadowing in virtual environments.
 
 ### Changed
 
