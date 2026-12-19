@@ -42,6 +42,7 @@ import argparse
 import json
 import os
 import sqlite3
+import subprocess
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from lib.base_script import BaseScript, ScriptArgumentParser
@@ -106,6 +107,13 @@ from lib.scars.telemetry import (
     collect_known_scars_by_tier,
     compute_repo_fingerprint,
     resolve_telemetry_db_path,
+)
+from lib.scars.relevance import (
+    RELEVANCE_TRACKING_ISSUE_TITLE,
+    aggregate_relevance_feedback,
+    match_tracking_issue_number,
+    parse_relevance_comment_blocks,
+    render_keyword_feedback_markdown,
 )
 from lib.scars.upstream_json import (
     DEFAULT_UPSTREAM_SCARS_JSON_DIR,
@@ -812,6 +820,12 @@ class MaintainScarsScript(BaseScript):
     self.plugin_root: Optional[str] = None
     self.raw_db_path: Optional[str] = None
     self.conn: Optional[sqlite3.Connection] = None
+    self.kf_repo: str = "hedges333/makeflow-skill"
+    self.kf_issue: Optional[int] = None
+    self.kf_comments_json: Optional[str] = None
+    self.kf_include_local_db: bool = False
+    self.kf_min_irrelevant: int = 2
+    self.kf_output_format: str = "json"
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parse CLI subcommand and flags for ``maintain_scars.py``.
@@ -1073,12 +1087,62 @@ class MaintainScarsScript(BaseScript):
     stats_p.add_argument("--home", default=None, help="Optional home directory override.")
     stats_p.add_argument("--plugin-root", default=None, help="Optional Makeflow plugin root override.")
 
+    kf_p = subparsers.add_parser(
+        "keyword-feedback",
+        help=(
+            "Aggregate per-query scar relevance counters from tracking issue "
+            "comments or local telemetry to highlight noisy happy-path keywords."
+        ),
+    )
+    kf_p.add_argument(
+        "--repo",
+        default="hedges333/makeflow-skill",
+        help="GitHub owner/repo slug hosting the relevance tracking issue.",
+    )
+    kf_p.add_argument(
+        "--issue",
+        type=_parse_positive_limit,
+        default=None,
+        help="Explicit tracking issue number (auto-discovered when omitted).",
+    )
+    kf_p.add_argument(
+        "--comments-json",
+        default=None,
+        help="Optional local JSON file containing tracking issue comments (skips gh).",
+    )
+    kf_p.add_argument(
+        "--include-local-db",
+        action="store_true",
+        default=False,
+        help=(
+            "Include local user scar_telemetry.db relevance counters "
+            "(runs local-only unless --issue or --comments-json is also provided)."
+        ),
+    )
+    kf_p.add_argument("--telemetry-db", default=None, help="Optional explicit scar_telemetry.db path.")
+    kf_p.add_argument("--agent", default=None, help="Optional active agent override.")
+    kf_p.add_argument("--home", default=None, help="Optional home directory override.")
+    kf_p.add_argument(
+        "--min-irrelevant",
+        type=_parse_positive_limit,
+        default=2,
+        help="Minimum irrelevant count for zero-relevant noisy keyword candidates (default: 2).",
+    )
+    kf_p.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("json", "markdown"),
+        default="json",
+        help="Output format: json (default) or markdown.",
+    )
+    _add_json_dir_args(kf_p)
+
     parsed = parser.parse_args(self.raw_args)
     self.command = parsed.command
     self.raw_db_path = getattr(parsed, "db_path", None)
     self.db_path = (
         resolve_scars_db_path(db_path=self.raw_db_path)
-        if self.command not in ("soak", "stats")
+        if self.command not in ("soak", "stats", "keyword-feedback")
         else (self.raw_db_path or "")
     )
     bundled_db = resolve_scars_db_path(db_path=None)
@@ -1140,6 +1204,33 @@ class MaintainScarsScript(BaseScript):
     self.agent = getattr(parsed, "agent", None)
     self.home_dir = getattr(parsed, "home", None)
     self.plugin_root = getattr(parsed, "plugin_root", None)
+    if self.command == "keyword-feedback":
+      self.kf_repo = str(getattr(parsed, "repo", "hedges333/makeflow-skill")).strip()
+      self.kf_issue = getattr(parsed, "issue", None)
+      self.kf_comments_json = getattr(parsed, "comments_json", None)
+      self.kf_include_local_db = bool(getattr(parsed, "include_local_db", False))
+      self.kf_min_irrelevant = int(getattr(parsed, "min_irrelevant", 2))
+      self.kf_output_format = str(getattr(parsed, "output_format", "json"))
+      raw_kf_scars = getattr(parsed, "scars_dir", None)
+      raw_kf_up = getattr(parsed, "upstream_dir", None)
+      self.scars_dir = (
+          os.path.abspath(os.path.expanduser(str(raw_kf_scars).strip()))
+          if raw_kf_scars and str(raw_kf_scars).strip()
+          else (
+              os.path.abspath(DEFAULT_SCARS_JSON_DIR)
+              if os.path.isdir(DEFAULT_SCARS_JSON_DIR)
+              else None
+          )
+      )
+      self.upstream_dir = (
+          os.path.abspath(os.path.expanduser(str(raw_kf_up).strip()))
+          if raw_kf_up and str(raw_kf_up).strip()
+          else (
+              os.path.abspath(DEFAULT_UPSTREAM_SCARS_JSON_DIR)
+              if os.path.isdir(DEFAULT_UPSTREAM_SCARS_JSON_DIR)
+              else None
+          )
+      )
 
   def _handle_pending(self, cur: sqlite3.Cursor) -> int:
     """Emit structured JSON listing pending queues and pipeline counts."""
@@ -1493,6 +1584,136 @@ class MaintainScarsScript(BaseScript):
         known_scars_by_tier=known,
     )
     self.stdout.write(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+  def _fetch_tracking_issue_comments(self) -> Tuple[Optional[int], List[Dict[str, Any]]]:
+    """Fetch tracking issue comments via ``gh`` CLI or local ``--comments-json``."""
+    if self.kf_comments_json:
+      path = os.path.abspath(os.path.expanduser(self.kf_comments_json))
+      with open(path, "r", encoding="utf-8") as fh:
+        loaded = json.load(fh)
+      if isinstance(loaded, dict) and isinstance(loaded.get("comments"), list):
+        return self.kf_issue, [c for c in loaded["comments"] if isinstance(c, dict)]
+      if isinstance(loaded, list):
+        return self.kf_issue, [c for c in loaded if isinstance(c, dict)]
+      raise ValueError(
+          f"Comments JSON file '{path}' must be a list of comment objects or {{'comments': [...]}}."
+      )
+
+    resolved_issue = self.kf_issue
+    if resolved_issue is None:
+      try:
+        list_res = subprocess.run(
+            [
+                "gh",
+                "issue",
+                "list",
+                "--repo",
+                self.kf_repo,
+                "--state",
+                "open",
+                "--search",
+                RELEVANCE_TRACKING_ISSUE_TITLE,
+                "--json",
+                "number,title,labels",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+      except (subprocess.TimeoutExpired, OSError) as exc:
+        raise RuntimeError(f"gh issue list failed: {exc}") from exc
+      if list_res.returncode != 0:
+        detail = (list_res.stderr or list_res.stdout or "unknown error").strip()
+        raise RuntimeError(f"gh issue list failed: {detail}")
+      try:
+        issues = json.loads(list_res.stdout or "[]")
+      except (ValueError, TypeError) as exc:
+        raise RuntimeError(
+            f"gh issue list returned invalid JSON: {exc}"
+        ) from exc
+      if isinstance(issues, list):
+        resolved_issue = match_tracking_issue_number(issues)
+      if resolved_issue is None:
+        raise RuntimeError(
+            f"No open tracking issue matching '{RELEVANCE_TRACKING_ISSUE_TITLE}' was found on "
+            f"'{self.kf_repo}'. Pass --issue <number> or --comments-json <file>."
+        )
+
+    try:
+      view_res = subprocess.run(
+          [
+              "gh",
+              "issue",
+              "view",
+              str(resolved_issue),
+              "--repo",
+              self.kf_repo,
+              "--json",
+              "comments",
+          ],
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=30,
+      )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+      raise RuntimeError(f"gh issue view failed: {exc}") from exc
+    if view_res.returncode != 0:
+      detail = (view_res.stderr or view_res.stdout or "unknown error").strip()
+      raise RuntimeError(f"gh issue view failed: {detail}")
+    try:
+      parsed = json.loads(view_res.stdout or "{}")
+    except (ValueError, TypeError) as exc:
+      raise RuntimeError(f"gh issue view returned invalid JSON: {exc}") from exc
+    raw_comments = parsed.get("comments") if isinstance(parsed, dict) else []
+    return resolved_issue, (
+        [c for c in raw_comments if isinstance(c, dict)]
+        if isinstance(raw_comments, list)
+        else []
+    )
+
+  def _handle_keyword_feedback(self) -> int:
+    """Aggregate tracking issue and optional local telemetry keyword relevance."""
+    deltas: List[Any] = []
+    blocks_parsed = 0
+    blocks_skipped = 0
+    resolved_issue: Optional[int] = self.kf_issue
+
+    if self.kf_comments_json or not self.kf_include_local_db or self.kf_issue is not None:
+      resolved_issue, comments = self._fetch_tracking_issue_comments()
+      comment_deltas, blocks_parsed, blocks_skipped = parse_relevance_comment_blocks(
+          comments
+      )
+      deltas.extend(comment_deltas)
+
+    if self.kf_include_local_db:
+      telemetry_path = resolve_telemetry_db_path(
+          telemetry_db=self.telemetry_db,
+          agent=self.agent,
+          home_dir=self.home_dir,
+      )
+      local_rows = ScarTelemetryStore(telemetry_path).get_query_relevance_stats(
+          min_irrelevant=0
+      )
+      deltas.extend(local_rows)
+
+    report = aggregate_relevance_feedback(
+        deltas,
+        scars_dir=self.scars_dir,
+        upstream_dir=self.upstream_dir,
+        min_irrelevant=self.kf_min_irrelevant,
+    )
+    report["repo"] = self.kf_repo
+    report["issue_number"] = resolved_issue
+    report["blocks_parsed"] = blocks_parsed
+    report["blocks_skipped"] = blocks_skipped
+
+    if self.kf_output_format == "markdown":
+      self.stdout.write(render_keyword_feedback_markdown(report))
+      return 0
+    self.stdout.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     return 0
 
   def _load_json_backed_memory_db(
@@ -2045,6 +2266,8 @@ class MaintainScarsScript(BaseScript):
       return self._handle_soak()
     if self.command == "stats":
       return self._handle_stats()
+    if self.command == "keyword-feedback":
+      return self._handle_keyword_feedback()
 
     if self.upstream_dir is not None and self.command in (
         "pending",

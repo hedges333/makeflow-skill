@@ -40,7 +40,45 @@ Args:
 Returns:
   32-character hexadecimal run identifier string.
 
-#### `ScarTelemetryStore.ingest_receipt(self, receipt: ScarMiningReceipt, *, repo_fingerprint: str, makeflow_version: str = 'unknown', run_id: Optional[str] = None, cited_scar_ids: Sequence[str] = ()) -> Dict[str, Any]`
+#### `ScarTelemetryStore.record_query_relevance(self, deltas: Sequence[Any], *, run_id: Optional[str] = None) -> Dict[str, Any]`
+
+Persist bundled ``(query_term, scar_id)`` relevance deltas in SQLite.
+
+Excludes ``SCAR-LOCAL-*``, ``SCAR-USER-*``, and ``SCAR-CUSTOM-*`` entries
+strictly. When ``run_id`` is provided, replaces any prior deltas recorded
+for that run idempotently inside one transaction.
+
+Args:
+  deltas: Sequence of ``QueryRelevanceDelta`` objects or dictionaries with
+    ``query_term``, ``scar_id``, ``relevant_delta``, and
+    ``irrelevant_delta``.
+  run_id: Optional existing ``ticket_runs.run_id`` for idempotent
+    run-scoped ingestion.
+
+Returns:
+  Summary dictionary with ``dbPath``, ``recorded``, and ``skippedPrivate``.
+
+Raises:
+  ValueError: If ``run_id`` is provided and does not exist in ``ticket_runs``.
+
+#### `ScarTelemetryStore.get_query_relevance_stats(self, *, min_irrelevant: int = 1, only_zero_relevant: bool = False) -> List[Dict[str, Any]]`
+
+Read aggregated ``(query_term, scar_id)`` counters strictly read-only.
+
+Args:
+  min_irrelevant: Minimum ``irrelevant_count`` threshold (default ``1``;
+    pass ``0`` to return all rows).
+  only_zero_relevant: When True, return only rows where
+    ``relevant_count == 0``.
+
+Returns:
+  List of dictionaries ordered by ``irrelevant_count DESC, query_term ASC,
+  scar_id ASC``.
+
+Raises:
+  ValueError: If ``min_irrelevant`` is negative or not an integer.
+
+#### `ScarTelemetryStore.ingest_receipt(self, receipt: ScarMiningReceipt, *, repo_fingerprint: str, makeflow_version: str = 'unknown', run_id: Optional[str] = None, cited_scar_ids: Sequence[str] = (), query_relevance_deltas: Optional[Sequence[Any]] = None) -> Dict[str, Any]`
 
 Atomically ingest a sealed Target 90 ``ScarMiningReceipt`` into SQLite.
 
@@ -55,6 +93,9 @@ Args:
   run_id: Optional explicit run identifier override.
   cited_scar_ids: Optional sequence of scar IDs explicitly cited during the
     session so ``scar_exposures`` tracks citation rows alongside queried rows.
+  query_relevance_deltas: Optional sequence of per-query scar relevance
+    deltas to persist idempotently for this run (defaults to
+    ``receipt.query_relevance_deltas`` when omitted).
 
 Returns:
   Structured ingestion summary dictionary with ``runId``, ``ticketId``,

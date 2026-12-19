@@ -369,6 +369,7 @@ class CloseoutAuditReport:
   session_audit: Optional[Dict[str, Any]] = None
   cited_scar_ids: Tuple[str, ...] = ()
   automation_evaluation: Optional[Any] = None
+  query_relevance_deltas: Tuple[Dict[str, Any], ...] = ()
 
   @property
   def regret_signal_count(self) -> int:
@@ -413,6 +414,7 @@ class CloseoutAuditReport:
             if isinstance(self.session_audit, dict)
             else None
         ),
+        "queryRelevanceDeltas": [dict(d) for d in self.query_relevance_deltas],
         "humanBriefingTemplate": render_target90_briefing(self),
     }
     if self.automation_evaluation is not None:
@@ -755,6 +757,7 @@ class ScarMiningReceipt:
   tdd_forensic_anomalies: int = 0
   sealed_at: str = ""
   session_audit: Optional[Dict[str, Any]] = None
+  query_relevance_deltas: Tuple[Dict[str, Any], ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serializes this receipt into a canonical JSON-ready dictionary.
@@ -792,6 +795,10 @@ class ScarMiningReceipt:
     }
     if isinstance(self.session_audit, dict):
       payload["sessionAudit"] = dict(self.session_audit)
+    if self.query_relevance_deltas:
+      payload["queryRelevanceDeltas"] = [
+          dict(d) for d in self.query_relevance_deltas
+      ]
     return payload
 
   @classmethod
@@ -863,6 +870,33 @@ class ScarMiningReceipt:
         dict(raw_session_audit) if isinstance(raw_session_audit, dict) else None
     )
 
+    raw_rel_deltas = data.get("queryRelevanceDeltas")
+    rel_deltas: List[Dict[str, Any]] = []
+    if isinstance(raw_rel_deltas, list):
+      for item in raw_rel_deltas:
+        if not isinstance(item, dict):
+          continue
+        q_term = str(item.get("query_term") or "").strip().lower()
+        s_id = str(item.get("scar_id") or "").strip().upper()
+        r_d = item.get("relevant_delta", 0)
+        i_d = item.get("irrelevant_delta", 0)
+        if (
+            q_term
+            and s_id
+            and isinstance(r_d, int)
+            and not isinstance(r_d, bool)
+            and r_d >= 0
+            and isinstance(i_d, int)
+            and not isinstance(i_d, bool)
+            and i_d >= 0
+        ):
+          rel_deltas.append({
+              "query_term": q_term,
+              "scar_id": s_id,
+              "relevant_delta": r_d,
+              "irrelevant_delta": i_d,
+          })
+
     return cls(
         schema_version=schema_version,
         ticket_id=str(data.get("ticketId") or "").strip(),
@@ -881,6 +915,7 @@ class ScarMiningReceipt:
         tdd_forensic_anomalies=_int_field("tddForensicAnomalies"),
         sealed_at=str(data.get("sealedAt") or "").strip(),
         session_audit=session_audit,
+        query_relevance_deltas=tuple(rel_deltas),
     )
 
 
@@ -1275,9 +1310,14 @@ def _audit_target90_core(
           )
       )
 
+  from lib.scars.relevance import (
+      extract_explicit_relevance_from_state,
+      reconcile_session_query_relevance,
+  )
   from lib.transcript_audit import (
       audit_active_session,
       build_session_audit_summary,
+      extract_passive_query_relevance_from_report,
       resolve_active_session_transcript,
   )
 
@@ -1291,6 +1331,7 @@ def _audit_target90_core(
       cited_scar_ids=cited_scar_ids,
   )
   session_audit: Optional[Dict[str, Any]] = None
+  passive_deltas: Tuple[Any, ...] = ()
   if eff_transcript:
     session_report = audit_active_session(
         state_dir, transcript_path=eff_transcript
@@ -1299,6 +1340,13 @@ def _audit_target90_core(
       session_audit = build_session_audit_summary(
           session_report, include_path=True
       )
+      passive_deltas = extract_passive_query_relevance_from_report(
+          session_report, extra_cited_scar_ids=cited_scar_ids
+      )
+  explicit_ratings = extract_explicit_relevance_from_state(state_dir)
+  reconciled_deltas = reconcile_session_query_relevance(
+      explicit_ratings, passive_deltas
+  )
   try:
     from lib.scars.schema import AUTOMATION_CROSSOVER_QUESTION
 
@@ -1318,6 +1366,7 @@ def _audit_target90_core(
       automation_prompt=auto_prompt,
       session_audit=session_audit,
       cited_scar_ids=cited_scar_ids,
+      query_relevance_deltas=tuple(d.to_dict() for d in reconciled_deltas),
   )
 
 
@@ -1392,6 +1441,7 @@ def audit_target90_state(
       session_audit=core_report.session_audit,
       cited_scar_ids=core_report.cited_scar_ids,
       automation_evaluation=automation_evaluation,
+      query_relevance_deltas=core_report.query_relevance_deltas,
   )
 
 
@@ -2126,6 +2176,7 @@ def seal_scar_mining_receipt(
       tdd_forensic_anomalies=report.tdd_forensic_anomalies,
       sealed_at=sealed_at,
       session_audit=report.session_audit,
+      query_relevance_deltas=report.query_relevance_deltas,
   )
   Target90CloseoutStore(state_dir).save(receipt)
   return receipt

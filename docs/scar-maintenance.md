@@ -126,10 +126,11 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
 
 ## Deterministic Maintainer CLI (`scripts/maintain_scars.py`)
 
-`scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with eight deterministic subcommands:
+`scripts/maintain_scars.py` wraps `lib/scars/maintenance.py` with nine deterministic subcommands:
 
 - **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
 - **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, and zero-exposure scars with zero network transfer.
+- **`keyword-feedback [--issue <N>] [--comments-json <file>] [--include-local-db] [--min-irrelevant <N>] [--format json|markdown]`**: Parses versioned `makeflow-scar-relevance-v1` comments from the ongoing tracking issue (or local files and `scar_telemetry.db`) strictly as passive data. Aggregates `(query_term, scar_id)` counters and highlights zero-relevant pairs with high `irrelevant_count` alongside each scar JSON path and `in_keywords` match flag for pruning and `make build-scars` re-indexing.
 - **`pending`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and emits JSON with `counts`, `automation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.

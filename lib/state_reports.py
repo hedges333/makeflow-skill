@@ -238,6 +238,17 @@ def _validate_str_list(
   return cleaned
 
 
+def _validate_scar_relevance(
+    raw: Any, field_name: str = "scar_relevance"
+) -> Tuple[Optional[List[Dict[str, Any]]], List[str]]:
+  """Delegates optional ``scar_relevance`` validation to ``lib.scars.relevance``."""
+  if raw is None:
+    return None, []
+  from lib.scars.relevance import validate_scar_relevance_entries
+
+  return validate_scar_relevance_entries(raw, field_name)
+
+
 def _validate_historical_precedents(
     raw_precedents: Any, errors: List[str]
 ) -> Optional[List[Dict[str, Any]]]:
@@ -445,6 +456,11 @@ def validate_archaeology_payload(
       payload.get("historical_precedents"), errors
   )
 
+  norm_relevance, rel_errors = _validate_scar_relevance(
+      payload.get("scar_relevance"), "scar_relevance"
+  )
+  errors.extend(rel_errors)
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
@@ -460,6 +476,8 @@ def validate_archaeology_payload(
   }
   if norm_precedents is not None:
     normalized_arch["historical_precedents"] = norm_precedents
+  if norm_relevance is not None:
+    normalized_arch["scar_relevance"] = norm_relevance
 
   return ReportValidationResult(
       valid=True,
@@ -552,18 +570,27 @@ def validate_tdd_report_payload(
   if not _is_non_empty_str(summary):
     errors.append("Field 'summary' must be a non-empty string.")
 
+  norm_relevance, rel_errors = _validate_scar_relevance(
+      payload.get("scar_relevance"), "scar_relevance"
+  )
+  errors.extend(rel_errors)
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
+  normalized_tdd: Dict[str, Any] = {
+      "ticket_id": ticket_id.strip(),
+      "changed_files": changed_files,
+      "test_commands_run": norm_cmds,
+      "applied_scars": applied_scars,
+      "summary": summary.strip(),
+  }
+  if norm_relevance is not None:
+    normalized_tdd["scar_relevance"] = norm_relevance
+
   return ReportValidationResult(
       valid=True,
-      normalized_payload={
-          "ticket_id": ticket_id.strip(),
-          "changed_files": changed_files,
-          "test_commands_run": norm_cmds,
-          "applied_scars": applied_scars,
-          "summary": summary.strip(),
-      },
+      normalized_payload=normalized_tdd,
   )
 
 
@@ -711,6 +738,11 @@ def validate_critic_review_payload(
           "Contradictory verdict: REJECTED requires at least 1 blocker."
       )
 
+  norm_relevance, rel_errors = _validate_scar_relevance(
+      payload.get("scar_relevance"), "scar_relevance"
+  )
+  errors.extend(rel_errors)
+
   if errors:
     return ReportValidationResult(valid=False, errors=tuple(errors))
 
@@ -723,6 +755,8 @@ def validate_critic_review_payload(
   }
   if norm_summaries:
     normalized["pillar_summaries"] = norm_summaries
+  if norm_relevance is not None:
+    normalized["scar_relevance"] = norm_relevance
   return ReportValidationResult(valid=True, normalized_payload=normalized)
 
 
