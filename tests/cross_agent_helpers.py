@@ -50,7 +50,7 @@ def check_scar_catalog_routing(catalog_text, scar_id, spoke_filename):
 def check_makefile_test_discovery(
     mk_text: str, required_targets: tuple[str, ...] = ()
 ) -> list[str]:
-  """Verifies Makefile wires test-static, unittest discover across TESTS_DIR, and convenience targets."""
+  """Verifies Makefile wires test-static, parallel run_tests.py across TESTS_DIR, and convenience targets."""
   errors = []
   mk_rel = "Makefile"
   if "test-static:" not in mk_text:
@@ -91,14 +91,17 @@ def check_makefile_test_discovery(
 
     has_discovery_cmd = any(
         "$(PYTHON)" in seg
-        and "-m unittest discover" in seg
+        and (
+            "$(SCRIPTS_DIR)/run_tests.py" in seg
+            or "scripts/run_tests.py" in seg
+        )
         and "$(TESTS_DIR)" in seg
         for cmd in active_cmds
         for seg in re.split(r"\s*(?:\|\||&&|;)\s*", cmd)
     )
     if not has_discovery_cmd:
       errors.append(
-          f"{mk_rel} 'test:' recipe must run '$(PYTHON) -m unittest discover' across '$(TESTS_DIR)'"
+          f"{mk_rel} 'test:' recipe must run '$(PYTHON) \"$(SCRIPTS_DIR)/run_tests.py\"' across '$(TESTS_DIR)'"
       )
 
   if "PYTHON ?=" not in mk_text:

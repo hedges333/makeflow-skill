@@ -549,9 +549,9 @@ class TestLocalTickets(unittest.TestCase):
         break
     test_recipe = "\n".join(recipe_lines)
     self.assertIn(
-        "unittest discover",
+        "$(SCRIPTS_DIR)/run_tests.py",
         test_recipe,
-        "Makefile test: recipe must run unittest discover",
+        "Makefile test: recipe must run $(SCRIPTS_DIR)/run_tests.py",
     )
     self.assertIn(
         "$(TESTS_DIR)",
