@@ -98,6 +98,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/ontology.py`](lib/scars/ontology.md) | Canonical synthetic scar domain ontology, ID assignment, and target shifting. |
 | [`lib/scars/paths.py`](lib/scars/paths.md) | SQLite synthetic scars database path resolution across configured tiers (GH-317). |
 | [`lib/scars/query.py`](lib/scars/query.md) | Multi-dimensional SQLite scar query engine, pipeline selectors, and tier shadowing (GH-317). |
+| [`lib/scars/relevance.py`](lib/scars/relevance.md) | Per-query scar relevance normalization, extraction, privacy preview, and maintainer aggregation (GH-520). |
 | [`lib/scars/rule_authoring.py`](lib/scars/rule_authoring.md) | Interactive Target 90 scar automation authoring, storage tiers, and Semgrep rule scaffolding (GH-534). |
 | [`lib/scars/sanitizer.py`](lib/scars/sanitizer.md) | Privacy sanitization, allowlist telemetry export, and mandatory preview airlock (GH-394). |
 | [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391, GH-531). |

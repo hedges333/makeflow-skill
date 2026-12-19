@@ -25,8 +25,8 @@ DEFAULT_BRAIN_DIR = os.path.join("~", ".gemini", "antigravity-cli", "brain")
 _SPILLED_OUTPUT_RE = re.compile(
     r"The output was large and was saved to:\s*file://([^\s]+)"
 )
-_SCAR_ID_RE = re.compile(r"\bSCAR-(?:LOCAL-)?[A-Z]+-\d+\b")
-_SCAR_ID_PARTS_RE = re.compile(r"^(SCAR-(?:LOCAL-)?[A-Z]+-)(\d+)$")
+_SCAR_ID_RE = re.compile(r"\bSCAR-(?:[A-Z0-9]+-)+\d+\b")
+_SCAR_ID_PARTS_RE = re.compile(r"^(SCAR-(?:[A-Z0-9]+-)+)(\d+)$")
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
@@ -988,6 +988,7 @@ class TranscriptAuditReport:
   citation_comparison: Optional[CitationComparison] = None
   flight_recorder: Optional[FlightRecorderSummary] = None
   review_chat_templates: Optional[ReviewChatTemplateAuditSummary] = None
+  query_calls: Tuple[ScarQueryCall, ...] = ()
 
   def to_dict(self) -> Dict[str, Any]:
     """Serialize this audit report into a JSON-compatible dictionary.
@@ -1263,7 +1264,39 @@ def audit_transcripts(
       citation_comparison=citation_comparison,
       flight_recorder=flight_recorder,
       review_chat_templates=review_chat_templates,
+      query_calls=tuple(all_calls),
   )
+
+
+def extract_passive_query_relevance_from_report(
+    report: TranscriptAuditReport,
+    extra_cited_scar_ids: Iterable[str] = (),
+) -> Tuple[Any, ...]:
+  """Extract passive ``(query_term, scar_id)`` relevance deltas from an audit report.
+
+  Pairs non-empty FTS5 ``workflow_query_scars`` calls recorded in
+  ``report.query_calls`` against cited scar IDs from
+  ``report.citation_comparison`` and ``extra_cited_scar_ids`` while ignoring
+  filter-only scans.
+
+  Args:
+    report: ``TranscriptAuditReport`` produced by ``audit_transcripts()`` or
+      ``audit_active_session()``.
+    extra_cited_scar_ids: Optional additional scar IDs cited in structured
+      stage reports.
+
+  Returns:
+    Sorted tuple of ``QueryRelevanceDelta`` objects.
+  """
+  from lib.scars.relevance import extract_passive_query_relevance
+
+  cited: List[str] = []
+  if report.citation_comparison is not None:
+    cited.extend(report.citation_comparison.cited_scar_ids)
+  for sid in extra_cited_scar_ids:
+    if isinstance(sid, str) and sid.strip():
+      cited.append(sid.strip())
+  return tuple(extract_passive_query_relevance(report.query_calls, cited))
 
 
 def _resolve_single_transcript_file(raw_path: str) -> str:

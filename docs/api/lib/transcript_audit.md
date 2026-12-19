@@ -291,6 +291,24 @@ Raises:
     not exist.
   ValueError: If ``top_n`` is less than 1.
 
+### `extract_passive_query_relevance_from_report(report: TranscriptAuditReport, extra_cited_scar_ids: Iterable[str] = ()) -> Tuple[Any, ...]`
+
+Extract passive ``(query_term, scar_id)`` relevance deltas from an audit report.
+
+Pairs non-empty FTS5 ``workflow_query_scars`` calls recorded in
+``report.query_calls`` against cited scar IDs from
+``report.citation_comparison`` and ``extra_cited_scar_ids`` while ignoring
+filter-only scans.
+
+Args:
+  report: ``TranscriptAuditReport`` produced by ``audit_transcripts()`` or
+    ``audit_active_session()``.
+  extra_cited_scar_ids: Optional additional scar IDs cited in structured
+    stage reports.
+
+Returns:
+  Sorted tuple of ``QueryRelevanceDelta`` objects.
+
 ### `resolve_active_session_transcript(state_dir: str, explicit_path: str = '', env: Optional[Dict[str, str]] = None) -> str`
 
 Resolve the single active session ``transcript.jsonl`` without scanning ``DEFAULT_BRAIN_DIR``.

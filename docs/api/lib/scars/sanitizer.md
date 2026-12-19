@@ -166,6 +166,16 @@ Raises:
   ValueError: If ``source`` is unsupported or resulting export fails
     allowlist validation.
 
+### `extract_manifest_package_names(workspace_dir: str) -> List[str]`
+
+Parse top-level package names from common project manifests read-only.
+
+Args:
+  workspace_dir: Path to the project root directory to inspect.
+
+Returns:
+  List of extracted package or module name tokens.
+
 ### `collect_workspace_identifiers(*, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None) -> WorkspaceIdentifierContext`
 
 Collect dynamic private identifiers from the active workspace and environment.

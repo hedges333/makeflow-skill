@@ -357,8 +357,15 @@ class WorkspaceIdentifierContext:
     return tuple(pairs)
 
 
-def _extract_manifest_package_names(workspace_dir: str) -> List[str]:
-  """Parse top-level package names from common project manifests read-only."""
+def extract_manifest_package_names(workspace_dir: str) -> List[str]:
+  """Parse top-level package names from common project manifests read-only.
+
+  Args:
+    workspace_dir: Path to the project root directory to inspect.
+
+  Returns:
+    List of extracted package or module name tokens.
+  """
   names: List[str] = []
   if not os.path.isdir(workspace_dir):
     return names
@@ -423,6 +430,9 @@ def _extract_manifest_package_names(workspace_dir: str) -> List[str]:
       pass
 
   return names
+
+
+_extract_manifest_package_names = extract_manifest_package_names
 
 
 def _extract_git_remote_slugs(workspace_dir: str) -> List[str]:

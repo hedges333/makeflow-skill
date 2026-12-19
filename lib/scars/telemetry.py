@@ -24,9 +24,10 @@ from lib.scars.closeout import (
     VALID_TRI_AXIS,
     ScarMiningReceipt,
 )
+from lib.scars.sanitizer import is_bundled_export_scar_id
 from lib.ticket_state import canonicalize_ticket_id
 
-TELEMETRY_SCHEMA_VERSION = 1
+TELEMETRY_SCHEMA_VERSION = 2
 
 VALID_SOAK_STATUSES: Tuple[str, ...] = (
     "pending",
@@ -218,6 +219,39 @@ def init_telemetry_db_schema(conn: sqlite3.Connection) -> None:
   cur.execute(
       "CREATE INDEX IF NOT EXISTS idx_axis_events_axis_disp "
       "ON axis_events(axis, disposition)"
+  )
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS scar_query_relevance (
+          query_term TEXT NOT NULL,
+          scar_id TEXT NOT NULL,
+          relevant_count INTEGER NOT NULL DEFAULT 0,
+          irrelevant_count INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (query_term, scar_id)
+      )
+      """
+  )
+  cur.execute(
+      """
+      CREATE TABLE IF NOT EXISTS run_query_relevance (
+          run_id TEXT NOT NULL,
+          query_term TEXT NOT NULL,
+          scar_id TEXT NOT NULL,
+          relevant_count INTEGER NOT NULL DEFAULT 0,
+          irrelevant_count INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (run_id, query_term, scar_id),
+          FOREIGN KEY (run_id) REFERENCES ticket_runs(run_id) ON DELETE CASCADE
+      )
+      """
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_scar_query_relevance_scar "
+      "ON scar_query_relevance(scar_id)"
+  )
+  cur.execute(
+      "CREATE INDEX IF NOT EXISTS idx_run_query_relevance_run "
+      "ON run_query_relevance(run_id)"
   )
   cur.execute(
       "INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)",
@@ -442,6 +476,227 @@ class ScarTelemetryStore:
         completed_at or _utc_now_iso(),
     )
 
+  def _normalize_relevance_deltas(
+      self, deltas: Sequence[Any]
+  ) -> Tuple[List[Tuple[str, str, int, int]], int]:
+    """Normalize and filter query relevance deltas to bundled SCAR-* IDs only."""
+    aggregated: Dict[Tuple[str, str], Tuple[int, int]] = {}
+    skipped_private = 0
+    for item in deltas:
+      if isinstance(item, dict):
+        raw_term = item.get("query_term")
+        raw_sid = item.get("scar_id")
+        raw_rel = item.get("relevant_delta", 0)
+        raw_irrel = item.get("irrelevant_delta", 0)
+      else:
+        raw_term = getattr(item, "query_term", "")
+        raw_sid = getattr(item, "scar_id", "")
+        raw_rel = getattr(item, "relevant_delta", 0)
+        raw_irrel = getattr(item, "irrelevant_delta", 0)
+
+      term = str(raw_term or "").strip().lower()
+      sid = str(raw_sid or "").strip().upper()
+      if not term or not sid:
+        continue
+      if not is_bundled_export_scar_id(sid):
+        skipped_private += 1
+        continue
+      if (
+          isinstance(raw_rel, bool)
+          or not isinstance(raw_rel, int)
+          or raw_rel < 0
+          or isinstance(raw_irrel, bool)
+          or not isinstance(raw_irrel, int)
+          or raw_irrel < 0
+      ):
+        continue
+      if raw_rel == 0 and raw_irrel == 0:
+        continue
+      prev_rel, prev_irrel = aggregated.get((term, sid), (0, 0))
+      aggregated[(term, sid)] = (prev_rel + raw_rel, prev_irrel + raw_irrel)
+
+    ordered = [
+        (term, sid, rel, irrel)
+        for (term, sid), (rel, irrel) in sorted(aggregated.items())
+    ]
+    return ordered, skipped_private
+
+  def _apply_run_query_relevance_tx(
+      self,
+      cur: sqlite3.Cursor,
+      run_id: str,
+      rows: Sequence[Tuple[str, str, int, int]],
+      now_iso: str,
+  ) -> None:
+    """Apply idempotent per-run query relevance deltas inside an open transaction."""
+    cur.execute(
+        "SELECT query_term, scar_id, relevant_count, irrelevant_count "
+        "FROM run_query_relevance WHERE run_id = ?",
+        (run_id,),
+    )
+    prior_rows = cur.fetchall()
+    for p_term, p_sid, p_rel, p_irrel in prior_rows:
+      cur.execute(
+          """
+          UPDATE scar_query_relevance
+          SET relevant_count = MAX(0, relevant_count - ?),
+              irrelevant_count = MAX(0, irrelevant_count - ?),
+              updated_at = ?
+          WHERE query_term = ? AND scar_id = ?
+          """,
+          (int(p_rel or 0), int(p_irrel or 0), now_iso, p_term, p_sid),
+      )
+    cur.execute("DELETE FROM run_query_relevance WHERE run_id = ?", (run_id,))
+
+    for term, sid, rel, irrel in rows:
+      cur.execute(
+          """
+          INSERT INTO run_query_relevance (
+              run_id, query_term, scar_id, relevant_count, irrelevant_count
+          ) VALUES (?, ?, ?, ?, ?)
+          """,
+          (run_id, term, sid, rel, irrel),
+      )
+      cur.execute(
+          """
+          INSERT INTO scar_query_relevance (
+              query_term, scar_id, relevant_count, irrelevant_count, updated_at
+          ) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(query_term, scar_id) DO UPDATE SET
+              relevant_count = relevant_count + excluded.relevant_count,
+              irrelevant_count = irrelevant_count + excluded.irrelevant_count,
+              updated_at = excluded.updated_at
+          """,
+          (term, sid, rel, irrel, now_iso),
+      )
+    cur.execute(
+        "DELETE FROM scar_query_relevance "
+        "WHERE relevant_count <= 0 AND irrelevant_count <= 0"
+    )
+
+  def record_query_relevance(
+      self,
+      deltas: Sequence[Any],
+      *,
+      run_id: Optional[str] = None,
+  ) -> Dict[str, Any]:
+    """Persist bundled ``(query_term, scar_id)`` relevance deltas in SQLite.
+
+    Excludes ``SCAR-LOCAL-*``, ``SCAR-USER-*``, and ``SCAR-CUSTOM-*`` entries
+    strictly. When ``run_id`` is provided, replaces any prior deltas recorded
+    for that run idempotently inside one transaction.
+
+    Args:
+      deltas: Sequence of ``QueryRelevanceDelta`` objects or dictionaries with
+        ``query_term``, ``scar_id``, ``relevant_delta``, and
+        ``irrelevant_delta``.
+      run_id: Optional existing ``ticket_runs.run_id`` for idempotent
+        run-scoped ingestion.
+
+    Returns:
+      Summary dictionary with ``dbPath``, ``recorded``, and ``skippedPrivate``.
+
+    Raises:
+      ValueError: If ``run_id`` is provided and does not exist in ``ticket_runs``.
+    """
+    rows, skipped_private = self._normalize_relevance_deltas(deltas)
+    now_iso = _utc_now_iso()
+    conn = self._connect_rw()
+    try:
+      cur = conn.cursor()
+      cur.execute("BEGIN TRANSACTION")
+      if run_id is not None and str(run_id).strip():
+        clean_rid = str(run_id).strip()
+        cur.execute("SELECT 1 FROM ticket_runs WHERE run_id = ?", (clean_rid,))
+        if cur.fetchone() is None:
+          raise ValueError(f"Telemetry run '{clean_rid}' does not exist.")
+        self._apply_run_query_relevance_tx(cur, clean_rid, rows, now_iso)
+      else:
+        for term, sid, rel, irrel in rows:
+          cur.execute(
+              """
+              INSERT INTO scar_query_relevance (
+                  query_term, scar_id, relevant_count, irrelevant_count, updated_at
+              ) VALUES (?, ?, ?, ?, ?)
+              ON CONFLICT(query_term, scar_id) DO UPDATE SET
+                  relevant_count = relevant_count + excluded.relevant_count,
+                  irrelevant_count = irrelevant_count + excluded.irrelevant_count,
+                  updated_at = excluded.updated_at
+              """,
+              (term, sid, rel, irrel, now_iso),
+          )
+      conn.commit()
+    except Exception:
+      conn.rollback()
+      raise
+    finally:
+      conn.close()
+
+    return {
+        "dbPath": self.db_path,
+        "recorded": len(rows),
+        "skippedPrivate": skipped_private,
+    }
+
+  def get_query_relevance_stats(
+      self,
+      *,
+      min_irrelevant: int = 1,
+      only_zero_relevant: bool = False,
+  ) -> List[Dict[str, Any]]:
+    """Read aggregated ``(query_term, scar_id)`` counters strictly read-only.
+
+    Args:
+      min_irrelevant: Minimum ``irrelevant_count`` threshold (default ``1``;
+        pass ``0`` to return all rows).
+      only_zero_relevant: When True, return only rows where
+        ``relevant_count == 0``.
+
+    Returns:
+      List of dictionaries ordered by ``irrelevant_count DESC, query_term ASC,
+      scar_id ASC``.
+
+    Raises:
+      ValueError: If ``min_irrelevant`` is negative or not an integer.
+    """
+    if isinstance(min_irrelevant, bool) or not isinstance(min_irrelevant, int) or min_irrelevant < 0:
+      raise ValueError("min_irrelevant must be a non-negative integer.")
+    conn = self._connect_ro()
+    if conn is None:
+      return []
+    try:
+      cur = conn.cursor()
+      cur.execute(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='scar_query_relevance'"
+      )
+      if cur.fetchone() is None:
+        return []
+      where_clauses = ["irrelevant_count >= ?"]
+      params: List[Any] = [min_irrelevant]
+      if only_zero_relevant:
+        where_clauses.append("relevant_count = 0")
+      cur.execute(
+          f"""
+          SELECT query_term, scar_id, relevant_count, irrelevant_count, updated_at
+          FROM scar_query_relevance
+          WHERE {' AND '.join(where_clauses)}
+          ORDER BY irrelevant_count DESC, query_term ASC, scar_id ASC
+          """,
+          params,
+      )
+      return [
+          {
+              "query_term": str(row[0]),
+              "scar_id": str(row[1]),
+              "relevant_count": int(row[2] or 0),
+              "irrelevant_count": int(row[3] or 0),
+              "updated_at": str(row[4] or ""),
+          }
+          for row in cur.fetchall()
+      ]
+    finally:
+      conn.close()
+
   def ingest_receipt(
       self,
       receipt: ScarMiningReceipt,
@@ -450,6 +705,7 @@ class ScarTelemetryStore:
       makeflow_version: str = "unknown",
       run_id: Optional[str] = None,
       cited_scar_ids: Sequence[str] = (),
+      query_relevance_deltas: Optional[Sequence[Any]] = None,
   ) -> Dict[str, Any]:
     """Atomically ingest a sealed Target 90 ``ScarMiningReceipt`` into SQLite.
 
@@ -464,6 +720,9 @@ class ScarTelemetryStore:
       run_id: Optional explicit run identifier override.
       cited_scar_ids: Optional sequence of scar IDs explicitly cited during the
         session so ``scar_exposures`` tracks citation rows alongside queried rows.
+      query_relevance_deltas: Optional sequence of per-query scar relevance
+        deltas to persist idempotently for this run (defaults to
+        ``receipt.query_relevance_deltas`` when omitted).
 
     Returns:
       Structured ingestion summary dictionary with ``runId``, ``ticketId``,
@@ -649,6 +908,13 @@ class ScarTelemetryStore:
               for sid, tier, ax, disp, rec_at in axis_rows
           ],
       )
+      eff_rel_deltas = (
+          query_relevance_deltas
+          if query_relevance_deltas is not None
+          else getattr(receipt, "query_relevance_deltas", ())
+      )
+      rel_rows, _ = self._normalize_relevance_deltas(eff_rel_deltas)
+      self._apply_run_query_relevance_tx(cur, eff_run_id, rel_rows, completed_at)
       conn.commit()
     except Exception:
       conn.rollback()
@@ -662,6 +928,7 @@ class ScarTelemetryStore:
         "dbPath": self.db_path,
         "exposuresRecorded": len(exposures),
         "axisEventsRecorded": len(axis_rows),
+        "queryRelevanceRecorded": len(rel_rows),
     }
 
   def record_axis_event(

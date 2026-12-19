@@ -148,6 +148,31 @@ Returns:
   Status dictionary with ``ready``, ``ghInstalled``, ``authenticated``,
   ``repoAccessible``, ``repo``, and ``reason``.
 
+#### `UpstreamIssuePublisher.find_tracking_issue(self) -> Optional[int]`
+
+Auto-discover the open keyword-relevance tracking issue on ``self.repo``.
+
+Returns:
+  Positive integer issue number when found, or ``None``.
+
+Raises:
+  RuntimeError: If ``gh`` preflight or ``gh issue list`` fails.
+
+#### `UpstreamIssuePublisher.post_issue_comment(self, issue_number: int, body: str) -> str`
+
+Post a comment to ``issue_number`` on ``self.repo`` via ``gh issue comment --body-file``.
+
+Args:
+  issue_number: Positive integer GitHub issue number.
+  body: Markdown comment body to post.
+
+Returns:
+  Trimmed stdout from ``gh issue comment`` (typically the comment URL).
+
+Raises:
+  ValueError: If ``issue_number`` is not a positive integer.
+  RuntimeError: If ``gh`` preflight or ``gh issue comment`` fails.
+
 #### `UpstreamIssuePublisher.preview_issue(self, record: MinedScarRecord, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None, rule_contribution: Optional[SemgrepRuleContribution] = None) -> Dict[str, Any]`
 
 Validate, privacy-scrub, and render a mandatory human preview without calling ``gh``.
@@ -239,6 +264,33 @@ Returns:
 
 Raises:
   ValueError: If ``axis``, ``summary``, or ``scar_id`` violates allowlist rules.
+
+#### `UpstreamFeedbackPublisher.publish_relevance_feedback(self, *, state_dir: Optional[str] = None, telemetry_db_path: Optional[str] = None, from_db: bool = False, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None, drop_terms: Sequence[str] = (), issue_number: Optional[int] = None, makeflow_version: Optional[str] = None, approved: bool = False) -> Dict[str, Any]`
+
+Preview or post sanitized per-query scar relevance deltas to the tracking issue.
+
+Args:
+  state_dir: Path to ``.workflow/state`` containing ``90_scar_mining_receipt.json``
+    or active stage reports.
+  telemetry_db_path: Optional path to ``scar_telemetry.db`` used when
+    ``from_db=True``.
+  from_db: When True, export cumulative counters from ``scar_telemetry.db``
+    instead of the active session receipt.
+  workspace_dir: Optional repository root for dynamic workspace redaction.
+  env: Optional environment mapping override for ``$USER`` redaction.
+  drop_terms: Optional sequence of operator-excluded query terms.
+  issue_number: Optional explicit tracking issue number overriding
+    auto-discovery.
+  makeflow_version: Optional Makeflow version override.
+  approved: When True, posts comment via ``gh issue comment --body-file``;
+    when False, returns local preview with zero network calls.
+
+Returns:
+  Structured preview or submission receipt dictionary.
+
+Raises:
+  RuntimeError: If ``approved=True`` and no tracking issue is found or no
+    sanitized deltas remain to post.
 
 ### `class ScarMinerScript(BaseScript)`
 

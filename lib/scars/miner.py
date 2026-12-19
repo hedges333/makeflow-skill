@@ -15,7 +15,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath, safe_getcwd
 from lib.base_script import BaseScript, ScriptArgumentParser
@@ -31,6 +31,8 @@ from lib.scars.closeout import (
     VALID_TRI_AXIS,
     CloseoutCoverageError,
     CloseoutValidationError,
+    Target90CloseoutStore,
+    _audit_target90_core,
     _extract_cited_scar_ids,
     audit_target90_state,
     evaluate_session_automation_candidates,
@@ -38,6 +40,11 @@ from lib.scars.closeout import (
     parse_candidate_disposition_spec,
     record_session_audit_in_history,
     seal_scar_mining_receipt,
+)
+from lib.scars.relevance import (
+    RELEVANCE_TRACKING_ISSUE_TITLE,
+    match_tracking_issue_number,
+    sanitize_session_relevance_deltas,
 )
 from lib.scars.sanitizer import (
     PrivacySanitizer,
@@ -806,6 +813,105 @@ class UpstreamIssuePublisher:
 
     return (create_res.stdout or "").strip()
 
+  def find_tracking_issue(self) -> Optional[int]:
+    """Auto-discover the open keyword-relevance tracking issue on ``self.repo``.
+
+    Returns:
+      Positive integer issue number when found, or ``None``.
+
+    Raises:
+      RuntimeError: If ``gh`` preflight or ``gh issue list`` fails.
+    """
+    access = self.check_access()
+    if not access["ready"]:
+      raise RuntimeError(access["reason"])
+
+    cmd = [
+        "gh",
+        "issue",
+        "list",
+        "--repo",
+        self.repo,
+        "--state",
+        "open",
+        "--search",
+        RELEVANCE_TRACKING_ISSUE_TITLE,
+        "--json",
+        "number,title,labels",
+    ]
+    try:
+      list_res = subprocess.run(
+          cmd,
+          capture_output=True,
+          text=True,
+          check=False,
+          timeout=_GH_SUBPROCESS_TIMEOUT_SECONDS,
+      )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+      raise RuntimeError(f"gh issue list failed: {exc}") from exc
+    if list_res.returncode != 0:
+      detail = (list_res.stderr or list_res.stdout or "unknown error").strip()
+      raise RuntimeError(f"gh issue list failed: {detail}")
+
+    try:
+      parsed = json.loads(list_res.stdout or "[]")
+    except (ValueError, TypeError) as exc:
+      raise RuntimeError(f"gh issue list returned invalid JSON: {exc}") from exc
+    if not isinstance(parsed, list):
+      return None
+    return match_tracking_issue_number(parsed)
+
+  def post_issue_comment(self, issue_number: int, body: str) -> str:
+    """Post a comment to ``issue_number`` on ``self.repo`` via ``gh issue comment --body-file``.
+
+    Args:
+      issue_number: Positive integer GitHub issue number.
+      body: Markdown comment body to post.
+
+    Returns:
+      Trimmed stdout from ``gh issue comment`` (typically the comment URL).
+
+    Raises:
+      ValueError: If ``issue_number`` is not a positive integer.
+      RuntimeError: If ``gh`` preflight or ``gh issue comment`` fails.
+    """
+    if isinstance(issue_number, bool) or not isinstance(issue_number, int) or issue_number < 1:
+      raise ValueError("issue_number must be a positive integer >= 1.")
+    access = self.check_access()
+    if not access["ready"]:
+      raise RuntimeError(access["reason"])
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      body_path = os.path.join(tmp_dir, "comment_body.md")
+      with open(body_path, "w", encoding="utf-8") as fh:
+        fh.write(body)
+
+      cmd = [
+          "gh",
+          "issue",
+          "comment",
+          str(issue_number),
+          "--repo",
+          self.repo,
+          "--body-file",
+          body_path,
+      ]
+      try:
+        comment_res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=_GH_SUBPROCESS_TIMEOUT_SECONDS,
+        )
+      except (subprocess.TimeoutExpired, OSError) as exc:
+        raise RuntimeError(f"gh issue comment failed: {exc}") from exc
+      if comment_res.returncode != 0:
+        detail = (comment_res.stderr or comment_res.stdout or "unknown error").strip()
+        raise RuntimeError(f"gh issue comment failed: {detail}")
+
+    return (comment_res.stdout or "").strip()
+
   def preview_issue(
       self,
       record: MinedScarRecord,
@@ -1195,6 +1301,114 @@ class UpstreamFeedbackPublisher:
         "body": clean_body,
         "redactions": redactions,
         "redactionCount": redaction_count,
+    }
+
+  def publish_relevance_feedback(
+      self,
+      *,
+      state_dir: Optional[str] = None,
+      telemetry_db_path: Optional[str] = None,
+      from_db: bool = False,
+      workspace_dir: Optional[str] = None,
+      env: Optional[Dict[str, str]] = None,
+      drop_terms: Sequence[str] = (),
+      issue_number: Optional[int] = None,
+      makeflow_version: Optional[str] = None,
+      approved: bool = False,
+  ) -> Dict[str, Any]:
+    """Preview or post sanitized per-query scar relevance deltas to the tracking issue.
+
+    Args:
+      state_dir: Path to ``.workflow/state`` containing ``90_scar_mining_receipt.json``
+        or active stage reports.
+      telemetry_db_path: Optional path to ``scar_telemetry.db`` used when
+        ``from_db=True``.
+      from_db: When True, export cumulative counters from ``scar_telemetry.db``
+        instead of the active session receipt.
+      workspace_dir: Optional repository root for dynamic workspace redaction.
+      env: Optional environment mapping override for ``$USER`` redaction.
+      drop_terms: Optional sequence of operator-excluded query terms.
+      issue_number: Optional explicit tracking issue number overriding
+        auto-discovery.
+      makeflow_version: Optional Makeflow version override.
+      approved: When True, posts comment via ``gh issue comment --body-file``;
+        when False, returns local preview with zero network calls.
+
+    Returns:
+      Structured preview or submission receipt dictionary.
+
+    Raises:
+      RuntimeError: If ``approved=True`` and no tracking issue is found or no
+        sanitized deltas remain to post.
+    """
+    raw_deltas: Sequence[Any] = ()
+    if from_db and telemetry_db_path:
+      raw_deltas = ScarTelemetryStore(telemetry_db_path).get_query_relevance_stats(
+          min_irrelevant=0
+      )
+    elif state_dir and os.path.isdir(state_dir):
+      receipt = Target90CloseoutStore(state_dir).load()
+      if receipt is not None and receipt.query_relevance_deltas:
+        raw_deltas = receipt.query_relevance_deltas
+      else:
+        live = _audit_target90_core(state_dir)
+        raw_deltas = live.query_relevance_deltas
+
+    version = makeflow_version or read_makeflow_version()
+    preview = sanitize_session_relevance_deltas(
+        raw_deltas,
+        workspace_dir=workspace_dir,
+        env=env,
+        drop_terms=drop_terms,
+        makeflow_version=version,
+        repo=self.publisher.repo,
+        issue_number=issue_number,
+    )
+    serialized_deltas = [d.to_dict() for d in preview.deltas]
+
+    if not approved:
+      return {
+          "previewOnly": True,
+          "submitted": False,
+          "requiresApproval": True,
+          "mode": "relevance",
+          "repo": self.publisher.repo,
+          "issueNumber": issue_number,
+          "deltas": serialized_deltas,
+          "redactedTerms": list(preview.redacted_terms),
+          "droppedTerms": list(preview.dropped_terms),
+          "commentBody": preview.comment_markdown,
+          "previewText": preview.preview_text,
+      }
+
+    if not preview.deltas:
+      raise RuntimeError(
+          "No sanitized scar relevance deltas remain to post after redaction and --drop-term filtering."
+      )
+
+    resolved_issue = issue_number
+    if resolved_issue is None:
+      resolved_issue = self.publisher.find_tracking_issue()
+      if resolved_issue is None:
+        raise RuntimeError(
+            f"No open tracking issue matching '{RELEVANCE_TRACKING_ISSUE_TITLE}' was found on "
+            f"'{self.publisher.repo}'. Pass --issue <number> to specify the tracking issue explicitly."
+        )
+
+    comment_url = self.publisher.post_issue_comment(
+        resolved_issue, preview.comment_markdown
+    )
+    return {
+        "previewOnly": False,
+        "submitted": True,
+        "mode": "relevance",
+        "repo": self.publisher.repo,
+        "issueNumber": resolved_issue,
+        "commentUrl": comment_url,
+        "deltas": serialized_deltas,
+        "redactedTerms": list(preview.redacted_terms),
+        "droppedTerms": list(preview.dropped_terms),
+        "commentBody": preview.comment_markdown,
     }
 
 
@@ -1652,13 +1866,39 @@ class ScarMinerScript(BaseScript):
 
     fb_p = subparsers.add_parser(
         "upstream-feedback",
-        help="Opt-in preview or submission of allowlist-scrubbed bundled scar stats or Axis 1/3b issues.",
+        help="Opt-in preview or submission of allowlist-scrubbed bundled scar stats, relevance deltas, or Axis 1/3b issues.",
     )
     fb_p.add_argument(
         "--mode",
-        choices=("stats", "issue"),
+        choices=("stats", "issue", "relevance"),
         default="stats",
-        help="Feedback mode: 'stats' (aggregate bundled scar counts) or 'issue' (targeted Axis 1/3b report).",
+        help=(
+            "Feedback mode: 'stats' (aggregate bundled scar counts), 'issue' "
+            "(targeted Axis 1/3b report), or 'relevance' (sanitized per-query keyword deltas)."
+        ),
+    )
+    fb_p.add_argument(
+        "--state-dir",
+        default=None,
+        help="Explicit .workflow/state directory for --mode relevance.",
+    )
+    fb_p.add_argument(
+        "--issue",
+        type=_parse_positive_int_arg,
+        default=None,
+        help="Explicit tracking issue number on --repo overriding auto-discovery for --mode relevance.",
+    )
+    fb_p.add_argument(
+        "--drop-term",
+        action="append",
+        default=[],
+        help="Repeatable query term to omit from --mode relevance preview and submission.",
+    )
+    fb_p.add_argument(
+        "--from-db",
+        action="store_true",
+        default=False,
+        help="Export cumulative relevance counters from scar_telemetry.db instead of session receipt.",
     )
     fb_p.add_argument(
         "--axis",
@@ -2191,6 +2431,35 @@ class ScarMinerScript(BaseScript):
           telemetry_db,
           approved=bool(ns.approved),
       )
+    elif ns.mode == "relevance":
+      eff_ws = ns.workspace or safe_getcwd()
+      state_dir = (
+          safe_abspath(expand_user_path(ns.state_dir))
+          if ns.state_dir
+          else (
+              os.path.join(safe_abspath(expand_user_path(eff_ws)), ".workflow", "state")
+              if eff_ws
+              else None
+          )
+      )
+      telemetry_db = (
+          resolve_telemetry_db_path(
+              telemetry_db=ns.telemetry_db,
+              agent=ns.agent,
+              home_dir=ns.home,
+          )
+          if ns.from_db
+          else None
+      )
+      result = publisher.publish_relevance_feedback(
+          state_dir=state_dir,
+          telemetry_db_path=telemetry_db,
+          from_db=bool(ns.from_db),
+          workspace_dir=eff_ws,
+          drop_terms=ns.drop_term or (),
+          issue_number=ns.issue,
+          approved=bool(ns.approved),
+      )
     else:
       eff_ws = ns.workspace or safe_getcwd()
       result = publisher.publish_issue_feedback(
@@ -2344,10 +2613,12 @@ class ScarMinerScript(BaseScript):
         repo_fingerprint=compute_repo_fingerprint(ws_anchor),
         makeflow_version=read_makeflow_version(),
         cited_scar_ids=cited_ids,
+        query_relevance_deltas=receipt.query_relevance_deltas,
     )
     payload["telemetryIngested"] = True
     payload["telemetryDbPath"] = ingest_result["dbPath"]
     payload["runId"] = ingest_result["runId"]
+    payload["queryRelevanceRecorded"] = ingest_result["queryRelevanceRecorded"]
     cfg = resolve_workflow_config(
         workspace_dir=ws_anchor,
         agent=ns.agent,

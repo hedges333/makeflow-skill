@@ -94,6 +94,31 @@ def _single_line_cell(value: Any) -> str:
   return cleaned.replace("|", "\\|")
 
 
+def _append_scar_relevance_section(
+    lines: List[str], payload: Mapping[str, Any]
+) -> None:
+  """Appends an optional ``## Scar Relevance Feedback`` Markdown table."""
+  entries = payload.get("scar_relevance")
+  if not isinstance(entries, list) or not entries:
+    return
+  lines.extend([
+      "",
+      "## Scar Relevance Feedback",
+      "",
+      "| Query | Scar ID | Relevance |",
+      "| :--- | :--- | :--- |",
+  ])
+  for item in entries:
+    if not isinstance(item, Mapping):
+      continue
+    label = "relevant" if item.get("relevant") is True else "irrelevant"
+    lines.append(
+        f"| `{_single_line_cell(item.get('query'))}` "
+        f"| `{_single_line_cell(item.get('scar_id'))}` "
+        f"| `{label}` |"
+    )
+
+
 def render_archaeology_markdown(payload: Mapping[str, Any]) -> str:
   """Renders ``15_archaeology_receipt.md`` from a validated archaeology payload.
 
@@ -209,6 +234,8 @@ def render_archaeology_markdown(payload: Mapping[str, Any]) -> str:
   if notes:
     lines.extend(["", "## Notes", "", notes])
 
+  _append_scar_relevance_section(lines, payload)
+
   return "\n".join(lines) + "\n"
 
 
@@ -274,6 +301,8 @@ def render_tdd_report_markdown(payload: Mapping[str, Any]) -> str:
       lines.append(f"- `{scar_id}`")
   else:
     lines.append("- None")
+
+  _append_scar_relevance_section(lines, payload)
 
   return "\n".join(lines) + "\n"
 
@@ -354,6 +383,8 @@ def render_critic_review_markdown(payload: Mapping[str, Any]) -> str:
         lines.append(
             f"- **{heading.replace('### ', '')}**: {_single_line_cell(summary_val)}"
         )
+
+  _append_scar_relevance_section(lines, payload)
 
   return "\n".join(lines) + "\n"
 
