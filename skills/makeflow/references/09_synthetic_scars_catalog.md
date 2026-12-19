@@ -107,6 +107,7 @@ Agents must use Socratic Probes during:
 | `SCAR-AST-01` | Structural AST Anti-Shortcut Scrubbing Gate | Testing | [`scars/testing.md`](./scars/testing.md) |
 | `SCAR-SH-01` | Prefer Temporary Script Files Over Complex Shell Quoting | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
 | `SCAR-SH-03` | Shell Redirection and Comment Stripping | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
+| `SCAR-SH-04` | Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
 | `SCAR-GIT-17` | Unchecked Direct Push CI Bypass Trap | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
 | `SCAR-GIT-20` | Pre-Push Merge Check | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |
 | `SCAR-GIT-22` | Pre-Commit Working Tree Cleanliness Deadlock | Git & Shell | [`scars/git_and_shell.md`](./scars/git_and_shell.md) |

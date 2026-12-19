@@ -8,6 +8,7 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 | :--- | :--- | :--- |
 | `SCAR-SH-01` | Prefer Temporary Script Files Over Complex Shell Quoting | Command Quoting & Script Isolation |
 | `SCAR-SH-03` | Shell Redirection and Comment Stripping | Pre-Tool Guard Parsing |
+| `SCAR-SH-04` | Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands | Makefile & CI Shell Escaping |
 | `SCAR-GIT-17` | Unchecked Direct Push CI Bypass Trap | Push Verification & CI Safety |
 | `SCAR-GIT-20` | Pre-Push Merge Check and Workflow-Wide Conflict Inspection | Branch Conflict Prevention |
 | `SCAR-GIT-22` | Pre-Commit Working Tree Cleanliness Deadlock | Review Gate Staging & Cleanliness |
@@ -32,6 +33,14 @@ This reference manual documents Git operations and shell execution scars (`SCAR-
 - **Trap**: Naively tokenizing raw shell strings without stripping trailing redirections and comments before checking subcommands.
 - **Permanent Reflex**: Strip shell redirections and unquoted comments before tokenizing command lines for Git and database safety checks.
 - **Socratic Probe**: If you tokenize a raw shell string without stripping inline comments or redirections, could command safety checks be bypassed or fail? Will stripping unquoted comments and redirects reveal the true commands being executed?
+
+### SCAR-SH-04: Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands
+
+- **Wound**: Copying Makefile double-dollar syntax (`$$PWD` or `$$VAR`) into bash scripts or CI YAML expands `$$` to the shell process ID. Commands then receive broken paths like `12345PWD/.venv/bin/python` and fail immediately.
+- **Trap**: Developers switch between Makefile recipes and CI shell steps and reuse `$$VAR` escaping outside Make.
+- **Circuit Breaker**: If a bash script or CI run block contains `$$` before a variable name, stop immediately.
+- **Permanent Reflex**: Use `$$VAR` strictly inside Makefile recipes where Make unescapes `$$` to `$` before calling the shell. Use single-dollar `"$VAR"` or `"$PWD"` inside standalone bash scripts, CI workflow run blocks, and documentation snippets. Test shell snippets directly in bash before committing.
+- **Socratic Probe**: Does any bash script or CI workflow command contain Makefile `$$VAR` escaping that expands `$$` to the shell process ID? If a shell script or CI run block puts `$$` before a variable, will you stop and use `"$VAR"`?
 
 ### SCAR-GIT-17: Unchecked Direct Push CI Bypass Trap
 

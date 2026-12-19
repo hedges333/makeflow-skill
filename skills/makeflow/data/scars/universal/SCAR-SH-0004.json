@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-SH-0004",
+  "original_id": "SCAR-SH-04",
+  "title": "Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands",
+  "category": "SH",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40,
+    70
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+    "Target 70: ci-triage"
+  ],
+  "applies_when": "Porting Makefile recipes into standalone bash scripts, CI workflow YAML run blocks, or documentation shell snippets",
+  "wound": "Copying Makefile double-dollar syntax (`$$PWD` or `$$VAR`) into bash scripts or CI YAML expands `$$` to the shell process ID. Commands then receive broken paths like `12345PWD/.venv/bin/python` and fail immediately.",
+  "trap": "Developers switch between Makefile recipes and CI shell steps and reuse `$$VAR` escaping outside Make.",
+  "circuit_breaker": "If a bash script or CI run block contains `$$` before a variable name, stop immediately.",
+  "reflex": "Use `$$VAR` strictly inside Makefile recipes where Make unescapes `$$` to `$` before calling the shell. Use single-dollar `\"$VAR\"` or `\"$PWD\"` inside standalone bash scripts, CI workflow run blocks, and documentation snippets. Test shell snippets directly in bash before committing.",
+  "socratic_probe": "Does any bash script or CI workflow command contain Makefile `$$VAR` escaping that expands `$$` to the shell process ID? If a shell script or CI run block puts `$$` before a variable, will you stop and use `\"$VAR\"`?",
+  "keywords": [
+    "makefile recipe shell variable",
+    "github actions run block environment variable",
+    "ci workflow yaml shell command",
+    "bash script working directory pwd",
+    "copy makefile command to ci",
+    "shell environment variable expansion",
+    "makefile double dollar escaping",
+    "documentation shell snippet command"
+  ],
+  "license": "MIT",
+  "reference_source": null,
+  "reference_url": null,
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
