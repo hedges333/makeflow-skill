@@ -2810,6 +2810,8 @@ class TestInteractiveScarAutomationAuthoring(unittest.TestCase):
                 "user",
                 "--rule-tier",
                 "user",
+                "--workspace",
+                ws_dir,
                 "--agent",
                 "gemini",
                 "--home",
