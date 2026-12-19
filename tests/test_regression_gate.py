@@ -772,12 +772,13 @@ class TestRegressionGateRemediationBlockers(unittest.TestCase):
           spawner,
           "import subprocess, sys, time\n"
           f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
-          f"open({pid_file!r}, 'w', encoding='utf-8').write(str(p.pid))\n"
+          f"with open({pid_file!r}, 'w', encoding='utf-8') as f:\n"
+          "  f.write(str(p.pid))\n"
           "p.wait()\n",
       )
 
       with mock.patch(
-          "lib.gates.state_machine._resolve_make_advance_timeout", return_value=0.6
+          "lib.gates.state_machine._resolve_make_advance_timeout", return_value=2.5
       ):
         ok, msg = run_makefile_advance(
             "T30",
