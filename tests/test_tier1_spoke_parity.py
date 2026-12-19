@@ -119,7 +119,7 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
   def test_dynamic_addition_of_new_scar_passes_without_hardcoded_count_bump(
       self,
   ) -> None:
-    """Adding a valid 73rd scar to both spoke and Master Routing Table passes with zero errors."""
+    """Adding a valid extra scar to both spoke and Master Routing Table passes with zero errors."""
     catalog_text, spoke_texts = _load_live_catalog_and_spokes()
     self.assertEqual(
         validate_tier1_spoke_catalog_parity(catalog_text, spoke_texts), []
@@ -299,8 +299,15 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
   ) -> None:
     """Dropping below the minimum floor with intact 1-to-1 parity triggers only the floor error."""
     catalog_text, spoke_texts = _load_live_catalog_and_spokes()
+    spoke_map, spoke_errs = extract_spoke_scars(spoke_texts)
+    self.assertEqual(spoke_errs, [])
+    live_count = len(spoke_map)
+    self.assertGreaterEqual(live_count, TIER1_SPOKE_SCAR_MIN_FLOOR)
     self.assertEqual(
-        validate_tier1_spoke_catalog_parity(catalog_text, spoke_texts), []
+        validate_tier1_spoke_catalog_parity(
+            catalog_text, spoke_texts, min_floor=live_count
+        ),
+        [],
     )
 
     mut_catalog = _remove_catalog_row(catalog_text, "SCAR-TEST-50")
@@ -309,10 +316,45 @@ class TestTier1SpokeCatalogParity(unittest.TestCase):
         mut_spokes["testing.md"], "SCAR-TEST-50"
     )
 
-    errs = validate_tier1_spoke_catalog_parity(mut_catalog, mut_spokes)
+    errs = validate_tier1_spoke_catalog_parity(
+        mut_catalog, mut_spokes, min_floor=live_count
+    )
     self.assertEqual(len(errs), 1, f"Expected single floor error, got: {errs}")
-    self.assertIn(f"Expected at least {TIER1_SPOKE_SCAR_MIN_FLOOR}", errs[0])
-    self.assertIn(f"found {TIER1_SPOKE_SCAR_MIN_FLOOR - 1}", errs[0])
+    self.assertIn(f"Expected at least {live_count}", errs[0])
+    self.assertIn(f"found {live_count - 1}", errs[0])
+
+    with self.subTest(case="default_min_floor_on_one_scar_fixture"):
+      small_spokes = {spoke: "# Empty Spoke\n" for spoke in TIER1_SCAR_SPOKE_FILES}
+      small_spokes["testing.md"] = "# Testing Scars\n" + _sample_scar_block(
+          "SCAR-TEST-999"
+      )
+      small_catalog = (
+          "# Synthetic Scars Catalog\n\n"
+          "## 2. Master Routing Table\n\n"
+          "| Scar ID | Title | Category | Spoke File |\n"
+          "| :--- | :--- | :--- | :--- |\n"
+          "| `SCAR-TEST-999` | Synthetic Parity Fixture | Testing |"
+          " [`scars/testing.md`](./scars/testing.md) |\n"
+      )
+      self.assertEqual(
+          validate_tier1_spoke_catalog_parity(
+              small_catalog, small_spokes, min_floor=1
+          ),
+          [],
+      )
+      default_floor_errs = validate_tier1_spoke_catalog_parity(
+          small_catalog, small_spokes
+      )
+      self.assertEqual(
+          len(default_floor_errs),
+          1,
+          f"Expected single default-floor error, got: {default_floor_errs}",
+      )
+      self.assertIn(
+          f"Expected at least {TIER1_SPOKE_SCAR_MIN_FLOOR}",
+          default_floor_errs[0],
+      )
+      self.assertIn("found 1", default_floor_errs[0])
 
   def test_negative_falsification_missing_anatomy_empty_catalog_and_missing_spoke(
       self,
