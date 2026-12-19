@@ -38,7 +38,12 @@
     "pathlib resolve is_relative_to",
     "os.path.join base directory",
     "confine file reads to directory",
-    "python static file path resolution"
+    "python static file path resolution",
+    "Path.joinpath untrusted filename",
+    "os.path.commonpath base dir",
+    "os.path.realpath path containment",
+    "leading slash pathlib join",
+    "relative path resolution base dir"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (pathlib PurePath)",

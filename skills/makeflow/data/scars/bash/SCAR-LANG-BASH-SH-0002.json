@@ -37,7 +37,11 @@
     "macos bash 3.2 array portability",
     "pass empty array to command bash",
     "bash nounset array flags",
-    "conditional cli flags bash array"
+    "conditional cli flags bash array",
+    "empty array parameter expansion +",
+    "bash 3.2 /bin/bash set -euo",
+    "check array length ${#args[@]}",
+    "optional wrapper flags bash array"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Arrays)",

@@ -37,7 +37,11 @@
     "godot player speed movement",
     "physics_process velocity delta",
     "platformer movement gdscript",
-    "kinematic character movement"
+    "kinematic character movement",
+    "CharacterBody2D units per second",
+    "CharacterBody3D move_and_slide speed",
+    "integrate acceleration delta velocity",
+    "top down character velocity godot"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Using CharacterBody2D (godotengine/godot-docs)",

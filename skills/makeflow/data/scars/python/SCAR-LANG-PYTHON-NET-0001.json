@@ -37,7 +37,13 @@
     "python socket create_connection",
     "outbound http client python",
     "network request timeout python",
-    "stdlib http fetch python"
+    "stdlib http fetch python",
+    "http.client HTTPSConnection timeout",
+    "socket.settimeout tcp client python",
+    "urllib.request Request opener",
+    "requests httpx timeout parameter",
+    "tcp socket connect deadline python",
+    "urllib urlopen finite timeout"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (urllib.request)",

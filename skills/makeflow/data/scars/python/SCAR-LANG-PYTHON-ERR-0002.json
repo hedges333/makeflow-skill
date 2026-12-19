@@ -39,7 +39,11 @@
     "worker loop exception catch",
     "BaseException vs Exception python",
     "python KeyboardInterrupt shutdown",
-    "graceful cli exit python"
+    "except SystemExit KeyboardInterrupt python",
+    "bare except clause python",
+    "except Exception boundary handler",
+    "asyncio cancellation BaseException",
+    "SIGINT ctrl-c termination python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Built-in Exceptions)",

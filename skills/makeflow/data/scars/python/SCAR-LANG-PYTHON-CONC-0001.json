@@ -37,7 +37,12 @@
     "multiprocessing get_context spawn",
     "forkserver parallel python workers",
     "sqlite connection across processes",
-    "python cpu bound parallelism"
+    "python cpu bound parallelism",
+    "multiprocessing set_start_method spawn",
+    "ProcessPoolExecutor mp_context",
+    "multiprocessing Pool fork linux",
+    "os.fork multithreaded python",
+    "socket connection across multiprocessing"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (multiprocessing Contexts)",

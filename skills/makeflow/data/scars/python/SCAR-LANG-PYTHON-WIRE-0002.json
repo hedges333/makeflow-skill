@@ -38,7 +38,12 @@
     "validate redirect url urlparse",
     "append path to base url",
     "python url scheme allowlist",
-    "construct rest url python"
+    "construct rest url python",
+    "urllib.parse urlparse netloc check",
+    "urllib.parse urlsplit scheme",
+    "base url trailing slash urljoin",
+    "safe redirect host validation python",
+    "join relative api route python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (urllib.parse.urljoin)",

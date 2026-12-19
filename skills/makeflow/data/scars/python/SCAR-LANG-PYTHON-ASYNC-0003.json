@@ -37,7 +37,11 @@
     "asyncio timeout context manager",
     "graceful async worker shutdown",
     "cancel pending asyncio tasks",
-    "python async finally cleanup"
+    "python async finally cleanup",
+    "task.cancel teardown handler",
+    "asyncio wait_for timeout cancel",
+    "asyncio shield cancellation",
+    "TaskGroup shutdown cancel python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Task Cancellation)",

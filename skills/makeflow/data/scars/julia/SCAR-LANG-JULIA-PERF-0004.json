@@ -35,7 +35,11 @@
     "julia Dict value processing",
     "julia dynamic dispatch kernel",
     "split compute kernel julia",
-    "julia runtime type specialization"
+    "julia runtime type specialization",
+    "julia Dict{Symbol,Any} inner loop",
+    "julia Union splitting function barrier",
+    "julia extract concrete type before loop",
+    "julia LLVM loop specialization kernel"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

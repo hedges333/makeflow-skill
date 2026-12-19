@@ -38,7 +38,12 @@
     "json.loads parse_float Decimal",
     "exact financial rounding python",
     "decimal quantize billing total",
-    "fixed point arithmetic python"
+    "fixed point arithmetic python",
+    "decimal Decimal float conversion",
+    "ROUND_HALF_EVEN decimal quantize",
+    "parse json price amount python",
+    "decimal localcontext precision",
+    "exact tax invoice calculation python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (decimal module)",

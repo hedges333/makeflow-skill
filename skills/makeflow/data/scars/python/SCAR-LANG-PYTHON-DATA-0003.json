@@ -38,7 +38,11 @@
     "copy.copy vs copy.deepcopy",
     "duplicate list of dicts",
     "immutable config snapshot python",
-    "slice copy nested list"
+    "slice copy nested list",
+    "dict.copy nested structure python",
+    "list.copy nested objects python",
+    "deep clone json payload python",
+    "frozen dataclass immutable snapshot"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (copy module)",

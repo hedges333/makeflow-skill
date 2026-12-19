@@ -38,7 +38,12 @@
     "extract tar gz safely python",
     "tarfile extraction filter data",
     "validate archive member paths",
-    "unpack uploaded zip python"
+    "unpack uploaded zip python",
+    "shutil.unpack_archive python",
+    "ZipFile extractall member check",
+    "PEP 706 tarfile data filter",
+    "extract tarball symlink containment",
+    "python tarfile open r:gz extract"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (tarfile Extraction Filters)",

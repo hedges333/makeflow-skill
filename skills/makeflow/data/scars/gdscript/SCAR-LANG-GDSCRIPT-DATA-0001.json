@@ -39,7 +39,12 @@
     "packedstringarray modify",
     "gdscript array pass by value",
     "mesh vertex array update",
-    "packed array append"
+    "packed array append",
+    "PackedVector3Array helper function",
+    "PackedInt32Array PackedFloat32Array",
+    "PackedColorArray copy on write",
+    "return modified packed array gdscript",
+    "SurfaceTool PackedArray buffer"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: PackedByteArray (godotengine/godot-docs)",

@@ -35,7 +35,12 @@
     "git ls-files null delimited",
     "option terminator double dash shell",
     "iterate arbitrary paths bash",
-    "safe file loop shell script"
+    "safe file loop shell script",
+    "find -print0 IFS= read -r -d ''",
+    "git ls-files -z bash loop",
+    "hyphen filename rm mv grep --",
+    "grep -F -- pattern operand bash",
+    "paths with newlines spaces shell"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX Utility Syntax Guidelines Chapter 12",

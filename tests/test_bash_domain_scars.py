@@ -59,9 +59,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("shell script mutual exclusion", "bash lock directory mkdir"),
+        trigger_queries=(
+            "shell script mutual exclusion",
+            "bash lock directory mkdir",
+            "util-linux flock -n bash",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-ENV-0001",
@@ -71,9 +76,15 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash sort comm pipeline", "awk decimal number formatting"),
+        trigger_queries=(
+            "bash sort comm pipeline",
+            "awk decimal number formatting",
+            "LC_NUMERIC=C awk decimal",
+            "LC_COLLATE=C sort join bash",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-ENV-0002",
@@ -83,9 +94,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash nameref local -n", "readonly variable include guard"),
+        trigger_queries=(
+            "bash nameref local -n",
+            "readonly variable include guard",
+            "declare -r sourced guard bash",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-ERR-0001",
@@ -95,9 +111,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash PIPESTATUS array check", "capture pipeline exit codes"),
+        trigger_queries=(
+            "bash PIPESTATUS array check",
+            "capture pipeline exit codes",
+            "inspect tee pipeline exit code",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-FAIL-0001",
@@ -107,9 +128,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash set -e function conditional", "bash errexit behavior functions"),
+        trigger_queries=(
+            "bash set -e function conditional",
+            "bash errexit behavior functions",
+            "explicit return 1 bash function",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-FAIL-0002",
@@ -119,9 +145,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash increment loop counter", "bash let increment variable"),
+        trigger_queries=(
+            "bash increment loop counter",
+            "bash let increment variable",
+            "pre-increment (( ++count )) bash",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-FAIL-0003",
@@ -131,9 +162,15 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash pipeline head grep -q", "shell pipe buffer behavior"),
+        trigger_queries=(
+            "bash pipeline head grep -q",
+            "shell pipe buffer behavior",
+            "SIGPIPE exit code 141 bash",
+            "sed 1q pipeline early reader",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SCRIPT-0005",
@@ -143,9 +180,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("choose bash versus python script", "parse json yaml in bash"),
+        trigger_queries=(
+            "choose bash versus python script",
+            "parse json yaml in bash",
+            "migrate shell script to python go",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SCRIPT-0006",
@@ -155,9 +197,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("sourced bash library structure", "BASH_SOURCE sourced script guard"),
+        trigger_queries=(
+            "sourced bash library structure",
+            "BASH_SOURCE sourced script guard",
+            "preserve caller shopt set options",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SEC-0001",
@@ -167,9 +214,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(15, 20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash dynamic command arguments array", "validate integer input bash"),
+        trigger_queries=(
+            "bash dynamic command arguments array",
+            "validate integer input bash",
+            "declare -A associative key subscript",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
         expected_lifecycle="automated",
         expected_enforced_by="semgrep:skills/makeflow/data/rules/bash/SCAR-LANG-BASH-SEC-0001.yaml",
     ),
@@ -181,9 +233,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(15, 20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("curl authorization header bash script", "bash script xtrace logging"),
+        trigger_queries=(
+            "curl authorization header bash script",
+            "bash script xtrace logging",
+            "curl -K --config stdin secret",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SH-0001",
@@ -193,9 +250,14 @@ BATCH_ONE_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash while read loop array", "bash process substitution read"),
+        trigger_queries=(
+            "bash while read loop array",
+            "bash process substitution read",
+            "bash lastpipe shopt pipeline",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
 )
 
@@ -208,9 +270,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash optional arguments array", "macos bash 3.2 array portability"),
+        trigger_queries=(
+            "bash optional arguments array",
+            "macos bash 3.2 array portability",
+            "bash 3.2 /bin/bash set -euo",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SH-0003",
@@ -220,9 +287,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("preserve trailing newlines bash", "sentinel newline capture shell"),
+        trigger_queries=(
+            "preserve trailing newlines bash",
+            "sentinel newline capture shell",
+            "xargs -0 null delimited stream",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SH-0004",
@@ -232,9 +304,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash rm -rf directory cleanup", "rsync delete target directory"),
+        trigger_queries=(
+            "bash rm -rf directory cleanup",
+            "rsync delete target directory",
+            "chmod -R variable path guard",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SH-0005",
@@ -244,9 +321,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("find print0 while read bash", "option terminator double dash shell"),
+        trigger_queries=(
+            "find print0 while read bash",
+            "option terminator double dash shell",
+            "git ls-files -z bash loop",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-STORAGE-0001",
@@ -256,9 +338,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(15, 20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash mktemp portable linux macos", "TMPDIR fallback shell script"),
+        trigger_queries=(
+            "bash mktemp portable linux macos",
+            "TMPDIR fallback shell script",
+            "bsd gnu mktemp -d template XXXXXX",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYNTAX-0001",
@@ -268,9 +355,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash for loop wildcard glob", "bash nullglob empty directory"),
+        trigger_queries=(
+            "bash for loop wildcard glob",
+            "bash nullglob empty directory",
+            "shopt -s nullglob bash loop",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYNTAX-0002",
@@ -280,9 +372,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("modify file in place bash", "atomic file replace mktemp mv"),
+        trigger_queries=(
+            "modify file in place bash",
+            "atomic file replace mktemp mv",
+            "moreutils sponge alternative mktemp",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYNTAX-0003",
@@ -292,9 +389,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash date month arithmetic", "zero padded number math bash"),
+        trigger_queries=(
+            "bash date month arithmetic",
+            "zero padded number math bash",
+            "date +%-m unpadded month bash",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYNTAX-0004",
@@ -304,9 +406,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bash regex match double bracket", "BASH_REMATCH capture group"),
+        trigger_queries=(
+            "bash regex match double bracket",
+            "BASH_REMATCH capture group",
+            "unquoted pattern variable =~ bash",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYNTAX-0005",
@@ -316,9 +423,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("print variable value bash", "printf format string shell"),
+        trigger_queries=(
+            "print variable value bash",
+            "printf format string shell",
+            "echo -n -e flag collision bash",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYS-0001",
@@ -328,9 +440,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash trap exit cleanup function", "preserve exit code trap handler"),
+        trigger_queries=(
+            "bash trap exit cleanup function",
+            "preserve exit code trap handler",
+            "trap cleanup EXIT INT TERM",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-SYS-0002",
@@ -340,9 +457,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=True,
-        trigger_queries=("bash parallel background jobs wait", "capture background pid exit status"),
+        trigger_queries=(
+            "bash parallel background jobs wait",
+            "capture background pid exit status",
+            "kill child background daemons EXIT",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-BASH-TEST-0001",
@@ -352,9 +474,14 @@ BATCH_TWO_SPECS = (
         languages=("bash",),
         mf_targets=(20, 30, 40),
         has_circuit_breaker=False,
-        trigger_queries=("bats unit test bash function", "mock external cli commands bats"),
+        trigger_queries=(
+            "bats unit test bash function",
+            "mock external cli commands bats",
+            "stub curl git binary in bats",
+        ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
 )
 
@@ -660,6 +787,41 @@ class TestBashDomainScarsDiscoveryAndSync(unittest.TestCase):
         self.assertIsNotNone(row, f"Upstream row {upstream_id} must remain intact")
         assert row is not None
         self.assertEqual(row["source"], "upstream")
+
+  def test_expanded_bash_keywords_recall_and_precision_without_crowding(
+      self,
+  ) -> None:
+    """Expanded happy-path Bash keywords rank intended scars first without crowding (GH-501)."""
+    expanded_cases = (
+        ("SIGPIPE exit code 141 bash", "SCAR-LANG-BASH-FAIL-0003"),
+        ("LC_NUMERIC=C awk decimal", "SCAR-LANG-BASH-ENV-0001"),
+        ("chmod -R variable path guard", "SCAR-LANG-BASH-SH-0004"),
+        ("moreutils sponge alternative mktemp", "SCAR-LANG-BASH-SYNTAX-0002"),
+        ("trap cleanup EXIT INT TERM", "SCAR-LANG-BASH-SYS-0001"),
+        ("curl -K --config stdin secret", "SCAR-LANG-BASH-SEC-0002"),
+        ("stub curl git binary in bats", "SCAR-LANG-BASH-TEST-0001"),
+    )
+    for query_text, expected_id in expanded_cases:
+      with self.subTest(query=query_text, expected_id=expected_id):
+        hits = query_scars(
+            BUNDLED_SCARS_DB,
+            query=query_text,
+            language="bash",
+            limit=10,
+        )
+        hit_ids = [row["id"] for row in hits]
+        self.assertIn(expected_id, hit_ids)
+        self.assertEqual(
+            hit_ids[0],
+            expected_id,
+            f"Specific Bash query '{query_text}' should rank {expected_id} first, got {hit_ids[:3]}",
+        )
+
+    # Confirm multi-faceted Bash scars are no longer capped at 10 keywords.
+    fail3 = fetch_scar_row_readonly(BUNDLED_SCARS_DB, "SCAR-LANG-BASH-FAIL-0003")
+    self.assertIsNotNone(fail3)
+    assert fail3 is not None
+    self.assertGreater(len(json.loads(fail3["keywords"])), 10)
 
   def test_all_25_bash_scars_survive_upstream_sync(self) -> None:
     """All 25 Bash Makeflow scars survive isolated sync-scars."""

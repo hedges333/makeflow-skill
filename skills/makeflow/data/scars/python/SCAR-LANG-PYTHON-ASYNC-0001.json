@@ -35,7 +35,11 @@
     "asyncio TaskGroup structured concurrency",
     "background async task tracking",
     "add_done_callback task set",
-    "spawn async worker python"
+    "spawn async worker python",
+    "loop.create_task background job",
+    "asyncio ensure_future background",
+    "retain asyncio Task reference",
+    "detach coroutine task python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (asyncio Tasks)",

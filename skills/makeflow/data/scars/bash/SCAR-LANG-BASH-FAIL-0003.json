@@ -38,7 +38,12 @@
     "large stream pipeline bash",
     "match first line bash pipe",
     "check pattern in command output",
-    "shell pipe buffer behavior"
+    "shell pipe buffer behavior",
+    "SIGPIPE exit code 141 bash",
+    "sed 1q pipeline early reader",
+    "grep -m 1 pipe large output",
+    "head -n pipe strict mode bash",
+    "awk match consume full stream"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Pipelines)",

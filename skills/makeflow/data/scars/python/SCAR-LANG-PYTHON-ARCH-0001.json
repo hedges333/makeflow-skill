@@ -38,7 +38,11 @@
     "isinstance custom class check",
     "sys.modules package import",
     "cli script inside package",
-    "module double import python"
+    "module double import python",
+    "python3 -m submodule execution",
+    "custom exception isinstance package",
+    "dunder main module identity python",
+    "thin wrapper script package import"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Import System)",

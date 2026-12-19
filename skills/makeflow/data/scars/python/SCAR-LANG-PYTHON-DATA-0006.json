@@ -40,7 +40,11 @@
     "dataclass unsafe_hash value object",
     "python custom __hash__ equality",
     "immutable dataclass tuple fields",
-    "store objects in python set"
+    "store objects in python set",
+    "dataclass frozen True hashable",
+    "frozenset immutable dataclass field",
+    "custom __eq__ __hash__ python",
+    "use dataclass as lru_cache key"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (dataclasses)",

@@ -37,7 +37,11 @@
     "godot apply_central_impulse",
     "integrate_forces physics state",
     "rigidbody movement steering",
-    "physics body reset position"
+    "physics body reset position",
+    "PhysicsDirectBodyState2D transform",
+    "PhysicsDirectBodyState3D _integrate_forces",
+    "apply_force apply_torque rigidbody",
+    "reset rigidbody velocity transform"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: RigidBody2D (godotengine/godot-docs)",

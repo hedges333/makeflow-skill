@@ -37,7 +37,13 @@
     "zoneinfo ZoneInfo conversion",
     "datetime timedelta arithmetic python",
     "store utc timestamp python",
-    "iso8601 datetime parsing python"
+    "iso8601 datetime parsing python",
+    "datetime.utcnow deprecated replacement",
+    "datetime.fromisoformat timezone",
+    "datetime.timezone.utc timestamp",
+    "daylight saving time DST arithmetic",
+    "datetime.combine timezone aware",
+    "compare aware and naive datetime"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (datetime Aware and Naive Objects)",

@@ -35,7 +35,11 @@
     "subprocess wait vs communicate",
     "subprocess run capture_output timeout",
     "read subprocess stdout stderr",
-    "run cli tool from python"
+    "run cli tool from python",
+    "Popen stdout PIPE stderr PIPE",
+    "proc.communicate timeout python",
+    "subprocess.check_output timeout",
+    "stream subprocess output pipe"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (subprocess.Popen.wait)",

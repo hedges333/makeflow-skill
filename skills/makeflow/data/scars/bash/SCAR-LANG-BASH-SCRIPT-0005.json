@@ -35,7 +35,10 @@
     "choose bash versus python script",
     "shell utility orchestration",
     "refactor long bash script",
-    "shell script architecture threshold"
+    "shell script architecture threshold",
+    "migrate shell script to python go",
+    "complex retry logic shell script",
+    "thin wrapper shell orchestration"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

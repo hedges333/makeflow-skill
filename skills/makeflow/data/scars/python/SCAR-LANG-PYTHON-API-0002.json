@@ -38,7 +38,11 @@
     "str removeprefix removesuffix",
     "trim url prefix python",
     "python rstrip lstrip string",
-    "strip filename suffix python"
+    "strip filename suffix python",
+    "pathlib Path stem suffix",
+    "os.path.splitext file extension",
+    "trim trailing characters str.strip",
+    "PEP 616 removeprefix removesuffix"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (str methods)",

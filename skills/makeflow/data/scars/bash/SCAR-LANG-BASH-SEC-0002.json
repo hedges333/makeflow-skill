@@ -37,7 +37,12 @@
     "bash script xtrace logging",
     "shell script secret environment variable",
     "authenticate cli tool bash",
-    "curl config stdin bash"
+    "curl config stdin bash",
+    "curl -K --config stdin secret",
+    "ps proc cmdline secret token",
+    "set -x trace hide credentials",
+    "chmod 0600 temporary secret file",
+    "pass password via stdin fd bash"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (The Set Builtin)",

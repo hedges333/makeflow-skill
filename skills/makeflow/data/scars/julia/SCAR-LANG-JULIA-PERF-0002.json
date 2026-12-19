@@ -35,7 +35,11 @@
     "column major array traversal",
     "julia subarray memory layout",
     "julia @views macro",
-    "preallocate julia array buffer"
+    "preallocate julia array buffer",
+    "julia view(A, :, j) subarray",
+    "julia inner loop first index matrix",
+    "julia in-place dot broadcasting .=",
+    "julia SubArray slice allocation"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

@@ -39,7 +39,11 @@
     "julia pointer unsafe_load unsafe_store",
     "julia C interop buffer lifetime",
     "julia unsafe_convert cconvert",
-    "julia foreign library pointer"
+    "julia foreign library pointer",
+    "julia Base.unsafe_convert Ptr",
+    "julia pointer(arr) lifetime GC",
+    "julia ccall managed array buffer",
+    "julia unsafe_copyto! GC preserve"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

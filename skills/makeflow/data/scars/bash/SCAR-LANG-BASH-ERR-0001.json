@@ -35,7 +35,10 @@
     "shell return value inspection",
     "multi-stage pipe status bash",
     "store command exit status",
-    "check shell command result"
+    "check shell command result",
+    "save rc=$? immediately bash",
+    "copy PIPESTATUS array variable",
+    "inspect tee pipeline exit code"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

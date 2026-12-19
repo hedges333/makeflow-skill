@@ -40,7 +40,13 @@
     "julia unsafe_wrap own flag",
     "julia Cint Csize_t ABI",
     "julia C_NULL pointer check",
-    "julia foreign function interface"
+    "julia foreign function interface",
+    "julia Cdouble Cfloat Cstring ABI",
+    "julia Ptr{Cvoid} C wrapper",
+    "julia Libdl shared library ccall",
+    "julia BinaryBuilder jll package",
+    "julia Fortran ccall signature",
+    "julia unsafe_string C_NULL guard"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

@@ -39,7 +39,11 @@
     "array assign method",
     "json parse_string typed array",
     "gdscript array filter typing",
-    "typed array conversion"
+    "typed array conversion",
+    "Array[int] Array[Node] assign",
+    "typed_array.assign(raw_array)",
+    "invariant typed array gdscript",
+    "parse json array into typed array"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Static Typing in GDScript (godotengine/godot-docs)",

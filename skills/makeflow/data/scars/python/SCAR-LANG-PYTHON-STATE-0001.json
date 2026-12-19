@@ -35,7 +35,11 @@
     "list comprehension functions python",
     "functools partial loop binding",
     "closure variable capture python",
-    "dynamic button handlers python"
+    "dynamic button handlers python",
+    "inner function inside for loop",
+    "lambda default argument capture",
+    "loop variable closure binding python",
+    "dict comprehension lambda callbacks"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Programming FAQ Closures)",

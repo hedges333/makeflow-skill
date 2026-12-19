@@ -39,7 +39,12 @@
     "bytes_to_var_with_objects packet",
     "save player data resource",
     "configfile json save file",
-    "load user save profile"
+    "load user save profile",
+    "ResourceLoader.load tres save",
+    "FileAccess get_var allow_objects false",
+    "bytes_to_var network packet godot",
+    "JSON.stringify JSON.parse_string save",
+    "untrusted mod tres resource load"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Saving Games and FileAccess (godotengine/godot-docs)",

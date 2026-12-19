@@ -37,7 +37,11 @@
     "bash base 10 arithmetic 10#",
     "parse timestamp digits shell",
     "sequence number increment bash",
-    "shell arithmetic leading zeros"
+    "shell arithmetic leading zeros",
+    "date +%m +%d +%H bash math",
+    "date +%-m unpadded month bash",
+    "octal 08 09 bash arithmetic",
+    "force decimal radix $(( 10# ))"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Shell Arithmetic)",

@@ -38,7 +38,11 @@
     "compare api key token",
     "constant time digest check",
     "validate bearer token python",
-    "python hmac sha256 verification"
+    "python hmac sha256 verification",
+    "secrets.compare_digest python",
+    "hmac.new hexdigest verify",
+    "verify shared secret header python",
+    "constant time bytes string compare"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (hmac.compare_digest)",

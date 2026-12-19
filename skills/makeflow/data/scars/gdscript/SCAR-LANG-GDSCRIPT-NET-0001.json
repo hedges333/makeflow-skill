@@ -37,7 +37,11 @@
     "get_remote_sender_id validation",
     "server authoritative action",
     "godot network peer request",
-    "multiplayer player input rpc"
+    "multiplayer player input rpc",
+    "multiplayer.is_server() check",
+    "@rpc authority call_local godot",
+    "MultiplayerSpawner peer validation",
+    "validate client rpc sender id"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: High-Level Multiplayer (godotengine/godot-docs)",

@@ -35,7 +35,11 @@
     "julia function return type stability",
     "julia code_warntype check",
     "numeric reduction loop julia",
-    "julia branch return value"
+    "julia branch return value",
+    "julia @code_warntype type inference",
+    "julia JET.jl type stability check",
+    "julia promote_type return branch",
+    "julia accumulator Int to Float64"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

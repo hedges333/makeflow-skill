@@ -37,7 +37,12 @@
     "bash associative array key lookup",
     "compare numbers bash script",
     "shell script untrusted input handling",
-    "build command line dynamically bash"
+    "build command line dynamically bash",
+    "avoid eval bash command array",
+    "declare -A associative key subscript",
+    "bash arithmetic (( )) untrusted var",
+    "numeric test -eq -lt input check",
+    "allowlist bash array keys"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

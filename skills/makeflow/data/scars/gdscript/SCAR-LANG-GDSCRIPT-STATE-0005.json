@@ -37,7 +37,11 @@
     "engine is_editor_hint",
     "custom inspector plugin",
     "procedural node editor",
-    "gdscript tool annotation"
+    "gdscript tool annotation",
+    "Engine.is_editor_hint() guard",
+    "@tool _process _ready editor",
+    "EditorPlugin live preview gdscript",
+    "@export setter inside tool script"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Running Code in the Editor (godotengine/godot-docs)",

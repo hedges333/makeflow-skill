@@ -38,7 +38,11 @@
     "handle multiple concurrent exceptions",
     "PEP 654 exception groups",
     "python 3.11 TaskGroup try",
-    "structured concurrency exception handling"
+    "structured concurrency exception handling",
+    "BaseExceptionGroup python 3.11",
+    "except* subgroup handler python",
+    "ExceptionGroup split subgroup",
+    "catch concurrent task exceptions python"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 654)",

@@ -35,7 +35,12 @@
     "sort deduplicate file shell",
     "atomic file replace mktemp mv",
     "shell pipeline rewrite config file",
-    "transform text file bash"
+    "transform text file bash",
+    "awk rewrite same file shell",
+    "sed output redirect same file",
+    "uniq redirect input file bash",
+    "moreutils sponge alternative mktemp",
+    "in-place config update shell"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Redirections)",

@@ -35,7 +35,11 @@
     "read exact file contents bash",
     "bash variable binary data stream",
     "null delimited output bash",
-    "sentinel newline capture shell"
+    "sentinel newline capture shell",
+    "xargs -0 null delimited stream",
+    "IFS= read -r -d '' nul record",
+    "exact file byte capture shell",
+    "command substitution $(...) newline"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.6.3",

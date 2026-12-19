@@ -37,7 +37,11 @@
     "background scene loading",
     "loading screen progress",
     "async asset streaming",
-    "change_scene_to_packed transition"
+    "change_scene_to_packed transition",
+    "ResourceLoader load_threaded_get_status",
+    "ResourceLoader load_threaded_get",
+    "change_scene_to_file heavy level",
+    "stream large mesh texture godot"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Background Loading (godotengine/godot-docs)",

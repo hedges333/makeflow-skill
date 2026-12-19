@@ -37,7 +37,12 @@
     "resource_local_to_scene flag",
     "duplicate resource gdscript",
     "enemy scene health resource",
-    "collision shape resize instance"
+    "collision shape resize instance",
+    "StyleBoxFlat per instance theme",
+    "ShaderMaterial set_shader_parameter",
+    "Shape2D Shape3D sub-resource clone",
+    "resource.duplicate(true) _ready",
+    "exported Resource shared across scenes"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Resources (godotengine/godot-docs)",

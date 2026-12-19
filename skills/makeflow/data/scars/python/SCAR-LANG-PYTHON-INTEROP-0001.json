@@ -38,7 +38,12 @@
     "PyModule_GetState subinterpreter",
     "multi phase initialization python c api",
     "PyType_FromModuleAndSpec heap type",
-    "python c api module reload"
+    "python c api module reload",
+    "PyModuleDef_Init PEP 489",
+    "PyModule_Create static global state",
+    "Py_mod_exec slot python c api",
+    "PyType_Spec per module state",
+    "subinterpreter isolated c extension"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 687)",

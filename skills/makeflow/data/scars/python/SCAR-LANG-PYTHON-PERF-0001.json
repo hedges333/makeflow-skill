@@ -35,7 +35,10 @@
     "functools cached_property python",
     "cache computed attribute python",
     "memoize instance method python",
-    "python object caching pattern"
+    "weakref method cache python",
+    "lru_cache maxsize instance self",
+    "per instance method cache python",
+    "pure helper function lru_cache"
   ],
   "license": "MIT",
   "reference_source": "Ruff Linter Documentation (B019)",

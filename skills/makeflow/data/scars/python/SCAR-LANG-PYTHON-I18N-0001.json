@@ -38,7 +38,12 @@
     "utf-8 file reading python",
     "PEP 597 EncodingWarning",
     "cross platform text encoding",
-    "python file io utf8"
+    "python file io utf8",
+    "PYTHONWARNDEFAULTENCODING utf-8",
+    "PYTHONUTF8 environment variable",
+    "open encoding utf-8 newline",
+    "windows cp1252 python open",
+    "csv json file open encoding"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 597)",

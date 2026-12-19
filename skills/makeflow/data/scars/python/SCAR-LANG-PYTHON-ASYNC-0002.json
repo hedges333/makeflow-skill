@@ -35,7 +35,12 @@
     "asyncio run_in_executor",
     "async sleep python coroutine",
     "event loop cpu work",
-    "asyncio dev mode slow callback"
+    "asyncio dev mode slow callback",
+    "time.sleep inside async def",
+    "synchronous http client asyncio",
+    "asyncio ThreadPoolExecutor offload",
+    "asyncio ProcessPoolExecutor cpu bound",
+    "blocking subprocess in coroutine"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Developing with asyncio)",

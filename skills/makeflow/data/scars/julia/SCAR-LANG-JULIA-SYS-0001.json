@@ -37,7 +37,11 @@
     "julia dlopen library handle",
     "julia @cfunction runtime init",
     "julia Ref Ptr C_NULL",
-    "julia top level module initialization"
+    "julia top level module initialization",
+    "julia precompile .ji cache handle",
+    "julia Libdl.dlopen inside __init__",
+    "julia runtime socket file handle module",
+    "julia cglobal pointer precompilation"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

@@ -37,7 +37,11 @@
     "await signal coroutine",
     "async node lifecycle",
     "is_instance_valid check",
-    "godot coroutine resumption"
+    "godot coroutine resumption",
+    "is_inside_tree after await",
+    "await tween finished node",
+    "get_tree create_timer gdscript",
+    "check node valid after await"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: @GlobalScope is_instance_valid (godotengine/godot-docs)",

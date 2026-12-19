@@ -35,7 +35,11 @@
     "julia parallel Monte Carlo simulation",
     "julia reproducible threaded random numbers",
     "julia per task random generator",
-    "julia Random rand threads"
+    "julia Random rand threads",
+    "julia TaskLocalRNG parallel sampling",
+    "julia seeded Xoshiro per task",
+    "julia Threads.@threads randn draw",
+    "julia independent parallel RNG streams"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

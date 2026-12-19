@@ -37,7 +37,11 @@
     "fixed timestep physics",
     "godot raycast query",
     "player gravity movement",
-    "frame rate independent movement"
+    "frame rate independent movement",
+    "PhysicsDirectSpaceState2D intersect_ray",
+    "PhysicsDirectSpaceState3D raycast",
+    "apply gravity in physics_process",
+    "visual interpolation _process delta"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Idle and Physics Processing (godotengine/godot-docs)",

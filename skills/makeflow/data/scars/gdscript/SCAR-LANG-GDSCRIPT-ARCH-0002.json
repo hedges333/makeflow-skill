@@ -39,7 +39,11 @@
     "change_scene_to_file state",
     "persistent service node",
     "level state ownership",
-    "godot project autoload"
+    "godot project autoload",
+    "autoload audio settings service",
+    "reload_current_scene state reset",
+    "scene local gameplay state godot",
+    "player reference in autoload"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Autoloads Versus Internal Nodes (godotengine/godot-docs)",

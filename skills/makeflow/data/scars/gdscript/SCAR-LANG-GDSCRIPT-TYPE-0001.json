@@ -37,7 +37,11 @@
     "godot body collision type",
     "gdscript type annotation",
     "is type check narrowing",
-    "typed function signature"
+    "typed function signature",
+    "if body is Player downcast",
+    "untyped Variant member lookup",
+    "gdscript warning untyped declaration",
+    "safe node cast as vs is"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Static Typing in GDScript (godotengine/godot-docs)",

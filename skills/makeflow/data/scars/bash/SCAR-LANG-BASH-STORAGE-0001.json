@@ -37,7 +37,11 @@
     "staging directory cleanup bash",
     "TMPDIR fallback shell script",
     "ephemeral temp files bash",
-    "shell script scratch directory"
+    "shell script scratch directory",
+    "bsd gnu mktemp -d template XXXXXX",
+    "trap rm -rf temp directory bash",
+    "portable mktemp file creation",
+    "parallel safe temp dir shell"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX mkdtemp specification",

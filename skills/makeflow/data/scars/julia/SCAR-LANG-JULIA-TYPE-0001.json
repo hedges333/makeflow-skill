@@ -35,7 +35,11 @@
     "julia AbstractVector struct field",
     "typed container element performance",
     "julia immutable struct design",
-    "concrete numeric struct field"
+    "concrete numeric struct field",
+    "julia struct Real Number abstract field",
+    "julia parametric struct{T<:Real}",
+    "julia mutable struct concrete fields",
+    "julia Vector{AbstractFloat} vs concrete"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

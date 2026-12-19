@@ -35,7 +35,10 @@
     "loop try finally break",
     "resource teardown try finally",
     "function return value finally",
-    "python exception propagation finally"
+    "python exception propagation finally",
+    "continue statement inside finally",
+    "PEP 765 finally control flow",
+    "try except finally return value"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (The try statement)",

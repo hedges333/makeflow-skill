@@ -37,7 +37,12 @@
     "julia widemul combinatorics power",
     "julia missing value comparison",
     "julia isequal coalesce ismissing",
-    "julia numeric precision promotion"
+    "julia numeric precision promotion",
+    "julia Base.checked_sub checked_pow",
+    "julia widen Int128 BigInt math",
+    "julia skipmissing DataFrames filter",
+    "julia three-valued missing logic",
+    "julia fixed width integer wraparound"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

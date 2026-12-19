@@ -37,7 +37,11 @@
     "julia comprehension mutable struct",
     "julia nested array allocation",
     "julia initialize matrix of dicts",
-    "julia repeat mutable elements"
+    "julia repeat mutable elements",
+    "julia fill(Int[], n) shared vector",
+    "julia array comprehension distinct structs",
+    "julia deepcopy fill mutable elements",
+    "julia preallocate vector of vectors"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

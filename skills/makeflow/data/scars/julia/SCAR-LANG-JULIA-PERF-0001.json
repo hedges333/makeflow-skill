@@ -35,7 +35,11 @@
     "julia Ref mutable constant",
     "pass configuration to julia function",
     "julia global state performance",
-    "top level script variable julia"
+    "top level script variable julia",
+    "julia typed global annotation",
+    "julia const Ref scalar box",
+    "julia global lookup table const",
+    "julia avoid global scope benchmark"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

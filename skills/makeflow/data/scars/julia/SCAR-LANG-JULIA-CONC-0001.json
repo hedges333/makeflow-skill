@@ -37,7 +37,12 @@
     "julia thread local scratch buffer",
     "julia Threads.nthreads parallel sum",
     "julia Channel worker pool",
-    "julia task based multithreading"
+    "julia task based multithreading",
+    "julia Threads.threadid() indexing",
+    "julia interactive threadpool migration",
+    "julia chunked parallel reduction",
+    "julia OhMyThreads task local",
+    "julia maxthreadid shared array"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

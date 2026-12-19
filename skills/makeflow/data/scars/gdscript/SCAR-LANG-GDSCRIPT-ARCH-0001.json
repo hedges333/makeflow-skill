@@ -39,7 +39,11 @@
     "get_node parent sibling",
     "call down signal up",
     "scene unique name export",
-    "decoupled godot scene"
+    "%UniqueName scene node reference",
+    "get_parent node lookup godot",
+    "@export node dependency injection",
+    "typed signal emit upward godot",
+    "relative NodePath lookup godot"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Scene Organization (godotengine/godot-docs)",

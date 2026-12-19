@@ -35,7 +35,11 @@
     "structural subtyping python PEP 544",
     "duck typing interface validation",
     "python Protocol method contract",
-    "runtime interface check python"
+    "runtime interface check python",
+    "mypy pyright Protocol signature",
+    "abc.ABC vs typing.Protocol",
+    "Protocol attribute existence isinstance",
+    "validate plugin interface python"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 544)",
