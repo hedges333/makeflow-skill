@@ -99,6 +99,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-546: Codify universal scar SCAR-SH-04 (SCAR-SH-0004) for Makefile double-dollar escaping in shell and CI commands across JSON, SQLite, Tier 1 docs, and tests.
 - GH-548: Add zero-dependency stdlib parallel unittest runner (lib/test_runner.py, scripts/run_tests.py) and wire Makefile test: with JOBS ?= auto.
 - GH-534: Add interactive Target 90 scar automation authoring (automate-plan and author-rule) with three-tier Semgrep storage and rollback. Support scrubbed MIT Semgrep rules and examples in upstream-submit.
+- GH-497: Add Database Migrations reference manual, Target 15 manifest routing in lib/reference_manuals.py, 16 universal migration scars (SCAR-SCHEMA-0001..0010, SCAR-DB-0001..0006), rebuilt scars_registry.db, and hermetic contract tests.
 
 ### Changed
 
