@@ -37,7 +37,11 @@
     "property setter child node",
     "is_node_ready guard",
     "node ready order",
-    "configure instantiated scene"
+    "configure instantiated scene",
+    "PackedScene instantiate before add_child",
+    "await ready inside setter gdscript",
+    "@onready child label null setter",
+    "initialize scene parameters before ready"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Nodes and Scene Instances (godotengine/godot-docs)",

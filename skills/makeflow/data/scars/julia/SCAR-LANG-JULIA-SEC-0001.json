@@ -40,7 +40,11 @@
     "julia array indexing optimization",
     "julia @propagate_inbounds custom array",
     "julia memory safe indexing",
-    "julia axes bounds verification"
+    "julia axes bounds verification",
+    "julia checkbounds(Bool, A, i)",
+    "julia --check-bounds=yes test flag",
+    "julia Base.getindex @boundscheck",
+    "julia verify matching axes inbounds"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

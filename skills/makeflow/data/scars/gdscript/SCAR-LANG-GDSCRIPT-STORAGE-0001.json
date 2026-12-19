@@ -39,7 +39,11 @@
     "configfile save settings",
     "godot res vs user path",
     "exported build persistence",
-    "write player preferences"
+    "write player preferences",
+    "FileAccess.open user:// WRITE",
+    "ConfigFile.save user:// settings",
+    "DirAccess.make_dir_recursive_absolute user",
+    "exported pck read-only res://"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: File Paths in Godot Projects (godotengine/godot-docs)",

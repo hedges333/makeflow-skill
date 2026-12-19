@@ -39,7 +39,11 @@
     "julia Dict function registry",
     "julia runtime expression evaluation",
     "julia module scope metaprogramming",
-    "julia dynamic API routing"
+    "julia dynamic API routing",
+    "julia Core.eval inside function",
+    "julia string to function dispatch",
+    "julia @eval top level codegen",
+    "julia runtime formula parser"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

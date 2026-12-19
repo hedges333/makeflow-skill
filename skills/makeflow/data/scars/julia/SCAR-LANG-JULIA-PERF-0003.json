@@ -35,7 +35,11 @@
     "julia let block scope",
     "julia generator expression capture",
     "julia Core.Box type inference",
-    "callback closure performance julia"
+    "callback closure performance julia",
+    "julia reassigned variable closure",
+    "julia @code_warntype Core.Box",
+    "julia typed closure local capture",
+    "julia FastClosures let binding"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

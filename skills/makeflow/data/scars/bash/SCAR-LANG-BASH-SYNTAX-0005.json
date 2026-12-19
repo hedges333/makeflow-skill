@@ -34,8 +34,12 @@
     "printf format string shell",
     "portable posix shell output",
     "emit arbitrary string stdout",
-    "avoid echo backslash expansion",
-    "shell string output quoting"
+    "echo backslash escape portability",
+    "shell string output quoting",
+    "printf '%s\\n' arbitrary string",
+    "echo -n -e flag collision bash",
+    "dash macos sh echo differences",
+    "safe variable stdout print shell"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX echo Application Usage specification",

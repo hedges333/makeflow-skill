@@ -38,7 +38,10 @@
     "python class instance attributes",
     "ClassVar immutable class constant",
     "initialize per instance state",
-    "python object field declaration"
+    "class body mutable list dict",
+    "typing ClassVar annotation python",
+    "dataclass field default_factory dict",
+    "shared class variable container python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Classes Tutorial)",

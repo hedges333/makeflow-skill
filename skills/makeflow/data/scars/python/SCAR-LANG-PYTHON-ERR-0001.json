@@ -35,7 +35,11 @@
     "python raise from cause",
     "exception chaining traceback",
     "wrap low level exception",
-    "python raise from None"
+    "python raise from None",
+    "exception __cause__ __context__",
+    "PEP 3134 explicit exception chain",
+    "convert library exception to domain",
+    "preserve original traceback python"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Python Style Guide (Exceptions)",

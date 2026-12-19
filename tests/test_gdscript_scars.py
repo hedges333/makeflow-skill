@@ -30,7 +30,7 @@ from lib.scars.candidate import (
     validate_keywords,
     validate_socratic_probe,
 )
-from lib.scars.db import validate_provenance_fields
+from lib.scars.db import query_scars, validate_provenance_fields
 import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
@@ -61,9 +61,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot node communication", "call down signal up"),
+        trigger_queries=(
+            "godot node communication",
+            "call down signal up",
+            "%UniqueName scene node reference",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-ARCH-0002",
@@ -73,9 +78,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot autoload singleton", "change_scene_to_file state"),
+        trigger_queries=(
+            "godot autoload singleton",
+            "change_scene_to_file state",
+            "reload_current_scene state reset",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-ARCH-0003",
@@ -85,9 +95,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("gdscript preload scene", "mutual scene spawning"),
+        trigger_queries=(
+            "gdscript preload scene",
+            "mutual scene spawning",
+            "runtime ResourceLoader.load scene",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-ASYNC-0001",
@@ -97,9 +112,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("gdscript await timer", "is_instance_valid check"),
+        trigger_queries=(
+            "gdscript await timer",
+            "is_instance_valid check",
+            "is_inside_tree after await",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-ASYNC-0002",
@@ -109,9 +129,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("gdscript await process loop", "cooldown timer gdscript"),
+        trigger_queries=(
+            "gdscript await process loop",
+            "cooldown timer gdscript",
+            "in-flight guard async signal",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-CONC-0001",
@@ -121,9 +146,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot multithreading scene tree", "call_deferred main thread"),
+        trigger_queries=(
+            "godot multithreading scene tree",
+            "call_deferred main thread",
+            "off-tree node construction thread",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-CONC-0002",
@@ -133,9 +163,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot thread start", "thread wait_to_finish"),
+        trigger_queries=(
+            "godot thread start",
+            "thread wait_to_finish",
+            "WorkerThreadPool wait_for_task_completion",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-DATA-0001",
@@ -145,9 +180,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("packedbytearray parameter", "gdscript array pass by value"),
+        trigger_queries=(
+            "packedbytearray parameter",
+            "gdscript array pass by value",
+            "PackedVector3Array helper function",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-DATA-0002",
@@ -157,9 +197,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("gdscript export array", "gdscript duplicate deep copy"),
+        trigger_queries=(
+            "gdscript export array",
+            "gdscript duplicate deep copy",
+            "Dictionary.duplicate(true) clone",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-DATA-0003",
@@ -169,9 +214,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("gdscript typed array", "array assign method"),
+        trigger_queries=(
+            "gdscript typed array",
+            "array assign method",
+            "typed_array.assign(raw_array)",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-GEOM-0001",
@@ -181,9 +231,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot process vs physics_process", "fixed timestep physics"),
+        trigger_queries=(
+            "godot process vs physics_process",
+            "fixed timestep physics",
+            "PhysicsDirectSpaceState2D intersect_ray",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-GEOM-0002",
@@ -193,9 +248,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("characterbody2d move_and_slide", "characterbody3d velocity"),
+        trigger_queries=(
+            "characterbody2d move_and_slide",
+            "characterbody3d velocity",
+            "CharacterBody2D units per second",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-GEOM-0003",
@@ -205,9 +265,15 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("area2d body_entered callback", "godot set_deferred physics"),
+        trigger_queries=(
+            "area2d body_entered callback",
+            "godot set_deferred physics",
+            "CollisionShape3D disabled deferred",
+            "Area3D monitoring monitorable",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-GEOM-0004",
@@ -217,9 +283,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("rigidbody2d teleport position", "integrate_forces physics state"),
+        trigger_queries=(
+            "rigidbody2d teleport position",
+            "integrate_forces physics state",
+            "PhysicsDirectBodyState2D transform",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-MATH-0001",
@@ -229,9 +300,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("gdscript integer division", "health bar percentage ratio"),
+        trigger_queries=(
+            "gdscript integer division",
+            "health bar percentage ratio",
+            "current_hp max_hp ratio gdscript",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-NET-0001",
@@ -241,9 +317,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot multiplayer rpc", "get_remote_sender_id validation"),
+        trigger_queries=(
+            "godot multiplayer rpc",
+            "get_remote_sender_id validation",
+            "multiplayer.is_server() check",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-PERF-0001",
@@ -253,9 +334,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("godot level transition loading", "resourceloader load_threaded_request"),
+        trigger_queries=(
+            "godot level transition loading",
+            "resourceloader load_threaded_request",
+            "ResourceLoader load_threaded_get_status",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-SEC-0001",
@@ -265,9 +351,15 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot save game serialization", "fileaccess get_var store_var"),
+        trigger_queries=(
+            "godot save game serialization",
+            "fileaccess get_var store_var",
+            "ResourceLoader.load tres save",
+            "FileAccess get_var allow_objects false",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0001",
@@ -277,9 +369,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("gdscript refcounted class", "weakref back reference"),
+        trigger_queries=(
+            "gdscript refcounted class",
+            "weakref back reference",
+            "WeakRef get_ref() gdscript",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0002",
@@ -289,9 +386,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot remove_child node", "node queue_free lifecycle"),
+        trigger_queries=(
+            "godot remove_child node",
+            "node queue_free lifecycle",
+            "Object.free() manual disposal godot",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0003",
@@ -301,9 +403,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("gdscript onready initialization", "is_node_ready guard"),
+        trigger_queries=(
+            "gdscript onready initialization",
+            "is_node_ready guard",
+            "await ready inside setter gdscript",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0004",
@@ -313,9 +420,15 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot custom resource stats", "resource_local_to_scene flag"),
+        trigger_queries=(
+            "godot custom resource stats",
+            "resource_local_to_scene flag",
+            "StyleBoxFlat per instance theme",
+            "ShaderMaterial set_shader_parameter",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0005",
@@ -325,9 +438,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot tool script", "engine is_editor_hint"),
+        trigger_queries=(
+            "godot tool script",
+            "engine is_editor_hint",
+            "EditorPlugin live preview gdscript",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STATE-0006",
@@ -337,9 +455,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("godot create_tween animation", "tween_property hover effect"),
+        trigger_queries=(
+            "godot create_tween animation",
+            "tween_property hover effect",
+            "tween.kill() overlapping animation",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-STORAGE-0001",
@@ -349,9 +472,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=PLAN_PROMOTED_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot fileaccess write", "godot res vs user path"),
+        trigger_queries=(
+            "godot fileaccess write",
+            "godot res vs user path",
+            "FileAccess.open user:// WRITE",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-TEST-0001",
@@ -361,9 +489,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=True,
-        trigger_queries=("godot headless unit test", "gut test autofree"),
+        trigger_queries=(
+            "godot headless unit test",
+            "gut test autofree",
+            "gut add_child_autofree node",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-TYPE-0001",
@@ -373,9 +506,14 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("gdscript static typing", "variant downcast as"),
+        trigger_queries=(
+            "gdscript static typing",
+            "variant downcast as",
+            "if body is Player downcast",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-GDSCRIPT-UI-0001",
@@ -385,9 +523,15 @@ GDSCRIPT_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
         languages=("gdscript",),
         mf_targets=EXEC_TARGETS,
         has_circuit_breaker=False,
-        trigger_queries=("godot mouse click input", "unhandled_input gameplay"),
+        trigger_queries=(
+            "godot mouse click input",
+            "unhandled_input gameplay",
+            "MOUSE_FILTER_STOP MOUSE_FILTER_IGNORE",
+            "get_viewport set_input_as_handled",
+        ),
         expected_license="CC-BY-3.0",
         require_reference=True,
+        max_keywords=None,
     ),
 )
 
@@ -611,6 +755,50 @@ class TestGdscriptScarsRegistryAndDiscovery(unittest.TestCase):
             [scar["id"] for scar in payload["scars"]],
             f"MCP workflow_query_scars did not recall {expected_id} for '{mcp_query}'",
         )
+
+  def test_expanded_gdscript_keywords_recall_and_precision_without_crowding(
+      self,
+  ) -> None:
+    """Expanded happy-path GDScript keywords rank intended scars first without crowding (GH-501)."""
+    expanded_cases = (
+        ("CollisionShape3D disabled deferred", "SCAR-LANG-GDSCRIPT-GEOM-0003"),
+        ("StyleBoxFlat per instance theme", "SCAR-LANG-GDSCRIPT-STATE-0004"),
+        ("ResourceLoader.load tres save", "SCAR-LANG-GDSCRIPT-SEC-0001"),
+        ("MOUSE_FILTER_STOP MOUSE_FILTER_IGNORE", "SCAR-LANG-GDSCRIPT-UI-0001"),
+        ("PackedVector3Array helper function", "SCAR-LANG-GDSCRIPT-DATA-0001"),
+        ("gut add_child_autofree node", "SCAR-LANG-GDSCRIPT-TEST-0001"),
+        ("off-tree node construction thread", "SCAR-LANG-GDSCRIPT-CONC-0001"),
+    )
+    for query_text, expected_id in expanded_cases:
+      with self.subTest(query=query_text, expected_id=expected_id):
+        hits = query_scars(
+            BUNDLED_SCARS_DB,
+            query=query_text,
+            language="gdscript",
+            limit=10,
+        )
+        hit_ids = [row["id"] for row in hits]
+        self.assertIn(expected_id, hit_ids)
+        self.assertEqual(
+            hit_ids[0],
+            expected_id,
+            f"Specific GDScript query '{query_text}' should rank {expected_id} first, got {hit_ids[:3]}",
+        )
+
+    # Confirm multi-faceted GDScript scars exceed the old 10-keyword cap cleanly.
+    ui1 = fetch_scar_row_readonly(BUNDLED_SCARS_DB, "SCAR-LANG-GDSCRIPT-UI-0001")
+    self.assertIsNotNone(ui1)
+    assert ui1 is not None
+    self.assertGreater(len(json.loads(ui1["keywords"])), 10)
+
+    # Non-vacuous negative precision check: unrelated query returns zero GDScript scars.
+    unrelated = query_scars(
+        BUNDLED_SCARS_DB,
+        query="orbital ephemeris quaternion attitude",
+        language="gdscript",
+        limit=10,
+    )
+    self.assertEqual(unrelated, [])
 
   def test_gdscript_scars_survive_upstream_sync(self) -> None:
     """All 28 GDScript scars survive isolated upstream sync with CC-BY-3.0 provenance intact."""

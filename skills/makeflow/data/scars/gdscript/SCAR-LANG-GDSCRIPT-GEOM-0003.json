@@ -37,7 +37,12 @@
     "area monitoring switch",
     "hitbox pickup disable",
     "godot set_deferred physics",
-    "collision signal spawn"
+    "collision signal spawn",
+    "area_entered body_exited callback",
+    "CollisionShape3D disabled deferred",
+    "Area3D monitoring monitorable",
+    "call_deferred add_child collision",
+    "reparent node inside body_entered"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Area2D and Object.set_deferred (godotengine/godot-docs)",

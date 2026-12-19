@@ -38,7 +38,10 @@
     "python bool subclass int",
     "strict integer schema check",
     "type dispatch int vs bool",
-    "parse numeric config flag"
+    "parse numeric config flag",
+    "reject boolean in int check python",
+    "isinstance bool before int python",
+    "validate port count integer python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Data Model Standard Type Hierarchy)",

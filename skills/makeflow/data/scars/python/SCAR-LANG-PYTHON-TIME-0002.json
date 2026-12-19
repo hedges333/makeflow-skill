@@ -35,7 +35,12 @@
     "ttl cache expiration python",
     "time.monotonic vs time.time",
     "python rate limiter window",
-    "benchmark duration perf_counter"
+    "benchmark duration perf_counter",
+    "time.monotonic_ns deadline python",
+    "time.perf_counter_ns benchmark",
+    "asyncio loop.time monotonic",
+    "stopwatch elapsed seconds python",
+    "cache expiry monotonic clock"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (time.monotonic)",

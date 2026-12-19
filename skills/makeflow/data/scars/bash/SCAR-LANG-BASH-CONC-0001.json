@@ -35,7 +35,11 @@
     "bash lock directory mkdir",
     "flock file descriptor lock",
     "atomic shell lock acquisition",
-    "prevent concurrent script runs"
+    "prevent concurrent script runs",
+    "util-linux flock -n bash",
+    "mkdir lockdir trap rmdir",
+    "ci job exclusive lock shell",
+    "portable posix mkdir lock"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX mkdir atomic filesystem specification",

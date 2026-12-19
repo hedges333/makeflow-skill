@@ -35,7 +35,11 @@
     "compile time dispatch julia",
     "julia method specialization",
     "julia static array size parameter",
-    "julia type parameter design"
+    "julia type parameter design",
+    "julia Val(x) runtime argument",
+    "julia @nospecialize method compilation",
+    "julia StaticArrays SVector size param",
+    "julia dynamic Val compile latency"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

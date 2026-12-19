@@ -35,7 +35,11 @@
     "BASH_SOURCE sourced script guard",
     "shell helper module lib directory",
     "unit test bash functions bats",
-    "reusable shell function library"
+    "reusable shell function library",
+    "dual use cli library bash script",
+    "preserve caller shopt set options",
+    "source lib/*.sh without side effects",
+    "bash entrypoint BASH_SOURCE[0]"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

@@ -38,7 +38,12 @@
     "shelve persistent dictionary python",
     "deserialize payload python",
     "python ipc message serialization",
-    "cache python objects disk"
+    "cache python objects disk",
+    "pickle.load file deserialization",
+    "cloudpickle dill joblib load",
+    "python session cookie serialization",
+    "json msgpack protobuf serialization",
+    "redis cache object serialization python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (pickle module)",

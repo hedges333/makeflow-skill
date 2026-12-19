@@ -37,7 +37,11 @@
     "async signal callback",
     "frame loop delay",
     "action cooldown state",
-    "godot timed ability"
+    "godot timed ability",
+    "await inside _physics_process",
+    "in-flight guard async signal",
+    "Timer node cooldown godot",
+    "debounce button pressed await"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: GDScript Reference (godotengine/godot-docs)",

@@ -37,7 +37,12 @@
     "julia @atomic mutable struct field",
     "julia concurrent task data sharing",
     "julia parallel collection update",
-    "julia thread safe state mutation"
+    "julia thread safe state mutation",
+    "julia lock do block ReentrantLock",
+    "julia SpinLock Threads.Atomic",
+    "julia merge per-task Dict Vector",
+    "julia Threads.@threads push! array",
+    "julia concurrent Set update"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

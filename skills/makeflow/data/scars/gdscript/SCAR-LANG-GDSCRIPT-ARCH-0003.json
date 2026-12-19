@@ -39,7 +39,11 @@
     "mutual scene spawning",
     "godot script resource load",
     "spawn child scene",
-    "gdscript export packedscene"
+    "gdscript export packedscene",
+    "preload vs load gdscript",
+    "circular scene script reference",
+    "runtime ResourceLoader.load scene",
+    "projectile enemy mutual spawn"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Resources (godotengine/godot-docs)",

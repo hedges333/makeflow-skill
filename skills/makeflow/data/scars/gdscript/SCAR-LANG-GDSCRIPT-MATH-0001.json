@@ -37,7 +37,10 @@
     "progress bar value math",
     "gdscript float conversion",
     "normalized drop rate",
-    "stat scaling formula"
+    "stat scaling formula",
+    "int slash int float cast gdscript",
+    "current_hp max_hp ratio gdscript",
+    "fractional scale division gdscript"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: GDScript Reference (godotengine/godot-docs)",

@@ -35,7 +35,11 @@
     "math isnan isfinite check",
     "validate floating point metrics",
     "numeric ranking python sorted",
-    "check finite float values"
+    "check finite float values",
+    "float nan equality comparison python",
+    "filter nan inf before sorting",
+    "statistics mean median float python",
+    "validate json float finite python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (math.isnan and Sorting HOWTO)",

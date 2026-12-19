@@ -37,7 +37,12 @@
     "unittest mock autospec True",
     "where to patch python unittest",
     "stub external dependency python test",
-    "pytest unittest mock target"
+    "pytest unittest mock target",
+    "unittest.mock patch.object autospec",
+    "pytest monkeypatch setattr target",
+    "create_autospec mock signature",
+    "from import mock patch lookup",
+    "mock.patch spec_set python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (unittest.mock Where to patch)",

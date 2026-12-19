@@ -35,7 +35,11 @@
     "python Iterable vs Sequence",
     "materialize generator to tuple",
     "python stream processing iterator",
-    "pass generator to helper function"
+    "pass generator to helper function",
+    "zip object iterate twice python",
+    "typing Sequence parameter annotation",
+    "check length then iterate generator",
+    "itertools tee vs tuple materialize"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Glossary Iterator)",

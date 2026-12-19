@@ -39,7 +39,11 @@
     "julia OffsetArray compatibility",
     "julia require_one_based_indexing",
     "julia firstindex lastindex loop",
-    "julia custom array interface"
+    "julia custom array interface",
+    "julia Base.require_one_based_indexing",
+    "julia 1:length vs eachindex array",
+    "julia axes(A, 1) axes(A, 2) loop",
+    "julia generic AbstractVector algorithm"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

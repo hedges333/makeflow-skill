@@ -35,7 +35,11 @@
     "run plugin binary subprocess python",
     "minimal subprocess environment variables",
     "os.environ subprocess inheritance",
-    "sandbox cli invocation python"
+    "sandbox cli invocation python",
+    "subprocess.run allowlist env dict",
+    "os.environ.copy child process",
+    "run build hook subprocess python",
+    "clean PATH LANG subprocess env"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (subprocess.Popen)",

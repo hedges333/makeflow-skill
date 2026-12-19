@@ -62,9 +62,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia struct field types",
             "parametric composite type",
             "julia AbstractVector struct field",
+            "julia struct Real Number abstract field",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-TYPE-0002",
@@ -78,9 +80,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia loop accumulator initialization",
             "julia zero eltype oftype",
             "julia function return type stability",
+            "julia JET.jl type stability check",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-PERF-0001",
@@ -94,9 +98,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia module global variable",
             "julia const declaration",
             "julia Ref mutable constant",
+            "julia typed global annotation",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-PERF-0002",
@@ -110,9 +116,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia matrix nested loop",
             "julia array slicing views",
             "column major array traversal",
+            "julia SubArray slice allocation",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-PERF-0003",
@@ -126,9 +134,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia closure captured variable",
             "julia let block scope",
             "julia Core.Box type inference",
+            "julia FastClosures let binding",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-PERF-0004",
@@ -142,9 +152,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia function barrier pattern",
             "julia heterogeneous Vector Any",
             "julia dynamic dispatch kernel",
+            "julia Union splitting function barrier",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-PERF-0005",
@@ -158,9 +170,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia Val type dispatch",
             "value type parameter julia",
             "compile time dispatch julia",
+            "julia @nospecialize method compilation",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-SEC-0001",
@@ -174,9 +188,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia @inbounds macro",
             "julia @boundscheck checkbounds",
             "julia memory safe indexing",
+            "julia --check-bounds=yes test flag",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-INTEROP-0001",
@@ -190,9 +206,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia GC.@preserve pointer",
             "julia ccall Ref Ptr",
             "julia C interop buffer lifetime",
+            "julia unsafe_copyto! GC preserve",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-INTEROP-0002",
@@ -206,9 +224,12 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia @ccall C library",
             "julia jll artifact wrapper",
             "julia unsafe_wrap own flag",
+            "julia Cdouble Cfloat Cstring ABI",
+            "julia BinaryBuilder jll package",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-SYS-0001",
@@ -222,9 +243,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia module __init__ function",
             "julia package precompilation pointer",
             "julia dlopen library handle",
+            "julia Libdl.dlopen inside __init__",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-CONC-0001",
@@ -238,9 +261,12 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia Threads.@threads parallel loop",
             "julia Threads.@spawn reduction",
             "julia thread local scratch buffer",
+            "julia Threads.threadid() indexing",
+            "julia interactive threadpool migration",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-CONC-0002",
@@ -254,9 +280,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia multithreaded Dict Vector push",
             "julia ReentrantLock lock synchronization",
             "julia @atomic mutable struct field",
+            "julia lock do block ReentrantLock",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-CONC-0003",
@@ -270,9 +298,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia finalizer resource cleanup",
             "julia close do block resource",
             "julia garbage collector finalizer callback",
+            "julia non-blocking GC finalizer",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-CONC-0004",
@@ -286,9 +316,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia Random default_rng multithreading",
             "julia Xoshiro MersenneTwister seed",
             "julia parallel Monte Carlo simulation",
+            "julia TaskLocalRNG parallel sampling",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-ARCH-0001",
@@ -302,9 +334,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia multiple dispatch method extension",
             "julia Base function overload",
             "julia type piracy Aqua check",
+            "julia Aqua.test_piracies package",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-DATA-0001",
@@ -318,9 +352,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia fill array initialization",
             "julia array of vectors initialization",
             "julia comprehension mutable struct",
+            "julia preallocate vector of vectors",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-DATA-0002",
@@ -334,9 +370,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia AbstractArray generic indexing",
             "julia eachindex axes iteration",
             "julia OffsetArray compatibility",
+            "julia Base.require_one_based_indexing",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-I18N-0001",
@@ -350,9 +388,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia String indexing slicing",
             "julia UTF-8 character iteration",
             "julia nextind prevind eachindex",
+            "julia thisind isvalid codeunit",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-MATH-0001",
@@ -366,9 +406,12 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia Int64 integer arithmetic",
             "julia checked_add checked_mul BigInt",
             "julia missing value comparison",
+            "julia Base.checked_sub checked_pow",
+            "julia skipmissing DataFrames filter",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-AST-0001",
@@ -382,9 +425,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia @generated function metaprogramming",
             "julia world age Base.invokelatest",
             "julia macro code generation",
+            "julia invokelatest plugin callback",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
     ScarContractSpec(
         scar_id="SCAR-LANG-JULIA-API-0001",
@@ -398,9 +443,11 @@ JULIA_SCAR_SPECS: Tuple[ScarContractSpec, ...] = (
             "julia Meta.parse dynamic dispatch",
             "julia symbol function lookup",
             "julia Dict function registry",
+            "julia Core.eval inside function",
         ),
         expected_license="MIT",
         require_reference=True,
+        max_keywords=None,
     ),
 )
 
@@ -594,6 +641,52 @@ class TestJuliaScarsDiscoveryAndSync(unittest.TestCase):
         self.assertFalse(result.get("isError"), result)
         payload = json.loads(result["content"][0]["text"])
         self.assertIn(spec.scar_id, [s["id"] for s in payload["scars"]])
+
+  def test_expanded_julia_keywords_recall_and_precision_without_crowding(
+      self,
+  ) -> None:
+    """Expanded happy-path Julia keywords rank intended scars first without crowding (GH-501)."""
+    expanded_cases = (
+        ("julia Threads.threadid() indexing", "SCAR-LANG-JULIA-CONC-0001"),
+        ("julia BinaryBuilder jll package", "SCAR-LANG-JULIA-INTEROP-0002"),
+        ("julia Base.checked_sub checked_pow", "SCAR-LANG-JULIA-MATH-0001"),
+        ("julia thisind isvalid codeunit", "SCAR-LANG-JULIA-I18N-0001"),
+        ("julia Aqua.test_piracies package", "SCAR-LANG-JULIA-ARCH-0001"),
+        ("julia Libdl.dlopen inside __init__", "SCAR-LANG-JULIA-SYS-0001"),
+        ("julia JET.jl type stability check", "SCAR-LANG-JULIA-TYPE-0002"),
+    )
+    for query_text, expected_id in expanded_cases:
+      with self.subTest(query=query_text, expected_id=expected_id):
+        hits = query_scars(
+            BUNDLED_SCARS_DB,
+            query=query_text,
+            language="julia",
+            limit=10,
+        )
+        hit_ids = [row["id"] for row in hits]
+        self.assertIn(expected_id, hit_ids)
+        self.assertEqual(
+            hit_ids[0],
+            expected_id,
+            f"Specific Julia query '{query_text}' should rank {expected_id} first, got {hit_ids[:3]}",
+        )
+
+    # Confirm multi-faceted Julia scars exceed the old 10-keyword cap cleanly.
+    interop2 = fetch_scar_row_readonly(
+        BUNDLED_SCARS_DB, "SCAR-LANG-JULIA-INTEROP-0002"
+    )
+    self.assertIsNotNone(interop2)
+    assert interop2 is not None
+    self.assertGreater(len(json.loads(interop2["keywords"])), 10)
+
+    # Non-vacuous negative precision check: unrelated query returns zero Julia scars.
+    unrelated = query_scars(
+        BUNDLED_SCARS_DB,
+        query="orbital ephemeris quaternion attitude",
+        language="julia",
+        limit=10,
+    )
+    self.assertEqual(unrelated, [])
 
   def test_upstream_sync_preserves_all_julia_scars(
       self,

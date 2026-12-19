@@ -40,7 +40,11 @@
     "close sqlite3 connection python",
     "contextlib closing sqlite3",
     "python sqlite transaction commit",
-    "sqlite3 connection lifecycle"
+    "sqlite3 connection lifecycle",
+    "sqlite3 Connection close finally",
+    "sqlite3 transaction rollback with",
+    "contextlib ExitStack sqlite3",
+    "sqlite3 file descriptor cleanup"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (sqlite3 Connection Context Manager)",

@@ -35,7 +35,11 @@
     "sourced shell library constants",
     "readonly variable include guard",
     "helper function variable naming",
-    "modular bash library design"
+    "modular bash library design",
+    "declare -r sourced guard bash",
+    "double underscore nameref bash",
+    "nested bash function local vars",
+    "source library multiple times bash"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

@@ -38,7 +38,12 @@
     "defusedxml safe xml parsing",
     "parse soap rss xml python",
     "python xml dom minidom",
-    "untrusted xml input python"
+    "untrusted xml input python",
+    "xml.etree.ElementTree parse",
+    "xml.sax parseString python",
+    "xml.dom.pulldom expat python",
+    "parse saml xml assertion python",
+    "lxml XMLParser resolve_entities"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (XML Vulnerabilities)",

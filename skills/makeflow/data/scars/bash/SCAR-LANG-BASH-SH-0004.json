@@ -35,7 +35,11 @@
     "find delete build directory",
     "bash parameter expansion non-empty",
     "safe recursive delete shell",
-    "guard path variable bash"
+    "guard path variable bash",
+    "chmod -R variable path guard",
+    "bash ${VAR:?} empty string guard",
+    "set -u nounset empty variable rm",
+    "prevent root directory delete bash"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.6.2",

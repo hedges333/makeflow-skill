@@ -37,7 +37,11 @@
     "julia macro code generation",
     "julia compile time type dispatch",
     "julia Expr AST generation",
-    "julia dynamic method invocation"
+    "julia dynamic method invocation",
+    "julia pure generated function types",
+    "julia invokelatest plugin callback",
+    "julia method world age counter",
+    "julia macro vs generated function"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

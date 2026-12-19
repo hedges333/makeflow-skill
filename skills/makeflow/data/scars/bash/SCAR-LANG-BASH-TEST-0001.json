@@ -37,7 +37,11 @@
     "mock external cli commands bats",
     "prepend temp bin PATH shell test",
     "BATS_TEST_TMPDIR isolated fixture",
-    "hermetic bash script testing"
+    "hermetic bash script testing",
+    "bats subshell variable mutation",
+    "stub curl git binary in bats",
+    "bats setup teardown temp PATH",
+    "test bash library functions bats"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from BATS-core Testing Framework documentation",

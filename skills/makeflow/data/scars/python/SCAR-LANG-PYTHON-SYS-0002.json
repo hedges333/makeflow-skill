@@ -35,7 +35,12 @@
     "subprocess argv list shell false",
     "cli end of options separator",
     "invoke external binary python",
-    "subprocess command line parameters"
+    "subprocess command line parameters",
+    "subprocess Popen shell=True argv",
+    "shlex.split command arguments python",
+    "subprocess check_call check_output",
+    "hyphen prefixed filename subprocess",
+    "git double dash separator subprocess"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (subprocess Security Considerations)",

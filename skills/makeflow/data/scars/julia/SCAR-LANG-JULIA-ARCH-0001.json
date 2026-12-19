@@ -37,7 +37,11 @@
     "julia type piracy Aqua check",
     "julia package interop method table",
     "julia wrapper struct dispatch",
-    "julia extend Base method"
+    "julia extend Base method",
+    "julia Aqua.test_piracies package",
+    "julia foreign type method definition",
+    "julia custom newtype wrapper struct",
+    "julia Base operator overload stdlib"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

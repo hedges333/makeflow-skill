@@ -35,7 +35,11 @@
     "bash nullglob empty directory",
     "shell glob pattern loop",
     "process files by extension bash",
-    "posix shell wildcard iteration"
+    "posix shell wildcard iteration",
+    "shopt -s nullglob bash loop",
+    "check [ -e ] [ -L ] glob loop",
+    "for f in dir/*.json empty match",
+    "wildcard literal string bash loop"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Filename Expansion)",

@@ -38,7 +38,12 @@
     "python secrets token_urlsafe",
     "password reset token python",
     "csrf nonce generator python",
-    "cryptographic random string python"
+    "cryptographic random string python",
+    "secrets.token_hex token_bytes",
+    "secrets.choice temporary password",
+    "os.urandom cryptographic token",
+    "random.choices invite code python",
+    "generate oauth state token python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (secrets module)",

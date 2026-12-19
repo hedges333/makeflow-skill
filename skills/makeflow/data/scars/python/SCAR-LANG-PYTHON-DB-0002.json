@@ -42,7 +42,11 @@
     "sqlite3 ON DELETE CASCADE",
     "python sqlite connection factory",
     "relational integrity sqlite3",
-    "sqlite3 schema references python"
+    "sqlite3 schema references python",
+    "sqlite3 ON DELETE SET NULL",
+    "enable foreign keys every connection",
+    "sqlite3 DDL foreign key constraint",
+    "sqlite3 child row referential check"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (sqlite3)",

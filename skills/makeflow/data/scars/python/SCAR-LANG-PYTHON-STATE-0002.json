@@ -37,7 +37,11 @@
     "filter list in place python",
     "iterate and delete set items",
     "dict keys snapshot iteration",
-    "python comprehension filtering"
+    "python comprehension filtering",
+    "list.remove inside for loop",
+    "del dict key during loop",
+    "dict.pop while iterating python",
+    "set.discard loop snapshot python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Control Flow Tutorial)",

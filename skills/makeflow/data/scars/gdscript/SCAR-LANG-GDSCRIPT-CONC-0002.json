@@ -37,7 +37,11 @@
     "thread wait_to_finish",
     "exit_tree thread cleanup",
     "workerthreadpool add_task",
-    "godot parallel task"
+    "godot parallel task",
+    "Thread.new is_started is_alive",
+    "shutdown join thread gdscript",
+    "WorkerThreadPool wait_for_task_completion",
+    "owner node thread teardown"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Using Multiple Threads (godotengine/godot-docs)",

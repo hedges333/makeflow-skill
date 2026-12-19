@@ -37,7 +37,12 @@
     "background thread add_child",
     "call_deferred main thread",
     "godot thread safe api",
-    "async procedural generation"
+    "async procedural generation",
+    "Thread.new scene node mutation",
+    "set_deferred from worker thread",
+    "WorkerThreadPool.add_task godot",
+    "off-tree node construction thread",
+    "godot physics query worker thread"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Thread-Safe APIs (godotengine/godot-docs)",

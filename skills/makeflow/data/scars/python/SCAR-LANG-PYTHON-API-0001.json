@@ -39,8 +39,11 @@
     "iterate two lists together",
     "pair matching sequences",
     "zip strict equal length",
-    "zip_longest fill value",
-    "combine columnar arrays python"
+    "itertools zip_longest fillvalue",
+    "dict zip keys values python",
+    "combine columnar arrays python",
+    "transpose rows zip unpack python",
+    "PEP 618 zip strict"
   ],
   "license": "CC0-1.0",
   "reference_source": "Python Enhancement Proposals (PEP 618)",

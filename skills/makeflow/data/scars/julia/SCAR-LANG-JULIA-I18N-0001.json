@@ -37,7 +37,12 @@
     "julia nextind prevind eachindex",
     "julia lastindex ncodeunits length",
     "julia substring extraction",
-    "julia Unicode text processing"
+    "julia Unicode text processing",
+    "julia thisind isvalid codeunit",
+    "julia first(s, n) last(s, n) string",
+    "julia SubString UTF-8 slicing",
+    "julia multibyte char index string",
+    "julia codeunit boundary string loop"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

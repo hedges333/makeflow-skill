@@ -35,7 +35,11 @@
     "accumulate counter bash loop",
     "bash process substitution read",
     "mapfile readarray bash lines",
-    "iterate lines from command bash"
+    "iterate lines from command bash",
+    "while IFS= read -r process substitution",
+    "mapfile -t command output array",
+    "bash lastpipe shopt pipeline",
+    "populate array from command stdout"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

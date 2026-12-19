@@ -38,7 +38,12 @@
     "preserve exit code trap handler",
     "chain multiple cleanup traps bash",
     "idempotent shell teardown handler",
-    "posix dash trap exit signal"
+    "posix dash trap exit signal",
+    "trap cleanup EXIT INT TERM",
+    "save rc=$? in cleanup trap",
+    "SIGTERM SIGINT trap cleanup shell",
+    "multiple trap EXIT handlers bash",
+    "cleanup temp files lock on exit"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX Shell Command Language Section 2.14 (trap)",

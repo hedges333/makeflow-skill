@@ -35,7 +35,11 @@
     "run concurrent tasks shell script",
     "clean up child processes bash",
     "track background worker pids",
-    "shell script job orchestration"
+    "shell script job orchestration",
+    "save $! pid array wait bash",
+    "kill child background daemons EXIT",
+    "wait pid exit code loop bash",
+    "parallel worker fan-out bash"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Job Control Builtins)",

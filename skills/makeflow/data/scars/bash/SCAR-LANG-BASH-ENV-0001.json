@@ -35,7 +35,12 @@
     "awk decimal number formatting",
     "deterministic byte order sorting",
     "posix locale shell portability",
-    "LC_ALL shell script setting"
+    "LC_ALL=C shell script setting",
+    "LC_COLLATE=C sort join bash",
+    "LC_NUMERIC=C awk decimal",
+    "posix character class [:lower:]",
+    "join sorted files bash",
+    "macos linux sort collation"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from POSIX Locale Categories specification",

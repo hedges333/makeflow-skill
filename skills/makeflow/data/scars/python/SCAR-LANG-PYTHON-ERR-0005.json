@@ -35,7 +35,11 @@
     "contextlib contextmanager decorator",
     "python with statement cleanup",
     "context manager exception propagation",
-    "class based context manager python"
+    "class based context manager python",
+    "__exit__ return False None",
+    "contextlib AbstractContextManager",
+    "async __aexit__ context manager",
+    "contextlib suppress vs __exit__"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Data Model __exit__)",

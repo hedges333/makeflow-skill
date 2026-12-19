@@ -35,7 +35,11 @@
     "julia garbage collector finalizer callback",
     "julia native handle cleanup",
     "julia async cleanup queue",
-    "julia object lifecycle disposal"
+    "julia object lifecycle disposal",
+    "julia finalizer lock channel io",
+    "julia Base.close RAII do block",
+    "julia C pointer finalizer free",
+    "julia non-blocking GC finalizer"
   ],
   "license": "MIT",
   "reference_source": "Official Julia Manual (JuliaLang/julia)",

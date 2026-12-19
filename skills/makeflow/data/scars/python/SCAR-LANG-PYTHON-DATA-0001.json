@@ -35,10 +35,13 @@
   "keywords": [
     "python optional list parameter",
     "default function argument dict",
-    "python function signature defaults",
+    "def function mutable default list",
     "initialize optional collection parameter",
     "default parameter None check",
-    "python method default arguments"
+    "python method default arguments",
+    "default empty dict parameter python",
+    "default set function argument python",
+    "optional list None sentinel python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (Programming FAQ)",

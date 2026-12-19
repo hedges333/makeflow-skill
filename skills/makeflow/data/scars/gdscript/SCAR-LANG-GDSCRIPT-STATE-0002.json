@@ -37,7 +37,11 @@
     "instantiate packedscene cleanup",
     "object manual memory",
     "reparent node scene tree",
-    "godot node pooling"
+    "godot node pooling",
+    "Node.new() orphan node cleanup",
+    "Object.free() manual disposal godot",
+    "Node.reparent() scene tree",
+    "detached node memory management"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Node (godotengine/godot-docs)",

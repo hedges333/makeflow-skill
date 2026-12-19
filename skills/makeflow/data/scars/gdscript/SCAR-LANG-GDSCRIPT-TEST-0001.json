@@ -38,7 +38,11 @@
     "gdunit4 auto_free",
     "diraccess create_temp test",
     "test save file isolation",
-    "godot test fixture setup"
+    "godot test fixture setup",
+    "gut add_child_autofree node",
+    "godot --headless ci test runner",
+    "isolated temp save path godot test",
+    "PackedScene instantiate test teardown"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: DirAccess and Node Alternatives (godotengine/godot-docs)",

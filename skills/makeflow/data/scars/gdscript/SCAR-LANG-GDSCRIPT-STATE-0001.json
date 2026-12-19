@@ -37,7 +37,11 @@
     "weakref back reference",
     "custom resource graph",
     "gdscript reference counting",
-    "object ownership hierarchy"
+    "object ownership hierarchy",
+    "WeakRef get_ref() gdscript",
+    "callable closure capture self refcounted",
+    "circular reference RefCounted teardown",
+    "clear back reference null gdscript"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: RefCounted and WeakRef (godotengine/godot-docs)",

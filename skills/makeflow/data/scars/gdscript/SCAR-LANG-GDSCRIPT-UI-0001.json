@@ -37,7 +37,12 @@
     "hud button control input",
     "control mouse_filter setting",
     "inputevent propagation order",
-    "godot ui click handling"
+    "godot ui click handling",
+    "_gui_input Control event",
+    "MOUSE_FILTER_STOP MOUSE_FILTER_IGNORE",
+    "get_viewport set_input_as_handled",
+    "touch tap gameplay hud button",
+    "hotkey input vs LineEdit godot"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: Using InputEvent (godotengine/godot-docs)",

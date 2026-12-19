@@ -35,7 +35,11 @@
     "shell strict mode arithmetic",
     "bash let increment variable",
     "count iterations bash loop",
-    "bash integer math assignment"
+    "bash integer math assignment",
+    "pre-increment (( ++count )) bash",
+    "post-increment (( count++ )) set -e",
+    "arithmetic expansion $(( count + 1 ))",
+    "zero value arithmetic set -e bash"
   ],
   "license": "MIT",
   "reference_source": "Original Makeflow synthesis from GNU Bash Reference Manual (Shell Arithmetic)",

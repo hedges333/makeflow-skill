@@ -35,7 +35,11 @@
     "python regex end anchor",
     "validate identifier regex python",
     "allowlist pattern matching python",
-    "python re dollar newline"
+    "python re dollar newline",
+    "python regex \\A \\Z anchor",
+    "re.compile input allowlist",
+    "validate http header regex python",
+    "validate filename regex python"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (re Regular Expression Syntax)",

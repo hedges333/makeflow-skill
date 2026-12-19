@@ -35,7 +35,11 @@
     "BASH_REMATCH capture group",
     "store regex variable bash",
     "validate semver format bash",
-    "bash conditional regex test"
+    "bash conditional regex test",
+    "unquoted pattern variable =~ bash",
+    "bash 3.2 compat regex escaping",
+    "single quoted regex pattern var",
+    "extract regex match group bash"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Google Shell Style Guide (google/styleguide)",

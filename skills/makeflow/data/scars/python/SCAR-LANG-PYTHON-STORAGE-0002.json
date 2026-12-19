@@ -40,7 +40,11 @@
     "tempfile TemporaryDirectory cleanup",
     "cross platform temporary file python",
     "write temp file and read",
-    "python temporary fixture file"
+    "python temporary fixture file",
+    "NamedTemporaryFile delete=False",
+    "NamedTemporaryFile delete_on_close",
+    "tempfile mkstemp file handle",
+    "windows temp file path reopen"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (tempfile)",

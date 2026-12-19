@@ -39,7 +39,11 @@
     "gdscript duplicate deep copy",
     "inventory array instances",
     "shared collection property",
-    "copy template dictionary"
+    "copy template dictionary",
+    "Array.duplicate(true) gdscript",
+    "Dictionary.duplicate(true) clone",
+    "exported Dictionary per instance",
+    "clone item stats dictionary godot"
   ],
   "license": "CC-BY-3.0",
   "reference_source": "Official Godot Engine Documentation: GDScript Exported Properties (godotengine/godot-docs)",

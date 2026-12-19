@@ -32,7 +32,7 @@ from lib.scars.candidate import (
     validate_keywords,
     validate_socratic_probe,
 )
-from lib.scars.db import validate_provenance_fields
+from lib.scars.db import query_scars, validate_provenance_fields
 from lib.scars.spans import _strip_protected_and_inline_code
 import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
@@ -106,7 +106,7 @@ def _py_spec(
       require_reference=True,
       exclude_categories=(),
       min_keywords=5,
-      max_keywords=10,
+      max_keywords=None,
       forbidden_tokens=FORBIDDEN_NON_PERMISSIVE_URLS,
       expected_lifecycle=expected_lifecycle,
       expected_enforced_by=expected_enforced_by,
@@ -119,14 +119,24 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "API",
         PLAN_TARGETS,
         "CC0-1.0",
-        ("python zip parallel iterables", "zip strict equal length"),
+        (
+            "python zip parallel iterables",
+            "zip strict equal length",
+            "dict zip keys values python",
+            "PEP 618 zip strict",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-API-0002",
         "API",
         PLAN_TARGETS,
         "PSF-2.0",
-        ("python strip file extension", "str removeprefix removesuffix"),
+        (
+            "python strip file extension",
+            "str removeprefix removesuffix",
+            "os.path.splitext file extension",
+            "PEP 616 removeprefix removesuffix",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-ARCH-0001",
@@ -302,7 +312,12 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "NET",
         EXEC_TARGETS,
         "PSF-2.0",
-        ("python urllib request urlopen", "http.client HTTPConnection timeout"),
+        (
+            "python urllib request urlopen",
+            "http.client HTTPConnection timeout",
+            "http.client HTTPSConnection timeout",
+            "socket.settimeout tcp client python",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-PERF-0001",
@@ -346,7 +361,12 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "SEC",
         PLAN_TARGETS,
         "PSF-2.0",
-        ("python parse xml file", "defusedxml safe xml parsing"),
+        (
+            "python parse xml file",
+            "defusedxml safe xml parsing",
+            "xml.sax parseString python",
+            "lxml XMLParser resolve_entities",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-STATE-0001",
@@ -374,21 +394,35 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "STORAGE",
         PLAN_TARGETS,
         "PSF-2.0",
-        ("python pathlib join user path", "pathlib resolve is_relative_to"),
+        (
+            "python pathlib join user path",
+            "pathlib resolve is_relative_to",
+            "Path.joinpath untrusted filename",
+            "os.path.commonpath base dir",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-STORAGE-0002",
         "STORAGE",
         PLAN_TARGETS,
         "PSF-2.0",
-        ("python tempfile NamedTemporaryFile", "tempfile TemporaryDirectory cleanup"),
+        (
+            "python tempfile NamedTemporaryFile",
+            "tempfile TemporaryDirectory cleanup",
+            "NamedTemporaryFile delete_on_close",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-STORAGE-0003",
         "STORAGE",
         PLAN_TARGETS,
         "PSF-2.0",
-        ("python tarfile extractall", "tarfile extraction filter data"),
+        (
+            "python tarfile extractall",
+            "tarfile extraction filter data",
+            "shutil.unpack_archive python",
+            "PEP 706 tarfile data filter",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-SYS-0001",
@@ -402,7 +436,12 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "SYS",
         EXEC_TARGETS,
         "PSF-2.0",
-        ("python subprocess run arguments", "cli end of options separator"),
+        (
+            "python subprocess run arguments",
+            "cli end of options separator",
+            "shlex.split command arguments python",
+            "hyphen prefixed filename subprocess",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-SYS-0003",
@@ -423,14 +462,24 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         "TIME",
         EXEC_TARGETS,
         "PSF-2.0",
-        ("python datetime now utc", "timezone aware datetime python"),
+        (
+            "python datetime now utc",
+            "timezone aware datetime python",
+            "datetime.utcnow deprecated replacement",
+            "daylight saving time DST arithmetic",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-TIME-0002",
         "TIME",
         EXEC_TARGETS,
         "PSF-2.0",
-        ("python measure elapsed time", "time.monotonic vs time.time"),
+        (
+            "python measure elapsed time",
+            "time.monotonic vs time.time",
+            "time.monotonic_ns deadline python",
+            "asyncio loop.time monotonic",
+        ),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-TYPE-0001",
@@ -741,6 +790,55 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
             [scar["id"] for scar in payload["scars"]],
             f"MCP workflow_query_scars missed {spec.scar_id} for query '{spec.trigger_queries[0]}'",
         )
+
+  def test_expanded_python_keywords_recall_and_precision_without_crowding(
+      self,
+  ) -> None:
+    """Expanded happy-path Python keywords improve recall without crowding out unrelated queries (GH-501)."""
+    expanded_cases = (
+        ("PEP 703 nogil thread safety", "SCAR-LANG-PYTHON-CONC-0002"),
+        ("ProcessPoolExecutor mp_context", "SCAR-LANG-PYTHON-CONC-0001"),
+        ("PYTHONWARNDEFAULTENCODING utf-8", "SCAR-LANG-PYTHON-I18N-0001"),
+        ("PyModuleDef_Init PEP 489", "SCAR-LANG-PYTHON-INTEROP-0001"),
+        ("secrets.compare_digest python", "SCAR-LANG-PYTHON-SEC-0003"),
+        ("pytest monkeypatch setattr target", "SCAR-LANG-PYTHON-TEST-0001"),
+        ("urllib.parse urlsplit scheme", "SCAR-LANG-PYTHON-WIRE-0002"),
+        ("sqlite3 Connection close finally", "SCAR-LANG-PYTHON-DB-0001"),
+        ("PEP 765 finally control flow", "SCAR-LANG-PYTHON-ERR-0004"),
+        ("cloudpickle dill joblib load", "SCAR-LANG-PYTHON-SEC-0001"),
+    )
+    for query_text, expected_id in expanded_cases:
+      with self.subTest(query=query_text, expected_id=expected_id):
+        kwargs = {
+            "query": query_text,
+            "language": "python",
+            "limit": 10,
+        }
+        if expected_id == "SCAR-LANG-PYTHON-SEC-0001":
+          kwargs["lifecycle"] = "all"
+        hits = query_scars(BUNDLED_SCARS_DB, **kwargs)
+        hit_ids = [row["id"] for row in hits]
+        self.assertIn(expected_id, hit_ids)
+        self.assertEqual(
+            hit_ids[0],
+            expected_id,
+            f"Specific Python query '{query_text}' should rank {expected_id} first, got {hit_ids[:3]}",
+        )
+
+    # Confirm multi-faceted Python scars are no longer artificially capped at 10 keywords.
+    net1 = fetch_scar_row_readonly(BUNDLED_SCARS_DB, "SCAR-LANG-PYTHON-NET-0001")
+    self.assertIsNotNone(net1)
+    assert net1 is not None
+    self.assertGreater(len(json.loads(net1["keywords"])), 10)
+
+    # Non-vacuous negative precision check: unrelated query returns zero Python scars.
+    unrelated = query_scars(
+        BUNDLED_SCARS_DB,
+        query="orbital ephemeris quaternion attitude",
+        language="python",
+        limit=10,
+    )
+    self.assertEqual(unrelated, [])
 
   def test_all_python_scars_survive_upstream_sync(
       self,

@@ -40,7 +40,11 @@
     "python json serialize floats",
     "json loads parse_constant",
     "postgres jsonb python payload",
-    "standards compliant json python"
+    "standards compliant json python",
+    "json.dump allow_nan False",
+    "reject NaN Infinity json.loads",
+    "strict rfc 8259 json serialization",
+    "python json float infinity nan"
   ],
   "license": "PSF-2.0",
   "reference_source": "Python 3 Documentation (json module)",
