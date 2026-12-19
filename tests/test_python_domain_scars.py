@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Hermetic contract tests for Python synthetic scars and idiomatic defaults (GH-449).
+"""Hermetic contract tests for Python synthetic scars and idiomatic defaults (GH-449, GH-553).
 
 Verifies skills/makeflow/references/polyglot/python.md Idiomatic Design Defaults
-and curated permissive lookup links, all 47 Python per-scar JSON files under
+and curated permissive lookup links, all 48 Python per-scar JSON files under
 skills/makeflow/data/scars/python/, bundled SQLite registry compilation parity,
 Simple English/probe/keyword/SPDX provenance contracts, negative falsification,
 happy-path FTS5 and MCP workflow_query_scars recall, and isolated upstream sync
@@ -141,6 +141,13 @@ PYTHON_SCAR_SPECS: tuple[ScarContractSpec, ...] = (
         PLAN_TARGETS,
         "PSF-2.0",
         ("python logging getLogger library", "logging NullHandler package"),
+    ),
+    _py_spec(
+        "SCAR-LANG-PYTHON-ARCH-0003",
+        "ARCH",
+        PLAN_TARGETS,
+        "CC0-1.0",
+        ("python venv site-packages import", "python PEP 420 namespace package"),
     ),
     _py_spec(
         "SCAR-LANG-PYTHON-ASYNC-0001",
@@ -593,13 +600,13 @@ class TestPythonPolyglotIdiomaticDefaults(unittest.TestCase):
 
 
 class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
-  """Verify all 47 Python JSON scars, DB parity, FTS5/MCP recall, and sync survival (GH-449)."""
+  """Verify all 48 Python JSON scars, DB parity, FTS5/MCP recall, and sync survival (GH-449, GH-553)."""
 
   def test_all_python_json_files_have_canonical_24_keys_and_zero_db_drift(
       self,
   ) -> None:
-    """All 47 Python scar JSON files validate in canonical key order and match bundled DB 1-to-1."""
-    self.assertEqual(len(PYTHON_SCAR_SPECS), 47)
+    """All 48 Python scar JSON files validate in canonical key order and match bundled DB 1-to-1."""
+    self.assertEqual(len(PYTHON_SCAR_SPECS), 48)
     self.assertFalse(
         os.path.exists(
             os.path.join(PYTHON_SCARS_DIR, "SCAR-LANG-PYTHON-I18N-0002.json")
@@ -656,13 +663,13 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
               f"{spec.scar_id} has non-empty circuit_breaker and must include a halt/stop question in socratic_probe: {row['socratic_probe']}",
           )
 
-    # Confirm existing SCAR-LANG-PYTHON-SYS-0005 remains active alongside all 47 new scars.
+    # Confirm existing SCAR-LANG-PYTHON-SYS-0005 remains active alongside all 48 Python specs.
     python_rows = [
         row
         for row in fetch_all_scar_rows_readonly(BUNDLED_SCARS_DB, source="makeflow")
         if "python" in json.loads(row.get("languages") or "[]") and row["active"] == 1
     ]
-    self.assertEqual(len(python_rows), 48)
+    self.assertEqual(len(python_rows), 49)
     self.assertIn("SCAR-LANG-PYTHON-SYS-0005", [row["id"] for row in python_rows])
 
     # Negative falsification checks specific diagnostic tokens (SCAR-TEST-50).
@@ -738,7 +745,7 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
   def test_all_python_scars_survive_upstream_sync(
       self,
   ) -> None:
-    """Isolated sync-scars preserves all 48 Python Makeflow scars."""
+    """Isolated sync-scars preserves all 49 Python Makeflow scars."""
     all_python_ids = ("SCAR-LANG-PYTHON-SYS-0005",) + tuple(
         spec.scar_id for spec in PYTHON_SCAR_SPECS
     )
