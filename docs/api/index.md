@@ -6,7 +6,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 ## Sections
 
-- [CLI Entrypoints (`scripts/`)](scripts/index.md) (26 scripts)
+- [CLI Entrypoints (`scripts/`)](scripts/index.md) (27 scripts)
 - [MCP Server (`mcp/__init__.py`)](mcp/__init__.md): Makeflow Model Context Protocol (MCP) server package.
 - [MCP Server (`mcp/server.py`)](mcp/server.md): Makefile Workflow MCP Server.
 
@@ -76,6 +76,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05). |
 | [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
+| [`lib/post_tool_use.py`](lib/post_tool_use.md) | PostToolUse hook that restores the Makeflow terminal title (GH-565). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |
 | [`lib/reference_manuals.py`](lib/reference_manuals.md) | Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416). |
