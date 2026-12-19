@@ -531,7 +531,7 @@ def _collect_compatibility_errors():
             f"Manifest {manifest_rel} must match canonical version"
             f" {canonical_version} and declare polyglot support"
         )
-      if manifest_rel == "plugin.json" and re.search(r"\b\d+-language\b", desc):
+      if re.search(r"\b\d+-language\b", desc):
         errors.append(
             f"Manifest {manifest_rel} must avoid hardcoded '<N>-language' counts"
         )

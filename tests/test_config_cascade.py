@@ -1232,6 +1232,65 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
             "Symlink into Git worktree checkout must return False",
         )
 
+  def test_is_plugin_dir_ignores_adapter_manifest_subdirs_in_git_checkouts(
+      self,
+  ):
+    """GH-563: is_plugin_dir returns False for .claude-plugin/.codex-plugin inside Git checkouts and True for non-Git installs."""
+    from lib.config import is_plugin_dir
+
+    with (
+        tempfile.TemporaryDirectory() as fake_home,
+        tempfile.TemporaryDirectory() as git_repo,
+        tempfile.TemporaryDirectory() as wt_repo,
+        tempfile.TemporaryDirectory() as non_git_install,
+        tempfile.TemporaryDirectory() as consumer_dir,
+    ):
+      with mock.patch.dict(os.environ, _isolated_env(fake_home), clear=True):
+        os.makedirs(os.path.join(git_repo, ".git"), exist_ok=True)
+        with open(
+            os.path.join(wt_repo, ".git"), "w", encoding="utf-8"
+        ) as fh:
+          fh.write("gitdir: /fake/main/.git/worktrees/gh-563\n")
+
+        for adapter_dir in (".claude-plugin", ".codex-plugin"):
+          for repo_dir in (git_repo, wt_repo):
+            subdir = os.path.join(repo_dir, adapter_dir)
+            os.makedirs(subdir, exist_ok=True)
+            with open(
+                os.path.join(subdir, "plugin.json"), "w", encoding="utf-8"
+            ) as fh:
+              json.dump({"name": "makeflow", "version": "1.0.0"}, fh)
+            self.assertFalse(
+                is_plugin_dir(subdir),
+                f"Git checkout adapter dir {subdir} must return False",
+            )
+
+          install_subdir = os.path.join(non_git_install, adapter_dir)
+          os.makedirs(install_subdir, exist_ok=True)
+          with open(
+              os.path.join(install_subdir, "plugin.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump({"name": "makeflow", "version": "1.0.0"}, fh)
+          self.assertTrue(
+              is_plugin_dir(install_subdir),
+              f"Non-Git Makeflow adapter dir {install_subdir} must return True",
+          )
+
+          consumer_subdir = os.path.join(consumer_dir, adapter_dir)
+          os.makedirs(consumer_subdir, exist_ok=True)
+          with open(
+              os.path.join(consumer_subdir, "plugin.json"),
+              "w",
+              encoding="utf-8",
+          ) as fh:
+            json.dump({"name": "other-plugin", "version": "1.0.0"}, fh)
+          self.assertFalse(
+              is_plugin_dir(consumer_subdir),
+              f"Foreign adapter dir {consumer_subdir} must return False",
+          )
+
 
 class TestPathContextBoundary(unittest.TestCase):
   """Behavioral tests for PathContext value object and resolve_path_context validator (GH-319)."""

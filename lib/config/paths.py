@@ -8,7 +8,7 @@ workspace/state directory resolution.
 from dataclasses import replace
 import json
 import os
-from typing import List, Mapping, Optional
+from typing import FrozenSet, List, Mapping, Optional
 
 from lib.active_state import ActiveStateStore, list_state_card_files
 from lib.config.agent_paths import (
@@ -22,6 +22,15 @@ from lib.config.normalizers import (
     _normalize_str_list,
     _union_path_lists,
     expand_user_path,
+)
+
+ADAPTER_MANIFEST_DIRS: FrozenSet[str] = frozenset({
+    ".claude-plugin",
+    ".codex-plugin",
+})
+
+PLUGIN_MANIFEST_RELPATHS: FrozenSet[str] = frozenset(
+    {"plugin.json"} | {f"{d}/plugin.json" for d in ADAPTER_MANIFEST_DIRS}
 )
 
 
@@ -240,7 +249,9 @@ def is_plugin_dir(path):
   symlinks into installed plugin caches are recognized, then walks upward on
   both the expanded path and resolved realpath for a non-Git Makeflow
   ``plugin.json`` manifest (treating both ``.git`` directories and worktree
-  ``.git`` files as Git checkouts).
+  ``.git`` files as Git checkouts). Adapter manifest subdirectories
+  (``.claude-plugin``, ``.codex-plugin``) check their enclosing parent
+  directory for ``.git`` before matching.
 
   Args:
     path: Directory path string to inspect.
@@ -288,6 +299,14 @@ def is_plugin_dir(path):
           with open(plugin_json_path, "r", encoding="utf-8") as f:
             data = json.load(f)
           if isinstance(data, dict) and data.get("name") == "makeflow":
+            if os.path.basename(curr) in ADAPTER_MANIFEST_DIRS:
+              parent = os.path.dirname(curr)
+              if (
+                  parent
+                  and parent != curr
+                  and os.path.exists(os.path.join(parent, ".git"))
+              ):
+                break
             return True
         except (OSError, json.JSONDecodeError, UnicodeDecodeError):
           pass

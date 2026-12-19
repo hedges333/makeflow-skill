@@ -1073,6 +1073,55 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
               f"Expected symlink {link_path} -> {cache_file} to be detected as plugin cache",
           )
 
+  def test_find_makeflow_plugin_root_resolves_parent_for_adapter_manifests(self):
+    """GH-563: find_makeflow_plugin_root returns enclosing repo root for .claude-plugin and .codex-plugin manifests."""
+    with (
+        _isolated_env(),
+        tempfile.TemporaryDirectory() as plugin_ws,
+        tempfile.TemporaryDirectory() as adapter_only_ws,
+        tempfile.TemporaryDirectory() as consumer_ws,
+    ):
+      _write_file(
+          os.path.join(plugin_ws, "plugin.json"),
+          json.dumps({"name": "makeflow", "version": "1.0.0"}) + "\n",
+      )
+      for adapter_dir in (".claude-plugin", ".codex-plugin"):
+        manifest_path = os.path.join(plugin_ws, adapter_dir, "plugin.json")
+        _write_file(
+            manifest_path,
+            json.dumps({"name": "makeflow", "version": "1.0.0"}) + "\n",
+        )
+        self.assertEqual(
+            find_makeflow_plugin_root(manifest_path),
+            plugin_ws,
+            f"Expected enclosing plugin root {plugin_ws} for {manifest_path}",
+        )
+
+        adapter_only_manifest = os.path.join(
+            adapter_only_ws, adapter_dir, "plugin.json"
+        )
+        _write_file(
+            adapter_only_manifest,
+            json.dumps({"name": "makeflow", "version": "1.0.0"}) + "\n",
+        )
+        self.assertEqual(
+            find_makeflow_plugin_root(adapter_only_manifest),
+            adapter_only_ws,
+            f"Expected parent root {adapter_only_ws} for {adapter_only_manifest}",
+        )
+
+        consumer_manifest = os.path.join(
+            consumer_ws, adapter_dir, "plugin.json"
+        )
+        _write_file(
+            consumer_manifest,
+            json.dumps({"name": "other-plugin", "version": "1.0.0"}) + "\n",
+        )
+        self.assertIsNone(
+            find_makeflow_plugin_root(consumer_manifest),
+            f"Expected None for foreign adapter manifest {consumer_manifest}",
+        )
+
 
 if __name__ == "__main__":
   unittest.main()
