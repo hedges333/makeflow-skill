@@ -1,7 +1,7 @@
 """Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 28 polyglot stack languages, cross-cutting domain manuals, and
+auxiliary gates, polyglot stack guides, cross-cutting domain manuals, and
 8 synthetic scar category spokes to deterministic ``PLUGIN_ROOT``-resolved
 Markdown reference paths.
 """
@@ -281,6 +281,8 @@ POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "rs": f"{_REF_PREFIX}/polyglot/rust.md",
     "scala": f"{_REF_PREFIX}/polyglot/scala.md",
     "sql": f"{_REF_PREFIX}/polyglot/sql.md",
+    "sqlite": f"{_REF_PREFIX}/polyglot/sqlite.md",
+    "sqlite3": f"{_REF_PREFIX}/polyglot/sqlite.md",
     "swift": f"{_REF_PREFIX}/polyglot/swift.md",
     "typescript": f"{_REF_PREFIX}/polyglot/typescript.md",
     "ts": f"{_REF_PREFIX}/polyglot/typescript.md",
@@ -291,6 +293,8 @@ POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     "ts": ("javascript",),
     "cpp": ("c",),
     "c++": ("c",),
+    "sqlite": ("sql",),
+    "sqlite3": ("sql",),
 })
 
 _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
@@ -518,6 +522,9 @@ def extract_polyglot_languages(
         continue
       if tok_lower.endswith(".bats"):
         _add("bash")
+        continue
+      if tok_lower.endswith((".sqlite", ".sqlite3")):
+        _add("sqlite")
         continue
       if tok_lower in _SINGLE_LETTER_LANGUAGES:
         if cleaned_tok.isupper():

@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-SQLITE-STORAGE-0001",
+  "original_id": null,
+  "title": "Database Corruption From Placing SQLite Files on Network or Cloud-Synced Mounts",
+  "category": "STORAGE",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_CORRUPT",
+    "SQLITE_IOERR"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing filesystem locations for SQLite database files in servers, containers, or desktop apps",
+  "wound": "NFS, SMB, CIFS, and cloud-synced directories break advisory file locking and WAL shared memory (`-shm`). Concurrent writers overwrite pages and cause `SQLITE_CORRUPT` database loss.",
+  "trap": "Teams mount a shared NFS volume or Dropbox folder to share one SQLite file across multiple machines or containers.",
+  "circuit_breaker": "If a SQLite database path points to NFS, SMB, CIFS, or a cloud-synced folder, halt deployment immediately.",
+  "reflex": "Store SQLite database files strictly on local POSIX or NTFS filesystems. Use a client-server database or a single local-disk service API when multiple hosts share state.",
+  "socratic_probe": "Does this SQLite database file live strictly on a local filesystem rather than NFS, SMB, or a cloud-synced folder? When must you halt deployment?",
+  "keywords": [
+    "sqlite nfs smb network drive",
+    "sqlite filesystem placement",
+    "sqlite docker volume storage",
+    "sqlite wal shared memory local disk",
+    "sqlite deployment storage path"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: How To Corrupt An SQLite Database File (Network Filesystems)",
+  "reference_url": "https://www.sqlite.org/howtocorrupt.html#filesystems_with_broken_or_missing_lock_implementations",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

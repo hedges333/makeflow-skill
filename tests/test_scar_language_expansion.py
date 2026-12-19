@@ -54,9 +54,12 @@ class TestExpandQueryLanguages(unittest.TestCase):
 
     self.assertEqual(LANGUAGE_QUERY_PARENTS["typescript"], ("javascript",))
     self.assertEqual(LANGUAGE_QUERY_PARENTS["cpp"], ("c",))
+    self.assertEqual(LANGUAGE_QUERY_PARENTS["sqlite"], ("sql",))
+    self.assertEqual(LANGUAGE_QUERY_PARENTS["sqlite3"], ("sqlite",))
     for independent in (
         "javascript",
         "c",
+        "sql",
         "java",
         "kotlin",
         "scala",
@@ -84,9 +87,15 @@ class TestExpandQueryLanguages(unittest.TestCase):
     )
     self.assertEqual(expand_query_languages("cpp"), ("cpp", "c"))
     self.assertEqual(expand_query_languages("CPP"), ("cpp", "c"))
+    self.assertEqual(expand_query_languages("sqlite"), ("sqlite", "sql"))
+    self.assertEqual(expand_query_languages("  SQLite  "), ("sqlite", "sql"))
+    self.assertEqual(
+        expand_query_languages("sqlite3"), ("sqlite3", "sqlite", "sql")
+    )
     for independent in (
         "javascript",
         "c",
+        "sql",
         "java",
         "kotlin",
         "scala",
@@ -182,6 +191,18 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
             languages=["kotlin"],
             keywords=["sharedtoken", "kotlin_only"],
         ),
+        _make_scar(
+            "SCAR-LANG-SQL-ARCH-0001",
+            title="Standard SQL portable anti-join guard",
+            languages=["sql"],
+            keywords=["sharedtoken", "sql_only"],
+        ),
+        _make_scar(
+            "SCAR-LANG-SQLITE-ARCH-0001",
+            title="SQLite WAL mode busy_timeout guard",
+            languages=["sqlite"],
+            keywords=["sharedtoken", "sqlite_only"],
+        ),
     ]
     for row in rows:
       upsert_scar(db_path, row)
@@ -222,6 +243,27 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
       kt_ids = {r["id"] for r in query_scars(db_path, language="kotlin")}
       self.assertEqual(kt_ids, {"SCAR-LANG-KOTLIN-ARCH-0001"})
 
+      sqlite_ids = {r["id"] for r in query_scars(db_path, language="sqlite")}
+      self.assertEqual(
+          sqlite_ids,
+          {
+              "SCAR-LANG-SQLITE-ARCH-0001",
+              "SCAR-LANG-SQL-ARCH-0001",
+          },
+      )
+
+      sqlite3_ids = {r["id"] for r in query_scars(db_path, language="sqlite3")}
+      self.assertEqual(
+          sqlite3_ids,
+          {
+              "SCAR-LANG-SQLITE-ARCH-0001",
+              "SCAR-LANG-SQL-ARCH-0001",
+          },
+      )
+
+      sql_ids = {r["id"] for r in query_scars(db_path, language="sql")}
+      self.assertEqual(sql_ids, {"SCAR-LANG-SQL-ARCH-0001"})
+
       # FTS5 keyword + language filter path
       fts_ts_ids = {
           r["id"]
@@ -261,6 +303,23 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
       }
       self.assertEqual(fts_c_ids, {"SCAR-LANG-C-ARCH-0001"})
 
+      fts_sqlite_ids = {
+          r["id"]
+          for r in query_scars(db_path, query="sharedtoken", language="sqlite")
+      }
+      self.assertEqual(
+          fts_sqlite_ids,
+          {
+              "SCAR-LANG-SQLITE-ARCH-0001",
+              "SCAR-LANG-SQL-ARCH-0001",
+          },
+      )
+      fts_sql_ids = {
+          r["id"]
+          for r in query_scars(db_path, query="sharedtoken", language="sql")
+      }
+      self.assertEqual(fts_sql_ids, {"SCAR-LANG-SQL-ARCH-0001"})
+
   def test_mcp_workflow_query_scars_inherits_parent_language_scars(
       self,
   ) -> None:
@@ -288,6 +347,43 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
               "SCAR-LANG-TYPESCRIPT-ARCH-0001",
               "SCAR-LANG-JAVASCRIPT-ARCH-0001",
           },
+      )
+
+      sqlite_resp = mcp_server.handle_tools_call(
+          92,
+          "workflow_query_scars",
+          {
+              "language": "sqlite",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "workspaceDir": tmpdir,
+          },
+      )
+      self.assertFalse(sqlite_resp["result"].get("isError"), sqlite_resp)
+      sqlite_data = json.loads(sqlite_resp["result"]["content"][0]["text"])
+      self.assertEqual(
+          {s["id"] for s in sqlite_data["scars"]},
+          {
+              "SCAR-LANG-SQLITE-ARCH-0001",
+              "SCAR-LANG-SQL-ARCH-0001",
+          },
+      )
+
+      sql_resp = mcp_server.handle_tools_call(
+          93,
+          "workflow_query_scars",
+          {
+              "language": "sql",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "workspaceDir": tmpdir,
+          },
+      )
+      self.assertFalse(sql_resp["result"].get("isError"), sql_resp)
+      sql_data = json.loads(sql_resp["result"]["content"][0]["text"])
+      self.assertEqual(
+          {s["id"] for s in sql_data["scars"]},
+          {"SCAR-LANG-SQL-ARCH-0001"},
       )
 
   def test_legacy_unpopulated_languages_column_fallback_expands_parents(

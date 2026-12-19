@@ -1,4 +1,4 @@
-# Polyglot Support: 28 Languages
+# Polyglot Support
 
 [Back to Documentation Index](index.md)
 
@@ -26,6 +26,7 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | Swift | `swift test` | `Tests/SmokeTests/SmokeTests.swift` | `swiftlint`, `swiftformat` | [Swift Guide](../skills/makeflow/references/polyglot/swift.md) |
 | Ruby | `rspec` | `spec/smoke_spec.rb` | `rubocop` | [Ruby Guide](../skills/makeflow/references/polyglot/ruby.md) |
 | Standard SQL | `pg_prove` / `dbt` | `tests/test_schema.sql` | `sqlfluff` | [Standard SQL Guide](../skills/makeflow/references/polyglot/sql.md) |
+| SQLite | `sqlite3` | `tests/test_schema.sql` | `sqlfluff` (`--dialect sqlite`) | [SQLite Guide](../skills/makeflow/references/polyglot/sqlite.md) |
 | R | `testthat` | `tests/testthat/test-smoke.R` | `lintr`, `styler` | [R Guide](../skills/makeflow/references/polyglot/r.md) |
 | Julia | `Pkg.test` | `test/runtests.jl` | `JET`, `JuliaFormatter` | [Julia Guide](../skills/makeflow/references/polyglot/julia.md) |
 | Lua | `busted` | `spec/smoke_spec.lua` | `luacheck`, `stylua` | [Lua Guide](../skills/makeflow/references/polyglot/lua.md) |

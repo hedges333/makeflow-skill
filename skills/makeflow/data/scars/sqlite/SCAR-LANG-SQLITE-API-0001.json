@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQLITE-API-0001",
+  "original_id": null,
+  "title": "FTS5 bm25() Sign Convention Returning More Negative Scores for Better Matches",
+  "category": "API",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sorting SQLite FTS5 search results by bm25() relevance or rank",
+  "wound": "SQLite FTS5 returns negative `bm25()` scores where more negative values represent better matches. Sorting `ORDER BY bm25(fts) DESC` puts the least relevant documents at the top.",
+  "trap": "Engineers follow standard information-retrieval intuition where higher BM25 scores rank first and write `ORDER BY bm25(fts) DESC`.",
+  "circuit_breaker": "",
+  "reflex": "Sort FTS5 relevance with `ORDER BY bm25(fts) ASC` or `ORDER BY rank`. Write a unit test verifying the closest matching document appears at index zero.",
+  "socratic_probe": "Does this FTS5 query order `bm25(fts)` ascending (`ASC`) or use `ORDER BY rank`? Does a test confirm the best match ranks first?",
+  "keywords": [
+    "sqlite fts5 bm25",
+    "sqlite fts5 order by rank",
+    "sqlite full text search ranking",
+    "fts5 relevance sorting sqlite",
+    "bm25 weights sqlite fts5"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: FTS5 The bm25() Function",
+  "reference_url": "https://www.sqlite.org/fts5.html#the_bm25_function",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

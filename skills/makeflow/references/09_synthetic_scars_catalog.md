@@ -30,8 +30,9 @@ references/
     ├── dart_flutter.md              <-- Dart and Flutter Stack Guide
     ├── javascript.md                <-- JavaScript Stack Guide
     ├── python.md                    <-- Python Stack Guide
+    ├── sqlite.md                    <-- SQLite Stack Guide
     ├── typescript.md                <-- TypeScript Stack Guide
-    └── ... (28 languages)
+    └── ... (all supported languages and dialects)
 ```
 
 ### Numbering Rules

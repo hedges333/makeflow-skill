@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-SQLITE-SYS-0001",
+  "original_id": null,
+  "title": "Unwritable or Undersized TMPDIR Breaking VACUUM, Sorting, and Index Builds",
+  "category": "SYS",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_FULL",
+    "SQLITE_CANTOPEN"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running VACUUM, CREATE INDEX, large ORDER BY, or transient CTEs in SQLite",
+  "wound": "SQLite spills transient sort and `VACUUM` files into `SQLITE_TMPDIR` or `TMPDIR`, needing up to twice the database size. Unwritable or small `/tmp` mounts trigger `SQLITE_FULL` or `SQLITE_CANTOPEN`.",
+  "trap": "Containers mount a tiny `tmpfs` at `/tmp` or run under restricted users without verifying `SQLITE_TMPDIR` space and permissions before running `VACUUM` or index builds.",
+  "circuit_breaker": "",
+  "reflex": "Point `SQLITE_TMPDIR` to a writable volume with 2x database free space before `VACUUM` or index builds. Use `PRAGMA temp_store = MEMORY` only for bounded datasets.",
+  "socratic_probe": "Does `SQLITE_TMPDIR` or `TMPDIR` have writable permissions and 2x database free space for `VACUUM` or large sorts? Could `PRAGMA temp_store = MEMORY` exhaust RAM?",
+  "keywords": [
+    "sqlite temp directory tmpdir",
+    "SQLITE_TMPDIR configuration",
+    "sqlite vacuum disk space",
+    "PRAGMA temp_store memory",
+    "sqlite create index temporary files",
+    "SQLITE_FULL vacuum"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Temporary Files Used By SQLite",
+  "reference_url": "https://www.sqlite.org/tempfiles.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

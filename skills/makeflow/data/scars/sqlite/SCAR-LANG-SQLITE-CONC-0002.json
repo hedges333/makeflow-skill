@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQLITE-CONC-0002",
+  "original_id": null,
+  "title": "Zero Default busy_timeout Failing Immediately Under Brief Contention",
+  "category": "CONC",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_BUSY"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening SQLite connections in multi-process, multi-threaded, or web server workloads",
+  "wound": "Every new SQLite connection starts with `busy_timeout = 0`. Even a one-millisecond overlapping write from another connection immediately returns `SQLITE_BUSY`.",
+  "trap": "Developers assume enabling WAL mode alone eliminates writer contention without setting a per-connection `busy_timeout`.",
+  "circuit_breaker": "",
+  "reflex": "Execute `PRAGMA busy_timeout = 5000` (or a workload-tuned millisecond budget) on every opened SQLite connection right after connecting. Pair it with `BEGIN IMMEDIATE` for write transactions.",
+  "socratic_probe": "Does every opened SQLite connection set a non-zero `PRAGMA busy_timeout`? Will transient writer contention wait cleanly instead of returning `SQLITE_BUSY` immediately?",
+  "keywords": [
+    "sqlite busy_timeout",
+    "PRAGMA busy_timeout sqlite",
+    "sqlite connection initialization pragmas",
+    "sqlite concurrent access timeout",
+    "sqlite multi process configuration"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: PRAGMA busy_timeout",
+  "reference_url": "https://www.sqlite.org/pragma.html#pragma_busy_timeout",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

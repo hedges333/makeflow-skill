@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQLITE-TYPE-0001",
+  "original_id": null,
+  "title": "Dynamic Type Affinity Accepting Mismatched Column Types Without STRICT",
+  "category": "TYPE",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating typed relational tables in SQLite 3.37 and newer",
+  "wound": "Standard SQLite tables use flexible type affinity and silently store arbitrary text inside `INTEGER` or `REAL` columns. Downstream sorting, arithmetic, and typed readers break unexpectedly.",
+  "trap": "Developers assume declaring `age INTEGER` enforces column data types in SQLite the way PostgreSQL or MySQL strict mode does.",
+  "circuit_breaker": "If creating a typed domain table on SQLite 3.37+, stop and append `STRICT` to `CREATE TABLE`.",
+  "reflex": "Declare `STRICT` tables using `INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB`, or `ANY`. Add `CHECK(typeof(col) = ...)` constraints when targeting pre-3.37 engines.",
+  "socratic_probe": "Does this SQLite `CREATE TABLE` statement append `STRICT` to enforce column types? Did you stop to check `STRICT` compatibility for every typed table?",
+  "keywords": [
+    "create table sqlite",
+    "sqlite STRICT table",
+    "sqlite column data types",
+    "sqlite type affinity",
+    "enforce column types sqlite",
+    "sqlite schema design"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: STRICT Tables",
+  "reference_url": "https://www.sqlite.org/stricttables.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

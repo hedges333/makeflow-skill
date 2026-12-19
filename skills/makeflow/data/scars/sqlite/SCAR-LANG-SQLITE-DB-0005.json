@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-DB-0005",
+  "original_id": null,
+  "title": "External-Content FTS5 Index Drift Without Synchronized Triggers",
+  "category": "DB",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing a base table using a SQLite FTS5 external-content virtual table",
+  "wound": "Mutating a base table backed by `content='tbl'` FTS5 leaves stale or missing tokens in the search index. Queries return wrong rows and `integrity-check` reports divergence.",
+  "trap": "Engineers assume `CREATE VIRTUAL TABLE ... USING fts5(..., content='tbl')` updates the FTS5 index automatically on base table writes.",
+  "circuit_breaker": "If an FTS5 table sets `content='tbl'`, halt until synchronized insert, delete, and update triggers or atomic rebuilds exist.",
+  "reflex": "Maintain external-content FTS5 tables with `AFTER INSERT`, `AFTER DELETE`, and `AFTER UPDATE` triggers using the special `'delete'` command. Alternatively run atomic `VALUES('rebuild')` inside the same transaction.",
+  "socratic_probe": "Do synchronized `AFTER INSERT`, `AFTER DELETE`, and `AFTER UPDATE` triggers update this external-content FTS5 index? When must you halt before deploying `content='tbl'`?",
+  "keywords": [
+    "sqlite fts5 external content",
+    "sqlite fts5 triggers",
+    "create virtual table fts5",
+    "synchronize fts5 search index",
+    "sqlite fts5 rebuild command",
+    "fts5 content_rowid setup"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: FTS5 External Content Tables",
+  "reference_url": "https://www.sqlite.org/fts5.html#external_content_tables",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

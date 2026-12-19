@@ -100,6 +100,7 @@ _LANGUAGE_CATEGORY_TAGS = frozenset({
     "JAVASCRIPT",
     "BASH",
     "SQL",
+    "SQLITE",
     "RUBY",
     "JAVA",
     "KOTLIN",
@@ -205,16 +206,19 @@ VALID_SCAR_LANGUAGES: FrozenSet[str] = frozenset({
     "rust",
     "scala",
     "sql",
+    "sqlite",
     "swift",
     "typescript",
     "zig",
 })
 
-HELPER_LANGUAGES: FrozenSet[str] = frozenset({"bash", "sql"})
+HELPER_LANGUAGES: FrozenSet[str] = frozenset({"bash", "sql", "sqlite"})
 
 LANGUAGE_QUERY_PARENTS: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     "typescript": ("javascript",),
     "cpp": ("c",),
+    "sqlite": ("sql",),
+    "sqlite3": ("sqlite",),
 })
 
 
@@ -592,7 +596,7 @@ def select_primary_language(
   """Select the single primary language for ID naming, or None if universal/multi.
 
   For non-shell workflow and documentation domains in ``NON_SHELL_DOMAINS``,
-  helper languages (``bash``, ``sql``) are excluded so universal workflow scars
+  helper languages (``bash``, ``sql``, ``sqlite``) are excluded so universal workflow scars
   default to ``SCAR-{DOMAIN}-{NNNN}``. When more than one non-universal
   language is detected, helper tags are ignored if one application language
   remains.

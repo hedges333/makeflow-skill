@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQLITE-TYPE-0002",
+  "original_id": null,
+  "title": "NUMERIC Affinity Stripping Leading Zeros and Altering String Codes",
+  "category": "TYPE",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing SQLite column types for identifiers, postal codes, phone numbers, and ISO-8601 strings",
+  "wound": "Columns typed `NUMERIC`, `DECIMAL`, or `DATETIME` receive `NUMERIC` affinity. SQLite silently converts `'00123'` into integer `123` and rounds 19-digit numeric strings into `REAL` floats.",
+  "trap": "Developers copy `DECIMAL` or `DATETIME` column declarations from other SQL engines without knowing SQLite coerces numeric-looking strings under `NUMERIC` affinity.",
+  "circuit_breaker": "",
+  "reflex": "Declare `TEXT` for codes, postal numbers, identifiers, and ISO-8601 timestamps. Store monetary amounts as exact `INTEGER` minor units instead of `NUMERIC` or `REAL`.",
+  "socratic_probe": "Could `NUMERIC` affinity strip leading zeros or coerce identifiers in this SQLite column? Did you declare `TEXT` for codes and `INTEGER` minor units for money?",
+  "keywords": [
+    "sqlite numeric affinity",
+    "sqlite datetime column type",
+    "sqlite decimal column",
+    "sqlite leading zeros string",
+    "sqlite text vs numeric column",
+    "store postal codes sqlite"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Datatypes In SQLite (Type Affinity)",
+  "reference_url": "https://www.sqlite.org/datatype3.html#type_affinity",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

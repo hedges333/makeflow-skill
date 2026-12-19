@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-SQLITE-PERF-0001",
+  "original_id": null,
+  "title": "Unnecessary AUTOINCREMENT Overhead and sqlite_sequence Contention",
+  "category": "PERF",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining auto-generated primary keys in SQLite tables",
+  "wound": "Adding `AUTOINCREMENT` creates and updates `sqlite_sequence` on every insert, adding extra CPU, memory, and disk I/O overhead. It also raises `SQLITE_FULL` once `MAXINT` is reached even when lower IDs are free.",
+  "trap": "Developers add `AUTOINCREMENT` from MySQL habits without knowing `INTEGER PRIMARY KEY` already auto-generates unique monotonic 64-bit keys in SQLite.",
+  "circuit_breaker": "",
+  "reflex": "Use plain `INTEGER PRIMARY KEY` for auto-generated keys by default. Add `AUTOINCREMENT` strictly when external systems forbid reusing a deleted key value.",
+  "socratic_probe": "Does this SQLite table actually require non-reuse of deleted rowids, or does plain `INTEGER PRIMARY KEY` suffice without `sqlite_sequence` overhead?",
+  "keywords": [
+    "sqlite autoincrement vs integer primary key",
+    "sqlite_sequence table",
+    "sqlite auto increment primary key",
+    "sqlite rowid key generation",
+    "create table sqlite primary key"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: SQLite Autoincrement",
+  "reference_url": "https://www.sqlite.org/autoinc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

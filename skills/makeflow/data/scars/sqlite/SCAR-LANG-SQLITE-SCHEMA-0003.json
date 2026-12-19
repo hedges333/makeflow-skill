@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SQLITE-SCHEMA-0003",
+  "original_id": null,
+  "title": "Table Drop and Rename Removing Dependent Indexes, Triggers, and Views",
+  "category": "SCHEMA",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dropping, recreating, or renaming SQLite tables that have secondary indexes, triggers, or views",
+  "wound": "Running `DROP TABLE` during a migration silently deletes every secondary index and trigger attached to that table. Dependent views can also reference stale columns or fail on subsequent queries.",
+  "trap": "Engineers copy table rows into a replacement table and rename it, forgetting that indexes and triggers are bound to the dropped table object.",
+  "circuit_breaker": "",
+  "reflex": "Query `sqlite_schema` for all indexes, triggers, and views referencing the table before dropping it. Recreate every index and trigger and query every dependent view inside the migration test.",
+  "socratic_probe": "Did you inspect `sqlite_schema` to recreate every index and trigger after dropping the old SQLite table? Did migration tests query every dependent view?",
+  "keywords": [
+    "sqlite drop table indexes",
+    "sqlite alter table rename",
+    "sqlite_schema inspect triggers",
+    "sqlite recreate indexes migration",
+    "sqlite dependent views migration"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: ALTER TABLE and sqlite_schema",
+  "reference_url": "https://www.sqlite.org/lang_altertable.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

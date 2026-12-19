@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-SQLITE-CONC-0001",
+  "original_id": null,
+  "title": "Deferred Transaction Read-to-Write Upgrade Triggering Immediate SQLITE_BUSY",
+  "category": "CONC",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [
+    "SQLITE_BUSY"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening write transactions in SQLite under concurrent readers and writers",
+  "wound": "A `BEGIN DEFERRED` transaction that reads first and later writes cannot upgrade while another writer holds the lock. SQLite returns `SQLITE_BUSY` immediately and skips `busy_timeout`.",
+  "trap": "Developers use plain `BEGIN` or default driver auto-transactions for read-then-write flows and assume `busy_timeout` waits cleanly for the write lock.",
+  "circuit_breaker": "If a concurrent SQLite transaction writes after reading, halt and open it with `BEGIN IMMEDIATE`.",
+  "reflex": "Start write transactions with `BEGIN IMMEDIATE` so SQLite acquires the write lock up front and honors `busy_timeout`. Keep `BEGIN DEFERRED` strictly for read-only transactions.",
+  "socratic_probe": "Does this write transaction open with `BEGIN IMMEDIATE` instead of `BEGIN DEFERRED`? When must you halt a read-then-write transaction to prevent immediate `SQLITE_BUSY`?",
+  "keywords": [
+    "sqlite begin immediate",
+    "sqlite write transaction concurrency",
+    "sqlite deferred transaction upgrade",
+    "SQLITE_BUSY transaction handling",
+    "concurrent writers sqlite wal",
+    "sqlite isolation level transaction"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Transaction (Deferred, Immediate, and Exclusive)",
+  "reference_url": "https://www.sqlite.org/lang_transaction.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

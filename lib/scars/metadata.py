@@ -277,6 +277,13 @@ _LANGUAGE_RULES = (
         ),
     ),
     (
+        "sqlite",
+        re.compile(
+            r"(?:\bPRAGMA\s+(?:foreign_keys|journal_mode|busy_timeout|synchronous|wal_checkpoint|integrity_check|foreign_key_check|user_version|table_info|legacy_alter_table|cache_size|temp_store)\b|\bWITHOUT\s+ROWID\b|\bsqlite_sequence\b|\bsqlite_master\b|\bsqlite_schema\b|\bfts5\b|\bSQLITE_(?:BUSY|LOCKED|CORRUPT|IOERR|READONLY|CANTOPEN|FULL|DBCONFIG_DQS_(?:DML|DDL))\b|\bVACUUM\s+INTO\b|```sqlite\b|SCAR-(?:MF-)?LANG-SQLITE)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "java",
         re.compile(
             r"(?:\bjava\b|\bjvm\b|\bNullPointerException\b|\bmaven\b|\bgradle\b|```java\b)",

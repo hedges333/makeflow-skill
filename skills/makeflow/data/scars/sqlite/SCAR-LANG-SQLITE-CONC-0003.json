@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SQLITE-CONC-0003",
+  "original_id": null,
+  "title": "WAL File Growth and Checkpoint Starvation From Long-Lived Readers",
+  "category": "CONC",
+  "languages": [
+    "sqlite"
+  ],
+  "frameworks": [
+    "sqlite"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running SQLite in WAL mode with streaming cursors, long transactions, or background workers",
+  "wound": "An open read transaction or un-reset statement pins the WAL read mark and blocks checkpoints from truncating `-wal`. The `-wal` file grows unboundedly and slows every subsequent query.",
+  "trap": "Services hold a SQLite read cursor open across network calls, pagination prompts, or worker loops without closing or finalizing the statement.",
+  "circuit_breaker": "If a WAL read transaction or cursor stays open across I/O or waits, halt and close it.",
+  "reflex": "Keep WAL read transactions brief and finalize or close every cursor immediately after reading rows. Schedule periodic `PRAGMA wal_checkpoint(TRUNCATE)` on write-heavy services during quiet windows.",
+  "socratic_probe": "Does any WAL-mode read transaction or cursor stay open across network calls or idle waits? Did you halt to finalize cursors promptly and plan WAL checkpoints?",
+  "keywords": [
+    "sqlite wal checkpoint",
+    "PRAGMA wal_checkpoint truncate",
+    "sqlite wal file size management",
+    "sqlite cursor lifecycle wal",
+    "sqlite long read transaction",
+    "sqlite wal_autocheckpoint"
+  ],
+  "license": "Public-Domain",
+  "reference_source": "SQLite Documentation: Avoiding Excessively Large WAL Files",
+  "reference_url": "https://www.sqlite.org/wal.html#avoiding_excessively_large_wal_files",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

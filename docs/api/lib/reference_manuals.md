@@ -7,7 +7,7 @@
 Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 28 polyglot stack languages, cross-cutting domain manuals, and
+auxiliary gates, polyglot stack guides, cross-cutting domain manuals, and
 8 synthetic scar category spokes to deterministic ``PLUGIN_ROOT``-resolved
 Markdown reference paths.
 

@@ -470,13 +470,14 @@ def _collect_compatibility_errors():
     else:
       print(f"✔ Design patterns reference manual ({ref_14_rel}) valid.")
 
-  # 11. Polyglot 28-Language Guides and Manifests
+  # 11. Polyglot Guides and Manifests
   for guide_name in (
       "gdscript_godot.md",
       "nim.md",
       "haxe.md",
       "odin.md",
       "dlang.md",
+      "sqlite.md",
   ):
     guide_rel = os.path.join(
         "skills", "makeflow", "references", "polyglot", guide_name
@@ -492,7 +493,9 @@ def _collect_compatibility_errors():
     if "dfmt --check" in dlang_text:
       errors.append("dlang.md must not use nonexistent 'dfmt --check' flag")
     else:
-      print("✔ All 5 new polyglot guides (GDScript, Nim, Haxe, Odin, D) present.")
+      print(
+          "✔ All 6 checked polyglot guides (GDScript, Nim, Haxe, Odin, D, SQLite) present."
+      )
 
   canonical_version = None
   root_plugin_path = repo_path("plugin.json")
@@ -519,13 +522,18 @@ def _collect_compatibility_errors():
     if os.path.exists(manifest_path):
       with open(manifest_path) as f:
         m_data = json.load(f)
+      desc = m_data.get("description", "")
       if (
           canonical_version
           and m_data.get("version") != canonical_version
-      ) or "28-language" not in m_data.get("description", ""):
+      ) or "polyglot" not in desc.lower():
         errors.append(
             f"Manifest {manifest_rel} must match canonical version"
-            f" {canonical_version} and declare 28-language support"
+            f" {canonical_version} and declare polyglot support"
+        )
+      if manifest_rel == "plugin.json" and re.search(r"\b\d+-language\b", desc):
+        errors.append(
+            f"Manifest {manifest_rel} must avoid hardcoded '<N>-language' counts"
         )
 
   ref_09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
