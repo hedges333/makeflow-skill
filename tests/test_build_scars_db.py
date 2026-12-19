@@ -9,6 +9,7 @@ survival using TemporaryDirectory copies and read-only SQLite URI opens
 (SCAR-TEST-08, SCAR-TEST-45, SCAR-SYS-05, SCAR-ARCH-05).
 """
 
+import ast
 import io
 import json
 import os
@@ -18,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 from unittest import mock
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +49,125 @@ from lib.scars.db import (
     upsert_scar,
 )
 from lib.scars.sync import SyncSyntheticScarsScript
-from tests.scar_contract_helpers import FakeHttpJsonResponse
+from tests.scar_contract_helpers import (
+    FakeHttpJsonResponse,
+    assert_maintain_scars_pending_clean,
+)
+
+
+_BUNDLED_DB_IDENTIFIERS = frozenset(("BUNDLED_DB", "BUNDLED_SCARS_DB"))
+_BUNDLED_DB_PATH_PARTS = frozenset(("skills", "makeflow", "data"))
+
+
+def _expr_references_bundled_db(node: ast.AST) -> bool:
+  """Return True when an AST expression references the bundled scars SQLite DB."""
+  str_literals: List[str] = []
+  for child in ast.walk(node):
+    if isinstance(child, ast.Name) and child.id in _BUNDLED_DB_IDENTIFIERS:
+      return True
+    if (
+        isinstance(child, ast.Attribute)
+        and child.attr in _BUNDLED_DB_IDENTIFIERS
+    ):
+      return True
+    if isinstance(child, ast.Constant) and isinstance(child.value, str):
+      normalized = child.value.replace("\\", "/")
+      if "skills/makeflow/data/scars_registry.db" in normalized:
+        return True
+      str_literals.append(normalized)
+  has_db_filename = any(
+      lit == "scars_registry.db" or lit.endswith("/scars_registry.db")
+      for lit in str_literals
+  )
+  return has_db_filename and _BUNDLED_DB_PATH_PARTS.issubset(set(str_literals))
+
+
+def _expr_has_string_literal(node: ast.AST, expected: str) -> bool:
+  """Return True when an AST expression contains the exact string literal."""
+  return any(
+      isinstance(child, ast.Constant) and child.value == expected
+      for child in ast.walk(node)
+  )
+
+
+def _expr_has_db_path_flag(node: ast.AST) -> bool:
+  """Return True when an AST expression passes an explicit --db-path flag."""
+  return any(
+      isinstance(child, ast.Constant)
+      and isinstance(child.value, str)
+      and (child.value == "--db-path" or child.value.startswith("--db-path="))
+      for child in ast.walk(node)
+  )
+
+
+def _receiver_is_maintain_scars(node: ast.AST) -> bool:
+  """Return True when a call receiver constructs MaintainScarsScript."""
+  for child in ast.walk(node):
+    if isinstance(child, ast.Name) and child.id == "MaintainScarsScript":
+      return True
+    if isinstance(child, ast.Attribute) and child.attr == "MaintainScarsScript":
+      return True
+  return False
+
+
+def _module_imports_maintain_scars(tree: ast.AST) -> bool:
+  """Return True when a module imports MaintainScarsScript."""
+  for node in ast.walk(tree):
+    if isinstance(node, ast.ImportFrom):
+      if any(alias.name == "MaintainScarsScript" for alias in node.names):
+        return True
+  return False
+
+
+def _extract_execute_cli_args_expr(node: ast.Call) -> Optional[ast.AST]:
+  """Return the CLI args expression for BaseScript.execute(), or None for SQL execute()."""
+  for kw in node.keywords:
+    if kw.arg == "args":
+      return kw.value
+  if not node.args:
+    return None
+  first_arg = node.args[0]
+  if isinstance(first_arg, ast.JoinedStr):
+    return None
+  if isinstance(first_arg, ast.Constant) and isinstance(first_arg.value, str):
+    return None
+  return first_arg
+
+
+def _find_bundled_pending_calls_in_source(source_text: str) -> List[int]:
+  """Return line numbers of bundled-DB MaintainScarsScript pending calls in Python source."""
+  tree = ast.parse(source_text)
+  imports_maintain_scars = _module_imports_maintain_scars(tree)
+  matches: List[int] = []
+  for node in ast.walk(tree):
+    if not isinstance(node, ast.Call):
+      continue
+    call_args = list(node.args) + [kw.value for kw in node.keywords]
+    func = node.func
+    callee_name = (
+        func.id
+        if isinstance(func, ast.Name)
+        else func.attr if isinstance(func, ast.Attribute) else ""
+    )
+    if callee_name == "assert_maintain_scars_pending_clean" and any(
+        _expr_references_bundled_db(arg) for arg in call_args
+    ):
+      matches.append(node.lineno)
+      continue
+    if isinstance(func, ast.Attribute) and func.attr == "execute":
+      cli_args_expr = _extract_execute_cli_args_expr(node)
+      if cli_args_expr is None or not _expr_has_string_literal(
+          cli_args_expr, "pending"
+      ):
+        continue
+      if _expr_references_bundled_db(cli_args_expr):
+        matches.append(node.lineno)
+        continue
+      if not _expr_has_db_path_flag(cli_args_expr) and (
+          _receiver_is_maintain_scars(func.value) or imports_maintain_scars
+      ):
+        matches.append(node.lineno)
+  return sorted(matches)
 
 
 def _make_valid_scar_json(**overrides: Any) -> Dict[str, Any]:
@@ -790,6 +909,88 @@ class TestBundledExportParityAndDocs(unittest.TestCase):
     with open(os.path.join(_REPO_ROOT, "Makefile"), "r", encoding="utf-8") as handle:
       makefile_text = handle.read()
     self.assertIn("make build-scars", makefile_text)
+
+  def test_bundled_scars_db_maintain_scars_pending_is_clean(self) -> None:
+    """Single canonical global audit verifying zero pending or unvetted bundled scars."""
+    assert_maintain_scars_pending_clean(self, self.BUNDLED_DB)
+
+  def test_bundled_maintain_scars_pending_check_is_not_duplicated_across_suites(
+      self,
+  ) -> None:
+    """Only tests/test_build_scars_db.py runs MaintainScarsScript pending on the bundled DB."""
+    # Positive and negative self-checks on synthetic AST inputs (SCAR-TEST-50).
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            "assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)\n"
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            'MaintainScarsScript().execute(args=["pending", "--db-path", BUNDLED_DB])\n'
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            'MaintainScarsScript().execute(["pending"])\n'
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            'MaintainScarsScript().execute(args=["pending"])\n'
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            'MaintainScarsScript().execute(["pending", "--db-path=skills/makeflow/data/scars_registry.db"])\n'
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            'assert_maintain_scars_pending_clean(self, os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"))\n'
+        ),
+        [1],
+    )
+    self.assertEqual(
+        _find_bundled_pending_calls_in_source(
+            "from lib.scars.maintenance import MaintainScarsScript\n"
+            "assert_maintain_scars_pending_clean(self, db_path)\n"
+            'MaintainScarsScript().execute(["pending", "--db-path", tmp_db])\n'
+            'assert_maintain_scars_pending_clean(self, os.path.join(tmpdir, "scars_registry.db"))\n'
+            'MaintainScarsScript().execute(["pending", "--db-path", os.path.join(tmpdir, "scars_registry.db")])\n'
+            'cur.execute("SELECT id FROM scars WHERE soak_status = ?", ("pending",))\n'
+            'cur.execute(sql_query, ("pending",))\n'
+        ),
+        [],
+    )
+
+    tests_dir = os.path.join(_REPO_ROOT, "tests")
+    callers: Dict[str, List[int]] = {}
+    for entry in sorted(os.listdir(tests_dir)):
+      if not (entry.startswith("test_") and entry.endswith(".py")):
+        continue
+      abs_path = os.path.join(tests_dir, entry)
+      with open(abs_path, "r", encoding="utf-8") as handle:
+        lines = _find_bundled_pending_calls_in_source(handle.read())
+      if lines:
+        callers[f"tests/{entry}"] = lines
+
+    self.assertEqual(
+        list(callers.keys()),
+        ["tests/test_build_scars_db.py"],
+        f"Bundled MaintainScarsScript pending checks must live only in "
+        f"tests/test_build_scars_db.py, found: {callers}",
+    )
+    self.assertEqual(
+        len(callers["tests/test_build_scars_db.py"]),
+        1,
+        f"Expected exactly one bundled pending call in tests/test_build_scars_db.py, "
+        f"found lines: {callers['tests/test_build_scars_db.py']}",
+    )
 
 
 class TestRound1BlockerAndNboRegressions(unittest.TestCase):

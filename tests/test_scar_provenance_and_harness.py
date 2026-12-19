@@ -673,7 +673,6 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
     )
     with self.assertRaises(AssertionError):
       assert_scars_survive_upstream_sync(self, BUNDLED_SCARS_DB, ())
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
   def test_contract_harness_rejects_disallowed_license_and_failure_word_keywords(
       self,
@@ -809,6 +808,64 @@ class TestSharedContractHarnessAndBundledBackfill(unittest.TestCase):
       assert_scar_row_contract(self, db_path, uncapped_spec)
       with self.assertRaisesRegex(AssertionError, r"12 not less than or equal to 10"):
         assert_scar_row_contract(self, db_path, good_spec)
+
+  def test_assert_maintain_scars_pending_clean_passes_clean_and_rejects_unvetted_temp_db(
+      self,
+  ) -> None:
+    """assert_maintain_scars_pending_clean passes clean temp DBs and rejects unvetted rows."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_path = os.path.join(tmpdir, "pending_helper.db")
+      upsert_scar(
+          db_path,
+          {
+              "id": "SCAR-LANG-LUA-STATE-0002",
+              "title": "Declare Local Variables in Lua Helper Modules",
+              "category": "STATE",
+              "wound": "Undeclared assignments create global variables in Lua.",
+              "trap": "Authors omit local inside helper functions.",
+              "circuit_breaker": "",
+              "reflex": "Prefix every Lua variable declaration with local.",
+              "socratic_probe": (
+                  "Does every variable assignment inside the Lua module declare local scope?"
+              ),
+              "source": "makeflow",
+              "visibility": "public",
+              "graduation_status": "graduated",
+              "keywords": [
+                  "lua module variable declaration",
+                  "local scope lua table",
+                  "luacheck global audit",
+                  "lua module encapsulation",
+                  "lua script helper scope",
+              ],
+              "languages": ["lua"],
+              "license": "MIT",
+              "reference_source": "Lua Reference Manual",
+              "reference_url": "https://www.lua.org/manual/5.4/",
+          },
+      )
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET active = 1, vetted = 1 WHERE id = 'SCAR-LANG-LUA-STATE-0002'"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      assert_maintain_scars_pending_clean(self, db_path)
+
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET vetted = 0 WHERE id = 'SCAR-LANG-LUA-STATE-0002'"
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      with self.assertRaisesRegex(AssertionError, r"SCAR-LANG-LUA-STATE-0002"):
+        assert_maintain_scars_pending_clean(self, db_path)
 
 
 class TestLicensingAndPermissiveSourcePolicyDocs(unittest.TestCase):

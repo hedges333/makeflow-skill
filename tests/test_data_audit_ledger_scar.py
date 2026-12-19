@@ -26,7 +26,6 @@ from lib.scars.candidate import (
     validate_socratic_probe,
 )
 from lib.scars.db import compute_raw_fields_hash, query_scars
-from lib.scars.maintenance import MaintainScarsScript
 from lib.scars.sync import SyncSyntheticScarsScript
 import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
@@ -241,22 +240,6 @@ class TestAuditLedgerPreservationScarDiscoveryAndSync(unittest.TestCase):
 
       synced_query = query_scars(db_copy, query=SCAR_ID, limit=5)
       self.assertEqual([r["id"] for r in synced_query], [SCAR_ID])
-
-  def test_maintain_scars_pending_reports_zero_unvetted_rows(self) -> None:
-    """MaintainScarsScript pending reports zero unprocessed or unvetted rows."""
-    stdout_buf = io.StringIO()
-    stderr_buf = io.StringIO()
-    exit_code = MaintainScarsScript().execute(
-        args=["pending", "--db-path", BUNDLED_DB],
-        stdout=stdout_buf,
-        stderr=stderr_buf,
-    )
-    self.assertEqual(exit_code, 0, stderr_buf.getvalue())
-    payload = json.loads(stdout_buf.getvalue())
-    self.assertEqual(payload["needs_processing"], [])
-    self.assertEqual(payload["needs_reconciliation"], [])
-    self.assertEqual(payload["unvetted_complete"], [])
-    self.assertEqual(payload["counts"]["unvetted"], 0)
 
 
 if __name__ == "__main__":

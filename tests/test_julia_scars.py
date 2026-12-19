@@ -5,7 +5,7 @@ Verifies all 22 Makeflow-authored Julia scars under
 skills/makeflow/data/scars/julia/, deterministic compilation into
 skills/makeflow/data/scars_registry.db, read-only SQLite URI validation,
 negative falsification, happy-path FTS5 and MCP workflow_query_scars recall,
-isolated upstream sync survival, maintainer pending cleanliness, and
+isolated upstream sync survival, and
 skills/makeflow/references/polyglot/julia.md Idiomatic Design Defaults.
 """
 
@@ -35,7 +35,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -558,7 +557,7 @@ class TestJuliaScarsSchemaAndParity(unittest.TestCase):
 
 
 class TestJuliaScarsDiscoveryAndSync(unittest.TestCase):
-  """Verify FTS5 recall, MCP workflow_query_scars, upstream sync survival, and pending cleanliness (GH-469)."""
+  """Verify FTS5 recall, MCP workflow_query_scars, and upstream sync survival (GH-469)."""
 
   def test_query_scars_and_mcp_discover_all_julia_scars_by_happy_path_queries(
       self,
@@ -596,17 +595,16 @@ class TestJuliaScarsDiscoveryAndSync(unittest.TestCase):
         payload = json.loads(result["content"][0]["text"])
         self.assertIn(spec.scar_id, [s["id"] for s in payload["scars"]])
 
-  def test_upstream_sync_preserves_all_julia_scars_and_pending_queue_is_clean(
+  def test_upstream_sync_preserves_all_julia_scars(
       self,
   ) -> None:
-    """SyncSyntheticScarsScript preserves all 22 Julia scars on an isolated copy and pending queue stays empty."""
+    """SyncSyntheticScarsScript preserves all 22 Julia scars on an isolated copy."""
     assert_scars_survive_upstream_sync(
         self,
         BUNDLED_SCARS_DB,
         tuple(spec.scar_id for spec in JULIA_SCAR_SPECS),
         etag='"mock-julia-scars-etag"',
     )
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 class TestJuliaPolyglotGuideDefaults(unittest.TestCase):

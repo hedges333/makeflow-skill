@@ -6,8 +6,8 @@ skills/makeflow/references/polyglot/bash_shell.md, all 25 vetted Bash per-scar
 JSON files under skills/makeflow/data/scars/bash/, compiled rows in
 skills/makeflow/data/scars_registry.db using read-only SQLite URI opens,
 ScarCandidateValidator/probe/keyword/SPDX provenance contracts, happy-path FTS5
-and MCP retrieval, negative falsification, isolated sync-scars survival, and
-zero pending unvetted rows (SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-50, SCAR-SYS-05).
+and MCP retrieval, negative falsification, and isolated sync-scars survival
+(SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-50, SCAR-SYS-05).
 """
 
 import json
@@ -32,7 +32,6 @@ import mcp.server as mcp_server
 from tests.scar_contract_helpers import (
     BUNDLED_SCARS_DB,
     ScarContractSpec,
-    assert_maintain_scars_pending_clean,
     assert_scar_fts_discovery,
     assert_scar_negative_falsification,
     assert_scar_row_contract,
@@ -603,7 +602,7 @@ class TestBashDomainScarsSchemaAndValidators(unittest.TestCase):
 
 
 class TestBashDomainScarsDiscoveryAndSync(unittest.TestCase):
-  """Slice 3: Verify FTS5 discovery, MCP recall, sync survival, and pending cleanliness (GH-461)."""
+  """Slice 3: Verify FTS5 discovery, MCP recall, and sync survival (GH-461)."""
 
   def test_happy_path_fts5_discovery_for_all_25_bash_scars(self) -> None:
     """Every Bash scar is discoverable by ID, happy-path keywords, language='bash', and targets."""
@@ -662,15 +661,14 @@ class TestBashDomainScarsDiscoveryAndSync(unittest.TestCase):
         assert row is not None
         self.assertEqual(row["source"], "upstream")
 
-  def test_all_25_bash_scars_survive_upstream_sync_and_pending_is_clean(self) -> None:
-    """All 25 Bash Makeflow scars survive isolated sync-scars and leave zero pending rows."""
+  def test_all_25_bash_scars_survive_upstream_sync(self) -> None:
+    """All 25 Bash Makeflow scars survive isolated sync-scars."""
     assert_scars_survive_upstream_sync(
         self,
         BUNDLED_SCARS_DB,
         tuple(spec.scar_id for spec in BASH_SCAR_SPECS),
         etag='"mock-bash-25-etag"',
     )
-    assert_maintain_scars_pending_clean(self, BUNDLED_SCARS_DB)
 
 
 if __name__ == "__main__":
