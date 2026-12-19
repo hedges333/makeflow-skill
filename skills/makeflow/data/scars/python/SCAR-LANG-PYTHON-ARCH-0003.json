@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-PYTHON-ARCH-0003",
+  "original_id": null,
+  "title": "PEP 420 Namespace Package Shadowing by Virtual Environment Dependencies",
+  "category": "ARCH",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ImportError",
+    "AttributeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running repository test suites or scripts inside a virtual environment that installs third-party packages",
+  "wound": "A local package directory without `__init__.py` acts as a PEP 420 namespace package. When a virtual environment installs a regular package with the same top-level name, Python imports from `site-packages` first. That shadowing occurs even when the repository root sits at `sys.path[0]`, raising `ImportError` or `AttributeError` on repository symbols.",
+  "trap": "Engineers assume placing the repository root at `sys.path[0]` always beats installed packages in `site-packages`. Teams also run full suites only under system Python or stubs without auditing transitive virtual environment packages.",
+  "circuit_breaker": "Stop before switching CI or test runners from system Python to a virtual environment Python. Audit top-level local package directories without `__init__.py` against packages installed in `site-packages`.",
+  "reflex": "Add `__init__.py` to every local top-level Python package directory so Python resolves the local package ahead of `site-packages`. Add a hermetic subprocess test with a colliding regular package in a simulated `site-packages` directory. Run the full test suite under the real virtual environment interpreter before review.",
+  "socratic_probe": "Does any local Python package directory lack `__init__.py` while a virtual environment package shares that name? Did you stop to audit `site-packages` collisions and run tests under the exact virtual environment interpreter?",
+  "keywords": [
+    "python venv site-packages import",
+    "python PEP 420 namespace package",
+    "python __init__.py package layout",
+    "python sys.path virtual environment",
+    "ci virtualenv python test runner",
+    "python top level package resolution"
+  ],
+  "license": "CC0-1.0",
+  "reference_source": "Python Enhancement Proposals (PEP 420)",
+  "reference_url": "https://peps.python.org/pep-0420/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
