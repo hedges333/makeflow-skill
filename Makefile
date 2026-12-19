@@ -8,6 +8,7 @@ TESTS_DIR := $(MKFILE_DIR)/tests
 PLUGIN_NAME = makeflow
 INSTALL_DIR = $(HOME)/.gemini/config/plugins/$(PLUGIN_NAME)
 PYTHON ?= python3
+JOBS ?= auto
 TEST_ENV := MAKEFLOW_DISABLE_TERMINAL_TITLE=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 VENV_DIR ?= $(MKFILE_DIR)/.venv
 VENV_REQUIREMENTS ?= $(MKFILE_DIR)/requirements-dev.txt
@@ -37,7 +38,7 @@ help:
 	@echo "  make validate           - Check Semgrep scar rules and plugin manifest, skills, agents, and rules with agy"
 	@echo "  make setup-venv         - Create .venv and install ruff and semgrep for static analysis"
 	@echo "  make setup-hooks        - Configure Git core.hooksPath to .githooks"
-	@echo "  make test               - Run all automated test suites and plugin structure gates"
+	@echo "  make test               - Run all automated test suites in parallel (JOBS=auto|N) and plugin structure gates"
 	@echo "  make test-static        - Run pre-flight structural static analysis and Semgrep scar checks"
 	@echo "  make semgrep-check      - Validate MIT Semgrep scar rules and run offline Semgrep checks"
 	@echo "  make test-semgrep       - Test Semgrep automated-scar infrastructure and optional-tool UX (GH-525)"
@@ -367,13 +368,13 @@ test-docs:
 		--reflex "Run $(PYTHON) -m unittest -v -f tests/test_docs_and_docgen.py, fix failing tests, and re-run make test-docs."
 
 test: test-static
-	@echo "Running automatic test discovery across $(TESTS_DIR)..."
-	@$(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
+	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
+	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
 		--scar-id TEST-09 \
 		--code TEST_DISCOVERY_SUITE_FAILED \
-		--trigger "Automatic unittest discovery across tests/test_*.py failed." \
+		--trigger "Parallel test discovery across tests/test_*.py failed." \
 		--rejected "Proceeding when any discovered test fails." \
-		--reflex "Run $(PYTHON) -m unittest discover -s tests -p 'test_*.py' -v -f directly, fix the failing test, and re-run make test."
+		--reflex "Run $(PYTHON) scripts/run_tests.py --tests-dir tests --jobs 1 --failfast directly, fix the failing test, and re-run make test."
 	@if [ "$(abspath $(VENV_PYTHON))" != "$(abspath $(PYTHON))" ] && [ -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" ]; then \
 		$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" test-semgrep; \
 	fi

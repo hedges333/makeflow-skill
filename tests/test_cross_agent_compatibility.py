@@ -1253,7 +1253,7 @@ class TestCrossAgentCompatibility(unittest.TestCase):
         "test-static:\n\t@true\n"
         "test-sample:\n\t@true\n"
         "test: test-static\n"
-        '\t@$(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_*.py" -v -f || $(PYTHON) emit_reflex.py\n'
+        '\t@$(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast || $(PYTHON) emit_reflex.py\n'
     )
     self.assertEqual(
         check_makefile_test_discovery(valid_mk, ("test-sample",)), []
@@ -1263,8 +1263,8 @@ class TestCrossAgentCompatibility(unittest.TestCase):
         "PYTHON ?= python3\n"
         "test-static:\n\t@true\n"
         "test: test-static\n"
-        "\t@$(PYTHON) -m unittest discover \\\n"
-        '\t\t-s "$(TESTS_DIR)" -p "test_*.py" -v -f\n'
+        '\t@$(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" \\\n'
+        '\t\t--tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast\n'
     )
     self.assertEqual(check_makefile_test_discovery(continued_mk), [])
 
@@ -1272,7 +1272,7 @@ class TestCrossAgentCompatibility(unittest.TestCase):
         "PYTHON ?= python3\n"
         "test-static:\n\t@true\n"
         "test: test-static\n"
-        '\t# $(PYTHON) -m unittest discover -s "$(TESTS_DIR)"\n'
+        '\t# $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)"\n'
         "\t@true\n"
     )
     self.assertTrue(
@@ -1284,7 +1284,7 @@ class TestCrossAgentCompatibility(unittest.TestCase):
         "test-static:\n\t@true\n"
         "test: test-static\n"
         '\t@echo "$(TESTS_DIR)"\n'
-        '\t@python3 -m unittest discover -s "$(TESTS_DIR)" || $(PYTHON) emit_reflex.py\n'
+        '\t@python3 "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" || $(PYTHON) emit_reflex.py\n'
     )
     self.assertTrue(
         any("test:' recipe" in err for err in check_makefile_test_discovery(split_pipeline_mk))
