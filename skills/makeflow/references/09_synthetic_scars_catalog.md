@@ -123,6 +123,7 @@ Agents must use Socratic Probes during:
 | `SCAR-SYS-06` | Native Runtime Environment Path Pre-Flight | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
 | `SCAR-SYS-07` | POSIX Signal Trapping for Long-Running Workers | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
 | `SCAR-SYS-08` | Atomic Directory-Based Mutual Exclusion Locks | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
+| `SCAR-SYS-09` | Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown | System & OS | [`scars/system_and_os.md`](./scars/system_and_os.md) |
 | `SCAR-DB-09` | Pipeline Splitting and URI Userinfo Stripping | Data & Database | [`scars/data_and_database.md`](./scars/data_and_database.md) |
 | `SCAR-SEC-01` | Untrusted External Text Airlock | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
 | `SCAR-AUTH-02` | Preserve Authorization on Same-Origin Redirects | Security & Auth | [`scars/security_and_auth.md`](./scars/security_and_auth.md) |
