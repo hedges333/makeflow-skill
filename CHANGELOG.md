@@ -142,6 +142,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-550: Consolidate 11 bundled MaintainScarsScript pending checks into one contract test and AST anti-duplication guard in tests/test_build_scars_db.py.
 - GH-541: Standardize remaining Makeflow graduate CLI subcommands, library APIs, closeout receipts, docs, and tests to automate and automation. Preserve upstream graduation_status ingestion and legacy SQLite row migration.
 - GH-501: Audit and expand happy-path FTS5 keywords across 122 Python, Bash, Julia, and GDScript scars, rebuild skills/makeflow/data/scars_registry.db, and extend hermetic recall and precision tests.
+- GH-522: Remove the default 25-row scars.queryLimit cap in favor of unlimited results. Require focused query keywords on T15 through T40 MCP scar calls.
 
 ### Fixed
 
