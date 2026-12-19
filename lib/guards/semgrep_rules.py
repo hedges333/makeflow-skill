@@ -128,6 +128,9 @@ EXTERNAL_LANGUAGE_DIR_ALIASES: Dict[str, str] = {
 _CANONICAL_SCAR_ID_RE = re.compile(
     r"\ASCAR-(?:LANG-[A-Z0-9]+-)?[A-Z0-9]+-\d{4}\Z"
 )
+_USER_OR_CANONICAL_SCAR_ID_RE = re.compile(
+    r"\ASCAR-(?:[A-Z0-9]+-)+\d+\Z"
+)
 
 
 class YamlParseError(ValueError):
@@ -435,6 +438,124 @@ def _load_known_scars_from_json(repo_root: str) -> Dict[str, Dict[str, Any]]:
   return scars
 
 
+def _validate_rule_entry(
+    rule: Any,
+    *,
+    loc: str,
+    rel_path: str,
+    lang_dir: str,
+    seen_rule_ids: Dict[str, str],
+    file_label: str,
+    expected_scar_id: Optional[str],
+    allowed_semgrep_langs: Optional[Tuple[str, ...]],
+    lang_mismatch_label: str,
+    require_mit_license: bool,
+    mit_license_context: str,
+    id_pattern: Optional[re.Pattern] = None,
+    uppercase_meta_scar_id: bool = False,
+) -> Tuple[Optional[SemgrepRuleSummary], List[str]]:
+  """Validates one Semgrep rule mapping entry shared by directory and single-file checks."""
+  errors: List[str] = []
+  if not isinstance(rule, dict):
+    return None, [f"{loc} must be a mapping object."]
+
+  rule_id = str(rule.get("id") or "").strip()
+  if not rule_id:
+    errors.append(f"{loc} missing required non-empty 'id'.")
+  else:
+    if rule_id in seen_rule_ids:
+      prev = seen_rule_ids[rule_id]
+      dup_detail = f" (already defined in '{prev}')" if prev != file_label else ""
+      errors.append(f"{loc} duplicate rule id '{rule_id}'{dup_detail}.")
+    else:
+      seen_rule_ids[rule_id] = file_label
+    if expected_scar_id is not None and not (
+        rule_id == expected_scar_id
+        or rule_id.startswith(f"{expected_scar_id}.")
+        or rule_id.startswith(f"{expected_scar_id}-")
+    ):
+      errors.append(
+          f"{loc} rule id mismatch: expected '{expected_scar_id}' "
+          f"(or '{expected_scar_id}.<slug>'), got '{rule_id}'."
+      )
+
+  raw_langs = rule.get("languages")
+  norm_langs: List[str] = []
+  if not isinstance(raw_langs, list) or not raw_langs:
+    errors.append(f"{loc} missing required non-empty 'languages' list.")
+  else:
+    for item in raw_langs:
+      tok = str(item or "").strip().lower()
+      if not tok:
+        errors.append(f"{loc} contains empty language token.")
+      else:
+        norm_langs.append(tok)
+    if (
+        allowed_semgrep_langs is not None
+        and norm_langs
+        and not any(tok in allowed_semgrep_langs for tok in norm_langs)
+    ):
+      errors.append(
+          f"{loc} languages {norm_langs!r} do not match {lang_mismatch_label} "
+          f"(expected one of {allowed_semgrep_langs!r})."
+      )
+
+  severity = str(rule.get("severity") or "").strip().upper()
+  if severity not in VALID_SEMGREP_SEVERITIES:
+    errors.append(
+        f"{loc} invalid 'severity' {rule.get('severity')!r}; "
+        f"expected one of {', '.join(VALID_SEMGREP_SEVERITIES)}."
+    )
+
+  message = rule.get("message")
+  if not isinstance(message, str) or not message.strip():
+    errors.append(f"{loc} missing required non-empty 'message'.")
+
+  if not any(key in rule and rule.get(key) for key in SEMGREP_PATTERN_KEYS):
+    errors.append(
+        f"{loc} missing Semgrep pattern definition (pattern, patterns, pattern-either, or pattern-regex)."
+    )
+
+  metadata = rule.get("metadata")
+  if not isinstance(metadata, dict):
+    errors.append(f"{loc} missing required 'metadata' mapping.")
+    return None, errors
+
+  raw_meta_scar_id = str(metadata.get("scar_id") or "").strip()
+  meta_scar_id = (
+      raw_meta_scar_id.upper() if uppercase_meta_scar_id else raw_meta_scar_id
+  )
+  if expected_scar_id is not None:
+    if meta_scar_id != expected_scar_id:
+      errors.append(
+          f"{loc} metadata.scar_id mismatch: expected '{expected_scar_id}', got {meta_scar_id!r}."
+      )
+  elif id_pattern is not None and (
+      not meta_scar_id or not id_pattern.fullmatch(meta_scar_id)
+  ):
+    errors.append(
+        f"{loc} metadata.scar_id '{meta_scar_id}' is not a valid scar ID."
+    )
+
+  meta_license = str(metadata.get("license") or "").strip()
+  if require_mit_license and meta_license != "MIT":
+    errors.append(
+        f"{loc} metadata.license must be 'MIT' for {mit_license_context}, "
+        f"got {meta_license!r}."
+    )
+
+  summary = SemgrepRuleSummary(
+      rule_id=rule_id,
+      scar_id=meta_scar_id,
+      language_dir=lang_dir,
+      languages=tuple(norm_langs),
+      severity=severity,
+      license=meta_license,
+      rel_path=rel_path,
+  )
+  return summary, errors
+
+
 def validate_semgrep_rules(
     *,
     rules_dir: str = DEFAULT_RULES_DIR,
@@ -555,98 +676,29 @@ def validate_semgrep_rules(
     file_scar_ids: Set[str] = set()
     for idx, rule in enumerate(raw_rules):
       loc = f"{rel_to_rules}[rules[{idx}]]"
-      if not isinstance(rule, dict):
-        errors.append(f"{loc} must be a mapping object.")
-        continue
-
-      rule_id = str(rule.get("id") or "").strip()
-      if not rule_id:
-        errors.append(f"{loc} missing required non-empty 'id'.")
-      else:
-        if rule_id in seen_rule_ids:
-          errors.append(
-              f"{loc} duplicate rule id '{rule_id}' (already defined in '{seen_rule_ids[rule_id]}')."
-          )
-        else:
-          seen_rule_ids[rule_id] = rel_to_rules
-        if not (
-            rule_id == stem
-            or rule_id.startswith(f"{stem}.")
-            or rule_id.startswith(f"{stem}-")
-        ):
-          errors.append(
-              f"{loc} rule id mismatch: expected '{stem}' (or '{stem}.<slug>'), got '{rule_id}'."
-          )
-
-      raw_langs = rule.get("languages")
-      norm_langs: List[str] = []
-      if not isinstance(raw_langs, list) or not raw_langs:
-        errors.append(f"{loc} missing required non-empty 'languages' list.")
-      else:
-        for item in raw_langs:
-          tok = str(item or "").strip().lower()
-          if not tok:
-            errors.append(f"{loc} contains empty language token.")
-          else:
-            norm_langs.append(tok)
-        if norm_langs and not any(tok in allowed_semgrep_langs for tok in norm_langs):
-          errors.append(
-              f"{loc} languages {norm_langs!r} do not match directory '{lang_dir}' "
-              f"(expected one of {allowed_semgrep_langs!r})."
-          )
-
-      severity = str(rule.get("severity") or "").strip().upper()
-      if severity not in VALID_SEMGREP_SEVERITIES:
-        errors.append(
-            f"{loc} invalid 'severity' {rule.get('severity')!r}; "
-            f"expected one of {', '.join(VALID_SEMGREP_SEVERITIES)}."
-        )
-
-      message = rule.get("message")
-      if not isinstance(message, str) or not message.strip():
-        errors.append(f"{loc} missing required non-empty 'message'.")
-
-      if not any(key in rule and rule.get(key) for key in SEMGREP_PATTERN_KEYS):
-        errors.append(
-            f"{loc} missing Semgrep pattern definition (pattern, patterns, pattern-either, or pattern-regex)."
-        )
-
-      metadata = rule.get("metadata")
-      if not isinstance(metadata, dict):
-        errors.append(f"{loc} missing required 'metadata' mapping.")
-        continue
-
-      meta_scar_id = str(metadata.get("scar_id") or "").strip()
-      if meta_scar_id != stem:
-        errors.append(
-            f"{loc} metadata.scar_id mismatch: expected '{stem}', got {meta_scar_id!r}."
-        )
-      else:
-        file_scar_ids.add(meta_scar_id)
-
-      meta_license = str(metadata.get("license") or "").strip()
-      if meta_license != "MIT":
-        errors.append(
-            f"{loc} metadata.license must be 'MIT' for Makeflow-owned Semgrep rules, "
-            f"got {meta_license!r}."
-        )
-
-      if scars_map is not None and meta_scar_id and meta_scar_id not in scars_map:
-        errors.append(
-            f"{loc} scar_id '{meta_scar_id}' not found in bundled scars registry."
-        )
-
-      summaries.append(
-          SemgrepRuleSummary(
-              rule_id=rule_id,
-              scar_id=meta_scar_id,
-              language_dir=lang_dir,
-              languages=tuple(norm_langs),
-              severity=severity,
-              license=meta_license,
-              rel_path=rel_to_repo,
-          )
+      summary, entry_errors = _validate_rule_entry(
+          rule,
+          loc=loc,
+          rel_path=rel_to_repo,
+          lang_dir=lang_dir,
+          seen_rule_ids=seen_rule_ids,
+          file_label=rel_to_rules,
+          expected_scar_id=stem,
+          allowed_semgrep_langs=allowed_semgrep_langs,
+          lang_mismatch_label=f"directory '{lang_dir}'",
+          require_mit_license=True,
+          mit_license_context="Makeflow-owned Semgrep rules",
       )
+      errors.extend(entry_errors)
+      if summary is None:
+        continue
+      if summary.scar_id == stem:
+        file_scar_ids.add(summary.scar_id)
+      if scars_map is not None and summary.scar_id and summary.scar_id not in scars_map:
+        errors.append(
+            f"{loc} scar_id '{summary.scar_id}' not found in bundled scars registry."
+        )
+      summaries.append(summary)
 
     if file_scar_ids:
       valid_rule_paths[os.path.realpath(abs_path)] = file_scar_ids
@@ -691,6 +743,151 @@ def validate_semgrep_rules(
 
   return SemgrepValidationResult(
       rules_dir=abs_rules_dir,
+      rules=tuple(summaries),
+      errors=tuple(errors),
+      parser_backend=parser_backend,
+  )
+
+
+def validate_single_semgrep_rule_file(
+    rule_path: str,
+    *,
+    expected_scar_id: Optional[str] = None,
+    expected_language: Optional[str] = None,
+    require_mit_license: bool = True,
+    allow_tier_scar_ids: bool = True,
+) -> SemgrepValidationResult:
+  """Validates one standalone Semgrep YAML rule file for user or upstream authoring.
+
+  Supports both bundled canonical IDs (``SCAR-LANG-PYTHON-SEC-0001``) and
+  external project tier-scoped IDs (``SCAR-LOCAL-*``, ``SCAR-USER-*``,
+  ``SCAR-CUSTOM-*``) without requiring bundled JSON tree membership. Skips
+  gracefully when neither ``ruamel.yaml`` nor ``PyYAML`` is installed.
+
+  Args:
+    rule_path: Filesystem path to a single ``*.yaml`` or ``*.yml`` Semgrep rule file.
+    expected_scar_id: Optional expected scar identifier enforced against rule
+      ``id`` and ``metadata.scar_id``.
+    expected_language: Optional canonical Makeflow language directory name
+      enforced against rule ``languages`` tokens.
+    require_mit_license: When True (default), requires ``metadata.license`` to
+      equal ``"MIT"``.
+    allow_tier_scar_ids: When True (default), accepts tier-scoped scar IDs such
+      as ``SCAR-LOCAL-SEC-0001`` in addition to 4-digit canonical IDs.
+
+  Returns:
+    Immutable ``SemgrepValidationResult`` containing validated rule summaries,
+    actionable error diagnostics, or a skip reason when no YAML parser is installed.
+  """
+  if not isinstance(rule_path, str) or not rule_path.strip():
+    return SemgrepValidationResult(
+        rules_dir="",
+        errors=("Semgrep rule file path must be a non-empty string.",),
+    )
+
+  abs_path = os.path.abspath(rule_path)
+  parent_dir = os.path.dirname(abs_path)
+  if not os.path.isfile(abs_path):
+    return SemgrepValidationResult(
+        rules_dir=parent_dir,
+        errors=(f"Semgrep rule file not found: '{abs_path}'.",),
+    )
+
+  parser_backend = detect_yaml_parser()
+  if parser_backend is None:
+    return SemgrepValidationResult(
+        rules_dir=parent_dir,
+        skipped_reason=(
+            "No YAML parser (ruamel.yaml or PyYAML) is installed. "
+            "Run 'make setup-venv' to enable local Semgrep rule validation."
+        ),
+    )
+
+  errors: List[str] = []
+  summaries: List[SemgrepRuleSummary] = []
+
+  norm_expected_id = (
+      str(expected_scar_id).strip().upper()
+      if expected_scar_id is not None and str(expected_scar_id).strip()
+      else None
+  )
+  norm_expected_lang = (
+      str(expected_language).strip().lower()
+      if expected_language is not None and str(expected_language).strip()
+      else None
+  )
+  allowed_semgrep_langs: Optional[Tuple[str, ...]] = None
+  if norm_expected_lang is not None:
+    if norm_expected_lang not in VALID_SCAR_LANGUAGES:
+      errors.append(
+          f"Unsupported expected language '{norm_expected_lang}' for rule '{os.path.basename(abs_path)}'."
+      )
+    else:
+      allowed_semgrep_langs = SEMGREP_LANGUAGE_ALIASES.get(
+          norm_expected_lang, (norm_expected_lang,)
+      )
+
+  try:
+    with open(abs_path, "r", encoding="utf-8") as handle:
+      raw_text = handle.read()
+  except (OSError, UnicodeDecodeError) as exc:
+    return SemgrepValidationResult(
+        rules_dir=parent_dir,
+        errors=(f"Failed to read rule file '{abs_path}': {exc}",),
+        parser_backend=parser_backend,
+    )
+
+  try:
+    doc = load_yaml_document(raw_text)
+  except YamlParseError as exc:
+    return SemgrepValidationResult(
+        rules_dir=parent_dir,
+        errors=(f"Rule '{os.path.basename(abs_path)}' YAML parse error: {exc}",),
+        parser_backend=parser_backend,
+    )
+
+  raw_rules = doc.get("rules")
+  if not isinstance(raw_rules, list) or not raw_rules:
+    return SemgrepValidationResult(
+        rules_dir=parent_dir,
+        errors=(
+            f"Rule '{os.path.basename(abs_path)}' must declare a non-empty top-level 'rules' list.",
+        ),
+        parser_backend=parser_backend,
+    )
+
+  id_pattern = (
+      _USER_OR_CANONICAL_SCAR_ID_RE
+      if allow_tier_scar_ids
+      else _CANONICAL_SCAR_ID_RE
+  )
+  seen_rule_ids: Dict[str, str] = {}
+  base_name = os.path.basename(abs_path)
+  lang_dir_label = norm_expected_lang or os.path.basename(parent_dir)
+
+  for idx, rule in enumerate(raw_rules):
+    loc = f"{base_name}[rules[{idx}]]"
+    summary, entry_errors = _validate_rule_entry(
+        rule,
+        loc=loc,
+        rel_path=abs_path,
+        lang_dir=lang_dir_label,
+        seen_rule_ids=seen_rule_ids,
+        file_label=base_name,
+        expected_scar_id=norm_expected_id,
+        allowed_semgrep_langs=allowed_semgrep_langs,
+        lang_mismatch_label=f"expected language '{norm_expected_lang}'",
+        require_mit_license=require_mit_license,
+        mit_license_context="contributed or Makeflow Semgrep rules",
+        id_pattern=id_pattern,
+        uppercase_meta_scar_id=True,
+    )
+    errors.extend(entry_errors)
+    if summary is not None:
+      summaries.append(summary)
+
+  return SemgrepValidationResult(
+      rules_dir=parent_dir,
       rules=tuple(summaries),
       errors=tuple(errors),
       parser_backend=parser_backend,

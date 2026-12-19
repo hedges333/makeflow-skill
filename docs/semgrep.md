@@ -160,7 +160,17 @@ The agent then runs `scripts/discover_semgrep_rules.py --add <path> --scope <sco
 
 ---
 
-## 6. Licensing Boundaries
+## 6. Target 90 Interactive Scar Rule Authoring
+
+At Target 90, you can convert active project, user, or custom scars into validated Semgrep rules via `scripts/scar_miner.py`:
+
+- Run `python3 scripts/scar_miner.py automate-plan --tier project --workspace . --id <SCAR-ID>` to inspect format choices and resolved rule paths.
+- Run `python3 scripts/scar_miner.py author-rule --tier <scar-tier> --rule-tier <project|user|custom> --id <SCAR-ID> --language <lang> --pattern <expr>` (or `--rule-yaml <path>`). It validates YAML and offline `semgrep scan` compilation, writes the rule file atomically, and updates the scar to `automated` or `hybrid`. Pass `--register-config-scope` for custom directories to update `semgrep.extraRuleDirs`.
+- Run `python3 scripts/scar_miner.py upstream-submit --preview --semgrep-rule <path>` (then `--approved` after review) to contribute a scrubbed MIT rule upstream.
+
+---
+
+## 7. Licensing Boundaries
 
 - Makeflow bundles only original **MIT-licensed** Semgrep rules under `skills/makeflow/data/rules/`.
 - Makeflow invokes `semgrep` strictly as an external user-installed CLI subprocess and never bundles or links the Semgrep engine.

@@ -143,3 +143,27 @@ Args:
 Returns:
   Immutable ``SemgrepValidationResult`` containing validated rule summaries,
   any error diagnostics, or a skip reason when no YAML parser is available.
+
+### `validate_single_semgrep_rule_file(rule_path: str, *, expected_scar_id: Optional[str] = None, expected_language: Optional[str] = None, require_mit_license: bool = True, allow_tier_scar_ids: bool = True) -> SemgrepValidationResult`
+
+Validates one standalone Semgrep YAML rule file for user or upstream authoring.
+
+Supports both bundled canonical IDs (``SCAR-LANG-PYTHON-SEC-0001``) and
+external project tier-scoped IDs (``SCAR-LOCAL-*``, ``SCAR-USER-*``,
+``SCAR-CUSTOM-*``) without requiring bundled JSON tree membership. Skips
+gracefully when neither ``ruamel.yaml`` nor ``PyYAML`` is installed.
+
+Args:
+  rule_path: Filesystem path to a single ``*.yaml`` or ``*.yml`` Semgrep rule file.
+  expected_scar_id: Optional expected scar identifier enforced against rule
+    ``id`` and ``metadata.scar_id``.
+  expected_language: Optional canonical Makeflow language directory name
+    enforced against rule ``languages`` tokens.
+  require_mit_license: When True (default), requires ``metadata.license`` to
+    equal ``"MIT"``.
+  allow_tier_scar_ids: When True (default), accepts tier-scoped scar IDs such
+    as ``SCAR-LOCAL-SEC-0001`` in addition to 4-digit canonical IDs.
+
+Returns:
+  Immutable ``SemgrepValidationResult`` containing validated rule summaries,
+  actionable error diagnostics, or a skip reason when no YAML parser is installed.

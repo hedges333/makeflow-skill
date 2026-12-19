@@ -619,14 +619,18 @@ def _build_recommended_action(
         (
             f"Bundled scar {scar_id} is read-only locally. Check open issues for "
             "duplicates and ask for explicit human confirmation (SCAR-PROC-108) "
-            "before proposing an upstream automation ticket on hedges333/makeflow-skill."
+            "before proposing an upstream automation ticket (or MIT Semgrep rule "
+            "via 'scar_miner.py upstream-submit --semgrep-rule <path> --preview') "
+            "on hedges333/makeflow-skill."
         ),
     )
   if source_tier == "user":
     return (
         "local_automate",
         (
-            f"Run 'python3 scripts/scar_miner.py automate --tier user --id {scar_id} "
+            f"Run 'python3 scripts/scar_miner.py automate-plan --tier user --id {scar_id}' "
+            "to choose a format (Semgrep YAML via 'author-rule', native linter, test/script, "
+            f"or prose), or run 'python3 scripts/scar_miner.py automate --tier user --id {scar_id} "
             "--enforced-by <ref> [--lifecycle automated|hybrid]' once deterministic "
             "enforcement exists."
         ),
@@ -636,7 +640,10 @@ def _build_recommended_action(
     return (
         "local_automate",
         (
-            f"Run 'python3 scripts/scar_miner.py automate --tier custom "
+            f"Run 'python3 scripts/scar_miner.py automate-plan --tier custom "
+            f"--custom-db {db_hint} --id {scar_id}' to choose a format (Semgrep YAML "
+            "via 'author-rule', native linter, test/script, or prose), or run "
+            f"'python3 scripts/scar_miner.py automate --tier custom "
             f"--custom-db {db_hint} --id {scar_id} --enforced-by <ref> "
             "[--lifecycle automated|hybrid]' once deterministic enforcement exists."
         ),
@@ -644,9 +651,11 @@ def _build_recommended_action(
   return (
       "local_automate",
       (
-          f"Run 'python3 scripts/scar_miner.py automate --tier project --workspace . "
-          f"--id {scar_id} --enforced-by <ref> [--lifecycle automated|hybrid]' once "
-          "deterministic enforcement exists."
+          f"Run 'python3 scripts/scar_miner.py automate-plan --tier project --workspace . "
+          f"--id {scar_id}' to choose a format (Semgrep YAML via 'author-rule', native "
+          "linter, test/script, or prose), or run 'python3 scripts/scar_miner.py "
+          f"automate --tier project --workspace . --id {scar_id} --enforced-by <ref> "
+          "[--lifecycle automated|hybrid]' once deterministic enforcement exists."
       ),
   )
 

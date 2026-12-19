@@ -122,18 +122,23 @@ Args:
 Raises:
   ValueError: If ``repo`` is not a valid ``owner/repo`` slug.
 
-#### `UpstreamIssuePublisher.format_issue_payload(self, record: MinedScarRecord) -> Dict[str, Any]`
+#### `UpstreamIssuePublisher.format_issue_payload(self, record: MinedScarRecord, *, rule_contribution: Optional[SemgrepRuleContribution] = None) -> Dict[str, Any]`
 
 Build an integer-ID-free GitHub issue title and Markdown body for a scar.
 
 Args:
   record: Validated ``MinedScarRecord`` instance.
+  rule_contribution: Optional ``SemgrepRuleContribution`` containing an
+    MIT-licensed Semgrep rule YAML and optional synthetic positive and
+    negative code examples.
 
 Returns:
-  Dictionary with ``repo``, ``title``, ``labels``, and ``body``.
+  Dictionary with ``repo``, ``title``, ``labels``, ``body``,
+  ``hasSemgrepRule``, and ``ruleLicense``.
 
 Raises:
-  ValueError: If the scar title has no descriptive text beyond a scar ID.
+  ValueError: If the scar title has no descriptive text beyond a scar ID or
+    an attached Semgrep rule fails MIT or schema validation.
 
 #### `UpstreamIssuePublisher.check_access(self) -> Dict[str, Any]`
 
@@ -143,7 +148,7 @@ Returns:
   Status dictionary with ``ready``, ``ghInstalled``, ``authenticated``,
   ``repoAccessible``, ``repo``, and ``reason``.
 
-#### `UpstreamIssuePublisher.preview_issue(self, record: MinedScarRecord, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]`
+#### `UpstreamIssuePublisher.preview_issue(self, record: MinedScarRecord, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None, rule_contribution: Optional[SemgrepRuleContribution] = None) -> Dict[str, Any]`
 
 Validate, privacy-scrub, and render a mandatory human preview without calling ``gh``.
 
@@ -152,16 +157,19 @@ Args:
   workspace_dir: Optional active repository root used to detect workspace
     and git-remote identifiers for redaction.
   env: Optional environment mapping override for ``$USER`` redaction.
+  rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
+    MIT-licensed Semgrep rule YAML and synthetic code examples.
 
 Returns:
   Dictionary containing ``previewOnly``, ``submitted``, ``requiresApproval``,
-  ``repo``, ``title``, ``labels``, ``body``, ``redactions``,
-  ``redactionCount``, and ``previewText``.
+  ``repo``, ``title``, ``labels``, ``body``, ``hasSemgrepRule``,
+  ``ruleLicense``, ``redactions``, ``redactionCount``, and ``previewText``.
 
 Raises:
-  ValueError: If ``record`` fails scar validation.
+  ValueError: If ``record`` fails scar validation or ``rule_contribution``
+    fails MIT or Semgrep rule validation.
 
-#### `UpstreamIssuePublisher.submit_issue(self, record: MinedScarRecord, approved: bool = False, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]`
+#### `UpstreamIssuePublisher.submit_issue(self, record: MinedScarRecord, approved: bool = False, *, workspace_dir: Optional[str] = None, env: Optional[Dict[str, str]] = None, rule_contribution: Optional[SemgrepRuleContribution] = None) -> Dict[str, Any]`
 
 Submit a privacy-scrubbed, human-approved synthetic scar proposal via ``gh issue create``.
 
@@ -170,14 +178,18 @@ Args:
   approved: Explicit human approval flag (required by SCAR-PROC-108).
   workspace_dir: Optional repository root for dynamic workspace redaction.
   env: Optional environment mapping override for ``$USER`` redaction.
+  rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
+    MIT-licensed Semgrep rule YAML and synthetic code examples.
 
 Returns:
   Submission receipt containing ``submitted``, ``repo``, ``issueUrl``,
-  ``title``, ``body``, ``redactions``, and ``redactionCount``.
+  ``title``, ``body``, ``hasSemgrepRule``, ``ruleLicense``, ``redactions``,
+  and ``redactionCount``.
 
 Raises:
   PermissionError: If ``approved`` is False.
-  ValueError: If ``record`` fails scar validation.
+  ValueError: If ``record`` fails scar validation or ``rule_contribution``
+    fails MIT or Semgrep rule validation.
   RuntimeError: If ``gh`` preflight or ``gh issue create`` fails.
 
 ### `class UpstreamFeedbackPublisher`

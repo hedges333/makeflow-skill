@@ -2613,5 +2613,1153 @@ class TestTarget90SessionAutomationWorkflow(unittest.TestCase):
       self.assertNotEqual(rc_bad, 0)
 
 
+class TestInteractiveScarAutomationAuthoring(unittest.TestCase):
+  """GH-534 Slice 2: Interactive format/storage prompts, rule scaffolding, validation, and lifecycle updates."""
+
+  def _write_fake_semgrep(self, bin_dir: str, *, fail_msg: str = "") -> str:
+    os.makedirs(bin_dir, exist_ok=True)
+    path = os.path.join(bin_dir, "semgrep")
+    if fail_msg:
+      payload = json.dumps({"results": [], "errors": [{"message": fail_msg}]})
+      body = f"#!/bin/sh\nprintf '%s\\n' '{payload}'\nexit 2\n"
+    else:
+      payload = json.dumps({"results": [], "errors": []})
+      body = f"#!/bin/sh\nprintf '%s\\n' '{payload}'\nexit 0\n"
+    with open(path, "w", encoding="utf-8") as fh:
+      fh.write(body)
+    os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+    return path
+
+  def test_automate_plan_returns_four_format_and_three_storage_tier_prompts(
+      self,
+  ) -> None:
+    """automate-plan emits structured ask_question specs covering all 4 formats and 3 Semgrep storage tiers."""
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(os.path.join(ws_dir, ".workflow"), exist_ok=True)
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(
+              title="Block Unsafe Eval Calls",
+              category="SEC",
+              wound="Calling eval on request strings executed attacker code.",
+              trap="Developers assumed internal parameters were sanitized.",
+              reflex="Replace eval with ast.literal_eval or JSON parsing.",
+              socratic_probe="Does this Python parser avoid eval on untrusted strings?",
+          ),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+
+      out, err = io.StringIO(), io.StringIO()
+      rc = ScarMinerScript().execute(
+          args=[
+              "automate-plan",
+              "--tier",
+              "project",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--id",
+              scar_id,
+              "--language",
+              "python",
+          ],
+          stdout=out,
+          stderr=err,
+      )
+      self.assertEqual(rc, 0, msg=err.getvalue())
+      data = json.loads(out.getvalue())
+      self.assertEqual(data["scarId"], scar_id)
+      self.assertEqual(data["language"], "python")
+
+      fmt_prompt = data["formatPrompt"]
+      self.assertEqual(
+          fmt_prompt["formats"],
+          ["semgrep", "native_linter", "project_test_or_script", "keep_prose"],
+      )
+      self.assertEqual(len(fmt_prompt["options"]), 4)
+      self.assertTrue(
+          any("Semgrep" in opt for opt in fmt_prompt["options"]),
+          fmt_prompt["options"],
+      )
+      self.assertTrue(
+          any("linter" in opt.lower() for opt in fmt_prompt["options"]),
+          fmt_prompt["options"],
+      )
+      self.assertTrue(
+          any("test" in opt.lower() or "script" in opt.lower() for opt in fmt_prompt["options"]),
+          fmt_prompt["options"],
+      )
+      self.assertTrue(
+          any("prose" in opt.lower() for opt in fmt_prompt["options"]),
+          fmt_prompt["options"],
+      )
+
+      storage_prompt = data["storageScopePrompt"]
+      self.assertEqual(storage_prompt["tiers"], ["project", "user", "custom"])
+      self.assertEqual(len(storage_prompt["options"]), 3)
+      self.assertEqual(
+          storage_prompt["resolvedPaths"]["project"],
+          os.path.join(ws_dir, ".workflow", "rules", "python", f"{scar_id}.yaml"),
+      )
+      self.assertTrue(
+          storage_prompt["resolvedPaths"]["user"].endswith(
+              os.path.join("rules", "python", f"{scar_id}.yaml")
+          )
+      )
+
+  def test_author_rule_supports_project_user_and_custom_tiers_with_automated_and_hybrid(
+      self,
+  ) -> None:
+    """author-rule writes validated YAML to project, user, and custom tiers, registers extraRuleDirs, and updates SQLite."""
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      bin_dir = os.path.join(tmp_root, "bin")
+      custom_rules_dir = os.path.join(tmp_root, "team_rules")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(ws_dir, exist_ok=True)
+      os.makedirs(custom_rules_dir, exist_ok=True)
+      fake_semgrep = self._write_fake_semgrep(bin_dir)
+
+      # 1. Project-local rule -> automated
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      proj_saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(title="Ban Unsafe Eval", category="SEC"),
+          tier="project",
+      )
+      proj_id = proj_saved["scarId"]
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home, {"PATH": bin_dir}), clear=True):
+        out1, err1 = io.StringIO(), io.StringIO()
+        rc1 = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "project",
+                "--rule-tier",
+                "project",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--id",
+                proj_id,
+                "--language",
+                "python",
+                "--pattern",
+                "eval(...)",
+                "--lifecycle",
+                "automated",
+            ],
+            stdout=out1,
+            stderr=err1,
+        )
+      self.assertEqual(rc1, 0, msg=err1.getvalue())
+      res1 = json.loads(out1.getvalue())
+      expected_proj_rule = os.path.join(
+          ws_dir, ".workflow", "rules", "python", f"{proj_id}.yaml"
+      )
+      self.assertEqual(res1["rulePath"], expected_proj_rule)
+      self.assertTrue(os.path.isfile(expected_proj_rule))
+      self.assertEqual(
+          res1["enforcedBy"],
+          f"semgrep:.workflow/rules/python/{proj_id}.yaml",
+      )
+      self.assertEqual(res1["lifecycle"], "automated")
+      self.assertEqual(res1["semgrepValidation"], "PASSED")
+
+      # Confirm SQLite scar transitioned to automated with enforced_by.
+      conn = sqlite3.connect(proj_db)
+      try:
+        row = conn.execute(
+            "SELECT lifecycle, enforced_by FROM scars WHERE id = ?",
+            (proj_id,),
+        ).fetchone()
+      finally:
+        conn.close()
+      self.assertEqual(row, ("automated", f"semgrep:.workflow/rules/python/{proj_id}.yaml"))
+
+      # 2. User-global rule -> hybrid
+      profile = AgentPathRegistry(home_dir=fake_home).get_profile("gemini")
+      user_db = os.path.join(profile.plugin_data_dir, "scars_registry.db")
+      user_saved = SqliteScarStore().save_scar(
+          user_db,
+          _sample_record(title="Warn On Raw Execute", category="DB"),
+          tier="user",
+      )
+      user_id = user_saved["scarId"]
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home, {"PATH": bin_dir}), clear=True):
+        out2, err2 = io.StringIO(), io.StringIO()
+        rc2 = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "user",
+                "--rule-tier",
+                "user",
+                "--agent",
+                "gemini",
+                "--home",
+                fake_home,
+                "--id",
+                user_id,
+                "--language",
+                "python",
+                "--pattern",
+                "cursor.execute($Q % $X)",
+                "--lifecycle",
+                "hybrid",
+            ],
+            stdout=out2,
+            stderr=err2,
+        )
+      self.assertEqual(rc2, 0, msg=err2.getvalue())
+      res2 = json.loads(out2.getvalue())
+      expected_user_rule = os.path.join(
+          profile.plugin_data_dir, "rules", "python", f"{user_id}.yaml"
+      )
+      self.assertEqual(res2["rulePath"], expected_user_rule)
+      self.assertTrue(os.path.isfile(expected_user_rule))
+      self.assertEqual(res2["lifecycle"], "hybrid")
+      self.assertEqual(
+          res2["enforcedBy"],
+          f"semgrep:{{agent_data}}/rules/python/{user_id}.yaml",
+      )
+
+      # 3. Custom rule directory + semgrep.extraRuleDirs registration
+      custom_db = os.path.join(tmp_root, "custom_scars.db")
+      custom_saved = SqliteScarStore().save_scar(
+          custom_db,
+          _sample_record(title="Guard Shell True", category="SEC"),
+          tier="custom",
+      )
+      custom_id = custom_saved["scarId"]
+
+      with mock.patch.dict(os.environ, _isolated_env(fake_home, {"PATH": bin_dir}), clear=True):
+        out3, err3 = io.StringIO(), io.StringIO()
+        rc3 = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "custom",
+                "--custom-db",
+                custom_db,
+                "--rule-tier",
+                "custom",
+                "--custom-rule-dir",
+                custom_rules_dir,
+                "--register-config-scope",
+                "project-local",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--id",
+                custom_id,
+                "--language",
+                "python",
+                "--pattern",
+                "subprocess.run(..., shell=True)",
+                "--lifecycle",
+                "automated",
+            ],
+            stdout=out3,
+            stderr=err3,
+        )
+      self.assertEqual(rc3, 0, msg=err3.getvalue())
+      res3 = json.loads(out3.getvalue())
+      expected_custom_rule = os.path.join(
+          custom_rules_dir, "python", f"{custom_id}.yaml"
+      )
+      self.assertEqual(res3["rulePath"], expected_custom_rule)
+      self.assertTrue(os.path.isfile(expected_custom_rule))
+      self.assertTrue(res3["enforcedBy"].startswith("semgrep:"))
+      self.assertEqual(len(res3["registeredConfigFiles"]), 1)
+
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        cfg_data = json.load(fh)
+      self.assertIn(custom_rules_dir, cfg_data["semgrep"]["extraRuleDirs"])
+      self.assertTrue(os.path.isfile(fake_semgrep))
+
+  def test_author_rule_fails_closed_without_writing_file_or_mutating_sqlite(
+      self,
+  ) -> None:
+    """Invalid YAML, non-MIT license, or failing semgrep compile leaves disk and SQLite untouched (SCAR-TEST-50)."""
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "home")
+      ws_dir = os.path.join(tmp_root, "workspace")
+      bin_fail = os.path.join(tmp_root, "bin_fail")
+      bin_ok = os.path.join(tmp_root, "bin_ok")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(ws_dir, exist_ok=True)
+      self._write_fake_semgrep(bin_fail, fail_msg="Invalid AST pattern")
+      self._write_fake_semgrep(bin_ok)
+
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(title="Ban Unsafe Pickle", category="SEC"),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+      dest_rule = os.path.join(
+          ws_dir, ".workflow", "rules", "python", f"{scar_id}.yaml"
+      )
+
+      # Case 1: Semgrep compilation failure -> fail closed, no file written, lifecycle remains active.
+      with mock.patch.dict(os.environ, _isolated_env(fake_home, {"PATH": bin_fail}), clear=True):
+        out_f, err_f = io.StringIO(), io.StringIO()
+        rc_f = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "project",
+                "--rule-tier",
+                "project",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--id",
+                scar_id,
+                "--language",
+                "python",
+                "--pattern",
+                "pickle.loads(...)",
+            ],
+            stdout=out_f,
+            stderr=err_f,
+        )
+      self.assertNotEqual(rc_f, 0)
+      self.assertIn("Invalid AST pattern", err_f.getvalue())
+      self.assertFalse(os.path.exists(dest_rule))
+
+      # Case 2: Non-MIT custom --rule-yaml file -> fail closed.
+      bad_rule_src = os.path.join(tmp_root, "bad_rule.yaml")
+      with open(bad_rule_src, "w", encoding="utf-8") as fh:
+        fh.write(
+            "rules:\n"
+            f"  - id: {scar_id}\n"
+            "    languages: [python]\n"
+            "    severity: ERROR\n"
+            "    message: 'Avoid pickle.'\n"
+            "    pattern: pickle.loads(...)\n"
+            "    metadata:\n"
+            f"      scar_id: {scar_id}\n"
+            "      license: Proprietary\n"
+        )
+      with mock.patch.dict(os.environ, _isolated_env(fake_home, {"PATH": bin_ok}), clear=True):
+        out_m, err_m = io.StringIO(), io.StringIO()
+        rc_m = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "project",
+                "--rule-tier",
+                "project",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--id",
+                scar_id,
+                "--language",
+                "python",
+                "--rule-yaml",
+                bad_rule_src,
+            ],
+            stdout=out_m,
+            stderr=err_m,
+        )
+      self.assertNotEqual(rc_m, 0)
+      self.assertIn("MIT", err_m.getvalue())
+      self.assertFalse(os.path.exists(dest_rule))
+
+      # Case 3: Missing semgrep with --require-semgrep -> fail closed.
+      with mock.patch.dict(
+          os.environ,
+          _isolated_env(fake_home, {"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"}),
+          clear=True,
+      ):
+        out_r, err_r = io.StringIO(), io.StringIO()
+        rc_r = ScarMinerScript().execute(
+            args=[
+                "author-rule",
+                "--tier",
+                "project",
+                "--rule-tier",
+                "project",
+                "--workspace",
+                ws_dir,
+                "--home",
+                fake_home,
+                "--id",
+                scar_id,
+                "--language",
+                "python",
+                "--pattern",
+                "pickle.loads(...)",
+                "--require-semgrep",
+            ],
+            stdout=out_r,
+            stderr=err_r,
+        )
+      self.assertNotEqual(rc_r, 0)
+      self.assertIn("semgrep", err_r.getvalue().lower())
+      self.assertFalse(os.path.exists(dest_rule))
+
+      # Confirm SQLite row stayed active with NULL enforced_by across all failures.
+      conn = sqlite3.connect(proj_db)
+      try:
+        row = conn.execute(
+            "SELECT lifecycle, enforced_by FROM scars WHERE id = ?",
+            (scar_id,),
+        ).fetchone()
+      finally:
+        conn.close()
+      self.assertEqual(row, ("active", None))
+
+
+class TestUpstreamMitSemgrepRuleContribution(unittest.TestCase):
+  """GH-534 Slice 3: Privacy-scrubbed MIT Semgrep rule and synthetic example upstream submission."""
+
+  def _mit_rule_yaml(self, scar_id: str = "SCAR-LOCAL-SEC-0001") -> str:
+    return (
+        "rules:\n"
+        f"  - id: {scar_id}\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        f"    message: \"{scar_id}: Avoid unsafe eval inside /home/alice/acme_secret/app.py\"\n"
+        "    pattern: eval($X)\n"
+        "    metadata:\n"
+        f"      scar_id: {scar_id}\n"
+        "      license: MIT\n"
+        "      author: user\n"
+        "      category: SEC\n"
+    )
+
+  def test_upstream_submit_preview_and_approved_attach_scrubbed_mit_rule_and_examples(
+      self,
+  ) -> None:
+    """upstream-submit --preview and --approved scrub MIT YAML + synthetic examples, rewrite local IDs, and hide local paths."""
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      ws_dir = os.path.join(tmp_root, "acme_secret")
+      os.makedirs(ws_dir, exist_ok=True)
+      rule_file = os.path.join(
+          ws_dir, ".workflow", "rules", "python", "SCAR-LOCAL-SEC-0001.yaml"
+      )
+      os.makedirs(os.path.dirname(rule_file), exist_ok=True)
+      with open(rule_file, "w", encoding="utf-8") as fh:
+        fh.write(self._mit_rule_yaml("SCAR-LOCAL-SEC-0001"))
+
+      pos_file = os.path.join(tmp_root, "pos.py")
+      with open(pos_file, "w", encoding="utf-8") as fh:
+        fh.write("token = 'ghp_abcdefghijklmnopqrstuvwxyz123456'\neval(user_expr)\n")
+
+      neg_file = os.path.join(tmp_root, "neg.py")
+      with open(neg_file, "w", encoding="utf-8") as fh:
+        fh.write("import json\ndata = json.loads(user_expr)\n")
+
+      base_args = [
+          "upstream-submit",
+          "--workspace",
+          ws_dir,
+          "--title",
+          "SCAR-LOCAL-SEC-0001: Block Unsafe Eval",
+          "--category",
+          "SEC",
+          "--wound",
+          "Calling eval executed attacker code in acme_secret.",
+          "--trap",
+          "Developers assumed internal config strings were static.",
+          "--reflex",
+          "Parse structured JSON instead of calling eval.",
+          "--socratic-probe",
+          "Does this parser avoid eval on untrusted strings?",
+          "--semgrep-rule",
+          rule_file,
+          "--rule-language",
+          "python",
+          "--positive-example-file",
+          pos_file,
+          "--negative-example-file",
+          neg_file,
+      ]
+
+      # 1. --preview must never call gh subprocesses.
+      with mock.patch("subprocess.run") as mock_run:
+        out_prev, err_prev = io.StringIO(), io.StringIO()
+        rc_prev = ScarMinerScript().execute(
+            args=base_args + ["--preview"],
+            stdout=out_prev,
+            stderr=err_prev,
+        )
+      self.assertEqual(rc_prev, 0, msg=err_prev.getvalue())
+      # collect_workspace_identifiers may call `git -C ws remote -v`, never `gh`.
+      for call_args in mock_run.call_args_list:
+        cmd = call_args.args[0] if call_args.args else []
+        self.assertNotEqual(cmd[0] if cmd else "", "gh")
+
+      preview = json.loads(out_prev.getvalue())
+      self.assertTrue(preview["previewOnly"])
+      self.assertFalse(preview["submitted"])
+      self.assertTrue(preview["hasSemgrepRule"])
+      self.assertEqual(preview["ruleLicense"], "MIT")
+      body = preview["body"]
+      self.assertIn("## Proposed MIT-Licensed Semgrep Rule", body)
+      self.assertIn("```yaml", body)
+      self.assertIn("SCAR-TBD", body)
+      self.assertNotIn("SCAR-LOCAL-SEC-0001", body)
+      self.assertNotIn(rule_file, body)
+      self.assertNotIn("/home/alice", body)
+      self.assertNotIn("acme_secret", body)
+      self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz123456", body)
+      self.assertIn("[REDACTED_TOKEN]", body)
+      self.assertIn("[REDACTED_PATH]", body)
+      self.assertIn("### Synthetic Positive Example (Should Match)", body)
+      self.assertIn("### Synthetic Negative Example (Should Not Match)", body)
+      self.assertIn("eval(user_expr)", body)
+      self.assertIn("json.loads(user_expr)", body)
+      self.assertGreater(preview["redactionCount"], 0)
+
+      # 2. Without --approved and without --preview -> fails closed (SCAR-PROC-108).
+      with mock.patch("subprocess.run") as mock_unapproved:
+        out_no, err_no = io.StringIO(), io.StringIO()
+        rc_no = ScarMinerScript().execute(
+            args=base_args,
+            stdout=out_no,
+            stderr=err_no,
+        )
+      self.assertNotEqual(rc_no, 0)
+      self.assertIn("--approved", err_no.getvalue())
+      for call_args in mock_unapproved.call_args_list:
+        cmd = call_args.args[0] if call_args.args else []
+        self.assertNotEqual(cmd[0] if cmd else "", "gh")
+
+      # 3. With --approved -> submits exact sanitized payload via gh issue create --body-file.
+      captured_bodies = []
+
+      def _fake_subprocess(cmd, *args, **kwargs):
+        if cmd and cmd[0] == "gh" and "create" in cmd:
+          bf_idx = cmd.index("--body-file")
+          with open(cmd[bf_idx + 1], "r", encoding="utf-8") as bf:
+            captured_bodies.append(bf.read())
+          return subprocess.CompletedProcess(
+              cmd, 0, stdout="https://github.com/hedges333/makeflow-skill/issues/999\n", stderr=""
+          )
+        return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+
+      with (
+          mock.patch("shutil.which", return_value="/usr/bin/gh"),
+          mock.patch("subprocess.run", side_effect=_fake_subprocess),
+      ):
+        out_ok, err_ok = io.StringIO(), io.StringIO()
+        rc_ok = ScarMinerScript().execute(
+            args=base_args + ["--approved"],
+            stdout=out_ok,
+            stderr=err_ok,
+        )
+      self.assertEqual(rc_ok, 0, msg=err_ok.getvalue())
+      submitted = json.loads(out_ok.getvalue())
+      self.assertTrue(submitted["submitted"])
+      self.assertTrue(submitted["hasSemgrepRule"])
+      self.assertEqual(
+          submitted["issueUrl"],
+          "https://github.com/hedges333/makeflow-skill/issues/999",
+      )
+      self.assertEqual(len(captured_bodies), 1)
+      self.assertEqual(captured_bodies[0], preview["body"])
+
+  def test_upstream_submit_rejects_non_mit_rule_and_malformed_yaml(self) -> None:
+    """upstream-submit rejects non-MIT Semgrep rules, invalid YAML, and orphaned examples without calling gh."""
+    from lib.guards.semgrep_rules import detect_yaml_parser
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      lgpl_rule = os.path.join(tmp_root, "lgpl.yaml")
+      with open(lgpl_rule, "w", encoding="utf-8") as fh:
+        fh.write(
+            "rules:\n"
+            "  - id: SCAR-LOCAL-SEC-0001\n"
+            "    languages: [python]\n"
+            "    severity: ERROR\n"
+            "    message: 'Avoid eval.'\n"
+            "    pattern: eval(...)\n"
+            "    metadata:\n"
+            "      scar_id: SCAR-LOCAL-SEC-0001\n"
+            "      license: LGPL-2.1\n"
+        )
+      common = [
+          "upstream-submit",
+          "--preview",
+          "--title",
+          "Block Unsafe Eval",
+          "--category",
+          "SEC",
+          "--wound",
+          "Calling eval executed attacker code.",
+          "--trap",
+          "Developers assumed internal config strings were static.",
+          "--reflex",
+          "Parse structured JSON instead of calling eval.",
+          "--socratic-probe",
+          "Does this parser avoid eval on untrusted strings?",
+      ]
+      out_lgpl, err_lgpl = io.StringIO(), io.StringIO()
+      rc_lgpl = ScarMinerScript().execute(
+          args=common + ["--semgrep-rule", lgpl_rule],
+          stdout=out_lgpl,
+          stderr=err_lgpl,
+      )
+      self.assertNotEqual(rc_lgpl, 0)
+      self.assertIn("MIT", err_lgpl.getvalue())
+
+      # Orphaned example without --semgrep-rule fails closed.
+      out_orp, err_orp = io.StringIO(), io.StringIO()
+      rc_orp = ScarMinerScript().execute(
+          args=common + ["--positive-example", "eval(x)"],
+          stdout=out_orp,
+          stderr=err_orp,
+      )
+      self.assertNotEqual(rc_orp, 0)
+      self.assertIn("--semgrep-rule", err_orp.getvalue())
+
+
+class TestTarget90AutomationAskQuestionClassification(unittest.TestCase):
+  """GH-534 Slice 4: Target 90 automation format and Semgrep storage pickers stay excluded from triage counts."""
+
+  def test_step2b_excludes_automation_format_and_semgrep_storage_prompts_from_triage_counts(
+      self,
+  ) -> None:
+    """_is_step2b_non_triage_ask_question_call excludes format and Semgrep storage pickers without spoofing replies."""
+    from lib.guards.turn_boundary import (
+        _is_step2b_non_triage_ask_question_call,
+        summarize_completed_ask_question_steps,
+    )
+    from lib.scars.rule_authoring import (
+        build_automation_format_prompt,
+        build_semgrep_storage_scope_prompt,
+    )
+
+    fmt_spec = build_automation_format_prompt(
+        "SCAR-LOCAL-SEC-0001",
+        title="Ban Unsafe Eval",
+        languages=("python",),
+    )
+    storage_spec = build_semgrep_storage_scope_prompt(
+        "SCAR-LOCAL-SEC-0001",
+        "python",
+    )
+
+    fmt_call = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {"question": fmt_spec["question"], "options": fmt_spec["options"]}
+            ]
+        },
+    }
+    storage_call = {
+        "name": "ask_question",
+        "args": {
+            "questions": [
+                {
+                    "question": storage_spec["question"],
+                    "options": storage_spec["options"],
+                }
+            ]
+        },
+    }
+    self.assertTrue(_is_step2b_non_triage_ask_question_call(fmt_call))
+    self.assertTrue(_is_step2b_non_triage_ask_question_call(storage_call))
+
+    # Completed Step 2b automation pickers never spoof triage counts or plain replies.
+    steps = [
+        {"type": "PLANNER_RESPONSE", "tool_calls": [fmt_call]},
+        {"type": "USER_INPUT", "content": "(Recommended) Semgrep YAML rule"},
+        {"type": "PLANNER_RESPONSE", "tool_calls": [storage_call]},
+        {"type": "USER_INPUT", "content": "(Recommended) Project-local (.workflow/rules/)"},
+    ]
+    summary = summarize_completed_ask_question_steps(steps, -1)
+    self.assertEqual(summary["completedCalls"], 0)
+    self.assertEqual(summary["answeredQuestions"], 0)
+    self.assertFalse(summary["hasPlainHumanReply"])
+
+
+class TestRound1BlockerAndNboRemediation(unittest.TestCase):
+  """GH-534 Round 1 remediation tests covering BLOCKER-1..4 and NBO-1..3."""
+
+  def _write_fake_semgrep(self, bin_dir: str) -> str:
+    os.makedirs(bin_dir, exist_ok=True)
+    path = os.path.join(bin_dir, "semgrep")
+    payload = json.dumps({"results": [], "errors": []})
+    with open(path, "w", encoding="utf-8") as fh:
+      fh.write(f"#!/bin/sh\nprintf '%s\\n' '{payload}'\nexit 0\n")
+    os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+    return path
+
+  def test_blocker1_upstream_rewrites_private_scar_ids_in_synthetic_examples(
+      self,
+  ) -> None:
+    """BLOCKER-1: prepare_upstream_semgrep_rule and preview/submit scrub private IDs in positive and negative examples."""
+    from lib.scars.rule_authoring import SemgrepRuleContribution
+
+    rule_yaml = (
+        "rules:\n"
+        "  - id: SCAR-LOCAL-SEC-0001\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'SCAR-LOCAL-SEC-0001: Avoid eval.'\n"
+        "    pattern: eval($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: MIT\n"
+    )
+    contrib = SemgrepRuleContribution(
+        rule_yaml=rule_yaml,
+        language="python",
+        positive_example="# ruleid: SCAR-LOCAL-SEC-0001\neval(payload)\n",
+        negative_example="# ok: SCAR-USER-DB-0002 (see SCAR-ARCH-0001)\njson.loads(payload)\n",
+    )
+    pub = UpstreamIssuePublisher()
+    preview = pub.preview_issue(_sample_record(), rule_contribution=contrib)
+    body = preview["body"]
+    self.assertNotIn("SCAR-LOCAL-SEC-0001", body)
+    self.assertNotIn("SCAR-USER-DB-0002", body)
+    self.assertNotIn("SCAR-ARCH-0001", body)
+    self.assertIn("# ruleid: SCAR-TBD", body)
+    self.assertIn("# ok: SCAR-TBD", body)
+
+  def test_blocker2_zero_dep_yaml_fallback_enforces_mit_for_every_rule_entry(
+      self,
+  ) -> None:
+    """BLOCKER-2: When detect_yaml_parser() is None, author_and_automate and prepare_upstream_semgrep_rule fail closed on non-MIT, mixed-license, or non-rules YAML."""
+    from lib.scars.rule_authoring import (
+        SemgrepRuleAuthor,
+        SemgrepRuleContribution,
+        prepare_upstream_semgrep_rule,
+    )
+
+    mixed_yaml = (
+        "rules:\n"
+        "  - id: SCAR-LOCAL-SEC-0001\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'Rule 1'\n"
+        "    pattern: eval($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: MIT\n"
+        "  - id: SCAR-LOCAL-SEC-0001.extra\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'Rule 2'\n"
+        "    pattern: exec($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: LGPL-2.1\n"
+    )
+    single_non_mit = (
+        "rules:\n"
+        "  - id: SCAR-LOCAL-SEC-0001\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'Rule 1'\n"
+        "    pattern: eval($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: Proprietary\n"
+    )
+    not_rules_yaml = "not_rules:\n  license: MIT\n"
+    all_mit_multi = (
+        "rules:\n"
+        "  - id: SCAR-LOCAL-SEC-0001\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'Rule 1'\n"
+        "    pattern: eval($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: MIT\n"
+        "  - id: SCAR-LOCAL-SEC-0001.extra\n"
+        "    languages: [python]\n"
+        "    severity: ERROR\n"
+        "    message: 'Rule 2'\n"
+        "    pattern: exec($X)\n"
+        "    metadata:\n"
+        "      scar_id: SCAR-LOCAL-SEC-0001\n"
+        "      license: MIT\n"
+    )
+
+    with mock.patch("lib.guards.semgrep_rules.detect_yaml_parser", return_value=None):
+      for bad_label, bad_yaml in (
+          ("mixed", mixed_yaml),
+          ("non_mit", single_non_mit),
+          ("not_rules", not_rules_yaml),
+      ):
+        with self.subTest(upstream=bad_label):
+          with self.assertRaises(ValueError) as ctx:
+            prepare_upstream_semgrep_rule(SemgrepRuleContribution(rule_yaml=bad_yaml))
+          err_txt = str(ctx.exception).lower()
+          self.assertTrue("mit" in err_txt or "rules" in err_txt, err_txt)
+
+      # All-MIT multi-rule YAML still passes under zero-dep fallback.
+      ok_prep = prepare_upstream_semgrep_rule(
+          SemgrepRuleContribution(rule_yaml=all_mit_multi)
+      )
+      self.assertEqual(ok_prep["license"], "MIT")
+      self.assertNotIn("SCAR-LOCAL-SEC-0001", ok_prep["ruleYaml"])
+
+      # author_and_automate also fails closed under zero-dep fallback without writing disk or SQLite.
+      with tempfile.TemporaryDirectory() as tmp_root:
+        ws_dir = os.path.join(tmp_root, "ws")
+        os.makedirs(ws_dir, exist_ok=True)
+        proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+        saved = SqliteScarStore().save_scar(
+            proj_db,
+            _sample_record(title="Ban Eval", category="SEC"),
+            tier="project",
+        )
+        scar_id = saved["scarId"]
+        dest_rule = os.path.join(
+            ws_dir, ".workflow", "rules", "python", f"{scar_id}.yaml"
+        )
+        for bad_label, bad_yaml in (
+            ("mixed", mixed_yaml),
+            ("non_mit", single_non_mit),
+            ("not_rules", not_rules_yaml),
+        ):
+          with self.subTest(author=bad_label):
+            with self.assertRaises(ValueError):
+              SemgrepRuleAuthor(env={"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"}).author_and_automate(
+                  db_path=proj_db,
+                  scar_id=scar_id,
+                  scar_tier="project",
+                  rule_tier="project",
+                  language="python",
+                  rule_yaml=bad_yaml,
+                  workspace_dir=ws_dir,
+                  home_dir=tmp_root,
+              )
+            self.assertFalse(os.path.exists(dest_rule))
+
+  def test_blocker3_author_and_automate_rolls_back_rule_and_config_on_db_or_config_error(
+      self,
+  ) -> None:
+    """BLOCKER-3: Failed SQLite update or corrupt config.json leaves zero orphaned rule files or mutated config."""
+    from lib.scars.rule_authoring import SemgrepRuleAuthor
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      ws_dir = os.path.join(tmp_root, "ws")
+      custom_dir = os.path.join(tmp_root, "custom_rules")
+      bin_dir = os.path.join(tmp_root, "bin")
+      os.makedirs(ws_dir, exist_ok=True)
+      os.makedirs(custom_dir, exist_ok=True)
+      fake_semgrep = self._write_fake_semgrep(bin_dir)
+
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(title="Ban Unsafe Eval", category="SEC"),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+
+      # 1. Corrupt .workflow/config.json during custom tier registration -> rolls back rule file.
+      cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        fh.write("{broken json")
+      custom_rule = os.path.join(custom_dir, "python", f"{scar_id}.yaml")
+      with self.assertRaises(ValueError):
+        SemgrepRuleAuthor().author_and_automate(
+            db_path=proj_db,
+            scar_id=scar_id,
+            scar_tier="project",
+            rule_tier="custom",
+            language="python",
+            pattern="eval(...)",
+            workspace_dir=ws_dir,
+            custom_rule_dir=custom_dir,
+            register_config_scope="project-local",
+            home_dir=tmp_root,
+            semgrep_path=fake_semgrep,
+        )
+      self.assertFalse(os.path.exists(custom_rule))
+
+      # 2. Valid config.json + failing automate_scar_in_db (e.g. read-only SQLite) -> rolls back both rule file and config.json.
+      initial_cfg = json.dumps({"review": {"maxReviewRounds": 3}}, indent=2) + "\n"
+      with open(cfg_path, "w", encoding="utf-8") as fh:
+        fh.write(initial_cfg)
+
+      with mock.patch(
+          "lib.scars.rule_authoring.automate_scar_in_db",
+          side_effect=sqlite3.OperationalError("attempt to write a readonly database"),
+      ):
+        with self.assertRaises(sqlite3.OperationalError):
+          SemgrepRuleAuthor().author_and_automate(
+              db_path=proj_db,
+              scar_id=scar_id,
+              scar_tier="project",
+              rule_tier="custom",
+              language="python",
+              pattern="eval(...)",
+              workspace_dir=ws_dir,
+              custom_rule_dir=custom_dir,
+              register_config_scope="project-local",
+              home_dir=tmp_root,
+              semgrep_path=fake_semgrep,
+          )
+      self.assertFalse(os.path.exists(custom_rule))
+      with open(cfg_path, "r", encoding="utf-8") as fh:
+        self.assertEqual(fh.read(), initial_cfg)
+
+      # SQLite remains untouched (active, enforced_by NULL).
+      conn = sqlite3.connect(proj_db)
+      try:
+        row = conn.execute(
+            "SELECT lifecycle, enforced_by FROM scars WHERE id = ?",
+            (scar_id,),
+        ).fetchone()
+      finally:
+        conn.close()
+      self.assertEqual(row, ("active", None))
+
+  def test_blocker4_traversal_symlink_escape_and_malformed_yaml_fail_closed(
+      self,
+  ) -> None:
+    """BLOCKER-4: Path traversal, symlink escape, and malformed YAML fail closed in author-rule and upstream-submit."""
+    from lib.guards.semgrep_rules import detect_yaml_parser
+    from lib.scars.rule_authoring import resolve_semgrep_rule_target
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      ws_dir = os.path.join(tmp_root, "ws")
+      outside_dir = os.path.join(tmp_root, "outside")
+      bin_dir = os.path.join(tmp_root, "bin")
+      os.makedirs(ws_dir, exist_ok=True)
+      os.makedirs(outside_dir, exist_ok=True)
+      self._write_fake_semgrep(bin_dir)
+
+      # 1. Direct traversal in language and scar_id.
+      with self.assertRaises(ValueError) as lang_ctx:
+        resolve_semgrep_rule_target(
+            "SCAR-LOCAL-SEC-0001",
+            "../evil",
+            rule_tier="project",
+            workspace_dir=ws_dir,
+        )
+      self.assertIn("forbidden path", str(lang_ctx.exception).lower())
+
+      with self.assertRaises(ValueError) as id_ctx:
+        resolve_semgrep_rule_target(
+            "../SCAR-LOCAL-SEC-0001",
+            "python",
+            rule_tier="project",
+            workspace_dir=ws_dir,
+        )
+      self.assertIn("invalid scar id", str(id_ctx.exception).lower())
+
+      # 2. Symlink escape: .workflow/rules/python -> outside_dir must fail is_relative_to containment.
+      rules_root = os.path.join(ws_dir, ".workflow", "rules")
+      os.makedirs(rules_root, exist_ok=True)
+      os.symlink(outside_dir, os.path.join(rules_root, "python"))
+      with self.assertRaises(ValueError) as sym_ctx:
+        resolve_semgrep_rule_target(
+            "SCAR-LOCAL-SEC-0001",
+            "python",
+            rule_tier="project",
+            workspace_dir=ws_dir,
+        )
+      self.assertIn("escapes", str(sym_ctx.exception).lower())
+      self.assertEqual(os.listdir(outside_dir), [])
+
+      # 3. Malformed YAML in author-rule --rule-yaml and upstream-submit --semgrep-rule (including --approved).
+      if detect_yaml_parser() is not None:
+        bad_yaml_path = os.path.join(tmp_root, "malformed.yaml")
+        with open(bad_yaml_path, "w", encoding="utf-8") as fh:
+          fh.write("rules:\n  - id: [unterminated\n")
+
+        ws2 = os.path.join(tmp_root, "ws2")
+        os.makedirs(ws2, exist_ok=True)
+        proj_db = os.path.join(ws2, ".workflow", "scars", "scars_registry.db")
+        saved = SqliteScarStore().save_scar(
+            proj_db, _sample_record(title="Ban Eval", category="SEC"), tier="project"
+        )
+        scar_id = saved["scarId"]
+        dest_rule = os.path.join(ws2, ".workflow", "rules", "python", f"{scar_id}.yaml")
+
+        with mock.patch.dict(os.environ, _isolated_env(tmp_root, {"PATH": bin_dir}), clear=True):
+          out_ar, err_ar = io.StringIO(), io.StringIO()
+          rc_ar = ScarMinerScript().execute(
+              args=[
+                  "author-rule",
+                  "--tier",
+                  "project",
+                  "--rule-tier",
+                  "project",
+                  "--workspace",
+                  ws2,
+                  "--home",
+                  tmp_root,
+                  "--id",
+                  scar_id,
+                  "--language",
+                  "python",
+                  "--rule-yaml",
+                  bad_yaml_path,
+              ],
+              stdout=out_ar,
+              stderr=err_ar,
+          )
+        self.assertNotEqual(rc_ar, 0)
+        self.assertIn("yaml", err_ar.getvalue().lower())
+        self.assertFalse(os.path.exists(dest_rule))
+
+        for mode_flag in ("--preview", "--approved"):
+          with self.subTest(upstream_malformed=mode_flag):
+            with mock.patch("subprocess.run") as mock_subp:
+              out_u, err_u = io.StringIO(), io.StringIO()
+              rc_u = ScarMinerScript().execute(
+                  args=[
+                      "upstream-submit",
+                      mode_flag,
+                      "--title",
+                      "Block Unsafe Eval",
+                      "--category",
+                      "SEC",
+                      "--wound",
+                      "Calling eval executed attacker code.",
+                      "--trap",
+                      "Developers assumed internal config strings were static.",
+                      "--reflex",
+                      "Parse structured JSON instead of calling eval.",
+                      "--socratic-probe",
+                      "Does this parser avoid eval on untrusted strings?",
+                      "--semgrep-rule",
+                      bad_yaml_path,
+                  ],
+                  stdout=out_u,
+                  stderr=err_u,
+              )
+            self.assertNotEqual(rc_u, 0)
+            self.assertIn("yaml", err_u.getvalue().lower())
+            for call_args in mock_subp.call_args_list:
+              cmd = call_args.args[0] if call_args.args else []
+              self.assertNotEqual(cmd[0] if cmd else "", "gh")
+
+  def test_nbo1_nbo2_nbo3_home_dir_fence_length_and_legacy_language_fallback(
+      self,
+  ) -> None:
+    """NBO-1, NBO-2, NBO-3: tilde workspace honors home_dir, fence exceeds max backticks, automate-plan handles legacy language tags."""
+    from lib.scars.rule_authoring import resolve_semgrep_rule_target
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      fake_home = os.path.join(tmp_root, "fake_home")
+      ws_dir = os.path.join(fake_home, "proj")
+      os.makedirs(ws_dir, exist_ok=True)
+
+      # NBO-1: ~/proj expands against explicit home_dir, not os.environ["HOME"].
+      target = resolve_semgrep_rule_target(
+          "SCAR-LOCAL-SEC-0001",
+          "python",
+          rule_tier="project",
+          workspace_dir="~/proj",
+          home_dir=fake_home,
+      )
+      self.assertEqual(
+          target.rule_path,
+          os.path.join(ws_dir, ".workflow", "rules", "python", "SCAR-LOCAL-SEC-0001.yaml"),
+      )
+
+      # NBO-2: 4-backtick code snippet gets wrapped in a 5-backtick fence.
+      pub = UpstreamIssuePublisher()
+      fenced = pub._format_code_fence("before\n````\ninner\n````\nafter", "markdown")
+      self.assertEqual(fenced[0], "`````markdown")
+      self.assertEqual(fenced[-1], "`````")
+
+      # NBO-3: legacy unknown language tag in SQLite falls back cleanly in automate-plan.
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          _sample_record(title="Legacy Language Scar", category="ARCH"),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+      conn = sqlite3.connect(proj_db)
+      try:
+        conn.execute(
+            "UPDATE scars SET languages = ? WHERE id = ?",
+            (json.dumps(["weird-legacy-lang"]), scar_id),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      out_p, err_p = io.StringIO(), io.StringIO()
+      rc_p = ScarMinerScript().execute(
+          args=[
+              "automate-plan",
+              "--tier",
+              "project",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--id",
+              scar_id,
+          ],
+          stdout=out_p,
+          stderr=err_p,
+      )
+      self.assertEqual(rc_p, 0, msg=err_p.getvalue())
+      self.assertEqual(json.loads(out_p.getvalue())["language"], "universal")
+
+      # Explicit invalid --language still fails closed.
+      out_bad, err_bad = io.StringIO(), io.StringIO()
+      rc_bad = ScarMinerScript().execute(
+          args=[
+              "automate-plan",
+              "--tier",
+              "project",
+              "--workspace",
+              ws_dir,
+              "--home",
+              fake_home,
+              "--id",
+              scar_id,
+              "--language",
+              "weird-legacy-lang",
+          ],
+          stdout=out_bad,
+          stderr=err_bad,
+      )
+      self.assertNotEqual(rc_bad, 0)
+
+
 if __name__ == "__main__":
   unittest.main()

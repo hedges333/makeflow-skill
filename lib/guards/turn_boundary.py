@@ -2372,7 +2372,15 @@ _T90_STORAGE_CONTEXT_TOKENS = (
     "database",
     "scars_registry",
     "where to save",
+    "where should makeflow store",
     "storage",
+    "semgrep rule",
+)
+_T90_AUTOMATION_FORMAT_TOKENS = (
+    "semgrep yaml",
+    "native language linter",
+    "project test or guard script",
+    "keep as prose",
 )
 
 
@@ -2419,7 +2427,21 @@ def _is_step2b_non_triage_ask_question_call(tool_call):
       for tok in _T90_CONFIG_SCOPE_TOKENS
       if any(tok in opt for opt in option_texts)
   )
-  if scope_hits >= 2 or "scars.databases" in combined or "save-config" in combined:
+  if (
+      scope_hits >= 2
+      or "scars.databases" in combined
+      or "semgrep.extraruledirs" in combined
+      or ".workflow/rules/" in combined
+      or "save-config" in combined
+  ):
+    return True
+
+  format_hits = sum(
+      1
+      for tok in _T90_AUTOMATION_FORMAT_TOKENS
+      if any(tok in opt for opt in option_texts)
+  )
+  if format_hits >= 2:
     return True
 
   if any(ctx in combined for ctx in _T90_STORAGE_CONTEXT_TOKENS):
