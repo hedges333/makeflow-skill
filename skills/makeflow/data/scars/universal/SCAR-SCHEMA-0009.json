@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SCHEMA-0009",
+  "original_id": null,
+  "title": "Unmerged Migration Branch Heads and Conflicting Revision Ordering",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "alembic",
+    "flyway",
+    "liquibase",
+    "prisma",
+    "goose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Merging concurrent feature branches that each introduce new database migration files or revision graph entries.",
+  "wound": "Concurrent branches creating duplicate version prefixes or multiple unmerged revision heads cause deployment aborts or different execution orders across environments.",
+  "trap": "Merging two feature branches with independent migration files without rebasing revision links or checking for duplicate sequence identifiers.",
+  "circuit_breaker": "If migration history shows multiple heads or duplicate version identifiers, halt release until history linearizes cleanly.",
+  "reflex": "Enforce a single linear migration head or an explicit merge revision in CI. Verify unique monotonic version ordering before merging any pull request.",
+  "socratic_probe": "Does the migration graph contain multiple unmerged heads or duplicate version numbers requiring an immediate halt? Does CI verify a single deterministic migration order from base to head?",
+  "keywords": [
+    "alembic multiple heads",
+    "alembic merge revisions",
+    "flyway version number conflict",
+    "migration ordering deterministic",
+    "concurrent branch migrations",
+    "merge migration history",
+    "duplicate migration version",
+    "linear schema revision graph"
+  ],
+  "license": "MIT",
+  "reference_source": "Alembic Official Documentation: Working with Branches",
+  "reference_url": "https://alembic.sqlalchemy.org/en/latest/branches.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

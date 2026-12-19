@@ -1625,5 +1625,179 @@ class TestRound1RemediationBoundaries(unittest.TestCase):
       )
 
 
+class TestDatabaseMigrationsManualRouting(unittest.TestCase):
+  """Tests cross-cutting Database Migrations manifest detection and T15 routing (GH-497)."""
+
+  def test_migration_manifest_markers_route_database_migrations_manual_without_polyglot_drift(
+      self,
+  ):
+    """Verifies migration manifests resolve database_migrations.md while keeping 28 polyglot guides."""
+    from lib.reference_manuals import (
+        DATABASE_MIGRATIONS_MANUAL,
+        MIGRATION_MANIFEST_MARKERS,
+        POLYGLOT_GUIDE_BY_LANGUAGE,
+        all_canonical_manual_relpaths,
+        extract_domain_manual_keys,
+        resolve_domain_manuals,
+        resolve_target_breadcrumbs,
+    )
+
+    self.assertEqual(
+        DATABASE_MIGRATIONS_MANUAL,
+        "skills/makeflow/references/database_migrations.md",
+    )
+    self.assertIn(DATABASE_MIGRATIONS_MANUAL, all_canonical_manual_relpaths())
+    self.assertNotIn(
+        DATABASE_MIGRATIONS_MANUAL, POLYGLOT_GUIDE_BY_LANGUAGE.values()
+    )
+    self.assertIsInstance(MIGRATION_MANIFEST_MARKERS, tuple)
+    for required_marker in (
+        "migrations/",
+        "flyway.conf",
+        "liquibase.properties",
+        "alembic.ini",
+        "prisma/migrations/",
+        "schema.prisma",
+        "drizzle.config.*",
+    ):
+      self.assertIn(required_marker, MIGRATION_MANIFEST_MARKERS)
+
+    with tempfile.TemporaryDirectory() as fake_root:
+      expected_abs = os.path.join(
+          os.path.abspath(fake_root), DATABASE_MIGRATIONS_MANUAL
+      )
+
+      positive_cases = (
+          ["db (migrations/)"],
+          ["service/db/migrations/"],
+          [r"service\db\migrations\001_init.sql"],
+          ["db (flyway.conf)"],
+          ["schema (liquibase.properties)"],
+          ["backend (Python 3, alembic.ini)"],
+          ["web (TypeScript, prisma/migrations/)"],
+          ["web (TypeScript, prisma/schema.prisma)"],
+          ["app (drizzle.config.ts)"],
+          ["app (drizzle.config.js)"],
+          ["app (drizzle.config.mjs)"],
+          "alembic.ini",
+          "database_migrations",
+          "database-migrations",
+      )
+      for entry in positive_cases:
+        with self.subTest(entry=entry):
+          self.assertEqual(
+              extract_domain_manual_keys(entry), ("database_migrations",)
+          )
+          self.assertEqual(
+              resolve_domain_manuals(entry, plugin_root=fake_root),
+              (expected_abs,),
+          )
+
+      # Non-migration entries and malformed boundaries must not false-positive
+      for negative in (
+          [".", "docs/", "backend (Python 3)"],
+          ["frontend (TypeScript, package.json)"],
+          ["notes about migrating UI state"],
+          ["drizzle.config."],
+          ["", "   "],
+          [None, 123, ""],  # type: ignore[list-item]
+          [],
+      ):
+        with self.subTest(negative=negative):
+          self.assertEqual(extract_domain_manual_keys(negative), ())
+          self.assertEqual(
+              resolve_domain_manuals(negative, plugin_root=fake_root), ()
+          )
+
+      # Target 15 breadcrumbs include database_migrations.md alongside stack guides
+      t15 = resolve_target_breadcrumbs(
+          "T15",
+          plugin_root=fake_root,
+          detected_languages=[
+              "backend (Python 3, alembic.ini)",
+              "web (TypeScript, prisma/migrations/)",
+          ],
+      )
+      self.assertEqual(t15.domain_manuals, (expected_abs,))
+      self.assertIn(expected_abs, t15.companion_manuals)
+      self.assertIn(
+          os.path.join(
+              os.path.abspath(fake_root),
+              "skills/makeflow/references/polyglot/python.md",
+          ),
+          t15.companion_manuals,
+      )
+      self.assertIn(
+          os.path.join(
+              os.path.abspath(fake_root),
+              "skills/makeflow/references/polyglot/typescript.md",
+          ),
+          t15.companion_manuals,
+      )
+      t15_dict = t15.to_dict(include_polyglot=True)
+      self.assertEqual(t15_dict["domainManuals"], [expected_abs])
+      self.assertIn(expected_abs, t15_dict["companionManuals"])
+
+      # Target 15 without migration markers omits domainManuals cleanly
+      t15_plain = resolve_target_breadcrumbs(
+          "T15",
+          plugin_root=fake_root,
+          detected_languages=["backend (Python 3)"],
+      )
+      self.assertEqual(t15_plain.domain_manuals, ())
+      self.assertNotIn("domainManuals", t15_plain.to_dict(include_polyglot=True))
+
+  def test_workflow_submit_report_archaeology_routes_database_migrations_manual(
+      self,
+  ):
+    """Verifies workflow_submit_report(archaeology) emits database_migrations.md on migration manifests."""
+    import json
+    from lib.config.defaults import PLUGIN_ROOT
+    import mcp.server as mcp_server
+
+    with tempfile.TemporaryDirectory() as ws:
+      payload = {
+          "ticket_id": "GH-497",
+          "hosting_mode": "GITHUB",
+          "subprojects": [
+              "api (Python 3, alembic.ini)",
+              "web (TypeScript, drizzle.config.ts)",
+          ],
+          "belnap_facts": [
+              {
+                  "claim": "Migration manifests detected.",
+                  "truth_state": "ESTABLISHED",
+                  "evidence": "repo-tree",
+              }
+          ],
+          "testing_strategy": {
+              "failure_mechanism": "Missing migration manual breadcrumb.",
+              "burden_balance": "Hermetic routing test runs under 100ms.",
+              "scenarios": ["Migration manifests surface database_migrations.md."],
+          },
+          "consulted_references": [
+              "skills/makeflow/references/02_archaeology_and_planning.md"
+          ],
+          "applicable_scars": [],
+          "notes": "",
+      }
+      resp = mcp_server.handle_tools_call(
+          21,
+          "workflow_submit_report",
+          {
+              "reportType": "archaeology",
+              "payload": payload,
+              "workspaceDir": ws,
+          },
+      )
+      self.assertFalse(resp["result"].get("isError"), resp)
+      data = json.loads(resp["result"]["content"][0]["text"])
+      expected_mig = os.path.join(
+          PLUGIN_ROOT, "skills/makeflow/references/database_migrations.md"
+      )
+      self.assertEqual(data["domainManuals"], [expected_mig])
+      self.assertIn(expected_mig, data["companionManuals"])
+
+
 if __name__ == "__main__":
   unittest.main()

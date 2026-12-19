@@ -34,7 +34,7 @@ ROLLBACK;
 
 ## 4. Database Isolation and Query Performance Rules
 
-Follow nine mandatory rules in SQL and NoSQL projects:
+Follow ten mandatory rules in SQL and NoSQL projects:
 
 1. Never run `flyway migrate`, `liquibase update`, or `dbt run` against staging or production database hosts.
 2. Point every schema test to a local Docker container, a database named `<app>_test`, or a target listed in `database.testDatabases` inside `.workflow/config.json`.
@@ -45,6 +45,7 @@ Follow nine mandatory rules in SQL and NoSQL projects:
 7. Normalize SQL aggregate (`SUM`, `AVG`) and `DECIMAL` outputs plus empty-set `NULL` values at the repository boundary. Keep financial math in exact `Decimal` or integer minor units (`SCAR-DATA-0011`).
 8. Store uncalculated or absent numeric measurements as explicit `NULL` rather than magic sentinel numbers (`-1`, `0.0`, `999`) in database schemas and analytics columns (`SCAR-DATA-0012`).
 9. Track incremental batch progress with persisted high-watermark cursors or dirty queues in the application layer. Keep database unique constraints as an idempotency backstop (`SCAR-DATA-0013`).
+10. Follow engine-agnostic expand-and-contract, immutable history, and backfill separation rules in [`database_migrations.md`](../database_migrations.md) when planning or editing schema migrations.
 
 ## Idiomatic Design Defaults
 
@@ -105,6 +106,7 @@ Apply these engine-portable ANSI/ISO SQL defaults across relational schemas and 
 - [SQLite Official Documentation: SQL Language Reference](https://www.sqlite.org/lang.html) (`Public-Domain`): expressions, operators, `IN` clauses, window functions, and common SQL grammar.
 - [SQLFluff Official Rules Reference](https://docs.sqlfluff.com/en/stable/reference/rules.html) (`MIT`): ANSI dialect lint rules for structure, aliasing, ambiguity, and portability.
 - [DuckDB Official SQL Documentation](https://duckdb.org/docs/stable/sql/introduction.html) (`MIT`): analytical SQL, window functions, aggregates, and CTE reference.
+- [Database Migrations Cross-Stack Guide](../database_migrations.md): engine-agnostic schema evolution, expand-and-contract rollouts, immutable history, and data backfill defaults.
 
 ## Idiomatic Directory and Module Structure
 

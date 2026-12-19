@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-DB-0002",
+  "original_id": null,
+  "title": "Mixing Non-Transactional DDL With Transactional Steps Without Idempotency Guards",
+  "category": "DB",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "goose",
+    "flyway",
+    "liquibase",
+    "alembic",
+    "prisma"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring migrations that include non-transactional DDL operations or target database engines where DDL triggers implicit commits.",
+  "wound": "Mixing non-transactional DDL with additional statements leaves half-applied schema objects on interruption, blocking clean retries because the migration runner cannot roll back earlier steps.",
+  "trap": "Assuming every database engine wraps an entire multi-statement migration file inside one atomic rollbackable transaction.",
+  "circuit_breaker": "If a non-transactional migration runs multiple unguarded DDL statements together, halt and split the script.",
+  "reflex": "Isolate each non-transactional DDL operation in its own single-purpose migration file. Add explicit idempotency guards so interrupted runs resume safely.",
+  "socratic_probe": "Does this migration combine non-transactional DDL with other statements without idempotency guards, requiring a halt? Can each non-transactional statement live in its own idempotent migration file?",
+  "keywords": [
+    "non transactional migration",
+    "goose no transaction",
+    "implicit commit ddl",
+    "idempotent migration script",
+    "if not exists ddl migration",
+    "single statement ddl migration",
+    "partial migration recovery",
+    "transactional ddl boundary"
+  ],
+  "license": "MIT",
+  "reference_source": "Goose Official Repository: Non-Transactional Migrations",
+  "reference_url": "https://github.com/pressly/goose",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

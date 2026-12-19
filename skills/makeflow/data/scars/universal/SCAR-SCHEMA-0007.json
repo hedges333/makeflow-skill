@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-SCHEMA-0007",
+  "original_id": null,
+  "title": "Mixing Environment-Specific Seed Data or Test Fixtures Into Schema Migrations",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "prisma",
+    "alembic",
+    "flyway",
+    "liquibase",
+    "django",
+    "activerecord",
+    "efcore",
+    "goose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Populating development fixtures, sample accounts, or environment-specific rows alongside database schema DDL changes.",
+  "wound": "Embedding sample accounts, test fixtures, or environment URLs inside schema migrations injects insecure dummy records into production and pollutes clean test suites.",
+  "trap": "Appending convenience `INSERT` fixture rows inside a versioned schema migration so local development boots with sample records automatically.",
+  "circuit_breaker": "If a schema migration inserts demo accounts, test fixtures, or environment-specific records, stop and move them out.",
+  "reflex": "Keep schema migrations focused on structural DDL and mandatory schema invariants. Place development and test fixtures in separate idempotent seed commands.",
+  "socratic_probe": "Does this schema migration insert demo accounts or environment-specific fixtures that require an immediate halt? Are development and test fixtures isolated inside standalone idempotent seed scripts?",
+  "keywords": [
+    "database seed data",
+    "seed script vs migration",
+    "prisma db seed",
+    "initial reference data migration",
+    "test fixtures database setup",
+    "separate schema ddl from seeds",
+    "bootstrap development database",
+    "idempotent database seeding"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Prisma Migrate Documentation: Seeding Your Database",
+  "reference_url": "https://www.prisma.io/docs/orm/prisma-migrate/workflows/seeding",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

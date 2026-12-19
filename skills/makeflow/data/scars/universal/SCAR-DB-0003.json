@@ -1,0 +1,60 @@
+{
+  "id": "SCAR-DB-0003",
+  "original_id": null,
+  "title": "Running Schema Migrations Automatically Across Concurrent Application Replicas at Startup",
+  "category": "DB",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "alembic",
+    "flyway",
+    "liquibase",
+    "prisma",
+    "goose",
+    "django",
+    "activerecord",
+    "efcore"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Wiring database migration execution into application startup hooks, web server entrypoints, or multi-replica release pipelines.",
+  "wound": "Multiple starting service replicas execute migrations simultaneously, racing on DDL locks, colliding on schema history tables, and triggering startup restart loops.",
+  "trap": "Calling `migrate` inside application boot code because single-instance local development starts cleanly with automatic migrations.",
+  "circuit_breaker": "If multi-replica application startup code invokes schema migrations without an exclusive release step or lock, stop immediately.",
+  "reflex": "Run migrations once inside a dedicated pre-deploy release job before starting new replicas. Ensure the migration runner enforces a distributed lock.",
+  "socratic_probe": "Could multiple service replicas run this migration simultaneously at startup and require an immediate halt? Does a single pre-deploy release job with exclusive locking execute schema migrations?",
+  "keywords": [
+    "run migrations on startup",
+    "pre deploy migration job",
+    "multi replica migration lock",
+    "release phase database migration",
+    "prisma migrate deploy",
+    "startup schema migration",
+    "concurrent migration execution",
+    "deployment pipeline migrations"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Prisma Migrate Documentation: Deploying Migrations in Production",
+  "reference_url": "https://www.prisma.io/docs/orm/prisma-migrate/workflows/patching-and-hotfixing",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

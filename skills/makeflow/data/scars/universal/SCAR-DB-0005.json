@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-DB-0005",
+  "original_id": null,
+  "title": "Executing Schema DDL Migrations Without Bounded Lock and Statement Timeouts",
+  "category": "DB",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing ALTER TABLE or other schema-locking DDL statements against busy relational databases.",
+  "wound": "A DDL statement waiting behind one long analytical query blocks all subsequent application reads and writes in a lock queue, exhausting connection pools.",
+  "trap": "Running `ALTER TABLE` with default unlimited lock wait times assuming a fast metadata change acquires its lock instantly.",
+  "circuit_breaker": "If a production DDL migration runs with unbounded lock wait timeouts, halt and set explicit bounds.",
+  "reflex": "Configure bounded lock-wait and statement timeouts on every migration session. Abort quickly on contention and retry with backoff rather than queuing live traffic.",
+  "socratic_probe": "Could an unbounded DDL lock wait queue behind long queries and require an immediate halt? Have you configured bounded lock and statement timeouts with safe retry backoff?",
+  "keywords": [
+    "alter table lock timeout",
+    "migration statement timeout",
+    "ddl lock wait queue",
+    "safe alter table production",
+    "zero downtime ddl locking",
+    "retry migration on lock contention",
+    "migration session timeout",
+    "busy table schema change"
+  ],
+  "license": "MIT",
+  "reference_source": "Squawk Migration Safety Rules: Setting Lock and Statement Timeouts",
+  "reference_url": "https://squawkhq.com/docs/rules",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SCHEMA-0010",
+  "original_id": null,
+  "title": "Unnamed Constraints Blocking Portable Future Migration Drops and Alters",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "alembic",
+    "flyway",
+    "liquibase",
+    "prisma",
+    "goose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining primary keys, foreign keys, unique constraints, check constraints, or indexes inside schema migrations.",
+  "wound": "Database engines generate random or inconsistent anonymous constraint names across installations, breaking later migrations that attempt to drop or modify those constraints.",
+  "trap": "Omitting explicit `CONSTRAINT <name>` clauses in DDL or ORM metadata because creation succeeds without specifying names.",
+  "circuit_breaker": "",
+  "reflex": "Define deterministic naming conventions for every key, constraint, and index. Apply explicit names across all migrations and ORM metadata.",
+  "socratic_probe": "Does every foreign key, unique constraint, check constraint, and index in this migration carry a deterministic explicit name? Can a future migration drop each constraint predictably across every environment?",
+  "keywords": [
+    "constraint naming convention",
+    "explicit foreign key name",
+    "drop constraint migration",
+    "alembic naming convention",
+    "deterministic index name",
+    "unique constraint name sql",
+    "check constraint identifier",
+    "portable ddl constraint naming"
+  ],
+  "license": "MIT",
+  "reference_source": "Alembic Official Documentation: The Importance of Naming Constraints",
+  "reference_url": "https://alembic.sqlalchemy.org/en/latest/naming.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

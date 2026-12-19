@@ -1,8 +1,9 @@
 """Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 28 polyglot stack languages, and 8 synthetic scar category
-spokes to deterministic ``PLUGIN_ROOT``-resolved Markdown reference paths.
+auxiliary gates, 28 polyglot stack languages, cross-cutting domain manuals, and
+8 synthetic scar category spokes to deterministic ``PLUGIN_ROOT``-resolved
+Markdown reference paths.
 """
 
 from collections import deque
@@ -67,6 +68,8 @@ class ManualBreadcrumbs:
       pause-gate approval.
     polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
       matched from detected subproject languages.
+    domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
+      (such as ``database_migrations.md``) matched from manifest markers.
   """
 
   target: str
@@ -74,6 +77,7 @@ class ManualBreadcrumbs:
   companion_manuals: Tuple[str, ...] = ()
   next_after_approval_manual: Optional[str] = None
   polyglot_manuals: Tuple[str, ...] = ()
+  domain_manuals: Tuple[str, ...] = ()
 
   def to_dict(self, *, include_polyglot: bool = False) -> Dict[str, Any]:
     """Serializes breadcrumbs into additive camelCase JSON fields.
@@ -84,7 +88,8 @@ class ManualBreadcrumbs:
 
     Returns:
       Dictionary containing ``phaseManual``, ``companionManuals``, optional
-      ``nextAfterApprovalManual``, and optional ``polyglotManuals``.
+      ``nextAfterApprovalManual``, optional ``polyglotManuals``, and optional
+      ``domainManuals``.
     """
     payload: Dict[str, Any] = {
         "phaseManual": self.phase_manual,
@@ -94,6 +99,8 @@ class ManualBreadcrumbs:
       payload["nextAfterApprovalManual"] = self.next_after_approval_manual
     if include_polyglot or self.polyglot_manuals:
       payload["polyglotManuals"] = list(self.polyglot_manuals)
+    if self.domain_manuals:
+      payload["domainManuals"] = list(self.domain_manuals)
     return payload
 
   def format_inline(self) -> str:
@@ -325,6 +332,30 @@ _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
 
 _SINGLE_LETTER_LANGUAGES = frozenset({"c", "d", "r"})
 _TOKEN_SPLIT_RE = re.compile(r"[\s,;/()\[\]{}|]+")
+_PATH_TOKEN_SPLIT_RE = re.compile(r"[\s,;()\[\]{}|]+")
+
+DATABASE_MIGRATIONS_MANUAL = f"{_REF_PREFIX}/database_migrations.md"
+
+MIGRATION_MANIFEST_MARKERS: Tuple[str, ...] = (
+    "migrations/",
+    "flyway.conf",
+    "liquibase.properties",
+    "alembic.ini",
+    "prisma/migrations/",
+    "schema.prisma",
+    "drizzle.config.*",
+)
+
+CROSS_CUTTING_MANUAL_BY_KEY: Mapping[str, str] = MappingProxyType({
+    "database_migrations": DATABASE_MIGRATIONS_MANUAL,
+})
+
+_MIGRATION_EXACT_FILENAMES = frozenset({
+    "flyway.conf",
+    "liquibase.properties",
+    "alembic.ini",
+    "schema.prisma",
+})
 
 SCAR_SPOKE_BY_CATEGORY: Mapping[str, str] = MappingProxyType({
     "PROC": f"{_REF_PREFIX}/scars/process.md",
@@ -559,6 +590,90 @@ def resolve_polyglot_manuals(
   return tuple(resolved)
 
 
+def _matches_migration_manifest_token(raw_token: str) -> bool:
+  """Returns True when ``raw_token`` matches a known database migration manifest."""
+  cleaned = raw_token.strip().strip("\"'`").rstrip(".:!?,;").replace("\\", "/")
+  if not cleaned:
+    return False
+  lowered = cleaned.lower()
+  if lowered in ("database_migrations", "database-migrations"):
+    return True
+  if lowered == "migrations/" or lowered.endswith("/migrations/") or lowered.endswith("/migrations"):
+    return True
+  if "/migrations/" in lowered or lowered.startswith("migrations/"):
+    return True
+  basename = lowered.rsplit("/", 1)[-1]
+  if basename in _MIGRATION_EXACT_FILENAMES:
+    return True
+  if basename.startswith("drizzle.config.") and len(basename) > len("drizzle.config."):
+    return True
+  return False
+
+
+def extract_domain_manual_keys(
+    entries: Union[str, Sequence[str]],
+) -> Tuple[str, ...]:
+  """Extracts cross-cutting domain manual keys from subproject or manifest entries.
+
+  Detects cross-stack manifest markers such as ``migrations/``, ``flyway.conf``,
+  ``liquibase.properties``, ``alembic.ini``, ``prisma/migrations/``,
+  ``schema.prisma``, ``drizzle.config.*``, and explicit ``database_migrations``
+  aliases without triggering false positives on bare prose.
+
+  Args:
+    entries: Single description/path string or sequence of subproject strings.
+
+  Returns:
+    Ordered deduplicated tuple of canonical keys in
+    ``CROSS_CUTTING_MANUAL_BY_KEY``.
+  """
+  found: List[str] = []
+  seen: Set[str] = set()
+
+  def _add(key: str) -> None:
+    if key in CROSS_CUTTING_MANUAL_BY_KEY and key not in seen:
+      seen.add(key)
+      found.append(key)
+
+  items: Sequence[str] = (entries,) if isinstance(entries, str) else (entries or ())
+  for raw in items:
+    if not isinstance(raw, str) or not raw.strip():
+      continue
+    for token in _PATH_TOKEN_SPLIT_RE.split(raw.strip()):
+      if token and _matches_migration_manifest_token(token):
+        _add("database_migrations")
+        break
+
+  return tuple(found)
+
+
+def resolve_domain_manuals(
+    entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None
+) -> Tuple[str, ...]:
+  """Resolves matching cross-cutting domain manual paths for detected manifests.
+
+  Args:
+    entries: Sequence of subproject descriptions or manifest markers.
+    plugin_root: Optional plugin installation root override. Defaults to
+      ``PLUGIN_ROOT``.
+
+  Returns:
+    Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved domain
+    manual paths.
+  """
+  resolved: List[str] = []
+  seen: Set[str] = set()
+  for key in extract_domain_manual_keys(entries):
+    rel_path = CROSS_CUTTING_MANUAL_BY_KEY.get(key)
+    if not rel_path:
+      continue
+    abs_path = resolve_manual_path(rel_path, plugin_root=plugin_root)
+    if abs_path not in seen:
+      seen.add(abs_path)
+      resolved.append(abs_path)
+  return tuple(resolved)
+
+
 def resolve_target_breadcrumbs(
     target: str,
     *,
@@ -576,8 +691,9 @@ def resolve_target_breadcrumbs(
     critic_mode: Optional ``adversarial-critic`` execution mode
       (``"subagent"`` or ``"supervisor"``). When ``"subagent"``, ``T40``
       includes ``08_subagent_orchestration.md``.
-    detected_languages: Optional detected subproject descriptions or language
-      names used to append ``polyglot/<lang>.md`` guides at ``T15``.
+    detected_languages: Optional detected subproject descriptions, language
+      names, or cross-cutting manifest markers used to append
+      ``polyglot/<lang>.md`` and domain manuals at ``T15``.
 
   Returns:
     Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
@@ -609,6 +725,7 @@ def resolve_target_breadcrumbs(
       companions.append(sub_path)
 
   polyglot_manuals: Tuple[str, ...] = ()
+  domain_manuals: Tuple[str, ...] = ()
   if normalized == "T15" and detected_languages:
     polyglot_manuals = resolve_polyglot_manuals(
         detected_languages, plugin_root=plugin_root
@@ -616,6 +733,12 @@ def resolve_target_breadcrumbs(
     for guide in polyglot_manuals:
       if guide not in companions:
         companions.append(guide)
+    domain_manuals = resolve_domain_manuals(
+        detected_languages, plugin_root=plugin_root
+    )
+    for domain_guide in domain_manuals:
+      if domain_guide not in companions:
+        companions.append(domain_guide)
 
   next_hint = (
       resolve_manual_path(spec.next_after_approval, plugin_root=plugin_root)
@@ -629,6 +752,7 @@ def resolve_target_breadcrumbs(
       companion_manuals=tuple(companions),
       next_after_approval_manual=next_hint,
       polyglot_manuals=polyglot_manuals,
+      domain_manuals=domain_manuals,
   )
 
 
@@ -698,7 +822,8 @@ def all_canonical_manual_relpaths() -> Tuple[str, ...]:
   Returns:
     Sorted tuple of unique relative paths covering ``FALLBACK_PHASE_MANUAL``,
     all ``TARGET_MANUAL_SPECS`` entries, all ``POLYGLOT_GUIDE_BY_LANGUAGE``
-    values, and all ``SCAR_SPOKE_BY_CATEGORY`` values.
+    values, all ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
+    ``SCAR_SPOKE_BY_CATEGORY`` values.
   """
   paths = {FALLBACK_PHASE_MANUAL}
   for spec in TARGET_MANUAL_SPECS.values():
@@ -709,5 +834,6 @@ def all_canonical_manual_relpaths() -> Tuple[str, ...]:
     if spec.subagent_companion:
       paths.add(spec.subagent_companion)
   paths.update(POLYGLOT_GUIDE_BY_LANGUAGE.values())
+  paths.update(CROSS_CUTTING_MANUAL_BY_KEY.values())
   paths.update(SCAR_SPOKE_BY_CATEGORY.values())
   return tuple(sorted(paths))
