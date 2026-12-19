@@ -10,7 +10,7 @@ Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
 ``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
-- ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
+- ``pending``: Lists counts, ``automation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
   (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
   (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
@@ -18,7 +18,7 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
   cohort (``--scars=active|hybrid|automated|dormant|all``) for post-model-upgrade
   regression audits.
-- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and
+- ``automate``: Evaluates optional ``D < N * C`` crossover metrics and
   transitions a scar atomically to ``lifecycle = 'automated'`` (default) or
   ``lifecycle = 'hybrid'`` with a required ``enforced_by`` reference.
 - ``validate``: Validates candidate JSON records against Simple English rules,

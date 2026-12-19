@@ -112,7 +112,7 @@ class TestScarTelemetryStoreAndCloseoutIngestion(unittest.TestCase):
               },
           ),
           saved_scar_ids=("SCAR-LOCAL-DB-0001",),
-          graduated_scar_ids=(),
+          automated_scar_ids=(),
           scars_exposed=(
               {
                   "scarId": "SCAR-WIRE-0001",
@@ -643,6 +643,10 @@ class TestPlainEnglishTarget90Briefing(unittest.TestCase):
         store.record_axis_event(run_id=res_a["runId"], axis="bad", disposition="saved")
       with self.assertRaises(ValueError):
         store.record_axis_event(run_id=res_a["runId"], axis="axis1", disposition="bad")
+      with self.assertRaisesRegex(ValueError, "Invalid disposition 'graduated'"):
+        store.record_axis_event(
+            run_id=res_a["runId"], axis="axis1", disposition="graduated"
+        )
 
       # Ingest a run that exposes SCAR-WIRE-0001 in bundled AND project tiers, with axis1 event ONLY on project tier
       fp_c = compute_repo_fingerprint(os.path.join(tmp_root, "repo_c"))

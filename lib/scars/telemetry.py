@@ -59,7 +59,6 @@ VALID_AXIS_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "hybrid",
     "automated",
-    "graduated",
     "dismissed",
     "already_handled",
     "upstream_bug",
@@ -526,7 +525,7 @@ class ScarTelemetryStore:
     axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
     first_axis: Optional[str] = None
     scar_axis_by_key: Dict[Tuple[str, str], str] = {}
-    scar_id_disps = ("saved", "hybrid", "automated", "graduated")
+    scar_id_disps = ("saved", "hybrid", "automated")
     for entry in receipt.axis_triage:
       ax = str(entry.get("axis") or "").strip().lower()
       if ax in VALID_TRI_AXIS:
@@ -547,7 +546,6 @@ class ScarTelemetryStore:
         ("saved", receipt.saved_scar_ids),
         ("hybrid", receipt.hybrid_scar_ids),
         ("automated", receipt.automated_scar_ids),
-        ("graduated", receipt.graduated_scar_ids),
     ):
       for sid in id_seq:
         norm_sid = sid.strip().upper()
@@ -682,7 +680,7 @@ class ScarTelemetryStore:
       run_id: Target ``ticket_runs.run_id`` identifier.
       axis: Canonical Tri-Axis value (``axis1``, ``axis2``, ``axis3a``, ``axis3b``).
       disposition: Canonical disposition (``saved``, ``hybrid``, ``automated``,
-        ``graduated``, ``dismissed``, ``already_handled``, or ``upstream_bug``).
+        ``dismissed``, ``already_handled``, or ``upstream_bug``).
       scar_id: Optional associated scar identifier.
       source_tier: Optional associated source tier.
       recorded_at: Optional UTC ISO-8601 timestamp override.

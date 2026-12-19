@@ -1790,6 +1790,97 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
       self.assertIn("Semgrep-automated", err_buf2.getvalue())
       self.assertNotIn("graduated", err_buf2.getvalue().lower())
 
+  def test_semgrep_rules_and_mcp_use_canonical_automated_hybrid_lifecycles(
+      self,
+  ) -> None:
+    """GH-541: validate_semgrep_rules enforces canonical automated/hybrid lifecycles behaviorally without legacy graduated."""
+    from lib.guards.semgrep_rules import detect_yaml_parser, validate_semgrep_rules
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rules_dir = os.path.join(tmp_dir, "rules")
+      rule_file = os.path.join(rules_dir, "python", "SCAR-LANG-PYTHON-SEC-0001.yaml")
+      _write_text(
+          rule_file,
+          "rules:\n"
+          "  - id: SCAR-LANG-PYTHON-SEC-0001\n"
+          "    languages: [python]\n"
+          "    severity: ERROR\n"
+          "    message: Avoid pickle.loads\n"
+          "    pattern: pickle.loads(...)\n"
+          "    metadata:\n"
+          "      scar_id: SCAR-LANG-PYTHON-SEC-0001\n"
+          "      license: MIT\n",
+      )
+      for lc in ("automated", "hybrid"):
+        known_valid = {
+            "SCAR-LANG-PYTHON-SEC-0001": {
+                "id": "SCAR-LANG-PYTHON-SEC-0001",
+                "languages": ["python"],
+                "lifecycle": lc,
+                "enforced_by": "semgrep:rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+            }
+        }
+        res = validate_semgrep_rules(
+            rules_dir=rules_dir,
+            repo_root=tmp_dir,
+            known_scars=known_valid,
+        )
+        self.assertFalse(res.skipped)
+        self.assertTrue(res.ok, res.errors)
+
+        # Negative falsification (SCAR-TEST-50): dangling semgrep rule is rejected for automated and hybrid
+        known_dangling = {
+            "SCAR-LANG-PYTHON-SEC-0001": {
+                "id": "SCAR-LANG-PYTHON-SEC-0001",
+                "languages": ["python"],
+                "lifecycle": lc,
+                "enforced_by": "semgrep:rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+            },
+            "SCAR-LANG-PYTHON-SEC-0099": {
+                "id": "SCAR-LANG-PYTHON-SEC-0099",
+                "languages": ["python"],
+                "lifecycle": lc,
+                "enforced_by": "semgrep:rules/python/SCAR-LANG-PYTHON-SEC-0099.yaml",
+            },
+        }
+        res_bad = validate_semgrep_rules(
+            rules_dir=rules_dir,
+            repo_root=tmp_dir,
+            known_scars=known_dangling,
+        )
+        self.assertFalse(res_bad.skipped)
+        self.assertFalse(res_bad.ok)
+        self.assertTrue(
+            any("not found" in err.lower() for err in res_bad.errors),
+            res_bad.errors,
+        )
+
+      # Behavioral boundary: unnormalized raw lifecycle='graduated' is skipped by the canonical bidirectional loop
+      known_legacy_raw = {
+          "SCAR-LANG-PYTHON-SEC-0001": {
+              "id": "SCAR-LANG-PYTHON-SEC-0001",
+              "languages": ["python"],
+              "lifecycle": "automated",
+              "enforced_by": "semgrep:rules/python/SCAR-LANG-PYTHON-SEC-0001.yaml",
+          },
+          "SCAR-LANG-PYTHON-SEC-0098": {
+              "id": "SCAR-LANG-PYTHON-SEC-0098",
+              "languages": ["python"],
+              "lifecycle": "graduated",
+              "enforced_by": "semgrep:rules/python/SCAR-LANG-PYTHON-SEC-0098.yaml",
+          },
+      }
+      res_legacy = validate_semgrep_rules(
+          rules_dir=rules_dir,
+          repo_root=tmp_dir,
+          known_scars=known_legacy_raw,
+      )
+      self.assertFalse(res_legacy.skipped)
+      self.assertTrue(res_legacy.ok, res_legacy.errors)
+
 
 if __name__ == "__main__":
   unittest.main()

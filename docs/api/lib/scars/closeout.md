@@ -80,7 +80,7 @@ Attributes:
   retracted_premise_bounces: Count of recorded ``T30 -> T20`` or ``T42 -> T20``
     bounces.
   tdd_forensic_anomalies: Count of forensic log anomalies in ``30_tdd_receipt.json``.
-  graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
+  automation_prompt: Canonical ``D < N * C`` automation prompt text.
   session_audit: Optional compact scoped session transcript audit summary
     captured before Target 90 workspace cleanup (GH-419).
   cited_scar_ids: Ordered tuple of canonical scar IDs explicitly cited in
@@ -101,7 +101,7 @@ Serializes this audit report into a JSON-ready dictionary.
 
 Returns:
   Dictionary with ticket metadata, regret candidates, exposed scars,
-  friction counts, graduation prompt, Tri-Axis descriptions, and optional
+  friction counts, automation prompt, Tri-Axis descriptions, and optional
   scoped session transcript audit summary.
 
 ### `class ScarMiningReceipt`
@@ -112,12 +112,11 @@ Attributes:
   schema_version: Integer schema version (currently ``1``).
   ticket_id: Canonical ticket identifier bound to this closeout.
   disposition: Closeout outcome (``no_scars``, ``saved``, ``hybrid``,
-    ``automated``, ``graduated``, ``dismissed``, or ``already_handled``).
+    ``automated``, ``dismissed``, or ``already_handled``).
   reason: Concise explanation of the closeout decision.
   regret_signal_count: Number of objective regret signals present at audit.
   axis_triage: Tuple of Tri-Axis classification records.
   saved_scar_ids: Tuple of scar IDs saved during Target 90.
-  graduated_scar_ids: Tuple of scar IDs graduated during Target 90 (legacy).
   hybrid_scar_ids: Tuple of scar IDs transitioned to ``hybrid`` during Target 90.
   automated_scar_ids: Tuple of scar IDs transitioned to ``automated`` during Target 90.
   scars_exposed: Tuple of serialized ``ExposedScarEntry`` dictionaries.
@@ -302,7 +301,7 @@ Returns:
 
 Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id-or-reference>]``.
 
-Supports ``saved``, ``hybrid``, ``automated``, and legacy ``graduated`` with
+Supports ``saved``, ``hybrid``, and ``automated`` with
 a required ``scarId``, ``dismissed`` without a fourth token, and
 ``already_handled`` with a required ``reference`` (preserving colons such as
 ``tests/test_scar_miner.py:1340`` or issue URLs) (GH-414, GH-427, GH-531).
@@ -334,25 +333,24 @@ Returns:
 Raises:
   CloseoutValidationError: If the file cannot be read or has invalid structure.
 
-### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', reference: str = '', saved_scar_ids: Sequence[str] = (), graduated_scar_ids: Sequence[str] = (), hybrid_scar_ids: Sequence[str] = (), automated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
+### `seal_scar_mining_receipt(state_dir: str, *, disposition: str = '', reason: str = '', axis: str = '', reference: str = '', saved_scar_ids: Sequence[str] = (), hybrid_scar_ids: Sequence[str] = (), automated_scar_ids: Sequence[str] = (), candidates: Optional[Sequence[Dict[str, Any]]] = None, ticket_id: str = '', transcript_path: str = '') -> ScarMiningReceipt`
 
 Validates closeout rules, runs Target 90 audit, and seals ``90_scar_mining_receipt.json``.
 
 Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
 ``report.regret_signal_count`` for all caught issues (``1..N``), supports
-mixed dispositions including ``hybrid``, ``automated``, ``graduated``, and
+mixed dispositions including ``hybrid``, ``automated``, and
 ``already_handled`` via ``candidates``, preserves single-candidate ergonomics
 when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
 verifies post-T90 human confirmation and 1-to-1 ``ask_question`` coverage
 strictly over actionable candidates whenever any actionable candidate is
-dismissed (GH-414, GH-427, GH-531).
+dismissed (GH-414, GH-427, GH-531, GH-541).
 
 Args:
   state_dir: Path to ``.workflow/state``.
   disposition: One of ``no_scars``, ``saved``, ``hybrid``, ``automated``,
-    ``graduated``, ``dismissed``, or ``already_handled``. May be empty when
-    ``candidates`` is provided so top-level disposition is derived
-    automatically.
+    ``dismissed``, or ``already_handled``. May be empty when ``candidates``
+    is provided so top-level disposition is derived automatically.
   reason: Concise explanation (or plain-English summary for single-item
     ``already_handled``) for the closeout decision.
   axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
@@ -360,7 +358,6 @@ Args:
   reference: Concrete PR/test path or open issue ID reference; required for
     single-candidate ``disposition == "already_handled"``.
   saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
-  graduated_scar_ids: Legacy graduated scar IDs when ``disposition == "graduated"``.
   hybrid_scar_ids: Scar IDs transitioned to ``hybrid`` when ``disposition == "hybrid"``.
   automated_scar_ids: Scar IDs transitioned to ``automated`` when ``disposition == "automated"``.
   candidates: Optional sequence of per-candidate triage dictionaries covering

@@ -4,7 +4,7 @@ Provides ``MaintainScarsScript`` (``BaseScript`` Template Method) with eight
 subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upstream/``,
 ``skills/makeflow/data/scars_registry.db``, and user-local ``scar_telemetry.db``:
 
-- ``pending``: Lists counts, ``graduation_prompt`` (``D < N * C``),
+- ``pending``: Lists counts, ``automation_prompt`` (``D < N * C``),
   ``needs_reconciliation`` (changed upstream overrides), ``needs_processing``
   (unprocessed or probe-missing scars), and ``unvetted_complete`` rows
   (including ``languages``, ``lifecycle``, ``enforced_by``, ``license``,
@@ -12,7 +12,7 @@ subcommands for maintainer ``agy`` sessions on ``skills/makeflow/data/scars_upst
 - ``query``: Opens SQLite read-only and queries scars by operational lifecycle
   cohort (``--scars=active|hybrid|automated|dormant|all``) for post-model-upgrade
   regression audits.
-- ``graduate``: Evaluates optional ``D < N * C`` crossover metrics and
+- ``automate``: Evaluates optional ``D < N * C`` crossover metrics and
   transitions a scar atomically to ``lifecycle = 'automated'`` (default) or
   ``lifecycle = 'hybrid'`` with a required ``enforced_by`` reference.
 - ``validate``: Validates candidate JSON records against Simple English rules,
@@ -78,11 +78,11 @@ from lib.scars.db import (
     LIFECYCLE_HYBRID,
     VALID_QUERY_LIFECYCLES,
     ScarQueryFilter,
-    build_graduation_prompt,
+    automate_scar_in_db,
+    build_automation_prompt,
     count_scar_pipeline_status,
     enrich_scars_cursor,
-    evaluate_graduation_crossover,
-    graduate_scar_in_db,
+    evaluate_automation_crossover,
     init_scars_db_schema,
     normalize_enforced_by,
     normalize_lifecycle,
@@ -794,8 +794,8 @@ class MaintainScarsScript(BaseScript):
     self.query_text: str = ""
     self.query_category: Optional[str] = None
     self.query_language: Optional[str] = None
-    self.grad_scar_id: Optional[str] = None
-    self.grad_lifecycle: str = LIFECYCLE_AUTOMATED
+    self.automate_scar_id: Optional[str] = None
+    self.automate_lifecycle: str = LIFECYCLE_AUTOMATED
     self.enforced_by: Optional[str] = None
     self.d_cost: Optional[float] = None
     self.n_runs: Optional[float] = None
@@ -978,58 +978,58 @@ class MaintainScarsScript(BaseScript):
         help="Optional maximum number of scars to return (unbounded when omitted).",
     )
 
-    grad_p = subparsers.add_parser(
-        "graduate",
+    auto_p = subparsers.add_parser(
+        "automate",
         help="Transition an active scar to deterministic enforcement (automated or hybrid, D < N * C).",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--db-path",
         default=None,
         help="Optional path to SQLite scars registry database.",
     )
-    _add_json_dir_args(grad_p)
-    grad_p.add_argument(
+    _add_json_dir_args(auto_p)
+    auto_p.add_argument(
         "--id",
         dest="scar_id",
         required=True,
         help="Canonical scar ID to transition.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--lifecycle",
-        dest="grad_lifecycle",
+        dest="automate_lifecycle",
         type=_parse_enforced_lifecycle_arg,
         choices=(LIFECYCLE_AUTOMATED, LIFECYCLE_HYBRID),
         default=LIFECYCLE_AUTOMATED,
         help="Target enforced lifecycle: automated (default) or hybrid.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--enforced-by",
         required=True,
         help="Deterministic lint, test, schema gate, or hook reference enforcing the scar.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--d-cost",
         type=float,
         default=None,
         help="Optional deterministic implementation cost D for D < N * C evaluation.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--n-runs",
         type=float,
         default=None,
         help="Optional expected future runs N for D < N * C evaluation.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--c-cost",
         type=float,
         default=None,
         help="Optional per-run prose cost C for D < N * C evaluation.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--no-vacuum",
         action="store_true",
         default=False,
-        help="Skip SQLite VACUUM during graduation.",
+        help="Skip SQLite VACUUM during automation.",
     )
 
     soak_p = subparsers.add_parser(
@@ -1087,7 +1087,7 @@ class MaintainScarsScript(BaseScript):
     ) == os.path.realpath(bundled_db)
     raw_up_dir = getattr(parsed, "upstream_dir", None)
     raw_mf_dir = getattr(parsed, "scars_dir", None)
-    if self.command in ("pending", "validate", "save", "graduate", "finalize"):
+    if self.command in ("pending", "validate", "save", "automate", "finalize"):
       if raw_up_dir is not None:
         cleaned_up = str(raw_up_dir).strip()
         self.upstream_dir = (
@@ -1122,9 +1122,9 @@ class MaintainScarsScript(BaseScript):
     self.query_text = getattr(parsed, "query_text", "")
     self.query_category = getattr(parsed, "category", None)
     self.query_language = getattr(parsed, "language", None)
-    self.grad_scar_id = getattr(parsed, "scar_id", None)
-    self.grad_lifecycle = getattr(
-        parsed, "grad_lifecycle", LIFECYCLE_AUTOMATED
+    self.automate_scar_id = getattr(parsed, "scar_id", None)
+    self.automate_lifecycle = getattr(
+        parsed, "automate_lifecycle", LIFECYCLE_AUTOMATED
     )
     self.enforced_by = getattr(parsed, "enforced_by", None)
     self.d_cost = getattr(parsed, "d_cost", None)
@@ -1172,7 +1172,7 @@ class MaintainScarsScript(BaseScript):
     payload = {
         "db_path": self.db_path,
         "counts": counts,
-        "graduation_prompt": build_graduation_prompt(),
+        "automation_prompt": build_automation_prompt(),
         "needs_reconciliation": reconcile_rows,
         "needs_processing": processing_rows,
         "unvetted_complete": unvetted_rows,
@@ -1398,15 +1398,15 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     return 0
 
-  def _handle_graduate(
+  def _handle_automate(
       self,
       conn: sqlite3.Connection,
       cur: sqlite3.Cursor,
       has_fts5: bool,
   ) -> int:
-    """Graduate one scar to deterministic enforcement (D < N * C) atomically."""
+    """Automate one scar to deterministic enforcement (D < N * C) atomically."""
     del cur, has_fts5
-    scar_id = str(self.grad_scar_id or "").strip()
+    scar_id = str(self.automate_scar_id or "").strip()
     metrics = (self.d_cost, self.n_runs, self.c_cost)
     assessment = None
     if any(m is not None for m in metrics):
@@ -1416,7 +1416,7 @@ class MaintainScarsScript(BaseScript):
         )
         return 1
       try:
-        assessment = evaluate_graduation_crossover(
+        assessment = evaluate_automation_crossover(
             self.d_cost, self.n_runs, self.c_cost
         ).to_dict()
       except ValueError as exc:
@@ -1424,11 +1424,11 @@ class MaintainScarsScript(BaseScript):
         return 1
 
     try:
-      result = graduate_scar_in_db(
+      result = automate_scar_in_db(
           self.db_path,
           scar_id,
           self.enforced_by,
-          lifecycle=self.grad_lifecycle,
+          lifecycle=self.automate_lifecycle,
           conn=conn,
           vacuum=not self.no_vacuum,
       )
@@ -1436,7 +1436,7 @@ class MaintainScarsScript(BaseScript):
       self.stderr.write(f"Error: {exc}\n")
       return 1
     except Exception as exc:  # pylint: disable=broad-except
-      self.stderr.write(f"Error: Failed to graduate scar '{scar_id}': {exc}\n")
+      self.stderr.write(f"Error: Failed to automate scar '{scar_id}': {exc}\n")
       return 1
 
     payload: Dict[str, Any] = {
@@ -1444,7 +1444,7 @@ class MaintainScarsScript(BaseScript):
         "db_path": self.db_path,
         "lifecycle": result["lifecycle"],
         "enforced_by": result["enforced_by"],
-        "graduation_prompt": build_graduation_prompt(result["id"]),
+        "automation_prompt": build_automation_prompt(result["id"]),
         "db_size_bytes": result["db_size_bytes"],
     }
     if assessment is not None:
@@ -1913,10 +1913,10 @@ class MaintainScarsScript(BaseScript):
     self.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
     return 0
 
-  def _handle_json_graduate(self) -> int:
-    """Graduate one scar in its JSON source file and rebuild SQLite deterministically."""
+  def _handle_json_automate(self) -> int:
+    """Automate one scar in its JSON source file and rebuild SQLite deterministically."""
     assert self.upstream_dir is not None
-    scar_id = str(self.grad_scar_id or "").strip()
+    scar_id = str(self.automate_scar_id or "").strip()
     mem_conn, up_by_id, mf_by_id, load_errs = self._load_json_backed_memory_db()
     if mem_conn is not None:
       mem_conn.close()
@@ -1930,7 +1930,7 @@ class MaintainScarsScript(BaseScript):
       )
       return 1
 
-    target_lifecycle = self.grad_lifecycle
+    target_lifecycle = self.automate_lifecycle
     errs = validate_lifecycle_enforcement(
         target_lifecycle, self.enforced_by, scar_id=scar_id
     )
@@ -1948,7 +1948,7 @@ class MaintainScarsScript(BaseScript):
         )
         return 1
       try:
-        assessment = evaluate_graduation_crossover(
+        assessment = evaluate_automation_crossover(
             self.d_cost, self.n_runs, self.c_cost
         ).to_dict()
       except ValueError as exc:
@@ -1992,7 +1992,7 @@ class MaintainScarsScript(BaseScript):
           vacuum=not self.no_vacuum,
       )
     except Exception as exc:  # pylint: disable=broad-except
-      self.stderr.write(f"Error: Failed to graduate scar '{scar_id}': {exc}\n")
+      self.stderr.write(f"Error: Failed to automate scar '{scar_id}': {exc}\n")
       return 1
 
     payload: Dict[str, Any] = {
@@ -2000,7 +2000,7 @@ class MaintainScarsScript(BaseScript):
         "db_path": self.db_path,
         "lifecycle": target_lifecycle,
         "enforced_by": norm_enforced,
-        "graduation_prompt": build_graduation_prompt(scar_id),
+        "automation_prompt": build_automation_prompt(scar_id),
         "db_size_bytes": db_size,
     }
     if assessment is not None:
@@ -2050,7 +2050,7 @@ class MaintainScarsScript(BaseScript):
         "pending",
         "validate",
         "save",
-        "graduate",
+        "automate",
         "finalize",
     ):
       if self.command == "pending":
@@ -2059,8 +2059,8 @@ class MaintainScarsScript(BaseScript):
         return self._handle_json_validate()
       if self.command == "save":
         return self._handle_json_save()
-      if self.command == "graduate":
-        return self._handle_json_graduate()
+      if self.command == "automate":
+        return self._handle_json_automate()
       return self._handle_json_finalize()
 
     if not os.path.isfile(self.db_path):
@@ -2091,8 +2091,8 @@ class MaintainScarsScript(BaseScript):
 
     if self.command == "save":
       return self._handle_save(self.conn, cur, has_fts5)
-    if self.command == "graduate":
-      return self._handle_graduate(self.conn, cur, has_fts5)
+    if self.command == "automate":
+      return self._handle_automate(self.conn, cur, has_fts5)
     if self.command == "finalize":
       return self._handle_finalize(self.conn, cur, has_fts5)
 

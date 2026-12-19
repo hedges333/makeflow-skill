@@ -1171,9 +1171,32 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
       )
       self.assertNotEqual(rc3, 0)
 
-      # 4. closeout --graduated seals graduatedScarIds cleanly (NBO-2)
+      # 4. closeout --automated seals automatedScarIds cleanly and rejects legacy --graduated (GH-541)
       out4, err4 = io.StringIO(), io.StringIO()
       rc4 = ScarMinerScript().execute(
+          args=[
+              "closeout",
+              "--workspace",
+              ws_dir,
+              "--home",
+              ws_dir,
+              "--automated",
+              "--scar-id",
+              "SCAR-LOCAL-PROC-0001",
+              "--reason",
+              "Automated with PreToolUse gate.",
+          ],
+          stdout=out4,
+          stderr=err4,
+      )
+      self.assertEqual(rc4, 0, msg=err4.getvalue())
+      auto_data = json.loads(out4.getvalue())
+      self.assertEqual(auto_data["disposition"], "automated")
+      self.assertEqual(auto_data["automatedScarIds"], ["SCAR-LOCAL-PROC-0001"])
+      self.assertNotIn("graduatedScarIds", auto_data)
+
+      legacy_err = io.StringIO()
+      legacy_rc = ScarMinerScript().execute(
           args=[
               "closeout",
               "--workspace",
@@ -1184,15 +1207,13 @@ class TestRepositoryMigrationVerification(unittest.TestCase):
               "--scar-id",
               "SCAR-LOCAL-PROC-0001",
               "--reason",
-              "Graduated to PreToolUse gate.",
+              "Legacy flag.",
           ],
-          stdout=out4,
-          stderr=err4,
+          stdout=io.StringIO(),
+          stderr=legacy_err,
       )
-      self.assertEqual(rc4, 0, msg=err4.getvalue())
-      grad_data = json.loads(out4.getvalue())
-      self.assertEqual(grad_data["disposition"], "graduated")
-      self.assertEqual(grad_data["graduatedScarIds"], ["SCAR-LOCAL-PROC-0001"])
+      self.assertNotEqual(legacy_rc, 0)
+      self.assertIn("unrecognized arguments: --graduated", legacy_err.getvalue())
 
   def test_closeout_cli_surfaces_session_audit_and_updates_history_on_opt_in(self):
     """GH-419: scar_miner.py audit and closeout --update-history surface and persist path-free session_audit."""
@@ -1516,8 +1537,8 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
       self.assertTrue(res["historyUpdated"])
       self.assertIn("sessionAudit", res)
 
-  def test_closeout_cli_triage_json_seals_mixed_graduated_and_dismissed(self):
-    """GH-414: --triage-json seals mixed dismissed + graduated closeout cleanly."""
+  def test_closeout_cli_triage_json_seals_mixed_automated_and_dismissed(self):
+    """GH-414 + GH-541: --triage-json seals mixed dismissed + automated closeout cleanly."""
     with tempfile.TemporaryDirectory() as ws_dir:
       _, transcript_path = self._seed_two_blocker_workspace(ws_dir)
       out_a, err_a = io.StringIO(), io.StringIO()
@@ -1538,7 +1559,7 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
                 "content": "Briefing.",
                 "tool_calls": [{"name": "ask_question", "args": {"questions": spec}}],
             },
-            {"step_index": 7, "type": "GENERIC", "content": "A1: Fixture\nA2: Graduate"},
+            {"step_index": 7, "type": "GENERIC", "content": "A1: Fixture\nA2: Automate"},
         ):
           fh.write(json.dumps(rec) + "\n")
 
@@ -1555,10 +1576,10 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
                     },
                     {
                         "candidateIndex": 2,
-                        "disposition": "graduated",
+                        "disposition": "automated",
                         "axis": "axis1",
                         "scarId": "SCAR-LOCAL-PROC-0002",
-                        "reason": "Graduated to pre-tool check.",
+                        "reason": "Automated with pre-tool check.",
                     },
                 ]
             },
@@ -1582,8 +1603,9 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
       )
       self.assertEqual(rc_tj, 0, msg=err_tj.getvalue())
       res_tj = json.loads(out_tj.getvalue())
-      self.assertEqual(res_tj["disposition"], "graduated")
-      self.assertEqual(res_tj["graduatedScarIds"], ["SCAR-LOCAL-PROC-0002"])
+      self.assertEqual(res_tj["disposition"], "automated")
+      self.assertEqual(res_tj["automatedScarIds"], ["SCAR-LOCAL-PROC-0002"])
+      self.assertNotIn("graduatedScarIds", res_tj)
       self.assertEqual(len(res_tj["axisTriage"]), 2)
 
   def test_closeout_cli_already_handled_shorthand_candidate_triage_json_and_errors(
@@ -1856,7 +1878,7 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
       for extra in (
           ["--dismissed", "--axis", "axis2", "--reason", "Slip.", "--reference", "PR #1"],
           ["--saved", "--scar-id", "SCAR-LOCAL-PROC-0001", "--reference", "PR #1"],
-          ["--graduated", "--scar-id", "SCAR-LOCAL-PROC-0001", "--reference", "PR #1"],
+          ["--automated", "--scar-id", "SCAR-LOCAL-PROC-0001", "--reference", "PR #1"],
           [
               "--already-handled",
               "--axis",
@@ -1911,12 +1933,15 @@ class TestScarMinerPerCandidateCloseoutCli(unittest.TestCase):
         "summary",
         "reason",
         "saved",
-        "graduated",
+        "hybrid",
+        "automated",
         "dismissed",
         "already_handled",
     ):
       with self.subTest(token=token):
         self.assertIn(token, help_text)
+    self.assertNotIn("--graduated", help_text)
+    self.assertNotIn("graduated", help_text)
 
     example_marker = help_text.find("Example")
     self.assertNotEqual(

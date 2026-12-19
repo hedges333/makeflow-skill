@@ -8,7 +8,7 @@ Synthetic scar FTS5 indexing, metadata enrichment, upsert, and lifecycle writers
 
 Provides deterministic metadata enrichment over SQLite cursors and databases,
 re-exports ``populate_scars_fts``, and implements the single-writer
-``upsert_scar``, ``set_scar_lifecycle_in_db``, and ``graduate_scar_in_db``
+``upsert_scar``, ``set_scar_lifecycle_in_db``, and ``automate_scar_in_db``
 pipelines keeping rows, metadata, and ``scars_fts`` synchronized.
 
 ## Functions
@@ -107,7 +107,7 @@ Raises:
   sqlite3.OperationalError: If a caller-supplied ``conn`` already has an
     active transaction or another SQLite operational failure occurs.
 
-### `graduate_scar_in_db(db_path: str, scar_id: str, enforced_by: Optional[str], *, lifecycle: str = LIFECYCLE_AUTOMATED, conn: Optional[sqlite3.Connection] = None, vacuum: bool = False) -> Dict[str, Any]`
+### `automate_scar_in_db(db_path: str, scar_id: str, enforced_by: Optional[str], *, lifecycle: str = LIFECYCLE_AUTOMATED, conn: Optional[sqlite3.Connection] = None, vacuum: bool = False) -> Dict[str, Any]`
 
 Atomically transition one scar to deterministic enforcement in SQLite.
 

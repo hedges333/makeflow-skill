@@ -2005,8 +2005,7 @@ def handle_tools_call(request_id, tool_name, arguments):
           enf
           for row in raw_results
           if row.get("id") in returned_ids
-          and str(row.get("lifecycle") or "").strip().lower()
-          in ("automated", "graduated")
+          and str(row.get("lifecycle") or "").strip().lower() == "automated"
           for enf in missing_enforcers
           if str(row.get("enforced_by") or "").strip().lower().startswith(f"{enf}:")
       })

@@ -19,7 +19,7 @@ from lib.config.normalizers import _parse_positive_int
 from lib.scars.metadata import parse_json_list
 from lib.scars.schema import (
     ENFORCED_SCAR_LIFECYCLES,
-    GRADUATION_CROSSOVER_FORMULA,
+    AUTOMATION_CROSSOVER_FORMULA,
     LIFECYCLE_ACTIVE,
     normalize_enforced_by,
     normalize_lifecycle,
@@ -626,7 +626,7 @@ def _build_recommended_action(
     return (
         "local_automate",
         (
-            f"Run 'python3 scripts/scar_miner.py graduate --tier user --id {scar_id} "
+            f"Run 'python3 scripts/scar_miner.py automate --tier user --id {scar_id} "
             "--enforced-by <ref> [--lifecycle automated|hybrid]' once deterministic "
             "enforcement exists."
         ),
@@ -636,7 +636,7 @@ def _build_recommended_action(
     return (
         "local_automate",
         (
-            f"Run 'python3 scripts/scar_miner.py graduate --tier custom "
+            f"Run 'python3 scripts/scar_miner.py automate --tier custom "
             f"--custom-db {db_hint} --id {scar_id} --enforced-by <ref> "
             "[--lifecycle automated|hybrid]' once deterministic enforcement exists."
         ),
@@ -644,7 +644,7 @@ def _build_recommended_action(
   return (
       "local_automate",
       (
-          f"Run 'python3 scripts/scar_miner.py graduate --tier project --workspace . "
+          f"Run 'python3 scripts/scar_miner.py automate --tier project --workspace . "
           f"--id {scar_id} --enforced-by <ref> [--lifecycle automated|hybrid]' once "
           "deterministic enforcement exists."
       ),
@@ -872,7 +872,7 @@ class SessionAutomationEvaluator:
       crossover_context = (
           f"Exposed in {n_exposed} session(s) and cited in {n_cited} "
           f"(threshold {self.threshold}). "
-          f"Check {GRADUATION_CROSSOVER_FORMULA} for future runs. "
+          f"Check {AUTOMATION_CROSSOVER_FORMULA} for future runs. "
           "Automate this scar to automated or hybrid enforcement when D is lower."
       )
       candidates.append(
@@ -895,7 +895,7 @@ class SessionAutomationEvaluator:
               axis1_regressions=axis1_regressions,
               axis1_failure_rate=axis1_failure_rate,
               threshold=self.threshold,
-              crossover_formula=GRADUATION_CROSSOVER_FORMULA,
+              crossover_formula=AUTOMATION_CROSSOVER_FORMULA,
               crossover_context=crossover_context,
               candidate_mechanisms=mechanisms,
               recommended_action_kind=action_kind,

@@ -38,15 +38,17 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "LEGACY_LIFECYCLE_ALIASES": schema.LEGACY_LIFECYCLE_ALIASES,
         "VALID_SCAR_LIFECYCLES": schema.VALID_SCAR_LIFECYCLES,
         "VALID_QUERY_LIFECYCLES": schema.VALID_QUERY_LIFECYCLES,
-        "GraduationAssessment": schema.GraduationAssessment,
+        "AUTOMATION_CROSSOVER_FORMULA": schema.AUTOMATION_CROSSOVER_FORMULA,
+        "AUTOMATION_CROSSOVER_QUESTION": schema.AUTOMATION_CROSSOVER_QUESTION,
+        "AutomationAssessment": schema.AutomationAssessment,
         "normalize_lifecycle": schema.normalize_lifecycle,
         "normalize_enforced_by": schema.normalize_enforced_by,
         "normalize_provenance_field": schema.normalize_provenance_field,
         "validate_lifecycle_enforcement": schema.validate_lifecycle_enforcement,
         "validate_provenance_fields": schema.validate_provenance_fields,
         "classify_upstream_lifecycle": schema.classify_upstream_lifecycle,
-        "evaluate_graduation_crossover": schema.evaluate_graduation_crossover,
-        "build_graduation_prompt": schema.build_graduation_prompt,
+        "evaluate_automation_crossover": schema.evaluate_automation_crossover,
+        "build_automation_prompt": schema.build_automation_prompt,
         "compute_raw_fields_hash": schema.compute_raw_fields_hash,
         "next_tier_scar_id": schema.next_tier_scar_id,
         "init_scars_db_schema": schema.init_scars_db_schema,
@@ -59,7 +61,7 @@ class TestScarsSubpackageStructure(unittest.TestCase):
         "enrich_scars_database": indexing.enrich_scars_database,
         "upsert_scar": indexing.upsert_scar,
         "set_scar_lifecycle_in_db": indexing.set_scar_lifecycle_in_db,
-        "graduate_scar_in_db": indexing.graduate_scar_in_db,
+        "automate_scar_in_db": indexing.automate_scar_in_db,
         "DEFAULT_SCAR_QUERY_LIMIT": query.DEFAULT_SCAR_QUERY_LIMIT,
         "DEFAULT_SCAR_INCLUDE_DORMANT": query.DEFAULT_SCAR_INCLUDE_DORMANT,
         "ScarQueryFilter": query.ScarQueryFilter,
@@ -87,6 +89,20 @@ class TestScarsSubpackageStructure(unittest.TestCase):
     for name, expected_obj in expected_identity.items():
       with self.subTest(symbol=name):
         self.assertIs(getattr(db, name), expected_obj)
+
+    removed_legacy_symbols = (
+        "GRADUATION_CROSSOVER_FORMULA",
+        "GRADUATION_CROSSOVER_QUESTION",
+        "GraduationAssessment",
+        "evaluate_graduation_crossover",
+        "build_graduation_prompt",
+        "graduate_scar_in_db",
+    )
+    for legacy_name in removed_legacy_symbols:
+      with self.subTest(removed_symbol=legacy_name):
+        self.assertFalse(hasattr(db, legacy_name))
+        self.assertFalse(hasattr(schema, legacy_name))
+        self.assertFalse(hasattr(indexing, legacy_name))
 
   def test_relocated_sibling_scar_modules_are_importable_from_lib_scars(self) -> None:
     """All six relocated scar modules live cleanly under lib/scars/."""
