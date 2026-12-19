@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SEC-0003",
+  "original_id": null,
+  "title": "Row-Level Security Bypass by Table Owners, BYPASSRLS Roles, and Definer Views",
+  "category": "SEC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing PostgreSQL Row-Level Security (RLS) policies for multi-tenant isolation",
+  "wound": "PostgreSQL `ENABLE ROW LEVEL SECURITY` exempts table owners and `BYPASSRLS` roles automatically. Views also execute with view-owner privileges by default unless created with `security_invoker = true`, bypassing caller policies silently.",
+  "trap": "Testing RLS as the schema-owning role or querying RLS tables through default definer views hides policy bypasses. Teams assume `ENABLE ROW LEVEL SECURITY` blocks every role and view automatically.",
+  "circuit_breaker": "If an owning role or definer view reads an RLS table without `FORCE ROW LEVEL SECURITY` or `security_invoker`, halt.",
+  "reflex": "Run application queries as a non-owner `NOBYPASSRLS` role and enable `FORCE ROW LEVEL SECURITY` when needed. Mark views `WITH (security_invoker = true)` on PostgreSQL 15+ and test isolation with pgTAP.",
+  "socratic_probe": "Does an owning role or definer view query this RLS table without `security_invoker`, requiring a halt? Do pgTAP tests verify tenant isolation under the real `NOBYPASSRLS` role?",
+  "keywords": [
+    "postgres row level security",
+    "enable row level security rls",
+    "force row level security postgres",
+    "postgres view security_invoker rls",
+    "multi tenant rls postgresql",
+    "nobypassrls application role postgres",
+    "postgres tenant isolation policy"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Row Security Policies",
+  "reference_url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

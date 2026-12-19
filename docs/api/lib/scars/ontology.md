@@ -111,7 +111,7 @@ Returns:
 Select the single primary language for ID naming, or None if universal/multi.
 
 For non-shell workflow and documentation domains in ``NON_SHELL_DOMAINS``,
-helper languages (``bash``, ``sql``, ``sqlite``) are excluded so universal workflow scars
+helper languages (``bash``, ``postgresql``, ``sql``, ``sqlite``) are excluded so universal workflow scars
 default to ``SCAR-{DOMAIN}-{NNNN}``. When more than one non-universal
 language is detected, helper tags are ignored if one application language
 remains.

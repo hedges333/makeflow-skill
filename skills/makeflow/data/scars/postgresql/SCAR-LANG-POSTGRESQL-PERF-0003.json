@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-PERF-0003",
+  "original_id": null,
+  "title": "CTE Materialization Fences and Volatile Re-Evaluation Across WITH Clauses",
+  "category": "PERF",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing PostgreSQL Common Table Expressions (WITH queries) with filters or volatile expressions",
+  "wound": "On PostgreSQL 12+, multi-referenced or data-modifying CTEs materialize by default and block outer `WHERE` predicate pushdown. Conversely, single-referenced non-recursive CTEs inline automatically, which can re-evaluate volatile expressions or alter execution order unexpectedly.",
+  "trap": "Assuming every PostgreSQL CTE acts as an optimization fence (pre-12 behavior) or assuming every CTE inlines freely regardless of reference count.",
+  "circuit_breaker": "",
+  "reflex": "Specify `AS MATERIALIZED` explicitly when a CTE must evaluate once for volatile functions or fence isolation. Specify `AS NOT MATERIALIZED` when outer predicate pushdown is required, and verify `EXPLAIN`.",
+  "socratic_probe": "Does this PostgreSQL `WITH` query depend on single evaluation or outer predicate pushdown? Have you declared `MATERIALIZED` or `NOT MATERIALIZED` explicitly and verified `EXPLAIN`?",
+  "keywords": [
+    "postgres cte materialized",
+    "with query not materialized",
+    "postgresql cte optimization fence",
+    "common table expression plan postgres",
+    "volatile function inside cte",
+    "predicate pushdown cte postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: WITH Queries (Common Table Expressions)",
+  "reference_url": "https://www.postgresql.org/docs/current/queries-with.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

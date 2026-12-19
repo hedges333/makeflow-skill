@@ -88,6 +88,9 @@ class TestReferenceManualRegistry(unittest.TestCase):
     self.assertEqual(set(POLYGLOT_GUIDE_BY_LANGUAGE.values()), disk_polyglot)
     self.assertIn("skills/makeflow/references/polyglot/sql.md", disk_polyglot)
     self.assertIn("skills/makeflow/references/polyglot/sqlite.md", disk_polyglot)
+    self.assertIn(
+        "skills/makeflow/references/polyglot/postgresql.md", disk_polyglot
+    )
     for retired in (
         "typescript_javascript.md",
         "c_cpp.md",
@@ -345,6 +348,8 @@ class TestReferenceManualRegistry(unittest.TestCase):
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["c++"], ("c",))
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["sqlite"], ("sql",))
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["sqlite3"], ("sql",))
+    for pg_key in ("postgresql", "postgres", "pg", "plpgsql", "psql"):
+      self.assertEqual(POLYGLOT_COMPANION_LANGUAGES[pg_key], ("sql",))
     for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c", "sql"):
       self.assertNotIn(independent, POLYGLOT_COMPANION_LANGUAGES)
     with self.assertRaises(TypeError):
@@ -416,6 +421,21 @@ class TestReferenceManualRegistry(unittest.TestCase):
           self.assertEqual(
               resolve_polyglot_manuals([sqlite_input], plugin_root=fake_root),
               (exp("sqlite.md"), exp("sql.md")),
+          )
+      for pg_input in (
+          "postgresql",
+          "postgres",
+          "pg",
+          "plpgsql",
+          "psql",
+          "db (postgresql.conf)",
+          "db (pg_hba.conf)",
+          "migrations (.squawk.toml)",
+      ):
+        with self.subTest(pg_input=pg_input):
+          self.assertEqual(
+              resolve_polyglot_manuals([pg_input], plugin_root=fake_root),
+              (exp("postgresql.md"), exp("sql.md")),
           )
 
     # Transitive chain and cycle safety

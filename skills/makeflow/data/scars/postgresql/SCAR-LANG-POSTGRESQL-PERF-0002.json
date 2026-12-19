@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-PERF-0002",
+  "original_id": null,
+  "title": "Expression Indexes and Generated Columns Rejecting Non-IMMUTABLE Functions",
+  "category": "PERF",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating PostgreSQL expression indexes, partial index predicates, or generated columns",
+  "wound": "PostgreSQL rejects `STABLE` or `VOLATILE` functions such as `timestamptz::date` or `to_char(timestamptz, ...)` in expression indexes and generated columns. Wrapping a timezone-dependent expression in a fake `IMMUTABLE` SQL function silently corrupts index ordering when session `TimeZone` changes.",
+  "trap": "Silencing the `functions in index expression must be marked IMMUTABLE` rejection by declaring a custom wrapper `IMMUTABLE` around session-dependent timezone or locale conversions.",
+  "circuit_breaker": "If a custom `IMMUTABLE` wrapper hides session `TimeZone` or locale state for an index or generated column, halt immediately.",
+  "reflex": "Pin the timezone explicitly inside the indexed expression (such as `(created_at AT TIME ZONE 'UTC')::date`) or query range bounds on the raw `TIMESTAMPTZ` index. Mark functions `IMMUTABLE` strictly when output depends solely on explicit arguments.",
+  "socratic_probe": "Does this `IMMUTABLE` function hide session `TimeZone` or locale state, requiring a halt? Can an explicit `AT TIME ZONE 'UTC'` expression or raw range index replace it?",
+  "keywords": [
+    "postgres expression index immutable",
+    "generated always as stored postgres",
+    "functional index postgresql",
+    "timestamptz date index postgres",
+    "immutable wrapper function postgres",
+    "create index lower email postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Indexes on Expressions",
+  "reference_url": "https://www.postgresql.org/docs/current/indexes-expressional.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-TIME-0001",
+  "original_id": null,
+  "title": "TIMESTAMP WITHOUT TIME ZONE Session Drift and AT TIME ZONE Inversion",
+  "category": "TIME",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining timestamp columns or converting time zones in PostgreSQL queries",
+  "wound": "`TIMESTAMP WITHOUT TIME ZONE` drops UTC anchor semantics so values shift silently whenever server or session `TimeZone` changes. Applying `AT TIME ZONE` also reverses direction between `TIMESTAMP` and `TIMESTAMPTZ`, flipping offsets by twice the zone delta.",
+  "trap": "Declaring `TIMESTAMP` thinking it omits timezone complexity, or chaining `AT TIME ZONE 'UTC'` without checking the input operand type.",
+  "circuit_breaker": "If an event timestamp column uses `TIMESTAMP WITHOUT TIME ZONE` instead of `TIMESTAMPTZ`, stop and fix the column type.",
+  "reflex": "Store all absolute event instants in `TIMESTAMPTZ` (`TIMESTAMP WITH TIME ZONE`) and run application sessions in UTC. Verify the operand type before calling `AT TIME ZONE`.",
+  "socratic_probe": "Does any event column use `TIMESTAMP WITHOUT TIME ZONE`, requiring a halt? Have you verified whether `AT TIME ZONE` receives `TIMESTAMP` or `TIMESTAMPTZ`?",
+  "keywords": [
+    "postgres timestamptz vs timestamp",
+    "TIMESTAMP WITH TIME ZONE postgres",
+    "AT TIME ZONE postgresql",
+    "postgresql utc timestamp column",
+    "created_at column type postgres",
+    "session TimeZone postgresql"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Date/Time Types",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-datetime.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -284,6 +284,13 @@ _LANGUAGE_RULES = (
         ),
     ),
     (
+        "postgresql",
+        re.compile(
+            r"(?:\bpostgresql\b|\bpostgres\b|\bpl/?pgsql\b|\bpsql\b|\bpg_dump\b|\bpg_prove\b|\bpgtap\b|\btimestamptz\b|\bjsonb\b|\bautovacuum\b|\bpg_(?:try_)?advisory_(?:xact_)?(?:un)?lock(?:_shared)?\b|\bpg_stat_\w+|\bpg_locks\b|\bSECURITY\s+DEFINER\b|\bATTACH\s+PARTITION\b|\bVACUUM\s+FULL\b|\bFOR\s+NO\s+KEY\s+UPDATE\b|\bSKIP\s+LOCKED\b|\bVALIDATE\s+CONSTRAINT\b|\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\b|\bREFRESH\s+MATERIALIZED\s+VIEW\s+CONCURRENTLY\b|\bidle\s+in\s+transaction\b|\btext_pattern_ops\b|```(?:postgresql|postgres|plpgsql)\b|SCAR-(?:MF-)?LANG-POSTGRESQL)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "java",
         re.compile(
             r"(?:\bjava\b|\bjvm\b|\bNullPointerException\b|\bmaven\b|\bgradle\b|```java\b)",

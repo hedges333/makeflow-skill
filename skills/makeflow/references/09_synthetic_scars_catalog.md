@@ -29,6 +29,7 @@ references/
     ├── bash_shell.md                <-- Bash and POSIX Shell Stack Guide
     ├── dart_flutter.md              <-- Dart and Flutter Stack Guide
     ├── javascript.md                <-- JavaScript Stack Guide
+    ├── postgresql.md                <-- PostgreSQL Stack Guide
     ├── python.md                    <-- Python Stack Guide
     ├── sqlite.md                    <-- SQLite Stack Guide
     ├── typescript.md                <-- TypeScript Stack Guide

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0005",
+  "original_id": null,
+  "title": "SERIAL Sequence Ownership, Permission, and Bulk-Load Drift Versus IDENTITY",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining auto-incrementing integer primary keys in PostgreSQL tables",
+  "wound": "Legacy `SERIAL` and `BIGSERIAL` columns create separate sequences requiring extra `USAGE` grants. Manual inserts can also desynchronize sequence counters silently, and `LIKE` tables share those sequences unexpectedly.",
+  "trap": "Copying older PostgreSQL examples using `SERIAL` instead of SQL-standard `IDENTITY` columns introduced in PostgreSQL 10.",
+  "circuit_breaker": "",
+  "reflex": "Declare auto-increment keys as `BIGINT GENERATED ALWAYS AS IDENTITY`. Use `OVERRIDING SYSTEM VALUE` explicitly during controlled backfills and advance the sequence with `setval()` afterward.",
+  "socratic_probe": "Does this new PostgreSQL table use `BIGINT GENERATED ALWAYS AS IDENTITY` instead of legacy `SERIAL`? How will controlled backfills advance the identity sequence cleanly?",
+  "keywords": [
+    "postgres serial vs identity",
+    "GENERATED ALWAYS AS IDENTITY",
+    "BIGINT identity primary key",
+    "postgresql auto increment key",
+    "postgres sequence permissions",
+    "create table primary key postgres",
+    "bigserial replacement identity"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Wiki: Don't Do This (Don't use serial)",
+  "reference_url": "https://wiki.postgresql.org/wiki/Don%27t_Do_This",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

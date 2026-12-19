@@ -56,6 +56,9 @@ class TestExpandQueryLanguages(unittest.TestCase):
     self.assertEqual(LANGUAGE_QUERY_PARENTS["cpp"], ("c",))
     self.assertEqual(LANGUAGE_QUERY_PARENTS["sqlite"], ("sql",))
     self.assertEqual(LANGUAGE_QUERY_PARENTS["sqlite3"], ("sqlite",))
+    self.assertEqual(LANGUAGE_QUERY_PARENTS["postgresql"], ("sql",))
+    for pg_alias in ("postgres", "pg", "plpgsql", "psql"):
+      self.assertEqual(LANGUAGE_QUERY_PARENTS[pg_alias], ("postgresql",))
     for independent in (
         "javascript",
         "c",
@@ -92,6 +95,16 @@ class TestExpandQueryLanguages(unittest.TestCase):
     self.assertEqual(
         expand_query_languages("sqlite3"), ("sqlite3", "sqlite", "sql")
     )
+    self.assertEqual(
+        expand_query_languages("postgresql"), ("postgresql", "sql")
+    )
+    self.assertEqual(
+        expand_query_languages("  PostgreSQL  "), ("postgresql", "sql")
+    )
+    for pg_alias in ("postgres", "pg", "plpgsql", "psql"):
+      self.assertEqual(
+          expand_query_languages(pg_alias), (pg_alias, "postgresql", "sql")
+      )
     for independent in (
         "javascript",
         "c",
@@ -203,6 +216,12 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
             languages=["sqlite"],
             keywords=["sharedtoken", "sqlite_only"],
         ),
+        _make_scar(
+            "SCAR-LANG-POSTGRESQL-ARCH-0001",
+            title="PostgreSQL CONCURRENTLY index lock guard",
+            languages=["postgresql"],
+            keywords=["sharedtoken", "postgresql_only"],
+        ),
     ]
     for row in rows:
       upsert_scar(db_path, row)
@@ -264,6 +283,17 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
       sql_ids = {r["id"] for r in query_scars(db_path, language="sql")}
       self.assertEqual(sql_ids, {"SCAR-LANG-SQL-ARCH-0001"})
 
+      for pg_lang in ("postgresql", "postgres", "pg", "plpgsql", "psql"):
+        with self.subTest(pg_lang=pg_lang):
+          pg_ids = {r["id"] for r in query_scars(db_path, language=pg_lang)}
+          self.assertEqual(
+              pg_ids,
+              {
+                  "SCAR-LANG-POSTGRESQL-ARCH-0001",
+                  "SCAR-LANG-SQL-ARCH-0001",
+              },
+          )
+
       # FTS5 keyword + language filter path
       fts_ts_ids = {
           r["id"]
@@ -319,6 +349,22 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
           for r in query_scars(db_path, query="sharedtoken", language="sql")
       }
       self.assertEqual(fts_sql_ids, {"SCAR-LANG-SQL-ARCH-0001"})
+
+      for pg_lang in ("postgresql", "postgres", "pg", "plpgsql", "psql"):
+        with self.subTest(fts_pg_lang=pg_lang):
+          fts_pg_ids = {
+              r["id"]
+              for r in query_scars(
+                  db_path, query="sharedtoken", language=pg_lang
+              )
+          }
+          self.assertEqual(
+              fts_pg_ids,
+              {
+                  "SCAR-LANG-POSTGRESQL-ARCH-0001",
+                  "SCAR-LANG-SQL-ARCH-0001",
+              },
+          )
 
   def test_mcp_workflow_query_scars_inherits_parent_language_scars(
       self,
@@ -384,6 +430,26 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
       self.assertEqual(
           {s["id"] for s in sql_data["scars"]},
           {"SCAR-LANG-SQL-ARCH-0001"},
+      )
+
+      pg_resp = mcp_server.handle_tools_call(
+          94,
+          "workflow_query_scars",
+          {
+              "language": "postgresql",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "workspaceDir": tmpdir,
+          },
+      )
+      self.assertFalse(pg_resp["result"].get("isError"), pg_resp)
+      pg_data = json.loads(pg_resp["result"]["content"][0]["text"])
+      self.assertEqual(
+          {s["id"] for s in pg_data["scars"]},
+          {
+              "SCAR-LANG-POSTGRESQL-ARCH-0001",
+              "SCAR-LANG-SQL-ARCH-0001",
+          },
       )
 
   def test_legacy_unpopulated_languages_column_fallback_expands_parents(

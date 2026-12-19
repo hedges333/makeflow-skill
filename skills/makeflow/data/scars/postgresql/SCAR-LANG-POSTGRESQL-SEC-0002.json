@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SEC-0002",
+  "original_id": null,
+  "title": "PL/pgSQL Dynamic EXECUTE String Concatenation Instead of format('%I') and USING",
+  "category": "SEC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing dynamic SQL inside PL/pgSQL functions or procedures",
+  "wound": "Concatenating variables into `EXECUTE '...' || param` inside PL/pgSQL lets crafted table names, column names, or parameter strings inject arbitrary SQL and execute with the function's privileges.",
+  "trap": "Interpolating identifier or value parameters with `||` or `format('%s', ...)` inside dynamic PL/pgSQL statements instead of proper identifier quoting and `USING` parameter binding.",
+  "circuit_breaker": "If a PL/pgSQL `EXECUTE` statement concatenates unquoted parameters or uses `format('%s', ...)` for SQL values or identifiers, halt immediately.",
+  "reflex": "Quote dynamic identifiers strictly with `format('%I', ident)` (or `quote_ident()`) and pass all runtime values through `EXECUTE ... USING val1, val2` placeholders (`$1`, `$2`).",
+  "socratic_probe": "Does this PL/pgSQL `EXECUTE` statement concatenate parameters or use `%s`, requiring a halt? Are identifiers quoted with `format('%I')` and values bound via `USING`?",
+  "keywords": [
+    "plpgsql dynamic sql execute",
+    "postgres format %I identifier",
+    "plpgsql execute using parameters",
+    "quote_ident plpgsql function",
+    "dynamic table name plpgsql",
+    "create procedure execute postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: PL/pgSQL Executing Dynamic Commands",
+  "reference_url": "https://www.postgresql.org/docs/current/plpgsql-statements.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -477,6 +477,7 @@ def _collect_compatibility_errors():
       "haxe.md",
       "odin.md",
       "dlang.md",
+      "postgresql.md",
       "sqlite.md",
   ):
     guide_rel = os.path.join(
@@ -494,7 +495,7 @@ def _collect_compatibility_errors():
       errors.append("dlang.md must not use nonexistent 'dfmt --check' flag")
     else:
       print(
-          "✔ All 6 checked polyglot guides (GDScript, Nim, Haxe, Odin, D, SQLite) present."
+          "✔ All 7 checked polyglot guides (GDScript, Nim, Haxe, Odin, D, PostgreSQL, SQLite) present."
       )
 
   canonical_version = None

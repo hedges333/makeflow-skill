@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-CONC-0002",
+  "original_id": null,
+  "title": "SELECT FOR UPDATE Blocking Concurrent Foreign-Key Child Writes Instead of FOR NO KEY UPDATE",
+  "category": "CONC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Locking parent rows explicitly in PostgreSQL before updating non-key attributes",
+  "wound": "`SELECT ... FOR UPDATE` acquires PostgreSQL's strongest row lock, which conflicts with `FOR KEY SHARE` locks needed by concurrent child table `INSERT` and `UPDATE` foreign-key checks. Child writes stall unexpectedly during parent updates.",
+  "trap": "Using `SELECT ... FOR UPDATE` uniformly for every row lock even when the transaction never deletes the row or alters primary or unique key columns.",
+  "circuit_breaker": "",
+  "reflex": "Use `SELECT ... FOR NO KEY UPDATE` when locking a parent row strictly to modify non-key columns. Reserve `SELECT ... FOR UPDATE` for deletes or primary and unique key mutations.",
+  "socratic_probe": "Does this parent row lock modify only non-key columns where `FOR NO KEY UPDATE` applies? Will plain `FOR UPDATE` block concurrent child foreign-key inserts?",
+  "keywords": [
+    "select for update postgres",
+    "FOR NO KEY UPDATE postgresql",
+    "postgres row level locking",
+    "foreign key lock FOR KEY SHARE",
+    "parent child concurrent insert postgres",
+    "explicit row lock postgresql"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Explicit Locking (Row-Level Locks)",
+  "reference_url": "https://www.postgresql.org/docs/current/explicit-locking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

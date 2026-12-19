@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0002",
+  "original_id": null,
+  "title": "Full-Table Scan Locks When Adding CHECK or FOREIGN KEY Constraints Without NOT VALID",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding CHECK or FOREIGN KEY constraints to populated PostgreSQL tables",
+  "wound": "Running `ALTER TABLE ... ADD CONSTRAINT` without `NOT VALID` scans the full table while holding `ACCESS EXCLUSIVE` or `SHARE ROW EXCLUSIVE` locks. Live reads or writes stall across the entire scan duration.",
+  "trap": "Assuming PostgreSQL checks new `CHECK` or `FOREIGN KEY` constraints asynchronously in the background. Developers add validated constraints directly in one migration step on large tables.",
+  "circuit_breaker": "If a migration adds a `CHECK` or `FOREIGN KEY` constraint to a populated table without `NOT VALID`, halt immediately.",
+  "reflex": "Add the constraint with `NOT VALID` to enforce new writes under a brief lock. Then run `ALTER TABLE ... VALIDATE CONSTRAINT` under `SHARE UPDATE EXCLUSIVE` so reads and writes continue.",
+  "socratic_probe": "Does this `ADD CONSTRAINT` scan a populated table without `NOT VALID`, requiring a halt? Did you split validation into a separate `VALIDATE CONSTRAINT` step?",
+  "keywords": [
+    "add foreign key constraint",
+    "add check constraint postgres",
+    "NOT VALID constraint postgresql",
+    "ALTER TABLE VALIDATE CONSTRAINT",
+    "postgres constraint migration",
+    "SHARE UPDATE EXCLUSIVE constraint",
+    "online constraint validation"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: ALTER TABLE",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-altertable.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

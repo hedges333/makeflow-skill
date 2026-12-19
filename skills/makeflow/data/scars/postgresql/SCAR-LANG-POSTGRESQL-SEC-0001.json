@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SEC-0001",
+  "original_id": null,
+  "title": "SECURITY DEFINER Functions Without Fixed search_path Enabling Privilege Escalation",
+  "category": "SEC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring PostgreSQL SQL or PL/pgSQL functions with SECURITY DEFINER",
+  "wound": "A `SECURITY DEFINER` function without a fixed `search_path` resolves unqualified tables, functions, and operators using the caller's `search_path`. An unprivileged caller can shadow objects in `pg_temp` or `public` and execute arbitrary code as the privileged owner.",
+  "trap": "Writing `SECURITY DEFINER` functions with unqualified names assuming PostgreSQL automatically pins the owner's schema path at execution time.",
+  "circuit_breaker": "If any `SECURITY DEFINER` function omits `SET search_path` or puts `pg_temp` before trusted schemas, halt immediately.",
+  "reflex": "Default functions to `SECURITY INVOKER`. On every `SECURITY DEFINER` function, set `search_path = pg_catalog, pg_temp`, schema-qualify all objects, and revoke `EXECUTE` from `PUBLIC`.",
+  "socratic_probe": "Does this `SECURITY DEFINER` function omit a fixed `search_path` with `pg_temp` last, requiring a halt? Have you revoked `EXECUTE` from `PUBLIC` and schema-qualified every object?",
+  "keywords": [
+    "plpgsql security definer",
+    "postgres security definer search_path",
+    "create function search_path pg_catalog",
+    "postgresql function privilege hardening",
+    "security invoker vs definer postgres",
+    "revoke execute from public postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: CREATE FUNCTION (Writing SECURITY DEFINER Functions Safely)",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-createfunction.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

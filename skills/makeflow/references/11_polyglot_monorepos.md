@@ -26,6 +26,7 @@ In multi-language repositories (for example a Rust backend, a TypeScript web cli
 - Swift: `Package.swift`
 - Ruby: `Gemfile`
 - Standard SQL: `schema.sql`, `*.sql`, `dbt_project.yml`, `flyway.conf`, `migrations/`
+- PostgreSQL: `postgresql.conf`, `pg_hba.conf`, `.squawk.toml`, `schema.sql`, `migrations/`, `tests/*.sql` (`pgTAP`)
 - SQLite: `*.sqlite`, `*.sqlite3`, `schema.sql`, `migrations/`, `.sqlfluff`
 - Database Migrations (Cross-Stack): `migrations/`, `flyway.conf`, `liquibase.properties`, `alembic.ini`, `prisma/migrations/`, `drizzle.config.*` (routed to [`database_migrations.md`](./database_migrations.md))
 - R: `DESCRIPTION`, `NAMESPACE`, `renv.lock`, `*.R`

@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0006",
+  "original_id": null,
+  "title": "Missing Autovacuum Horizon Monitoring and Transaction ID Wraparound Shutdown",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring PostgreSQL autovacuum, replication slots, or prepared transactions on write-heavy databases",
+  "wound": "PostgreSQL uses 32-bit transaction IDs (`xid`) and refuses all new write commands once table age approaches wraparound. Disabling `autovacuum` or leaving abandoned replication slots and prepared transactions prevents tuple freezing until emergency shutdown occurs.",
+  "trap": "Turning off `autovacuum` on hot tables to save I/O or creating logical replication slots without monitoring `age(datfrozenxid)` and inactive slot lag.",
+  "circuit_breaker": "If a configuration disables `autovacuum` globally or leaves unmonitored logical replication slots on a write-heavy cluster, halt.",
+  "reflex": "Keep `autovacuum = on` and tune per-table scale factors and cost limits for hot tables. Monitor `age(datfrozenxid)`, `pg_replication_slots`, and `pg_prepared_xacts` with alerts well below wraparound thresholds.",
+  "socratic_probe": "Does any table configuration disable `autovacuum` or leave unmonitored replication slots, requiring a halt? How do alerts track `age(datfrozenxid)` before wraparound thresholds?",
+  "keywords": [
+    "postgres autovacuum configuration",
+    "postgresql transaction id wraparound",
+    "datfrozenxid monitoring postgres",
+    "autovacuum_freeze_max_age tuning",
+    "pg_replication_slots monitoring",
+    "pg_prepared_xacts cleanup",
+    "postgres tuple freezing"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Routine Vacuuming (Preventing Transaction ID Wraparound Failures)",
+  "reference_url": "https://www.postgresql.org/docs/current/routine-vacuuming.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

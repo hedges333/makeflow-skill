@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0001",
+  "original_id": null,
+  "title": "VACUUM FULL Exclusive Table Locks and Temporary Double Disk Usage",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reclaiming disk space or compacting bloated PostgreSQL tables",
+  "wound": "Running `VACUUM FULL` locks the entire table with `ACCESS EXCLUSIVE` for all reads and writes while rewriting the table and every index into new files. Disk usage temporarily doubles and can fill the volume.",
+  "trap": "Treating `VACUUM FULL` as a stronger routine maintenance command rather than an offline full-table rewrite.",
+  "circuit_breaker": "If a live maintenance script or runbook schedules `VACUUM FULL` against an online production table, halt immediately.",
+  "reflex": "Rely on tuned per-table `autovacuum` settings for normal dead-tuple reuse. Use `pg_repack` or planned offline maintenance windows with verified free disk space when shrinking OS files.",
+  "socratic_probe": "Does this maintenance task schedule `VACUUM FULL` on a live production table, requiring a halt? Can tuned `autovacuum` or online `pg_repack` reclaim space safely?",
+  "keywords": [
+    "postgres vacuum full",
+    "reclaim disk space postgresql",
+    "postgresql table bloat compaction",
+    "autovacuum tuning postgres",
+    "pg_repack online vacuum",
+    "vacuum analyze postgresql",
+    "shrink bloated table postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: VACUUM",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-vacuum.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

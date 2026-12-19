@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0003",
+  "original_id": null,
+  "title": "ON CONFLICT Partial Unique Index Predicate Mismatch and Sequence Gaps",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing PostgreSQL INSERT ON CONFLICT upserts against partial unique indexes or identity tables",
+  "wound": "PostgreSQL rejects `INSERT ... ON CONFLICT (col)` when uniqueness comes from a partial unique index unless the `ON CONFLICT` clause repeats the matching `WHERE` predicate. Every conflicting insert attempt also consumes and discards a sequence ID.",
+  "trap": "Listing only column names in `ON CONFLICT (col)` against a soft-delete partial index (`WHERE deleted_at IS NULL`) or assuming `ON CONFLICT DO NOTHING` preserves gapless 32-bit `INTEGER` sequences.",
+  "circuit_breaker": "If an `ON CONFLICT` targets a partial unique index without a matching index predicate `WHERE` clause, stop and align it.",
+  "reflex": "Repeat the exact partial index `WHERE` predicate inside `ON CONFLICT (cols) WHERE <predicate>`. Alternatively target a named constraint with `ON CONFLICT ON CONSTRAINT`. Use `BIGINT` identity keys on high-conflict upsert tables.",
+  "socratic_probe": "Does `ON CONFLICT` match the partial unique index `WHERE` predicate, or must you stop to align it? Will high conflict volume exhaust a 32-bit identity sequence?",
+  "keywords": [
+    "postgres insert on conflict",
+    "on conflict partial unique index",
+    "postgresql upsert where predicate",
+    "on conflict do update",
+    "on conflict on constraint",
+    "postgres sequence consumption upsert",
+    "soft delete unique index upsert"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: INSERT (ON CONFLICT Clause)",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-insert.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

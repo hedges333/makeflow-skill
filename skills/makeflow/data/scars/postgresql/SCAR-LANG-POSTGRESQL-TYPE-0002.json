@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-TYPE-0002",
+  "original_id": null,
+  "title": "Locale-Dependent MONEY Column Formatting and Rounding Loss Versus NUMERIC",
+  "category": "TYPE",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing currency amounts or prices in PostgreSQL tables",
+  "wound": "PostgreSQL `MONEY` parses and formats values using session `lc_monetary` and stores zero currency metadata. Mismatched client locales silently corrupt parsing, and fractional division rounds unpredictably.",
+  "trap": "Selecting PostgreSQL's built-in `MONEY` type for financial columns because its name sounds purpose-built for currency storage.",
+  "circuit_breaker": "If a PostgreSQL schema declares a `MONEY` column for currency values, stop and switch to `NUMERIC` or integer minor units.",
+  "reflex": "Store financial values in `NUMERIC(p, s)` (or `BIGINT` minor units) paired with an explicit ISO 4217 currency code column.",
+  "socratic_probe": "Does this schema declare PostgreSQL `MONEY`, requiring a halt before migration? Are financial columns stored as `NUMERIC` or `BIGINT` minor units with an ISO currency code?",
+  "keywords": [
+    "postgres money type",
+    "postgresql currency column numeric",
+    "lc_monetary postgres",
+    "financial column type postgresql",
+    "store prices in postgres",
+    "bigint minor units currency postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Monetary Types",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-money.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

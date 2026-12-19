@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0006",
+  "original_id": null,
+  "title": "Declarative Partitioning Key Constraints and ATTACH PARTITION Table Scans",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing PostgreSQL declarative partitioned tables and attaching existing tables as partitions",
+  "wound": "PostgreSQL rejects `PRIMARY KEY` and `UNIQUE` constraints on partitioned tables that omit any partition key column. Running `ATTACH PARTITION` without a pre-validated `CHECK` constraint scans the entire candidate table under `ACCESS EXCLUSIVE`.",
+  "trap": "Designing a partitioned table with an ID-only primary key or running `ATTACH PARTITION` directly on a large populated table.",
+  "circuit_breaker": "If `ATTACH PARTITION` targets a populated table without a matching pre-validated `CHECK` constraint, halt and add one first.",
+  "reflex": "Include all partition key columns in every `PRIMARY KEY` and `UNIQUE` constraint on partitioned tables. Add and validate a matching `CHECK` constraint before `ATTACH PARTITION`, then drop the redundant constraint.",
+  "socratic_probe": "Does every unique constraint on this partitioned table include all partition key columns? When must `ATTACH PARTITION` halt until a matching `CHECK` constraint is validated?",
+  "keywords": [
+    "postgres table partitioning",
+    "ATTACH PARTITION check constraint",
+    "partitioned table primary key",
+    "declarative partitioning postgresql",
+    "postgres unique constraint partition",
+    "range partition attach postgres",
+    "partition key columns unique"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Table Partitioning",
+  "reference_url": "https://www.postgresql.org/docs/current/ddl-partitioning.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
