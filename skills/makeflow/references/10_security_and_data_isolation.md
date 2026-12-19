@@ -82,6 +82,7 @@ Long-running workers and daemons must catch termination signals to release lockf
 6. Register child subprocesses with `register_subprocess` to terminate them gracefully before escalating to kill.
 7. Reap dead child processes non-blockingly with `SignalTrap.reap_zombies` using `waitpid` with `WNOHANG`.
 8. If a repeated signal arrives during shutdown, exit immediately with `os._exit` to prevent stuck workers.
+9. For multithreaded worker pools managing parallel child processes, apply `SCAR-SYS-09`. Guard registries with `threading.RLock`, broadcast `SIGTERM` before waiting, avoid `Popen(preexec_fn=...)`, and restrict `restore()` to the main thread.
 
 ## 8. Atomic Directory-Based Mutual Exclusion Locks (`SCAR-SYS-08`)
 

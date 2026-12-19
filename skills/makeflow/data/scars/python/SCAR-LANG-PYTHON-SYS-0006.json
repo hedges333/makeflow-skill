@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-LANG-PYTHON-SYS-0006",
+  "original_id": "SCAR-SYS-09",
+  "title": "Parallel Subprocess SIGTERM Broadcast and Multithreaded Worker Shutdown",
+  "category": "SYS",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGTERM",
+    "SIGKILL"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing parallel child subprocesses inside multithreaded Python worker pools with POSIX signal handlers",
+  "wound": "Multithreaded Python pools managing child subprocesses deadlock when a main-thread POSIX signal handler re-enters a non-reentrant lock. Serial waits multiply shutdown latency while late-registering children survive as orphans. Calling `Popen(preexec_fn=...)` deadlocks post-fork and binds `PR_SET_PDEATHSIG` to the spawning worker thread instead of the parent process. Off-main-thread `SignalTrap.restore()` calls discard saved OS signal handlers before main-thread exit.",
+  "trap": "Developers guard shared subprocess tables with `threading.Lock`, terminate children sequentially inside the lock, and register `subprocess.Popen` handles without checking shutdown state. Others attach `Popen(preexec_fn=...)` with `PR_SET_PDEATHSIG` inside thread pools or call `SignalTrap.restore()` from worker threads.",
+  "circuit_breaker": "If multithreaded Python code passes `preexec_fn` to `Popen` or guards signal-accessed subprocess tables with `threading.Lock`, stop immediately.",
+  "reflex": "Guard shared subprocess registries with `threading.RLock` so main-thread POSIX signal handlers never self-deadlock. Check a shutdown flag under lock inside `register_subprocess` and terminate late-registering `Popen` children outside the lock immediately. Broadcast `proc.terminate()` (`SIGTERM`) to every live child first, then wait against one shared `time.monotonic()` deadline outside the lock. Escalate remaining stragglers to `proc.kill()` (`SIGKILL`) after the shared deadline expires. Never pass `preexec_fn` (including `PR_SET_PDEATHSIG`) to `Popen` inside multithreaded worker pools. Guard `SignalTrap.restore()` with a main-thread check so worker threads never discard saved OS signal handlers.",
+  "socratic_probe": "If a multithreaded pool uses `threading.Lock` or `Popen(preexec_fn=...)`, will you halt and switch to `threading.RLock`? Does shutdown broadcast `SIGTERM` under one shared monotonic deadline and close the `register_subprocess` shutdown race? Does `SignalTrap.restore()` check for the main thread before clearing saved OS signal handlers?",
+  "keywords": [
+    "python ThreadPoolExecutor subprocess Popen",
+    "parallel worker SIGTERM broadcast shutdown",
+    "threading RLock signal handler registry",
+    "subprocess terminate monotonic deadline kill",
+    "SignalTrap register_subprocess restore main thread",
+    "subprocess Popen preexec_fn PR_SET_PDEATHSIG",
+    "multithreaded python child process cleanup",
+    "python POSIX signal handler worker pool",
+    "concurrent subprocess shutdown escalation",
+    "python parallel subprocess registry shutdown"
+  ],
+  "license": "MIT",
+  "reference_source": "Python 3 Documentation (subprocess.Popen, signal, threading.RLock)",
+  "reference_url": "https://docs.python.org/3/library/subprocess.html#subprocess.Popen",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

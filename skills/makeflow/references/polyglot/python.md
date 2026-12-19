@@ -172,6 +172,8 @@ Apply these practical defaults alongside strict `ruff check`, `mypy`, or `pyrigh
 - Pass explicit `argv` lists with `shell=False` to `subprocess.run()` and place `--` before dynamic positional operands.
 - Drain subprocess pipes with `subprocess.run(..., capture_output=True, timeout=...)` or `Popen.communicate()`, never `Popen.wait()`.
 - Pass a minimal allowlisted `env` mapping when spawning external tools so ambient `os.environ` secrets stay isolated.
+- Guard multithreaded subprocess registries with `threading.RLock` and broadcast `SIGTERM` under one shared `time.monotonic()` deadline (`SCAR-SYS-09`).
+- Never pass `preexec_fn` (such as `PR_SET_PDEATHSIG`) to `Popen` inside multithreaded Python worker pools (`SCAR-SYS-09`).
 - Never deserialize untrusted data with `pickle`, `marshal`, or `shelve`. Use JSON or explicit schema formats instead.
 - Generate API keys, session IDs, and nonces with `secrets.token_urlsafe()` or `secrets.token_hex()`, never `random`.
 - Compare tokens, API keys, and HMAC signatures with `hmac.compare_digest()` to prevent timing side channels.
