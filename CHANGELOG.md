@@ -139,6 +139,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-531: Rename scar lifecycle 'graduated' to 'automated', add 'hybrid' state, transition SCAR-TOOL-0016 and Semgrep seed scars, and keep legacy compatibility.
 - GH-549: Remove duplicate CI test steps, pin ruff and semgrep in requirements-dev.txt, cache .venv, deduplicate test-semgrep, and add mcp/__init__.py.
 - GH-550: Consolidate 11 bundled MaintainScarsScript pending checks into one contract test and AST anti-duplication guard in tests/test_build_scars_db.py.
+- GH-541: Standardize remaining Makeflow graduate CLI subcommands, library APIs, closeout receipts, docs, and tests to automate and automation. Preserve upstream graduation_status ingestion and legacy SQLite row migration.
 
 ### Fixed
 
