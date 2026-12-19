@@ -1982,7 +1982,7 @@ class TestMcpServerMultiDimensionalQueryScars(unittest.TestCase):
           13,
           "workflow_query_scars",
           {
-              "query": "",
+              "query": "SIGTERM",
               "workflowPhase": "Target 40: review",
               "dbPath": db_path,
           },
@@ -1995,7 +1995,7 @@ class TestMcpServerMultiDimensionalQueryScars(unittest.TestCase):
           131,
           "workflow_query_scars",
           {
-              "query": "",
+              "query": "SIGTERM",
               "workflowPhase": "T40",
               "dbPath": db_path,
           },
@@ -2130,7 +2130,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       resp_t15 = handle_tools_call(
           301,
           "workflow_query_scars",
-          {"query": "", "mfTarget": 15, "dbPath": db_path},
+          {"query": "Boundary", "mfTarget": 15, "dbPath": db_path},
       )
       data_t15 = json.loads(resp_t15["result"]["content"][0]["text"])
       self.assertEqual(data_t15["totalResults"], 1)
@@ -2145,7 +2145,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
           3010,
           "workflow_query_scars",
           {
-              "query": "",
+              "query": "Boundary",
               "mfTarget": 15,
               "dbPath": db_path,
               "refreshLoaded": True,
@@ -2165,7 +2165,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
       resp_t15_rem = handle_tools_call(
           3011,
           "workflow_query_scars",
-          {"query": "", "mfTarget": 15, "dbPath": db_path},
+          {"query": "Boundary", "mfTarget": 15, "dbPath": db_path},
       )
       data_t15_rem = json.loads(resp_t15_rem["result"]["content"][0]["text"])
       self.assertEqual(len(data_t15_rem["alreadyLoaded"]), 1)
@@ -2178,7 +2178,7 @@ class TestMcpServerOntologyAndMfTarget(unittest.TestCase):
           302,
           "workflow_query_scars",
           {
-              "query": "",
+              "query": "Guard",
               "mfTarget": 20,
               "limit": 5,
               "refreshLoaded": True,
@@ -3537,8 +3537,14 @@ class TestMcpDualEraProtocolAndScarsSchema(unittest.TestCase):
 
       for idx, filter_args in enumerate(
           (
-              {"mfTarget": 30, "dbPath": db_path, "refreshLoaded": True},
               {
+                  "query": "Framing",
+                  "mfTarget": 30,
+                  "dbPath": db_path,
+                  "refreshLoaded": True,
+              },
+              {
+                  "query": "Framing",
                   "workflowPhase": "Target 30: tdd",
                   "dbPath": db_path,
                   "refreshLoaded": True,
@@ -3637,7 +3643,11 @@ class TestMcpDualEraProtocolAndScarsSchema(unittest.TestCase):
               "method": "tools/call",
               "params": {
                   "name": "workflow_query_scars",
-                  "arguments": {"mfTarget": 30, "dbPath": db_path},
+                  "arguments": {
+                      "query": "Framing",
+                      "mfTarget": 30,
+                      "dbPath": db_path,
+                  },
               },
           }),
       ]
@@ -4860,6 +4870,7 @@ class TestMcpQueryScarsExcludeCategories(unittest.TestCase):
               req_id,
               "workflow_query_scars",
               {
+                  "query": "Observed",
                   "language": "universal",
                   "workflowPhase": "Target 20: plan",
                   key_name: ["WORKFLOW"],
@@ -5704,7 +5715,7 @@ class TestMcpGitAncestryTool(unittest.TestCase):
 
 
 class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
-  """GH-417: Tests configurable scars.queryLimit (default 25), env override, and per-call limit in MCP."""
+  """GH-417 / GH-522: Tests configurable scars.queryLimit (default unlimited), env override, per-call limit, and T15-T40 query enforcement in MCP."""
 
   def _seed_thirty_scars_db(self, db_path: str) -> None:
     """Seeds an isolated SQLite scars DB with 30 active complete Python scars."""
@@ -5773,10 +5784,10 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
       env.update(extra)
     return env
 
-  def test_mcp_workflow_query_scars_default_25_config_and_per_call_overrides(
+  def test_mcp_workflow_query_scars_unlimited_default_config_and_per_call_overrides(
       self,
   ) -> None:
-    """Verifies MCP schema, default 25 limit, config/env overrides (stacked and explicit dbPath), and per-call limit."""
+    """Verifies MCP schema, unlimited default, config/env overrides (stacked and explicit dbPath), and per-call limits."""
     with (
         tempfile.TemporaryDirectory() as ws_dir,
         tempfile.TemporaryDirectory() as fake_home,
@@ -5790,20 +5801,25 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
           self, ws_dir, env=self._isolated_server_env(fake_home)
       )
 
-      # 1. Schema advertises scars.queryLimit default 25 (no stale default 3)
+      # 1. Schema advertises unlimited default via scars.queryLimit and T15-T40 query requirement
       tools_resp = send_rpc(
           proc,
           {"jsonrpc": "2.0", "id": 500, "method": "tools/list", "params": {}},
       )
       tools_by_name = {t["name"]: t for t in tools_resp["result"]["tools"]}
-      limit_desc = tools_by_name["workflow_query_scars"]["inputSchema"][
+      q_props = tools_by_name["workflow_query_scars"]["inputSchema"][
           "properties"
-      ]["limit"]["description"]
+      ]
+      limit_desc = q_props["limit"]["description"]
+      self.assertEqual(q_props["limit"]["type"], "integer")
       self.assertIn("scars.queryLimit", limit_desc)
-      self.assertIn("25", limit_desc)
+      self.assertIn("unlimited", limit_desc.lower())
+      self.assertNotIn("0 or null", limit_desc.lower())
+      self.assertNotIn("default 25", limit_desc)
       self.assertNotIn("default 3", limit_desc)
+      self.assertIn("T15", q_props["query"]["description"])
 
-      # 2. Omitting limit uses canonical default of 25
+      # 2. Omitting limit uses unlimited default and returns all 30 matching scars
       default_resp = send_rpc(
           proc,
           {
@@ -5815,6 +5831,7 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
                   "arguments": {
                       "query": "mcplimitprobe",
                       "language": "python",
+                      "workflowPhase": "Target 30: tdd",
                       "workspaceDir": ws_dir,
                       "refreshLoaded": True,
                   },
@@ -5824,10 +5841,10 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
       self.assertFalse(default_resp["result"].get("isError"))
       default_data = json.loads(default_resp["result"]["content"][0]["text"])
       self.assertEqual(default_data["status"], "OK")
-      self.assertEqual(default_data["totalResults"], 25)
-      self.assertEqual(len(default_data["scars"]), 25)
+      self.assertEqual(default_data["totalResults"], 30)
+      self.assertEqual(len(default_data["scars"]), 30)
 
-      # 3. Project-local .workflow/config.json scars.queryLimit overrides default
+      # 3. Project-local .workflow/config.json positive scars.queryLimit caps omitted-limit calls
       cfg_path = os.path.join(ws_dir, ".workflow", "config.json")
       os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
       with open(cfg_path, "w", encoding="utf-8") as fh:
@@ -5878,7 +5895,7 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
       )
       self.assertEqual(explicit_db_data["totalResults"], 9)
 
-      # 5. Explicit per-call limit overrides configured scars.queryLimit
+      # 5. Explicit per-call positive and unlimited (0 / null) limits override configured cap
       override_resp = send_rpc(
           proc,
           {
@@ -5900,8 +5917,39 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
       override_data = json.loads(override_resp["result"]["content"][0]["text"])
       self.assertEqual(override_data["totalResults"], 4)
 
-      # 6. Invalid boolean or non-numeric per-call limit falls back to configured limit (9)
-      for idx, bad_limit in enumerate((True, "invalid"), start=505):
+      for req_id, unlim_arg in (
+          (5041, 0),
+          (5042, None),
+          (5043, "unlimited"),
+          (5044, "none"),
+          (5045, "null"),
+      ):
+        with self.subTest(per_call_unlimited=unlim_arg):
+          unlim_override_resp = send_rpc(
+              proc,
+              {
+                  "jsonrpc": "2.0",
+                  "id": req_id,
+                  "method": "tools/call",
+                  "params": {
+                      "name": "workflow_query_scars",
+                      "arguments": {
+                          "query": "mcplimitprobe",
+                          "language": "python",
+                          "workspaceDir": ws_dir,
+                          "limit": unlim_arg,
+                          "refreshLoaded": True,
+                      },
+                  },
+              },
+          )
+          unlim_override_data = json.loads(
+              unlim_override_resp["result"]["content"][0]["text"]
+          )
+          self.assertEqual(unlim_override_data["totalResults"], 30)
+
+      # 6. Invalid boolean, float, negative, or non-numeric per-call limit falls back to configured limit (9)
+      for idx, bad_limit in enumerate((True, False, 0.5, 3.5, "invalid", -2), start=505):
         with self.subTest(bad_limit=bad_limit):
           bad_lim_resp = send_rpc(
               proc,
@@ -5976,6 +6024,121 @@ class TestWorkflowQueryScarsConfigurableLimit(unittest.TestCase):
           env_explicit_resp["result"]["content"][0]["text"]
       )
       self.assertEqual(env_explicit_data["totalResults"], 2)
+
+      # 8. MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT=0 overrides positive file config to unlimited
+      env_unlim_proc = _start_mcp_server(
+          self,
+          ws_dir,
+          env=self._isolated_server_env(
+              fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": "0"}
+          ),
+      )
+      env_unlim_resp = send_rpc(
+          env_unlim_proc,
+          {
+              "jsonrpc": "2.0",
+              "id": 512,
+              "method": "tools/call",
+              "params": {
+                  "name": "workflow_query_scars",
+                  "arguments": {
+                      "query": "mcplimitprobe",
+                      "language": "python",
+                      "workspaceDir": ws_dir,
+                      "refreshLoaded": True,
+                  },
+              },
+          },
+      )
+      env_unlim_data = json.loads(
+          env_unlim_resp["result"]["content"][0]["text"]
+      )
+      self.assertEqual(env_unlim_data["totalResults"], 30)
+
+  def test_mcp_workflow_query_scars_requires_query_or_diagnostic_code_for_t15_to_t40(
+      self,
+  ) -> None:
+    """GH-522 Option A: Rejects empty query without diagnosticCode on T15-T40 while allowing diagnosticCode and non-T15-T40 filters."""
+    mcp_server = _load_mcp_server_module()
+    with tempfile.TemporaryDirectory() as ws_dir:
+      db_path = os.path.join(ws_dir, "phase_enforcement.db")
+      self._seed_thirty_scars_db(db_path)
+
+      # Add one diagnosticCode to scar 1 for diagnosticCode exemption verification
+      conn = sqlite3.connect(db_path)
+      try:
+        conn.execute(
+            "UPDATE scars SET diagnostic_codes = ? WHERE id = ?",
+            ('["EADDRINUSE"]', "SCAR-LOCAL-TEST-0001"),
+        )
+        conn.commit()
+      finally:
+        conn.close()
+
+      # Reject empty or whitespace query without diagnosticCode on T15, T20, T30, T40
+      blocked_cases = (
+          {"workflowPhase": "Target 15: archaeology", "language": "python"},
+          {"workflowPhase": "T15", "language": "python", "query": "   "},
+          {"workflowPhase": "Target 20: plan", "language": "universal"},
+          {"workflowPhase": "T20", "language": "python"},
+          {"workflowPhase": "Target 30: tdd", "language": "python"},
+          {"workflowPhase": "T30", "language": "python"},
+          {"workflowPhase": "Target 40: review", "language": "python"},
+          {"workflowPhase": "T40", "language": "python"},
+          {"mfTarget": 15, "language": "python"},
+          {"mfTarget": 20, "language": "python"},
+          {"mfTarget": 30, "language": "python"},
+          {"mfTarget": 40, "language": "python"},
+      )
+      for idx, base_args in enumerate(blocked_cases, start=600):
+        with self.subTest(blocked_args=base_args):
+          args = dict(base_args, dbPath=db_path, workspaceDir=ws_dir)
+          resp = mcp_server.handle_tools_call(
+              idx, "workflow_query_scars", args
+          )
+          self.assertIs(resp["result"].get("isError"), True)
+          err_text = resp["result"]["content"][0]["text"]
+          self.assertIn("query", err_text)
+          self.assertIn("diagnosticCode", err_text)
+
+      # Allow diagnosticCode without query on T30
+      diag_resp = mcp_server.handle_tools_call(
+          650,
+          "workflow_query_scars",
+          {
+              "workflowPhase": "Target 30: tdd",
+              "diagnosticCode": "EADDRINUSE",
+              "dbPath": db_path,
+              "workspaceDir": ws_dir,
+              "refreshLoaded": True,
+          },
+      )
+      self.assertFalse(diag_resp["result"].get("isError"))
+      diag_data = json.loads(diag_resp["result"]["content"][0]["text"])
+      self.assertEqual(diag_data["totalResults"], 1)
+      self.assertEqual(diag_data["scars"][0]["id"], "SCAR-LOCAL-TEST-0001")
+
+      # Allow non-T15-T40 metadata filters without query (language, source, T70)
+      for idx, allowed_args in enumerate(
+          (
+              {"language": "python"},
+              {"source": "local"},
+              {"workflowPhase": "Target 70: ci-triage"},
+              {"mfTarget": 70},
+          ),
+          start=660,
+      ):
+        with self.subTest(allowed_args=allowed_args):
+          args = dict(
+              allowed_args,
+              dbPath=db_path,
+              workspaceDir=ws_dir,
+              refreshLoaded=True,
+          )
+          resp = mcp_server.handle_tools_call(
+              idx, "workflow_query_scars", args
+          )
+          self.assertFalse(resp["result"].get("isError"), resp)
 
 
 class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
@@ -6234,6 +6397,7 @@ class TestMcpWorkflowQueryScarsSlimPayload(unittest.TestCase):
         "workflow_query_scars",
         {
             "dbPath": bundled_db,
+            "query": "python",
             "language": "python",
             "workflowPhase": "Target 15: archaeology",
             "limit": 10,

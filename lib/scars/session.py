@@ -283,7 +283,7 @@ def format_mcp_scar_reminder(
 def partition_session_scars(
     matches: Sequence[Dict[str, Any]],
     loaded_ids: Set[str],
-    limit: int = DEFAULT_SCAR_QUERY_LIMIT,
+    limit: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT,
     refresh_loaded: bool = False,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Set[str]]:
   """Partitions query matches into newly loaded scars and already-loaded reminders.
@@ -291,15 +291,20 @@ def partition_session_scars(
   Args:
     matches: Ordered list of matching scar dictionaries.
     loaded_ids: Set of scar IDs already returned in this session.
-    limit: Maximum number of results to emit (default 25).
+    limit: Optional maximum number of results to emit (``None`` or ``0`` means
+      unlimited; default ``DEFAULT_SCAR_QUERY_LIMIT`` which is ``None``).
     refresh_loaded: When True, emit full scar payloads even if previously loaded.
 
   Returns:
     Tuple of ``(selected_scars, already_loaded_reminders, updated_loaded_ids)``.
   """
-  eff_limit = max(1, limit)
+  if limit is None or isinstance(limit, bool) or limit == 0:
+    eff_limit: Optional[int] = None
+  else:
+    eff_limit = max(1, limit)
+
   if refresh_loaded:
-    selected = list(matches[:eff_limit])
+    selected = list(matches) if eff_limit is None else list(matches[:eff_limit])
     updated = set(loaded_ids) | {
         str(m["id"]) for m in selected if m.get("id")
     }
@@ -314,13 +319,17 @@ def partition_session_scars(
     else:
       new_scars.append(m)
 
-  selected_new = new_scars[:eff_limit]
+  selected_new = (
+      new_scars if eff_limit is None else new_scars[:eff_limit]
+  )
   updated_loaded = set(loaded_ids) | {
       str(m["id"]) for m in selected_new if m.get("id")
   }
   if selected_new:
     return selected_new, already_loaded, updated_loaded
   if already_loaded:
-    rem_slice = already_loaded[:eff_limit]
+    rem_slice = (
+        already_loaded if eff_limit is None else already_loaded[:eff_limit]
+    )
     return rem_slice, rem_slice, updated_loaded
   return [], [], updated_loaded

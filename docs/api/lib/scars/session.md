@@ -113,14 +113,15 @@ Returns:
   New reminder dictionary formatted for the MCP wire boundary without
   mutating ``reminder``.
 
-### `partition_session_scars(matches: Sequence[Dict[str, Any]], loaded_ids: Set[str], limit: int = DEFAULT_SCAR_QUERY_LIMIT, refresh_loaded: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Set[str]]`
+### `partition_session_scars(matches: Sequence[Dict[str, Any]], loaded_ids: Set[str], limit: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT, refresh_loaded: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Set[str]]`
 
 Partitions query matches into newly loaded scars and already-loaded reminders.
 
 Args:
   matches: Ordered list of matching scar dictionaries.
   loaded_ids: Set of scar IDs already returned in this session.
-  limit: Maximum number of results to emit (default 25).
+  limit: Optional maximum number of results to emit (``None`` or ``0`` means
+    unlimited; default ``DEFAULT_SCAR_QUERY_LIMIT`` which is ``None``).
   refresh_loaded: When True, emit full scar payloads even if previously loaded.
 
 Returns:

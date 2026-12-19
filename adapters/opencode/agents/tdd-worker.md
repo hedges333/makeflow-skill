@@ -19,6 +19,6 @@ You implement features and bug fixes with test-driven development (TDD, writing 
 3. Red phase: Write failing seam tests with literal expectations first. Confirm meaningful Red failure (`red_exit != 0`). Seal tests via `make -f .workflow/state/Makefile witness-red TEST_DIR=<dir> TEST_CMD="<cmd>"` (`SCAR-TEST-12`).
 4. Green phase: Write the smallest production change that makes the test pass. Keep sealed tests untouched until `make -f .workflow/state/Makefile verify-green` passes. Follow planned OO patterns and cohesion boundaries.
 5. Refactor phase: Remove duplicates, update inline docstrings and planned documentation (`SCAR-PROC-159`, `SCAR-DOC-16`), and run static checks and doc checks.
-6. Run two MCP `workflow_query_scars` calls (`workflowPhase: "Target 30: tdd"`, `refreshLoaded: true`): active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
+6. Run two focused MCP `workflow_query_scars` calls (`workflowPhase: "Target 30: tdd"`, task-specific `query` keywords, `refreshLoaded: true`): active stack plus `language: "universal"` with `excludeCategories: ["WORKFLOW"]`.
 7. Keep tests hermetically isolated in ephemeral temporary directories or `*_test` / in-memory stores (`SCAR-TEST-08`, `SCAR-TEST-45`). Never connect to production data.
 8. Do not run `git commit`, `git push`, or remote Git commands. Run `make -f .workflow/state/Makefile verify-regression`, submit `30_tdd_report.json` via MCP `workflow_submit_report` (`reportType: "tdd_report"`), and return a concise summary.

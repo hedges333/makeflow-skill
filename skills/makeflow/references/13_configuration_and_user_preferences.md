@@ -23,7 +23,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
    - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-16` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
-   - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` for the default maximum number of scars returned by `workflow_query_scars` when `limit` is omitted (default `25`, integer >= `1`).
+   - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` sets the default cap for `workflow_query_scars` when `limit` is omitted. Default is unlimited (`null`, `0`, or `unlimited`). Set an integer `>= 1` to cap results.
    - `MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT` set to `true` or `false` to control whether `workflow_query_scars` includes dormant scars by default when `includeDormant` and `lifecycle` are omitted (default `true`).
    - `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD` sets the positive integer exposure threshold (`>= 1`, default `3`) for Target 90 automation candidates.
    - `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS` for comma-separated local Semgrep rule directories or YAML files unioned across user-global and project-local configs.
@@ -70,7 +70,7 @@ Canonical defaults in `./default_config.json`:
    - `forge`: `{"provider": "auto", "host": "", "tokenEnvVar": ""}`. Selects the active Git forge provider (`"auto"`, `"github"`, `"pure_git"`, or a registered custom forge).
    - `tracker`: `{"provider": "auto", "baseUrl": "", "project": "", "tokenEnvVar": "", "enableRemoteClaims": false}`. Selects the active issue tracker provider (`"auto"`, `"github"`, `"local"`, or a registered custom tracker). Set `enableRemoteClaims` to `true` to publish and clean up non-force `refs/makeflow/claims/local-<N>` claim refs on `origin` for multi-machine Pure Git coordination.
    - `scars.databases`: `[".workflow/scars/scars_registry.db", "{agent_data}/scars_registry.db", "{plugin_root}/skills/makeflow/data/scars_registry.db"]`. Ordered SQLite scar database cascade supporting `{workspace}`, `{agent_data}`, `{plugin_root}`, and `~` tokens. Higher-precedence databases override matching scar IDs in lower tiers.
-   - `scars.queryLimit`: `25` (default). Positive integer (`>= 1`) setting the default maximum number of scars returned by `workflow_query_scars` when callers omit `limit`. Invalid values fall back safely to `25`. Explicit per-call `limit` arguments override this setting.
+   - `scars.queryLimit`: `null` (default, unlimited). Set an integer `>= 1` to cap omitted-`limit` queries. Set `null` or `0` for unlimited results. Invalid values fall back to `null`. Explicit per-call `limit` overrides this setting.
    - `scars.includeDormant`: `true` (default). Boolean setting whether `workflow_query_scars` and `query_scars()` include dormant scars alongside `active` and `hybrid` scars when callers omit `includeDormant` and `lifecycle`. Invalid values fall back safely to `true`. `automated` scars stay excluded unless selected with `lifecycle`. Explicit per-call `includeDormant` or `lifecycle` arguments override this setting.
    - `scars.automationExposureThreshold`: `3` (default). Positive integer (`>= 1`) setting the cumulative `N_exposed` threshold for Target 90 automation candidates. Invalid values fall back safely to `3`. Explicit CLI `--threshold` arguments override this setting.
    - `semgrep.extraRuleDirs`: `[]` (default). List of local Semgrep rule directories or YAML files unioned across user-global, project-local, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`. Supports `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and workspace-relative paths. Makeflow also auto-discovers optional `.workflow/rules/` and `<agent_plugin_data>/rules/` alongside bundled MIT rules offline. Configured paths fail closed if missing.
@@ -168,7 +168,7 @@ Copy [`.workflow/config.json.example`](../../../.workflow/config.json.example) t
       "{agent_data}/scars_registry.db",
       "{plugin_root}/skills/makeflow/data/scars_registry.db"
     ],
-    "queryLimit": 25,
+    "queryLimit": null,
     "includeDormant": true,
     "automationExposureThreshold": 3
   },

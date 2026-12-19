@@ -15,7 +15,7 @@ from lib.config.defaults import (
     DEFAULT_SCAR_INCLUDE_DORMANT,
     DEFAULT_SCAR_QUERY_LIMIT,
 )
-from lib.config.normalizers import _parse_positive_int
+from lib.config.normalizers import parse_scar_query_limit
 from lib.scars.metadata import _normalize_workflow_phases, parse_json_list
 from lib.scars.ontology import (
     TARGET_INT_TO_PHASE_LABEL,
@@ -52,24 +52,25 @@ def _normalized_lifecycle_sql(col: str = "s.lifecycle") -> str:
 
 def resolve_scar_query_limit(
     config: Optional[Mapping[str, Any]] = None,
-) -> int:
+) -> Optional[int]:
   """Resolves the effective default scar query limit from workflow config.
 
   Reads ``config["scars"]["queryLimit"]`` when a workflow configuration mapping
-  is provided and validates it as a positive integer (>= 1). Falls back to
-  ``DEFAULT_SCAR_QUERY_LIMIT`` (25) when omitted or invalid.
+  is provided. Returns a positive integer cap (``>= 1``) when configured, or
+  ``None`` (unlimited) when set to ``None``/``0``/``"unlimited"``, omitted, or
+  invalid.
 
   Args:
     config: Optional resolved workflow configuration mapping containing a
       ``scars`` section.
 
   Returns:
-    Positive integer scar query limit.
+    Positive integer scar query limit, or ``None`` for unlimited results.
   """
   if isinstance(config, Mapping):
     scars_cfg = config.get("scars")
     if isinstance(scars_cfg, Mapping):
-      return _parse_positive_int(
+      return parse_scar_query_limit(
           scars_cfg.get("queryLimit"), DEFAULT_SCAR_QUERY_LIMIT
       )
   return DEFAULT_SCAR_QUERY_LIMIT
@@ -110,7 +111,8 @@ class ScarQueryFilter:
     language: Optional normalized language tag filter. Expands superset languages
       through ``expand_query_languages`` (for example ``typescript`` ->
       ``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``).
-    limit: Maximum number of matching scars to return (default 25).
+    limit: Optional maximum number of matching scars to return (``None`` or
+      ``0`` means unlimited; default ``None``).
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
@@ -132,7 +134,7 @@ class ScarQueryFilter:
   query: str = ""
   category: Optional[str] = None
   language: Optional[str] = None
-  limit: int = DEFAULT_SCAR_QUERY_LIMIT
+  limit: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT
   source: Optional[str] = None
   framework: Optional[str] = None
   diagnostic_code: Optional[str] = None
@@ -1117,11 +1119,18 @@ def _resolve_query_filter(
         and str(query_filter.lifecycle).strip()
         else None
     )
+    filter_limit = (
+        None
+        if query_filter.limit is None
+        or isinstance(query_filter.limit, bool)
+        or query_filter.limit == 0
+        else max(1, query_filter.limit)
+    )
     return ScarQueryFilter(
         query=query_filter.query or "",
         category=query_filter.category,
         language=query_filter.language,
-        limit=max(1, query_filter.limit),
+        limit=filter_limit,
         source=query_filter.source,
         framework=query_filter.framework,
         diagnostic_code=query_filter.diagnostic_code,
@@ -1141,11 +1150,12 @@ def _resolve_query_filter(
       if lifecycle is not None and str(lifecycle).strip()
       else None
   )
-  resolved_limit = (
-      max(1, limit)
-      if limit is not None and not isinstance(limit, bool)
-      else resolve_scar_query_limit(config)
-  )
+  if limit is None or isinstance(limit, bool):
+    resolved_limit = resolve_scar_query_limit(config)
+  elif limit == 0:
+    resolved_limit = None
+  else:
+    resolved_limit = max(1, limit)
   resolved_include_dormant = (
       bool(include_dormant)
       if include_dormant is not None
@@ -1235,7 +1245,7 @@ def _query_scars_connection(
         ):
           continue
         matched.append(formatted)
-        if len(matched) >= eff_limit:
+        if eff_limit is not None and len(matched) >= eff_limit:
           break
       return matched
 
@@ -1252,7 +1262,7 @@ def _query_scars_connection(
       )
       if filtered_sql is None:
         return []
-      if has_shadow:
+      if has_shadow or eff_limit is None:
         filtered_sql += "ORDER BY rank"
       else:
         filtered_sql += "ORDER BY rank LIMIT ?"
@@ -1331,7 +1341,7 @@ def _query_scars_connection(
       )
       if filtered_sql is None:
         return []
-      if has_shadow:
+      if has_shadow or eff_limit is None:
         filtered_sql += "ORDER BY s.id ASC"
       else:
         filtered_sql += "ORDER BY s.id ASC LIMIT ?"
@@ -1483,9 +1493,11 @@ def query_scars(
       via ``expand_query_languages`` so ``typescript`` matches ``typescript``
       and ``javascript`` scars and ``cpp`` matches ``cpp`` and ``c`` scars
       without reverse leakage.
-    limit: Optional maximum number of matching scars to return. When omitted,
-      resolves from ``config["scars"]["queryLimit"]`` or falls back to
-      ``DEFAULT_SCAR_QUERY_LIMIT`` (25).
+    limit: Optional maximum number of matching scars to return. Pass ``>= 1``
+      to cap results or ``0`` to force unlimited results even when config sets
+      a positive limit. When omitted, resolves from
+      ``config["scars"]["queryLimit"]`` or falls back to
+      ``DEFAULT_SCAR_QUERY_LIMIT`` (``None``, unlimited).
     source: Optional source filter (``makeflow``, ``upstream``, ``local``,
       ``user``, or ``custom``).
     framework: Optional framework or library filter.
@@ -1550,9 +1562,11 @@ def query_scars(
   shadowed_original_ids: Set[str] = set()
 
   for idx, single_path in enumerate(existing_paths):
-    remaining = eff_limit - len(combined)
-    if remaining <= 0:
-      break
+    remaining: Optional[int] = None
+    if eff_limit is not None:
+      remaining = eff_limit - len(combined)
+      if remaining <= 0:
+        break
     tier_filter = ScarQueryFilter(
         query=qfilter.query,
         category=qfilter.category,
@@ -1578,7 +1592,7 @@ def query_scars(
     )
     for row in db_matches:
       combined.append(row)
-      if len(combined) >= eff_limit:
+      if eff_limit is not None and len(combined) >= eff_limit:
         return combined
 
     if idx < len(existing_paths) - 1:

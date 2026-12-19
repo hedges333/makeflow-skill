@@ -258,10 +258,10 @@ class TestScarsInjectableSeams(unittest.TestCase):
             query_filter=ScarQueryFilter(query="sqlite", language="python"),
         )
 
-  def test_query_scars_default_limit_25_config_override_and_explicit_limit(
+  def test_query_scars_unlimited_default_config_override_and_explicit_limit(
       self,
   ) -> None:
-    """GH-417: Verifies default limit 25, config override, explicit limit, and session default."""
+    """GH-417 / GH-522: Verifies unlimited default limit, config/per-call caps, multi-tier unlimited, and session partitioning."""
     from lib.scars.indexing import enrich_scars_cursor, populate_scars_fts
     from lib.scars.query import (
         DEFAULT_SCAR_QUERY_LIMIT,
@@ -272,27 +272,31 @@ class TestScarsInjectableSeams(unittest.TestCase):
     from lib.scars.schema import init_scars_db_schema
     from lib.scars.session import partition_session_scars
 
-    self.assertEqual(DEFAULT_SCAR_QUERY_LIMIT, 25)
-    self.assertEqual(ScarQueryFilter().limit, 25)
-    self.assertEqual(resolve_scar_query_limit(None), 25)
-    self.assertEqual(resolve_scar_query_limit({}), 25)
+    self.assertIsNone(DEFAULT_SCAR_QUERY_LIMIT)
+    self.assertIsNone(ScarQueryFilter().limit)
+    self.assertIsNone(resolve_scar_query_limit(None))
+    self.assertIsNone(resolve_scar_query_limit({}))
     self.assertEqual(resolve_scar_query_limit({"scars": {"queryLimit": 9}}), 9)
     self.assertEqual(
         resolve_scar_query_limit({"scars": {"queryLimit": " 14 "}}), 14
     )
-    for bad in (0, -3, True, False, None, "", "bad", ["5"]):
+    for unlimited in (None, 0, "0", " 0 ", "none", "null", "unlimited"):
+      with self.subTest(unlimited_config_limit=unlimited):
+        self.assertIsNone(
+            resolve_scar_query_limit({"scars": {"queryLimit": unlimited}})
+        )
+    for bad in (-3, True, False, "", "bad", ["5"]):
       with self.subTest(bad_config_limit=bad):
-        self.assertEqual(
-            resolve_scar_query_limit({"scars": {"queryLimit": bad}}), 25
+        self.assertIsNone(
+            resolve_scar_query_limit({"scars": {"queryLimit": bad}})
         )
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-      db_file = os.path.join(tmpdir, "thirty_scars.db")
-      conn = sqlite3.connect(db_file)
+    def _seed_db(db_path: str, id_range: range, prefix: str = "SCAR-LOCAL-TEST") -> None:
+      conn = sqlite3.connect(db_path)
       try:
         init_scars_db_schema(conn)
         cur = conn.cursor()
-        for idx in range(1, 31):
+        for idx in id_range:
           cur.execute(
               "INSERT INTO scars (id, title, category, category_slug, visibility, "
               "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
@@ -301,7 +305,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
               "keywords, languages, frameworks, diagnostic_codes, active, vetted, override) "
               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0)",
               (
-                  f"SCAR-LOCAL-TEST-{idx:04d}",
+                  f"{prefix}-{idx:04d}",
                   f"Limit verification scar {idx}",
                   "TEST",
                   "test",
@@ -315,7 +319,7 @@ class TestScarsInjectableSeams(unittest.TestCase):
                   f"Raw trap {idx}",
                   "",
                   f"Raw reflex {idx}",
-                  f"hash-{idx}",
+                  f"hash-{prefix}-{idx}",
                   f"Wound {idx}.",
                   f"Trap {idx}.",
                   "",
@@ -334,32 +338,124 @@ class TestScarsInjectableSeams(unittest.TestCase):
       finally:
         conn.close()
 
-      # Default limit is 25 when omitted
-      default_rows = query_scars(db_file, language="python")
-      self.assertEqual(len(default_rows), 25)
+    with tempfile.TemporaryDirectory() as tmpdir:
+      db_file = os.path.join(tmpdir, "thirty_scars.db")
+      _seed_db(db_file, range(1, 31))
 
-      # ScarQueryFilter default limit is 25
-      filter_rows = query_scars(
-          db_file, query_filter=ScarQueryFilter(language="python")
+      # Default omitted limit returns all 30 scars for both FTS5 search and filter queries
+      default_fts_rows = query_scars(
+          db_file, query="limitprobe", language="python"
       )
-      self.assertEqual(len(filter_rows), 25)
+      self.assertEqual(len(default_fts_rows), 30)
+      default_filter_rows = query_scars(db_file, language="python")
+      self.assertEqual(len(default_filter_rows), 30)
 
-      # Config override applies when limit is omitted
+      # ScarQueryFilter default limit=None and explicit limit=0 return all 30 scars
+      filter_rows = query_scars(
+          db_file,
+          query_filter=ScarQueryFilter(query="limitprobe", language="python"),
+      )
+      self.assertEqual(len(filter_rows), 30)
+      filter_zero_rows = query_scars(
+          db_file,
+          query_filter=ScarQueryFilter(
+              query="limitprobe", language="python", limit=0
+          ),
+      )
+      self.assertEqual(len(filter_zero_rows), 30)
+
+      # Configured positive cap applies when limit is omitted
       cfg_rows = query_scars(
           db_file,
+          query="limitprobe",
           language="python",
           config={"scars": {"queryLimit": 7}},
       )
       self.assertEqual(len(cfg_rows), 7)
 
-      # Explicit per-call limit overrides configured limit
+      # Configured unlimited (0 or None) returns all 30 scars
+      for unlim_cfg in (0, None):
+        with self.subTest(unlim_cfg=unlim_cfg):
+          unlim_rows = query_scars(
+              db_file,
+              query="limitprobe",
+              language="python",
+              config={"scars": {"queryLimit": unlim_cfg}},
+          )
+          self.assertEqual(len(unlim_rows), 30)
+
+      # Explicit per-call positive limit overrides configured limit
       explicit_rows = query_scars(
           db_file,
+          query="limitprobe",
           language="python",
           limit=4,
           config={"scars": {"queryLimit": 7}},
       )
       self.assertEqual(len(explicit_rows), 4)
+
+      # Explicit per-call limit=0 overrides configured positive limit to unlimited
+      explicit_unlim_rows = query_scars(
+          db_file,
+          query="limitprobe",
+          language="python",
+          limit=0,
+          config={"scars": {"queryLimit": 7}},
+      )
+      self.assertEqual(len(explicit_unlim_rows), 30)
+
+      # Multi-tier unlimited query collects all non-shadowed scars across tiers
+      tier1_file = os.path.join(tmpdir, "tier1_scars.db")
+      _seed_db(tier1_file, range(1, 3), prefix="SCAR-LOCAL-TEST")
+      conn = sqlite3.connect(tier1_file)
+      try:
+        cur = conn.cursor()
+        for idx in range(1, 9):
+          cur.execute(
+              "INSERT INTO scars (id, title, category, category_slug, visibility, "
+              "workflow_phases, ss_targets, mf_targets, applies_when, graduation_status, "
+              "raw_wound, raw_trap, raw_circuit_breaker, raw_reflex, raw_hash, "
+              "wound, trap, circuit_breaker, reflex, socratic_probe, source, "
+              "keywords, languages, frameworks, diagnostic_codes, active, vetted, override) "
+              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0)",
+              (
+                  f"SCAR-LOCAL-TIER1-{idx:04d}",
+                  f"Tier1 scar {idx}",
+                  "TEST",
+                  "test",
+                  "local",
+                  '["Target 30: tdd"]',
+                  "[]",
+                  "[30]",
+                  "Python testing",
+                  "local",
+                  f"Raw wound t1 {idx}",
+                  f"Raw trap t1 {idx}",
+                  "",
+                  f"Raw reflex t1 {idx}",
+                  f"hash-t1-{idx}",
+                  f"Wound t1 {idx}.",
+                  f"Trap t1 {idx}.",
+                  "",
+                  f"Reflex t1 {idx}.",
+                  f"Did tier1 probe {idx} pass?",
+                  "local",
+                  '["limitprobe", "python"]',
+                  '["python"]',
+                  "[]",
+                  "[]",
+              ),
+          )
+        enrich_scars_cursor(cur)
+        populate_scars_fts(cur)
+        conn.commit()
+      finally:
+        conn.close()
+
+      stacked_rows = query_scars(
+          [tier1_file, db_file], query="limitprobe", language="python"
+      )
+      self.assertEqual(len(stacked_rows), 38)
 
       # Mixing query_filter with limit or config raises ValueError
       with self.assertRaises(ValueError):
@@ -375,13 +471,46 @@ class TestScarsInjectableSeams(unittest.TestCase):
             query_filter=ScarQueryFilter(language="python"),
         )
 
-      # partition_session_scars defaults to 25 when limit is omitted
-      thirty_rows = query_scars(db_file, language="python", limit=30)
-      self.assertEqual(len(thirty_rows), 30)
-      selected, already, updated = partition_session_scars(thirty_rows, set())
-      self.assertEqual(len(selected), 25)
-      self.assertEqual(already, [])
-      self.assertEqual(len(updated), 25)
+      # partition_session_scars defaults to unlimited (None) and accepts limit=0
+      for unlim_session in (None, 0):
+        with self.subTest(unlim_session=unlim_session):
+          selected, already, updated = partition_session_scars(
+              default_fts_rows, set(), limit=unlim_session
+          )
+          self.assertEqual(len(selected), 30)
+          self.assertEqual(already, [])
+          self.assertEqual(len(updated), 30)
+
+      selected_default, already_default, updated_default = partition_session_scars(
+          default_fts_rows, set()
+      )
+      self.assertEqual(len(selected_default), 30)
+      self.assertEqual(already_default, [])
+      self.assertEqual(len(updated_default), 30)
+
+      # Unlimited reminders and refresh_loaded preserve all 30 matches
+      all_ids = {r["id"] for r in default_fts_rows}
+      rem_sel, rem_list, rem_upd = partition_session_scars(
+          default_fts_rows, all_ids, limit=None
+      )
+      self.assertEqual(len(rem_sel), 30)
+      self.assertEqual(len(rem_list), 30)
+      self.assertEqual(rem_upd, all_ids)
+
+      ref_sel, ref_already, ref_upd = partition_session_scars(
+          default_fts_rows, all_ids, limit=None, refresh_loaded=True
+      )
+      self.assertEqual(len(ref_sel), 30)
+      self.assertEqual(ref_already, [])
+      self.assertEqual(ref_upd, all_ids)
+
+      # Explicit positive limit still caps partition_session_scars
+      capped_sel, capped_already, capped_upd = partition_session_scars(
+          default_fts_rows, set(), limit=5
+      )
+      self.assertEqual(len(capped_sel), 5)
+      self.assertEqual(capped_already, [])
+      self.assertEqual(len(capped_upd), 5)
 
   def test_resolve_scar_include_dormant_and_query_scars_config_defaults(
       self,

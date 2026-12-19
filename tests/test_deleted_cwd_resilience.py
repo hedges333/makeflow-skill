@@ -316,6 +316,7 @@ class TestMcpAndScarsDeletedCwdResilience(unittest.TestCase):
               101,
               "workflow_query_scars",
               {
+                  "query": "python",
                   "language": "python",
                   "workflowPhase": "Target 30: tdd",
                   "limit": 2,
