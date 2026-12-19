@@ -59,9 +59,9 @@ from lib.scars.db import (
     LIFECYCLE_ACTIVE,
     LIFECYCLE_AUTOMATED,
     VALID_SCAR_LIFECYCLES,
-    build_graduation_prompt,
-    evaluate_graduation_crossover,
-    graduate_scar_in_db,
+    automate_scar_in_db,
+    build_automation_prompt,
+    evaluate_automation_crossover,
     next_tier_scar_id,
     normalize_enforced_by,
     normalize_lifecycle,
@@ -348,7 +348,7 @@ class SqliteScarStore:
         "lifecycle": norm_lifecycle,
         "enforcedBy": norm_enforced,
         "updated": bool(upsert_receipt["updated"]),
-        "graduationPrompt": build_graduation_prompt(final_id),
+        "automationPrompt": build_automation_prompt(final_id),
     }
 
   def set_lifecycle(
@@ -1119,9 +1119,9 @@ _CLOSEOUT_TRIAGE_JSON_EPILOG = """\
 
   Per-entry fields (1-to-1 covering candidateIndex 1..N):
     - candidateIndex (int, required): 1-based item index from audit output.
-    - disposition (str, required): saved, hybrid, automated, graduated, dismissed, or already_handled.
-    - axis (str): axis1, axis2, axis3a, or axis3b. Required for dismissed or already_handled. Defaults to axis1 for saved, hybrid, automated, or graduated.
-    - scarId (str): Required for saved, hybrid, automated, or graduated. Forbidden for dismissed or already_handled.
+    - disposition (str, required): saved, hybrid, automated, dismissed, or already_handled.
+    - axis (str): axis1, axis2, axis3a, or axis3b. Required for dismissed or already_handled. Defaults to axis1 for saved, hybrid, or automated.
+    - scarId (str): Required for saved, hybrid, or automated. Forbidden for dismissed or already_handled.
     - reference (str): Required for already_handled (PR/test path or open issue ID).
     - summary (str): Required for already_handled (plain-English summary).
     - reason (str): Required for dismissed unless top-level reason or --reason is set. Optional otherwise.
@@ -1168,7 +1168,7 @@ def _parse_lifecycle_arg(raw: str) -> str:
 
 
 def _parse_enforced_lifecycle_arg(raw: str) -> str:
-  """Normalize CLI ``graduate --lifecycle`` values to ``automated`` or ``hybrid``."""
+  """Normalize CLI ``automate --lifecycle`` values to ``automated`` or ``hybrid``."""
   try:
     normalized = normalize_lifecycle(raw)
   except ValueError as exc:
@@ -1176,7 +1176,7 @@ def _parse_enforced_lifecycle_arg(raw: str) -> str:
   if normalized not in ENFORCED_SCAR_LIFECYCLES:
     valid = ", ".join(ENFORCED_SCAR_LIFECYCLES)
     raise argparse.ArgumentTypeError(
-        f"Invalid graduate lifecycle '{raw}'. Expected one of: {valid}."
+        f"Invalid automate lifecycle '{raw}'. Expected one of: {valid}."
     )
   return normalized
 
@@ -1277,34 +1277,34 @@ class ScarMinerScript(BaseScript):
     save_p.add_argument("--home", default=None, help="Home directory override.")
     _add_scar_record_args(save_p)
 
-    grad_p = subparsers.add_parser(
-        "graduate",
+    auto_p = subparsers.add_parser(
+        "automate",
         help="Transition an active scar to deterministic enforcement ('automated' or 'hybrid').",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--tier",
         required=True,
         choices=("project", "user", "custom"),
         help="Target storage tier.",
     )
-    grad_p.add_argument("--workspace", default=None, help="Project root directory.")
-    grad_p.add_argument(
+    auto_p.add_argument("--workspace", default=None, help="Project root directory.")
+    auto_p.add_argument(
         "--custom-db",
         default=None,
         help="Custom SQLite database path for custom tier.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--id",
         dest="scar_id",
         required=True,
         help="Existing scar ID to transition to automated or hybrid enforcement.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--enforced-by",
         required=True,
         help="Deterministic lint, test, schema gate, or hook reference enforcing the rule.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--lifecycle",
         type=_parse_enforced_lifecycle_arg,
         choices=ENFORCED_SCAR_LIFECYCLES,
@@ -1314,26 +1314,26 @@ class ScarMinerScript(BaseScript):
             "from default prose queries) or 'hybrid' (keeps scar in default prose queries)."
         ),
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--d-cost",
         type=float,
         default=None,
         help="Optional deterministic implementation cost D for D < N * C evaluation.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--n-runs",
         type=float,
         default=None,
         help="Optional expected future runs N for D < N * C evaluation.",
     )
-    grad_p.add_argument(
+    auto_p.add_argument(
         "--c-cost",
         type=float,
         default=None,
         help="Optional per-run prose cost C for D < N * C evaluation.",
     )
-    grad_p.add_argument("--agent", default=None, help="Agent name override.")
-    grad_p.add_argument("--home", default=None, help="Home directory override.")
+    auto_p.add_argument("--agent", default=None, help="Agent name override.")
+    auto_p.add_argument("--home", default=None, help="Home directory override.")
 
     cfg_p = subparsers.add_parser(
         "save-config",
@@ -1516,12 +1516,6 @@ class ScarMinerScript(BaseScript):
         help="Seal closeout after transitioning one or more scars to full automated enforcement.",
     )
     disp_group.add_argument(
-        "--graduated",
-        action="store_true",
-        default=False,
-        help="Legacy alias for --automated; seals closeout after automating one or more scars.",
-    )
-    disp_group.add_argument(
         "--dismissed",
         action="store_true",
         default=False,
@@ -1562,7 +1556,7 @@ class ScarMinerScript(BaseScript):
         "--scar-id",
         action="append",
         default=[],
-        help="Saved, hybrid, automated, or graduated scar ID (repeatable).",
+        help="Saved, hybrid, or automated scar ID (repeatable).",
     )
     closeout_p.add_argument(
         "--reason",
@@ -1706,7 +1700,7 @@ class ScarMinerScript(BaseScript):
     self._emit_json(receipt)
     return 0
 
-  def _run_graduate(self) -> int:
+  def _run_automate(self) -> int:
     ns = self.parsed_args
     target_db = self._resolve_tier_db_path(ns)
     metrics = (ns.d_cost, ns.n_runs, ns.c_cost)
@@ -1716,12 +1710,12 @@ class ScarMinerScript(BaseScript):
         raise ValueError(
             "Provide all three --d-cost, --n-runs, and --c-cost flags together for D < N * C evaluation."
         )
-      assessment = evaluate_graduation_crossover(
+      assessment = evaluate_automation_crossover(
           ns.d_cost, ns.n_runs, ns.c_cost
       ).to_dict()
 
     validated_id = validate_scar_id(ns.scar_id)
-    result = graduate_scar_in_db(
+    result = automate_scar_in_db(
         target_db,
         validated_id,
         ns.enforced_by,
@@ -1733,7 +1727,7 @@ class ScarMinerScript(BaseScript):
         "lifecycle": result["lifecycle"],
         "enforcedBy": result["enforced_by"],
         "tier": ns.tier,
-        "graduationPrompt": build_graduation_prompt(result["id"]),
+        "automationPrompt": build_automation_prompt(result["id"]),
     }
     if assessment is not None:
       receipt["assessment"] = assessment
@@ -1860,8 +1854,6 @@ class ScarMinerScript(BaseScript):
       disposition = "hybrid"
     elif ns.automated:
       disposition = "automated"
-    elif ns.graduated:
-      disposition = "graduated"
     elif ns.dismissed:
       disposition = "dismissed"
     elif ns.already_handled:
@@ -1897,19 +1889,17 @@ class ScarMinerScript(BaseScript):
           "saved",
           "hybrid",
           "automated",
-          "graduated",
       ):
         disp_label = (
             f"--{disposition.replace('_', '-')}" if disposition else "closeout"
         )
         raise CloseoutValidationError(
             f"Do not combine --scar-id with {disp_label}. Pass --scar-id only "
-            "with --saved, --hybrid, --automated, or --graduated."
+            "with --saved, --hybrid, or --automated."
         )
       saved_ids = tuple(ns.scar_id) if disposition == "saved" else ()
       hybrid_ids = tuple(ns.scar_id) if disposition == "hybrid" else ()
       automated_ids = tuple(ns.scar_id) if disposition == "automated" else ()
-      grad_ids = tuple(ns.scar_id) if disposition == "graduated" else ()
       receipt = seal_scar_mining_receipt(
           state_dir,
           disposition=disposition,
@@ -1919,7 +1909,6 @@ class ScarMinerScript(BaseScript):
           saved_scar_ids=saved_ids,
           hybrid_scar_ids=hybrid_ids,
           automated_scar_ids=automated_ids,
-          graduated_scar_ids=grad_ids,
           candidates=candidates,
           ticket_id=ns.ticket or "",
           transcript_path=ns.transcript or "",
@@ -1988,7 +1977,7 @@ class ScarMinerScript(BaseScript):
     handlers = {
         "paths": self._run_paths,
         "save": self._run_save,
-        "graduate": self._run_graduate,
+        "automate": self._run_automate,
         "save-config": self._run_save_config,
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,

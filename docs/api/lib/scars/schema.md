@@ -8,26 +8,26 @@ SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID alloca
 
 Owns canonical ``scars`` column definitions, four-state lifecycle
 (``active``, ``hybrid``, ``automated``, ``dormant``) and ``D < N * C``
-graduation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
+automation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
 helpers, curation-column and legacy lifecycle migrations, raw-hash backfills,
 and collision-free tier-scoped scar ID allocation.
 
 ## Classes
 
-### `class GraduationAssessment`
+### `class AutomationAssessment`
 
-Immutable result of evaluating the D < N * C graduation crossover law.
+Immutable result of evaluating the D < N * C automation crossover law.
 
 Attributes:
   d_cost: One-time engineering effort to build a deterministic check.
   n_runs: Expected future runs where the prose rule would be injected.
   c_cost: Per-run cognitive, token, or regression cost of prose guidance.
   projected_prose_cost: Computed product ``n_runs * c_cost``.
-  should_graduate: True strictly when ``d_cost < n_runs * c_cost``.
+  should_automate: True strictly when ``d_cost < n_runs * c_cost``.
   formula: Canonical crossover formula string (``D < N * C``).
   recommendation: Concise Simple English action recommendation.
 
-#### `GraduationAssessment.to_dict(self) -> Dict[str, Any]`
+#### `AutomationAssessment.to_dict(self) -> Dict[str, Any]`
 
 Serialize this assessment into a JSON-ready dictionary.
 
@@ -121,9 +121,9 @@ Args:
 Returns:
   Tuple of ``(canonical_lifecycle, normalized_enforced_by)``.
 
-### `evaluate_graduation_crossover(d_cost: float, n_runs: float, c_cost: float) -> GraduationAssessment`
+### `evaluate_automation_crossover(d_cost: float, n_runs: float, c_cost: float) -> AutomationAssessment`
 
-Evaluate the D < N * C crossover law for graduating a prose scar to code.
+Evaluate the D < N * C crossover law for automating a prose scar to code.
 
 Args:
   d_cost: One-time cost ``D`` to build a deterministic lint, test, gate, or hook.
@@ -131,14 +131,14 @@ Args:
   c_cost: Per-run prompt/attention cost ``C`` of keeping the rule in prose.
 
 Returns:
-  Frozen ``GraduationAssessment`` recording whether ``D < N * C`` holds.
+  Frozen ``AutomationAssessment`` recording whether ``D < N * C`` holds.
 
 Raises:
   ValueError: If any numeric input is negative, non-finite, or boolean.
 
-### `build_graduation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]`
+### `build_automation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]`
 
-Build a structured D < N * C graduation prompt payload for CLI outputs.
+Build a structured D < N * C automation prompt payload for CLI outputs.
 
 Args:
   scar_id: Optional scar identifier being saved or reviewed.

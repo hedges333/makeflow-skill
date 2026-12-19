@@ -2,7 +2,7 @@
 
 Provides deterministic metadata enrichment over SQLite cursors and databases,
 re-exports ``populate_scars_fts``, and implements the single-writer
-``upsert_scar``, ``set_scar_lifecycle_in_db``, and ``graduate_scar_in_db``
+``upsert_scar``, ``set_scar_lifecycle_in_db``, and ``automate_scar_in_db``
 pipelines keeping rows, metadata, and ``scars_fts`` synchronized.
 """
 
@@ -693,7 +693,7 @@ def set_scar_lifecycle_in_db(
       active_conn.close()
 
 
-def graduate_scar_in_db(
+def automate_scar_in_db(
     db_path: str,
     scar_id: str,
     enforced_by: Optional[str],
@@ -738,7 +738,7 @@ def graduate_scar_in_db(
   if norm_target not in ENFORCED_SCAR_LIFECYCLES:
     allowed = ", ".join(ENFORCED_SCAR_LIFECYCLES)
     raise ValueError(
-        f"Invalid target lifecycle '{lifecycle}' for graduate_scar_in_db. "
+        f"Invalid target lifecycle '{lifecycle}' for automate_scar_in_db. "
         f"Expected one of: {allowed}."
     )
   return set_scar_lifecycle_in_db(

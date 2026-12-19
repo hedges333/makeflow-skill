@@ -2,7 +2,7 @@
 
 Owns canonical ``scars`` column definitions, four-state lifecycle
 (``active``, ``hybrid``, ``automated``, ``dormant``) and ``D < N * C``
-graduation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
+automation helpers, pipeline SQL predicates, FTS5 table creation and rebuild
 helpers, curation-column and legacy lifecycle migrations, raw-hash backfills,
 and collision-free tier-scoped scar ID allocation.
 """
@@ -70,8 +70,8 @@ _CODE_GRADUATED_STATUS_RE = re.compile(
     re.IGNORECASE,
 )
 
-GRADUATION_CROSSOVER_FORMULA = "D < N * C"
-GRADUATION_CROSSOVER_QUESTION = (
+AUTOMATION_CROSSOVER_FORMULA = "D < N * C"
+AUTOMATION_CROSSOVER_QUESTION = (
     "Does deterministic enforcement satisfy D < N * C (one-time build cost D "
     "less than expected runs N times per-run prose cost C)? If a deterministic "
     "lint, test, schema gate, or hook enforces this rule, transition the scar "
@@ -81,15 +81,15 @@ GRADUATION_CROSSOVER_QUESTION = (
 
 
 @dataclass(frozen=True)
-class GraduationAssessment:
-  """Immutable result of evaluating the D < N * C graduation crossover law.
+class AutomationAssessment:
+  """Immutable result of evaluating the D < N * C automation crossover law.
 
   Attributes:
     d_cost: One-time engineering effort to build a deterministic check.
     n_runs: Expected future runs where the prose rule would be injected.
     c_cost: Per-run cognitive, token, or regression cost of prose guidance.
     projected_prose_cost: Computed product ``n_runs * c_cost``.
-    should_graduate: True strictly when ``d_cost < n_runs * c_cost``.
+    should_automate: True strictly when ``d_cost < n_runs * c_cost``.
     formula: Canonical crossover formula string (``D < N * C``).
     recommendation: Concise Simple English action recommendation.
   """
@@ -98,8 +98,8 @@ class GraduationAssessment:
   n_runs: float
   c_cost: float
   projected_prose_cost: float
-  should_graduate: bool
-  formula: str = GRADUATION_CROSSOVER_FORMULA
+  should_automate: bool
+  formula: str = AUTOMATION_CROSSOVER_FORMULA
   recommendation: str = ""
 
   def to_dict(self) -> Dict[str, Any]:
@@ -114,7 +114,7 @@ class GraduationAssessment:
         "nRuns": self.n_runs,
         "cCost": self.c_cost,
         "projectedProseCost": self.projected_prose_cost,
-        "shouldGraduate": self.should_graduate,
+        "shouldAutomate": self.should_automate,
         "recommendation": self.recommendation,
     }
 
@@ -383,12 +383,12 @@ def classify_upstream_lifecycle(
   return LIFECYCLE_ACTIVE, None
 
 
-def evaluate_graduation_crossover(
+def evaluate_automation_crossover(
     d_cost: float,
     n_runs: float,
     c_cost: float,
-) -> GraduationAssessment:
-  """Evaluate the D < N * C crossover law for graduating a prose scar to code.
+) -> AutomationAssessment:
+  """Evaluate the D < N * C crossover law for automating a prose scar to code.
 
   Args:
     d_cost: One-time cost ``D`` to build a deterministic lint, test, gate, or hook.
@@ -396,7 +396,7 @@ def evaluate_graduation_crossover(
     c_cost: Per-run prompt/attention cost ``C`` of keeping the rule in prose.
 
   Returns:
-    Frozen ``GraduationAssessment`` recording whether ``D < N * C`` holds.
+    Frozen ``AutomationAssessment`` recording whether ``D < N * C`` holds.
 
   Raises:
     ValueError: If any numeric input is negative, non-finite, or boolean.
@@ -405,8 +405,8 @@ def evaluate_graduation_crossover(
   n_val = _validate_non_negative_number(n_runs, "n_runs")
   c_val = _validate_non_negative_number(c_cost, "c_cost")
   projected = n_val * c_val
-  should_grad = d_val < projected
-  if should_grad:
+  should_auto = d_val < projected
+  if should_auto:
     recommendation = (
         "Transition this scar to deterministic code (lint, test, schema gate, or hook) "
         "and record enforced_by: use lifecycle 'automated' to exclude it from default "
@@ -417,19 +417,19 @@ def evaluate_graduation_crossover(
         "Keep this scar in active prose for now because deterministic enforcement "
         "cost D is not strictly below N * C."
     )
-  return GraduationAssessment(
+  return AutomationAssessment(
       d_cost=d_val,
       n_runs=n_val,
       c_cost=c_val,
       projected_prose_cost=projected,
-      should_graduate=should_grad,
-      formula=GRADUATION_CROSSOVER_FORMULA,
+      should_automate=should_auto,
+      formula=AUTOMATION_CROSSOVER_FORMULA,
       recommendation=recommendation,
   )
 
 
-def build_graduation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]:
-  """Build a structured D < N * C graduation prompt payload for CLI outputs.
+def build_automation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]:
+  """Build a structured D < N * C automation prompt payload for CLI outputs.
 
   Args:
     scar_id: Optional scar identifier being saved or reviewed.
@@ -438,8 +438,8 @@ def build_graduation_prompt(scar_id: Optional[str] = None) -> Dict[str, Any]:
     Dictionary containing ``formula``, ``question``, ``enforcementTypes``, and optional ``scarId``.
   """
   payload: Dict[str, Any] = {
-      "formula": GRADUATION_CROSSOVER_FORMULA,
-      "question": GRADUATION_CROSSOVER_QUESTION,
+      "formula": AUTOMATION_CROSSOVER_FORMULA,
+      "question": AUTOMATION_CROSSOVER_QUESTION,
       "enforcementTypes": ["lint", "test", "schema_gate", "hook"],
   }
   if scar_id:

@@ -166,7 +166,9 @@ class TestTarget90CloseoutEngine(unittest.TestCase):
       self.assertEqual(exposed_by_id["SCAR-USER-API-0003"].source_tier, "user")
       self.assertEqual(exposed_by_id["SCAR-PROC-102"].source_tier, "core-md")
       self.assertEqual(exposed_by_id["SCAR-PROC-102"].exposure_kind, "cited")
-      self.assertIn("D < N * C", report.graduation_prompt)
+      self.assertIn("D < N * C", report.automation_prompt)
+      self.assertIn("D < N * C", report.to_dict()["automationPrompt"])
+      self.assertNotIn("graduationPrompt", report.to_dict())
 
   def test_closeout_enforces_tri_axis_human_dismissal_and_versioned_receipt(
       self,
@@ -1235,9 +1237,9 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
               ],
           ),
           dict(
-              disposition="graduated",
-              graduated_scar_ids=("SCAR-LOCAL-PROC-0099",),
-              reason="Contradictory graduated.",
+              disposition="automated",
+              automated_scar_ids=("SCAR-LOCAL-PROC-0099",),
+              reason="Contradictory automated.",
               candidates=[
                   {"candidateIndex": 1, "disposition": "dismissed", "axis": "axis2", "reason": "Slip 1."},
                   {"candidateIndex": 2, "disposition": "dismissed", "axis": "axis3a", "reason": "Fixture 2."},
@@ -1344,7 +1346,7 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
           "reason": "Mixed.",
           "regretSignalCount": 2,
           "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
-          "graduatedScarIds": [],
+          "automatedScarIds": [],
       }
 
       cases = [
@@ -1419,7 +1421,8 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
         "1:unknown:axis2",
         "1:dismissed:axis9",
         "1:saved:axis1",
-        "1:graduated:axis1",
+        "1:automated:axis1",
+        "1:graduated:axis1:SCAR-LOCAL-PROC-0001",
         "1:dismissed:axis2:SCAR-LOCAL-PROC-0001",
     ]
     for bad in bad_specs:
@@ -1957,7 +1960,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
                 "reason": "All handled.",
                 "regretSignalCount": 2,
                 "savedScarIds": [],
-                "graduatedScarIds": [],
+                "automatedScarIds": [],
                 "axisTriage": [
                     bad_entry,
                     {
@@ -2220,7 +2223,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Mixed mismatch.",
               "regretSignalCount": 2,
               "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2255,7 +2258,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged zero-signal receipt.",
               "regretSignalCount": 0,
               "savedScarIds": [],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [{}],
           },
       )
@@ -2277,7 +2280,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
           dict(
               disposition="no_scars",
               reason="Clean.",
-              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+              automated_scar_ids=("SCAR-LOCAL-PROC-0001",),
           ),
       ):
         with self.assertRaises(CloseoutValidationError) as ctx_z:
@@ -2310,7 +2313,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged.",
               "regretSignalCount": 1,
               "savedScarIds": [],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [
                   {"candidateIndex": 1, "axis": "axis2", "disposition": "dismissed"}
               ],
@@ -2323,7 +2326,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged.",
               "regretSignalCount": 1,
               "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2334,7 +2337,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
                   }
               ],
           },
-          # Top-level already_handled with non-empty graduatedScarIds
+          # Top-level already_handled with non-empty automatedScarIds
           {
               "schemaVersion": 1,
               "ticketId": "GH-427",
@@ -2342,7 +2345,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged.",
               "regretSignalCount": 1,
               "savedScarIds": [],
-              "graduatedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "automatedScarIds": ["SCAR-LOCAL-PROC-0001"],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2361,7 +2364,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged.",
               "regretSignalCount": 1,
               "savedScarIds": [],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2380,7 +2383,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "reason": "Forged saved.",
               "regretSignalCount": 1,
               "savedScarIds": ["SCAR-LOCAL-PROC-0001"],
-              "graduatedScarIds": [],
+              "automatedScarIds": [],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2391,15 +2394,15 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
                   }
               ],
           },
-          # Round 2 NBO-2: top-level graduated with zero graduated entries
+          # Round 2 NBO-2: top-level automated with zero automated entries
           {
               "schemaVersion": 1,
               "ticketId": "GH-427",
-              "disposition": "graduated",
-              "reason": "Forged graduated.",
+              "disposition": "automated",
+              "reason": "Forged automated.",
               "regretSignalCount": 1,
               "savedScarIds": [],
-              "graduatedScarIds": ["SCAR-LOCAL-PROC-0001"],
+              "automatedScarIds": ["SCAR-LOCAL-PROC-0001"],
               "axisTriage": [
                   {
                       "candidateIndex": 1,
@@ -2431,9 +2434,9 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               reference="PR #1",
           ),
           dict(
-              disposition="graduated",
-              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
-              reason="Graduated.",
+              disposition="automated",
+              automated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+              reason="Automated.",
               reference="PR #1",
           ),
           dict(
@@ -2448,7 +2451,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               axis="axis2",
               reference="PR #1",
               reason="Fixed.",
-              graduated_scar_ids=("SCAR-LOCAL-PROC-0001",),
+              automated_scar_ids=("SCAR-LOCAL-PROC-0001",),
           ),
           dict(
               disposition="dismissed",
@@ -2465,11 +2468,12 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
   def test_hybrid_and_automated_closeout_dispositions_and_telemetry(
       self,
   ) -> None:
-    """GH-531: Target 90 closeout supports hybrid and automated dispositions alongside legacy graduated."""
+    """GH-531 + GH-541: Target 90 closeout supports hybrid and automated dispositions and rejects legacy graduated."""
     import sqlite3
     from lib.scars.closeout import (
         CloseoutValidationError,
         SCAR_MINING_RECEIPT_FILENAME,
+        ScarMiningReceipt,
         parse_candidate_disposition_spec,
         seal_scar_mining_receipt,
         validate_scar_mining_receipt,
@@ -2500,7 +2504,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
             "scarId": "SCAR-LOCAL-SEC-0001",
         },
     )
-    for bad in ("1:hybrid:axis1", "1:automated:axis1"):
+    for bad in ("1:hybrid:axis1", "1:automated:axis1", "1:graduated:axis1:SCAR-LOCAL-SEC-0001"):
       with self.assertRaises(CloseoutValidationError):
         parse_candidate_disposition_spec(bad)
 
@@ -2519,6 +2523,16 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
           ],
           round2_approved=True,
       )
+      # Legacy 'graduated' disposition is rejected explicitly (GH-541, SCAR-TEST-50)
+      with self.assertRaisesRegex(
+          CloseoutValidationError, "Invalid closeout disposition 'graduated'"
+      ):
+        seal_scar_mining_receipt(
+            state_one,
+            disposition="graduated",
+            reason="Legacy disposition.",
+        )
+
       rec_hyb = seal_scar_mining_receipt(
           state_one,
           disposition="hybrid",
@@ -2528,6 +2542,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
       self.assertEqual(rec_hyb.disposition, "hybrid")
       self.assertEqual(rec_hyb.hybrid_scar_ids, ("SCAR-LOCAL-TOOL-0016",))
       self.assertEqual(rec_hyb.to_dict()["hybridScarIds"], ["SCAR-LOCAL-TOOL-0016"])
+      self.assertNotIn("graduatedScarIds", rec_hyb.to_dict())
       ok_h, msg_h, loaded_h = validate_scar_mining_receipt(
           state_one, expected_ticket_id="GH-427"
       )
@@ -2545,6 +2560,12 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
       self.assertEqual(
           rec_auto.to_dict()["automatedScarIds"], ["SCAR-LOCAL-SEC-0001"]
       )
+      self.assertNotIn("graduatedScarIds", rec_auto.to_dict())
+      # from_dict tolerates unknown legacy keys cleanly (SCAR-WIRE-0001)
+      tolerated = ScarMiningReceipt.from_dict(
+          dict(rec_auto.to_dict(), graduatedScarIds=["SCAR-OLD-0001"])
+      )
+      self.assertEqual(tolerated.automated_scar_ids, ("SCAR-LOCAL-SEC-0001",))
       ok_a, msg_a, loaded_a = validate_scar_mining_receipt(
           state_one, expected_ticket_id="GH-427"
       )
@@ -2563,7 +2584,6 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               "savedScarIds": [],
               "hybridScarIds": [],
               "automatedScarIds": [],
-              "graduatedScarIds": [],
               "axisTriage": [
                   {"candidateIndex": 1, "axis": "axis1", "disposition": "automated"}
               ],

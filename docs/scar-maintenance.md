@@ -130,13 +130,13 @@ This authoring schema is separate from the `maintain_scars.py` Candidate JSON Sc
 
 - **`soak --ticket <ID> --status healthy|hotfix|rollback`**: Updates post-merge soak health and optional `--invariant` in user-local `<agent_plugin_data>/scar_telemetry.db` without dirtying consumer repository Git history.
 - **`stats --tier core-md|bundled|user|project|custom|all`**: Aggregates local cross-repo `N_exposed`, `W_soak` outcomes, Axis 1 failure rates, Axis 3a and Axis 3b counts, and zero-exposure scars with zero network transfer.
-- **`pending`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and emits JSON with `counts`, `graduation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
+- **`pending`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and emits JSON with `counts`, `automation_prompt` (`D < N * C`), `needs_reconciliation`, `needs_processing`, and `unvetted_complete`. Each row includes `languages`, `lifecycle`, `enforced_by`, `license`, `reference_source`, and `reference_url`.
   - `needs_reconciliation` lists changed upstream rows with `override = 1` and `vetted = 0`.
   - `needs_processing` lists new or changed non-overridden rows missing prose or `socratic_probe`.
   - `unvetted_complete` lists complete rows with `vetted = 0`.
   - Optional flags: `--mode all|reconcile|unprocessed|unvetted`, `--limit <N>`.
 - **`query`**: Opens SQLite read-only and filters scars by operational lifecycle (`--scars=active|hybrid|automated|dormant|all`, default `active`). Legacy `--scars=graduated` maps cleanly to `automated`. Use `--scars=dormant` after model upgrades to audit non-monotonic regressions.
-- **`graduate --id <ID> --enforced-by <ref> [--lifecycle automated|hybrid]`**: Evaluates optional `--d-cost`, `--n-runs`, and `--c-cost` under `D < N * C`. Sets `lifecycle = 'automated'` by default to exclude prose queries. Use `--lifecycle hybrid` to keep prose visible alongside `enforced_by`.
+- **`automate --id <ID> --enforced-by <ref> [--lifecycle automated|hybrid]`**: Evaluates optional `--d-cost`, `--n-runs`, and `--c-cost` under `D < N * C`. Sets `lifecycle = 'automated'` by default to exclude prose queries. Use `--lifecycle hybrid` to keep prose visible alongside `enforced_by`.
 - **`validate --input <file>`**: Reads bundled JSON source trees (or opens standalone SQLite read-only) and validates candidate JSON without modifying files. Accepts one scar object, an array of objects, or `{"scars": [...]}`.
   - Enforces `ScarCandidateValidator`, `validate_socratic_probe()`, and `validate_keywords()`.
   - Descriptive fields (`wound`, `trap`) stay at 25 words or fewer per sentence. Procedural fields (`circuit_breaker`, `reflex`) stay at 20 words or fewer per sentence.
@@ -304,7 +304,7 @@ Parallel batch execution (for steps 3 through 6 when more than 25 scars remain):
 
 6. Vet any remaining unvetted_complete scars autonomously:
    - Review each scar for technical accuracy, relevance, Simple English compliance, happy-path keywords, and Socratic probe quality.
-   - Check the D < N * C graduation law. If deterministic code enforces the scar, set lifecycle to automated or hybrid with enforced_by. You can also run maintain_scars.py graduate.
+   - Check the D < N * C automation law. If deterministic code enforces the scar, set lifecycle to automated or hybrid with enforced_by. You can also run maintain_scars.py automate.
    - For sound scars that do not need an override, set active = 1, vetted = 1, override = 0, and override_notes = null and save through scripts/maintain_scars.py save without pausing.
    - Pause for human-interaction vetting only when a scar looks wrong, misleading, or inapplicable and may need override = 1 (with override_notes) or active = 0.
    - For flagged scars, show id, ss_id, title, wound, trap, circuit_breaker, reflex, socratic_probe, and your analysis, then wait for my decision before saving.
@@ -342,5 +342,5 @@ During Target 90 `audit` and `closeout`, Makeflow inspects every non-enforced SQ
 - `scar_miner.py closeout` records both `queried` and `cited` session exposures idempotently in `scar_telemetry.db` and reports the same cumulative metrics.
 - Configure the threshold with `scars.automationExposureThreshold` (default `3`), `MAKEFILE_WORKFLOW_SCARS_AUTOMATION_EXPOSURE_THRESHOLD`, or CLI `--threshold <N>`.
 - Already-enforced (`automated` or `hybrid`), inactive (`active = 0`), unresolved, and below-threshold scars are omitted with zero prompt noise.
-- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py graduate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-108`.
+- Scars reaching the threshold appear under `automationCandidates` and `## Automation Candidates (D < N * C)` in `--format markdown`. Each entry includes `D < N * C` context, soak metrics, and candidate checks (`semgrep`, `ast_check`, `linter`, or `hook_script`). Local, user, and custom scars suggest `scar_miner.py automate --tier ...`, while bundled scars suggest human-confirmed upstream proposals per `SCAR-PROC-108`.
 

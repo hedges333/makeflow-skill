@@ -722,7 +722,7 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
             "limit": 10,
             "refreshLoaded": True,
         }
-        if spec.expected_lifecycle in ("automated", "graduated"):
+        if spec.expected_lifecycle == "automated":
           from unittest import mock
 
           with mock.patch.dict(os.environ, {"MAKEFLOW_FORCE_NO_SEMGREP": "1"}):

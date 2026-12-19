@@ -390,7 +390,7 @@ def assert_scar_fts_discovery(
     limit: Maximum hits requested per trigger query (default 10).
   """
   query_kwargs: Dict[str, Any] = {}
-  if spec.expected_lifecycle in ("automated", "graduated"):
+  if spec.expected_lifecycle == "automated":
     enforced_ref = str(spec.expected_enforced_by or "").strip().lower()
     if enforced_ref.startswith("semgrep:"):
       test_case.assertEqual(

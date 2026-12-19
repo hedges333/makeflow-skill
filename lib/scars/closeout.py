@@ -19,8 +19,8 @@ from lib.active_state import atomic_write_text
 from lib.reflex import emit_reflex
 from lib.ticket_state import canonicalize_ticket_id
 
-_DEFAULT_GRADUATION_QUESTION = (
-    "Does deterministic enforcement satisfy D < N * C? Graduate prose scars "
+_DEFAULT_AUTOMATION_QUESTION = (
+    "Does deterministic enforcement satisfy D < N * C? Automate prose scars "
     "to deterministic checks whenever D < N * C."
 )
 
@@ -33,7 +33,6 @@ VALID_CLOSEOUT_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "hybrid",
     "automated",
-    "graduated",
     "dismissed",
     "already_handled",
 )
@@ -41,7 +40,6 @@ VALID_CANDIDATE_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "hybrid",
     "automated",
-    "graduated",
     "dismissed",
     "already_handled",
 )
@@ -49,7 +47,6 @@ _SCAR_ID_DISPOSITIONS: Tuple[str, ...] = (
     "saved",
     "hybrid",
     "automated",
-    "graduated",
 )
 
 
@@ -65,7 +62,7 @@ class CloseoutCoverageError(PermissionError):
   exit_code = 2
 
 TRI_AXIS_DESCRIPTIONS: Dict[str, str] = {
-    "axis1": "Real model or domain trap (save a scar or graduate to deterministic code).",
+    "axis1": "Real model or domain trap (save a scar or automate to deterministic code).",
     "axis2": "Stochastic sampling variance (dismiss without writing a scar).",
     "axis3a": "Consumer repository harness or fixture debt (fix local tests, no scar).",
     "axis3b": "Makeflow harness, hook, or gate bug (file upstream makeflow-skill bug, no local scar).",
@@ -351,7 +348,7 @@ class CloseoutAuditReport:
     retracted_premise_bounces: Count of recorded ``T30 -> T20`` or ``T42 -> T20``
       bounces.
     tdd_forensic_anomalies: Count of forensic log anomalies in ``30_tdd_receipt.json``.
-    graduation_prompt: Canonical ``D < N * C`` graduation prompt text.
+    automation_prompt: Canonical ``D < N * C`` automation prompt text.
     session_audit: Optional compact scoped session transcript audit summary
       captured before Target 90 workspace cleanup (GH-419).
     cited_scar_ids: Ordered tuple of canonical scar IDs explicitly cited in
@@ -368,7 +365,7 @@ class CloseoutAuditReport:
   bot_findings_accepted: int
   retracted_premise_bounces: int
   tdd_forensic_anomalies: int
-  graduation_prompt: str = _DEFAULT_GRADUATION_QUESTION
+  automation_prompt: str = _DEFAULT_AUTOMATION_QUESTION
   session_audit: Optional[Dict[str, Any]] = None
   cited_scar_ids: Tuple[str, ...] = ()
   automation_evaluation: Optional[Any] = None
@@ -387,7 +384,7 @@ class CloseoutAuditReport:
 
     Returns:
       Dictionary with ticket metadata, regret candidates, exposed scars,
-      friction counts, graduation prompt, Tri-Axis descriptions, and optional
+      friction counts, automation prompt, Tri-Axis descriptions, and optional
       scoped session transcript audit summary.
     """
     base_payload: Dict[str, Any] = {
@@ -400,7 +397,7 @@ class CloseoutAuditReport:
         "botFindingsAccepted": self.bot_findings_accepted,
         "retractedPremiseBounces": self.retracted_premise_bounces,
         "tddForensicAnomalies": self.tdd_forensic_anomalies,
-        "graduationPrompt": self.graduation_prompt,
+        "automationPrompt": self.automation_prompt,
         "triAxisOptions": dict(TRI_AXIS_DESCRIPTIONS),
         "plainLanguageOptions": {
             key: dict(val) for key, val in PLAIN_LANGUAGE_TRI_AXIS.items()
@@ -724,12 +721,11 @@ class ScarMiningReceipt:
     schema_version: Integer schema version (currently ``1``).
     ticket_id: Canonical ticket identifier bound to this closeout.
     disposition: Closeout outcome (``no_scars``, ``saved``, ``hybrid``,
-      ``automated``, ``graduated``, ``dismissed``, or ``already_handled``).
+      ``automated``, ``dismissed``, or ``already_handled``).
     reason: Concise explanation of the closeout decision.
     regret_signal_count: Number of objective regret signals present at audit.
     axis_triage: Tuple of Tri-Axis classification records.
     saved_scar_ids: Tuple of scar IDs saved during Target 90.
-    graduated_scar_ids: Tuple of scar IDs graduated during Target 90 (legacy).
     hybrid_scar_ids: Tuple of scar IDs transitioned to ``hybrid`` during Target 90.
     automated_scar_ids: Tuple of scar IDs transitioned to ``automated`` during Target 90.
     scars_exposed: Tuple of serialized ``ExposedScarEntry`` dictionaries.
@@ -749,7 +745,6 @@ class ScarMiningReceipt:
   regret_signal_count: int
   axis_triage: Tuple[Dict[str, Any], ...] = ()
   saved_scar_ids: Tuple[str, ...] = ()
-  graduated_scar_ids: Tuple[str, ...] = ()
   hybrid_scar_ids: Tuple[str, ...] = ()
   automated_scar_ids: Tuple[str, ...] = ()
   scars_exposed: Tuple[Dict[str, str], ...] = ()
@@ -787,7 +782,6 @@ class ScarMiningReceipt:
         "savedScarIds": list(self.saved_scar_ids),
         "hybridScarIds": list(self.hybrid_scar_ids),
         "automatedScarIds": list(self.automated_scar_ids),
-        "graduatedScarIds": list(self.graduated_scar_ids),
         "scarsExposed": [dict(item) for item in self.scars_exposed],
         "criticRounds": self.critic_rounds,
         "criticBlockers": self.critic_blockers,
@@ -877,7 +871,6 @@ class ScarMiningReceipt:
         regret_signal_count=_int_field("regretSignalCount"),
         axis_triage=tuple(axis_items),
         saved_scar_ids=_str_tuple("savedScarIds"),
-        graduated_scar_ids=_str_tuple("graduatedScarIds"),
         hybrid_scar_ids=_str_tuple("hybridScarIds"),
         automated_scar_ids=_str_tuple("automatedScarIds"),
         scars_exposed=tuple(exposed_items),
@@ -1307,11 +1300,11 @@ def _audit_target90_core(
           session_report, include_path=True
       )
   try:
-    from lib.scars.schema import GRADUATION_CROSSOVER_QUESTION
+    from lib.scars.schema import AUTOMATION_CROSSOVER_QUESTION
 
-    grad_prompt = GRADUATION_CROSSOVER_QUESTION
+    auto_prompt = AUTOMATION_CROSSOVER_QUESTION
   except ImportError:
-    grad_prompt = _DEFAULT_GRADUATION_QUESTION
+    auto_prompt = _DEFAULT_AUTOMATION_QUESTION
 
   return CloseoutAuditReport(
       ticket_id=ticket_id,
@@ -1322,7 +1315,7 @@ def _audit_target90_core(
       bot_findings_accepted=bot_findings_accepted,
       retracted_premise_bounces=retracted_bounces,
       tdd_forensic_anomalies=tdd_anomalies,
-      graduation_prompt=grad_prompt,
+      automation_prompt=auto_prompt,
       session_audit=session_audit,
       cited_scar_ids=cited_scar_ids,
   )
@@ -1395,7 +1388,7 @@ def audit_target90_state(
       bot_findings_accepted=core_report.bot_findings_accepted,
       retracted_premise_bounces=core_report.retracted_premise_bounces,
       tdd_forensic_anomalies=core_report.tdd_forensic_anomalies,
-      graduation_prompt=core_report.graduation_prompt,
+      automation_prompt=core_report.automation_prompt,
       session_audit=core_report.session_audit,
       cited_scar_ids=core_report.cited_scar_ids,
       automation_evaluation=automation_evaluation,
@@ -1579,7 +1572,7 @@ class Target90CloseoutStore:
 def parse_candidate_disposition_spec(raw: str) -> Dict[str, Any]:
   """Parses one CLI ``--candidate`` spec ``<index>:<disposition>:<axis>[:<scar-id-or-reference>]``.
 
-  Supports ``saved``, ``hybrid``, ``automated``, and legacy ``graduated`` with
+  Supports ``saved``, ``hybrid``, and ``automated`` with
   a required ``scarId``, ``dismissed`` without a fourth token, and
   ``already_handled`` with a required ``reference`` (preserving colons such as
   ``tests/test_scar_miner.py:1340`` or issue URLs) (GH-414, GH-427, GH-531).
@@ -1857,7 +1850,6 @@ def seal_scar_mining_receipt(
     axis: str = "",
     reference: str = "",
     saved_scar_ids: Sequence[str] = (),
-    graduated_scar_ids: Sequence[str] = (),
     hybrid_scar_ids: Sequence[str] = (),
     automated_scar_ids: Sequence[str] = (),
     candidates: Optional[Sequence[Dict[str, Any]]] = None,
@@ -1868,19 +1860,18 @@ def seal_scar_mining_receipt(
 
   Enforces 1-to-1 per-candidate ``axisTriage`` coverage matching
   ``report.regret_signal_count`` for all caught issues (``1..N``), supports
-  mixed dispositions including ``hybrid``, ``automated``, ``graduated``, and
+  mixed dispositions including ``hybrid``, ``automated``, and
   ``already_handled`` via ``candidates``, preserves single-candidate ergonomics
   when ``regret_signal_count == 1``, preserves ``session_audit`` (GH-419), and
   verifies post-T90 human confirmation and 1-to-1 ``ask_question`` coverage
   strictly over actionable candidates whenever any actionable candidate is
-  dismissed (GH-414, GH-427, GH-531).
+  dismissed (GH-414, GH-427, GH-531, GH-541).
 
   Args:
     state_dir: Path to ``.workflow/state``.
     disposition: One of ``no_scars``, ``saved``, ``hybrid``, ``automated``,
-      ``graduated``, ``dismissed``, or ``already_handled``. May be empty when
-      ``candidates`` is provided so top-level disposition is derived
-      automatically.
+      ``dismissed``, or ``already_handled``. May be empty when ``candidates``
+      is provided so top-level disposition is derived automatically.
     reason: Concise explanation (or plain-English summary for single-item
       ``already_handled``) for the closeout decision.
     axis: Tri-Axis token (``axis1``, ``axis2``, ``axis3a``, ``axis3b``);
@@ -1888,7 +1879,6 @@ def seal_scar_mining_receipt(
     reference: Concrete PR/test path or open issue ID reference; required for
       single-candidate ``disposition == "already_handled"``.
     saved_scar_ids: Scar IDs persisted during Target 90 when ``disposition == "saved"``.
-    graduated_scar_ids: Legacy graduated scar IDs when ``disposition == "graduated"``.
     hybrid_scar_ids: Scar IDs transitioned to ``hybrid`` when ``disposition == "hybrid"``.
     automated_scar_ids: Scar IDs transitioned to ``automated`` when ``disposition == "automated"``.
     candidates: Optional sequence of per-candidate triage dictionaries covering
@@ -1922,9 +1912,6 @@ def seal_scar_mining_receipt(
       "hybrid": [str(x).strip().upper() for x in hybrid_scar_ids if str(x).strip()],
       "automated": [
           str(x).strip().upper() for x in automated_scar_ids if str(x).strip()
-      ],
-      "graduated": [
-          str(x).strip().upper() for x in graduated_scar_ids if str(x).strip()
       ],
   }
 
@@ -1966,7 +1953,7 @@ def seal_scar_mining_receipt(
     elif clean_disp == "already_handled" and cand_disps != {"already_handled"}:
       raise CloseoutValidationError(
           "Top-level --already-handled cannot be combined with actionable "
-          "saved, hybrid, automated, graduated, or dismissed candidates."
+          "saved, hybrid, automated, or dismissed candidates."
       )
     elif clean_disp == "dismissed" and (
         any(d in cand_disps for d in _SCAR_ID_DISPOSITIONS)
@@ -1974,7 +1961,7 @@ def seal_scar_mining_receipt(
     ):
       raise CloseoutValidationError(
           "Top-level --dismissed requires at least one dismissed candidate and "
-          "cannot be combined with saved, hybrid, automated, or graduated candidates."
+          "cannot be combined with saved, hybrid, or automated candidates."
       )
     elif clean_disp in _SCAR_ID_DISPOSITIONS and not cand_ids_by_disp[clean_disp]:
       raise CloseoutValidationError(
@@ -1997,7 +1984,7 @@ def seal_scar_mining_receipt(
     if not clean_disp:
       raise CloseoutValidationError(
           "Closeout requires a disposition (--no-scars, --saved, --hybrid, "
-          "--automated, --graduated, --dismissed, --already-handled) or "
+          "--automated, --dismissed, --already-handled) or "
           "per-candidate triage (--candidate / --triage-json)."
       )
     if clean_reference and clean_disp != "already_handled":
@@ -2013,7 +2000,7 @@ def seal_scar_mining_receipt(
     ):
       raise CloseoutValidationError(
           f"Closeout with --{clean_disp.replace('_', '-')} must not specify "
-          "--scar-id, saved_scar_ids, hybrid_scar_ids, automated_scar_ids, or graduated_scar_ids."
+          "--scar-id, saved_scar_ids, hybrid_scar_ids, or automated_scar_ids."
       )
     if clean_disp in _SCAR_ID_DISPOSITIONS:
       for other_key in _SCAR_ID_DISPOSITIONS:
@@ -2129,7 +2116,6 @@ def seal_scar_mining_receipt(
       regret_signal_count=report.regret_signal_count,
       axis_triage=axis_entries,
       saved_scar_ids=clean_ids_by_disp["saved"],
-      graduated_scar_ids=clean_ids_by_disp["graduated"],
       hybrid_scar_ids=clean_ids_by_disp["hybrid"],
       automated_scar_ids=clean_ids_by_disp["automated"],
       scars_exposed=tuple(e.to_dict() for e in report.scars_exposed),
@@ -2267,13 +2253,11 @@ def validate_scar_mining_receipt(
       "saved": {s.upper() for s in receipt.saved_scar_ids},
       "hybrid": {s.upper() for s in receipt.hybrid_scar_ids},
       "automated": {s.upper() for s in receipt.automated_scar_ids},
-      "graduated": {s.upper() for s in receipt.graduated_scar_ids},
   }
   scar_id_field_names = {
       "saved": "savedScarIds",
       "hybrid": "hybridScarIds",
       "automated": "automatedScarIds",
-      "graduated": "graduatedScarIds",
   }
   has_any_scar_ids = any(scar_id_sets.values())
 
@@ -2295,7 +2279,7 @@ def validate_scar_mining_receipt(
       return (
           False,
           "Closeout receipt with disposition='dismissed' must not contain "
-          "savedScarIds, hybridScarIds, automatedScarIds, or graduatedScarIds.",
+          "savedScarIds, hybridScarIds, or automatedScarIds.",
           receipt,
       )
     if not receipt.reason:
@@ -2322,7 +2306,7 @@ def validate_scar_mining_receipt(
       return (
           False,
           "Closeout receipt with disposition='already_handled' must not contain "
-          "savedScarIds, hybridScarIds, automatedScarIds, or graduatedScarIds.",
+          "savedScarIds, hybridScarIds, or automatedScarIds.",
           receipt,
       )
     if not receipt.axis_triage:
@@ -2478,7 +2462,7 @@ def validate_scar_mining_receipt(
       return (
           False,
           "Closeout receipt with disposition='dismissed' requires at least one "
-          "dismissed candidate entry and forbids saved, hybrid, automated, or graduated entries.",
+          "dismissed candidate entry and forbids saved, hybrid, or automated entries.",
           receipt,
       )
     if receipt.disposition in _SCAR_ID_DISPOSITIONS and receipt.disposition not in seen_disps:

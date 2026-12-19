@@ -5,7 +5,7 @@ Covers upstream JSON schema/validation/export (lib/scars/upstream_json.py),
 lossless upsert_scar() upstream column preservation (lib/scars/indexing.py),
 full scratch SQLite compilation and dual-tree read-only parity checks
 (lib/scars/builder.py), upstream sync JSON round-trips (lib/scars/sync.py),
-and interactive maintenance CLI JSON read/write/rename/graduate/finalize flows
+and interactive maintenance CLI JSON read/write/rename/automate/finalize flows
 (lib/scars/maintenance.py) using TemporaryDirectory fixtures and read-only
 SQLite URI opens (SCAR-TEST-08, SCAR-TEST-45, SCAR-SYS-05, SCAR-ARCH-05).
 """
@@ -992,7 +992,7 @@ class TestSyncSyntheticScarsJsonRoundTrip(unittest.TestCase):
 class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
   """Slice 4: MaintainScarsScript reads and writes upstream JSON and rebuilds SQLite."""
 
-  def test_pending_validate_save_rename_ignore_graduate_and_finalize_roundtrip_json_and_db(
+  def test_pending_validate_save_rename_ignore_automate_and_finalize_roundtrip_json_and_db(
       self,
   ) -> None:
     """MaintainScarsScript mutates upstream JSON files atomically and keeps SQLite in 1-to-1 parity."""
@@ -1205,12 +1205,12 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
       parity_after_save = check_scars_db_parity(db_path, mf_dir, upstream_dir=up_dir)
       self.assertTrue(parity_after_save.in_sync, parity_after_save.to_dict())
 
-      # graduate updates upstream JSON lifecycle='automated' + enforced_by and rebuilds DB.
+      # automate updates upstream JSON lifecycle='automated' + enforced_by and rebuilds DB.
       out_g = io.StringIO()
       err_g = io.StringIO()
       rc_g = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--upstream-dir",
@@ -1226,6 +1226,9 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
           stderr=err_g,
       )
       self.assertEqual(rc_g, 0, err_g.getvalue())
+      g_payload = json.loads(out_g.getvalue())
+      self.assertEqual(g_payload["automation_prompt"]["formula"], "D < N * C")
+      self.assertNotIn("graduation_prompt", g_payload)
       with open(
           os.path.join(up_dir, "universal", f"{new_proc_id}.json"),
           "r",
@@ -1235,12 +1238,12 @@ class TestMaintainScarsJsonSourceOfTruth(unittest.TestCase):
       self.assertEqual(grad_json["lifecycle"], "automated")
       self.assertEqual(grad_json["enforced_by"], "lib/guards/turn_boundary.py")
 
-      # graduate --lifecycle hybrid updates Makeflow JSON to lifecycle='hybrid' and rebuilds DB.
+      # automate --lifecycle hybrid updates Makeflow JSON to lifecycle='hybrid' and rebuilds DB.
       out_gh = io.StringIO()
       err_gh = io.StringIO()
       rc_gh = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--upstream-dir",
@@ -1480,10 +1483,10 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
       with open(db_path, "rb") as handle:
         self.assertEqual(handle.read(), before_db)
 
-  def test_blocker2_graduate_rejects_unprocessed_upstream_scar_without_mutating_json(
+  def test_blocker2_automate_rejects_unprocessed_upstream_scar_without_mutating_json(
       self,
   ) -> None:
-    """BLOCKER-2: Graduating an unprocessed upstream scar fails closed with zero JSON/DB writes."""
+    """BLOCKER-2: Automating an unprocessed upstream scar fails closed with zero JSON/DB writes."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "grad_guard.db")
       mf_dir = os.path.join(tmpdir, "scars")
@@ -1519,7 +1522,7 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
       err = io.StringIO()
       rc = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--upstream-dir",

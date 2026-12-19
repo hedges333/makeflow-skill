@@ -651,13 +651,13 @@ def validate_semgrep_rules(
     if file_scar_ids:
       valid_rule_paths[os.path.realpath(abs_path)] = file_scar_ids
 
-  # Bidirectional check: every semgrep:-enforced scar (automated, hybrid, or legacy graduated) must point inside rules_dir.
+  # Bidirectional check: every semgrep:-enforced scar (automated or hybrid) must point inside rules_dir.
   resolved_rules_root = Path(abs_rules_dir).resolve()
   for scar_id, rec in sorted(scars_map.items()):
     lifecycle = str(rec.get("lifecycle") or "active").strip().lower()
     enforced_by = str(rec.get("enforced_by") or "").strip()
     if (
-        lifecycle not in ("automated", "hybrid", "graduated")
+        lifecycle not in ("automated", "hybrid")
         or not enforced_by.lower().startswith("semgrep:")
     ):
       continue

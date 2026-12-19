@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Hermetic unit tests for three-state scar lifecycle and D < N * C graduation (GH-391).
+"""Hermetic unit tests for four-state scar lifecycle and D < N * C automation (GH-391, GH-531, GH-541).
 
 Covers lib/scars/schema.py lifecycle helpers, schema migration, active-only default queries,
-opt-in dormant/graduated filters, MCP workflow_query_scars, upstream sync
-lifecycle classification, scar_miner and maintain_scars D < N * C graduation,
+opt-in dormant/automated filters, MCP workflow_query_scars, upstream sync
+lifecycle classification, scar_miner and maintain_scars D < N * C automation,
 and --scars=dormant CLI regression queries using in-memory and TemporaryDirectory
 SQLite databases (SCAR-TEST-08, SCAR-TEST-45).
 """
@@ -248,36 +248,44 @@ class TestLifecycleDomainModel(unittest.TestCase):
         ("hybrid", "lib/guards/output_limit_guard.py"),
     )
 
-  def test_evaluate_graduation_crossover_and_prompt(self) -> None:
-    """D < N * C evaluation returns a frozen GraduationAssessment and structured prompt."""
+  def test_evaluate_automation_crossover_and_prompt(self) -> None:
+    """D < N * C evaluation returns a frozen AutomationAssessment and structured prompt (GH-541)."""
     from lib.scars.schema import (
-        GraduationAssessment,
-        build_graduation_prompt,
-        evaluate_graduation_crossover,
+        AUTOMATION_CROSSOVER_FORMULA,
+        AUTOMATION_CROSSOVER_QUESTION,
+        AutomationAssessment,
+        build_automation_prompt,
+        evaluate_automation_crossover,
     )
 
-    yes = evaluate_graduation_crossover(d_cost=10.0, n_runs=50, c_cost=0.5)
-    self.assertIsInstance(yes, GraduationAssessment)
-    self.assertTrue(yes.should_graduate)
+    self.assertEqual(AUTOMATION_CROSSOVER_FORMULA, "D < N * C")
+    self.assertIn("D < N * C", AUTOMATION_CROSSOVER_QUESTION)
+
+    yes = evaluate_automation_crossover(d_cost=10.0, n_runs=50, c_cost=0.5)
+    self.assertIsInstance(yes, AutomationAssessment)
+    self.assertTrue(yes.should_automate)
+    self.assertTrue(yes.to_dict()["shouldAutomate"])
+    self.assertNotIn("shouldGraduate", yes.to_dict())
     self.assertEqual(yes.projected_prose_cost, 25.0)
     self.assertIn("automated", yes.recommendation.lower())
     self.assertIn("hybrid", yes.recommendation.lower())
     with self.assertRaises(FrozenInstanceError):
-      yes.should_graduate = False  # type: ignore[misc]
+      yes.should_automate = False  # type: ignore[misc]
 
-    no = evaluate_graduation_crossover(d_cost=30.0, n_runs=50, c_cost=0.5)
-    self.assertFalse(no.should_graduate)
+    no = evaluate_automation_crossover(d_cost=30.0, n_runs=50, c_cost=0.5)
+    self.assertFalse(no.should_automate)
+    self.assertFalse(no.to_dict()["shouldAutomate"])
     self.assertEqual(no.projected_prose_cost, 25.0)
 
-    tie = evaluate_graduation_crossover(d_cost=25.0, n_runs=50, c_cost=0.5)
-    self.assertFalse(tie.should_graduate)
+    tie = evaluate_automation_crossover(d_cost=25.0, n_runs=50, c_cost=0.5)
+    self.assertFalse(tie.should_automate)
 
     with self.assertRaises(ValueError):
-      evaluate_graduation_crossover(d_cost=-1, n_runs=10, c_cost=1)
+      evaluate_automation_crossover(d_cost=-1, n_runs=10, c_cost=1)
     with self.assertRaises(ValueError):
-      evaluate_graduation_crossover(d_cost=True, n_runs=10, c_cost=1)  # type: ignore[arg-type]
+      evaluate_automation_crossover(d_cost=True, n_runs=10, c_cost=1)  # type: ignore[arg-type]
 
-    prompt = build_graduation_prompt("SCAR-TEST-0001")
+    prompt = build_automation_prompt("SCAR-TEST-0001")
     self.assertIn("D < N * C", prompt["formula"])
     self.assertIn("lint", prompt["question"].lower())
     self.assertIn("hook", prompt["question"].lower())
@@ -1308,13 +1316,13 @@ class TestSyncLifecycleClassification(unittest.TestCase):
       )
 
 
-class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
-  """Tests D < N * C graduation workflows and --scars=dormant CLI queries."""
+class TestMinerAndMaintenanceAutomationAndCli(unittest.TestCase):
+  """Tests D < N * C automation workflows and --scars=dormant CLI queries."""
 
-  def test_scar_miner_save_prompts_d_less_than_nc_and_graduate_flips_out_of_hot_queries(
+  def test_scar_miner_save_prompts_d_less_than_nc_and_automate_flips_out_of_hot_queries(
       self,
   ) -> None:
-    """scar_miner save emits D < N * C prompt and graduate flips scars out of hot queries."""
+    """scar_miner save emits D < N * C prompt and automate flips scars out of hot queries."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "miner.db")
       out = io.StringIO()
@@ -1347,8 +1355,9 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       scar_id = receipt["scarId"]
       self.assertEqual(receipt["lifecycle"], "active")
       self.assertIsNone(receipt["enforcedBy"])
-      self.assertEqual(receipt["graduationPrompt"]["formula"], "D < N * C")
-      self.assertIn("lint", receipt["graduationPrompt"]["question"].lower())
+      self.assertEqual(receipt["automationPrompt"]["formula"], "D < N * C")
+      self.assertIn("lint", receipt["automationPrompt"]["question"].lower())
+      self.assertNotIn("graduationPrompt", receipt)
 
       # Active scar appears in default hot query
       self.assertEqual(
@@ -1432,12 +1441,12 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
           [hyb_receipt["scarId"]],
       )
 
-      # Graduate the active scar with D < N * C metrics (defaults to automated)
-      grad_out = io.StringIO()
-      grad_err = io.StringIO()
-      grad_rc = ScarMinerScript().execute(
+      # Automate the active scar with D < N * C metrics (defaults to automated)
+      auto_out = io.StringIO()
+      auto_err = io.StringIO()
+      auto_rc = ScarMinerScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--tier",
               "custom",
               "--custom-db",
@@ -1453,18 +1462,41 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
               "--c-cost",
               "0.5",
           ],
-          stdout=grad_out,
-          stderr=grad_err,
+          stdout=auto_out,
+          stderr=auto_err,
       )
-      self.assertEqual(grad_rc, 0, grad_err.getvalue())
-      grad_receipt = json.loads(grad_out.getvalue())
-      self.assertEqual(grad_receipt["scarId"], scar_id)
-      self.assertEqual(grad_receipt["lifecycle"], "automated")
+      self.assertEqual(auto_rc, 0, auto_err.getvalue())
+      auto_receipt = json.loads(auto_out.getvalue())
+      self.assertEqual(auto_receipt["scarId"], scar_id)
+      self.assertEqual(auto_receipt["lifecycle"], "automated")
       self.assertEqual(
-          grad_receipt["enforcedBy"], "lib/guards/turn_boundary.py"
+          auto_receipt["enforcedBy"], "lib/guards/turn_boundary.py"
       )
-      self.assertTrue(grad_receipt["assessment"]["shouldGraduate"])
-      self.assertEqual(grad_receipt["assessment"]["projectedProseCost"], 20.0)
+      self.assertTrue(auto_receipt["assessment"]["shouldAutomate"])
+      self.assertNotIn("shouldGraduate", auto_receipt["assessment"])
+      self.assertEqual(auto_receipt["assessment"]["projectedProseCost"], 20.0)
+      self.assertEqual(auto_receipt["automationPrompt"]["formula"], "D < N * C")
+      self.assertNotIn("graduationPrompt", auto_receipt)
+
+      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-50)
+      legacy_err = io.StringIO()
+      legacy_rc = ScarMinerScript().execute(
+          args=[
+              "graduate",
+              "--tier",
+              "custom",
+              "--custom-db",
+              db_path,
+              "--id",
+              scar_id,
+              "--enforced-by",
+              "lib/guards/turn_boundary.py",
+          ],
+          stdout=io.StringIO(),
+          stderr=legacy_err,
+      )
+      self.assertNotEqual(legacy_rc, 0)
+      self.assertIn("invalid choice: 'graduate'", legacy_err.getvalue())
 
       # Automated scar is excluded from default hot queries
       self.assertEqual(query_scars(db_path, query=scar_id, limit=5), [])
@@ -1476,12 +1508,12 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
           auto_hits[0]["enforcedBy"], "lib/guards/turn_boundary.py"
       )
 
-      # Transition scar to hybrid via graduate --lifecycle hybrid
+      # Transition scar to hybrid via automate --lifecycle hybrid
       gh_out = io.StringIO()
       gh_err = io.StringIO()
       gh_rc = ScarMinerScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--tier",
               "custom",
               "--custom-db",
@@ -1504,10 +1536,10 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
           [scar_id],
       )
 
-  def test_maintain_scars_pending_validate_save_graduate_and_query_dormant(
+  def test_maintain_scars_pending_validate_save_automate_and_query_dormant(
       self,
   ) -> None:
-    """maintain_scars supports graduation_prompt, lifecycle saves, graduate, and --scars=dormant."""
+    """maintain_scars supports automation_prompt, lifecycle saves, automate, and --scars=dormant."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "maint.db")
       conn = sqlite3.connect(db_path)
@@ -1549,7 +1581,7 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       conn.commit()
       conn.close()
 
-      # 1. pending emits graduation_prompt with D < N * C
+      # 1. pending emits automation_prompt with D < N * C
       pend_out = io.StringIO()
       pend_err = io.StringIO()
       rc = MaintainScarsScript().execute(
@@ -1559,7 +1591,8 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       )
       self.assertEqual(rc, 0, pend_err.getvalue())
       pend_data = json.loads(pend_out.getvalue())
-      self.assertEqual(pend_data["graduation_prompt"]["formula"], "D < N * C")
+      self.assertEqual(pend_data["automation_prompt"]["formula"], "D < N * C")
+      self.assertNotIn("graduation_prompt", pend_data)
       self.assertEqual(
           pend_data["unvetted_complete"][0]["lifecycle"], "active"
       )
@@ -1640,12 +1673,12 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       self.assertEqual(rc, 1)
       self.assertFalse(json.loads(val_out.getvalue())["valid"])
 
-      # 4. graduate subcommand evaluates D < N * C and flips scar out of hot queries
+      # 4. automate subcommand evaluates D < N * C and flips scar out of hot queries
       g_out = io.StringIO()
       g_err = io.StringIO()
       rc = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--id",
@@ -1667,7 +1700,28 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
       self.assertEqual(g_data["id"], "SCAR-TEST-0501")
       self.assertEqual(g_data["lifecycle"], "automated")
       self.assertEqual(g_data["enforced_by"], "lib/guards/turn_boundary.py")
-      self.assertTrue(g_data["assessment"]["shouldGraduate"])
+      self.assertTrue(g_data["assessment"]["shouldAutomate"])
+      self.assertNotIn("shouldGraduate", g_data["assessment"])
+      self.assertEqual(g_data["automation_prompt"]["formula"], "D < N * C")
+      self.assertNotIn("graduation_prompt", g_data)
+
+      # Legacy graduate subcommand is rejected explicitly (SCAR-TEST-50)
+      legacy_m_err = io.StringIO()
+      legacy_m_rc = MaintainScarsScript().execute(
+          args=[
+              "graduate",
+              "--db-path",
+              db_path,
+              "--id",
+              "SCAR-TEST-0501",
+              "--enforced-by",
+              "lib/guards/turn_boundary.py",
+          ],
+          stdout=io.StringIO(),
+          stderr=legacy_m_err,
+      )
+      self.assertNotEqual(legacy_m_rc, 0)
+      self.assertIn("invalid choice: 'graduate'", legacy_m_err.getvalue())
 
       # Active query now returns empty; automated and legacy graduated queries return both automated scars
       self.assertEqual(
@@ -1688,12 +1742,12 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
             ["SCAR-TEST-0501", "SCAR-TEST-0503"],
         )
 
-      # 5. graduate --lifecycle hybrid transitions to hybrid and keeps scar in default queries
+      # 5. automate --lifecycle hybrid transitions to hybrid and keeps scar in default queries
       h_out = io.StringIO()
       h_err = io.StringIO()
       rc_h = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--id",
@@ -1721,8 +1775,8 @@ class TestMinerAndMaintenanceGraduationAndCli(unittest.TestCase):
 class TestBlockerAndBoundaryRegressions(unittest.TestCase):
   """Regression tests for Round 1 BLOCKER-1..3 and NBO-2..5 (GH-391)."""
 
-  def test_blocker1_local_graduation_survives_upstream_sync(self) -> None:
-    """Graduating an upstream scar via maintain_scars survives routine and changed syncs."""
+  def test_blocker1_local_automation_survives_upstream_sync(self) -> None:
+    """Automating an upstream scar via maintain_scars survives routine and changed syncs."""
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "grad_sync.db")
       conn = sqlite3.connect(db_path)
@@ -1748,10 +1802,10 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       conn.commit()
       conn.close()
 
-      # Graduate via MaintainScarsScript (leaves override=0)
+      # Automate via MaintainScarsScript (leaves override=0)
       rc = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--id",
@@ -1843,7 +1897,7 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       # Transition to hybrid and verify upstream status change also preserves hybrid + enforced_by
       rc_hyb = MaintainScarsScript().execute(
           args=[
-              "graduate",
+              "automate",
               "--db-path",
               db_path,
               "--id",
@@ -1922,10 +1976,10 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
     finally:
       conn.close()
 
-  def test_blocker3_reference_docs_include_tier_flag_on_graduate_snippets(
+  def test_blocker3_reference_docs_include_tier_flag_on_automate_snippets(
       self,
   ) -> None:
-    """Every scripts/scar_miner.py graduate snippet in reference manuals includes --tier."""
+    """Every scripts/scar_miner.py automate snippet in reference manuals includes --tier and uses automate terminology."""
     for rel_path in (
         "skills/makeflow/references/09_synthetic_scars_catalog.md",
         "skills/makeflow/references/12_request_history_ledger.md",
@@ -1933,10 +1987,25 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       full_path = os.path.join(_REPO_ROOT, rel_path)
       with open(full_path, "r", encoding="utf-8") as fh:
         content = fh.read()
-      self.assertIn("scripts/scar_miner.py graduate", content, rel_path)
+      self.assertIn("scripts/scar_miner.py automate", content, rel_path)
+      self.assertNotIn("scar_miner.py graduate", content, rel_path)
+      self.assertNotIn("maintain_scars.py graduate", content, rel_path)
+      self.assertNotIn("--graduated", content, rel_path)
       for line in content.splitlines():
-        if "scripts/scar_miner.py graduate" in line:
+        if "scripts/scar_miner.py automate" in line:
           self.assertIn("--tier", line, f"{rel_path} missing --tier: {line}")
+
+    maint_doc = os.path.join(_REPO_ROOT, "docs", "scar-maintenance.md")
+    with open(maint_doc, "r", encoding="utf-8") as fh:
+      maint_text = fh.read()
+    self.assertIn("automation_prompt", maint_text)
+    self.assertIn("`automate --id <ID>", maint_text)
+    self.assertIn("scar_miner.py automate", maint_text)
+    self.assertIn("maintain_scars.py automate", maint_text)
+    self.assertNotIn("graduation_prompt", maint_text)
+    self.assertNotIn("scar_miner.py graduate", maint_text)
+    self.assertNotIn("maintain_scars.py graduate", maint_text)
+    self.assertIn("graduation_status", maint_text)
 
   def test_nbo2_miner_cli_lifecycle_active_overrides_json_file_dormant(
       self,
@@ -2019,14 +2088,14 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       self,
   ) -> None:
     """Boundary checks cover NaN/inf/zero, partial flags, maintain save, and multi-tier shadowing."""
-    from lib.scars.schema import evaluate_graduation_crossover
+    from lib.scars.schema import evaluate_automation_crossover
 
     for bad_val in (float("nan"), float("inf"), float("-inf")):
       with self.subTest(bad_val=bad_val):
         with self.assertRaises(ValueError):
-          evaluate_graduation_crossover(bad_val, 10, 1)
-    self.assertTrue(evaluate_graduation_crossover(0, 1, 1).should_graduate)
-    self.assertFalse(evaluate_graduation_crossover(0, 0, 1).should_graduate)
+          evaluate_automation_crossover(bad_val, 10, 1)
+    self.assertTrue(evaluate_automation_crossover(0, 1, 1).should_automate)
+    self.assertFalse(evaluate_automation_crossover(0, 0, 1).should_automate)
 
     with tempfile.TemporaryDirectory() as tmpdir:
       bundled_db = os.path.join(tmpdir, "bundled.db")
@@ -2051,7 +2120,7 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       self.assertNotEqual(
           MaintainScarsScript().execute(
               args=[
-                  "graduate",
+                  "automate",
                   "--db-path",
                   bundled_db,
                   "--id",
@@ -2069,7 +2138,7 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       self.assertNotEqual(
           ScarMinerScript().execute(
               args=[
-                  "graduate",
+                  "automate",
                   "--tier",
                   "custom",
                   "--custom-db",
@@ -2201,14 +2270,14 @@ class TestBlockerAndBoundaryRegressions(unittest.TestCase):
       self.assertEqual(payload["checked"], 1)
 
 
-class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
-  """Direct hermetic unit tests for shared SQLite graduation CRUD helpers (GH-523)."""
+class TestSharedLifecycleAndAutomationHelpers(unittest.TestCase):
+  """Direct hermetic unit tests for shared SQLite automation CRUD helpers (GH-523, GH-541)."""
 
-  def test_graduate_scar_in_db_updates_row_fts_vetted_meta_and_supports_vacuum_and_caller_conn(
+  def test_automate_scar_in_db_updates_row_fts_vetted_meta_and_supports_vacuum_and_caller_conn(
       self,
   ) -> None:
-    """graduate_scar_in_db atomically graduates rows, rebuilds FTS5, updates meta, and supports conn/vacuum."""
-    from lib.scars.db import graduate_scar_in_db
+    """automate_scar_in_db atomically automates rows, rebuilds FTS5, updates meta, and supports conn/vacuum."""
+    from lib.scars.db import automate_scar_in_db
 
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "shared_grad.db")
@@ -2219,7 +2288,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         _insert_complete_row(
             cur,
             scar_id="SCAR-TEST-0701",
-            title="Shared Helper Graduation Target",
+            title="Shared Helper Automation Target",
             source="upstream",
             graduation_status="upstream-marker",
             lifecycle="active",
@@ -2233,7 +2302,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       finally:
         conn.close()
 
-      result = graduate_scar_in_db(
+      result = automate_scar_in_db(
           db_path,
           "SCAR-TEST-0701",
           "  lib/guards/ast_scrub.py  ",
@@ -2274,8 +2343,8 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual([r["id"] for r in auto_hits], ["SCAR-TEST-0701"])
       self.assertEqual(auto_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
 
-      # Transitioning to hybrid via graduate_scar_in_db keeps scar in default queries and sets vetted=1
-      hybrid_res = graduate_scar_in_db(
+      # Transitioning to hybrid via automate_scar_in_db keeps scar in default queries and sets vetted=1
+      hybrid_res = automate_scar_in_db(
           db_path,
           "SCAR-TEST-0701",
           "lib/guards/output_limit_guard.py",
@@ -2290,7 +2359,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
           ["SCAR-TEST-0701"],
       )
       with self.assertRaises(ValueError):
-        graduate_scar_in_db(
+        automate_scar_in_db(
             db_path,
             "SCAR-TEST-0701",
             "lib/guards/output_limit_guard.py",
@@ -2313,7 +2382,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       populate_scars_fts(cur)
       mem_conn.commit()
 
-      mem_res = graduate_scar_in_db(
+      mem_res = automate_scar_in_db(
           ":memory:",
           "SCAR-TEST-0702",
           "lib/guards/turn_boundary.py",
@@ -2334,11 +2403,11 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
     finally:
       mem_conn.close()
 
-  def test_graduate_scar_in_db_rejects_missing_id_invalid_enforced_by_and_invalid_path(
+  def test_automate_scar_in_db_rejects_missing_id_invalid_enforced_by_and_invalid_path(
       self,
   ) -> None:
-    """graduate_scar_in_db raises actionable ValueErrors without mutating the DB."""
-    from lib.scars.db import graduate_scar_in_db
+    """automate_scar_in_db raises actionable ValueErrors without mutating the DB."""
+    from lib.scars.db import automate_scar_in_db
 
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "grad_errors.db")
@@ -2360,27 +2429,27 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         conn.close()
 
       with self.assertRaisesRegex(ValueError, "does not exist"):
-        graduate_scar_in_db(
+        automate_scar_in_db(
             db_path, "SCAR-TEST-9999", "lib/guards/ast_scrub.py"
         )
 
       for bad_enforced in ("", "   ", None, "line1\nline2", 123):
         with self.subTest(bad_enforced=bad_enforced):
           with self.assertRaisesRegex(ValueError, "enforced_by"):
-            graduate_scar_in_db(db_path, "SCAR-TEST-0703", bad_enforced)  # type: ignore[arg-type]
+            automate_scar_in_db(db_path, "SCAR-TEST-0703", bad_enforced)  # type: ignore[arg-type]
 
       with self.assertRaisesRegex(ValueError, "not found"):
-        graduate_scar_in_db(
+        automate_scar_in_db(
             os.path.join(tmpdir, "missing.db"),
             "SCAR-TEST-0703",
             "lib/guards/ast_scrub.py",
         )
 
       with self.assertRaisesRegex(ValueError, "db_path"):
-        graduate_scar_in_db("", "SCAR-TEST-0703", "lib/guards/ast_scrub.py")
+        automate_scar_in_db("", "SCAR-TEST-0703", "lib/guards/ast_scrub.py")
 
       with self.assertRaisesRegex(ValueError, "Scar ID"):
-        graduate_scar_in_db(db_path, "   ", "lib/guards/ast_scrub.py")
+        automate_scar_in_db(db_path, "   ", "lib/guards/ast_scrub.py")
 
       verify_conn = sqlite3.connect(db_path)
       try:
@@ -2392,11 +2461,11 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       finally:
         verify_conn.close()
 
-  def test_graduate_scar_in_db_rolls_back_atomically_when_fts_rebuild_fails(
+  def test_automate_scar_in_db_rolls_back_atomically_when_fts_rebuild_fails(
       self,
   ) -> None:
     """If scars_fts rebuild fails, the SQLite UPDATE rolls back atomically on owned and caller conns."""
-    from lib.scars.db import graduate_scar_in_db
+    from lib.scars.db import automate_scar_in_db
 
     with tempfile.TemporaryDirectory() as tmpdir:
       db_path = os.path.join(tmpdir, "grad_rollback.db")
@@ -2424,7 +2493,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         with self.assertRaisesRegex(
             sqlite3.OperationalError, "simulated fts rebuild error"
         ):
-          graduate_scar_in_db(
+          automate_scar_in_db(
               db_path, "SCAR-TEST-0704", "lib/guards/ast_scrub.py"
           )
 
@@ -2444,7 +2513,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
           with self.assertRaisesRegex(
               sqlite3.OperationalError, "caller conn fts error"
           ):
-            graduate_scar_in_db(
+            automate_scar_in_db(
                 db_path,
                 "SCAR-TEST-0704",
                 "lib/guards/ast_scrub.py",
@@ -2458,7 +2527,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       finally:
         check_conn.close()
 
-  def test_set_scar_lifecycle_in_db_transitions_non_graduated_states_preserving_vetted(
+  def test_set_scar_lifecycle_in_db_transitions_non_automated_states_preserving_vetted(
       self,
   ) -> None:
     """set_scar_lifecycle_in_db supports dormant/active transitions without overwriting vetted."""
@@ -2530,11 +2599,11 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
             enforced_by="lib/guards/ast_scrub.py",
         )
 
-  def test_graduate_scar_in_db_repopulates_stale_fts_and_handles_absent_fts_table(
+  def test_automate_scar_in_db_repopulates_stale_fts_and_handles_absent_fts_table(
       self,
   ) -> None:
-    """graduate_scar_in_db repopulates a stale scars_fts index and handles absent scars_fts cleanly (NBO-1)."""
-    from lib.scars.db import graduate_scar_in_db
+    """automate_scar_in_db repopulates a stale scars_fts index and handles absent scars_fts cleanly (NBO-1)."""
+    from lib.scars.db import automate_scar_in_db
 
     # 1. Non-mocked happy path starting from a stale scars_fts table (sibling row present so init_scars_db_schema skips backfill)
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -2570,7 +2639,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       finally:
         conn.close()
 
-      res = graduate_scar_in_db(
+      res = automate_scar_in_db(
           db_path, "SCAR-TEST-0706", "lib/guards/ast_scrub.py"
       )
       self.assertEqual(res["lifecycle"], "automated")
@@ -2592,11 +2661,11 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(
           query_scars(db_path, query="repopulation", limit=5), []
       )
-      grad_hits = query_scars(
+      auto_hits = query_scars(
           db_path, query="repopulation", lifecycle="automated", limit=5
       )
-      self.assertEqual([r["id"] for r in grad_hits], ["SCAR-TEST-0706"])
-      self.assertEqual(grad_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
+      self.assertEqual([r["id"] for r in auto_hits], ["SCAR-TEST-0706"])
+      self.assertEqual(auto_hits[0]["enforcedBy"], "lib/guards/ast_scrub.py")
 
     # 2. Caller-owned connection without scars_fts exercises the has_fts5=False branch
     mem_conn = sqlite3.connect(":memory:")
@@ -2613,7 +2682,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       cur.execute("DROP TABLE scars_fts")
       mem_conn.commit()
 
-      no_fts_res = graduate_scar_in_db(
+      no_fts_res = automate_scar_in_db(
           ":memory:",
           "SCAR-TEST-0707",
           "lib/guards/turn_boundary.py",
@@ -2635,10 +2704,10 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
     finally:
       mem_conn.close()
 
-  def test_both_cli_graduate_paths_delegate_to_shared_helper_with_atomic_rollback_and_vetted(
+  def test_both_cli_automate_paths_delegate_to_shared_helper_with_atomic_rollback_and_vetted(
       self,
   ) -> None:
-    """Both MaintainScarsScript and ScarMinerScript graduate via lib.scars.indexing with atomic rollback."""
+    """Both MaintainScarsScript and ScarMinerScript automate via lib.scars.indexing with atomic rollback."""
     with tempfile.TemporaryDirectory() as tmpdir:
       maint_db = os.path.join(tmpdir, "maint_delegate.db")
       miner_db = os.path.join(tmpdir, "miner_delegate.db")
@@ -2672,7 +2741,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         m_err = io.StringIO()
         m_rc = MaintainScarsScript().execute(
             args=[
-                "graduate",
+                "automate",
                 "--db-path",
                 maint_db,
                 "--id",
@@ -2689,7 +2758,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
         r_err = io.StringIO()
         r_rc = ScarMinerScript().execute(
             args=[
-                "graduate",
+                "automate",
                 "--tier",
                 "custom",
                 "--custom-db",
@@ -2727,7 +2796,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(
           MaintainScarsScript().execute(
               args=[
-                  "graduate",
+                  "automate",
                   "--db-path",
                   maint_db,
                   "--id",
@@ -2746,6 +2815,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(m_payload["id"], "SCAR-TEST-0710")
       self.assertEqual(m_payload["lifecycle"], "automated")
       self.assertEqual(m_payload["enforced_by"], "lib/guards/ast_scrub.py")
+      self.assertEqual(m_payload["automation_prompt"]["formula"], "D < N * C")
       self.assertGreater(m_payload["db_size_bytes"], 0)
 
       r_out = io.StringIO()
@@ -2753,7 +2823,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(
           ScarMinerScript().execute(
               args=[
-                  "graduate",
+                  "automate",
                   "--tier",
                   "custom",
                   "--custom-db",
@@ -2774,7 +2844,7 @@ class TestSharedLifecycleAndGraduationHelpers(unittest.TestCase):
       self.assertEqual(r_payload["lifecycle"], "automated")
       self.assertEqual(r_payload["enforcedBy"], "lib/guards/turn_boundary.py")
       self.assertEqual(r_payload["tier"], "custom")
-      self.assertEqual(r_payload["graduationPrompt"]["formula"], "D < N * C")
+      self.assertEqual(r_payload["automationPrompt"]["formula"], "D < N * C")
 
       for db_path, sid, expected_enforcer in (
           (maint_db, "SCAR-TEST-0710", "lib/guards/ast_scrub.py"),
@@ -3252,10 +3322,14 @@ class TestSessionAutomationEvaluatorAndClassifier(unittest.TestCase):
       self.assertEqual(by_id["SCAR-DORMANT-0001"].lifecycle, "dormant")
 
       self.assertEqual(by_id["SCAR-LOCAL-DB-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("scripts/scar_miner.py automate", by_id["SCAR-LOCAL-DB-0001"].recommended_action)
+      self.assertNotIn("scar_miner.py graduate", by_id["SCAR-LOCAL-DB-0001"].recommended_action)
       self.assertIn("--tier project", by_id["SCAR-LOCAL-DB-0001"].recommended_action)
       self.assertEqual(by_id["SCAR-USER-API-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("scripts/scar_miner.py automate", by_id["SCAR-USER-API-0001"].recommended_action)
       self.assertIn("--tier user", by_id["SCAR-USER-API-0001"].recommended_action)
       self.assertEqual(by_id["SCAR-CUSTOM-SEC-0001"].recommended_action_kind, "local_automate")
+      self.assertIn("scripts/scar_miner.py automate", by_id["SCAR-CUSTOM-SEC-0001"].recommended_action)
       self.assertIn("--tier custom", by_id["SCAR-CUSTOM-SEC-0001"].recommended_action)
       self.assertIn(custom_db, by_id["SCAR-CUSTOM-SEC-0001"].recommended_action)
 
