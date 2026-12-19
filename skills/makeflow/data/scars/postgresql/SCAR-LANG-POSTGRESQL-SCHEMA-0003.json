@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0003",
+  "original_id": null,
+  "title": "ACCESS EXCLUSIVE Full-Table Rewrites on ALTER COLUMN TYPE and Volatile Defaults",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Changing PostgreSQL column data types or adding columns with default expressions",
+  "wound": "Running `ALTER COLUMN TYPE` for non-binary-coercible casts or `ADD COLUMN ... DEFAULT` with a volatile function rewrites the whole table under `ACCESS EXCLUSIVE`. All reads and writes block while disk usage doubles.",
+  "trap": "Assuming PostgreSQL 11 fast default metadata applies to volatile expressions like `gen_random_uuid()` or `random()`, or assuming every `ALTER COLUMN TYPE` cast is metadata-only.",
+  "circuit_breaker": "If a migration changes column type across non-binary-coercible types or uses a volatile `DEFAULT` on a large table, halt.",
+  "reflex": "Keep `ADD COLUMN` defaults constant or nullable, then backfill in batches. For rewriting type changes, add a new column, dual-write, backfill, and swap instead of rewriting in place.",
+  "socratic_probe": "Will this `ALTER COLUMN TYPE` or volatile `DEFAULT` trigger a full-table rewrite requiring a halt? Have you checked whether PostgreSQL treats the cast as binary-coercible?",
+  "keywords": [
+    "alter column type",
+    "postgres add column default",
+    "volatile default postgresql",
+    "binary coercible cast postgres",
+    "change integer to bigint postgres",
+    "table rewrite alter table",
+    "varchar to text postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: ALTER TABLE (Notes on Table Rewrites)",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-altertable.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

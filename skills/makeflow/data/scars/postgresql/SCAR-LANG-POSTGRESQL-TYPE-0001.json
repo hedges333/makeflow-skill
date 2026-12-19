@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-TYPE-0001",
+  "original_id": null,
+  "title": "CHAR(n) Blank-Padding Storage Waste and Comparison Surprises Versus TEXT",
+  "category": "TYPE",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Choosing character column types in PostgreSQL table definitions",
+  "wound": "PostgreSQL `CHAR(n)` (`bpchar`) pads every shorter value with trailing spaces, wastes storage, slows comparisons, and produces inconsistent results between `=`, `LIKE`, concatenation, and byte-length functions.",
+  "trap": "Choosing `CHAR(n)` for fixed-width codes or `VARCHAR(n)` expecting faster storage or lookups than `TEXT`. In PostgreSQL, `TEXT` and `VARCHAR` share identical internal storage performance.",
+  "circuit_breaker": "",
+  "reflex": "Use `TEXT` for string columns in PostgreSQL and enforce length or format invariants with explicit `CHECK (char_length(col) <= n)` or `DOMAIN` constraints.",
+  "socratic_probe": "Does this PostgreSQL table use `TEXT` with explicit `CHECK` bounds instead of blank-padded `CHAR(n)`? Could trailing spaces in `CHAR(n)` skew `LIKE` or concatenation results?",
+  "keywords": [
+    "postgres char vs text",
+    "postgresql varchar vs text",
+    "bpchar trailing spaces postgres",
+    "string column type postgresql",
+    "check char_length text postgres",
+    "character varying postgresql"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Character Types",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-character.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

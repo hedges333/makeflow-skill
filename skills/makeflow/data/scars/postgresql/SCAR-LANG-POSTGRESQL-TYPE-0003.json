@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-TYPE-0003",
+  "original_id": null,
+  "title": "JSON Text Re-Parsing and Lack of GIN Indexing or Equality Versus JSONB",
+  "category": "TYPE",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing and querying structured JSON documents inside PostgreSQL columns",
+  "wound": "PostgreSQL `JSON` stores exact input text and re-parses it on every operator evaluation. It lacks equality operators for `DISTINCT` or `GROUP BY` and cannot use GIN containment indexes (`@>`).",
+  "trap": "Declaring columns as `JSON` by habit instead of `JSONB`, then discovering slow queries and missing GIN index support after the table grows.",
+  "circuit_breaker": "",
+  "reflex": "Default to `JSONB` for PostgreSQL JSON columns and add GIN indexes (`jsonb_path_ops` for containment queries). Reserve `JSON` strictly when exact key order, duplicate keys, or raw whitespace must be preserved verbatim.",
+  "socratic_probe": "Does this PostgreSQL JSON column use `JSONB` so GIN indexes and equality operators work? Do you genuinely need verbatim whitespace or duplicate keys from raw `JSON`?",
+  "keywords": [
+    "postgres json vs jsonb",
+    "postgresql jsonb gin index",
+    "jsonb_path_ops containment",
+    "store json column postgres",
+    "query jsonb operator postgresql",
+    "create index gin jsonb"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: JSON Types",
+  "reference_url": "https://www.postgresql.org/docs/current/datatype-json.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

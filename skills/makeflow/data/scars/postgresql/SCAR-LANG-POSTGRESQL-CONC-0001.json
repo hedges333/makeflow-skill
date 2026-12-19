@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-CONC-0001",
+  "original_id": null,
+  "title": "Long-Lived Idle-in-Transaction Sessions Pinning MVCC Snapshots and Blocking Vacuum",
+  "category": "CONC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Managing PostgreSQL transaction boundaries, ORM sessions, and server timeout defaults",
+  "wound": "An open session sitting `idle in transaction` pins the database MVCC `xmin` horizon. `autovacuum` cannot reclaim dead tuples generated afterward across any table, driving severe bloat and holding locks indefinitely.",
+  "trap": "Leaving transactions open across HTTP calls, user prompts, or ORM lazy-loading loops while assuming idle read transactions are free.",
+  "circuit_breaker": "If application code holds a PostgreSQL transaction open across external network calls or omits `idle_in_transaction_session_timeout`, halt.",
+  "reflex": "Keep PostgreSQL transactions strictly short and free of network I/O. Configure `idle_in_transaction_session_timeout` at the role or database level so abandoned transactions terminate automatically.",
+  "socratic_probe": "Could any session remain `idle in transaction` across external I/O and require a halt? Is `idle_in_transaction_session_timeout` configured at the role or database level?",
+  "keywords": [
+    "postgres idle in transaction",
+    "idle_in_transaction_session_timeout",
+    "postgresql mvcc xmin horizon",
+    "autovacuum blocked transaction",
+    "postgres connection pool transaction",
+    "long running transaction postgres",
+    "orm open transaction postgresql"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Client Connection Defaults (idle_in_transaction_session_timeout)",
+  "reference_url": "https://www.postgresql.org/docs/current/runtime-config-client.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

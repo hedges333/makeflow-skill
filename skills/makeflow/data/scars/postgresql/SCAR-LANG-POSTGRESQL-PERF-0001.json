@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-PERF-0001",
+  "original_id": null,
+  "title": "Non-C Locale B-Tree Indexes Skipping Prefix LIKE Without text_pattern_ops",
+  "category": "PERF",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Indexing PostgreSQL text columns for prefix LIKE or substring pattern matching",
+  "wound": "Under non-`C` locales such as `en_US.UTF-8` or ICU collations, PostgreSQL ignores standard B-tree indexes for prefix `LIKE` queries and runs sequential scans.",
+  "trap": "Creating a standard B-tree index on a `TEXT` column and assuming prefix `LIKE 'prefix%'` automatically uses an index range scan.",
+  "circuit_breaker": "",
+  "reflex": "Create a B-tree index with `text_pattern_ops` (or `COLLATE \"C\"`) for prefix `LIKE` queries under non-`C` locales. Use `pg_trgm` GIN indexes for infix `%term%` and `ILIKE` searches, and confirm with `EXPLAIN`.",
+  "socratic_probe": "Will a non-`C` database locale cause PostgreSQL to ignore this B-tree index for prefix `LIKE`? Did `EXPLAIN` verify `text_pattern_ops` or `pg_trgm` index usage?",
+  "keywords": [
+    "postgres like prefix index",
+    "text_pattern_ops postgresql",
+    "varchar_pattern_ops btree",
+    "pg_trgm gin index ilike",
+    "non-C locale like postgres",
+    "postgresql pattern matching index"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Operator Classes and Operator Families",
+  "reference_url": "https://www.postgresql.org/docs/current/indexes-opclass.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

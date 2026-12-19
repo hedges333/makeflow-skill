@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-CONC-0003",
+  "original_id": null,
+  "title": "Worker Queue Contention Without FOR UPDATE SKIP LOCKED",
+  "category": "CONC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing PostgreSQL-backed background job queues or concurrent worker polling",
+  "wound": "Multiple workers selecting pending jobs with plain `SELECT ... FOR UPDATE LIMIT 1` serialize on the same locked head row. Throughput collapses and workers can process stale rows once the lock releases.",
+  "trap": "Polling a queue table with `ORDER BY created_at LIMIT 1 FOR UPDATE` assuming PostgreSQL automatically hands each worker a different unclaimed row.",
+  "circuit_breaker": "If a multi-worker PostgreSQL queue query uses `FOR UPDATE` without `SKIP LOCKED`, stop and add `SKIP LOCKED`.",
+  "reflex": "Claim queued jobs atomically with `UPDATE jobs SET status = 'running' WHERE id = (SELECT id FROM jobs WHERE status = 'pending' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`.",
+  "socratic_probe": "Does this worker queue query omit `SKIP LOCKED` and require a halt? Does the atomic claim update return one unclaimed job per worker?",
+  "keywords": [
+    "postgres job queue",
+    "FOR UPDATE SKIP LOCKED",
+    "postgresql worker polling query",
+    "claim next task sql postgres",
+    "concurrent queue table postgresql",
+    "outbox worker skip locked"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: SELECT (The Locking Clause)",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-select.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

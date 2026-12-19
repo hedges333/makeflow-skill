@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0004",
+  "original_id": null,
+  "title": "Blocking REFRESH MATERIALIZED VIEW Without CONCURRENTLY and Unique Index Requirements",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating and refreshing PostgreSQL materialized views queried by live traffic",
+  "wound": "Running `REFRESH MATERIALIZED VIEW` without `CONCURRENTLY` holds `ACCESS EXCLUSIVE` for the entire query rebuild and blocks every concurrent `SELECT`. Adding `CONCURRENTLY` without a full non-partial `UNIQUE` index aborts at runtime.",
+  "trap": "Scheduling plain `REFRESH MATERIALIZED VIEW` in background jobs assuming readers keep seeing the old snapshot during refresh.",
+  "circuit_breaker": "If a live materialized view refreshes without `CONCURRENTLY` or lacks a non-partial `UNIQUE` index, stop and add one.",
+  "reflex": "Create a `UNIQUE` index covering one or more columns with no `WHERE` clause on every live materialized view. Run `REFRESH MATERIALIZED VIEW CONCURRENTLY` after initial population.",
+  "socratic_probe": "Does this live materialized view carry a non-partial `UNIQUE` index for `REFRESH MATERIALIZED VIEW CONCURRENTLY`? When must you halt before running a blocking refresh?",
+  "keywords": [
+    "refresh materialized view concurrently",
+    "postgres materialized view unique index",
+    "create materialized view postgres",
+    "materialized view refresh schedule",
+    "online materialized view update",
+    "postgresql reporting view refresh"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: REFRESH MATERIALIZED VIEW",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

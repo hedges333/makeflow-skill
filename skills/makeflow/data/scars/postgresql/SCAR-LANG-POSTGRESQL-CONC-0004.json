@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-CONC-0004",
+  "original_id": null,
+  "title": "Session-Scoped Advisory Locks Surviving Rollback and Connection Pooling",
+  "category": "CONC",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Coordinating distributed critical sections with PostgreSQL advisory locks",
+  "wound": "Session-level `pg_advisory_lock()` stays held after transaction `COMMIT` or `ROLLBACK`. Behind transaction-mode poolers like PgBouncer, a pooled backend retains the lock for unrelated callers until disconnect.",
+  "trap": "Calling `pg_advisory_lock()` inside a transaction block assuming PostgreSQL releases it automatically when the transaction ends.",
+  "circuit_breaker": "If code calls session-level `pg_advisory_lock()` behind a connection pooler, halt and switch to transaction scope.",
+  "reflex": "Prefer `pg_advisory_xact_lock()` or `pg_try_advisory_xact_lock()` so PostgreSQL releases the lock atomically on commit or rollback. Reserve session advisory locks strictly for dedicated unpooled connections.",
+  "socratic_probe": "Could session-level `pg_advisory_lock()` survive rollback or leak across pooled backends, requiring a halt? Can `pg_advisory_xact_lock()` bind lock release to transaction completion?",
+  "keywords": [
+    "pg_advisory_lock postgres",
+    "pg_advisory_xact_lock",
+    "pg_try_advisory_xact_lock",
+    "postgresql advisory lock pooling",
+    "distributed lock postgresql",
+    "pgbouncer advisory lock"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Explicit Locking (Advisory Locks)",
+  "reference_url": "https://www.postgresql.org/docs/current/explicit-locking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

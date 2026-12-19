@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0005",
+  "original_id": null,
+  "title": "LISTEN and NOTIFY Commit Timing, Deduplication, Payload Limits, and Pooler Incompatibility",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using PostgreSQL LISTEN and NOTIFY for asynchronous event signaling",
+  "wound": "`NOTIFY` delivers events strictly after `COMMIT`, deduplicates identical channel and payload pairs per transaction, and rejects payloads above 8000 bytes. Transaction-mode poolers also drop `LISTEN` subscriptions silently.",
+  "trap": "Treating `LISTEN`/`NOTIFY` as a durable message broker for large JSON payloads or routing listeners through PgBouncer transaction pooling.",
+  "circuit_breaker": "If an application sends large payloads over `NOTIFY` or runs `LISTEN` through transaction-mode pooling, halt and redesign.",
+  "reflex": "Send compact notification hints (such as table and primary key ID) under 8000 bytes via `pg_notify()`. Connect listeners directly or via session-mode pooling, and back critical workflows with a durable outbox table.",
+  "socratic_probe": "Could `NOTIFY` payload size exceed 8000 bytes or route `LISTEN` through transaction pooling, requiring a halt? Does a durable outbox table recover events missed during listener disconnects?",
+  "keywords": [
+    "postgres listen notify",
+    "pg_notify payload size",
+    "postgresql pubsub channel",
+    "listen notify pgbouncer",
+    "postgresql event notification",
+    "outbox pattern pg_notify",
+    "notify transaction commit"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: NOTIFY",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-notify.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

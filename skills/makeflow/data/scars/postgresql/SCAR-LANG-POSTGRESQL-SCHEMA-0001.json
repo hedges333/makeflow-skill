@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0001",
+  "original_id": null,
+  "title": "Blocking Index Creation and Leftover INVALID Indexes Under CONCURRENTLY",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating or dropping indexes on live PostgreSQL tables in production migrations",
+  "wound": "Running `CREATE INDEX` without `CONCURRENTLY` acquires a `SHARE` lock that blocks all table writes until the build finishes. If `CREATE INDEX CONCURRENTLY` aborts, PostgreSQL leaves an `INVALID` index that still slows writes and is ignored by queries.",
+  "trap": "Treating `CREATE INDEX` as non-blocking or placing `CREATE INDEX CONCURRENTLY` inside a multi-statement transaction block. Teams also forget to query `pg_index.indisvalid` after a failed concurrent build.",
+  "circuit_breaker": "If a production migration creates an index without `CONCURRENTLY` or inside a transaction block, halt immediately.",
+  "reflex": "Run `CREATE INDEX CONCURRENTLY` outside any transaction block in a dedicated migration file. Query `pg_index` where `indisvalid` is false after failures and clean up with `DROP INDEX CONCURRENTLY`.",
+  "socratic_probe": "Does this migration create an index without `CONCURRENTLY` or inside a transaction block requiring a halt? How will you detect and drop any `INVALID` index left in `pg_index`?",
+  "keywords": [
+    "create index postgres",
+    "CREATE INDEX CONCURRENTLY",
+    "postgres index migration",
+    "drop index concurrently",
+    "pg_index indisvalid check",
+    "online index build postgresql",
+    "non-transactional index migration"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: CREATE INDEX (Building Indexes Concurrently)",
+  "reference_url": "https://www.postgresql.org/docs/current/sql-createindex.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

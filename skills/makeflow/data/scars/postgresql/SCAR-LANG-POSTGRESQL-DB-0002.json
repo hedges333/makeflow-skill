@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-DB-0002",
+  "original_id": null,
+  "title": "Missing B-Tree Indexes on Foreign-Key Referencing Child Columns",
+  "category": "DB",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring FOREIGN KEY constraints in PostgreSQL schemas",
+  "wound": "PostgreSQL creates indexes automatically for `PRIMARY KEY` and `UNIQUE` constraints, never for `FOREIGN KEY` referencing columns. Deleting or updating a parent row then forces full sequential scans across every unindexed child table.",
+  "trap": "Assuming PostgreSQL auto-indexes foreign key columns like some other database engines or ORM tools.",
+  "circuit_breaker": "",
+  "reflex": "Add an explicit B-tree index on every `FOREIGN KEY` child column. Skip it only when parent rows stay immutable and joins omit that key.",
+  "socratic_probe": "Does every new PostgreSQL `FOREIGN KEY` child column carry an explicit B-tree index? What happens to parent `DELETE` latency if child tables scan sequentially?",
+  "keywords": [
+    "postgres foreign key index",
+    "index child column foreign key",
+    "postgresql references index",
+    "parent delete sequential scan",
+    "add foreign key postgres",
+    "btree index foreign key",
+    "unindexed foreign keys pg"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Constraints (Foreign Keys)",
+  "reference_url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

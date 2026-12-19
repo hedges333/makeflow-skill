@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-POSTGRESQL-SCHEMA-0004",
+  "original_id": null,
+  "title": "ACCESS EXCLUSIVE Lock Queue Amplification Behind Long-Running Queries",
+  "category": "SCHEMA",
+  "languages": [
+    "postgresql"
+  ],
+  "frameworks": [
+    "postgres"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing metadata-only or fast PostgreSQL DDL on busy tables concurrently with read queries",
+  "wound": "A fast metadata-only `ALTER TABLE` waiting for `ACCESS EXCLUSIVE` behind one slow `SELECT` enters PostgreSQL's FIFO lock queue. Every subsequent `SELECT` and write on that table piles up behind the waiting DDL and exhausts connection pools.",
+  "trap": "Assuming a metadata-only DDL statement is harmless without `lock_timeout` because the DDL itself finishes in milliseconds once granted.",
+  "circuit_breaker": "If a PostgreSQL DDL migration acquires `ACCESS EXCLUSIVE` without a tight session `lock_timeout`, halt and configure one.",
+  "reflex": "Set `SET lock_timeout = '2s'` (or a strict short budget) before every PostgreSQL DDL statement. Retry timed-out lock acquisition with backoff outside long transactions.",
+  "socratic_probe": "Could a waiting `ACCESS EXCLUSIVE` lock queue all incoming `SELECT` queries and require a halt? Does every DDL session enforce a short `lock_timeout` with safe retry?",
+  "keywords": [
+    "postgres lock_timeout migration",
+    "ACCESS EXCLUSIVE lock queue",
+    "postgresql alter table lock",
+    "set lock_timeout session",
+    "metadata only ddl postgres",
+    "ddl lock contention postgresql",
+    "statement_timeout lock_timeout postgres"
+  ],
+  "license": "PostgreSQL",
+  "reference_source": "PostgreSQL Documentation: Explicit Locking",
+  "reference_url": "https://www.postgresql.org/docs/current/explicit-locking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
