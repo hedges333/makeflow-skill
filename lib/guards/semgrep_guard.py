@@ -1007,7 +1007,7 @@ def validate_rules_with_semgrep(
     env: Optional[Mapping[str, str]] = None,
     timeout: float = DEFAULT_SEMGREP_TIMEOUT_SECONDS,
 ) -> Tuple[str, Tuple[str, ...]]:
-  """Compiles and validates local Semgrep rule packs offline via ``semgrep scan``.
+  """Compiles and validates local Semgrep rule packs or a single rule file offline via ``semgrep scan``.
 
   Avoids ``semgrep --validate`` network fetches to ``semgrep.dev`` by running
   ``semgrep scan --metrics=off --disable-version-check --json --config <rules_dir>``
@@ -1015,7 +1015,8 @@ def validate_rules_with_semgrep(
   AST pattern completely offline.
 
   Args:
-    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files.
+    rules_dir: Root directory containing ``<lang>/<SCAR-ID>.yaml`` files, or a
+      single ``*.yaml`` / ``*.yml`` Semgrep rule file path.
     repo_root: Optional repository root directory checked for ``.venv/bin``.
     semgrep_path: Optional explicit path to the ``semgrep`` executable.
     env: Optional environment mapping overriding ``os.environ``.
@@ -1027,7 +1028,13 @@ def validate_rules_with_semgrep(
   """
   active_root = os.path.abspath(repo_root) if repo_root else PLUGIN_ROOT
   abs_rules_dir = os.path.abspath(rules_dir)
-  if not os.path.isdir(abs_rules_dir) or not discover_semgrep_rule_files(abs_rules_dir):
+  if os.path.isfile(abs_rules_dir):
+    if not abs_rules_dir.lower().endswith((".yaml", ".yml")):
+      return (
+          "ERROR",
+          (f"Semgrep rule file '{abs_rules_dir}' must end with .yaml or .yml.",),
+      )
+  elif not os.path.isdir(abs_rules_dir) or not discover_semgrep_rule_files(abs_rules_dir):
     return (
         "ERROR",
         (f"No Semgrep *.yaml rule files found in '{abs_rules_dir}'.",),

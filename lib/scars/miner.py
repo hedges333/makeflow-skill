@@ -69,6 +69,17 @@ from lib.scars.db import (
     upsert_scar,
     validate_lifecycle_enforcement,
 )
+from lib.scars.rule_authoring import (
+    VALID_RULE_STORAGE_TIERS,
+    SemgrepRuleAuthor,
+    SemgrepRuleAuthoringResult,
+    SemgrepRuleContribution,
+    SemgrepRuleTarget,
+    build_automation_format_prompt,
+    build_semgrep_storage_scope_prompt,
+    normalize_rule_language,
+    prepare_upstream_semgrep_rule,
+)
 
 UPSTREAM_REPO = "hedges333/makeflow-skill"
 
@@ -562,17 +573,33 @@ class UpstreamIssuePublisher:
     cleaned = _SQLITE_CANONICAL_SCAR_ID_RE.sub("", cleaned)
     return cleaned.strip()
 
-  def format_issue_payload(self, record: MinedScarRecord) -> Dict[str, Any]:
+  def _format_code_fence(self, code: str, lang: str) -> List[str]:
+    """Wraps a code snippet in a Markdown fence exceeding any embedded backtick run."""
+    max_run = max((len(m.group(0)) for m in re.finditer(r"`+", code)), default=0)
+    fence = "`" * max(3, max_run + 1)
+    return [f"{fence}{lang}", code, fence]
+
+  def format_issue_payload(
+      self,
+      record: MinedScarRecord,
+      *,
+      rule_contribution: Optional[SemgrepRuleContribution] = None,
+  ) -> Dict[str, Any]:
     """Build an integer-ID-free GitHub issue title and Markdown body for a scar.
 
     Args:
       record: Validated ``MinedScarRecord`` instance.
+      rule_contribution: Optional ``SemgrepRuleContribution`` containing an
+        MIT-licensed Semgrep rule YAML and optional synthetic positive and
+        negative code examples.
 
     Returns:
-      Dictionary with ``repo``, ``title``, ``labels``, and ``body``.
+      Dictionary with ``repo``, ``title``, ``labels``, ``body``,
+      ``hasSemgrepRule``, and ``ruleLicense``.
 
     Raises:
-      ValueError: If the scar title has no descriptive text beyond a scar ID.
+      ValueError: If the scar title has no descriptive text beyond a scar ID or
+        an attached Semgrep rule fails MIT or schema validation.
     """
     domain = normalize_domain_category(record.category)
     clean_title = self._clean_title(record.title)
@@ -597,6 +624,44 @@ class UpstreamIssuePublisher:
     body_lines.append(
         f"- **Socratic Probe**: {self._strip_assigned_ids(record.socratic_probe)}"
     )
+
+    has_rule = False
+    rule_license = ""
+    if rule_contribution is not None:
+      prepared = prepare_upstream_semgrep_rule(rule_contribution)
+      has_rule = True
+      rule_license = prepared["license"]
+      body_lines.extend([
+          "",
+          "## Proposed MIT-Licensed Semgrep Rule",
+          "",
+          "- **Rule License**: MIT (original contribution)",
+          "",
+      ])
+      body_lines.extend(self._format_code_fence(prepared["ruleYaml"], "yaml"))
+      if prepared["positiveExample"]:
+        body_lines.extend([
+            "",
+            "### Synthetic Positive Example (Should Match)",
+            "",
+        ])
+        body_lines.extend(
+            self._format_code_fence(
+                prepared["positiveExample"], prepared["language"]
+            )
+        )
+      if prepared["negativeExample"]:
+        body_lines.extend([
+            "",
+            "### Synthetic Negative Example (Should Not Match)",
+            "",
+        ])
+        body_lines.extend(
+            self._format_code_fence(
+                prepared["negativeExample"], prepared["language"]
+            )
+        )
+
     body_lines.extend(
         [
             "",
@@ -608,6 +673,8 @@ class UpstreamIssuePublisher:
         "title": title,
         "labels": ["enhancement"],
         "body": "\n".join(body_lines) + "\n",
+        "hasSemgrepRule": has_rule,
+        "ruleLicense": rule_license,
     }
 
   def check_access(self) -> Dict[str, Any]:
@@ -745,6 +812,7 @@ class UpstreamIssuePublisher:
       *,
       workspace_dir: Optional[str] = None,
       env: Optional[Dict[str, str]] = None,
+      rule_contribution: Optional[SemgrepRuleContribution] = None,
   ) -> Dict[str, Any]:
     """Validate, privacy-scrub, and render a mandatory human preview without calling ``gh``.
 
@@ -753,20 +821,25 @@ class UpstreamIssuePublisher:
       workspace_dir: Optional active repository root used to detect workspace
         and git-remote identifiers for redaction.
       env: Optional environment mapping override for ``$USER`` redaction.
+      rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
+        MIT-licensed Semgrep rule YAML and synthetic code examples.
 
     Returns:
       Dictionary containing ``previewOnly``, ``submitted``, ``requiresApproval``,
-      ``repo``, ``title``, ``labels``, ``body``, ``redactions``,
-      ``redactionCount``, and ``previewText``.
+      ``repo``, ``title``, ``labels``, ``body``, ``hasSemgrepRule``,
+      ``ruleLicense``, ``redactions``, ``redactionCount``, and ``previewText``.
 
     Raises:
-      ValueError: If ``record`` fails scar validation.
+      ValueError: If ``record`` fails scar validation or ``rule_contribution``
+        fails MIT or Semgrep rule validation.
     """
     errors = validate_mined_scar(record)
     if errors:
       raise ValueError("Invalid scar candidate: " + "; ".join(errors))
 
-    payload = self.format_issue_payload(record)
+    payload = self.format_issue_payload(
+        record, rule_contribution=rule_contribution
+    )
     ws_ctx = collect_workspace_identifiers(workspace_dir=workspace_dir, env=env)
     sanitizer = PrivacySanitizer(workspace_context=ws_ctx)
     clean_title, clean_body, findings = sanitizer.scrub_issue_fields(
@@ -789,6 +862,8 @@ class UpstreamIssuePublisher:
         "title": clean_title,
         "labels": list(payload["labels"]),
         "body": clean_body,
+        "hasSemgrepRule": bool(payload.get("hasSemgrepRule")),
+        "ruleLicense": str(payload.get("ruleLicense") or ""),
         "redactions": [f.to_dict() for f in findings],
         "redactionCount": sum(f.count for f in findings),
         "previewText": preview_text,
@@ -801,6 +876,7 @@ class UpstreamIssuePublisher:
       *,
       workspace_dir: Optional[str] = None,
       env: Optional[Dict[str, str]] = None,
+      rule_contribution: Optional[SemgrepRuleContribution] = None,
   ) -> Dict[str, Any]:
     """Submit a privacy-scrubbed, human-approved synthetic scar proposal via ``gh issue create``.
 
@@ -809,14 +885,18 @@ class UpstreamIssuePublisher:
       approved: Explicit human approval flag (required by SCAR-PROC-108).
       workspace_dir: Optional repository root for dynamic workspace redaction.
       env: Optional environment mapping override for ``$USER`` redaction.
+      rule_contribution: Optional ``SemgrepRuleContribution`` attaching an
+        MIT-licensed Semgrep rule YAML and synthetic code examples.
 
     Returns:
       Submission receipt containing ``submitted``, ``repo``, ``issueUrl``,
-      ``title``, ``body``, ``redactions``, and ``redactionCount``.
+      ``title``, ``body``, ``hasSemgrepRule``, ``ruleLicense``, ``redactions``,
+      and ``redactionCount``.
 
     Raises:
       PermissionError: If ``approved`` is False.
-      ValueError: If ``record`` fails scar validation.
+      ValueError: If ``record`` fails scar validation or ``rule_contribution``
+        fails MIT or Semgrep rule validation.
       RuntimeError: If ``gh`` preflight or ``gh issue create`` fails.
     """
     if not approved:
@@ -825,7 +905,12 @@ class UpstreamIssuePublisher:
           "an upstream GitHub issue (SCAR-PROC-108). Run with --preview first."
       )
 
-    preview = self.preview_issue(record, workspace_dir=workspace_dir, env=env)
+    preview = self.preview_issue(
+        record,
+        workspace_dir=workspace_dir,
+        env=env,
+        rule_contribution=rule_contribution,
+    )
     issue_url = self._create_gh_issue(
         title=preview["title"],
         body=preview["body"],
@@ -837,6 +922,8 @@ class UpstreamIssuePublisher:
         "issueUrl": issue_url,
         "title": preview["title"],
         "body": preview["body"],
+        "hasSemgrepRule": preview["hasSemgrepRule"],
+        "ruleLicense": preview["ruleLicense"],
         "redactions": preview["redactions"],
         "redactionCount": preview["redactionCount"],
     }
@@ -1335,6 +1422,146 @@ class ScarMinerScript(BaseScript):
     auto_p.add_argument("--agent", default=None, help="Agent name override.")
     auto_p.add_argument("--home", default=None, help="Home directory override.")
 
+    plan_p = subparsers.add_parser(
+        "automate-plan",
+        help=(
+            "Emit structured ask_question specs for Target 90 enforcement format "
+            "and Semgrep rule storage tier selection."
+        ),
+    )
+    plan_p.add_argument(
+        "--tier",
+        required=True,
+        choices=("project", "user", "custom"),
+        help="Target scar database tier.",
+    )
+    plan_p.add_argument("--workspace", default=None, help="Project root directory.")
+    plan_p.add_argument(
+        "--custom-db",
+        default=None,
+        help="Custom SQLite database path for custom tier.",
+    )
+    plan_p.add_argument(
+        "--id",
+        dest="scar_id",
+        required=True,
+        help="Existing scar ID to prepare interactive automation prompts for.",
+    )
+    plan_p.add_argument(
+        "--language",
+        default=None,
+        help="Optional target rule language override (defaults to first scar language or universal).",
+    )
+    plan_p.add_argument("--agent", default=None, help="Agent name override.")
+    plan_p.add_argument("--home", default=None, help="Home directory override.")
+
+    author_p = subparsers.add_parser(
+        "author-rule",
+        help=(
+            "Scaffold or validate a Semgrep YAML rule in project, user, or custom "
+            "storage and update the scar lifecycle to automated or hybrid."
+        ),
+    )
+    author_p.add_argument(
+        "--tier",
+        required=True,
+        choices=("project", "user", "custom"),
+        help="SQLite scar database tier containing the scar to automate.",
+    )
+    author_p.add_argument(
+        "--rule-tier",
+        required=True,
+        choices=VALID_RULE_STORAGE_TIERS,
+        help=(
+            "Semgrep rule storage tier: 'project' (.workflow/rules/), "
+            "'user' (<agent_plugin_data>/rules/), or 'custom' (--custom-rule-dir)."
+        ),
+    )
+    author_p.add_argument("--workspace", default=None, help="Project root directory.")
+    author_p.add_argument(
+        "--custom-db",
+        default=None,
+        help="Custom SQLite database path when --tier is custom.",
+    )
+    author_p.add_argument(
+        "--custom-rule-dir",
+        default=None,
+        help="Custom Semgrep rules root directory when --rule-tier is custom.",
+    )
+    author_p.add_argument(
+        "--register-config-scope",
+        choices=("project-local", "user-global", "both"),
+        default=None,
+        help=(
+            "Optional config scope for persisting --custom-rule-dir into "
+            "semgrep.extraRuleDirs."
+        ),
+    )
+    author_p.add_argument(
+        "--id",
+        dest="scar_id",
+        required=True,
+        help="Existing scar ID to automate with a Semgrep rule.",
+    )
+    author_p.add_argument(
+        "--language",
+        required=True,
+        help="Target Semgrep rule language (for example python, bash, go, universal).",
+    )
+    author_p.add_argument(
+        "--pattern",
+        default=None,
+        help="Single Semgrep pattern expression for rule scaffolding.",
+    )
+    author_p.add_argument(
+        "--pattern-either",
+        action="append",
+        default=[],
+        help="Repeatable Semgrep pattern-either expression for rule scaffolding.",
+    )
+    author_p.add_argument(
+        "--pattern-regex",
+        default=None,
+        help="Semgrep pattern-regex expression for rule scaffolding.",
+    )
+    author_p.add_argument(
+        "--rule-yaml",
+        default=None,
+        help="Path to an existing Semgrep YAML rule file overriding scaffolding.",
+    )
+    author_p.add_argument(
+        "--message",
+        default="",
+        help="Optional violation message (defaults to scar reflex or title).",
+    )
+    author_p.add_argument(
+        "--severity",
+        choices=("ERROR", "WARNING", "INFO"),
+        default="ERROR",
+        help="Semgrep diagnostic severity (default: ERROR).",
+    )
+    author_p.add_argument(
+        "--lifecycle",
+        type=_parse_enforced_lifecycle_arg,
+        choices=ENFORCED_SCAR_LIFECYCLES,
+        default=LIFECYCLE_AUTOMATED,
+        help="Target enforced lifecycle state: automated (default) or hybrid.",
+    )
+    author_p.add_argument(
+        "--allow-non-mit",
+        action="store_true",
+        default=False,
+        help="Allow non-MIT metadata.license for strictly local project/user rules.",
+    )
+    author_p.add_argument(
+        "--require-semgrep",
+        action="store_true",
+        default=False,
+        help="Fail closed if semgrep is not installed for offline rule compilation.",
+    )
+    author_p.add_argument("--agent", default=None, help="Agent name override.")
+    author_p.add_argument("--home", default=None, help="Home directory override.")
+
     cfg_p = subparsers.add_parser(
         "save-config",
         help="Persist a custom SQLite scar database into scars.databases in user-global and/or project-local config.",
@@ -1390,6 +1617,36 @@ class ScarMinerScript(BaseScript):
         action="store_true",
         default=False,
         help="Explicit human approval confirmation required by SCAR-PROC-108.",
+    )
+    submit_p.add_argument(
+        "--semgrep-rule",
+        default=None,
+        help="Optional path to an MIT-licensed Semgrep YAML rule file to attach.",
+    )
+    submit_p.add_argument(
+        "--rule-language",
+        default="",
+        help="Optional code fence language label for attached synthetic examples.",
+    )
+    submit_p.add_argument(
+        "--positive-example",
+        default="",
+        help="Optional inline synthetic positive code example (should match rule).",
+    )
+    submit_p.add_argument(
+        "--positive-example-file",
+        default=None,
+        help="Optional file containing a synthetic positive code example.",
+    )
+    submit_p.add_argument(
+        "--negative-example",
+        default="",
+        help="Optional inline synthetic negative code example (should not match rule).",
+    )
+    submit_p.add_argument(
+        "--negative-example-file",
+        default=None,
+        help="Optional file containing a synthetic negative code example.",
     )
     _add_scar_record_args(submit_p)
 
@@ -1734,6 +1991,95 @@ class ScarMinerScript(BaseScript):
     self._emit_json(receipt)
     return 0
 
+  def _run_automate_plan(self) -> int:
+    ns = self.parsed_args
+    target_db = self._resolve_tier_db_path(ns)
+    author = SemgrepRuleAuthor()
+    scar_ctx = author.load_scar_context(target_db, ns.scar_id)
+    eff_ws = ns.workspace or safe_getcwd()
+    chosen_lang = ns.language
+    if not chosen_lang:
+      chosen_lang = "universal"
+      for candidate_lang in scar_ctx["languages"]:
+        if not candidate_lang or candidate_lang == "universal":
+          continue
+        try:
+          chosen_lang = normalize_rule_language(candidate_lang)
+          break
+        except ValueError:
+          continue
+
+    cfg = resolve_workflow_config(
+        workspace_dir=eff_ws,
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
+    extra_dirs = (cfg.get("semgrep") or {}).get("extraRuleDirs") or []
+    fmt_prompt = build_automation_format_prompt(
+        scar_ctx["id"],
+        title=scar_ctx["title"],
+        languages=scar_ctx["languages"],
+        source_tier=ns.tier,
+    )
+    storage_prompt = build_semgrep_storage_scope_prompt(
+        scar_ctx["id"],
+        chosen_lang,
+        workspace_dir=eff_ws,
+        agent=ns.agent,
+        home_dir=ns.home,
+        configured_extra_dirs=extra_dirs,
+    )
+    self._emit_json({
+        "scarId": scar_ctx["id"],
+        "title": scar_ctx["title"],
+        "category": scar_ctx["category"],
+        "tier": ns.tier,
+        "dbPath": os.path.abspath(target_db),
+        "language": storage_prompt["language"],
+        "formatPrompt": fmt_prompt,
+        "storageScopePrompt": storage_prompt,
+    })
+    return 0
+
+  def _run_author_rule(self) -> int:
+    ns = self.parsed_args
+    target_db = self._resolve_tier_db_path(ns)
+    eff_ws = ns.workspace or safe_getcwd()
+    rule_yaml_text: Optional[str] = None
+    if ns.rule_yaml:
+      rule_yaml_path = os.path.abspath(
+          expand_user_path(ns.rule_yaml, home_dir=ns.home)
+      )
+      if not os.path.isfile(rule_yaml_path):
+        raise ValueError(f"Semgrep rule YAML file not found: '{rule_yaml_path}'.")
+      with open(rule_yaml_path, "r", encoding="utf-8") as fh:
+        rule_yaml_text = fh.read()
+
+    author = SemgrepRuleAuthor()
+    result = author.author_and_automate(
+        db_path=target_db,
+        scar_id=ns.scar_id,
+        scar_tier=ns.tier,
+        rule_tier=ns.rule_tier,
+        language=ns.language,
+        pattern=ns.pattern,
+        pattern_either=ns.pattern_either or None,
+        pattern_regex=ns.pattern_regex,
+        rule_yaml=rule_yaml_text,
+        message=ns.message,
+        severity=ns.severity,
+        lifecycle=ns.lifecycle,
+        workspace_dir=eff_ws,
+        custom_rule_dir=ns.custom_rule_dir,
+        register_config_scope=ns.register_config_scope,
+        require_mit_license=not bool(ns.allow_non_mit),
+        require_semgrep=bool(ns.require_semgrep),
+        agent=ns.agent,
+        home_dir=ns.home,
+    )
+    self._emit_json(result.to_dict())
+    return 0
+
   def _run_save_config(self) -> int:
     ns = self.parsed_args
     registry = AgentPathRegistry(home_dir=ns.home)
@@ -1755,17 +2101,79 @@ class ScarMinerScript(BaseScript):
     self._emit_json(status)
     return 0 if status["ready"] else 1
 
+  def _load_rule_contribution_from_args(
+      self,
+  ) -> Optional[SemgrepRuleContribution]:
+    """Loads optional MIT Semgrep rule YAML and synthetic examples from CLI flags."""
+    ns = self.parsed_args
+    has_pos_inline = bool(str(ns.positive_example or "").strip())
+    has_pos_file = bool(ns.positive_example_file)
+    has_neg_inline = bool(str(ns.negative_example or "").strip())
+    has_neg_file = bool(ns.negative_example_file)
+
+    if has_pos_inline and has_pos_file:
+      raise ValueError(
+          "Provide either --positive-example or --positive-example-file, not both."
+      )
+    if has_neg_inline and has_neg_file:
+      raise ValueError(
+          "Provide either --negative-example or --negative-example-file, not both."
+      )
+    if not ns.semgrep_rule:
+      if has_pos_inline or has_pos_file or has_neg_inline or has_neg_file:
+        raise ValueError(
+            "Positive and negative synthetic examples require --semgrep-rule <path>."
+        )
+      return None
+
+    rule_path = os.path.abspath(expand_user_path(ns.semgrep_rule))
+    if not os.path.isfile(rule_path):
+      raise ValueError(f"Semgrep rule file not found: '{rule_path}'.")
+    with open(rule_path, "r", encoding="utf-8") as fh:
+      rule_yaml = fh.read()
+
+    pos_text = str(ns.positive_example or "")
+    if has_pos_file:
+      pos_path = os.path.abspath(expand_user_path(ns.positive_example_file))
+      if not os.path.isfile(pos_path):
+        raise ValueError(f"Positive example file not found: '{pos_path}'.")
+      with open(pos_path, "r", encoding="utf-8") as fh:
+        pos_text = fh.read()
+
+    neg_text = str(ns.negative_example or "")
+    if has_neg_file:
+      neg_path = os.path.abspath(expand_user_path(ns.negative_example_file))
+      if not os.path.isfile(neg_path):
+        raise ValueError(f"Negative example file not found: '{neg_path}'.")
+      with open(neg_path, "r", encoding="utf-8") as fh:
+        neg_text = fh.read()
+
+    return SemgrepRuleContribution(
+        rule_yaml=rule_yaml,
+        language=str(ns.rule_language or "").strip(),
+        positive_example=pos_text,
+        negative_example=neg_text,
+    )
+
   def _run_upstream_submit(self) -> int:
     ns = self.parsed_args
     record = self._load_record_from_args()
+    rule_contribution = self._load_rule_contribution_from_args()
     publisher = UpstreamIssuePublisher(repo=ns.repo)
     eff_ws = ns.workspace or safe_getcwd()
     if ns.preview:
-      preview = publisher.preview_issue(record, workspace_dir=eff_ws)
+      preview = publisher.preview_issue(
+          record,
+          workspace_dir=eff_ws,
+          rule_contribution=rule_contribution,
+      )
       self._emit_json(preview)
       return 0
     receipt = publisher.submit_issue(
-        record, approved=bool(ns.approved), workspace_dir=eff_ws
+        record,
+        approved=bool(ns.approved),
+        workspace_dir=eff_ws,
+        rule_contribution=rule_contribution,
     )
     self._emit_json(receipt)
     return 0
@@ -1978,6 +2386,8 @@ class ScarMinerScript(BaseScript):
         "paths": self._run_paths,
         "save": self._run_save,
         "automate": self._run_automate,
+        "automate-plan": self._run_automate_plan,
+        "author-rule": self._run_author_rule,
         "save-config": self._run_save_config,
         "upstream-check": self._run_upstream_check,
         "upstream-submit": self._run_upstream_submit,

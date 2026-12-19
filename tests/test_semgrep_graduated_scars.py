@@ -1882,5 +1882,353 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
       self.assertTrue(res_legacy.ok, res_legacy.errors)
 
 
+class TestSingleFileSemgrepRuleValidation(unittest.TestCase):
+  """GH-534 Slice 1: Standalone Semgrep rule validation with tier-scoped IDs and single-file compile."""
+
+  def test_validate_single_semgrep_rule_file_accepts_tier_scoped_and_canonical_ids(
+      self,
+  ) -> None:
+    """validate_single_semgrep_rule_file accepts SCAR-LOCAL/USER/CUSTOM and canonical MIT rules."""
+    from lib.guards.semgrep_rules import (
+        detect_yaml_parser,
+        validate_single_semgrep_rule_file,
+    )
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      cases = (
+          ("python", "SCAR-LOCAL-SEC-0001", "python"),
+          ("bash", "SCAR-USER-SH-0002", "bash"),
+          ("universal", "SCAR-CUSTOM-ARCH-0003", "generic"),
+          ("python", "SCAR-LANG-PYTHON-SEC-0001", "python"),
+      )
+      for lang_dir, scar_id, sg_lang in cases:
+        with self.subTest(scar_id=scar_id):
+          rule_path = os.path.join(tmp_dir, lang_dir, f"{scar_id}.yaml")
+          _write_text(
+              rule_path,
+              "rules:\n"
+              f"  - id: {scar_id}\n"
+              f"    languages: [{sg_lang}]\n"
+              "    severity: ERROR\n"
+              f"    message: '{scar_id}: Avoid unsafe pattern.'\n"
+              "    pattern: unsafe_call(...)\n"
+              "    metadata:\n"
+              f"      scar_id: {scar_id}\n"
+              "      license: MIT\n",
+          )
+          res = validate_single_semgrep_rule_file(
+              rule_path,
+              expected_scar_id=scar_id,
+              expected_language=lang_dir,
+              require_mit_license=True,
+          )
+          self.assertFalse(res.skipped)
+          self.assertTrue(res.ok, res.errors)
+          self.assertEqual(len(res.rules), 1)
+          self.assertEqual(res.rules[0].scar_id, scar_id)
+          self.assertEqual(res.rules[0].rule_id, scar_id)
+          self.assertEqual(res.rules[0].license, "MIT")
+          self.assertEqual(res.rules[0].language_dir, lang_dir)
+
+  def test_validate_single_semgrep_rule_file_rejects_non_mit_mismatch_and_invalid_yaml(
+      self,
+  ) -> None:
+    """Negative validation rejects non-MIT license, wrong scar_id, language mismatch, missing pattern, and bad YAML."""
+    from lib.guards.semgrep_rules import (
+        detect_yaml_parser,
+        validate_single_semgrep_rule_file,
+    )
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      non_mit = _write_text(
+          os.path.join(tmp_dir, "python", "SCAR-LOCAL-SEC-0001.yaml"),
+          "rules:\n"
+          "  - id: SCAR-LOCAL-SEC-0001\n"
+          "    languages: [python]\n"
+          "    severity: ERROR\n"
+          "    message: 'Avoid eval.'\n"
+          "    pattern: eval(...)\n"
+          "    metadata:\n"
+          "      scar_id: SCAR-LOCAL-SEC-0001\n"
+          "      license: LGPL-2.1\n",
+      )
+      res_non_mit = validate_single_semgrep_rule_file(
+          non_mit,
+          expected_scar_id="SCAR-LOCAL-SEC-0001",
+          expected_language="python",
+          require_mit_license=True,
+      )
+      self.assertFalse(res_non_mit.ok)
+      self.assertTrue(
+          any("mit" in err.lower() for err in res_non_mit.errors),
+          res_non_mit.errors,
+      )
+
+      # Non-MIT is allowed only when caller opts out (local non-upstream rules).
+      res_local_ok = validate_single_semgrep_rule_file(
+          non_mit,
+          expected_scar_id="SCAR-LOCAL-SEC-0001",
+          expected_language="python",
+          require_mit_license=False,
+      )
+      self.assertTrue(res_local_ok.ok, res_local_ok.errors)
+
+      # Language mismatch fails closed.
+      res_lang = validate_single_semgrep_rule_file(
+          non_mit,
+          expected_scar_id="SCAR-LOCAL-SEC-0001",
+          expected_language="go",
+          require_mit_license=False,
+      )
+      self.assertFalse(res_lang.ok)
+      self.assertTrue(
+          any("languages" in err.lower() for err in res_lang.errors),
+          res_lang.errors,
+      )
+
+      # Mismatched expected_scar_id fails closed.
+      res_id = validate_single_semgrep_rule_file(
+          non_mit,
+          expected_scar_id="SCAR-LOCAL-SEC-0099",
+          expected_language="python",
+          require_mit_license=False,
+      )
+      self.assertFalse(res_id.ok)
+      self.assertTrue(
+          any("scar_id" in err.lower() or "mismatch" in err.lower() for err in res_id.errors),
+          res_id.errors,
+      )
+
+      # Malformed YAML fails closed.
+      bad_yaml = _write_text(
+          os.path.join(tmp_dir, "python", "SCAR-LOCAL-SEC-0002.yaml"),
+          "rules:\n  - id: [unterminated\n",
+      )
+      res_bad_yaml = validate_single_semgrep_rule_file(
+          bad_yaml,
+          expected_scar_id="SCAR-LOCAL-SEC-0002",
+          expected_language="python",
+      )
+      self.assertFalse(res_bad_yaml.ok)
+      self.assertTrue(
+          any("yaml" in err.lower() for err in res_bad_yaml.errors),
+          res_bad_yaml.errors,
+      )
+
+      # Missing pattern key fails closed.
+      no_pattern = _write_text(
+          os.path.join(tmp_dir, "python", "SCAR-LOCAL-SEC-0003.yaml"),
+          "rules:\n"
+          "  - id: SCAR-LOCAL-SEC-0003\n"
+          "    languages: [python]\n"
+          "    severity: ERROR\n"
+          "    message: 'Missing pattern.'\n"
+          "    metadata:\n"
+          "      scar_id: SCAR-LOCAL-SEC-0003\n"
+          "      license: MIT\n",
+      )
+      res_no_pat = validate_single_semgrep_rule_file(
+          no_pattern,
+          expected_scar_id="SCAR-LOCAL-SEC-0003",
+          expected_language="python",
+      )
+      self.assertFalse(res_no_pat.ok)
+      self.assertTrue(
+          any("pattern" in err.lower() for err in res_no_pat.errors),
+          res_no_pat.errors,
+      )
+
+      # Missing file fails closed.
+      res_missing = validate_single_semgrep_rule_file(
+          os.path.join(tmp_dir, "python", "SCAR-LOCAL-SEC-9999.yaml")
+      )
+      self.assertFalse(res_missing.ok)
+      self.assertTrue(
+          any("not found" in err.lower() for err in res_missing.errors),
+          res_missing.errors,
+      )
+
+      # Graceful skip when no YAML parser is installed.
+      with mock.patch("lib.guards.semgrep_rules.detect_yaml_parser", return_value=None):
+        res_skip = validate_single_semgrep_rule_file(non_mit)
+        self.assertTrue(res_skip.skipped)
+        self.assertTrue(res_skip.ok)
+
+  def test_validate_rules_with_semgrep_supports_single_yaml_file(self) -> None:
+    """validate_rules_with_semgrep compiles a single YAML rule file offline and reports errors cleanly."""
+    from lib.guards.semgrep_guard import validate_rules_with_semgrep
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      rule_file = _write_text(
+          os.path.join(tmp_dir, "python", "SCAR-LOCAL-SEC-0001.yaml"),
+          "rules:\n"
+          "  - id: SCAR-LOCAL-SEC-0001\n"
+          "    languages: [python]\n"
+          "    severity: ERROR\n"
+          "    message: 'Avoid eval.'\n"
+          "    pattern: eval(...)\n"
+          "    metadata:\n"
+          "      scar_id: SCAR-LOCAL-SEC-0001\n"
+          "      license: MIT\n",
+      )
+      args_log = os.path.join(tmp_dir, "semgrep_args.json")
+      fake_ok = _write_executable(
+          os.path.join(tmp_dir, "bin", "semgrep-ok"),
+          "#!/usr/bin/env python3\n"
+          "import json, sys\n"
+          f"with open({args_log!r}, 'w', encoding='utf-8') as fh:\n"
+          "  fh.write(json.dumps(sys.argv[1:]))\n"
+          "print(json.dumps({'results': [], 'errors': []}))\n",
+      )
+      status, errors = validate_rules_with_semgrep(
+          rule_file,
+          repo_root=tmp_dir,
+          semgrep_path=fake_ok,
+      )
+      self.assertEqual(status, "PASSED")
+      self.assertEqual(errors, ())
+      with open(args_log, "r", encoding="utf-8") as handle:
+        recorded_args = json.loads(handle.read())
+      self.assertIn("--metrics=off", recorded_args)
+      self.assertIn("--disable-version-check", recorded_args)
+      self.assertIn("--config", recorded_args)
+      cfg_idx = recorded_args.index("--config")
+      self.assertEqual(recorded_args[cfg_idx + 1], os.path.abspath(rule_file))
+
+      fake_err = _write_executable(
+          os.path.join(tmp_dir, "bin", "semgrep-err"),
+          "#!/usr/bin/env python3\n"
+          "import json, sys\n"
+          "print(json.dumps({'results': [], 'errors': [{'message': 'Invalid pattern syntax'}]}))\n"
+          "sys.exit(2)\n",
+      )
+      status_err, err_msgs = validate_rules_with_semgrep(
+          rule_file,
+          repo_root=tmp_dir,
+          semgrep_path=fake_err,
+      )
+      self.assertEqual(status_err, "ERROR")
+      self.assertTrue(
+          any("Invalid pattern syntax" in msg for msg in err_msgs),
+          err_msgs,
+      )
+
+      # Missing semgrep degrades safely.
+      status_skip, skip_errs = validate_rules_with_semgrep(
+          rule_file,
+          repo_root=tmp_dir,
+          env={"PATH": "", "MAKEFLOW_FORCE_NO_SEMGREP": "1"},
+      )
+      self.assertEqual(status_skip, "SKIPPED_MISSING_SEMGREP")
+      self.assertEqual(skip_errs, ())
+
+      # Non-.yaml/.yml single file fails closed (GH-534 BLOCKER-4).
+      txt_file = _write_text(os.path.join(tmp_dir, "not_a_rule.txt"), "rules: []\n")
+      status_txt, txt_errs = validate_rules_with_semgrep(
+          txt_file,
+          repo_root=tmp_dir,
+          semgrep_path=fake_ok,
+      )
+      self.assertEqual(status_txt, "ERROR")
+      self.assertTrue(
+          any(".yaml" in msg and ".yml" in msg for msg in txt_errs),
+          txt_errs,
+      )
+
+
+class TestAuthoredRuleEndToEndFallback(unittest.TestCase):
+  """GH-534 Slice 2: Authored project/user Semgrep rules integrate with scan discovery and missing-semgrep prose fallback."""
+
+  def test_authored_project_rule_auto_discovers_and_falls_back_to_prose_when_semgrep_missing(
+      self,
+  ) -> None:
+    """SemgrepRuleAuthor writes .workflow/rules/<lang>/<ID>.yaml discovered by run_semgrep_scan and query_scars fallback."""
+    from lib.guards.semgrep_guard import resolve_default_rule_tiers, select_rule_packs
+    from lib.guards.semgrep_rules import detect_yaml_parser
+    from lib.scars.db import query_scars
+    from lib.scars.miner import MinedScarRecord, SqliteScarStore
+    from lib.scars.rule_authoring import SemgrepRuleAuthor
+
+    if detect_yaml_parser() is None:
+      self.skipTest("Neither ruamel.yaml nor PyYAML is installed")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      fake_home = os.path.join(tmp_dir, "home")
+      ws_dir = os.path.join(tmp_dir, "project")
+      os.makedirs(fake_home, exist_ok=True)
+      os.makedirs(ws_dir, exist_ok=True)
+      proj_db = os.path.join(ws_dir, ".workflow", "scars", "scars_registry.db")
+      saved = SqliteScarStore().save_scar(
+          proj_db,
+          MinedScarRecord(
+              title="Block Dynamic Eval Execution",
+              category="SEC",
+              wound="Using Python eval ran arbitrary code strings.",
+              trap="Callers assumed configuration strings were static.",
+              reflex="Avoid Python eval and parse structured JSON instead.",
+              socratic_probe="Does this Python module avoid eval on dynamic strings?",
+          ),
+          tier="project",
+      )
+      scar_id = saved["scarId"]
+
+      fake_semgrep = _write_executable(
+          os.path.join(tmp_dir, "bin", "semgrep"),
+          "#!/usr/bin/env python3\n"
+          "import json\n"
+          "print(json.dumps({'results': [], 'errors': []}))\n",
+      )
+      result = SemgrepRuleAuthor().author_and_automate(
+          db_path=proj_db,
+          scar_id=scar_id,
+          scar_tier="project",
+          rule_tier="project",
+          language="python",
+          pattern="eval(...)",
+          lifecycle="automated",
+          workspace_dir=ws_dir,
+          home_dir=fake_home,
+          semgrep_path=fake_semgrep,
+      )
+      self.assertEqual(result.lifecycle, "automated")
+      self.assertEqual(
+          result.enforced_by,
+          f"semgrep:.workflow/rules/python/{scar_id}.yaml",
+      )
+      self.assertTrue(os.path.isfile(result.rule_path))
+
+      # Auto-discovered project tier picks up the newly authored rule pack.
+      tiers = resolve_default_rule_tiers(
+          repo_root=ws_dir,
+          home_dir=fake_home,
+          rules_dir=os.path.join(tmp_dir, "no_bundled"),
+      )
+      self.assertEqual(tiers, (os.path.abspath(os.path.join(ws_dir, ".workflow", "rules")),))
+      packs = select_rule_packs(["python"], rules_dir=tiers[0])
+      self.assertEqual(
+          packs,
+          (os.path.abspath(os.path.join(ws_dir, ".workflow", "rules", "python")),),
+      )
+
+      # When semgrep is installed, default hot query excludes automated scar.
+      hits_with_semgrep = query_scars(proj_db, query="eval", language="python")
+      self.assertEqual([h["id"] for h in hits_with_semgrep], [])
+
+      # When semgrep is absent, missing_enforcers=("semgrep",) restores prose scar automatically.
+      hits_missing_semgrep = query_scars(
+          proj_db,
+          query="eval",
+          language="python",
+          missing_enforcers=("semgrep",),
+      )
+      self.assertEqual([h["id"] for h in hits_missing_semgrep], [scar_id])
+
+
 if __name__ == "__main__":
   unittest.main()
