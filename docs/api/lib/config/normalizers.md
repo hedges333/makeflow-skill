@@ -13,6 +13,22 @@ without touching ``os.environ``.
 
 ## Functions
 
+### `parse_scar_query_limit(val: object, default: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT) -> Optional[int]`
+
+Parses an optional scar query limit into a positive integer or ``None`` (unlimited).
+
+Accepts ``None``, ``0``, ``"0"``, ``"none"``, ``"null"``, and ``"unlimited"``
+as unlimited (``None``). Accepts integers ``>= 1`` and ASCII digit strings
+representing integers ``>= 1``. Rejects booleans, negative values, floats, and
+unrecognized strings by returning ``default``.
+
+Args:
+  val: Raw configuration, environment, or per-call limit value.
+  default: Fallback limit returned when ``val`` is invalid.
+
+Returns:
+  Positive integer result cap, or ``None`` for unlimited results.
+
 ### `expand_user_path(path: str, home_dir: Optional[str] = None) -> str`
 
 Expands a leading tilde against ``home_dir`` when injected or ``os.path.expanduser``.

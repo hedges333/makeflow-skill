@@ -22,7 +22,8 @@ Attributes:
   language: Optional normalized language tag filter. Expands superset languages
     through ``expand_query_languages`` (for example ``typescript`` ->
     ``("typescript", "javascript")`` and ``cpp`` -> ``("cpp", "c")``).
-  limit: Maximum number of matching scars to return (default 25).
+  limit: Optional maximum number of matching scars to return (``None`` or
+    ``0`` means unlimited; default ``None``).
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.
@@ -42,20 +43,21 @@ Attributes:
 
 ## Functions
 
-### `resolve_scar_query_limit(config: Optional[Mapping[str, Any]] = None) -> int`
+### `resolve_scar_query_limit(config: Optional[Mapping[str, Any]] = None) -> Optional[int]`
 
 Resolves the effective default scar query limit from workflow config.
 
 Reads ``config["scars"]["queryLimit"]`` when a workflow configuration mapping
-is provided and validates it as a positive integer (>= 1). Falls back to
-``DEFAULT_SCAR_QUERY_LIMIT`` (25) when omitted or invalid.
+is provided. Returns a positive integer cap (``>= 1``) when configured, or
+``None`` (unlimited) when set to ``None``/``0``/``"unlimited"``, omitted, or
+invalid.
 
 Args:
   config: Optional resolved workflow configuration mapping containing a
     ``scars`` section.
 
 Returns:
-  Positive integer scar query limit.
+  Positive integer scar query limit, or ``None`` for unlimited results.
 
 ### `resolve_scar_include_dormant(config: Optional[Mapping[str, Any]] = None) -> bool`
 
@@ -191,9 +193,11 @@ Args:
     via ``expand_query_languages`` so ``typescript`` matches ``typescript``
     and ``javascript`` scars and ``cpp`` matches ``cpp`` and ``c`` scars
     without reverse leakage.
-  limit: Optional maximum number of matching scars to return. When omitted,
-    resolves from ``config["scars"]["queryLimit"]`` or falls back to
-    ``DEFAULT_SCAR_QUERY_LIMIT`` (25).
+  limit: Optional maximum number of matching scars to return. Pass ``>= 1``
+    to cap results or ``0`` to force unlimited results even when config sets
+    a positive limit. When omitted, resolves from
+    ``config["scars"]["queryLimit"]`` or falls back to
+    ``DEFAULT_SCAR_QUERY_LIMIT`` (``None``, unlimited).
   source: Optional source filter (``makeflow``, ``upstream``, ``local``,
     ``user``, or ``custom``).
   framework: Optional framework or library filter.

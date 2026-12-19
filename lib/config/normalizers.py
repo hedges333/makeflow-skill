@@ -68,6 +68,56 @@ def _parse_positive_int(val, default):
   return _parse_int_min(val, default, 1)
 
 
+_UNLIMITED_SCAR_QUERY_LIMIT_TOKENS = frozenset({"none", "null", "unlimited"})
+_SCAR_QUERY_LIMIT_UNSET = object()
+
+
+def _parse_scar_query_limit_raw(val: object) -> object:
+  """Parses a raw scar query limit into ``int >= 1``, ``None`` (unlimited), or sentinel."""
+  if val is None:
+    return None
+  if isinstance(val, bool):
+    return _SCAR_QUERY_LIMIT_UNSET
+  if isinstance(val, int):
+    if val == 0:
+      return None
+    return val if val >= 1 else _SCAR_QUERY_LIMIT_UNSET
+  if isinstance(val, str):
+    stripped = val.strip()
+    if not stripped:
+      return _SCAR_QUERY_LIMIT_UNSET
+    if stripped.lower() in _UNLIMITED_SCAR_QUERY_LIMIT_TOKENS:
+      return None
+    if stripped.isascii() and stripped.isdigit():
+      num = int(stripped)
+      return None if num == 0 else num
+  return _SCAR_QUERY_LIMIT_UNSET
+
+
+def parse_scar_query_limit(
+    val: object,
+    default: Optional[int] = DEFAULT_SCAR_QUERY_LIMIT,
+) -> Optional[int]:
+  """Parses an optional scar query limit into a positive integer or ``None`` (unlimited).
+
+  Accepts ``None``, ``0``, ``"0"``, ``"none"``, ``"null"``, and ``"unlimited"``
+  as unlimited (``None``). Accepts integers ``>= 1`` and ASCII digit strings
+  representing integers ``>= 1``. Rejects booleans, negative values, floats, and
+  unrecognized strings by returning ``default``.
+
+  Args:
+    val: Raw configuration, environment, or per-call limit value.
+    default: Fallback limit returned when ``val`` is invalid.
+
+  Returns:
+    Positive integer result cap, or ``None`` for unlimited results.
+  """
+  parsed = _parse_scar_query_limit_raw(val)
+  if parsed is _SCAR_QUERY_LIMIT_UNSET:
+    return default
+  return parsed
+
+
 def _parse_bool_env(raw_val: Optional[str]) -> Optional[bool]:
   """Parses a boolean environment variable string."""
   if raw_val is None:
@@ -406,7 +456,7 @@ def _normalize_scars_config(raw_scars, home_dir=None):
     databases = _union_path_lists(raw_dbs, home_dir=home_dir)
   else:
     databases = list(DEFAULT_SCAR_DATABASES)
-  query_limit = _parse_positive_int(
+  query_limit = parse_scar_query_limit(
       scars_dict.get("queryLimit"), DEFAULT_SCAR_QUERY_LIMIT
   )
   raw_include_dormant = scars_dict.get("includeDormant")
@@ -433,10 +483,13 @@ def _apply_scars_env_overrides(
   """Applies validated scars scalar environment overrides onto ``scars_cfg``."""
   source = os.environ if env is None else env
   applied = []
-  num = _parse_positive_int(source.get(SCARS_QUERY_LIMIT_ENV_VAR), None)
-  if num is not None:
-    scars_cfg["queryLimit"] = num
-    applied.append((SCARS_QUERY_LIMIT_ENV_VAR, num))
+  raw_limit = source.get(SCARS_QUERY_LIMIT_ENV_VAR)
+  if raw_limit is not None:
+    parsed_limit = _parse_scar_query_limit_raw(raw_limit)
+    if parsed_limit is not _SCAR_QUERY_LIMIT_UNSET:
+      scars_cfg["queryLimit"] = parsed_limit
+      applied_label = "unlimited" if parsed_limit is None else parsed_limit
+      applied.append((SCARS_QUERY_LIMIT_ENV_VAR, applied_label))
   parsed_dormant = _parse_bool_env(source.get(SCARS_INCLUDE_DORMANT_ENV_VAR))
   if parsed_dormant is not None:
     scars_cfg["includeDormant"] = parsed_dormant

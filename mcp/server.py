@@ -17,6 +17,7 @@ if _REPO_ROOT not in sys.path:
   sys.path.insert(0, _REPO_ROOT)
 
 try:
+  from lib.scars.metadata import _normalize_workflow_phases
   from lib.scars.db import (
       VALID_QUERY_LIFECYCLES,
       format_mcp_scar,
@@ -33,6 +34,7 @@ try:
   )
 except ImportError:
   VALID_QUERY_LIFECYCLES = ("active", "hybrid", "automated", "dormant", "all")
+  _normalize_workflow_phases = None
   format_mcp_scar = None
   format_mcp_scar_reminder = None
   normalize_lifecycle = None
@@ -47,6 +49,7 @@ except ImportError:
 
 from lib.active_state import ActiveStateStore, list_state_card_files
 from lib.config.agent_paths import safe_abspath
+from lib.config.normalizers import parse_scar_query_limit
 from lib.approval_state import ApprovalState, ApprovalStateStore
 from lib.config import (
     DEFAULT_SCAR_INCLUDE_DORMANT,
@@ -470,7 +473,13 @@ def handle_tools_list(request_id):
               "properties": {
                   "query": {
                       "type": "string",
-                      "description": "Optional keyword or scar ID search query when at least one filter is provided (e.g. 'BaseScript', 'SCAR-ARCH-0005')",
+                      "description": (
+                          "Optional keyword or scar ID search query when at"
+                          " least one filter is provided. Required"
+                          " unless 'diagnosticCode' is provided for T15, T20,"
+                          " T30, and T40 workflow phase queries (e.g. 'sqlite"
+                          " locking', 'SCAR-ARCH-0005')."
+                      ),
                   },
                   "category": {
                       "type": "string",
@@ -507,8 +516,9 @@ def handle_tools_list(request_id):
                   "limit": {
                       "type": "integer",
                       "description": (
-                          "Maximum number of scars to return (defaults to"
-                          f" scars.queryLimit in config, default {DEFAULT_SCAR_QUERY_LIMIT})"
+                          "Optional maximum number of scars to return (>= 1 to"
+                          " cap, 0 for unlimited, or omit to use"
+                          " scars.queryLimit in config, default unlimited)"
                       ),
                   },
                   "source": {
@@ -705,6 +715,42 @@ def handle_tools_list(request_id):
       },
   ]
   return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools}}
+
+
+_SEARCH_REQUIRED_MF_TARGETS = frozenset({15, 20, 30, 40})
+_SEARCH_REQUIRED_PHASE_LABELS = frozenset({
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review",
+})
+
+
+def _requires_search_query_for_phase(workflow_phase, mf_target):
+  """Returns the matched phase label when T15-T40 requires a search query.
+
+  Args:
+    workflow_phase: Optional ``workflowPhase`` string argument.
+    mf_target: Optional normalized integer ``mfTarget`` argument.
+
+  Returns:
+    Matched phase description string when ``mf_target`` or ``workflow_phase``
+    targets ``T15``, ``T20``, ``T30``, or ``T40``, otherwise ``None``.
+  """
+  if mf_target in _SEARCH_REQUIRED_MF_TARGETS:
+    return f"T{mf_target}"
+  if isinstance(workflow_phase, str) and workflow_phase.strip():
+    cleaned = workflow_phase.strip()
+    if _normalize_workflow_phases is not None:
+      normalized = _normalize_workflow_phases([cleaned], default_fallback=False)
+      for phase_label in normalized:
+        if phase_label in _SEARCH_REQUIRED_PHASE_LABELS:
+          return phase_label
+    lowered = cleaned.lower()
+    for target_num in _SEARCH_REQUIRED_MF_TARGETS:
+      if lowered in (f"t{target_num}", f"target {target_num}"):
+        return cleaned
+  return None
 
 
 def _error_result(request_id, message):
@@ -1764,6 +1810,22 @@ def handle_tools_call(request_id, tool_name, arguments):
           " diagnosticCode, workflowPhase, mfTarget).",
       )
 
+    required_phase = _requires_search_query_for_phase(
+        workflow_phase, mf_target
+    )
+    if (
+        required_phase is not None
+        and not query
+        and not (isinstance(diagnostic_code, str) and diagnostic_code.strip())
+    ):
+      return _error_result(
+          request_id,
+          f"Missing required argument 'query' (or 'diagnosticCode') for"
+          f" workflow phase '{required_phase}'. Provide task-specific FTS5"
+          " search keywords (for example 'sqlite locking', 'event loop', or"
+          " 'cache invalidation') instead of an unfiltered phase scan.",
+      )
+
     ws = resolve_workspace_dir(arguments)
     if resolve_scars_db_path is None or query_scars is None:
       return _error_result(
@@ -1788,14 +1850,10 @@ def handle_tools_call(request_id, tool_name, arguments):
         if include_dormant is not None
         else configured_include_dormant
     )
-    raw_limit = arguments.get("limit")
-    if raw_limit is None or isinstance(raw_limit, bool):
+    if "limit" not in arguments:
       limit = configured_limit
     else:
-      try:
-        limit = int(raw_limit)
-      except (ValueError, TypeError):
-        limit = configured_limit
+      limit = parse_scar_query_limit(arguments.get("limit"), configured_limit)
 
     explicit_db = arguments.get("dbPath") or arguments.get("db_path")
     explicit_abs = None
@@ -1896,12 +1954,13 @@ def handle_tools_call(request_id, tool_name, arguments):
       except ImportError:
         missing_enforcers = ()
 
+    query_limit = None if limit is None else (limit + len(loaded_ids))
     raw_results = query_scars(
         db_path=db_paths,
         query=query,
         category=category,
         language=language,
-        limit=max(1, limit) + len(loaded_ids),
+        limit=query_limit,
         source=source,
         framework=framework,
         diagnostic_code=diagnostic_code,
@@ -1964,7 +2023,9 @@ def handle_tools_call(request_id, tool_name, arguments):
             updated_loaded, state_dir=state_dir, session_key=session_key
         )
     else:
-      scars_out = raw_results[: max(1, limit)]
+      scars_out = (
+          list(raw_results) if limit is None else raw_results[: max(1, limit)]
+      )
       already_loaded_out = []
 
     formatted_scars = []

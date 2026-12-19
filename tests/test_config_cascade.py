@@ -192,7 +192,7 @@ class TestScarLocationsAndConfigCascade(unittest.TestCase):
     ]
     expected_scars = {
         "databases": expected_databases,
-        "queryLimit": 25,
+        "queryLimit": None,
         "includeDormant": True,
         "automationExposureThreshold": 3,
     }
@@ -1898,7 +1898,7 @@ class TestPathContextBoundary(unittest.TestCase):
   def test_scars_query_limit_default_cascade_env_override_and_invalid_fallback(
       self,
   ):
-    """GH-417: Verifies scars.queryLimit defaults to 25, cascades, honors env override, and clamps invalid values."""
+    """GH-417 / GH-522: Verifies scars.queryLimit defaults to None (unlimited), cascades, honors env overrides, and falls back safely."""
     from lib.config import (
         DEFAULT_SCAR_QUERY_LIMIT,
         SCARS_QUERY_LIMIT_ENV_VAR,
@@ -1906,13 +1906,13 @@ class TestPathContextBoundary(unittest.TestCase):
         _normalize_scars_config,
     )
 
-    self.assertEqual(DEFAULT_SCAR_QUERY_LIMIT, 25)
+    self.assertIsNone(DEFAULT_SCAR_QUERY_LIMIT)
     self.assertEqual(
         SCARS_QUERY_LIMIT_ENV_VAR,
         "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
     )
-    self.assertEqual(DEFAULT_WORKFLOW_CONFIG["scars"]["queryLimit"], 25)
-    self.assertEqual(load_default_config()["scars"]["queryLimit"], 25)
+    self.assertIsNone(DEFAULT_WORKFLOW_CONFIG["scars"]["queryLimit"])
+    self.assertIsNone(load_default_config()["scars"]["queryLimit"])
 
     for rel_path in (
         "default_config.json",
@@ -1920,16 +1920,34 @@ class TestPathContextBoundary(unittest.TestCase):
     ):
       with open(os.path.join(REPO_ROOT, rel_path), "r", encoding="utf-8") as fh:
         data = json.load(fh)
-      self.assertEqual(
-          data["scars"]["queryLimit"],
-          25,
+      self.assertIn(
+          "queryLimit",
+          data["scars"],
           msg=f"Missing scars.queryLimit in {rel_path}",
       )
+      self.assertIsNone(
+          data["scars"]["queryLimit"],
+          msg=f"Expected null scars.queryLimit default in {rel_path}",
+      )
 
-    for invalid_val in (0, -4, True, False, None, "", "   ", "abc", ["10"], 3.5):
+    for unlimited_val in (
+        None,
+        0,
+        "0",
+        " 0 ",
+        "none",
+        "null",
+        "unlimited",
+        " UNLIMITED ",
+    ):
+      with self.subTest(unlimited_val=unlimited_val):
+        norm = _normalize_scars_config({"queryLimit": unlimited_val})
+        self.assertIsNone(norm["queryLimit"])
+
+    for invalid_val in (-4, True, False, "", "   ", "abc", ["10"], 3.5):
       with self.subTest(invalid_val=invalid_val):
         norm = _normalize_scars_config({"queryLimit": invalid_val})
-        self.assertEqual(norm["queryLimit"], 25)
+        self.assertIsNone(norm["queryLimit"])
 
     self.assertEqual(
         _normalize_scars_config({"queryLimit": " 12 "})["queryLimit"], 12
@@ -1963,9 +1981,23 @@ class TestPathContextBoundary(unittest.TestCase):
       self.assertEqual(mcp_global["scars"]["queryLimit"], 15)
       self.assertEqual(hook_global["scars"]["queryLimit"], 15)
 
-      # Project-local overrides user-global
+      # Project-local null or 0 overrides positive user-global cap to unlimited
       local_cfg = os.path.join(ws_dir, ".workflow", "config.json")
       os.makedirs(os.path.dirname(local_cfg), exist_ok=True)
+      for local_unlimited in (None, 0):
+        with self.subTest(local_unlimited=local_unlimited):
+          with open(local_cfg, "w", encoding="utf-8") as fh:
+            json.dump({"scars": {"queryLimit": local_unlimited}}, fh)
+          mcp_unlim = WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).resolve_workflow_config()
+          hook_unlim, _ = WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).get_workflow_config([ws_dir])
+          self.assertIsNone(mcp_unlim["scars"]["queryLimit"])
+          self.assertIsNone(hook_unlim["scars"]["queryLimit"])
+
+      # Project-local positive int overrides user-global
       with open(local_cfg, "w", encoding="utf-8") as fh:
         json.dump({"scars": {"queryLimit": 8}}, fh)
 
@@ -1996,8 +2028,28 @@ class TestPathContextBoundary(unittest.TestCase):
       )
       self.assertIn("MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT", hook_src or "")
 
+      # Env unlimited values override positive file cap to None
+      for env_unlimited in ("0", " 0 ", "none", "null", "unlimited", "UNLIMITED"):
+        with self.subTest(env_unlimited=env_unlimited):
+          env_u = _isolated_env(
+              fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": env_unlimited}
+          )
+          mcp_env_u = WorkflowConfigLoader(
+              context=ctx, env=env_u
+          ).resolve_workflow_config()
+          hook_env_u, hook_src_u = WorkflowConfigLoader(
+              context=ctx, env=env_u
+          ).get_workflow_config([ws_dir])
+          self.assertIsNone(mcp_env_u["scars"]["queryLimit"])
+          self.assertIsNone(hook_env_u["scars"]["queryLimit"])
+          self.assertIn(
+              "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT=unlimited",
+              mcp_env_u["envOverrides"],
+          )
+          self.assertIn("MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT", hook_src_u or "")
+
       # Invalid env value is safely ignored (preserves underlying file setting)
-      for bad_env in ("0", "-3", "abc", ""):
+      for bad_env in ("-3", "abc", ""):
         with self.subTest(bad_env=bad_env):
           env_bad = _isolated_env(
               fake_home, {"MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT": bad_env}
@@ -2013,13 +2065,15 @@ class TestPathContextBoundary(unittest.TestCase):
               )
           )
 
-      # Invalid file value falls back safely to 25
-      with open(local_cfg, "w", encoding="utf-8") as fh:
-        json.dump({"scars": {"queryLimit": 0}}, fh)
-      mcp_bad_file = WorkflowConfigLoader(
-          context=ctx, env=_isolated_env(fake_home)
-      ).resolve_workflow_config()
-      self.assertEqual(mcp_bad_file["scars"]["queryLimit"], 25)
+      # Invalid file value falls back safely to None (unlimited)
+      for bad_file_val in (-5, "abc", True):
+        with self.subTest(bad_file_val=bad_file_val):
+          with open(local_cfg, "w", encoding="utf-8") as fh:
+            json.dump({"scars": {"queryLimit": bad_file_val}}, fh)
+          mcp_bad_file = WorkflowConfigLoader(
+              context=ctx, env=_isolated_env(fake_home)
+          ).resolve_workflow_config()
+          self.assertIsNone(mcp_bad_file["scars"]["queryLimit"])
 
   def test_scars_include_dormant_default_cascade_env_override_and_invalid_fallback(
       self,

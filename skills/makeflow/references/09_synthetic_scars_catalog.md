@@ -238,10 +238,11 @@ python3 scripts/maintain_scars.py pending --db-path skills/makeflow/data/scars_r
 ### 4.5 Two-Query MCP Playbook
 
 Language filters match exact language tags and omit universal scars.
-Run two bounded `workflow_query_scars` calls at Target 15, Target 20, and Target 30 to cover both stacks:
+Run two focused `workflow_query_scars` calls at Target 15, Target 20, Target 30, and Target 40 to cover both stacks.
+Always pass task-specific FTS5 keywords in `query` (or a `diagnosticCode`) rather than empty phase scans:
 
-1. Query language and framework scars with `workflowPhase`, `language: "<lang>"`, and optional `framework`. Omit `limit` to use configured `scars.queryLimit` (default `25`).
-2. Query universal software-development scars with `workflowPhase`, `language: "universal"`, `excludeCategories: ["WORKFLOW"]`, and optional domain `category`. Omit `limit` to use configured `scars.queryLimit`.
+1. Query language and framework scars with `workflowPhase`, task-focused `query` keywords, `language: "<lang>"`, and optional `framework`. Omit `limit` to use configured `scars.queryLimit` (default `null`, unlimited).
+2. Query universal software-development scars with `workflowPhase`, task-focused `query` keywords, `language: "universal"`, `excludeCategories: ["WORKFLOW"]`, and optional domain `category`. Omit `limit` to use configured `scars.queryLimit` (default `null`, unlimited).
 3. Omit `includeDormant` to follow `scars.includeDormant` (default `true`) while keeping `automated` scars excluded.
 4. Pass `refreshLoaded: true` inside fresh isolated subagents (`tdd-worker` and `adversarial-critic`) so prior session lookups do not strip scar fields.
 5. Always inspect `09_synthetic_scars_catalog.md` and `skills/makeflow/references/scars/` alongside `workflow_query_scars`. The MCP tool queries configured `scars.databases` tiers in order with strict same-ID shadowing. Pass `includeMetadata: true` to inspect `searchedDatabases` and provenance metadata.

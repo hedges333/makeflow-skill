@@ -1669,8 +1669,14 @@ SCAR_QUERY_LIMIT_PROMPT_FILES = (
     "skills/makeflow/SKILL.md",
     "agents/archaeology-worker.md",
     "agents/tdd-worker.md",
+    "agents/adversarial-critic.md",
+    "adapters/opencode/agents/archaeology-worker.md",
+    "adapters/opencode/agents/tdd-worker.md",
+    "adapters/opencode/agents/adversarial-critic.md",
+    "rules/AGENTS.md",
     "skills/makeflow/references/02_archaeology_and_planning.md",
     "skills/makeflow/references/03_tdd_and_code_quality.md",
+    "skills/makeflow/references/04_six_pillars_adversarial_review.md",
     "skills/makeflow/references/08_subagent_orchestration.md",
     "skills/makeflow/references/09_synthetic_scars_catalog.md",
 )
@@ -1685,7 +1691,7 @@ SCAR_QUERY_LIMIT_CONFIG_DOC_FILES = (
 def check_configurable_scar_query_limit_docs_contract(
     files_map: dict[str, str] | None = None,
 ) -> list[str]:
-  """GH-417: Verifies prompt docs omit hardcoded limit: 5 and config docs document scars.queryLimit."""
+  """GH-417 / GH-522: Verifies prompt docs require focused query keywords and config docs document unlimited scars.queryLimit default."""
   if files_map is None:
     files_map = {}
     for rel in (*SCAR_QUERY_LIMIT_PROMPT_FILES, *SCAR_QUERY_LIMIT_CONFIG_DOC_FILES):
@@ -1697,38 +1703,50 @@ def check_configurable_scar_query_limit_docs_contract(
     text = files_map.get(rel, "")
     if "limit: 5" in text:
       errs.append(f"{rel} must not hardcode 'limit: 5' (GH-417)")
+    if "`query` keywords" not in text:
+      errs.append(
+          f"{rel} must instruct focused '`query` keywords' for workflow_query_scars (GH-522)"
+      )
 
   r09_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
   r09_playbook = _extract_markdown_h3_section(
       files_map.get(r09_rel, ""), "### 4.5 Two-Query MCP Playbook"
   )
-  if not r09_playbook or "scars.queryLimit" not in r09_playbook:
-    errs.append(f"{r09_rel} Section 4.5 must document 'scars.queryLimit'")
+  for tok in ("scars.queryLimit", "unlimited", "`query`"):
+    if not r09_playbook or tok not in r09_playbook:
+      errs.append(f"{r09_rel} Section 4.5 must document '{tok}'")
+  if r09_playbook and "default `25`" in r09_playbook:
+    errs.append(f"{r09_rel} Section 4.5 must not claim stale default `25` (GH-522)")
 
   r13_rel = "skills/makeflow/references/13_configuration_and_user_preferences.md"
   r13_text = files_map.get(r13_rel, "")
   for tok in (
       "scars.queryLimit",
       "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
-      '"queryLimit": 25',
+      '"queryLimit": null',
+      "unlimited",
   ):
     if tok not in r13_text:
       errs.append(f"{r13_rel} must document '{tok}'")
+  if '"queryLimit": 25' in r13_text:
+    errs.append(f"{r13_rel} must not retain stale '\"queryLimit\": 25' (GH-522)")
 
   cfg_doc_rel = "docs/configuration.md"
   cfg_doc_text = files_map.get(cfg_doc_rel, "")
   for tok in (
-      '"queryLimit": 25',
+      '"queryLimit": null',
       "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT",
   ):
     if tok not in cfg_doc_text:
       errs.append(f"{cfg_doc_rel} must document '{tok}'")
+  if '"queryLimit": 25' in cfg_doc_text:
+    errs.append(f"{cfg_doc_rel} must not retain stale '\"queryLimit\": 25' (GH-522)")
 
   return errs
 
 
 class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
-  """GH-417: Contract and negative falsification tests for scar query limit docs."""
+  """GH-417 / GH-522: Contract and negative falsification tests for scar query limit and focused query docs."""
 
   def _load_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -1738,14 +1756,14 @@ class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_satisfies_scar_query_limit_docs_contract(self) -> None:
-    """Live repo omits hardcoded limit: 5 across prompt docs and documents scars.queryLimit."""
+    """Live repo omits hardcoded limit: 5 and documents unlimited scars.queryLimit default with focused queries."""
     errs = check_configurable_scar_query_limit_docs_contract(self._load_files())
-    self.assertEqual(errs, [], f"GH-417 doc contract violations: {errs}")
+    self.assertEqual(errs, [], f"GH-522 doc contract violations: {errs}")
 
   def test_negative_falsification_catches_hardcoded_limit_and_missing_config_docs(
       self,
   ) -> None:
-    """Negative falsification rejects re-introduced limit: 5 and missing config docs."""
+    """Negative falsification rejects re-introduced limit: 5, missing focused query keywords, stale queryLimit: 25, and missing config docs."""
     base = self._load_files()
     self.assertEqual(check_configurable_scar_query_limit_docs_contract(base), [])
 
@@ -1758,13 +1776,22 @@ class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
             any(rel in e and "limit: 5" in e for e in errs),
             f"Expected hardcoded limit: 5 rejection in {rel}, got: {errs}",
         )
+      with self.subTest(removed_query_keywords_in=rel):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace("`query` keywords", "")
+        errs = check_configurable_scar_query_limit_docs_contract(mut)
+        self.assertTrue(
+            any(rel in e and "`query` keywords" in e for e in errs),
+            f"Expected missing focused query keywords rejection in {rel}, got: {errs}",
+        )
 
     for rel, token in (
         ("skills/makeflow/references/09_synthetic_scars_catalog.md", "scars.queryLimit"),
+        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "`query`"),
         ("skills/makeflow/references/13_configuration_and_user_preferences.md", "scars.queryLimit"),
         ("skills/makeflow/references/13_configuration_and_user_preferences.md", "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT"),
-        ("skills/makeflow/references/13_configuration_and_user_preferences.md", '"queryLimit": 25'),
-        ("docs/configuration.md", '"queryLimit": 25'),
+        ("skills/makeflow/references/13_configuration_and_user_preferences.md", '"queryLimit": null'),
+        ("docs/configuration.md", '"queryLimit": null'),
         ("docs/configuration.md", "MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT"),
     ):
       with self.subTest(removed_token=token, file=rel):
@@ -1774,6 +1801,16 @@ class TestConfigurableScarQueryLimitDocsContract(unittest.TestCase):
         self.assertTrue(
             any(rel in e for e in errs),
             f"Expected rejection when '{token}' removed from {rel}, got: {errs}",
+        )
+
+    for rel in SCAR_QUERY_LIMIT_CONFIG_DOC_FILES:
+      with self.subTest(stale_25_in=rel):
+        mut = dict(base)
+        mut[rel] = mut[rel].replace('"queryLimit": null', '"queryLimit": 25')
+        errs = check_configurable_scar_query_limit_docs_contract(mut)
+        self.assertTrue(
+            any(rel in e and "25" in e for e in errs),
+            f"Expected stale queryLimit: 25 rejection in {rel}, got: {errs}",
         )
 
 
