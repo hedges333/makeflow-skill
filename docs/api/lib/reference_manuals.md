@@ -7,8 +7,9 @@
 Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416).
 
 Provides the single shared source of truth mapping Makeflow workflow targets,
-auxiliary gates, 28 polyglot stack languages, and 8 synthetic scar category
-spokes to deterministic ``PLUGIN_ROOT``-resolved Markdown reference paths.
+auxiliary gates, 28 polyglot stack languages, cross-cutting domain manuals, and
+8 synthetic scar category spokes to deterministic ``PLUGIN_ROOT``-resolved
+Markdown reference paths.
 
 ## Classes
 
@@ -37,6 +38,8 @@ Attributes:
     pause-gate approval.
   polyglot_manuals: Ordered tuple of resolved ``polyglot/<lang>.md`` paths
     matched from detected subproject languages.
+  domain_manuals: Ordered tuple of resolved cross-cutting domain manual paths
+    (such as ``database_migrations.md``) matched from manifest markers.
 
 #### `ManualBreadcrumbs.to_dict(self, *, include_polyglot: bool = False) -> Dict[str, Any]`
 
@@ -48,7 +51,8 @@ Args:
 
 Returns:
   Dictionary containing ``phaseManual``, ``companionManuals``, optional
-  ``nextAfterApprovalManual``, and optional ``polyglotManuals``.
+  ``nextAfterApprovalManual``, optional ``polyglotManuals``, and optional
+  ``domainManuals``.
 
 #### `ManualBreadcrumbs.format_inline(self) -> str`
 
@@ -140,6 +144,35 @@ Returns:
   Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved polyglot
   guide paths.
 
+### `extract_domain_manual_keys(entries: Union[str, Sequence[str]]) -> Tuple[str, ...]`
+
+Extracts cross-cutting domain manual keys from subproject or manifest entries.
+
+Detects cross-stack manifest markers such as ``migrations/``, ``flyway.conf``,
+``liquibase.properties``, ``alembic.ini``, ``prisma/migrations/``,
+``schema.prisma``, ``drizzle.config.*``, and explicit ``database_migrations``
+aliases without triggering false positives on bare prose.
+
+Args:
+  entries: Single description/path string or sequence of subproject strings.
+
+Returns:
+  Ordered deduplicated tuple of canonical keys in
+  ``CROSS_CUTTING_MANUAL_BY_KEY``.
+
+### `resolve_domain_manuals(entries: Union[str, Sequence[str]], *, plugin_root: Optional[str] = None) -> Tuple[str, ...]`
+
+Resolves matching cross-cutting domain manual paths for detected manifests.
+
+Args:
+  entries: Sequence of subproject descriptions or manifest markers.
+  plugin_root: Optional plugin installation root override. Defaults to
+    ``PLUGIN_ROOT``.
+
+Returns:
+  Ordered deduplicated tuple of absolute ``PLUGIN_ROOT``-resolved domain
+  manual paths.
+
 ### `resolve_target_breadcrumbs(target: str, *, plugin_root: Optional[str] = None, critic_mode: Optional[str] = None, detected_languages: Sequence[str] = ()) -> ManualBreadcrumbs`
 
 Resolves ``PLUGIN_ROOT``-anchored reference breadcrumbs for a target.
@@ -152,8 +185,9 @@ Args:
   critic_mode: Optional ``adversarial-critic`` execution mode
     (``"subagent"`` or ``"supervisor"``). When ``"subagent"``, ``T40``
     includes ``08_subagent_orchestration.md``.
-  detected_languages: Optional detected subproject descriptions or language
-    names used to append ``polyglot/<lang>.md`` guides at ``T15``.
+  detected_languages: Optional detected subproject descriptions, language
+    names, or cross-cutting manifest markers used to append
+    ``polyglot/<lang>.md`` and domain manuals at ``T15``.
 
 Returns:
   Immutable ``ManualBreadcrumbs`` instance with ``PLUGIN_ROOT``-resolved paths.
@@ -196,4 +230,5 @@ Returns every unique plugin-relative manual path registered in this module.
 Returns:
   Sorted tuple of unique relative paths covering ``FALLBACK_PHASE_MANUAL``,
   all ``TARGET_MANUAL_SPECS`` entries, all ``POLYGLOT_GUIDE_BY_LANGUAGE``
-  values, and all ``SCAR_SPOKE_BY_CATEGORY`` values.
+  values, all ``CROSS_CUTTING_MANUAL_BY_KEY`` values, and all
+  ``SCAR_SPOKE_BY_CATEGORY`` values.

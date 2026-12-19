@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-SCHEMA-0006",
+  "original_id": null,
+  "title": "Adding NOT NULL Columns Without Safe Defaults or Staged Backfills",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding a new required NOT NULL column to an existing populated database table.",
+  "wound": "Adding a `NOT NULL` column without a default rejects populated tables immediately and breaks older application writers that omit the column on insert.",
+  "trap": "Declaring a new column `NOT NULL` in one migration because the new code release always populates that field.",
+  "circuit_breaker": "If a migration adds a `NOT NULL` column to a populated table without a safe default or staged rollout, halt.",
+  "reflex": "Add the new column as nullable or with a safe constant default first. Deploy writers, backfill nulls in batches, then enforce `NOT NULL`.",
+  "socratic_probe": "Will older application writers insert rows omitting this new `NOT NULL` column and require a halt? Have you staged nullable creation, writer rollout, and batch backfill before enforcing `NOT NULL`?",
+  "keywords": [
+    "add not null constraint",
+    "add required column migration",
+    "add column default value",
+    "nullable to not null migration",
+    "set not null existing table",
+    "add column populated table",
+    "backfill null values migration",
+    "staged column addition"
+  ],
+  "license": "MIT",
+  "reference_source": "Squawk Migration Safety Rules: Adding Required Columns",
+  "reference_url": "https://squawkhq.com/docs/rules",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

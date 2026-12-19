@@ -35,6 +35,12 @@ At Target 15, `archaeology-worker` detects every language and subproject in the 
 | Odin | `odin test` | `tests/smoke_test.odin` | `odin check -vet`, `odinfmt` | [Odin Guide](../skills/makeflow/references/polyglot/odin.md) |
 | D | `dub test` / `dmd -unittest` | `source/smoke_test.d` | `dscanner`, `dfmt` | [D Guide](../skills/makeflow/references/polyglot/dlang.md) |
 
+## Cross-Cutting Database Migrations Guide
+
+Database migrations span every relational stack and ORM ecosystem, including repositories with no standalone `.sql` files.
+When Target 15 detects migration manifests (`migrations/`, `flyway.conf`, `liquibase.properties`, `alembic.ini`, `prisma/migrations/`, or `drizzle.config.*`), `lib/reference_manuals.py` routes [`skills/makeflow/references/database_migrations.md`](../skills/makeflow/references/database_migrations.md) automatically alongside stack guides.
+Engine-agnostic migration scars live under `universal` in `skills/makeflow/data/scars_registry.db` so Makeflow's standard two-query lookup surfaces them on every stack.
+
 ## Polyglot Semgrep Automated-Scar Rules
 
 Makeflow ships original MIT-licensed Semgrep YAML rules under `skills/makeflow/data/rules/<lang>/<SCAR-ID>.yaml`.

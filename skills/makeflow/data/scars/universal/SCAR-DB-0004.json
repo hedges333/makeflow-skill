@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-DB-0004",
+  "original_id": null,
+  "title": "Verifying Migrations Only Against Empty Schemas Instead of Populated Snapshots",
+  "category": "DB",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Testing new schema or data migrations in local development and CI pipelines before release.",
+  "wound": "Migrations pass on empty test databases and then abort in production when encountering real `NULL` values, duplicate keys, legacy text formats, or large row volumes.",
+  "trap": "Treating a green migration run on a fresh empty database as proof that the upgrade handles existing production data shapes.",
+  "circuit_breaker": "If a migration touching existing tables or data is tested only on empty tables, stop before merge.",
+  "reflex": "Test upgrade paths against an isolated test database populated with representative data. Include `NULL` values, boundary strings, duplicates, and legacy state fixtures.",
+  "socratic_probe": "Have you tested this migration only on empty tables, triggering an immediate halt before merge? Does an isolated populated test database exercise `NULL` rows, duplicates, and boundary values?",
+  "keywords": [
+    "test database migration",
+    "migration test populated data",
+    "shadow database migration check",
+    "upgrade path verification",
+    "migration fixture edge cases",
+    "test schema migration ci",
+    "representative snapshot migration test",
+    "isolated test database migration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Prisma Migrate Documentation: Shadow Database",
+  "reference_url": "https://www.prisma.io/docs/orm/prisma-migrate/understanding-prisma-migrate/shadow-database",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

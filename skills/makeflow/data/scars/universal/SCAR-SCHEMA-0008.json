@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SCHEMA-0008",
+  "original_id": null,
+  "title": "Importing Live Application ORM Models Inside Historical Migration Scripts",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "alembic",
+    "django",
+    "activerecord",
+    "prisma",
+    "efcore"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing programmatic data or schema migrations in ORM-driven repositories such as Alembic, Django, ActiveRecord, Prisma, or EF Core.",
+  "wound": "Importing live application model classes into an old migration breaks clean database replays once later commits rename columns, delete models, or add callbacks.",
+  "trap": "Reusing current ORM model classes inside a migration script to save typing raw SQL or local table definitions.",
+  "circuit_breaker": "If a migration script imports live application ORM model classes or domain services, stop and decouple it.",
+  "reflex": "Keep every migration self-contained using explicit SQL statements, frozen migration operations, or minimal inline table declarations that match that revision.",
+  "socratic_probe": "Does this migration script import live application ORM models that require halting and decoupling? Will replaying this migration from scratch still work after future commits rename model attributes?",
+  "keywords": [
+    "orm model inside migration",
+    "alembic data migration script",
+    "django runpython historical model",
+    "self contained migration file",
+    "migration replay from scratch",
+    "inline table definition migration",
+    "activerecord migration model",
+    "decouple migration from app code"
+  ],
+  "license": "MIT",
+  "reference_source": "Alembic Official Documentation: Operation Reference",
+  "reference_url": "https://alembic.sqlalchemy.org/en/latest/ops.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

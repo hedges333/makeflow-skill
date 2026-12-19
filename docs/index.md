@@ -23,3 +23,4 @@ This directory organizes Makeflow documentation as a progressive disclosure tree
 ## Deep Agent Reference Manuals
 
 Detailed phase procedures used by Makeflow agents live in [`skills/makeflow/references/`](../skills/makeflow/references/00_quickstart_and_mental_model.md) and [`skills/makeflow/SKILL.md`](../skills/makeflow/SKILL.md).
+Cross-stack schema evolution and data backfill defaults live in [`skills/makeflow/references/database_migrations.md`](../skills/makeflow/references/database_migrations.md).

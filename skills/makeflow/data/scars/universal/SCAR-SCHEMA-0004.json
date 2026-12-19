@@ -1,0 +1,58 @@
+{
+  "id": "SCAR-SCHEMA-0004",
+  "original_id": null,
+  "title": "Shipping Unaudited ORM Auto-Generated Migrations With Implicit Drops or Rebuilds",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "alembic",
+    "prisma",
+    "django",
+    "activerecord",
+    "efcore",
+    "drizzle"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating database migrations automatically from ORM model diffs using tools such as Alembic, Prisma, Django, EF Core, or Drizzle.",
+  "wound": "ORM diff generators interpret renamed columns or tables as destructive `DROP` plus `ADD` pairs, wiping live production data silently.",
+  "trap": "Committing auto-generated migration files without reading the generated DDL operations and checking for destructive drops or missing indexes.",
+  "circuit_breaker": "If an ORM migration generator emits unexpected `DROP TABLE`, `DROP COLUMN`, or table-rebuild DDL, halt before applying.",
+  "reflex": "Audit every line of every auto-generated migration script before commit. Replace implicit drop-and-add pairs with explicit rename or expand-and-contract steps.",
+  "socratic_probe": "Did an ORM autogenerate tool emit unexpected `DROP` or recreate statements that require an immediate halt? Have you inspected every generated DDL statement against intended schema changes?",
+  "keywords": [
+    "alembic autogenerate",
+    "prisma migrate dev",
+    "django makemigrations",
+    "drizzle kit generate",
+    "efcore migrations add",
+    "orm schema diff migration",
+    "review generated migration sql",
+    "auto generated database migration"
+  ],
+  "license": "MIT",
+  "reference_source": "Alembic Official Documentation: Auto Generating Migrations",
+  "reference_url": "https://alembic.sqlalchemy.org/en/latest/autogenerate.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

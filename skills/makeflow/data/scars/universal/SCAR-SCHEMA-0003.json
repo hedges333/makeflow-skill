@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SCHEMA-0003",
+  "original_id": null,
+  "title": "Relying on Destructive Down-Migrations to Reverse Production Schema Changes",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "liquibase",
+    "alembic",
+    "goose",
+    "flyway",
+    "prisma"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Planning production rollback strategies for database migrations that drop columns, drop tables, or transform stored data.",
+  "wound": "Running a down-migration after a production release drops newly written user rows, cannot restore deleted columns, or leaves corrupted partial state.",
+  "trap": "Assuming an auto-generated or untested downgrade script safely restores production state after traffic has already written to the new schema.",
+  "circuit_breaker": "If a release plan relies on a destructive down-migration to recover production data, halt and redesign.",
+  "reflex": "Plan production schema changes as forward-only releases. Keep new schemas backward-compatible with the prior release and take verified backups before drops.",
+  "socratic_probe": "Does this release plan rely on a destructive down-migration to recover production state, triggering an immediate halt? How will forward-only backward-compatible schema steps allow application rollback without dropping data?",
+  "keywords": [
+    "down migration rollback",
+    "alembic downgrade script",
+    "liquibase rollback strategy",
+    "forward only database migration",
+    "production schema rollback plan",
+    "goose down migration",
+    "destructive ddl staging",
+    "reversible schema migration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Liquibase Official Repository: Rollback Workflows and Constraints",
+  "reference_url": "https://github.com/liquibase/liquibase",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

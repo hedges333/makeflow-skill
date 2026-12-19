@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-SCHEMA-0001",
+  "original_id": null,
+  "title": "Breaking Rolling Deployments With In-Place Column or Table Renames and Drops",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Renaming or dropping live columns or tables in a relational database served by rolling application deployments.",
+  "wound": "Renaming or dropping a live column or table in one migration breaks running application instances that still query the old schema.",
+  "trap": "Treating schema deployment and application deployment as an atomic instant switch instead of an overlapping rolling rollout window.",
+  "circuit_breaker": "If a migration renames or drops a column or table still read by active code, halt immediately.",
+  "reflex": "Apply expand-and-contract across separate releases. Add the new structure first, dual-write and backfill data, switch reads, then drop the old structure.",
+  "socratic_probe": "When active application instances still query the old column or table, must this destructive rename halt? Have you split expand, backfill, read cutover, and contract into separate releases?",
+  "keywords": [
+    "rename column migration",
+    "drop column migration",
+    "rename table migration",
+    "drop unused table",
+    "expand and contract migration",
+    "zero downtime schema change",
+    "rolling deployment database migration",
+    "parallel change schema evolution"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Prisma Migrate Documentation: Expand and Contract Pattern",
+  "reference_url": "https://www.prisma.io/docs/orm/prisma-migrate/workflows/expand-and-contract-pattern",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

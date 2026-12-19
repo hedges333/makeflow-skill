@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-DB-0006",
+  "original_id": null,
+  "title": "Applying Manual Out-of-Band DDL and Creating Unrecorded Schema Drift",
+  "category": "DB",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flyway",
+    "liquibase",
+    "prisma",
+    "alembic",
+    "goose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Changing database tables, indexes, constraints, or views across development, staging, or production environments.",
+  "wound": "Running manual hotfix DDL outside the migration tool creates unrecorded schema drift, causing later automated deployments to collide with unexpected objects or missing columns.",
+  "trap": "Applying a quick manual `ALTER TABLE` or `CREATE INDEX` directly in a database console without recording a matching versioned migration.",
+  "circuit_breaker": "If a schema change bypasses versioned migration files in source control, halt and record a tracked migration.",
+  "reflex": "Route every schema change through versioned migrations in source control. Run automated schema-drift checks in CI comparing clean migration replays against target definitions.",
+  "socratic_probe": "Does any proposed schema edit bypass versioned migrations in source control, requiring an immediate halt? Does CI verify zero schema drift between clean migration replays and expected schema state?",
+  "keywords": [
+    "schema drift detection",
+    "manual ddl hotfix",
+    "flyway validate schema",
+    "prisma migrate status",
+    "version controlled database schema",
+    "clean migration replay check",
+    "prevent environment schema drift",
+    "automated schema parity"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Flyway Official Repository: Schema Drift and Validation",
+  "reference_url": "https://github.com/flyway/flyway",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

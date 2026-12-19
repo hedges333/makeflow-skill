@@ -1,0 +1,57 @@
+{
+  "id": "SCAR-SCHEMA-0002",
+  "original_id": null,
+  "title": "Editing Applied Migration Files and Breaking Checksum Integrity",
+  "category": "SCHEMA",
+  "languages": [
+    "universal"
+  ],
+  "frameworks": [
+    "flyway",
+    "liquibase",
+    "prisma",
+    "alembic",
+    "goose"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modifying historical database migration scripts or changelogs that were already applied to shared, staging, or production environments.",
+  "wound": "Editing a previously applied migration file invalidates recorded checksums in schema history tables and leaves environments with silently divergent schemas.",
+  "trap": "Treating committed migration scripts like mutable source code and editing an older file to clean up a past schema mistake.",
+  "circuit_breaker": "If a migration file already ran in any shared environment, stop editing that file immediately.",
+  "reflex": "Treat every applied migration file as immutable history. Create a new forward versioned migration to adjust constraints, columns, or data.",
+  "socratic_probe": "Has this migration file already run in staging, production, or a teammate database, requiring an immediate halt? Can you author a new forward migration instead of mutating historical files?",
+  "keywords": [
+    "edit existing migration file",
+    "modify applied migration",
+    "migration checksum validation",
+    "versioned migration history",
+    "flyway schema history",
+    "liquibase changeset checksum",
+    "immutable migration script",
+    "roll forward schema fix"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Flyway Official Repository: Versioned Migrations and Checksums",
+  "reference_url": "https://github.com/flyway/flyway",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
