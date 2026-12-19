@@ -3624,6 +3624,198 @@ class TestPreToolGuardConsumerVsPluginSelfModification(unittest.TestCase):
       )
       self.assertFalse(ok_repo)
 
+  def test_adapter_manifest_direct_edits_shell_protection_and_dot_prefixed_governance_auth(
+      self,
+  ):
+    """GH-563: Allows in-workspace adapter manifest edits and dot-prefixed governance auth while preserving boundary denials."""
+    from lib.approval_state import ApprovalStateStore, compute_file_sha256
+
+    adapter_rels = (
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+    )
+
+    with (
+        _isolated_guard_env() as (_hook_cwd, fake_home, _clean_env),
+        tempfile.TemporaryDirectory() as plugin_ws,
+        tempfile.TemporaryDirectory() as non_git_ws,
+        tempfile.TemporaryDirectory() as consumer_ws,
+    ):
+      os.makedirs(os.path.join(plugin_ws, ".git"), exist_ok=True)
+      state_dir = os.path.join(plugin_ws, ".workflow", "state")
+      os.makedirs(state_dir, exist_ok=True)
+      with open(
+          os.path.join(state_dir, "active_target.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump(
+            {"target": "T30", "status": "ACTIVE", "ticketId": "GH-563"}, fh
+        )
+      plan_path = os.path.join(state_dir, "20_plan.md")
+      with open(plan_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "# Plan\n\n### Specific Edits to Existing Files\n"
+            "- `.claude-plugin/plugin.json`\n"
+            "- `.codex-plugin/plugin.json`\n"
+        )
+      ApprovalStateStore(state_dir).record_plan_approval(
+          plan_sha256=compute_file_sha256(plan_path),
+          authorized_governance_files=adapter_rels,
+      )
+
+      with open(
+          os.path.join(plugin_ws, "plugin.json"), "w", encoding="utf-8"
+      ) as fh:
+        json.dump({"name": "makeflow", "version": "1.0.0"}, fh)
+
+      for rel in adapter_rels:
+        for root, name in (
+            (plugin_ws, "makeflow"),
+            (non_git_ws, "makeflow"),
+            (consumer_ws, "other-plugin"),
+        ):
+          full_path = os.path.join(root, rel)
+          os.makedirs(os.path.dirname(full_path), exist_ok=True)
+          with open(full_path, "w", encoding="utf-8") as fh:
+            json.dump({"name": name, "version": "1.0.0"}, fh)
+
+      # 1. Direct edit_file and write_file inside active Git workspace succeed
+      for rel in adapter_rels:
+        for tool_name in ("edit_file", "write_file"):
+          for target in (rel, os.path.join(plugin_ws, rel)):
+            with self.subTest(case="in_ws_allow", rel=rel, tool=tool_name, target=target):
+              res = evaluate_tool_call({
+                  "workspacePaths": [plugin_ws],
+                  "toolCall": {
+                      "name": tool_name,
+                      "args": {"Path": target},
+                  },
+              })
+              self.assertEqual(
+                  res["decision"],
+                  "allow",
+                  f"Expected allow for {tool_name} on {target}, got {res}",
+              )
+
+      # 2. Dot-prefixed governance authorization checks approvals.authorizedGovernanceFiles
+      patched_gov = GOVERNANCE_FILE_RELPATHS | frozenset(adapter_rels)
+      with mock.patch(
+          "lib.guards.pre_tool_guard.GOVERNANCE_FILE_RELPATHS", patched_gov
+      ):
+        for rel in adapter_rels:
+          res = evaluate_tool_call({
+              "workspacePaths": [plugin_ws],
+              "toolCall": {
+                  "name": "edit_file",
+                  "args": {"Path": os.path.join(plugin_ws, rel)},
+              },
+          })
+          self.assertEqual(
+              res["decision"],
+              "allow",
+              f"Expected plan-authorized dot-prefixed governance edit allow for {rel}, got {res}",
+          )
+
+        ApprovalStateStore(state_dir).record_plan_approval(
+            plan_sha256=compute_file_sha256(plan_path),
+            authorized_governance_files=(".claude-plugin/plugin.json",),
+        )
+        denied_unauth = evaluate_tool_call({
+            "workspacePaths": [plugin_ws],
+            "toolCall": {
+                "name": "edit_file",
+                "args": {
+                    "Path": os.path.join(plugin_ws, ".codex-plugin/plugin.json")
+                },
+            },
+        })
+        self.assertEqual(denied_unauth["decision"], "deny")
+        self.assertIn(
+            "Blocked self-modification attempt on makeflow governance file",
+            denied_unauth["reason"],
+        )
+
+      # 3. Non-Git installs, plugin caches, and cross-workspace writes stay denied
+      for rel in adapter_rels:
+        non_git_res = evaluate_tool_call({
+            "workspacePaths": [non_git_ws],
+            "toolCall": {
+                "name": "edit_file",
+                "args": {"Path": os.path.join(non_git_ws, rel)},
+            },
+        })
+        self.assertEqual(non_git_res["decision"], "deny")
+        self.assertIn(
+            "Blocked self-modification attempt on makeflow governance file",
+            non_git_res["reason"],
+        )
+
+        cross_ws_res = evaluate_tool_call({
+            "workspacePaths": [consumer_ws],
+            "toolCall": {
+                "name": "edit_file",
+                "args": {"Path": os.path.join(plugin_ws, rel)},
+            },
+        })
+        self.assertEqual(cross_ws_res["decision"], "deny")
+        self.assertIn(
+            "Blocked self-modification attempt on makeflow governance file",
+            cross_ws_res["reason"],
+        )
+
+        cache_path = os.path.join(fake_home, ".claude", "plugins", "makeflow", rel)
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        with open(cache_path, "w", encoding="utf-8") as fh:
+          json.dump({"name": "makeflow", "version": "1.0.0"}, fh)
+        cache_res = evaluate_tool_call({
+            "workspacePaths": [plugin_ws],
+            "toolCall": {
+                "name": "edit_file",
+                "args": {"Path": cache_path},
+            },
+        })
+        self.assertEqual(cache_res["decision"], "deny")
+        self.assertIn(
+            "Blocked self-modification attempt on makeflow governance file",
+            cache_res["reason"],
+        )
+
+      # 4. Shell mutations on Makeflow adapter manifests remain denied; consumer manifests allowed
+      for rel in adapter_rels:
+        for cmd in (
+            f"rm {rel}",
+            f"echo '{{}}' > {rel}",
+            f"sed -i 's/a/b/' {rel}",
+        ):
+          plugin_shell_res = evaluate_tool_call({
+              "workspacePaths": [plugin_ws],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": cmd},
+              },
+          })
+          self.assertEqual(
+              plugin_shell_res["decision"],
+              "deny",
+              f"Expected shell deny for {cmd!r}, got {plugin_shell_res}",
+          )
+          self.assertIn(
+              "Blocked self-modification attempt on makeflow governance file",
+              plugin_shell_res["reason"],
+          )
+
+          consumer_shell_res = evaluate_tool_call({
+              "workspacePaths": [consumer_ws],
+              "toolCall": {
+                  "name": "run_command",
+                  "args": {"CommandLine": cmd},
+              },
+          })
+          self.assertEqual(
+              consumer_shell_res["decision"],
+              "allow",
+              f"Expected consumer shell allow for {cmd!r}, got {consumer_shell_res}",
+          )
+
   def test_nbo2_subshell_c_redirections_denied_for_protected_targets(self):
     """Denies output redirections inside bash -c and sh -c targeting protected governance files while allowing consumer targets (GH-242)."""
     with (

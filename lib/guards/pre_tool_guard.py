@@ -29,6 +29,7 @@ from lib.config import (
     load_output_limit_mode,
     resolve_state_dir,
 )
+from lib.config.paths import PLUGIN_MANIFEST_RELPATHS
 from lib.guards.git_safety import (
     classify_git_tokens,
 )
@@ -878,7 +879,7 @@ def _is_protected_governance_file(raw_token, search_roots):
 
   Always protects .workflow/state runtime governance files in every repository
   and any file inside a Makeflow plugin cache directory. Protects plugin
-  source governance files and Makeflow plugin.json only when they resolve
+  source governance files and Makeflow plugin manifests only when they resolve
   inside a Makeflow plugin repository root.
 
   Args:
@@ -915,7 +916,7 @@ def _is_protected_governance_file(raw_token, search_roots):
       rel_to_plugin = os.path.relpath(cand, plugin_root).replace(os.sep, "/")
       if (
           rel_to_plugin in GOVERNANCE_FILE_RELPATHS
-          or rel_to_plugin == "plugin.json"
+          or rel_to_plugin in PLUGIN_MANIFEST_RELPATHS
       ):
         return True
   return False

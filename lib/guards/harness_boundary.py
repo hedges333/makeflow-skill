@@ -14,6 +14,7 @@ from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Sequence, Set,
 
 from lib.config.agent_paths import safe_abspath
 from lib.config.defaults import PLUGIN_ROOT
+from lib.config.paths import ADAPTER_MANIFEST_DIRS
 from lib.config import is_ticket_active
 from lib.gates.plan_validation import (
     plan_allows_edit_relpath,
@@ -222,7 +223,8 @@ def find_makeflow_plugin_root(abs_target: str) -> Optional[str]:
 
   Recognizes Makeflow's own repository root, directories containing co-located
   Makeflow repository markers, and directories containing a Makeflow
-  ``plugin.json`` manifest.
+  ``plugin.json`` manifest. Adapter manifests inside ``.claude-plugin`` or
+  ``.codex-plugin`` resolve to their enclosing root directory.
 
   Args:
     abs_target: Target path to resolve upward.
@@ -250,6 +252,10 @@ def find_makeflow_plugin_root(abs_target: str) -> Optional[str]:
         with open(pj, "r", encoding="utf-8") as f:
           data = json.load(f)
         if isinstance(data, dict) and data.get("name") == "makeflow":
+          if os.path.basename(curr) in ADAPTER_MANIFEST_DIRS:
+            parent = os.path.dirname(curr)
+            if parent and parent != curr:
+              return parent
           return curr
       except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         pass

@@ -30,7 +30,8 @@ Returns the enclosing Makeflow plugin root directory for abs_target.
 
 Recognizes Makeflow's own repository root, directories containing co-located
 Makeflow repository markers, and directories containing a Makeflow
-``plugin.json`` manifest.
+``plugin.json`` manifest. Adapter manifests inside ``.claude-plugin`` or
+``.codex-plugin`` resolve to their enclosing root directory.
 
 Args:
   abs_target: Target path to resolve upward.
