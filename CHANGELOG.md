@@ -148,6 +148,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-541: Standardize remaining Makeflow graduate CLI subcommands, library APIs, closeout receipts, docs, and tests to automate and automation. Preserve upstream graduation_status ingestion and legacy SQLite row migration.
 - GH-501: Audit and expand happy-path FTS5 keywords across 122 Python, Bash, Julia, and GDScript scars, rebuild skills/makeflow/data/scars_registry.db, and extend hermetic recall and precision tests.
 - GH-522: Remove the default 25-row scars.queryLimit cap in favor of unlimited results. Require focused query keywords on T15 through T40 MCP scar calls.
+- GH-540: Standardize all 74 Tier 1a process scars, derived upstream scar prose, references, docs, and tests to 4-digit scar IDs and rebuild scars_registry.db.
 
 ### Fixed
 
