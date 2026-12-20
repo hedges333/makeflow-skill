@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0005",
+  "original_id": null,
+  "title": "Set.map and Map.map Silently Collapsing Duplicate Elements or Keys",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transforming a Set[A] to a numeric attribute (set.map(_.price)) or transforming keys in Map.map",
+  "wound": "Calling `set.map(_.amount)` returns a `Set` that deduplicates equal amounts before `.sum`, silently dropping duplicate items from totals.",
+  "trap": "Developers treat `Set.map` like `List.map` when aggregating attributes or projecting keys from unique entities.",
+  "circuit_breaker": "If code maps a `Set` to a non-unique attribute before aggregation, stop and convert to `Seq` or `Iterator` first.",
+  "reflex": "Convert `Set` with `.iterator.map(...)` or `.toSeq.map(...)` before projecting non-unique values. Use `groupMapReduce` when merging mapped keys.",
+  "socratic_probe": "Could `Set.map` deduplicate identical projected values before summing or counting? Did you stop to call `.iterator.map` or `.toSeq.map`?",
+  "keywords": [
+    "scala set map sum",
+    "scala set map deduplicate",
+    "scala map transform keys",
+    "scala groupmapreduce",
+    "scala aggregate set values"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Style",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

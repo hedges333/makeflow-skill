@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-ARCH-0002",
+  "original_id": null,
+  "title": "Implicit Conversions Obscuring Control Flow and Hiding Type Mismatches",
+  "category": "ARCH",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining implicit def aToB(a: A): B or Scala 3 Conversion[A, B] instances between domain types",
+  "wound": "Implicit conversions silently coerce unrelated domain values, trigger unexpected allocations, and hide type mismatches behind confusing compiler diagnostics.",
+  "trap": "Developers add `implicit def` converters to make call sites shorter instead of writing explicit conversion methods.",
+  "circuit_breaker": "If code introduces an `implicit def` or `Conversion[A, B]` between domain types, stop and use explicit methods.",
+  "reflex": "Provide explicit `.toTarget` methods, `extension` methods, or typeclass instances instead of implicit conversions. Enable WartRemover `ImplicitConversion`.",
+  "socratic_probe": "Does an implicit conversion silently coerce one domain type into another? Did you stop to replace the conversion with an explicit method?",
+  "keywords": [
+    "scala implicit conversion",
+    "scala 3 conversion given",
+    "scala implicit def",
+    "scala type conversion method",
+    "scala extension method vs implicit"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (ImplicitConversion)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#implicitconversion",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0003",
+  "original_id": null,
+  "title": "Implicit or given Resolution Shadowing and Orphan Typeclass Instances",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining implicit values, Scala 3 given instances, or wildcard imports in Scala modules",
+  "wound": "Orphan typeclass instances and broad wildcard imports cause silent priority shadowing or ambiguous implicit resolution when modules compose.",
+  "trap": "Developers place `implicit`/`given` instances in arbitrary helper objects and pull them in with wildcard imports across packages.",
+  "circuit_breaker": "If an `implicit` or `given` instance lives outside a companion object or uses wildcard imports, stop and narrow scope.",
+  "reflex": "Place canonical `implicit` and `given` instances in the companion object of the type or typeclass. Import non-companion instances by exact name.",
+  "socratic_probe": "Could a wildcard import shadow or conflict with an orphan `implicit` or `given` instance? Did you stop to place the instance in a companion object?",
+  "keywords": [
+    "scala implicit resolution scope",
+    "scala 3 given instance",
+    "scala orphan typeclass",
+    "scala companion object implicit",
+    "scala wildcard import implicit"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Implicits",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

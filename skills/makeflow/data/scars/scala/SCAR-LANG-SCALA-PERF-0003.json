@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-PERF-0003",
+  "original_id": null,
+  "title": "Non-Tail-Recursive Functions Overflowing the JVM Call Stack on Large Inputs",
+  "category": "PERF",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing recursive parsers, graph traversals, or list folds over unbounded input sizes in Scala",
+  "wound": "Recursive calls outside tail position or on overridable methods skip JVM loop compilation and throw `StackOverflowError` on large production inputs.",
+  "trap": "Developers write recursive Scala functions assuming the compiler optimizes every recursive call automatically without `@tailrec` verification.",
+  "circuit_breaker": "If a recursive Scala function handles unbounded inputs without `@scala.annotation.tailrec` or an explicit stack, stop and refactor.",
+  "reflex": "Annotate tail-recursive `private` or `final` helpers with `@scala.annotation.tailrec`, or use iterative `foldLeft` combinators and explicit stacks.",
+  "socratic_probe": "Could unbounded input depth trigger `StackOverflowError` in a recursive method lacking `@tailrec`? Did you stop to enforce `@tailrec` or `foldLeft`?",
+  "keywords": [
+    "scala tailrec annotation",
+    "scala recursive function stack",
+    "scala foldleft vs recursion",
+    "scala trampoline recursion",
+    "scala tail call optimization"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Control%20structures-Recursion",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

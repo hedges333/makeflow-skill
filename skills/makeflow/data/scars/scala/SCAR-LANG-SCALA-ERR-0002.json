@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ERR-0002",
+  "original_id": null,
+  "title": "Wrapping Nullable Java Values in Some(x) Instead of Option(x)",
+  "category": "ERR",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting Java API return values, environment variables, or map lookups into Scala Option",
+  "wound": "Calling `Some(nullableValue)` produces `Some(null)`, bypassing `None` guards and throwing `NullPointerException` downstream inside `map` or pattern matches.",
+  "trap": "Developers construct `Some(javaCall())` instead of `Option(javaCall())` when wrapping nullable external inputs.",
+  "circuit_breaker": "If `Some(...)` wraps a nullable Java call, header, or env variable, stop and replace with `Option(...)`.",
+  "reflex": "Wrap every nullable value at Scala boundaries with `Option(value)` so `null` maps directly to `None`. Reserve `Some(...)` for proven non-null values.",
+  "socratic_probe": "Could `Some(value)` wrap a `null` from a Java API or environment lookup? Did you stop to use `Option(value)` instead?",
+  "keywords": [
+    "scala option vs some",
+    "scala wrap nullable java",
+    "scala sys env option",
+    "scala null safety option",
+    "scala some null"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Null)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#null",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

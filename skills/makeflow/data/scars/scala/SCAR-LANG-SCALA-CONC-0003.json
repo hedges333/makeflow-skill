@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-CONC-0003",
+  "original_id": null,
+  "title": "Capturing Mutable var Variables Inside Asynchronous Future Closures",
+  "category": "CONC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building Scala Future chains, loops, or callbacks that reference local var bindings or mutable fields",
+  "wound": "Concurrent `Future` callbacks observe torn or late-mutated `var` values without memory barriers, producing nondeterministic results across runs.",
+  "trap": "Developers capture a loop `var` or mutable accumulator inside `Future { ... }` assuming closure capture snapshots the current value.",
+  "circuit_breaker": "If an asynchronous closure reads or writes a mutable `var`, stop and replace the binding with `val`.",
+  "reflex": "Capture immutable `val` snapshots before launching `Future` callbacks. Aggregate concurrent results with `Future.traverse` or `AtomicReference`.",
+  "socratic_probe": "Does an async `Future` closure read or mutate an enclosing `var`? Did you stop to capture immutable `val` values instead?",
+  "keywords": [
+    "scala var inside future",
+    "scala closure capture var",
+    "scala future mutable state",
+    "scala future traverse accumulate",
+    "scala atomicreference vs var"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Var)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#var",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0004",
+  "original_id": null,
+  "title": "case class Array Fields Using Reference Equality Instead of Content Equality",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing binary payloads (Array[Byte]) or primitive arrays inside a Scala case class or Map key",
+  "wound": "JVM `Array` uses reference identity for `equals` and `hashCode`, so two `case class` instances with identical byte arrays compare unequal.",
+  "trap": "Developers place `Array[Byte]` in a `case class` assuming synthesized structural equality compares array elements.",
+  "circuit_breaker": "If a `case class` declares an `Array[T]` field for value equality or map keys, stop and replace the array field.",
+  "reflex": "Store binary payloads in `ArraySeq.unsafeWrapArray`, `Vector`, or `ByteString` inside `case class` records. Avoid raw mutable `Array` in value types.",
+  "socratic_probe": "Will two `case class` instances with identical `Array[Byte]` contents compare unequal? Did you stop to use `ArraySeq` or `ByteString`?",
+  "keywords": [
+    "scala case class array byte",
+    "scala array equality case class",
+    "scala arrayseq immutable",
+    "scala binary payload case class",
+    "scala map key array"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (ArrayEquals)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#arrayequals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

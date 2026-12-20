@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0007",
+  "original_id": null,
+  "title": "Default Parameter Changes Breaking Binary Compatibility and Eta-Expansion",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Evolving public library methods that declare default parameter values in Scala",
+  "wound": "Adding or reordering default parameters changes compiler-generated `$default$N` bytecode methods, causing `NoSuchMethodError` in binary consumers and surprising higher-order function lifting.",
+  "trap": "Developers add a new defaulted parameter to an existing public Scala method assuming binary compatibility matches source compatibility.",
+  "circuit_breaker": "If a public library method adds or reorders default arguments, stop and add an overload or config class.",
+  "reflex": "Preserve binary compatibility in public libraries using explicit method overloads or immutable option `case class` parameters instead of default arguments.",
+  "socratic_probe": "Will adding or reordering default arguments break binary `$default$N` methods for downstream callers? Did you stop to use an overload or config class?",
+  "keywords": [
+    "scala default arguments binary compatibility",
+    "scala public api evolution",
+    "scala method overloading vs default args",
+    "scala eta expansion default params",
+    "wartremover defaultarguments"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (DefaultArguments)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#defaultarguments",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

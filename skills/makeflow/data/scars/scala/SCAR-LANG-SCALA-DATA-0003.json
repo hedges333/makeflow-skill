@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0003",
+  "original_id": null,
+  "title": "Extending Non-Final case class Breaking Structural equals and hashCode",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling domain records and DTOs with Scala case class hierarchies",
+  "wound": "Extending one `case class` from another breaks symmetry in generated `equals`, `hashCode`, `copy`, and pattern-matching extractors.",
+  "trap": "Developers subclass a `case class` to reuse fields instead of composing fields or sharing a `sealed trait`.",
+  "circuit_breaker": "If a `case class` lacks `final` or inherits from another `case class`, stop and replace inheritance with composition.",
+  "reflex": "Mark leaf `case class` declarations `final`. Share common contracts via `sealed trait` or Scala 3 `enum` instead of case-class inheritance.",
+  "socratic_probe": "Does any `case class` inherit from another `case class` or omit `final`? Did you stop to compose fields under a `sealed trait`?",
+  "keywords": [
+    "scala final case class",
+    "scala case class inheritance",
+    "scala case class equals hashcode",
+    "scala sealed trait case class",
+    "scala dto modeling"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (FinalCaseClass)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#finalcaseclass",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

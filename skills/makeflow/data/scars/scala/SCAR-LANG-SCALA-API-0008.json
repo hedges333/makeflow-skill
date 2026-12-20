@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0008",
+  "original_id": null,
+  "title": "Repeated Evaluation of By-Name Parameters Executing Side Effects Multiple Times",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Scala helpers, retries, or lazy wrappers that accept call-by-name parameters (thunk: => A)",
+  "wound": "Every reference to a call-by-name parameter re-executes the caller expression from scratch, duplicating database writes, HTTP calls, or expensive allocations.",
+  "trap": "Developers read a by-name parameter `value` twice inside one method assuming `value` evaluates only once.",
+  "circuit_breaker": "If a method evaluates a by-name `=> A` parameter twice without memoization, stop and capture a `lazy val`.",
+  "reflex": "Bind a by-name parameter to a local `lazy val` or `val` unless repeated execution like retry loops is intentional.",
+  "socratic_probe": "Does a method reference a by-name `=> A` parameter more than once and duplicate caller side effects? Did you stop to bind a `lazy val`?",
+  "keywords": [
+    "scala call by name parameter",
+    "scala by name lazy val",
+    "scala thunk parameter evaluation",
+    "scala retry helper by name",
+    "scala repeated argument evaluation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Functional%20programming-Call%20by%20name",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

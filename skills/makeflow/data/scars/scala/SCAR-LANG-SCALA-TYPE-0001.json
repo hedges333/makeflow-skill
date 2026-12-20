@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0001",
+  "original_id": null,
+  "title": "Silent Least Upper Bound Widening to Any, Product, or Serializable",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing if/else, match expressions, Option.getOrElse, or collection literals with mixed branch types in Scala",
+  "wound": "The Scala compiler silently widens mismatched branches to `Any`, `Product`, or `Serializable`, erasing static type safety until downstream code breaks.",
+  "trap": "Developers omit type annotations on `if`/`match` results or `List(...)` literals and miss that one branch returns `Unit` or a sibling type.",
+  "circuit_breaker": "If a Scala expression infers `Any`, `AnyVal`, `Product`, or `Serializable`, stop and add an explicit target type.",
+  "reflex": "Annotate return types and collection type parameters explicitly. Enable WartRemover `Any`, `Product`, and `Serializable` checks in `build.sbt`.",
+  "socratic_probe": "Could mismatched `match` or `if` branches silently widen the inferred type to `Any` or `Product`? Did you stop to annotate the target type?",
+  "keywords": [
+    "scala type inference any",
+    "scala product serializable type",
+    "scala if else return type",
+    "scala match branch type",
+    "scala list mixed types"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Any, Product, Serializable)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#any",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

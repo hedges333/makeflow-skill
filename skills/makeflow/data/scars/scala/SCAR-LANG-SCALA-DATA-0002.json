@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0002",
+  "original_id": null,
+  "title": "Lazy Collection View Re-Evaluating Transformations and Side Effects on Each Traversal",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using .view or mapValues in Scala collection transformation pipelines",
+  "wound": "A Scala `View` recomputes every chained transformation on each traversal, repeating expensive lookups or duplicating side effects silently.",
+  "trap": "Developers return `.view.map(...)` or `map.view.mapValues(...)` from a helper assuming results materialize once.",
+  "circuit_breaker": "If a `.view` or `mapValues` result is traversed more than once or returned from a public API, stop and materialize.",
+  "reflex": "Materialize views at boundary points with `.toVector`, `.toList`, or `.toMap`. Keep `.view` strictly inside local single-pass pipelines.",
+  "socratic_probe": "Will callers iterate a returned `.view` or `mapValues` result multiple times and repeat computation? Did you stop to materialize with `.toVector` or `.toMap`?",
+  "keywords": [
+    "scala collection view",
+    "scala map mapvalues view",
+    "scala lazy view traversal",
+    "scala view tovector tomap",
+    "scala collection pipeline view"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Use",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

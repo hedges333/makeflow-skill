@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0005",
+  "original_id": null,
+  "title": "Discarded Non-Unit Return Values Dropping Immutable Updates Silently",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transforming immutable Scala collections (list :+ x, map + kv) or calling Future.map inside multi-statement blocks",
+  "wound": "Calling an immutable transformation as a bare statement discards the newly built collection or `Future` while leaving the original reference untouched.",
+  "trap": "Developers write `items :+ nextItem` or `counts + (k -> v)` inside a block expecting in-place mutation like Java collections.",
+  "circuit_breaker": "If a statement returns a non-`Unit` collection, `Option`, `Either`, or `Future` without binding or returning the value, stop immediately.",
+  "reflex": "Bind every immutable transformation result to a `val` or return the expression directly. Enable `-Wnonunit-statement` and WartRemover `NonUnitStatements`.",
+  "socratic_probe": "Does a bare statement discard a newly built immutable collection, `Either`, or `Future`? Did you stop to bind or return the result?",
+  "keywords": [
+    "scala value discard warning",
+    "scala immutable collection update",
+    "scala nonunitstatements",
+    "scala list append statement",
+    "scala discard expression result"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (NonUnitStatements)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#nonunitstatements",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

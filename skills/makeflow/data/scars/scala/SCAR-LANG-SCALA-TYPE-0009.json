@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0009",
+  "original_id": null,
+  "title": "Silent Auto-Tupling Adapting Multi-Argument Calls Into a Single Tuple",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling generic methods accepting one type parameter A with multiple arguments in Scala 2",
+  "wound": "Scala 2 auto-tupling silently packs multiple arguments into a `Tuple2`, letting wrong-arity calls compile and return false matches or wrong types at runtime.",
+  "trap": "Developers pass two arguments to `Option(...)`, `Future(...)`, or covariant `Seq.contains(...)` expecting the compiler to flag the arity mismatch.",
+  "circuit_breaker": "If a multi-argument call targets a single-parameter generic method without explicit double parentheses `((a, b))`, stop and verify arity.",
+  "reflex": "Write explicit tuple parentheses `f((a, b))` when passing tuples. Enable `-Xlint:adapted-args` and Scalafix `NoAutoTupling` in `build.sbt`.",
+  "socratic_probe": "Could auto-tupling pack multiple arguments into a single tuple parameter silently? Did you stop to check argument arity or write explicit tuple parentheses?",
+  "keywords": [
+    "scala auto tupling",
+    "scala adapted args warning",
+    "scalafix noautotupling",
+    "scala tuple argument parentheses",
+    "scala generic method arity"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Scalafix Built-in Rules (NoAutoTupling)",
+  "reference_url": "https://scalacenter.github.io/scalafix/docs/rules/NoAutoTupling.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

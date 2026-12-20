@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0004",
+  "original_id": null,
+  "title": "Leaking Non-Private val Fields From Implicit Value Classes",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Scala 2 implicit class ... extends AnyVal extension wrappers for domain types",
+  "wound": "Omitting `private` on an implicit class constructor `val` exposes the wrapped parameter name as a public extension method on every target value.",
+  "trap": "Developers write `implicit class RichUser(val underlying: User) extends AnyVal` without `private`, polluting autocomplete and API surfaces.",
+  "circuit_breaker": "If an `implicit class` constructor declares a public `val`, stop and add `private val`.",
+  "reflex": "Declare implicit value class parameters as `private val` in Scala 2, or use Scala 3 `extension` methods directly. Run Scalafix `LeakingImplicitClassVal`.",
+  "socratic_probe": "Does an `implicit class` expose a constructor `val` publicly on the target type? Did you stop to mark the parameter `private val` or use `extension`?",
+  "keywords": [
+    "scala implicit class anyval",
+    "scala extension methods",
+    "scala 3 extension method wrapper",
+    "scala value class private val",
+    "scala pimp my library"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Scalafix Built-in Rules (LeakingImplicitClassVal)",
+  "reference_url": "https://scalacenter.github.io/scalafix/docs/rules/LeakingImplicitClassVal.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0002",
+  "original_id": null,
+  "title": "Non-Local return Inside Closures Throwing NonLocalReturnControl",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing early exits inside foreach, map, Future, or higher-order function lambdas in Scala",
+  "wound": "An explicit `return` inside a nested lambda throws `NonLocalReturnControl`, breaking `try`/`catch` blocks, failing across threads, and triggering Scala 3 deprecation.",
+  "trap": "Developers write `items.foreach { x => if (cond(x)) return x }` bringing imperative early-return habits from Java.",
+  "circuit_breaker": "If code uses `return` inside a closure or method body, stop and rewrite as an expression.",
+  "reflex": "Express early exits with `find`, `exists`, `collectFirst`, `Either`, or tail-recursive `@tailrec` helpers instead of `return`.",
+  "socratic_probe": "Does an explicit `return` sit inside a closure or higher-order callback? Did you stop to rewrite using `find` or `collectFirst`?",
+  "keywords": [
+    "scala return inside foreach",
+    "scala early return lambda",
+    "scala find collectfirst",
+    "scala non local return",
+    "scala tailrec early exit"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Return)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#return",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

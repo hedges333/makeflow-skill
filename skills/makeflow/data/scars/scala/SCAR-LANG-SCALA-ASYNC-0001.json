@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ASYNC-0001",
+  "original_id": null,
+  "title": "Blocking I/O on ExecutionContext.global Without blocking Block or Dedicated Pool",
+  "category": "ASYNC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running JDBC, file, or synchronous HTTP calls inside Scala Future blocks on ExecutionContext.global",
+  "wound": "Blocking calls occupy ForkJoinPool worker threads on `ExecutionContext.global` and starve unrelated CPU tasks until request queues time out.",
+  "trap": "Developers import `ExecutionContext.Implicits.global` and run synchronous JDBC or socket calls directly inside `Future { ... }`.",
+  "circuit_breaker": "If synchronous I/O runs on `ExecutionContext.global` without a dedicated pool or `blocking { ... }`, stop immediately.",
+  "reflex": "Route blocking I/O to a dedicated bounded `ExecutionContext`. Wrap unavoidable JVM blocking calls in `scala.concurrent.blocking { ... }`.",
+  "socratic_probe": "Could synchronous I/O inside `Future` starve `ExecutionContext.global` workers? Did you stop to isolate blocking work on a dedicated pool?",
+  "keywords": [
+    "scala future blocking io",
+    "scala executioncontext global",
+    "scala jdbc inside future",
+    "scala concurrent blocking block",
+    "scala dedicated thread pool executioncontext"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Futures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ASYNC-0002",
+  "original_id": null,
+  "title": "Sequential Execution of Inline Future Creation Inside for-Comprehensions",
+  "category": "ASYNC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Combining two or more independent Scala Future computations inside a for-comprehension",
+  "wound": "Constructing `Future` calls inside `for`-comprehension generators runs independent network requests sequentially and multiplies total endpoint latency.",
+  "trap": "Developers assume generators in a Scala `for`-comprehension evaluate concurrently instead of desugaring into sequential `flatMap` calls.",
+  "circuit_breaker": "If independent `Future` calls start inline inside a `for`-comprehension, stop and bind strict `val` handles first.",
+  "reflex": "Start independent `Future` computations as strict `val` bindings before the `for`-comprehension, or combine them with `Future.sequence` or `zip`.",
+  "socratic_probe": "Do independent `Future` calls inside a `for`-comprehension wait sequentially in `flatMap`? Did you stop to start independent `Future` values beforehand?",
+  "keywords": [
+    "scala future for comprehension",
+    "scala parallel futures",
+    "scala future zip sequence",
+    "scala combine multiple futures",
+    "scala eager future evaluation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Futures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0004",
+  "original_id": null,
+  "title": "JVM Type Erasure Breaking Generic Pattern Matches and isInstanceOf Checks",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Pattern matching on parameterized collections (List[Int] vs List[String]) or calling isInstanceOf[F[A]] in Scala",
+  "wound": "JVM erasure strips generic type arguments at runtime, so `case xs: List[Int]` matches `List[String]` and causes delayed `ClassCastException`.",
+  "trap": "Developers write `case _: Map[String, Int]` inside a `match` block expecting Scala to inspect element types at runtime.",
+  "circuit_breaker": "If a pattern match or `isInstanceOf` tests a generic type parameter, stop and match on a sealed ADT or `ClassTag`.",
+  "reflex": "Wrap polymorphic payloads in `sealed trait` case classes instead of matching raw generic containers. Use `ClassTag` only for concrete array checks.",
+  "socratic_probe": "Does a `match` branch test a parameterized type like `List[Int]` that erases on the JVM? Did you stop to use a sealed ADT wrapper?",
+  "keywords": [
+    "scala pattern match generic list",
+    "scala type erasure match",
+    "scala isinstanceof generic",
+    "scala classtag pattern match",
+    "scala match parameterized type"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (AsInstanceOf / IsInstanceOf)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#asinstanceof",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

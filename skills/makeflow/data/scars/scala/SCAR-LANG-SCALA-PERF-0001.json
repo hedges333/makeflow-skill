@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-PERF-0001",
+  "original_id": null,
+  "title": "Linear O(n) Append or Random Indexing on Linked List Instead of Vector",
+  "category": "PERF",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Appending elements (:+), indexing (list(i)), or calling .size repeatedly on Scala List collections",
+  "wound": "Appending to a linked `List` inside loops or indexing by position runs in `O(n)` per step, causing quadratic `O(n^2)` latency on large inputs.",
+  "trap": "Developers default to `List` for every sequence because pattern matching and prepend (`::`) are idiomatic, then call `:+` or `list(i)`.",
+  "circuit_breaker": "If code appends (`:+`), indexes (`apply(i)`), or calls `.length` inside loops on `List`, stop and switch to `Vector`.",
+  "reflex": "Use `Vector` or `IndexedSeq` for random access and appends. Build `List` values by prepending (`::`) and reversing once, or using `ListBuffer`.",
+  "socratic_probe": "Does the loop append with `:+` or index by position on a linked `List`? Did you stop to switch to `Vector` or prepend-and-reverse?",
+  "keywords": [
+    "scala list vs vector",
+    "scala list append performance",
+    "scala indexedseq random access",
+    "scala listbuffer build",
+    "scala collection complexity"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Performance",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

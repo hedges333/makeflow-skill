@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-CONC-0004",
+  "original_id": null,
+  "title": "Unsafe Cross-Thread Publication of Mutable Scala Objects",
+  "category": "CONC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing configuration objects, caches, or builders constructed on one thread with worker threads on the JVM",
+  "wound": "Publishing an object with mutable `var` fields without synchronization exposes partially initialized fields to reader threads under the JVM memory model.",
+  "trap": "Developers construct an object with mutable fields and assign a plain shared reference assuming readers see all prior writes.",
+  "circuit_breaker": "If a shared object exposes non-`val` mutable fields across threads without synchronization, stop and make the state immutable.",
+  "reflex": "Construct shared state as immutable `final case class` values with `val` fields. Publish mutable references through `volatile`, `AtomicReference`, or locks.",
+  "socratic_probe": "Can worker threads observe uninitialized fields on a shared mutable object? Did you stop to publish an immutable `val` snapshot?",
+  "keywords": [
+    "scala volatile field publication",
+    "scala thread safe object sharing",
+    "scala immutable config object",
+    "scala java memory model val",
+    "scala atomicreference publication"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Publishing",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
