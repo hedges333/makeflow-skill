@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-STATE-0003",
+  "original_id": null,
+  "title": "Long-Lived C# Event Publishers Retaining Short-Lived Subscribers in Memory",
+  "category": "STATE",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Subscribing short-lived C# objects or views to static or long-lived `event` publishers",
+  "wound": "Registering `publisher.Changed += handler` stores a strong delegate reference inside the publisher. Short-lived subscribers stay rooted in memory forever and keep receiving callbacks after disposal. Anonymous lambdas cannot even be unsubscribed later.",
+  "trap": "Developers subscribe with `publisher.Event += (s, e) => ...` inside constructors or initialization hooks without pairing `-=` in `Dispose()`.",
+  "circuit_breaker": "If a short-lived object subscribes to a longer-lived `event` without `-=` teardown, stop and store a removable handler.",
+  "reflex": "Store event handlers as named methods or delegate fields and unsubscribe with `-=` inside `Dispose()`. Prefer weak-event patterns or `IObservable<T>` disposables for long-lived hubs.",
+  "socratic_probe": "Does a short-lived subscriber attach to a long-lived `event` without a matching `-=` in `Dispose()`? If an anonymous lambda prevents unsubscribing, will you halt and store the delegate?",
+  "keywords": [
+    "csharp event subscribe unsubscribe",
+    "csharp eventhandler delegate",
+    "csharp lambda event handler",
+    "static event csharp",
+    "event disposal pattern csharp",
+    "csharp memory management events"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: How to subscribe to and unsubscribe from events (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

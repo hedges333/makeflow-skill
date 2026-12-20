@@ -244,10 +244,10 @@ POLYGLOT_GUIDE_BY_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "c": f"{_REF_PREFIX}/polyglot/c.md",
     "cpp": f"{_REF_PREFIX}/polyglot/cpp.md",
     "c++": f"{_REF_PREFIX}/polyglot/cpp.md",
-    "csharp": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
-    "c#": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
-    "dotnet": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
-    ".net": f"{_REF_PREFIX}/polyglot/csharp_dotnet.md",
+    "csharp": f"{_REF_PREFIX}/polyglot/csharp.md",
+    "c#": f"{_REF_PREFIX}/polyglot/csharp.md",
+    "dotnet": f"{_REF_PREFIX}/polyglot/dotnet.md",
+    ".net": f"{_REF_PREFIX}/polyglot/dotnet.md",
     "dart": f"{_REF_PREFIX}/polyglot/dart_flutter.md",
     "flutter": f"{_REF_PREFIX}/polyglot/dart_flutter.md",
     "d": f"{_REF_PREFIX}/polyglot/dlang.md",
@@ -305,6 +305,8 @@ POLYGLOT_COMPANION_LANGUAGES: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     "pg": ("sql",),
     "plpgsql": ("sql",),
     "psql": ("sql",),
+    "dotnet": ("csharp",),
+    ".net": ("csharp",),
 })
 
 _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
@@ -345,6 +347,10 @@ _MANIFEST_TO_LANGUAGE: Mapping[str, str] = MappingProxyType({
     "ols.json": "odin",
     "dub.json": "dlang",
     "dub.sdl": "dlang",
+    "global.json": "dotnet",
+    "directory.build.props": "dotnet",
+    "directory.packages.props": "dotnet",
+    "appsettings.json": "dotnet",
 })
 
 _SINGLE_LETTER_LANGUAGES = frozenset({"c", "d", "r"})
@@ -522,6 +528,9 @@ def extract_polyglot_languages(
         _add(tok_lower)
         continue
       if tok_lower.endswith((".csproj", ".sln")):
+        _add("dotnet")
+        continue
+      if tok_lower.endswith((".cs", ".asmdef")):
         _add("csharp")
         continue
       if tok_lower.endswith(".nimble"):

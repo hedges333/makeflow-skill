@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-DATA-0004",
+  "original_id": null,
+  "title": "Uninitialized `default(T)` Struct Bypassing Parameterless Constructors and `required` Invariants",
+  "category": "DATA",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining C# `struct` types with parameterless constructors, non-null reference fields, or required invariants",
+  "wound": "Allocating `new MyStruct[n]`, using `default(MyStruct)`, or leaving a struct field uninitialized bypasses custom parameterless constructors and `required` modifiers, leaving reference fields `null` and invariants broken.",
+  "trap": "Developers add a C# 10+ parameterless constructor to a `struct` assuming every instance runs that constructor before use.",
+  "circuit_breaker": "If a `struct` fails when fields are zero or `null`, stop and use a `class` or guard `default`.",
+  "reflex": "Design every `struct` so its all-zero `default` state is valid and safe. Use a `class` with validated constructors when a type requires mandatory initialization.",
+  "socratic_probe": "Is the all-zero `default(T)` state of this `struct` valid when allocated inside an array? If `default(T)` breaks invariants, will you halt and use a `class` or guard empty state?",
+  "keywords": [
+    "csharp struct default value",
+    "csharp struct parameterless constructor",
+    "default struct array csharp",
+    "csharp required struct",
+    "struct invariants csharp",
+    "zero initialized struct csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Structure types (C# reference) (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/struct",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

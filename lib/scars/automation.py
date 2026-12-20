@@ -83,6 +83,7 @@ _NATIVE_LINTER_HINTS: Dict[str, str] = {
     "java": "Error Prone or Checkstyle rule",
     "kotlin": "detekt or ktlint rule",
     "csharp": "Roslyn analyzer rule",
+    "dotnet": "Roslyn analyzer rule",
     "cpp": "clang-tidy check",
     "c": "clang-tidy check",
 }

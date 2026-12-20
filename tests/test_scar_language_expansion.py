@@ -59,9 +59,12 @@ class TestExpandQueryLanguages(unittest.TestCase):
     self.assertEqual(LANGUAGE_QUERY_PARENTS["postgresql"], ("sql",))
     for pg_alias in ("postgres", "pg", "plpgsql", "psql"):
       self.assertEqual(LANGUAGE_QUERY_PARENTS[pg_alias], ("postgresql",))
+    self.assertEqual(LANGUAGE_QUERY_PARENTS["dotnet"], ("csharp",))
+    self.assertEqual(LANGUAGE_QUERY_PARENTS[".net"], ("dotnet",))
     for independent in (
         "javascript",
         "c",
+        "csharp",
         "sql",
         "java",
         "kotlin",
@@ -105,9 +108,18 @@ class TestExpandQueryLanguages(unittest.TestCase):
       self.assertEqual(
           expand_query_languages(pg_alias), (pg_alias, "postgresql", "sql")
       )
+    self.assertEqual(expand_query_languages("dotnet"), ("dotnet", "csharp"))
+    self.assertEqual(expand_query_languages("  DotNet  "), ("dotnet", "csharp"))
+    self.assertEqual(
+        expand_query_languages(".net"), (".net", "dotnet", "csharp")
+    )
+    self.assertEqual(
+        expand_query_languages("  .NET  "), (".net", "dotnet", "csharp")
+    )
     for independent in (
         "javascript",
         "c",
+        "csharp",
         "sql",
         "java",
         "kotlin",
@@ -197,6 +209,12 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
             title="C# disposable stream guard",
             languages=["csharp"],
             keywords=["sharedtoken", "csharp_only"],
+        ),
+        _make_scar(
+            "SCAR-LANG-DOTNET-ARCH-0001",
+            title=".NET IHttpClientFactory lifetime guard",
+            languages=["dotnet"],
+            keywords=["sharedtoken", "dotnet_only"],
         ),
         _make_scar(
             "SCAR-LANG-KOTLIN-ARCH-0001",
@@ -294,6 +312,21 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
               },
           )
 
+      for dotnet_lang in ("dotnet", ".net"):
+        with self.subTest(dotnet_lang=dotnet_lang):
+          dotnet_ids = {
+              r["id"] for r in query_scars(db_path, language=dotnet_lang)
+          }
+          self.assertEqual(
+              dotnet_ids,
+              {
+                  "SCAR-LANG-DOTNET-ARCH-0001",
+                  "SCAR-LANG-CSHARP-ARCH-0001",
+              },
+          )
+      csharp_ids = {r["id"] for r in query_scars(db_path, language="csharp")}
+      self.assertEqual(csharp_ids, {"SCAR-LANG-CSHARP-ARCH-0001"})
+
       # FTS5 keyword + language filter path
       fts_ts_ids = {
           r["id"]
@@ -365,6 +398,27 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
                   "SCAR-LANG-SQL-ARCH-0001",
               },
           )
+
+      for dotnet_lang in ("dotnet", ".net"):
+        with self.subTest(fts_dotnet_lang=dotnet_lang):
+          fts_dotnet_ids = {
+              r["id"]
+              for r in query_scars(
+                  db_path, query="sharedtoken", language=dotnet_lang
+              )
+          }
+          self.assertEqual(
+              fts_dotnet_ids,
+              {
+                  "SCAR-LANG-DOTNET-ARCH-0001",
+                  "SCAR-LANG-CSHARP-ARCH-0001",
+              },
+          )
+      fts_csharp_ids = {
+          r["id"]
+          for r in query_scars(db_path, query="sharedtoken", language="csharp")
+      }
+      self.assertEqual(fts_csharp_ids, {"SCAR-LANG-CSHARP-ARCH-0001"})
 
   def test_mcp_workflow_query_scars_inherits_parent_language_scars(
       self,
@@ -450,6 +504,43 @@ class TestQueryScarsLanguageExpansion(unittest.TestCase):
               "SCAR-LANG-POSTGRESQL-ARCH-0001",
               "SCAR-LANG-SQL-ARCH-0001",
           },
+      )
+
+      dotnet_resp = mcp_server.handle_tools_call(
+          95,
+          "workflow_query_scars",
+          {
+              "language": "dotnet",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "workspaceDir": tmpdir,
+          },
+      )
+      self.assertFalse(dotnet_resp["result"].get("isError"), dotnet_resp)
+      dotnet_data = json.loads(dotnet_resp["result"]["content"][0]["text"])
+      self.assertEqual(
+          {s["id"] for s in dotnet_data["scars"]},
+          {
+              "SCAR-LANG-DOTNET-ARCH-0001",
+              "SCAR-LANG-CSHARP-ARCH-0001",
+          },
+      )
+
+      csharp_resp = mcp_server.handle_tools_call(
+          96,
+          "workflow_query_scars",
+          {
+              "language": "csharp",
+              "dbPath": db_path,
+              "refreshLoaded": True,
+              "workspaceDir": tmpdir,
+          },
+      )
+      self.assertFalse(csharp_resp["result"].get("isError"), csharp_resp)
+      csharp_data = json.loads(csharp_resp["result"]["content"][0]["text"])
+      self.assertEqual(
+          {s["id"] for s in csharp_data["scars"]},
+          {"SCAR-LANG-CSHARP-ARCH-0001"},
       )
 
   def test_legacy_unpopulated_languages_column_fallback_expands_parents(

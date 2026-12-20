@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-SYNTAX-0001",
+  "original_id": null,
+  "title": "`for`-Loop Variable Closure Capture Sharing the Final Counter Across Deferred Lambdas and Tasks",
+  "category": "SYNTAX",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating lambdas, delegates, event handlers, or `Task.Run` closures inside a C# `for` or `while` loop",
+  "wound": "Unlike `foreach`, a C# `for` loop allocates one shared counter variable. Deferred lambdas and tasks execute after the loop advances and observe only the final loop value.",
+  "trap": "Developers capture the `for` loop index `i` directly inside a lambda or `Task.Run`, assuming C# scopes `for` variables like `foreach`.",
+  "circuit_breaker": "If a lambda or task inside a `for` loop captures the counter variable directly, stop and copy it locally.",
+  "reflex": "Copy the `for` counter into a fresh inner local (`int index = i;`) before capturing it in closures.",
+  "socratic_probe": "Does any lambda or `Task.Run` inside a `for` loop capture the shared counter variable directly? If so, will you halt and bind a fresh inner local copy?",
+  "keywords": [
+    "csharp for loop closure",
+    "csharp lambda capture loop variable",
+    "task run inside for loop csharp",
+    "delegate capture index csharp",
+    "foreach vs for closure csharp",
+    "csharp deferred lambda loop"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Lambda Expressions (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

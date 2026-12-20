@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-I18N-0001",
+  "original_id": null,
+  "title": "Culture-Dependent String Comparison, Casing, and Number Formatting Breaking Identifiers Across Locales",
+  "category": "I18N",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing, casing, parsing, or formatting non-UI identifiers, protocol tokens, dates, or numbers in C#",
+  "wound": "Calling `ToUpper()`, `ToLower()`, `StartsWith(prefix)`, `decimal.Parse(s)`, or `value.ToString()` without a culture uses `CultureInfo.CurrentCulture`. Under Turkish or European locales, `\"i\".ToUpper()` becomes `\"İ\"` and decimals emit `\"1,23\"`, corrupting wire protocols and keys.",
+  "trap": "Developers test only on `en-US` machines and omit `StringComparison.Ordinal` and `CultureInfo.InvariantCulture`.",
+  "circuit_breaker": "If non-UI code calls `ToUpper()`, `StartsWith()`, `Parse()`, or `ToString()` without a comparison or culture, stop and specify one.",
+  "reflex": "Pass `StringComparison.Ordinal` or `StringComparison.OrdinalIgnoreCase` for technical strings and `ToUpperInvariant()` for casing. Pass `CultureInfo.InvariantCulture` to every non-UI `Parse`, `TryParse`, and `ToString` call.",
+  "socratic_probe": "Does non-UI string comparison, casing, or numeric formatting depend on `CultureInfo.CurrentCulture` and require a halt? Did you specify `StringComparison.Ordinal` and `CultureInfo.InvariantCulture`?",
+  "keywords": [
+    "csharp stringcomparison ordinal",
+    "csharp cultureinfo invariantculture",
+    "csharp toupperinvariant",
+    "decimal tryparse culture csharp",
+    "string equals ordinalignorecase",
+    "csharp string best practices"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Best Practices for Comparing Strings (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-strings",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

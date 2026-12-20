@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ASYNC-0006",
+  "original_id": null,
+  "title": "Eliding `async` and `await` Inside `using` or `try` Blocks Disposing Resources Before Completion",
+  "category": "ASYNC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning a `Task` directly from a C# method that contains `using`, `try`, or `finally` scopes",
+  "wound": "Returning `stream.ReadAsync(...)` directly inside a `using` block disposes `stream` synchronously before the task finishes, throwing `ObjectDisposedException` when the caller awaits the returned task.",
+  "trap": "Developers remove `async` and `await` to avoid state-machine allocation without noticing that `using` and `try` blocks exit immediately upon returning the `Task`.",
+  "circuit_breaker": "If a method returns an unawaited `Task` inside `using` or `try`, stop and add `async` and `await`.",
+  "reflex": "Mark methods `async` and `await` inner tasks whenever `using`, `try`, `catch`, or `finally` guards the call.",
+  "socratic_probe": "Does returning an unawaited `Task` exit a `using` or `try` block early and require a halt? Did you mark the method `async` and `await` the call?",
+  "keywords": [
+    "csharp eliding async await",
+    "return task inside using csharp",
+    "csharp using var async",
+    "stream readasync using csharp",
+    "async state machine return task",
+    "csharp try finally return task"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: using statement (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

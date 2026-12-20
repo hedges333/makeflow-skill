@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-CONC-0002",
+  "original_id": null,
+  "title": "Locking on Weak-Identity Objects (`this`, `typeof(T)`, `string`) or Boxing Value Types in `Monitor.Enter`",
+  "category": "CONC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing critical sections with the C# `lock` statement or `Monitor.Enter`",
+  "wound": "Locking on `this`, `typeof(T)`, or interned strings shares monitor locks with unrelated callers across the process. Passing a value type to `Monitor.Enter(object)` or casting it to `object` boxes a fresh instance per call, giving zero mutual exclusion.",
+  "trap": "Developers lock on `this`, `typeof(T)`, or string keys instead of a private field, or box value types through `Monitor.Enter(object)`.",
+  "circuit_breaker": "If `lock` targets `this`, `typeof(...)`, or `string`, or `Monitor.Enter` boxes a struct, stop and use a private lock.",
+  "reflex": "Synchronize strictly on a private `readonly Lock` (C# 13+) or `private readonly object` field never exposed externally.",
+  "socratic_probe": "Does `lock` target `this`, `typeof(T)`, or `string`, or does `Monitor.Enter` box a struct, requiring a halt? Is synchronization bound to a private dedicated lock field?",
+  "keywords": [
+    "csharp lock statement",
+    "csharp monitor enter",
+    "private readonly object lock",
+    "csharp 13 system threading lock",
+    "thread synchronization csharp",
+    "critical section lock csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: lock statement (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

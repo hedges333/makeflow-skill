@@ -27,7 +27,9 @@ references/
 │   └── architecture.md              <-- SCAR-ARCH-*
 └── polyglot/                        <-- Language Spokes (Domain-Specific)
     ├── bash_shell.md                <-- Bash and POSIX Shell Stack Guide
+    ├── csharp.md                    <-- C# Stack Guide
     ├── dart_flutter.md              <-- Dart and Flutter Stack Guide
+    ├── dotnet.md                    <-- .NET Stack Guide (inherits csharp.md)
     ├── javascript.md                <-- JavaScript Stack Guide
     ├── postgresql.md                <-- PostgreSQL Stack Guide
     ├── python.md                    <-- Python Stack Guide

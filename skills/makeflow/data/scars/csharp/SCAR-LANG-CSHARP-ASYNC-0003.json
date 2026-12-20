@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ASYNC-0003",
+  "original_id": null,
+  "title": "Missing `ConfigureAwait(false)` in General-Purpose Reusable C# Libraries",
+  "category": "ASYNC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Authoring shared, host-agnostic C# library code that awaits `Task` or `ValueTask` operations",
+  "wound": "Awaiting a task without `ConfigureAwait(false)` captures the caller `SynchronizationContext`. Library continuations then marshal back onto UI or game threads, causing frame stalls or blocking when callers wait synchronously.",
+  "trap": "Library authors test only in console or thread-pool hosts where `SynchronizationContext.Current` is null and omit `ConfigureAwait(false)`.",
+  "circuit_breaker": "",
+  "reflex": "Append `.ConfigureAwait(false)` to every `await` inside reusable, UI-agnostic C# libraries. Omit it only in application code that updates thread-bound UI state.",
+  "socratic_probe": "Does this reusable C# library await tasks without `ConfigureAwait(false)`? Could a UI or game host `SynchronizationContext` stall on library continuations?",
+  "keywords": [
+    "csharp configureawait false",
+    "csharp reusable library async",
+    "synchronizationcontext continuation csharp",
+    "ca2007 configureawait",
+    "csharp await library code",
+    "task configureawait csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: CA2007 ConfigureAwait (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2007",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

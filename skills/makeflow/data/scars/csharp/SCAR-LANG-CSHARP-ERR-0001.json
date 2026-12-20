@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ERR-0001",
+  "original_id": null,
+  "title": "`await Task.WhenAll` Surfacing Only the First Exception While Hiding Sibling Task Exceptions",
+  "category": "ERR",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Awaiting multiple concurrent tasks with `Task.WhenAll` in C# and inspecting or reporting all faults",
+  "wound": "Applying `await` directly to `Task.WhenAll(tasks)` unwraps and throws only the first inner exception, hiding every other concurrent task exception from logs, retries, and diagnostics.",
+  "trap": "Developers wrap `await Task.WhenAll(tasks)` in a `catch (AggregateException)` block assuming `await` throws the full `AggregateException`.",
+  "circuit_breaker": "",
+  "reflex": "Assign `Task allTasks = Task.WhenAll(tasks);`, await `allTasks`, and inspect `allTasks.Exception?.InnerExceptions` when callers need every fault.",
+  "socratic_probe": "When multiple concurrent tasks fault inside `Task.WhenAll`, does your `catch` block inspect `allTasks.Exception?.InnerExceptions`? Would awaiting `Task.WhenAll` directly hide sibling task exceptions?",
+  "keywords": [
+    "csharp task whenall",
+    "csharp aggregateexception innerexceptions",
+    "multiple async tasks csharp",
+    "concurrent task await csharp",
+    "whenall exception handling csharp",
+    "task whenall diagnostics"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Task.WhenAll Method (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

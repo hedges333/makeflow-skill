@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-TYPE-0001",
+  "original_id": null,
+  "title": "Unsafe Reference-Type Array Covariance Throwing `ArrayTypeMismatchException` at Runtime",
+  "category": "TYPE",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing or returning C# reference-type arrays (`Derived[]`) through base-type array parameters (`Base[]`)",
+  "wound": "C# permits assigning `string[]` to `object[]` at compile time, but writing any non-`string` element into that `object[]` throws `ArrayTypeMismatchException` at runtime.",
+  "trap": "Developers accept `Base[]` array parameters intending read-only polymorphic access or in-place replacement without noticing array covariance breaks write safety.",
+  "circuit_breaker": "",
+  "reflex": "Accept `IReadOnlyList<Base>`, `ReadOnlySpan<Base>`, or `IEnumerable<Base>` for covariant read-only parameters. Use invariant `List<T>`, `IList<T>`, or `Span<T>` when callers mutate elements.",
+  "socratic_probe": "Could a caller pass a `Derived[]` into this mutable `Base[]` parameter and trigger `ArrayTypeMismatchException`? Would `IReadOnlyList<Base>` or invariant `List<Base>` express the contract safely?",
+  "keywords": [
+    "csharp array covariance",
+    "csharp covariance contravariance",
+    "ireadonlylist covariance csharp",
+    "polymorphic array parameter csharp",
+    "derived array base array csharp",
+    "readonlyspan vs array csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Covariance and Contravariance in C# (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/covariance-contravariance/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

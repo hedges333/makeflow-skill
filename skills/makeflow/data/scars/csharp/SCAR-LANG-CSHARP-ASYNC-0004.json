@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-ASYNC-0004",
+  "original_id": null,
+  "title": "Awaiting or Inspecting a `ValueTask<T>` Multiple Times or Before Completion",
+  "category": "ASYNC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Consuming, caching, or storing `ValueTask` or `ValueTask<T>` instances in C#",
+  "wound": "A `ValueTask<T>` backed by a pooled `IValueTaskSource<T>` recycles its underlying object immediately after the first await. Awaiting it twice, awaiting concurrently, or blocking before completion corrupts unrelated operations.",
+  "trap": "Developers store a `ValueTask<T>` in a field or pass it to multiple consumers assuming it behaves like an immutable `Task<T>`.",
+  "circuit_breaker": "If code awaits a `ValueTask` more than once or stores it for reuse, stop and call `.AsTask()` first.",
+  "reflex": "Await every `ValueTask` directly once at the call site. Call `.AsTask()` once before caching, sharing, or passing it to `Task.WhenAll`.",
+  "socratic_probe": "Does code store or await a `ValueTask` twice and require an immediate halt? Did you call `.AsTask()` before caching or sharing the operation?",
+  "keywords": [
+    "csharp valuetask",
+    "valuetask astask csharp",
+    "ivaluetasksource csharp",
+    "caching valuetask csharp",
+    "task whenall valuetask",
+    "csharp async allocation valuetask"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: ValueTask<TResult> Struct (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask-1",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-DATA-0001",
+  "original_id": null,
+  "title": "Multiple Enumeration of Deferred LINQ `IEnumerable<T>` Sequences Re-Running Work and Side Effects",
+  "category": "DATA",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting `IEnumerable<T>` parameters or chaining deferred LINQ queries in C#",
+  "wound": "Enumerating an `IEnumerable<T>` twice re-runs the entire deferred query, duplicating allocations, database queries, or side effects and yielding inconsistent results.",
+  "trap": "Developers treat `IEnumerable<T>` like an in-memory list and call multiple LINQ inspection methods on the same parameter.",
+  "circuit_breaker": "If a method traverses an `IEnumerable<T>` argument more than once, stop and materialize once or require `IReadOnlyCollection<T>`.",
+  "reflex": "Accept `IReadOnlyList<T>` or `IReadOnlyCollection<T>` for multi-pass parameters. When accepting `IEnumerable<T>`, enumerate once or materialize once with `ToList()` or `ToArray()` at the boundary.",
+  "socratic_probe": "Will this method enumerate an `IEnumerable<T>` sequence more than once and trigger a halt? Should the parameter accept `IReadOnlyList<T>` or materialize once at entry?",
+  "keywords": [
+    "csharp linq deferred execution",
+    "csharp ienumerable multiple enumeration",
+    "ireadonlylist vs ienumerable",
+    "linq any count tolist",
+    "csharp iterator yield return",
+    "linq query materialization csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Introduction to LINQ Queries (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-CSHARP-SEC-0001",
+  "original_id": null,
+  "title": "Predictable `System.Random` for Security Tokens and Timing-Leaky `==` Secret Comparisons",
+  "category": "SEC",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating tokens, nonces, salts, or passwords, or verifying secret digests and API keys in C#",
+  "wound": "`System.Random` uses a predictable pseudo-random sequence that attackers can reconstruct from observed values. Comparing secret byte arrays or strings with `==` or `SequenceEqual` short-circuits on the first mismatch and exposes timing side channels.",
+  "trap": "Developers reach for `Random.Shared` to generate tokens and compare computed HMAC signatures with `==` or `SequenceEqual`.",
+  "circuit_breaker": "If code generates security tokens with `System.Random` or compares secrets with `==`, stop immediately.",
+  "reflex": "Generate security tokens, nonces, and salts strictly with `System.Security.Cryptography.RandomNumberGenerator`. Compare secret digests and tokens using constant-time `CryptographicOperations.FixedTimeEquals`.",
+  "socratic_probe": "Does token generation use `System.Random` or compare secrets with `==`, requiring an immediate halt? Did you switch to `RandomNumberGenerator` and `CryptographicOperations.FixedTimeEquals`?",
+  "keywords": [
+    "csharp randomnumbergenerator",
+    "csharp cryptographicoperations fixedtimeequals",
+    "generate token csharp",
+    "hmac verification csharp",
+    "csharp random security",
+    "constant time comparison csharp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Random Class Security Remarks (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.random",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

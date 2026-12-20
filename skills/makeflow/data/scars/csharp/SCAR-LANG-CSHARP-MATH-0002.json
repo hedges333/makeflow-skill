@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-MATH-0002",
+  "original_id": null,
+  "title": "Binary `double` Representation Drift in Financial Math and Implicit Banker's Rounding in `Math.Round`",
+  "category": "MATH",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Representing money, prices, tax rates, or rounded decimal totals in C#",
+  "wound": "Binary `double` cannot represent `0.1` or `0.2` accurately, creating penny drift across sums. Calling `Math.Round(2.5m)` defaults to `MidpointRounding.ToEven`, diverging silently from commercial half-up rounding rules.",
+  "trap": "Developers store prices in `double` or call `Math.Round(amount, 2)` without naming a `MidpointRounding` mode.",
+  "circuit_breaker": "If monetary math uses `double` or omits `MidpointRounding` in `Math.Round`, stop and use `decimal` with explicit rounding.",
+  "reflex": "Store monetary amounts in `decimal` or integer minor units. Always pass an explicit `MidpointRounding` mode (`AwayFromZero` or `ToEven`) to `Math.Round` so rounding stays unambiguous.",
+  "socratic_probe": "Does monetary math use `double` or omit an explicit `MidpointRounding` argument in `Math.Round`, requiring a halt? Have you standardized on `decimal` and explicit rounding semantics?",
+  "keywords": [
+    "csharp decimal vs double",
+    "csharp math round midpointrounding",
+    "monetary calculation csharp",
+    "awayfromzero toeven csharp",
+    "decimal currency math csharp",
+    "csharp rounding precision"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Math.Round Method (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/api/system.math.round",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

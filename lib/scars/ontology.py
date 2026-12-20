@@ -109,6 +109,7 @@ _LANGUAGE_CATEGORY_TAGS = frozenset({
     "KOTLIN",
     "SWIFT",
     "CSHARP",
+    "DOTNET",
     "CPP",
     "C",
     "PHP",
@@ -186,6 +187,7 @@ VALID_SCAR_LANGUAGES: FrozenSet[str] = frozenset({
     "csharp",
     "dart",
     "dlang",
+    "dotnet",
     "elixir",
     "erlang",
     "gdscript",
@@ -233,6 +235,8 @@ LANGUAGE_QUERY_PARENTS: Mapping[str, Tuple[str, ...]] = MappingProxyType({
     "pg": ("postgresql",),
     "plpgsql": ("postgresql",),
     "psql": ("postgresql",),
+    "dotnet": ("csharp",),
+    ".net": ("dotnet",),
 })
 
 

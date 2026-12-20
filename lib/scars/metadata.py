@@ -305,7 +305,14 @@ _LANGUAGE_RULES = (
     (
         "csharp",
         re.compile(
-            r"(?:\bc#\b|\bcsharp\b|\bdotnet\b|```(?:csharp|cs)\b)",
+            r"(?:\bc#(?![A-Za-z0-9_])|\bcsharp\b|```(?:csharp|cs)\b|SCAR-(?:MF-)?LANG-CSHARP)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "dotnet",
+        re.compile(
+            r"(?:\bdotnet\b|(?<!\w)\.net\b|\basp\.?net\b|\bIHttpClientFactory\b|\bDbContext\b|\bWebApplicationBuilder\b|\bBackgroundService\b|\bIHostedService\b|\bappsettings\.json\b|SCAR-(?:MF-)?LANG-DOTNET)",
             re.IGNORECASE,
         ),
     ),

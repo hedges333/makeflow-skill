@@ -91,9 +91,12 @@ class TestReferenceManualRegistry(unittest.TestCase):
     self.assertIn(
         "skills/makeflow/references/polyglot/postgresql.md", disk_polyglot
     )
+    self.assertIn("skills/makeflow/references/polyglot/csharp.md", disk_polyglot)
+    self.assertIn("skills/makeflow/references/polyglot/dotnet.md", disk_polyglot)
     for retired in (
         "typescript_javascript.md",
         "c_cpp.md",
+        "csharp_dotnet.md",
         "java_kotlin_scala.md",
         "scientific_r_julia_lua.md",
         "sql_migrations.md",
@@ -326,7 +329,8 @@ class TestReferenceManualRegistry(unittest.TestCase):
           "skills/makeflow/references/polyglot/c.md",
           "skills/makeflow/references/polyglot/cpp.md",
           "skills/makeflow/references/polyglot/python.md",
-          "skills/makeflow/references/polyglot/csharp_dotnet.md",
+          "skills/makeflow/references/polyglot/dotnet.md",
+          "skills/makeflow/references/polyglot/csharp.md",
       ]
       self.assertEqual(
           list(resolved),
@@ -350,7 +354,9 @@ class TestReferenceManualRegistry(unittest.TestCase):
     self.assertEqual(POLYGLOT_COMPANION_LANGUAGES["sqlite3"], ("sql",))
     for pg_key in ("postgresql", "postgres", "pg", "plpgsql", "psql"):
       self.assertEqual(POLYGLOT_COMPANION_LANGUAGES[pg_key], ("sql",))
-    for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c", "sql"):
+    for dotnet_key in ("dotnet", ".net"):
+      self.assertEqual(POLYGLOT_COMPANION_LANGUAGES[dotnet_key], ("csharp",))
+    for independent in ("java", "kotlin", "scala", "r", "julia", "lua", "javascript", "c", "csharp", "sql"):
       self.assertNotIn(independent, POLYGLOT_COMPANION_LANGUAGES)
     with self.assertRaises(TypeError):
       POLYGLOT_COMPANION_LANGUAGES["kotlin"] = ("java",)  # type: ignore[index]
@@ -436,6 +442,33 @@ class TestReferenceManualRegistry(unittest.TestCase):
           self.assertEqual(
               resolve_polyglot_manuals([pg_input], plugin_root=fake_root),
               (exp("postgresql.md"), exp("sql.md")),
+          )
+      for csharp_input in (
+          "csharp",
+          "c#",
+          "game (C# / Unity)",
+          "scripts (Player.cs)",
+          "unity (Game.asmdef)",
+      ):
+        with self.subTest(csharp_input=csharp_input):
+          self.assertEqual(
+              resolve_polyglot_manuals([csharp_input], plugin_root=fake_root),
+              (exp("csharp.md"),),
+          )
+      for dotnet_input in (
+          "dotnet",
+          ".net",
+          "api (App.csproj)",
+          "workspace (App.sln)",
+          "sdk (global.json)",
+          "build (Directory.Build.props)",
+          "deps (Directory.Packages.props)",
+          "config (appsettings.json)",
+      ):
+        with self.subTest(dotnet_input=dotnet_input):
+          self.assertEqual(
+              resolve_polyglot_manuals([dotnet_input], plugin_root=fake_root),
+              (exp("dotnet.md"), exp("csharp.md")),
           )
 
     # Transitive chain and cycle safety

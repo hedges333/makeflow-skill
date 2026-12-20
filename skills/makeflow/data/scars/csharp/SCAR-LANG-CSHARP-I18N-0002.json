@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-CSHARP-I18N-0002",
+  "original_id": null,
+  "title": "Indexing UTF-16 `string` Code Units Splitting Surrogate Pairs and Grapheme Clusters",
+  "category": "I18N",
+  "languages": [
+    "csharp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Truncating, slicing, reversing, or counting user-facing Unicode characters in C# strings",
+  "wound": "A C# `string` indexes UTF-16 `char` code units rather than Unicode scalar values or graphemes. Calling `Substring(0, maxChars)` can slice a surrogate pair in half, producing invalid UTF-16 that breaks JSON and UTF-8 encoders.",
+  "trap": "Developers assume one C# `char` equals one user-perceived character and truncate strings with `text[..limit]` or `text.Substring(0, limit)`.",
+  "circuit_breaker": "If truncation or character counting slices arbitrary user text by raw `char` index, stop and use `Rune`.",
+  "reflex": "Iterate scalar values with `string.EnumerateRunes()` and user-perceived graphemes with `StringInfo.GetTextElementEnumerator`. Verify `char.IsHighSurrogate` boundaries before truncating UTF-16 strings.",
+  "socratic_probe": "Could slicing user text by `string.Substring` split a UTF-16 surrogate pair or grapheme cluster and require a halt? Did you enumerate `Rune` values or `StringInfo` text elements?",
+  "keywords": [
+    "csharp utf16 surrogate pair",
+    "csharp string enumeraterunes",
+    "stringinfo text elements csharp",
+    "truncate unicode string csharp",
+    "csharp rune grapheme",
+    "csharp character encoding"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "Microsoft .NET Documentation: Character Encoding Introduction (dotnet/docs)",
+  "reference_url": "https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-encoding-introduction",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
