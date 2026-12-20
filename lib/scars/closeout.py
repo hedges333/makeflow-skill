@@ -13,7 +13,7 @@ import io
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from lib.active_state import atomic_write_text
 from lib.reflex import emit_reflex
@@ -969,16 +969,22 @@ def _extract_exposed_scars(
     cited_scar_ids: Optional[Sequence[str]] = None,
 ) -> Tuple[ExposedScarEntry, ...]:
   """Collects exposed SQLite scar IDs and cited or triggered scar IDs across tiers."""
-  by_id: Dict[str, ExposedScarEntry] = {}
+  by_key: Dict[Tuple[str, str], ExposedScarEntry] = {}
+  loaded_ids: Set[str] = set()
 
   loaded_data = _read_json_dict(os.path.join(state_dir, "loaded_scars.json"))
   if loaded_data and isinstance(loaded_data.get("loadedIds"), list):
     for raw_id in loaded_data["loadedIds"]:
       scar_id = str(raw_id or "").strip().upper()
-      if scar_id and scar_id not in by_id:
-        by_id[scar_id] = ExposedScarEntry(
+      if not scar_id:
+        continue
+      source_tier = _classify_sql_scar_tier(scar_id)
+      loaded_ids.add(scar_id)
+      key = (scar_id, source_tier)
+      if key not in by_key:
+        by_key[key] = ExposedScarEntry(
             scar_id=scar_id,
-            source_tier=_classify_sql_scar_tier(scar_id),
+            source_tier=source_tier,
             exposure_kind="queried",
         )
 
@@ -990,19 +996,21 @@ def _extract_exposed_scars(
       if cited_scar_ids is not None
       else _extract_cited_scar_ids(state_dir)
   )
-  for scar_id in eff_cited:
-    if scar_id in by_id:
+  for raw_cited in eff_cited:
+    scar_id = str(raw_cited or "").strip().upper()
+    if not scar_id or scar_id in loaded_ids:
       continue
     if scar_id in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(scar_id):
-      by_id[scar_id] = ExposedScarEntry(
-          scar_id=scar_id,
-          source_tier="core-md",
-          exposure_kind="cited",
-      )
+      source_tier = "core-md"
     elif _SQLITE_SCAR_ID_RE.fullmatch(scar_id):
-      by_id[scar_id] = ExposedScarEntry(
+      source_tier = _classify_sql_scar_tier(scar_id)
+    else:
+      continue
+    key = (scar_id, source_tier)
+    if key not in by_key:
+      by_key[key] = ExposedScarEntry(
           scar_id=scar_id,
-          source_tier=_classify_sql_scar_tier(scar_id),
+          source_tier=source_tier,
           exposure_kind="cited",
       )
 
@@ -1040,19 +1048,19 @@ def _extract_exposed_scars(
           f"SCAR-{m.upper()}" for m in _REFLEX_SHORT_SCAR_RE.findall(content)
       )
       for norm in triggered_ids:
-        if norm in by_id:
-          continue
         if norm in core_md_ids or _LEGACY_CORE_PROCESS_SCAR_RE.fullmatch(norm):
           source_tier = "core-md"
         else:
           source_tier = _classify_sql_scar_tier(norm)
-        by_id[norm] = ExposedScarEntry(
-            scar_id=norm,
-            source_tier=source_tier,
-            exposure_kind="triggered",
-        )
+        key = (norm, source_tier)
+        if key not in by_key:
+          by_key[key] = ExposedScarEntry(
+              scar_id=norm,
+              source_tier=source_tier,
+              exposure_kind="triggered",
+          )
 
-  return tuple(by_id[k] for k in sorted(by_id))
+  return tuple(by_key[k] for k in sorted(by_key))
 
 
 def evaluate_session_automation_candidates(
