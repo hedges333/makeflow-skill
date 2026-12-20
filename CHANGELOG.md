@@ -111,6 +111,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-451: Add 35 TypeScript synthetic scars, idiomatic defaults in typescript.md, rebuilt scars_registry.db, and 9 hermetic contract tests.
 - GH-455: Add 38 vetted C synthetic scars, C Idiomatic Design Defaults and permissive links in c.md, rebuilt scars_registry.db, and 9 hermetic contract tests in tests/test_c_scars.py.
 - GH-457: Add 45 Java synthetic scars, expand java.md with 64 idiomatic defaults, rebuild scars_registry.db, and add 9 contract tests.
+- GH-460: Add 32 pure C# synthetic scars, C# idiomatic defaults in csharp.md, one-way dotnet -> csharp dialect inheritance, and dotnet.md companion scaffold.
 
 ### Changed
 
