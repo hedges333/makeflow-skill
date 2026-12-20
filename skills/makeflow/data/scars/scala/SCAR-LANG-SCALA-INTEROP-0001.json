@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-INTEROP-0001",
+  "original_id": null,
+  "title": "Java Nulls and Mutable Collection Wrappers Leaking Into Scala Domain Models",
+  "category": "INTEROP",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting java.util.List or Map with scala.jdk.CollectionConverters (.asScala) or receiving Java DTOs in Scala",
+  "wound": "`.asScala` returns a live mutable wrapper backed by the original Java collection, and Java elements may contain `null` that breaks Scala `case class` invariants.",
+  "trap": "Developers call `javaList.asScala` and store the wrapper directly in Scala domain models assuming `.asScala` creates an immutable defensive copy.",
+  "circuit_breaker": "If `.asScala` output enters Scala domain state without `.toVector`/`.toMap` and null filtering, stop and copy defensively.",
+  "reflex": "Materialize `.asScala` views into immutable Scala collections (`.toVector`, `.toMap`) at the Java interop boundary. Guard nullable Java values with `Option(...)`.",
+  "socratic_probe": "Could `.asScala` retain a live mutable Java backing list or pass `null` into Scala domain models? Did you stop to copy with `.toVector` and `Option(...)`?",
+  "keywords": [
+    "scala java collection interop",
+    "scala jdk collectionconverters",
+    "scala asscala immutable copy",
+    "scala java dto null",
+    "scala java list to vector"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Java",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

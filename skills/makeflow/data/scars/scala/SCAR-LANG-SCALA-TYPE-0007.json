@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0007",
+  "original_id": null,
+  "title": "Non-Final Subtypes of Sealed Traits Disabling Exhaustiveness Checks",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring subtypes of a sealed trait or sealed abstract class in Scala 2 or Scala 3",
+  "wound": "Marking a `sealed trait` subtype without `final` or `sealed` lets other files extend that subtype and silently disables compiler exhaustiveness checks.",
+  "trap": "Developers write `sealed trait Event` with plain `case class Created(...) extends Event` assuming `sealed` locks the entire hierarchy automatically.",
+  "circuit_breaker": "If a subtype of a `sealed trait` omits `final` or `sealed`, stop and add `final` or `sealed`.",
+  "reflex": "Mark every leaf subtype of a `sealed trait` as `final` and every intermediate subtype as `sealed`. Enable WartRemover `LeakingSealed`.",
+  "socratic_probe": "Can external files extend a non-`final` subtype of a `sealed trait` and break match exhaustiveness? Did you stop to mark every subtype `final` or `sealed`?",
+  "keywords": [
+    "scala final sealed subtype",
+    "scala sealed hierarchy final",
+    "scala sealed abstract class subtype",
+    "scala exhaustive match sealed",
+    "scala open subtype sealed trait"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (LeakingSealed)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#leakingsealed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

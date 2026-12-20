@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0002",
+  "original_id": null,
+  "title": "Universal Equality == Accepting Unrelated Types That Always Evaluate False",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing domain IDs, Option values, or wrappers with == or != in Scala 2 or Scala 3",
+  "wound": "Scala universal `==` accepts comparisons like `Option(id) == id` or `UserId(1) == 1` and silently evaluates `false` at runtime.",
+  "trap": "Developers refactor a field type from `String` to `Option[String]` or a value class and expect the compiler to reject stale `==` checks.",
+  "circuit_breaker": "If code compares distinct wrapper or `Option` types with `==`, stop and enforce type-safe equality.",
+  "reflex": "Enable Scala 3 `strictEquality` with `CanEqual` or use type-safe equality (`===`). Audit `==` call sites after wrapping primitives in value types.",
+  "socratic_probe": "Could `==` compare an `Option` or value class against an unwrapped type and silently return `false`? Did you stop to enforce strict equality?",
+  "keywords": [
+    "scala strict equality canequal",
+    "scala option equals comparison",
+    "scala value class equality",
+    "scala multiversal equality",
+    "scala typesafe equals"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Equals)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#equals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

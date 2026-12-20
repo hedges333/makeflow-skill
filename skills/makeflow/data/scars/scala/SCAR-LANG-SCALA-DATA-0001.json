@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0001",
+  "original_id": null,
+  "title": "Unqualified Seq Accepting Mutable collection.Seq in Scala 2 Cross-Builds",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting or storing Seq[T] parameters in Scala 2.12 or cross-compiled Scala 2/3 libraries",
+  "wound": "In Scala 2.12, unqualified `Seq` resolves to `scala.collection.Seq`, allowing callers to pass mutable `ArrayBuffer` instances that mutate stored state.",
+  "trap": "Developers assume `Seq[T]` is always immutable across Scala versions because `Predef.Seq` changed to `collection.immutable.Seq` in Scala 2.13.",
+  "circuit_breaker": "If a Scala 2.12 or cross-built API stores unqualified `Seq[T]` in domain state, stop and import `immutable.Seq`.",
+  "reflex": "Import `scala.collection.immutable.Seq` explicitly or accept `Vector[T]` and `List[T]` in cross-compiled libraries. Copy incoming mutable sequences with `.toVector`.",
+  "socratic_probe": "Could a Scala 2.12 caller pass a mutable `ArrayBuffer` into an unqualified `Seq` field? Did you stop to import `collection.immutable.Seq`?",
+  "keywords": [
+    "scala immutable seq",
+    "scala 2 12 seq mutable",
+    "scala cross build seq",
+    "scala collection seq vs immutable seq",
+    "scala domain model seq"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Hierarchy",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

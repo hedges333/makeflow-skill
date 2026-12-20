@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-ARCH-0001",
+  "original_id": null,
+  "title": "Trait Initialization Order Exposing Uninitialized val Fields as null or Zero",
+  "category": "ARCH",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring abstract or overridden val fields accessed during superclass or trait constructor initialization in Scala",
+  "wound": "Accessing an overridden `val` inside a base `trait` body evaluates before the subclass constructor runs, observing `null` or `0` silently.",
+  "trap": "Developers override a `val` in a subclass and read that field from another strict `val` defined in the parent `trait`.",
+  "circuit_breaker": "If a `trait` initializes a strict `val` from an overridden `val`, stop and use `def` or trait parameters.",
+  "reflex": "Declare abstract trait members as `def` or use Scala 3 trait parameters. Compute derived fields in concrete constructors or acyclic `lazy val`s.",
+  "socratic_probe": "Does a parent `trait` read an overridden `val` during initialization before the subclass runs? Did you stop to use `def` or trait parameters?",
+  "keywords": [
+    "scala trait val initialization",
+    "scala override val null",
+    "scala trait parameters",
+    "scala abstract val vs def",
+    "scala class initialization order"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Object%20oriented%20programming-Traits",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

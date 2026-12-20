@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ASYNC-0003",
+  "original_id": null,
+  "title": "Unobserved Detached Future Failures Dropping Exceptions Silently",
+  "category": "ASYNC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning fire-and-forget Scala Future tasks for background metrics, notifications, or cache refreshes",
+  "wound": "A detached `Future` swallows thrown exceptions into an uninspected `Try` result and hides production defects without logs or alerts.",
+  "trap": "Developers launch `Future { sideEffect() }` and discard the returned handle assuming the thread pool logs uncaught exceptions.",
+  "circuit_breaker": "If code discards a `Future` return value without `recover`, `onComplete`, or `failed.foreach`, stop and attach handling.",
+  "reflex": "Return `Future` handles to callers for composition. Attach `onComplete` or `recover` logging on every detached background `Future`.",
+  "socratic_probe": "Will a detached `Future` drop thrown exceptions silently? Did you stop to return the `Future` or attach `onComplete` handling?",
+  "keywords": [
+    "scala fire and forget future",
+    "scala future oncomplete",
+    "scala background future task",
+    "scala future recover logging",
+    "scala discard future return"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Futures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

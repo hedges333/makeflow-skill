@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-CONC-0001",
+  "original_id": null,
+  "title": "Concurrent lazy val Initialization Cycles Hanging JVM Threads",
+  "category": "CONC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing lazy val fields on Scala object singletons or classes that call peer objects or threads",
+  "wound": "Scala `lazy val` initialization acquires the enclosing instance monitor, so cross-object cycles or spawned `Future` callbacks hang threads permanently.",
+  "trap": "Developers treat `lazy val` as a lock-free deferred getter and invoke other `object` singletons or `Await.result` inside initializers.",
+  "circuit_breaker": "If a `lazy val` initializer awaits a `Future` or touches a peer singleton, stop and remove the cycle.",
+  "reflex": "Keep `lazy val` initializers pure, fast, and self-contained. Inject shared dependencies through constructors instead of cyclic singleton `lazy val`s.",
+  "socratic_probe": "Could a `lazy val` initializer acquire a monitor while awaiting a peer `object` or `Future`? Did you stop to remove cyclic initialization?",
+  "keywords": [
+    "scala lazy val initialization",
+    "scala object singleton init",
+    "scala lazy val thread safety",
+    "scala lazy val future",
+    "scala cyclic object initialization"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

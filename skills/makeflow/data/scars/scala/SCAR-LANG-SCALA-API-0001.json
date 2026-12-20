@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0001",
+  "original_id": null,
+  "title": "Partial Option.get, Try.get, and Collection head or reduce Crashes",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extracting values from Option, Try, Either, or collections in Scala service and domain logic",
+  "wound": "Calling `.get`, `.head`, `.tail`, or `.reduce` on empty or failed values throws unchecked `NoSuchElementException` or `UnsupportedOperationException` at runtime.",
+  "trap": "Developers call `opt.get` or `list.head` after an earlier check or assumption that a collection is non-empty.",
+  "circuit_breaker": "If production code calls `Option.get`, `Try.get`, `.head`, or `.reduce`, stop and use total combinators.",
+  "reflex": "Replace partial calls with `getOrElse`, `fold`, `headOption`, `reduceOption`, or exhaustive pattern matching. Use `NonEmptyList` when non-emptiness is invariant.",
+  "socratic_probe": "Can an empty `Option`, failed `Try`, or empty list reach `.get` or `.head`? Did you stop to use `fold` or `headOption`?",
+  "keywords": [
+    "scala option get vs getorelse",
+    "scala try get fold",
+    "scala headoption reduceoption",
+    "scala safe collection access",
+    "scala option pattern match"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (OptionPartial, TryPartial, TraversableOps)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#optionpartial",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

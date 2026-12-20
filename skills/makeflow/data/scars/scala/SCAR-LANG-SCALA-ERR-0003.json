@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ERR-0003",
+  "original_id": null,
+  "title": "Partial Pattern Destructuring in val Bindings and Silent for-Comprehension Filtering",
+  "category": "ERR",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Destructuring Option, Either, or List values with val Some(x) or pattern generators inside Scala for-comprehensions",
+  "wound": "Refutable `val` pattern destructuring throws `MatchError` at runtime, while refutable `for`-comprehension patterns silently drop non-matching items without logging or failure.",
+  "trap": "Developers write `val head :: tail = items` or `for (Some(v) <- results)` assuming exhaustive handling or clear failure propagation.",
+  "circuit_breaker": "If code writes a refutable `val` destructuring pattern or implicit filtering inside a `for`-comprehension, stop and match explicitly.",
+  "reflex": "Handle refutable patterns with exhaustive `match`, `fold`, or `collect`. In Scala 3, mark intentional filtering in `for`-comprehensions explicitly with `case`.",
+  "socratic_probe": "Could refutable `val` destructuring throw `MatchError` or a `for` pattern silently drop elements? Did you stop to use `match`, `fold`, or `collect`?",
+  "keywords": [
+    "scala val pattern destructuring",
+    "scala for comprehension pattern match",
+    "scala refutable pattern",
+    "scala collect vs for filter",
+    "scala 3 for comprehension case"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Functional%20programming-Pattern%20matching",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

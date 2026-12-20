@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-DATA-0006",
+  "original_id": null,
+  "title": "Map.withDefaultValue Bypassing Default on get, contains, and Serialization",
+  "category": "DATA",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating lookup maps with fallback defaults using Map.withDefaultValue or Map.withDefault in Scala",
+  "wound": "`Map.withDefaultValue` only supplies defaults on `apply(k)`, while `get(k)` returns `None`, `contains(k)` returns `false`, and transformations drop the wrapper.",
+  "trap": "Developers configure `withDefaultValue(0)` and expect `.get`, `.contains`, `.map`, or JSON serializers to honor the default consistently.",
+  "circuit_breaker": "If a `Map` uses `withDefaultValue` across API boundaries or with `.get`, stop and use explicit `getOrElse`.",
+  "reflex": "Store plain immutable `Map[K, V]` values and supply defaults explicitly at lookup sites via `map.getOrElse(key, default)`.",
+  "socratic_probe": "Will callers using `.get`, `.contains`, or `.map` lose the `withDefaultValue` fallback? Did you stop to use `map.getOrElse` explicitly?",
+  "keywords": [
+    "scala map withdefaultvalue",
+    "scala map getorelse",
+    "scala default map lookup",
+    "scala map withdefault",
+    "scala map contains get"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Collections-Style",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

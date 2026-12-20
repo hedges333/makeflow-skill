@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-CONC-0005",
+  "original_id": null,
+  "title": "ThreadLocal Context Corruption Across Asynchronous Future Thread Hops",
+  "category": "CONC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing request correlation IDs, MDC logging state, or auth context in ThreadLocal across Scala Future chains",
+  "wound": "`Future.map` and `flatMap` callbacks resume on different `ExecutionContext` worker threads, dropping `ThreadLocal` values or carrying stale context from unrelated requests.",
+  "trap": "Developers set SLF4J MDC or a JVM `ThreadLocal` at request entry and assume async `Future` continuations stay on one thread.",
+  "circuit_breaker": "If code reads or writes `ThreadLocal` or SLF4J MDC across `Future` boundaries, stop and pass context explicitly.",
+  "reflex": "Pass immutable request context explicitly as method parameters or via context propagation wrappers. Avoid reading bare `ThreadLocal` inside `Future` callbacks.",
+  "socratic_probe": "Could `Future` callbacks hop threads and drop or mix `ThreadLocal` or MDC values? Did you stop to pass immutable context explicitly?",
+  "keywords": [
+    "scala future threadlocal",
+    "scala slf4j mdc future",
+    "scala request context future",
+    "scala correlation id async",
+    "scala executioncontext context propagation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

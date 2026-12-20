@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ERR-0001",
+  "original_id": null,
+  "title": "Broad catch All Swallowing Fatal JVM Errors Instead of NonFatal",
+  "category": "ERR",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing try/catch blocks or Future.recover handlers in Scala services and libraries",
+  "wound": "Writing `catch { case e: Throwable => ... }` or `case _ =>` intercepts `OutOfMemoryError`, `StackOverflowError`, and `InterruptedException`, leaving the JVM corrupted.",
+  "trap": "Developers catch `Throwable` or `_` to log unexpected failures and return a fallback response.",
+  "circuit_breaker": "If a `catch` or `recover` block matches `Throwable` or `_` without `NonFatal`, stop and narrow the handler.",
+  "reflex": "Match `case NonFatal(e) =>` using `scala.util.control.NonFatal` so fatal JVM errors propagate immediately. Restore interrupt status when handling `InterruptedException`.",
+  "socratic_probe": "Will a broad `catch` block intercept `OutOfMemoryError` or `InterruptedException`? Did you stop to match `scala.util.control.NonFatal(e)`?",
+  "keywords": [
+    "scala try catch nonfatal",
+    "scala catch throwable",
+    "scala future recover nonfatal",
+    "scala exception handling",
+    "scala interruptedexception"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Error%20handling-Handling%20exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

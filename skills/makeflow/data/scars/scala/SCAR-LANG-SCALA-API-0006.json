@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-SCALA-API-0006",
+  "original_id": null,
+  "title": "Implicit String Plus Any Coercion Formatting Arbitrary Objects With toString",
+  "category": "API",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Building log messages, cache keys, URLs, or wire strings with + concatenation in Scala",
+  "wound": "Scala `String.+` accepts `Any` and invokes `.toString` silently, turning `Option`, tuples, or classes into `\"Some(42)\"` or hash addresses without compiler rejection.",
+  "trap": "Developers concatenate values with `\"user:\" + userIdOpt` assuming the compiler catches passing an `Option` or wrapper object instead of `String`.",
+  "circuit_breaker": "If code concatenates non-`String` values onto a `String` using `+`, stop and format typed values explicitly.",
+  "reflex": "Unwrap `Option` and format domain values with explicit `.value` accessors, `Show` typeclasses, or validated string interpolation. Enable WartRemover `StringPlusAny`.",
+  "socratic_probe": "Could `String` `+` silently invoke `.toString` on an `Option`, tuple, or wrapper class? Did you stop to format explicit typed strings?",
+  "keywords": [
+    "scala string concatenation plus any",
+    "scala string interpolation formatting",
+    "scala option tostring",
+    "scala cache key string formatting",
+    "wartremover stringplusany"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (StringPlusAny)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#stringplusany",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

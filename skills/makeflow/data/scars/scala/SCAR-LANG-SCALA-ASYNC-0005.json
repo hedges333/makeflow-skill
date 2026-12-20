@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ASYNC-0005",
+  "original_id": null,
+  "title": "Sharing One ExecutionContext Across CPU Work and Slow External Services",
+  "category": "ASYNC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Configuring Scala ExecutionContext pools for services that mix compute work with slow downstream dependencies",
+  "wound": "Slow downstream responses saturate a shared `ExecutionContext` and delay fast local health checks and CPU-bound tasks.",
+  "trap": "Developers pass one implicit `ExecutionContext` across every service class without isolating pool bulkheads by workload type.",
+  "circuit_breaker": "If CPU tasks and slow external clients share one bounded `ExecutionContext`, stop and separate the pools.",
+  "reflex": "Separate compute `ExecutionContext` pools from bounded I/O pools. Pass explicit named `ExecutionContext` instances at service boundaries.",
+  "socratic_probe": "Can a slow external client exhaust the same `ExecutionContext` serving fast CPU requests? Did you stop to bulkhead pools by workload?",
+  "keywords": [
+    "scala executioncontext bulkhead",
+    "scala implicit executioncontext",
+    "scala separate cpu io pools",
+    "scala service executioncontext injection",
+    "scala thread pool isolation"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Futures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

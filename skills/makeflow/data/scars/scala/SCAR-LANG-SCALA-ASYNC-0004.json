@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-ASYNC-0004",
+  "original_id": null,
+  "title": "Blocking Await.result Inside Async Callbacks Starving Thread Pools",
+  "category": "ASYNC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Bridging Scala Future results inside service methods, HTTP handlers, or map and flatMap callbacks",
+  "wound": "Calling `Await.result` inside an `ExecutionContext` callback pins a worker thread waiting on queued tasks and stalls the pool.",
+  "trap": "Developers call `Await.result(f, Duration.Inf)` inside helper methods to avoid changing return types to `Future[T]`.",
+  "circuit_breaker": "If `Await.result` or `Await.ready` runs inside an async callback or with `Duration.Inf`, stop and refactor.",
+  "reflex": "Compose asynchronous pipelines with `map`, `flatMap`, and `recover`. Restrict bounded `Await.result` strictly to top-level entrypoints and tests.",
+  "socratic_probe": "Could `Await.result` inside an async callback block the thread pool needed by the inner `Future`? Did you stop to compose with `flatMap`?",
+  "keywords": [
+    "scala await result future",
+    "scala await duration inf",
+    "scala future map flatmap",
+    "scala sync to async bridge",
+    "scala future timeout await"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Futures",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

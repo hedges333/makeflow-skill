@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0003",
+  "original_id": null,
+  "title": "Non-Exhaustive Pattern Matching on Open Non-Sealed Traits",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining domain algebraic data types and matching on subtype hierarchies in Scala 2 or Scala 3",
+  "wound": "Matching on a non-sealed `trait` disables compiler exhaustiveness checks, so adding a new subtype triggers runtime `MatchError` exceptions.",
+  "trap": "Developers declare a plain `trait` across files and add a catch-all `case _ =>` or assume all current subtypes are covered.",
+  "circuit_breaker": "If a closed domain ADT uses an unsealed `trait` or wildcard `case _ =>`, stop and seal the hierarchy.",
+  "reflex": "Declare closed domain hierarchies as `sealed trait` or Scala 3 `enum`. Omit wildcard fallbacks so `-Xfatal-warnings` rejects unhandled subtypes.",
+  "socratic_probe": "Will adding a new subtype to an unsealed `trait` compile without flagging missing `match` branches? Did you stop to use `sealed trait` or `enum`?",
+  "keywords": [
+    "scala sealed trait pattern match",
+    "scala 3 enum adt",
+    "scala exhaustive match",
+    "scala algebraic data type",
+    "scala match wildcard case"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Functional%20programming-Pattern%20matching",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

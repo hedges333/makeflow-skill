@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-CONC-0002",
+  "original_id": null,
+  "title": "Non-Atomic Check-Then-Act Sequences on Concurrent Scala Maps",
+  "category": "CONC",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating shared caches or counters backed by scala.collection.concurrent.TrieMap or ConcurrentHashMap",
+  "wound": "Calling `get` followed by `put` or `getOrElseUpdate` with side effects runs duplicate work and overwrites concurrent updates.",
+  "trap": "Developers assume a concurrent map makes multi-step read-modify-write logic or `getOrElseUpdate` value construction atomic.",
+  "circuit_breaker": "If concurrent code performs check-then-act updates or side-effecting `getOrElseUpdate` on a shared map, stop immediately.",
+  "reflex": "Use atomic `compute`, `putIfAbsent`, or `replace` operations. Keep map value factories pure or memoize with atomic `Promise` placeholders.",
+  "socratic_probe": "Can two threads race between `get` and `put` or duplicate `getOrElseUpdate` work? Did you stop to use atomic map operations?",
+  "keywords": [
+    "scala concurrent triemap",
+    "scala map getorelseupdate",
+    "scala concurrent cache update",
+    "scala concurrenthashmap atomic",
+    "scala shared cache map"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Concurrency-Collections",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

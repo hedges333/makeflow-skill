@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0005",
+  "original_id": null,
+  "title": "Implicit Option2Iterable Conversion Silently Treating Option as Collection",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing Option[A] values to flatMap, zip, ++, or collection APIs in Scala",
+  "wound": "`Option.option2Iterable` silently converts `Option` into a zero-or-one-element `Iterable`, hiding accidental `Option` vs `Seq` mismatches and producing unexpected types.",
+  "trap": "Developers write `optA zip optB` or `list ++ opt` expecting an `Option` result or type rejection, unaware of the implicit conversion.",
+  "circuit_breaker": "If code relies on implicit `Option` to `Iterable` conversion in `zip` or `++`, stop and convert explicitly.",
+  "reflex": "Call `.toList` or `.toSeq` explicitly when bridging `Option` into collections. Combine `Option` values with `for`-comprehensions or `.zip` returning `Option`.",
+  "socratic_probe": "Does `Option.option2Iterable` silently coerce an `Option` into an `Iterable`? Did you stop to use explicit `.toSeq` or `Option` combinators?",
+  "keywords": [
+    "scala option to iterable",
+    "scala flatmap option collection",
+    "scala option zip",
+    "scala list append option",
+    "scala option2iterable"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Option2Iterable)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#option2iterable",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

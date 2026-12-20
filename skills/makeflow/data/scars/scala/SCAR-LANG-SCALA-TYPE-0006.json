@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0006",
+  "original_id": null,
+  "title": "Omitting Explicit Return Types on Public APIs Breaking Binary Compatibility",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing public methods, vals, and implicit definitions in Scala libraries and service interfaces",
+  "wound": "Omitting explicit return types lets internal implementation edits silently change public inferred types, breaking downstream callers and binary compatibility.",
+  "trap": "Developers omit return types on public methods and implicit values to reduce boilerplate during fast iteration.",
+  "circuit_breaker": "If a public method, `val`, or `implicit`/`given` omits a return type annotation, stop and declare an explicit type.",
+  "reflex": "Annotate explicit return types on every public member and implicit definition. Run Scalafix `ExplicitResultTypes` in CI checks.",
+  "socratic_probe": "Could refactoring a public method body change the inferred return type for callers? Did you stop to add an explicit return type?",
+  "keywords": [
+    "scala explicit return type",
+    "scala public api type annotation",
+    "scala implicit return type",
+    "scalafix explicitresulttypes",
+    "scala binary compatibility api"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Scalafix Built-in Rules (ExplicitResultTypes)",
+  "reference_url": "https://scalacenter.github.io/scalafix/docs/rules/ExplicitResultTypes.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

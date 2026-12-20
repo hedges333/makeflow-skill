@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-PERF-0002",
+  "original_id": null,
+  "title": "Reflective Structural Types Causing Reflection Overhead and Access Failures",
+  "category": "PERF",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Declaring structural duck types like def close(x: { def close(): Unit }) in Scala 2 or reflective Selectable in Scala 3",
+  "wound": "Structural types invoke JVM reflection on every method call, adding severe hot-path latency and failing under JVM module encapsulation rules.",
+  "trap": "Developers use structural types to avoid defining a shared `trait` or typeclass adapter across two classes.",
+  "circuit_breaker": "If a function parameter uses a reflective structural type `{ def ... }`, stop and introduce a `trait` or typeclass.",
+  "reflex": "Model shared behavior with an explicit `trait` or typeclass (`Using.Releasable`, custom typeclass) for zero-reflection static dispatch.",
+  "socratic_probe": "Does a structural type `{ def ... }` trigger JVM reflection on every invocation? Did you stop to replace the structural type with a `trait`?",
+  "keywords": [
+    "scala structural types",
+    "scala duck typing reflection",
+    "scala selectable structural",
+    "scala trait vs structural type",
+    "scala using releasable"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Effective Scala (twitter/effectivescala)",
+  "reference_url": "https://twitter.github.io/effectivescala/#Types%20and%20Generics-Structural%20types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

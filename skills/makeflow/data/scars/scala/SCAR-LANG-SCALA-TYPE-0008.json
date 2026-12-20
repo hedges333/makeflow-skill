@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-SCALA-TYPE-0008",
+  "original_id": null,
+  "title": "Scala 2 Enumeration Type Erasure Collisions and Missing Match Exhaustiveness",
+  "category": "TYPE",
+  "languages": [
+    "scala"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling finite domain enums in Scala 2 or cross-compiled Scala 2 and Scala 3 codebases",
+  "wound": "All `scala.Enumeration` values erase to `Enumeration#Value` on the JVM, colliding overloaded methods, skipping match exhaustiveness checks, and invoking runtime reflection.",
+  "trap": "Developers extend `scala.Enumeration` for finite status sets because the syntax looks concise like Java enums.",
+  "circuit_breaker": "If code declares an `extends Enumeration` object, stop and use `sealed trait` or Scala 3 `enum`.",
+  "reflex": "Model finite domain sets with Scala 3 `enum` or `sealed trait` plus `case object` values. Enable WartRemover `Enumeration`.",
+  "socratic_probe": "Will `scala.Enumeration` erase distinct enum types to `Enumeration#Value` and skip match exhaustiveness checks? Did you stop to use `sealed trait` or Scala 3 `enum`?",
+  "keywords": [
+    "scala enumeration vs sealed trait",
+    "scala 2 enum modeling",
+    "scala enumeration value erasure",
+    "scala case object enum",
+    "scala 3 enum migration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "WartRemover Warts (Enumeration)",
+  "reference_url": "https://www.wartremover.org/doc/warts.html#enumeration",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
