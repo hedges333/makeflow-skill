@@ -42,9 +42,9 @@ help:
 	@echo "  make test-static        - Run pre-flight structural static analysis and Semgrep scar checks"
 	@echo "  make semgrep-check      - Validate MIT Semgrep scar rules and run offline Semgrep checks"
 	@echo "  make test-semgrep       - Test Semgrep automated-scar infrastructure and optional-tool UX (GH-525)"
-	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-05)"
-	@echo "  make test-env-preflight - Test native runtime environment path pre-flight (SCAR-SYS-06)"
-	@echo "  make test-signal-trap   - Test POSIX signal trapping and worker cleanup (SCAR-SYS-07)"
+	@echo "  make test-safe-copy     - Test safe cross-user file promotion (SCAR-SYS-0005)"
+	@echo "  make test-env-preflight - Test native runtime environment path pre-flight (SCAR-SYS-0006)"
+	@echo "  make test-signal-trap   - Test POSIX signal trapping and worker cleanup (SCAR-SYS-0007)"
 	@echo "  make test-mcp           - Test Model Context Protocol (MCP) server over stdio"
 	@echo "  make test-sync-scars    - Test synthetic scars SQLite sync, query, and maintenance CLI"
 	@echo "  make test-scar-candidate - Test synthetic scar candidate validator (GH-146)"
@@ -53,21 +53,21 @@ help:
 	@echo "  make test-compat        - Check Claude, Codex, Cursor, Copilot, ChatGPT, and OpenCode adapters"
 	@echo "  make test-compat-cwd    - Test arbitrary CWD subprocess timeout (GH-62)"
 	@echo "  make test-opencode      - Test native OpenCode plugin, guards, adapters, and installer (GH-480)"
-	@echo "  make test-base-script   - Test BaseScript execution lifecycle (SCAR-ARCH-05)"
+	@echo "  make test-base-script   - Test BaseScript execution lifecycle (SCAR-ARCH-0005)"
 	@echo "  make test-hooks         - Test SessionStart and PreToolUse hook scripts"
-	@echo "  make test-reflex        - Test Vector 4 Reflex emitter and workflow gates (SCAR-ARCH-06)"
-	@echo "  make test-tdd-guard     - Test cryptographically anchored TDD receipts (SCAR-TEST-12)"
-	@echo "  make test-workspace-mutex - Test multi-workspace mutual exclusion (SCAR-SYS-08)"
+	@echo "  make test-reflex        - Test Vector 4 Reflex emitter and workflow gates (SCAR-ARCH-0006)"
+	@echo "  make test-tdd-guard     - Test cryptographically anchored TDD receipts (SCAR-TEST-0012)"
+	@echo "  make test-workspace-mutex - Test multi-workspace mutual exclusion (SCAR-SYS-0008)"
 	@echo "  make test-commit-msg    - Test Conventional Commits formatter and validator (GH-112)"
-	@echo "  make test-interpreter-invocation - Test explicit runtime interpreter invocation (SCAR-SH-01)"
+	@echo "  make test-interpreter-invocation - Test explicit runtime interpreter invocation (SCAR-SH-0001)"
 	@echo "  make test-local-tickets - Test local ticket store and CLI (GH-124, GH-197)"
 	@echo "  make test-changelog     - Test Target 90 changelog bullet formatter and validator (GH-228)"
 	@echo "  make docs               - Generate docs/api/ Markdown API reference via scripts/generate_docs.py"
 	@echo "  make docs-check         - Verify docs/api/ parity, public PEP 257 docstrings, and Markdown links"
 	@echo "  make test-docs          - Test AST API doc generator, docstring auditor, link checker, and docs accuracy"
 	@echo "  make check-plugin-files - Check required plugin manifests and core skill files"
-	@echo "  make check-skill-budget - Check SKILL.md context size ceiling (SCAR-PROC-99)"
-	@echo "  make check-agents-budget - Check rules/AGENTS.md 24000-byte ceiling (SCAR-DOC-16)"
+	@echo "  make check-skill-budget - Check SKILL.md context size ceiling (SCAR-PROC-0099)"
+	@echo "  make check-agents-budget - Check rules/AGENTS.md 24000-byte ceiling (SCAR-DOC-0016)"
 	@echo "  make install            - Install plugin into ~/.gemini/config/plugins/$(PLUGIN_NAME)"
 	@echo "  make uninstall          - Remove plugin from ~/.gemini/config/plugins/$(PLUGIN_NAME)"
 	@echo "  make install-opencode   - Install Makeflow natively into ~/.config/opencode/"
@@ -81,7 +81,7 @@ validate:
 		$(call STAGE_TO_DIR,$(MKFILE_DIR),$$STAGE_DIR/$(PLUGIN_NAME)) || exit $$?; \
 		agy plugin validate "$$STAGE_DIR/$(PLUGIN_NAME)" --strict || { \
 			$(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-				--scar-id DOC-16 \
+				--scar-id DOC-0016 \
 				--code PLUGIN_MANIFEST_VALIDATION_FAILED \
 				--trigger "agy plugin validate $$STAGE_DIR/$(PLUGIN_NAME) --strict failed." \
 				--rejected "Shipping invalid plugin manifests, agent frontmatter, or skill metadata." \
@@ -123,13 +123,13 @@ semgrep-check:
 test-static: ast-lint semgrep-check
 	@echo "Running pre-flight structural static analysis..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/static_check.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-10 \
+		--scar-id TEST-0010 \
 		--code STATIC_CHECK_FAILED \
 		--trigger "scripts/static_check.py reported Python syntax or undefined-symbol errors." \
 		--rejected "Running functional suites before structural static checks pass." \
 		--reflex "Fix reported syntax or symbol errors and re-run make test-static."
 	@$(TEST_ENV) $(PYTHON) "$(MKFILE_DIR)/tests/test_static_analysis.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-10 \
+		--scar-id TEST-0010 \
 		--code STATIC_ANALYSIS_SUITE_FAILED \
 		--trigger "tests/test_static_analysis.py failed." \
 		--rejected "Proceeding when pre-flight static analysis tests fail." \
@@ -138,7 +138,7 @@ test-static: ast-lint semgrep-check
 test-safe-copy:
 	@echo "Testing safe cross-user file promotion..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_safe_copy.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id SYS-05 \
+		--scar-id SYS-0005 \
 		--code SAFE_COPY_SUITE_FAILED \
 		--trigger "tests/test_safe_copy.py failed." \
 		--rejected "Using metadata-copying primitives across user boundaries." \
@@ -147,7 +147,7 @@ test-safe-copy:
 test-env-preflight:
 	@echo "Testing native runtime environment path pre-flight..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_env_preflight.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id SYS-06 \
+		--scar-id SYS-0006 \
 		--code ENV_PREFLIGHT_SUITE_FAILED \
 		--trigger "tests/test_env_preflight.py failed." \
 		--rejected "Launching runtimes without writable TMPDIR fallback checks." \
@@ -156,7 +156,7 @@ test-env-preflight:
 test-signal-trap:
 	@echo "Testing POSIX signal trapping and worker cleanup..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_signal_trap.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id SYS-07 \
+		--scar-id SYS-0007 \
 		--code SIGNAL_TRAP_SUITE_FAILED \
 		--trigger "tests/test_signal_trap.py failed." \
 		--rejected "Leaving worker lockfiles or signal handlers unrestored on exit." \
@@ -165,7 +165,7 @@ test-signal-trap:
 test-mcp:
 	@echo "Testing MCP server JSON-RPC protocol..."
 	@$(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_mcp_server.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id GIT-25 \
+		--scar-id GIT-0025 \
 		--code MCP_SERVER_SUITE_FAILED \
 		--trigger "tests/test_mcp_server.py failed." \
 		--rejected "Breaking MCP state transition, tree check, or safety guard contracts." \
@@ -174,7 +174,7 @@ test-mcp:
 test-sync-scars:
 	@echo "Testing synthetic scars SQLite sync, query, and maintenance CLI..."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v "$(TESTS_DIR)/test_sync_synthetic_scars.py" "$(TESTS_DIR)/test_scar_maintenance.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code SCARS_SYNC_SUITE_FAILED \
 		--trigger "tests/test_sync_synthetic_scars.py or tests/test_scar_maintenance.py failed." \
 		--rejected "Failing synthetic scars synchronization, FTS5 indexing, query, or maintenance CLI tests." \
@@ -189,7 +189,7 @@ build-scars:
 	@echo "Compiling Makeflow and upstream JSON scars into bundled package database..."
 	@mkdir -p "$(REPO_ROOT)/skills/makeflow/data"
 	@$(PYTHON) "$(SCRIPTS_DIR)/build_scars_db.py" --scars-dir "$(REPO_ROOT)/skills/makeflow/data/scars" --upstream-dir "$(REPO_ROOT)/skills/makeflow/data/scars_upstream" --db-path "$(REPO_ROOT)/skills/makeflow/data/scars_registry.db" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code BUILD_SCARS_FAILED \
 		--trigger "scripts/build_scars_db.py failed to validate or compile Makeflow and upstream JSON scars." \
 		--rejected "Shipping invalid scar JSON files or a drifted skills/makeflow/data/scars_registry.db." \
@@ -198,7 +198,7 @@ build-scars:
 test-scar-candidate:
 	@echo "Testing synthetic scar candidate validator..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_validate_scar_candidate.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code SCAR_CANDIDATE_SUITE_FAILED \
 		--trigger "tests/test_validate_scar_candidate.py failed." \
 		--rejected "Failing synthetic scar candidate validation, sentence length checks, or span preservation." \
@@ -207,7 +207,7 @@ test-scar-candidate:
 test-compat:
 	@echo "Testing cross-agent compatibility..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_cross_agent_compatibility.py" && $(TEST_ENV) $(PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_compat_*.py" -v -f || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id DOC-16 \
+		--scar-id DOC-0016 \
 		--code CROSS_AGENT_COMPAT_FAILED \
 		--trigger "Cross-agent compatibility suites reported contract drift." \
 		--rejected "Breaking adapter, scar routing, pause gate, or manifest invariants." \
@@ -216,7 +216,7 @@ test-compat:
 test-compat-cwd:
 	@echo "Testing arbitrary CWD subprocess timeout..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_compat_cwd.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-08 \
+		--scar-id TEST-0008 \
 		--code COMPAT_CWD_SUITE_FAILED \
 		--trigger "tests/test_compat_cwd.py failed." \
 		--rejected "Failing arbitrary CWD timeout or exception handling unit tests." \
@@ -225,7 +225,7 @@ test-compat-cwd:
 test-opencode:
 	@echo "Testing native OpenCode plugin, guards, adapters, and installer..."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_opencode_support.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id DOC-16 \
+		--scar-id DOC-0016 \
 		--code OPENCODE_SUPPORT_SUITE_FAILED \
 		--trigger "tests/test_opencode_support.py failed." \
 		--rejected "Breaking native OpenCode paths, guards, ESM plugin hooks, or installer." \
@@ -234,7 +234,7 @@ test-opencode:
 test-base-script:
 	@echo "Testing BaseScript execution lifecycle..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_base_script.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code BASE_SCRIPT_SUITE_FAILED \
 		--trigger "tests/test_base_script.py failed." \
 		--rejected "Calling process-terminating sys.exit inside script business logic." \
@@ -243,7 +243,7 @@ test-base-script:
 test-terminal-title:
 	@echo "Testing terminal title detection and setting..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_terminal_title.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code TERMINAL_TITLE_SUITE_FAILED \
 		--trigger "tests/test_terminal_title.py failed." \
 		--rejected "Failing terminal capability detection or title escape formatting." \
@@ -252,13 +252,13 @@ test-terminal-title:
 test-hooks:
 	@echo "Testing SessionStart and PreToolUse hooks..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_hooks.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id GIT-25 \
+		--scar-id GIT-0025 \
 		--code HOOK_GUARD_SUITE_FAILED \
 		--trigger "tests/test_hooks.py failed." \
 		--rejected "Weakening PreToolUse command guards or SessionStart state restoration." \
 		--reflex "Run $(PYTHON) tests/test_hooks.py directly, inspect the failing hook assertion, and re-run make test-hooks."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_pre_tool_guard.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id PROC-102 \
+		--scar-id PROC-0102 \
 		--code PRE_TOOL_TURN_BOUNDARY_SUITE_FAILED \
 		--trigger "tests/test_pre_tool_guard.py failed." \
 		--rejected "Allowing same-turn pause-gate exits or pause-gated commands without an intervening human turn." \
@@ -267,7 +267,7 @@ test-hooks:
 test-reflex:
 	@echo "Testing Vector 4 Reflex emitter and workflow gates..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_emit_reflex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-06 \
+		--scar-id ARCH-0006 \
 		--code REFLEX_GATE_SUITE_FAILED \
 		--trigger "tests/test_emit_reflex.py failed." \
 		--rejected "Breaking Vector 4 Reflex output contracts, gate exit codes, or SKILL.md budget." \
@@ -276,7 +276,7 @@ test-reflex:
 test-tdd-guard:
 	@echo "Testing cryptographically anchored TDD receipts..."
 	@$(TEST_ENV) $(PYTHON) "$(TESTS_DIR)/test_tdd_guard.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-12 \
+		--scar-id TEST-0012 \
 		--code TDD_GUARD_SUITE_FAILED \
 		--trigger "tests/test_tdd_guard.py failed." \
 		--rejected "Weakening witness-red sealing, verify-green replay, or forensic collision logging." \
@@ -285,7 +285,7 @@ test-tdd-guard:
 test-ast-scrub:
 	@echo "Testing structural AST scrubber..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_ast_scrub.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id AST-01 \
+		--scar-id AST-0001 \
 		--code AST_SCRUB_SUITE_FAILED \
 		--trigger "tests/test_ast_scrub.py failed." \
 		--rejected "Weakening structural AST scrubber detection rules or execution speed." \
@@ -294,7 +294,7 @@ test-ast-scrub:
 test-semgrep:
 	@echo "Testing Semgrep automated-scar infrastructure and optional-tool UX..."
 	@(test -f "$(TESTS_DIR)/test_semgrep_graduated_scars.py" && test -f "$(TESTS_DIR)/test_semgrep_user_rules.py" && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_graduated_scars.py" -v -f && $(TEST_ENV) $(VENV_PYTHON) -m unittest discover -s "$(TESTS_DIR)" -p "test_semgrep_user_rules.py" -v -f) || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-10 \
+		--scar-id TEST-0010 \
 		--code SEMGREP_GUARD_SUITE_FAILED \
 		--trigger "tests/test_semgrep_graduated_scars.py or tests/test_semgrep_user_rules.py failed." \
 		--rejected "Breaking Semgrep automated-scar rules, user ruleset scoping, offline runner, MCP fallback, or optional-tool UX." \
@@ -303,7 +303,7 @@ test-semgrep:
 test-workspace-mutex:
 	@echo "Testing multi-workspace ticket mutual exclusion and collision detection..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_workspace_mutex.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id SYS-08 \
+		--scar-id SYS-0008 \
 		--code WORKSPACE_MUTEX_SUITE_FAILED \
 		--trigger "tests/test_workspace_mutex.py failed." \
 		--rejected "Allowing parallel sessions on the same ticket across workspaces." \
@@ -312,7 +312,7 @@ test-workspace-mutex:
 test-commit-msg:
 	@echo "Testing Conventional Commits formatter and validator..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_commit_msg.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id GIT-20 \
+		--scar-id GIT-0020 \
 		--code COMMIT_MSG_SUITE_FAILED \
 		--trigger "tests/test_commit_msg.py failed." \
 		--rejected "Failing Conventional Commits parsing, formatting, or trailer validation." \
@@ -321,16 +321,16 @@ test-commit-msg:
 test-interpreter-invocation:
 	@echo "Testing explicit runtime interpreter invocation..."
 	@$(TEST_ENV) $(PYTHON) -m unittest "$(TESTS_DIR)/test_interpreter_invocation.py" -v || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id SH-01 \
+		--scar-id SH-0001 \
 		--code INTERPRETER_INVOCATION_SUITE_FAILED \
 		--trigger "tests/test_interpreter_invocation.py failed." \
-		--rejected "Violating explicit runtime interpreter invocation or SCAR-ARCH-05 layer separation rules." \
+		--rejected "Violating explicit runtime interpreter invocation or SCAR-ARCH-0005 layer separation rules." \
 		--reflex "Run $(PYTHON) -m unittest -v tests/test_interpreter_invocation.py, fix failing tests, and re-run make test-interpreter-invocation."
 
 test-local-tickets:
 	@echo "Testing local ticket store and CLI..."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_local_tickets.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code LOCAL_TICKETS_SUITE_FAILED \
 		--trigger "tests/test_local_tickets.py failed." \
 		--rejected "Breaking local ticket store CRUD, resolution comments, or dependency checks." \
@@ -339,7 +339,7 @@ test-local-tickets:
 test-changelog:
 	@echo "Testing Target 90 changelog bullet formatter and validator..."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_changelog.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id ARCH-05 \
+		--scar-id ARCH-0005 \
 		--code CHANGELOG_SUITE_FAILED \
 		--trigger "tests/test_changelog.py failed." \
 		--rejected "Breaking ticket-prefixed CHANGELOG.md formatting, parsing, or validation." \
@@ -352,7 +352,7 @@ docs:
 docs-check:
 	@echo "Checking generated API docs parity, public docstrings, and Markdown links..."
 	@$(PYTHON) "$(SCRIPTS_DIR)/generate_docs.py" check --repo-root "$(REPO_ROOT)" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id PROC-159 \
+		--scar-id PROC-0159 \
 		--code DOCS_CHECK_FAILED \
 		--trigger "scripts/generate_docs.py check reported API drift, docstring errors, or broken Markdown links." \
 		--rejected "Advancing with stale docs/api/ files, undocumented public symbols, or broken documentation links." \
@@ -361,7 +361,7 @@ docs-check:
 test-docs:
 	@echo "Testing documentation generator, docstring auditor, link checker, and docs accuracy..."
 	@$(TEST_ENV) $(PYTHON) -m unittest -v -f "$(TESTS_DIR)/test_docs_and_docgen.py" || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id PROC-159 \
+		--scar-id PROC-0159 \
 		--code DOCS_SUITE_FAILED \
 		--trigger "tests/test_docs_and_docgen.py failed." \
 		--rejected "Breaking documentation tree generation, docstring compliance, or README/docs accuracy invariants." \
@@ -370,7 +370,7 @@ test-docs:
 test: test-static
 	@echo "Running parallel test discovery across $(TESTS_DIR) (JOBS=$(JOBS))..."
 	@$(TEST_ENV) $(PYTHON) "$(SCRIPTS_DIR)/run_tests.py" --tests-dir "$(TESTS_DIR)" --jobs "$(JOBS)" --failfast --exclude test_static_analysis.py || $(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-		--scar-id TEST-09 \
+		--scar-id TEST-0009 \
 		--code TEST_DISCOVERY_SUITE_FAILED \
 		--trigger "Parallel test discovery across tests/test_*.py failed." \
 		--rejected "Proceeding when any discovered test fails." \
@@ -406,7 +406,7 @@ install: test
 		$(call STAGE_TO_DIR,$(MKFILE_DIR),$$STAGE_DIR/$(PLUGIN_NAME)) || exit $$?; \
 		agy plugin validate "$$STAGE_DIR/$(PLUGIN_NAME)" --strict || { \
 			$(PYTHON) "$(SCRIPTS_DIR)/emit_reflex.py" \
-				--scar-id DOC-16 \
+				--scar-id DOC-0016 \
 				--code PLUGIN_MANIFEST_VALIDATION_FAILED \
 				--trigger "agy plugin validate $$STAGE_DIR/$(PLUGIN_NAME) --strict failed." \
 				--rejected "Shipping invalid plugin manifests, agent frontmatter, or skill metadata." \

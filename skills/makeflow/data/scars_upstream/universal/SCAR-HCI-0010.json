@@ -35,7 +35,7 @@
   "wound": "When an agent invokes `ask_question` for a multi-alternative choice outside pause gates, the modal overlay obscures the chat stream. If the `question` string omits clickable `file://` links or the turn emits empty chat content, the operator cannot inspect referenced files from the modal. The user must dismiss the prompt or search the filesystem to find the documents under discussion.",
   "trap": "Models assume that links printed in earlier turns remain visible while a modal dialog has focus. They pass a bare string to `question` and rely on short option labels alone. This forces the operator to decide without direct one-click access to the referenced files.",
   "circuit_breaker": null,
-  "reflex": "Embed clickable `file://` links in both chat text and the `ask_question` prompt for every valid multi-option choice outside pause gates.\n$$\\forall Q \\in \\operatorname{ask\\_question}, \\quad \\operatorname{ArtifactsToReview}(Q) \\subseteq \\operatorname{ClickableFileLinks}(Q.\\texttt{question})$$\n1. Never call `ask_question` at any pause gate (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`) per `SCAR-PROC-161`.\n2. At Targets 42 and 75, print the summary with clickable `file://` links in chat. Then halt with `tool_calls: []`.\n3. Outside pause gates, include non-empty chat context whenever calling `ask_question` for two or more choices.\n4. Embed clickable markdown links (`[filename](file:///absolute/path)`) to every referenced file inside both `question` and chat text.\n5. Include relevant issue or pull request URLs directly when choices depend on remote tracker context.",
+  "reflex": "Embed clickable `file://` links in both chat text and the `ask_question` prompt for every valid multi-option choice outside pause gates.\n$$\\forall Q \\in \\operatorname{ask\\_question}, \\quad \\operatorname{ArtifactsToReview}(Q) \\subseteq \\operatorname{ClickableFileLinks}(Q.\\texttt{question})$$\n1. Never call `ask_question` at any pause gate (`T20`, `T42`, `T45`, `T50`, `T60`, `T75`) per `SCAR-PROC-0161`.\n2. At Targets 42 and 75, print the summary with clickable `file://` links in chat. Then halt with `tool_calls: []`.\n3. Outside pause gates, include non-empty chat context whenever calling `ask_question` for two or more choices.\n4. Embed clickable markdown links (`[filename](file:///absolute/path)`) to every referenced file inside both `question` and chat text.\n5. Include relevant issue or pull request URLs directly when choices depend on remote tracker context.",
   "socratic_probe": "Does the ask_question prompt include clickable file:// links to every referenced artifact alongside non-empty chat context? Have you confirmed this prompt sits outside all six Makeflow pause gates?",
   "keywords": [
     "ask_question markdown links",
@@ -48,7 +48,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep mandatory clickable file:// links in ask_question prompts and chat for valid N >= 2 choice prompts outside pause gates. Remove Target 42 and Target 75 ask_question directives that violate SCAR-PROC-161.",
+  "override_notes": "Keep mandatory clickable file:// links in ask_question prompts and chat for valid N >= 2 choice prompts outside pause gates. Remove Target 42 and Target 75 ask_question directives that violate SCAR-PROC-0161.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

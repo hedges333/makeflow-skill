@@ -47,14 +47,14 @@ Follow three isolation rules in Node.js JavaScript tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `jsdoc.json` and `package.json` doc scripts at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `jsdoc.json` and `package.json` doc scripts at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `JSDoc` blocks (`/** @param @returns @throws @example */`) on exported functions and classes.
 - **Documentation Tree Assembly Command**: Run `npx jsdoc -c jsdoc.json` to build API docs and verify exported symbol documentation.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag stale `@param` names, untyped public `JSDoc` parameters, or undocumented exported modules.
 
 ## Testable Script Pattern (BaseScript)
 
-Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable JavaScript `BaseScript` class.
+Implement the `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable JavaScript `BaseScript` class.
 
 ```javascript
 class BaseScript {

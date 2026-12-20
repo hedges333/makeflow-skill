@@ -1,4 +1,4 @@
-"""Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05).
+"""Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005).
 
 Provides hermetic shell subcommand expansion, redirection stripping, production
 database detection, and Git command flag parsing for PreToolUse hooks and MCP
@@ -71,7 +71,7 @@ def _strip_line_continuations(cmd):
   unquoted and double-quoted contexts (POSIX 2.2.3), preserves literal
   continuations inside single quotes (POSIX 2.2.2) and ANSI-C ``$'...'``
   literals, distinguishes even vs. odd backslash runs, and terminates ``#``
-  comments at ``\\n`` even when preceded by a backslash (SCAR-SH-03).
+  comments at ``\\n`` even when preceded by a backslash (SCAR-SH-0003).
 
   Args:
     cmd: Raw shell command string.

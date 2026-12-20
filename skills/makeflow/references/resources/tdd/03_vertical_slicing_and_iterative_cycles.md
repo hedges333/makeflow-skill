@@ -7,7 +7,7 @@ This module explains how to calibrate TDD slice counts, execute vertical slices 
 
 ## 1. Complexity-scaled slice and round sizing
 
-Not every ticket needs multiple TDD cycles or multiple worker dispatches (`SCAR-TEST-46`).
+Not every ticket needs multiple TDD cycles or multiple worker dispatches (`SCAR-TEST-0046`).
 Match the slice count to the true behavioral complexity of the task during Target 20 planning.
 
 | Complexity tier | Example task | Planned TDD slices | `tdd-worker` dispatches |
@@ -26,7 +26,7 @@ Match the slice count to the true behavioral complexity of the task during Targe
 
 ## 2. Vertical slicing versus horizontal dumping
 
-Horizontal test-first dumping writes ten failing tests across every edge case before any production code exists (`SCAR-TEST-46`).
+Horizontal test-first dumping writes ten failing tests across every edge case before any production code exists (`SCAR-TEST-0046`).
 Horizontal dumping forces guessing across unbuilt interfaces and produces speculative tests that break as soon as the first slice clarifies the design.
 
 Vertical slicing writes one failing test for one concrete behavior, makes that test pass with minimal code, and refactors before moving to the next behavior.
@@ -47,7 +47,7 @@ Adapted from Emily Bache (`DiamondKata`), recognize two distinct ways to grow co
 - **Iterative test recycling**: Start with a coarse case and generalize the algorithm step by step. Update earlier examples once the full contract stabilizes.
 - **Incremental decomposition**: Build small orthogonal helper behaviors one slice at a time when sub-problems have independent contracts.
 
-For agentic sessions with `SCAR-TEST-12` sealed receipts, prefer incremental additive slices so earlier regression tests remain intact and verifiable.
+For agentic sessions with `SCAR-TEST-0012` sealed receipts, prefer incremental additive slices so earlier regression tests remain intact and verifiable.
 If an exploratory prototype test must be generalized, modify or clean it only during post-green Refactor after `verify-green` passes.
 
 ## 4. Characterization tests before legacy refactoring
@@ -62,10 +62,10 @@ Follow four steps before refactoring legacy code:
 3. Introduce minimal constructor injection or interface seams to decouple hard-coded collaborators.
 4. Refactor internals in small steps while keeping the characterization suite green after each edit.
 
-## 5. Post-green Refactor timing under `SCAR-TEST-12`
+## 5. Post-green Refactor timing under `SCAR-TEST-0012`
 
 Makeflow seals the test directory hash between `witness-red` and `verify-green`.
-Editing any test file before `verify-green` completes triggers `EACCES_TEST_TAMPERING` (`SCAR-TEST-49`).
+Editing any test file before `verify-green` completes triggers `EACCES_TEST_TAMPERING` (`SCAR-TEST-0049`).
 
 Execute each Target 30 slice in four strict phases.
 

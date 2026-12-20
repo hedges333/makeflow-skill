@@ -10,7 +10,7 @@ Enforces deterministic leak prevention before any upstream scar proposal
    addresses, URLs/domains, API tokens, UUIDs, ``$USER``, active repository
    folder basenames, ``git remote`` slugs, and top-level package names.
 3. Deterministic human-readable preview renderer for explicit ``--approved``
-   confirmation (``SCAR-PROC-108``).
+   confirmation (``SCAR-PROC-0108``).
 """
 
 from dataclasses import dataclass

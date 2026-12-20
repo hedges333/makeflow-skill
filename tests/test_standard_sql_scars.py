@@ -4,8 +4,8 @@
 Verifies skills/makeflow/references/polyglot/sql.md idiomatic defaults,
 permissive reference links, dialect portability boundaries, and all 20 bundled
 SCAR-LANG-SQL-* rows in skills/makeflow/data/scars_registry.db using read-only
-SQLite URI opens and isolated TemporaryDirectory copies (SCAR-TEST-08,
-SCAR-TEST-45, SCAR-LANG-PYTHON-SYS-0005).
+SQLite URI opens and isolated TemporaryDirectory copies (SCAR-TEST-0008,
+SCAR-TEST-0045, SCAR-LANG-PYTHON-SYS-0005).
 """
 
 import json

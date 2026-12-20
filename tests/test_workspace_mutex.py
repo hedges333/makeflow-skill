@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for Multi-Workspace Ticket Mutual Exclusion (GH-100, SCAR-SYS-08).
+"""Unit tests for Multi-Workspace Ticket Mutual Exclusion (GH-100, SCAR-SYS-0008).
 
 Tests atomic directory locking, local session registry collision detection,
 stale PID purging, remote conflict discovery, and Vector 4 Reflex gates.
@@ -302,7 +302,7 @@ class TestWorkspaceMutex(unittest.TestCase):
 
     self.assertEqual(exit_code, 2)
     err_output = err_stream.getvalue()
-    self.assertIn("[SCAR-ID: SYS-08] TICKET_COLLISION_DETECTED", err_output)
+    self.assertIn("[SCAR-ID: SYS-0008] TICKET_COLLISION_DETECTED", err_output)
     self.assertIn(self.other_root, err_output)
     self.assertIn("99999", err_output)
 
@@ -624,7 +624,7 @@ class TestWorkspaceMutex(unittest.TestCase):
 
     self.assertEqual(exit_code, 2)
     err_output = err_stream.getvalue()
-    self.assertIn("[SCAR-ID: SYS-08] REMOTE_TICKET_COLLISION", err_output)
+    self.assertIn("[SCAR-ID: SYS-0008] REMOTE_TICKET_COLLISION", err_output)
     self.assertIn("bob", err_output)
 
   def test_workflow_gates_init_makefile_forwards_ticket(self):

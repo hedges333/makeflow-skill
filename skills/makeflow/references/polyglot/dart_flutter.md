@@ -39,7 +39,7 @@ Dart and Flutter failure vaccines live in the SQLite synthetic scars registry (`
 
 ## 5. One-Off Scratch Scripts and Automation Utilities
 
-Follow these rules for temporary scripts (`SCAR-TOOL-07`):
+Follow these rules for temporary scripts (`SCAR-TOOL-0007`):
 
 1. For one-off scripts and automation tasks where the language is not specified, prefer Dart over Python if Dart is installed.
 2. If Dart is not installed, use Python. Never attempt to install Dart.
@@ -56,14 +56,14 @@ Follow these rules for temporary scripts (`SCAR-TOOL-07`):
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `dartdoc_options.yaml` and `analysis_options.yaml` for `public_member_api_docs` rules at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `dartdoc_options.yaml` and `analysis_options.yaml` for `public_member_api_docs` rules at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write Dartdoc `///` comments starting with a single-sentence summary and `[symbol]` cross-references on public APIs.
 - **Documentation Tree Assembly Command**: Run `dart doc --validate-links` to build the API reference tree and catch unresolved links.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `/** ... */` block comments instead of `///`, unresolved `[symbol]` links, or undocumented public classes.
 
 ## Testable Script Pattern (BaseScript)
 
-Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable Dart `BaseScript` class.
+Implement the `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable Dart `BaseScript` class.
 
 ```dart
 abstract class BaseScript {

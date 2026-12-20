@@ -1,4 +1,4 @@
-"""Safe Cross-User File Promotion Utility (SCAR-SYS-05).
+"""Safe Cross-User File Promotion Utility (SCAR-SYS-0005).
 
 Provides safe_copy_file and safe_copy_tree helpers that copy file data
 and directory structures without invoking copystat (os.chmod / os.utime),

@@ -1,4 +1,4 @@
-"""Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521).
+"""Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521).
 
 Detects unilateral output-truncation flags across query CLIs, shell pipelines,
 Git history commands, and inline database CLI SQL statements. Supports three
@@ -291,7 +291,7 @@ _VOLUME_CHECK_EXES = frozenset({"wc", "ls", "du", "stat"})
 
 @dataclass(frozen=True)
 class OutputLimitVerdict:
-  """Immutable classification result for one shell command under SCAR-TOOL-16.
+  """Immutable classification result for one shell command under SCAR-TOOL-0016.
 
   Attributes:
     decision: Classification outcome (``"allow"`` or ``"deny"``).
@@ -1226,8 +1226,8 @@ def _is_denied_tool_output(text: str) -> bool:
 
 
 def _is_scar_tool_16_bump_output(text: str) -> bool:
-  """Returns True when a tool result step is a genuine SCAR-TOOL-16 denial."""
-  return "[SCAR-ID: TOOL-16]" in text and VIOLATION_CODE in text
+  """Returns True when a tool result step is a genuine SCAR-TOOL-0016 denial."""
+  return "[SCAR-ID: TOOL-0016]" in text and VIOLATION_CODE in text
 
 
 def has_turn_local_speed_bump_or_volume_check(transcript_path: str) -> bool:
@@ -1241,7 +1241,7 @@ def has_turn_local_speed_bump_or_volume_check(transcript_path: str) -> bool:
     transcript_path: Path to the active conversation transcript JSONL file.
 
   Returns:
-    True if a ``SCAR-TOOL-16`` denial or a non-denied volume-measurement shell
+    True if a ``SCAR-TOOL-0016`` denial or a non-denied volume-measurement shell
     command ran earlier in the current turn; False otherwise.
   """
   if not transcript_path or not isinstance(transcript_path, str):
@@ -1325,7 +1325,7 @@ def has_turn_local_speed_bump_or_volume_check(transcript_path: str) -> bool:
 def format_output_limit_reflex(
     verdict: OutputLimitVerdict, mode: str = DEFAULT_GUARDS_OUTPUT_LIMIT_MODE
 ) -> str:
-  """Formats a SCAR-TOOL-16 Vector 4 Reflex denial string for PreToolUse and MCP.
+  """Formats a SCAR-TOOL-0016 Vector 4 Reflex denial string for PreToolUse and MCP.
 
   Args:
     verdict: Denied ``OutputLimitVerdict`` instance.
@@ -1376,7 +1376,7 @@ def format_output_limit_reflex(
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-TOOL-16",
+      scar_id="SCAR-TOOL-0016",
       violation_code=VIOLATION_CODE,
       trigger=trigger,
       rejected=rejected,
@@ -1396,7 +1396,7 @@ def format_output_limit_force_ask(verdict: OutputLimitVerdict) -> str:
     rationale, and mandatory partial-coverage disclosure reminder.
   """
   return (
-      f"SCAR-TOOL-16 Output Limit Approval ({verdict.detail}): "
+      f"SCAR-TOOL-0016 Output Limit Approval ({verdict.detail}): "
       f"Command: {verdict.command_preview} | "
       f"Agent rationale ({LIMIT_REASON_ENV_VAR}): \"{verdict.limit_reason}\". "
       "Approve only if this limit is justified. If approved, the agent must "
@@ -1409,7 +1409,7 @@ def evaluate_output_limit_safety(
     mode: str = DEFAULT_GUARDS_OUTPUT_LIMIT_MODE,
     transcript_path: str = "",
 ) -> Tuple[str, str]:
-  """Evaluates a shell command against SCAR-TOOL-16 under the active guard mode.
+  """Evaluates a shell command against SCAR-TOOL-0016 under the active guard mode.
 
   Args:
     cmd: Raw shell command string to evaluate.

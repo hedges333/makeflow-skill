@@ -275,10 +275,10 @@ class TestGitTokenClassification(unittest.TestCase):
     self.assertTrue(safe_ok, reason_ok)
     safe_bad, reason_bad = evaluate_git_safety("git stash push -m wip")
     self.assertFalse(safe_bad)
-    self.assertIn("SCAR-GIT-31", reason_bad)
+    self.assertIn("SCAR-GIT-0031", reason_bad)
     safe_auto, reason_auto = evaluate_git_safety("git rebase --autostash main")
     self.assertFalse(safe_auto)
-    self.assertIn("SCAR-GIT-31", reason_auto)
+    self.assertIn("SCAR-GIT-0031", reason_auto)
 
     for sub in ("filter-branch", "filter-repo"):
       verdict = classify_git_tokens(["git", sub, "--all"])
@@ -408,7 +408,7 @@ class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
       self.assertIn("git reset --hard", reason_deny)
 
   def test_mcp_server_reexports_git_safety_by_identity_and_has_no_inline_defs(self):
-    """Verifies SCAR-GENUI-08 re-export identity and zero inline helper defs in mcp/server.py."""
+    """Verifies SCAR-LANG-DART-GENUI-0008 re-export identity and zero inline helper defs in mcp/server.py."""
     self.assertIs(
         mcp_server._evaluate_git_tokens_safety,
         git_safety._evaluate_git_tokens_safety,
@@ -439,14 +439,14 @@ class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
       )
 
   def test_lib_git_safety_has_no_shebang_header(self):
-    """Verifies lib/guards/git_safety.py complies with SCAR-ARCH-05 zero-shebang library rule."""
+    """Verifies lib/guards/git_safety.py complies with SCAR-ARCH-0005 zero-shebang library rule."""
     mod_path = os.path.join(REPO_ROOT, "lib", "guards", "git_safety.py")
     with open(mod_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
     self.assertFalse(first_line.startswith("#!"))
 
   def test_scar_git_31_codified_in_manuals_and_bundled_registry(self):
-    """Verifies SCAR-GIT-31 appears in manuals and SCAR-GIT-0031 is queryable in bundled SQLite (GH-379)."""
+    """Verifies SCAR-GIT-0031 appears in manuals and SCAR-GIT-0031 is queryable in bundled SQLite (GH-379)."""
     from lib.scars.candidate import ScarCandidateValidator, validate_socratic_probe
     from lib.scars.db import query_scars
 
@@ -459,7 +459,7 @@ class TestGitSafetyEvaluationAndReExports(unittest.TestCase):
       abs_path = os.path.join(REPO_ROOT, rel_path)
       with open(abs_path, "r", encoding="utf-8") as fh:
         content = fh.read()
-      self.assertIn("SCAR-GIT-31", content, f"Missing SCAR-GIT-31 in {rel_path}")
+      self.assertIn("SCAR-GIT-0031", content, f"Missing SCAR-GIT-0031 in {rel_path}")
 
     bundled_db = os.path.join(
         REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db"

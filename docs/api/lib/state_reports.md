@@ -11,7 +11,7 @@ subagent reports (``archaeology``, ``tdd_report``, ``critic_review``,
 ``bot_triage``). Validates full payloads before touching disk, persists
 pretty-printed ``indent=2`` JSON atomically alongside deterministic rendered
 Markdown views, and exposes shared JSON-first readers so downstream modules
-never scrape Markdown prose (SCAR-ARCH-10, SCAR-TOOL-13, SCAR-API-0006).
+never scrape Markdown prose (SCAR-ARCH-0010, SCAR-TOOL-0013, SCAR-API-0006).
 
 ## Classes
 
@@ -258,7 +258,7 @@ Returns:
 
 ### `validate_stage_report_file(state_dir: str, report_type: str, registry: Optional[ReportRegistry] = None) -> ReportValidationResult`
 
-Reads and validates a canonical JSON stage report on disk (GH-372, SCAR-PROC-162).
+Reads and validates a canonical JSON stage report on disk (GH-372, SCAR-PROC-0162).
 
 Args:
   state_dir: Path to ``.workflow/state``.
@@ -285,14 +285,14 @@ Returns:
 
 ### `build_report_spec_failure(report_type: str, trigger: str) -> GateFailure`
 
-Constructs the canonical SCAR-PROC-162 GateFailure for invalid stage reports.
+Constructs the canonical SCAR-PROC-0162 GateFailure for invalid stage reports.
 
 Args:
   report_type: Canonical stage report type identifier (or empty string).
   trigger: Concise validation failure message describing report defects.
 
 Returns:
-  Immutable ``GateFailure`` carrying ``PROC-162`` and ``INVALID_STAGE_REPORT``.
+  Immutable ``GateFailure`` carrying ``PROC-0162`` and ``INVALID_STAGE_REPORT``.
 
 ### `run_check_report_gate(repo_root: str, report_type: str) -> Tuple[Optional[GateFailure], Dict[str, Any]]`
 

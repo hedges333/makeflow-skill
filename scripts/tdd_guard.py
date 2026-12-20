@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cryptographic Red-Green TDD Guard CLI entrypoint (SCAR-TEST-12)."""
+"""Cryptographic Red-Green TDD Guard CLI entrypoint (SCAR-TEST-0012)."""
 
 import os
 import sys

@@ -618,7 +618,7 @@ def _build_recommended_action(
         "upstream_automation_proposal",
         (
             f"Bundled scar {scar_id} is read-only locally. Check open issues for "
-            "duplicates and ask for explicit human confirmation (SCAR-PROC-108) "
+            "duplicates and ask for explicit human confirmation (SCAR-PROC-0108) "
             "before proposing an upstream automation ticket (or MIT Semgrep rule "
             "via 'scar_miner.py upstream-submit --semgrep-rule <path> --preview') "
             "on hedges333/makeflow-skill."

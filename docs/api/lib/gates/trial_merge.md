@@ -13,7 +13,7 @@ host Git hooks via ``-c core.hooksPath=/dev/null`` and GPG commit signing via
 ``-c commit.gpgsign=false``, prunes stale worktree metadata before checkout,
 and supports opt-in ``testing.trialMergeSymlinkPaths`` and
 ``testing.trialMergeSetupCommand`` for gitignored consumer dependencies
-(SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25, SCAR-SYS-07).
+(SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025, SCAR-SYS-0007).
 
 ## Classes
 

@@ -35,7 +35,7 @@
   "wound": "An agent inspects only the current code snapshot at `HEAD` before editing a function or class. It sees defensive checks, edge-case assertions, or value clamps as unnecessary and removes them. Removing those guards resurrects an older edge-case defect that a past commit resolved.",
   "trap": "An agent assumes current code at `HEAD` explains its full purpose. It deletes defensive guards because comments are brief or tests do not document the past incident.",
   "circuit_breaker": "Halt! Never refactor existing code from its static state at `HEAD` alone. Retrieve line history before changing an existing boundary. Understand the original guard before deleting that logic.",
-  "reflex": "Apply temporal git archeology (`SCAR-PROC-148`) before modifying, refactoring, or deleting existing logic.\n1. Run `git log -L <start>,<end>:<file>` or `git blame -w -C -L <start>,<end> <file>` on affected lines.\n2. Read the commit messages and linked issues to learn why each defensive check exists.\n3. Show in the Target 20 plan how the change preserves or strengthens each historical invariant.",
+  "reflex": "Apply temporal git archeology (`SCAR-PROC-0148`) before modifying, refactoring, or deleting existing logic.\n1. Run `git log -L <start>,<end>:<file>` or `git blame -w -C -L <start>,<end> <file>` on affected lines.\n2. Read the commit messages and linked issues to learn why each defensive check exists.\n3. Show in the Target 20 plan how the change preserves or strengthens each historical invariant.",
   "socratic_probe": "Before deleting a defensive check at HEAD, did git log or git blame explain its original commit? When must you halt refactoring until line history confirms the historical invariant?",
   "keywords": [
     "git log line history",

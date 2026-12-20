@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-124).
+Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-0124).
 
 Enforces that during post-plan execution (T30 through T90), the Depth-0
 supervisor treats Makeflow's own governance, hook, gate, and runtime lock
@@ -44,7 +44,7 @@ Returns:
 
 Evaluates a PreToolUse read_file call against the Black-Box Harness Boundary.
 
-Enforces SCAR-PROC-124 during T30 through T90 for the Depth-0 supervisor:
+Enforces SCAR-PROC-0124 during T30 through T90 for the Depth-0 supervisor:
 1. Allows pre-implementation targets (T00-T20), inactive/completed sessions,
    and verified child subagents.
 2. Unconditionally denies reads of live runtime lock files
@@ -65,5 +65,5 @@ Args:
 
 Returns:
   Tuple of ``(allowed, deny_reason)`` where ``deny_reason`` is empty when
-  allowed and contains a formatted ``SCAR-PROC-124`` Vector 4 Reflex when
+  allowed and contains a formatted ``SCAR-PROC-0124`` Vector 4 Reflex when
   denied.

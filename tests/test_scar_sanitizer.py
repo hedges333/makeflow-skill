@@ -49,7 +49,7 @@ class TestPrivacySanitizerAndAllowlistExport(unittest.TestCase):
           ),
           scars_exposed=(
               {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
-              {"scarId": "SCAR-PROC-102", "sourceTier": "core-md", "exposureKind": "cited"},
+              {"scarId": "SCAR-PROC-0102", "sourceTier": "core-md", "exposureKind": "cited"},
               {"scarId": "SCAR-LOCAL-DB-0001", "sourceTier": "project", "exposureKind": "queried"},
               {"scarId": "SCAR-USER-API-0002", "sourceTier": "user", "exposureKind": "queried"},
               {"scarId": "SCAR-CUSTOM-SEC-0003", "sourceTier": "custom", "exposureKind": "queried"},
@@ -72,7 +72,7 @@ class TestPrivacySanitizerAndAllowlistExport(unittest.TestCase):
       self.assertEqual(validate_telemetry_export_payload(export), [])
 
       exported_ids = {row["scar_id"] for row in export["scars"]}
-      self.assertEqual(exported_ids, {"SCAR-WIRE-0001", "SCAR-PROC-102"})
+      self.assertEqual(exported_ids, {"SCAR-WIRE-0001", "SCAR-PROC-0102"})
 
       for row in export["scars"]:
         self.assertEqual(set(row.keys()), set(ALLOWED_TELEMETRY_SCAR_KEYS))

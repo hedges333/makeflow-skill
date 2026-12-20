@@ -26,15 +26,15 @@ from tests.cross_agent_helpers import (  # noqa: E402
 
 
 def validate_human_declaration_authority_and_pause_gates():
-  """Validates human declaration authority and pause gates (TEST-SCAR-PROC-102).
+  """Validates human declaration authority and pause gates (TEST-SCAR-PROC-0102).
 
   Verifies:
   1. All 6 human pause gates (Target 20, Target 42, Target 45, Target 50,
      Target 60, Target 75) are present in rules/AGENTS.md,
      skills/makeflow/SKILL.md, and all CROSS_AGENT_ADAPTER_FILES.
   2. Agent self-declaration / self-approval is explicitly prohibited in each
-     rule and adapter file under SCAR-PROC-102.
-  3. SCAR-PROC-102 is indexed in the catalog and process spoke files.
+     rule and adapter file under SCAR-PROC-0102.
+  3. SCAR-PROC-0102 is indexed in the catalog and process spoke files.
   """
   errors = []
   target_files = (
@@ -64,9 +64,9 @@ def validate_human_declaration_authority_and_pause_gates():
       if gate not in content:
         errors.append(f"{fpath} missing required pause gate '{gate}'")
 
-    # Check SCAR-PROC-102 citation
-    if "SCAR-PROC-102" not in content:
-      errors.append(f"{fpath} must reference SCAR-PROC-102")
+    # Check SCAR-PROC-0102 citation
+    if "SCAR-PROC-0102" not in content:
+      errors.append(f"{fpath} must reference SCAR-PROC-0102")
 
     # Check explicit prohibition of self-approval / self-declaration
     content_lower = content.lower()
@@ -94,12 +94,12 @@ def validate_human_declaration_authority_and_pause_gates():
   else:
     with open(catalog_path, "r", encoding="utf-8") as f:
       catalog_text = f.read()
-    if "SCAR-PROC-102" not in catalog_text:
-      errors.append(f"{catalog_rel} must document SCAR-PROC-102")
-    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-102", "process.md"):
-      errors.append(f"{catalog_rel} must route SCAR-PROC-102 to scars/process.md")
+    if "SCAR-PROC-0102" not in catalog_text:
+      errors.append(f"{catalog_rel} must document SCAR-PROC-0102")
+    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-0102", "process.md"):
+      errors.append(f"{catalog_rel} must route SCAR-PROC-0102 to scars/process.md")
     if "Human Declaration Authority" not in catalog_text:
-      errors.append(f"{catalog_rel} must index SCAR-PROC-102 Human Declaration Authority")
+      errors.append(f"{catalog_rel} must index SCAR-PROC-0102 Human Declaration Authority")
 
   process_spoke_rel = "skills/makeflow/references/scars/process.md"
   process_spoke = repo_path(process_spoke_rel)
@@ -108,30 +108,30 @@ def validate_human_declaration_authority_and_pause_gates():
   else:
     with open(process_spoke, "r", encoding="utf-8") as f:
       proc_text = f.read()
-    if "SCAR-PROC-102" not in proc_text:
-      errors.append(f"{process_spoke_rel} must document SCAR-PROC-102")
+    if "SCAR-PROC-0102" not in proc_text:
+      errors.append(f"{process_spoke_rel} must document SCAR-PROC-0102")
     if "Human Declaration Authority" not in proc_text:
-      errors.append(f"{process_spoke_rel} must document SCAR-PROC-102 Human Declaration Authority")
+      errors.append(f"{process_spoke_rel} must document SCAR-PROC-0102 Human Declaration Authority")
     for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
       if f"**{field}**:" not in proc_text:
-        errors.append(f"{process_spoke_rel} SCAR-PROC-102 missing '**{field}**:'")
+        errors.append(f"{process_spoke_rel} SCAR-PROC-0102 missing '**{field}**:'")
 
   return errors
 
 
 def validate_plan_artifact_lifecycle_and_demotion():
-  """Validates plan artifact lifecycle and demotion invariants (TEST-SCAR-PROC-103).
+  """Validates plan artifact lifecycle and demotion invariants (TEST-SCAR-PROC-0103).
 
   Verifies:
-  1. rules/AGENTS.md references SCAR-PROC-103.
+  1. rules/AGENTS.md references SCAR-PROC-0103.
   2. rules/AGENTS.md specifies single fixed <brain>/plan.md mirroring.
   3. rules/AGENTS.md specifies artifact demotion with UserFacing: false and RequestFeedback: false.
   4. rules/AGENTS.md explicitly prohibits shell rm commands for artifact deletion.
   5. rules/AGENTS.md specifies built-in write_file tool demotion.
   6. rules/AGENTS.md guards against duplicate execution using approvals.json.
   7. rules/AGENTS.md specifies Overwrite: true and writing an approved tombstone body inside <brain>/plan.md.
-  8. skills/makeflow/references/09_synthetic_scars_catalog.md indexes SCAR-PROC-103 pointing to scars/process.md.
-  9. skills/makeflow/references/scars/process.md documents SCAR-PROC-103 with complete Four-Part Anatomy
+  8. skills/makeflow/references/09_synthetic_scars_catalog.md indexes SCAR-PROC-0103 pointing to scars/process.md.
+  9. skills/makeflow/references/scars/process.md documents SCAR-PROC-0103 with complete Four-Part Anatomy
      (**Wound**:, **Trap**:, **Permanent Reflex**:, **Socratic Probe**:) and key invariants.
   10. skills/makeflow/SKILL.md preserves platform neutrality by not containing <brain> references.
   """
@@ -146,8 +146,8 @@ def validate_plan_artifact_lifecycle_and_demotion():
     with open(agents_md, "r", encoding="utf-8") as f:
       agents_text = f.read()
 
-    if "SCAR-PROC-103" not in agents_text:
-      errors.append(f"{agents_rel} must reference SCAR-PROC-103")
+    if "SCAR-PROC-0103" not in agents_text:
+      errors.append(f"{agents_rel} must reference SCAR-PROC-0103")
     if "<brain>/plan.md" not in agents_text:
       errors.append(f"{agents_rel} must specify single fixed '<brain>/plan.md' mirroring")
     if "UserFacing: false" not in agents_text or "RequestFeedback: false" not in agents_text:
@@ -171,10 +171,10 @@ def validate_plan_artifact_lifecycle_and_demotion():
   else:
     with open(catalog_path, "r", encoding="utf-8") as f:
       catalog_text = f.read()
-    if "SCAR-PROC-103" not in catalog_text:
-      errors.append(f"{catalog_rel} must index SCAR-PROC-103")
-    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-103", "process.md"):
-      errors.append(f"{catalog_rel} must route SCAR-PROC-103 to scars/process.md")
+    if "SCAR-PROC-0103" not in catalog_text:
+      errors.append(f"{catalog_rel} must index SCAR-PROC-0103")
+    if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-0103", "process.md"):
+      errors.append(f"{catalog_rel} must route SCAR-PROC-0103 to scars/process.md")
 
   # 3. Process Spoke Four-Part Anatomy & Key Invariants
   process_spoke_rel = "skills/makeflow/references/scars/process.md"
@@ -185,18 +185,18 @@ def validate_plan_artifact_lifecycle_and_demotion():
     with open(process_spoke, "r", encoding="utf-8") as f:
       proc_text = f.read()
 
-    if "SCAR-PROC-103" not in proc_text:
-      errors.append(f"{process_spoke_rel} must document SCAR-PROC-103")
+    if "SCAR-PROC-0103" not in proc_text:
+      errors.append(f"{process_spoke_rel} must document SCAR-PROC-0103")
     else:
-      scar_section = proc_text.split("### SCAR-PROC-103")[1].split("### SCAR-")[0] if "### SCAR-PROC-103" in proc_text else ""
+      scar_section = proc_text.split("### SCAR-PROC-0103")[1].split("### SCAR-")[0] if "### SCAR-PROC-0103" in proc_text else ""
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
         if f"**{field}**:" not in scar_section:
-          errors.append(f"{process_spoke_rel} SCAR-PROC-103 missing '**{field}**:'")
+          errors.append(f"{process_spoke_rel} SCAR-PROC-0103 missing '**{field}**:'")
       for invariant in ("<brain>/plan.md", "write_file", "UserFacing: false", "RequestFeedback: false", "approvals.json"):
         if invariant not in scar_section:
-          errors.append(f"{process_spoke_rel} SCAR-PROC-103 missing invariant '{invariant}'")
+          errors.append(f"{process_spoke_rel} SCAR-PROC-0103 missing invariant '{invariant}'")
       if "shell `rm`" not in scar_section and "shell rm" not in scar_section:
-        errors.append(f"{process_spoke_rel} SCAR-PROC-103 missing shell rm invariant")
+        errors.append(f"{process_spoke_rel} SCAR-PROC-0103 missing shell rm invariant")
 
   # 4. Platform Neutrality in SKILL.md
   skill_rel = "skills/makeflow/SKILL.md"
@@ -213,13 +213,13 @@ def validate_plan_artifact_lifecycle_and_demotion():
 
 
 def validate_comment_thread_ingestion_scar_proc_107():
-  """Validates full discussion and comment thread ingestion at intake (GH-78, SCAR-PROC-107).
+  """Validates full discussion and comment thread ingestion at intake (GH-78, SCAR-PROC-0107).
 
   Verifies:
-  1. skills/makeflow/references/scars/process.md documents SCAR-PROC-107 with
+  1. skills/makeflow/references/scars/process.md documents SCAR-PROC-0107 with
      all Four-Part Anatomy sections non-empty (**Wound**, **Trap**, **Permanent Reflex**, **Socratic Probe**).
-  2. skills/makeflow/references/09_synthetic_scars_catalog.md routes SCAR-PROC-107 to scars/process.md.
-  3. rules/AGENTS.md references SCAR-PROC-107 and mandates '--comments'.
+  2. skills/makeflow/references/09_synthetic_scars_catalog.md routes SCAR-PROC-0107 to scars/process.md.
+  3. rules/AGENTS.md references SCAR-PROC-0107 and mandates '--comments'.
   """
   errors = []
 
@@ -231,12 +231,12 @@ def validate_comment_thread_ingestion_scar_proc_107():
   else:
     with open(proc_path, "r", encoding="utf-8") as f:
       proc_text = f.read()
-    if "### SCAR-PROC-107" not in proc_text:
-      errors.append(f"{proc_rel} must document SCAR-PROC-107")
+    if "### SCAR-PROC-0107" not in proc_text:
+      errors.append(f"{proc_rel} must document SCAR-PROC-0107")
     else:
       scar_section = (
-          proc_text.split("### SCAR-PROC-107")[1].split("### SCAR-")[0]
-          if "### SCAR-PROC-107" in proc_text
+          proc_text.split("### SCAR-PROC-0107")[1].split("### SCAR-")[0]
+          if "### SCAR-PROC-0107" in proc_text
           else ""
       )
       for field in ("Wound", "Trap", "Permanent Reflex", "Socratic Probe"):
@@ -244,10 +244,10 @@ def validate_comment_thread_ingestion_scar_proc_107():
             rf"\*\*{re.escape(field)}\*\*:\s*([^\n]+)", scar_section
         )
         if not field_match or not field_match.group(1).strip():
-          errors.append(f"{proc_rel} SCAR-PROC-107 missing non-empty '**{field}**:'")
+          errors.append(f"{proc_rel} SCAR-PROC-0107 missing non-empty '**{field}**:'")
       for invariant in ("--comments", "intake", "thread"):
         if invariant.lower() not in scar_section.lower():
-          errors.append(f"{proc_rel} SCAR-PROC-107 missing invariant '{invariant}'")
+          errors.append(f"{proc_rel} SCAR-PROC-0107 missing invariant '{invariant}'")
 
   # 2. skills/makeflow/references/09_synthetic_scars_catalog.md
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
@@ -257,10 +257,10 @@ def validate_comment_thread_ingestion_scar_proc_107():
   else:
     with open(cat_path, "r", encoding="utf-8") as f:
       cat_text = f.read()
-    if "SCAR-PROC-107" not in cat_text:
-      errors.append(f"{cat_rel} must index SCAR-PROC-107")
-    if not check_scar_catalog_routing(cat_text, "SCAR-PROC-107", "process.md"):
-      errors.append(f"{cat_rel} must route SCAR-PROC-107 to scars/process.md")
+    if "SCAR-PROC-0107" not in cat_text:
+      errors.append(f"{cat_rel} must index SCAR-PROC-0107")
+    if not check_scar_catalog_routing(cat_text, "SCAR-PROC-0107", "process.md"):
+      errors.append(f"{cat_rel} must route SCAR-PROC-0107 to scars/process.md")
 
   # 3. rules/AGENTS.md
   agents_rel = "rules/AGENTS.md"
@@ -270,8 +270,8 @@ def validate_comment_thread_ingestion_scar_proc_107():
   else:
     with open(agents_path, "r", encoding="utf-8") as f:
       agents_text = f.read()
-    if "SCAR-PROC-107" not in agents_text:
-      errors.append(f"{agents_rel} must reference SCAR-PROC-107")
+    if "SCAR-PROC-0107" not in agents_text:
+      errors.append(f"{agents_rel} must reference SCAR-PROC-0107")
     if "--comments" not in agents_text:
       errors.append(f"{agents_rel} must reference '--comments'")
 
@@ -279,19 +279,19 @@ def validate_comment_thread_ingestion_scar_proc_107():
 
 
 def check_scar_tool_16_spoke(spoke_text):
-  """Checks that scars/tooling_and_hci.md documents SCAR-TOOL-16 with 5 required anatomy elements and permanent reflex invariants."""
+  """Checks that scars/tooling_and_hci.md documents SCAR-TOOL-0016 with 5 required anatomy elements and permanent reflex invariants."""
   errors = []
-  if "### SCAR-TOOL-16" not in spoke_text:
-    errors.append("skills/makeflow/references/scars/tooling_and_hci.md missing '### SCAR-TOOL-16'")
+  if "### SCAR-TOOL-0016" not in spoke_text:
+    errors.append("skills/makeflow/references/scars/tooling_and_hci.md missing '### SCAR-TOOL-0016'")
     return errors
 
   sec_match = re.search(
-      r"(?m)^###\s+SCAR-TOOL-16\b.*?(?=^###\s+SCAR-|\Z)", spoke_text, re.DOTALL
+      r"(?m)^###\s+SCAR-TOOL-0016\b.*?(?=^###\s+SCAR-|\Z)", spoke_text, re.DOTALL
   )
   if not sec_match:
     errors.append(
         "skills/makeflow/references/scars/tooling_and_hci.md could not isolate"
-        " SCAR-TOOL-16 section"
+        " SCAR-TOOL-0016 section"
     )
     return errors
   sec = sec_match.group(0)
@@ -307,7 +307,7 @@ def check_scar_tool_16_spoke(spoke_text):
     field_match = re.search(rf"\*\*{re.escape(field)}\*\*:\s*([^\n]+)", sec)
     if not field_match or not field_match.group(1).strip():
       errors.append(
-          "skills/makeflow/references/scars/tooling_and_hci.md SCAR-TOOL-16"
+          "skills/makeflow/references/scars/tooling_and_hci.md SCAR-TOOL-0016"
           f" missing non-empty '**{field}:**'"
       )
 
@@ -318,52 +318,52 @@ def check_scar_tool_16_spoke(spoke_text):
   reflex_lower = reflex_text.lower()
 
   if "--limit" not in reflex_text:
-    errors.append("SCAR-TOOL-16 Permanent Reflex must document '--limit'")
+    errors.append("SCAR-TOOL-0016 Permanent Reflex must document '--limit'")
   if "context" not in reflex_lower:
-    errors.append("SCAR-TOOL-16 Permanent Reflex must document context crowding or limits")
+    errors.append("SCAR-TOOL-0016 Permanent Reflex must document context crowding or limits")
   if "volume" not in reflex_lower:
-    errors.append("SCAR-TOOL-16 Permanent Reflex must document volume risk")
+    errors.append("SCAR-TOOL-0016 Permanent Reflex must document volume risk")
   if "interview" not in reflex_lower:
-    errors.append("SCAR-TOOL-16 Permanent Reflex must require user interview")
+    errors.append("SCAR-TOOL-0016 Permanent Reflex must require user interview")
 
   # 4 canonical paths
   if "revise" not in reflex_lower:
     errors.append(
-        "SCAR-TOOL-16 Permanent Reflex must document path: revise directive or"
+        "SCAR-TOOL-0016 Permanent Reflex must document path: revise directive or"
         " filter criteria"
     )
   if "user-approved" not in reflex_lower and "user approved" not in reflex_lower:
     errors.append(
-        "SCAR-TOOL-16 Permanent Reflex must document path: explicit user-approved"
+        "SCAR-TOOL-0016 Permanent Reflex must document path: explicit user-approved"
         " limits"
     )
   if "count" not in reflex_lower or "row" not in reflex_lower:
     errors.append(
-        "SCAR-TOOL-16 Permanent Reflex must document path: count total rows first"
+        "SCAR-TOOL-0016 Permanent Reflex must document path: count total rows first"
     )
   if "proceed without limits" not in reflex_lower:
     errors.append(
-        "SCAR-TOOL-16 Permanent Reflex must document path: proceed without limits"
+        "SCAR-TOOL-0016 Permanent Reflex must document path: proceed without limits"
     )
 
   return errors
 
 
 def check_scar_tool_16_catalog(catalog_text):
-  """Checks that 09_synthetic_scars_catalog.md routes SCAR-TOOL-16 strictly to scars/tooling_and_hci.md."""
+  """Checks that 09_synthetic_scars_catalog.md routes SCAR-TOOL-0016 strictly to scars/tooling_and_hci.md."""
   errors = []
-  if "SCAR-TOOL-16" not in catalog_text:
+  if "SCAR-TOOL-0016" not in catalog_text:
     errors.append(
         "skills/makeflow/references/09_synthetic_scars_catalog.md missing"
-        " SCAR-TOOL-16"
+        " SCAR-TOOL-0016"
     )
     return errors
   if not check_scar_catalog_routing(
-      catalog_text, "SCAR-TOOL-16", "tooling_and_hci.md"
+      catalog_text, "SCAR-TOOL-0016", "tooling_and_hci.md"
   ):
     errors.append(
         "skills/makeflow/references/09_synthetic_scars_catalog.md Master"
-        " Routing Table must strictly route SCAR-TOOL-16 to"
+        " Routing Table must strictly route SCAR-TOOL-0016 to"
         " scars/tooling_and_hci.md"
     )
   if (
@@ -372,13 +372,13 @@ def check_scar_tool_16_catalog(catalog_text):
   ):
     errors.append(
         "skills/makeflow/references/09_synthetic_scars_catalog.md missing title"
-        " for SCAR-TOOL-16"
+        " for SCAR-TOOL-0016"
     )
   return errors
 
 
 def check_agents_rule_1_11_volume_triage(agents_text):
-  """Checks that rules/AGENTS.md defines Rule 1.11 for SCAR-TOOL-16 volume triage interview."""
+  """Checks that rules/AGENTS.md defines Rule 1.11 for SCAR-TOOL-0016 volume triage interview."""
   errors = []
   sec_match = re.search(
       r"(?m)^###\s+1\.11\b.*?(?=^##\s+2\b|\Z)", agents_text, re.DOTALL
@@ -389,8 +389,8 @@ def check_agents_rule_1_11_volume_triage(agents_text):
   sec = sec_match.group(0)
   sec_lower = sec.lower()
 
-  if "scar-tool-16" not in sec_lower:
-    errors.append("rules/AGENTS.md Section 1.11 must reference SCAR-TOOL-16")
+  if "scar-tool-0016" not in sec_lower:
+    errors.append("rules/AGENTS.md Section 1.11 must reference SCAR-TOOL-0016")
   if "--limit" not in sec:
     errors.append("rules/AGENTS.md Section 1.11 must prohibit '--limit'")
   if "head -n" not in sec and "truncation" not in sec_lower:
@@ -416,10 +416,10 @@ def check_agents_rule_1_11_volume_triage(agents_text):
 
 
 def check_adapter_scar_tool_16(fpath, content):
-  """Checks that adapter file documents SCAR-TOOL-16 prohibiting arbitrary limits and requiring volume triage interview."""
+  """Checks that adapter file documents SCAR-TOOL-0016 prohibiting arbitrary limits and requiring volume triage interview."""
   errors = []
-  if "SCAR-TOOL-16" not in content:
-    errors.append(f"{fpath} must reference SCAR-TOOL-16")
+  if "SCAR-TOOL-0016" not in content:
+    errors.append(f"{fpath} must reference SCAR-TOOL-0016")
   if "--limit" not in content:
     errors.append(f"{fpath} must document prohibition of '--limit'")
   content_lower = content.lower()
@@ -431,25 +431,25 @@ def check_adapter_scar_tool_16(fpath, content):
         content,
         re.DOTALL,
     )
-    if not blast_match or "SCAR-TOOL-16" not in blast_match.group(0):
+    if not blast_match or "SCAR-TOOL-0016" not in blast_match.group(0):
       errors.append(
-          f"{fpath} must document SCAR-TOOL-16 under Section 3 BLAST RADIUS"
+          f"{fpath} must document SCAR-TOOL-0016 under Section 3 BLAST RADIUS"
           " CONTROL"
       )
   return errors
 
 
 def validate_volume_triage_interview_scar_tool_16():
-  """Validates SCAR-TOOL-16 prohibition of arbitrary output limits and volume triage interview (GH-128).
+  """Validates SCAR-TOOL-0016 prohibition of arbitrary output limits and volume triage interview (GH-128).
 
   Verifies:
-  1. skills/makeflow/references/scars/tooling_and_hci.md documents SCAR-TOOL-16
+  1. skills/makeflow/references/scars/tooling_and_hci.md documents SCAR-TOOL-0016
      with 5-part anatomy (Wound, Trap, Circuit Breaker, Permanent Reflex, Socratic Probe)
      and 4 canonical triage paths in Permanent Reflex.
   2. skills/makeflow/references/09_synthetic_scars_catalog.md Master Routing Table
-     strictly routes SCAR-TOOL-16 to scars/tooling_and_hci.md.
-  3. rules/AGENTS.md defines Rule 1.11 codifying SCAR-TOOL-16.
-  4. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-TOOL-16.
+     strictly routes SCAR-TOOL-0016 to scars/tooling_and_hci.md.
+  3. rules/AGENTS.md defines Rule 1.11 codifying SCAR-TOOL-0016.
+  4. All cross-agent adapters (CROSS_AGENT_ADAPTER_FILES) document SCAR-TOOL-0016.
   5. Negative mutation falsification tests rejecting incomplete definitions or omissions.
   """
   errors = []
@@ -496,7 +496,7 @@ def validate_volume_triage_interview_scar_tool_16():
 
   # 5. Negative Mutation Falsification Tests
   sample_spoke = """
-### SCAR-TOOL-16: Prohibit Arbitrary Output Limits and Require Volume Triage Interview
+### SCAR-TOOL-0016: Prohibit Arbitrary Output Limits and Require Volume Triage Interview
 
 - **Wound**: An agent investigates or triages an information source and unilaterally restricts output with an arbitrary limit argument.
 - **Trap**: The agent assumes high output volume will exhaust context.
@@ -523,18 +523,18 @@ def validate_volume_triage_interview_scar_tool_16():
   if not check_scar_tool_16_spoke(bad_spoke_no_limit):
     errors.append("Negative falsification failed: spoke missing '--limit' was not rejected")
 
-  bad_catalog = "| `SCAR-TOOL-16` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Tooling & HCI | [`scars/other.md`](./scars/other.md) |"
+  bad_catalog = "| `SCAR-TOOL-0016` | Prohibit Arbitrary Output Limits and Require Volume Triage Interview | Tooling & HCI | [`scars/other.md`](./scars/other.md) |"
   if not check_scar_tool_16_catalog(bad_catalog):
     errors.append("Negative falsification failed: catalog with wrong routing was not rejected")
 
   bad_agents = (
-      "### 1.11 Prohibit Limits (SCAR-TOOL-16)\n"
+      "### 1.11 Prohibit Limits (SCAR-TOOL-0016)\n"
       "Never use --limit or head -n. Interview user across paths: revise, user-approved, count, proceed without limits.\n"
   )
   if not check_agents_rule_1_11_volume_triage(bad_agents):
     errors.append("Negative falsification failed: AGENTS.md missing halt on context threat was not rejected")
 
-  bad_adapter = "Never use --limit under SCAR-TOOL-16."
+  bad_adapter = "Never use --limit under SCAR-TOOL-0016."
   if not check_adapter_scar_tool_16("CLAUDE.md", bad_adapter):
     errors.append("Negative falsification failed: adapter missing interview was not rejected")
 
@@ -542,11 +542,11 @@ def validate_volume_triage_interview_scar_tool_16():
 
 
 def check_scar_proc_124_spoke(spoke_text):
-  """Checks scars/process.md for SCAR-PROC-124 placement, invariants, and Simple English rules."""
+  """Checks scars/process.md for SCAR-PROC-0124 placement, invariants, and Simple English rules."""
   errors = []
   spoke_rel = "skills/makeflow/references/scars/process.md"
 
-  # 1. Verify category table lists SCAR-PROC-124 monotonically between SCAR-PROC-122 and SCAR-PROC-138
+  # 1. Verify category table lists SCAR-PROC-0124 monotonically between SCAR-PROC-0122 and SCAR-PROC-0138
   cat_match = re.search(
       r"(?m)^##\s+Scars in this Category\b.*?(?=^---|^###\s+SCAR-|\Z)",
       spoke_text,
@@ -556,33 +556,33 @@ def check_scar_proc_124_spoke(spoke_text):
     errors.append(f"{spoke_rel} missing '## Scars in this Category' section")
   else:
     cat_sec = cat_match.group(0)
-    t122 = re.search(r"(?m)^\|\s*`SCAR-PROC-122`\s*\|", cat_sec)
-    t124 = re.search(r"(?m)^\|\s*`SCAR-PROC-124`\s*\|", cat_sec)
-    t138 = re.search(r"(?m)^\|\s*`SCAR-PROC-138`\s*\|", cat_sec)
+    t122 = re.search(r"(?m)^\|\s*`SCAR-PROC-0122`\s*\|", cat_sec)
+    t124 = re.search(r"(?m)^\|\s*`SCAR-PROC-0124`\s*\|", cat_sec)
+    t138 = re.search(r"(?m)^\|\s*`SCAR-PROC-0138`\s*\|", cat_sec)
     if not t124:
-      errors.append(f"{spoke_rel} '## Scars in this Category' missing SCAR-PROC-124 row")
+      errors.append(f"{spoke_rel} '## Scars in this Category' missing SCAR-PROC-0124 row")
     elif not (t122 and t138 and t122.start() < t124.start() < t138.start()):
       errors.append(
-          f"{spoke_rel} table must place SCAR-PROC-124 monotonically between SCAR-PROC-122 and SCAR-PROC-138"
+          f"{spoke_rel} table must place SCAR-PROC-0124 monotonically between SCAR-PROC-0122 and SCAR-PROC-0138"
       )
 
-  # 2. Verify body section placement monotonically between SCAR-PROC-122 and SCAR-PROC-138
-  h122 = re.search(r"(?m)^###\s+SCAR-PROC-122\b", spoke_text)
-  h124 = re.search(r"(?m)^###\s+SCAR-PROC-124:", spoke_text)
-  h138 = re.search(r"(?m)^###\s+SCAR-PROC-138\b", spoke_text)
+  # 2. Verify body section placement monotonically between SCAR-PROC-0122 and SCAR-PROC-0138
+  h122 = re.search(r"(?m)^###\s+SCAR-PROC-0122\b", spoke_text)
+  h124 = re.search(r"(?m)^###\s+SCAR-PROC-0124:", spoke_text)
+  h138 = re.search(r"(?m)^###\s+SCAR-PROC-0138\b", spoke_text)
   if not h124:
-    errors.append(f"{spoke_rel} missing '### SCAR-PROC-124:' heading")
+    errors.append(f"{spoke_rel} missing '### SCAR-PROC-0124:' heading")
     return errors
   if not (h122 and h138 and h122.start() < h124.start() < h138.start()):
     errors.append(
-        f"{spoke_rel} must place '### SCAR-PROC-124:' monotonically between SCAR-PROC-122 and SCAR-PROC-138"
+        f"{spoke_rel} must place '### SCAR-PROC-0124:' monotonically between SCAR-PROC-0122 and SCAR-PROC-0138"
     )
 
   sec_match = re.search(
-      r"(?m)^###\s+SCAR-PROC-124:.*?(?=^###\s+SCAR-|\Z)", spoke_text, re.DOTALL
+      r"(?m)^###\s+SCAR-PROC-0124:.*?(?=^###\s+SCAR-|\Z)", spoke_text, re.DOTALL
   )
   if not sec_match:
-    errors.append(f"{spoke_rel} could not isolate SCAR-PROC-124 section")
+    errors.append(f"{spoke_rel} could not isolate SCAR-PROC-0124 section")
     return errors
   sec = sec_match.group(0)
 
@@ -599,7 +599,7 @@ def check_scar_proc_124_spoke(spoke_text):
     field_match = re.search(rf"\*\*{re.escape(field)}\*\*:[ \t]*([^\n\r]+)", sec)
     val = field_match.group(1).strip() if field_match else ""
     if not val:
-      errors.append(f"{spoke_rel} SCAR-PROC-124 missing non-empty '**{field}**:'")
+      errors.append(f"{spoke_rel} SCAR-PROC-0124 missing non-empty '**{field}**:'")
     extracted[field] = val
 
   cb_lower = extracted["Circuit Breaker"].lower()
@@ -613,7 +613,7 @@ def check_scar_proc_124_spoke(spoke_text):
       and "scar" in cb_lower
   ):
     errors.append(
-        f"{spoke_rel} SCAR-PROC-124 Circuit Breaker must instruct reviewing makeflow process files and tier-1 scars on guard/hook denial"
+        f"{spoke_rel} SCAR-PROC-0124 Circuit Breaker must instruct reviewing makeflow process files and tier-1 scars on guard/hook denial"
     )
   if cb_lower and (
       "stop tool calls" not in cb_lower
@@ -621,11 +621,11 @@ def check_scar_proc_124_spoke(spoke_text):
       or "user" not in cb_lower
   ):
     errors.append(
-        f"{spoke_rel} SCAR-PROC-124 Circuit Breaker must instruct stopping tool calls and reporting the denial verbatim to the user"
+        f"{spoke_rel} SCAR-PROC-0124 Circuit Breaker must instruct stopping tool calls and reporting the denial verbatim to the user"
     )
   if reflex_lower and ("wait" not in reflex_lower or "user" not in reflex_lower):
     errors.append(
-        f"{spoke_rel} SCAR-PROC-124 Permanent Reflex must instruct waiting for explicit user direction when no documented path exists"
+        f"{spoke_rel} SCAR-PROC-0124 Permanent Reflex must instruct waiting for explicit user direction when no documented path exists"
     )
   if reflex_lower and not (
       "never" in combined_lower
@@ -635,13 +635,13 @@ def check_scar_proc_124_spoke(spoke_text):
       and ("evade" in reflex_lower or "bypass" in reflex_lower)
   ):
     errors.append(
-        f"{spoke_rel} SCAR-PROC-124 Permanent Reflex must prohibit reading, grepping, or testing guard/hook source files to evade or bypass a denial"
+        f"{spoke_rel} SCAR-PROC-0124 Permanent Reflex must prohibit reading, grepping, or testing guard/hook source files to evade or bypass a denial"
     )
 
   # 5. Simple English & punctuation compliance via ScarCandidateValidator + _check_prose_punctuation
   if all(extracted[f] for f in required_fields):
     candidate = {
-        "id": "SCAR-PROC-124",
+        "id": "SCAR-PROC-0124",
         "raw_wound": extracted["Wound"],
         "wound": extracted["Wound"],
         "raw_trap": extracted["Trap"],
@@ -656,35 +656,35 @@ def check_scar_proc_124_spoke(spoke_text):
     probe_sentences = split_into_sentences(extracted["Socratic Probe"])
     if not (1 <= len(probe_sentences) <= 3):
       errors.append(
-          f"{spoke_rel} SCAR-PROC-124 Socratic Probe must contain 1-3 '?' sentences, found {len(probe_sentences)}"
+          f"{spoke_rel} SCAR-PROC-0124 Socratic Probe must contain 1-3 '?' sentences, found {len(probe_sentences)}"
       )
-  errors.extend(_check_prose_punctuation(f"{spoke_rel}#SCAR-PROC-124", sec))
+  errors.extend(_check_prose_punctuation(f"{spoke_rel}#SCAR-PROC-0124", sec))
 
   return errors
 
 
 def check_scar_proc_124_catalog(catalog_text):
-  """Checks that 09_synthetic_scars_catalog.md routes SCAR-PROC-124 monotonically to scars/process.md."""
+  """Checks that 09_synthetic_scars_catalog.md routes SCAR-PROC-0124 monotonically to scars/process.md."""
   errors = []
   catalog_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
-  if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-124", "process.md"):
+  if not check_scar_catalog_routing(catalog_text, "SCAR-PROC-0124", "process.md"):
     errors.append(
-        f"{catalog_rel} Master Routing Table must strictly route SCAR-PROC-124 to scars/process.md"
+        f"{catalog_rel} Master Routing Table must strictly route SCAR-PROC-0124 to scars/process.md"
     )
     return errors
 
-  m122 = re.search(r"(?m)^\|\s*`SCAR-PROC-122`\s*\|", catalog_text)
-  m124 = re.search(r"(?m)^\|\s*`SCAR-PROC-124`\s*\|", catalog_text)
-  m138 = re.search(r"(?m)^\|\s*`SCAR-PROC-138`\s*\|", catalog_text)
+  m122 = re.search(r"(?m)^\|\s*`SCAR-PROC-0122`\s*\|", catalog_text)
+  m124 = re.search(r"(?m)^\|\s*`SCAR-PROC-0124`\s*\|", catalog_text)
+  m138 = re.search(r"(?m)^\|\s*`SCAR-PROC-0138`\s*\|", catalog_text)
   if not (m122 and m124 and m138 and m122.start() < m124.start() < m138.start()):
     errors.append(
-        f"{catalog_rel} must place SCAR-PROC-124 monotonically between SCAR-PROC-122 and SCAR-PROC-138"
+        f"{catalog_rel} must place SCAR-PROC-0124 monotonically between SCAR-PROC-0122 and SCAR-PROC-0138"
     )
   return errors
 
 
 def validate_guard_denial_protocol_scar_proc_124():
-  """Validates SCAR-PROC-124 guard denial protocol and negative mutation falsification (GH-167)."""
+  """Validates SCAR-PROC-0124 guard denial protocol and negative mutation falsification (GH-167)."""
   errors = []
 
   spoke_rel = "skills/makeflow/references/scars/process.md"
@@ -711,13 +711,13 @@ def validate_guard_denial_protocol_scar_proc_124():
 
 | ID | Title | Scope |
 | :--- | :--- | :--- |
-| `SCAR-PROC-122` | Upfront Human-Review Policy Evaluation Matrix | Landing Gate Policy Evaluation |
-| `SCAR-PROC-124` | Review Process or Halt on Guard Denial | Guard & Hook Denial Handling |
-| `SCAR-PROC-138` | Yield on Repeated Timer Conflicts | Schedule Conflict Handling |
+| `SCAR-PROC-0122` | Upfront Human-Review Policy Evaluation Matrix | Landing Gate Policy Evaluation |
+| `SCAR-PROC-0124` | Review Process or Halt on Guard Denial | Guard & Hook Denial Handling |
+| `SCAR-PROC-0138` | Yield on Repeated Timer Conflicts | Schedule Conflict Handling |
 
 ---
 
-### SCAR-PROC-122: Upfront Human-Review Policy Evaluation Matrix
+### SCAR-PROC-0122: Upfront Human-Review Policy Evaluation Matrix
 
 - **Wound**: Placeholder wound.
 - **Trap**: Placeholder trap.
@@ -725,7 +725,7 @@ def validate_guard_denial_protocol_scar_proc_124():
 - **Permanent Reflex**: Placeholder reflex.
 - **Socratic Probe**: Placeholder probe?
 
-### SCAR-PROC-124: Review Process or Halt on Guard Denial
+### SCAR-PROC-0124: Review Process or Halt on Guard Denial
 
 - **Wound**: When a workflow guard denies a command, an agent reads hook source code or probes rules to force the blocked action through.
 - **Trap**: The agent treats a guard denial as a puzzle to bypass instead of a hard boundary that protects project integrity.
@@ -733,7 +733,7 @@ def validate_guard_denial_protocol_scar_proc_124():
 - **Permanent Reflex**: Never read, grep, or test guard or hook source files to evade a denial. Follow documented makeflow alternatives, such as forward-merging instead of force-pushing. If no documented path exists, wait for explicit user direction.
 - **Socratic Probe**: Did you inspect makeflow workflow guides instead of probing guard scripts? Can you trust these guards and ask the user when blocked?
 
-### SCAR-PROC-138: Yield on Repeated Timer Conflicts
+### SCAR-PROC-0138: Yield on Repeated Timer Conflicts
 
 - **Wound**: Placeholder wound.
 - **Trap**: Placeholder trap.
@@ -741,20 +741,20 @@ def validate_guard_denial_protocol_scar_proc_124():
 - **Socratic Probe**: Placeholder probe?
 """
   sample_catalog = (
-      "| `SCAR-PROC-122` | Upfront Human-Review Policy Evaluation Matrix | Process | [`scars/process.md`](./scars/process.md) |\n"
-      "| `SCAR-PROC-124` | Review Process or Halt on Guard Denial | Process | [`scars/process.md`](./scars/process.md) |\n"
-      "| `SCAR-PROC-138` | Yield on Repeated Timer Conflicts | Process | [`scars/process.md`](./scars/process.md) |\n"
+      "| `SCAR-PROC-0122` | Upfront Human-Review Policy Evaluation Matrix | Process | [`scars/process.md`](./scars/process.md) |\n"
+      "| `SCAR-PROC-0124` | Review Process or Halt on Guard Denial | Process | [`scars/process.md`](./scars/process.md) |\n"
+      "| `SCAR-PROC-0138` | Yield on Repeated Timer Conflicts | Process | [`scars/process.md`](./scars/process.md) |\n"
   )
 
   baseline_spoke_errs = check_scar_proc_124_spoke(sample_spoke)
   if baseline_spoke_errs:
     errors.append(
-        f"Negative falsification baseline failed for valid SCAR-PROC-124 spoke sample: {baseline_spoke_errs}"
+        f"Negative falsification baseline failed for valid SCAR-PROC-0124 spoke sample: {baseline_spoke_errs}"
     )
   baseline_cat_errs = check_scar_proc_124_catalog(sample_catalog)
   if baseline_cat_errs:
     errors.append(
-        f"Negative falsification baseline failed for valid SCAR-PROC-124 catalog sample: {baseline_cat_errs}"
+        f"Negative falsification baseline failed for valid SCAR-PROC-0124 catalog sample: {baseline_cat_errs}"
     )
 
   bad_no_cb = sample_spoke.replace("- **Circuit Breaker**:", "- **Other Field**:")
@@ -794,11 +794,11 @@ def validate_guard_denial_protocol_scar_proc_124():
     errors.append("Negative falsification failed: spoke with prose semicolon was not rejected")
 
   bad_catalog = sample_catalog.replace(
-      "[`scars/process.md`](./scars/process.md) |\n| `SCAR-PROC-138`",
-      "[`scars/other.md`](./scars/other.md) |\n| `SCAR-PROC-138`",
+      "[`scars/process.md`](./scars/process.md) |\n| `SCAR-PROC-0138`",
+      "[`scars/other.md`](./scars/other.md) |\n| `SCAR-PROC-0138`",
   )
   if not check_scar_proc_124_catalog(bad_catalog):
-    errors.append("Negative falsification failed: catalog with misrouted SCAR-PROC-124 row was not rejected")
+    errors.append("Negative falsification failed: catalog with misrouted SCAR-PROC-0124 row was not rejected")
 
   return errors
 
@@ -853,11 +853,11 @@ def check_black_box_harness_boundary_contract(
   )
   if not sec114:
     errs.append(
-        f"{agents_rel} missing '### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)'"
+        f"{agents_rel} missing '### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)'"
     )
   else:
     for tok in (
-        "SCAR-PROC-124",
+        "SCAR-PROC-0124",
         "Target 30",
         "Target 90",
         "black box",
@@ -885,7 +885,7 @@ def check_black_box_harness_boundary_contract(
       "black box",
       "Target 30",
       "Target 90",
-      "SCAR-PROC-124",
+      "SCAR-PROC-0124",
       "make -f .workflow/state/Makefile",
       "Vector 4 Reflex",
   ):
@@ -897,10 +897,10 @@ def check_black_box_harness_boundary_contract(
   for adapter_rel in BLACK_BOX_HARNESS_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
     matching_lines = [
-        ln for ln in ad_text.splitlines() if "SCAR-PROC-124" in ln
+        ln for ln in ad_text.splitlines() if "SCAR-PROC-0124" in ln
     ]
     if not matching_lines:
-      errs.append(f"{adapter_rel} must document SCAR-PROC-124 Black-Box Harness Boundary")
+      errs.append(f"{adapter_rel} must document SCAR-PROC-0124 Black-Box Harness Boundary")
       continue
     rule_block = "\n".join(matching_lines)
     for tok in (
@@ -911,9 +911,9 @@ def check_black_box_harness_boundary_contract(
         "Vector 4 Reflex",
     ):
       if tok not in rule_block:
-        errs.append(f"{adapter_rel} SCAR-PROC-124 rule must document '{tok}'")
+        errs.append(f"{adapter_rel} SCAR-PROC-0124 rule must document '{tok}'")
     errs.extend(
-        _check_section_simple_english(f"{adapter_rel} [SCAR-PROC-124]", rule_block)
+        _check_section_simple_english(f"{adapter_rel} [SCAR-PROC-0124]", rule_block)
     )
 
   return errs
@@ -944,9 +944,9 @@ class TestBlackBoxHarnessBoundaryContract(unittest.TestCase):
         ("rules/AGENTS.md", "### 1.14 Black-Box Harness Boundary", "### 1.14 Removed"),
         ("rules/AGENTS.md", "Vector 4 Reflex", "REMOVED_REFLEX"),
         ("rules/AGENTS.md", "Do not read", "Don't read"),
-        ("skills/makeflow/SKILL.md", "SCAR-PROC-124", "REMOVED_SCAR"),
+        ("skills/makeflow/SKILL.md", "SCAR-PROC-0124", "REMOVED_SCAR"),
         ("skills/makeflow/SKILL.md", "black box", "open box"),
-        *((ad, "SCAR-PROC-124", "REMOVED_SCAR") for ad in CROSS_AGENT_ADAPTER_FILES),
+        *((ad, "SCAR-PROC-0124", "REMOVED_SCAR") for ad in CROSS_AGENT_ADAPTER_FILES),
     )
     for rel, token, repl in mutations:
       with self.subTest(file=rel, mutated=token):
@@ -999,7 +999,7 @@ class TestJsonStateAndReportContract(unittest.TestCase):
           self.assertNotIn(
               "call_mcp_tool",
               frontmatter,
-              f"{rel} must omit call_mcp_tool from tools: frontmatter (SCAR-PROC-106).",
+              f"{rel} must omit call_mcp_tool from tools: frontmatter (SCAR-PROC-0106).",
           )
 
 
@@ -1038,7 +1038,7 @@ def check_plan_spec_and_bdd_interrogation_contract(
     files_by_relpath: dict[str, str] | None = None,
     repo_root: str | None = None,
 ) -> list[str]:
-  """Validates GH-270/GH-337 canonical plan spec, SCAR-PROC-160/161, full tdd-worker plan reading, and split BDD prompt docs.
+  """Validates GH-270/GH-337 canonical plan spec, SCAR-PROC-0160/161, full tdd-worker plan reading, and split BDD prompt docs.
 
   Args:
     files_by_relpath: Optional in-memory map of repo-relative paths to contents.
@@ -1067,10 +1067,10 @@ def check_plan_spec_and_bdd_interrogation_contract(
   if errs:
     return errs
 
-  # 1. Core Scars SCAR-PROC-160 and SCAR-PROC-161 + Master Routing Table
+  # 1. Core Scars SCAR-PROC-0160 and SCAR-PROC-0161 + Master Routing Table
   proc_rel = "skills/makeflow/references/scars/process.md"
   cat_rel = "skills/makeflow/references/09_synthetic_scars_catalog.md"
-  for scar_id in ("SCAR-PROC-160", "SCAR-PROC-161"):
+  for scar_id in ("SCAR-PROC-0160", "SCAR-PROC-0161"):
     if not check_scar_catalog_routing(files_map[cat_rel], scar_id, "process.md"):
       errs.append(f"{cat_rel} must route {scar_id} to scars/process.md")
     block = _extract_scar_block(files_map[proc_rel], scar_id)
@@ -1088,8 +1088,8 @@ def check_plan_spec_and_bdd_interrogation_contract(
   if "## 2. Target 20: Plan File Creation (`20_plan.md`)" not in r02_text:
     errs.append(f"{r02_rel} must preserve heading '## 2. Target 20: Plan File Creation (`20_plan.md`)'")
   for tok in (
-      "SCAR-PROC-160",
-      "SCAR-PROC-161",
+      "SCAR-PROC-0160",
+      "SCAR-PROC-0161",
       "## 1. Problem Statement and Root Cause Summary",
       "## 2. BDD Discovery and Acceptance Criteria",
       "### Specific Edits to Existing Files",
@@ -1126,8 +1126,8 @@ def check_plan_spec_and_bdd_interrogation_contract(
       "skills/makeflow/references/08_subagent_orchestration.md",
   ):
     txt = files_map[rel]
-    if "SCAR-PROC-160" not in txt:
-      errs.append(f"{rel} must reference SCAR-PROC-160")
+    if "SCAR-PROC-0160" not in txt:
+      errs.append(f"{rel} must reference SCAR-PROC-0160")
     if "20_plan.md" not in txt or "summary" not in txt.lower():
       errs.append(f"{rel} must require full 20_plan.md disk read rather than a summary")
 
@@ -1184,8 +1184,8 @@ def check_plan_spec_and_bdd_interrogation_contract(
   sec12 = _extract_markdown_h3_section(files_map[agents_rel], "### 1.2 Pause Gates")
   sec14 = _extract_markdown_h3_section(files_map[agents_rel], "### 1.4 Explicit Six Pillars")
   for tok in (
-      "SCAR-PROC-160",
-      "SCAR-PROC-161",
+      "SCAR-PROC-0160",
+      "SCAR-PROC-0161",
       "planning.bddMode",
       "ask_question",
       "run directly without prompting",
@@ -1194,10 +1194,10 @@ def check_plan_spec_and_bdd_interrogation_contract(
   ):
     if tok not in sec11:
       errs.append(f"{agents_rel} Section 1.1 must document '{tok}'")
-  if "Target 20" not in sec12 or "SCAR-PROC-161" not in sec12:
-    errs.append(f"{agents_rel} Section 1.2 must include Target 20 and SCAR-PROC-161")
-  if "SCAR-PROC-160" not in sec14:
-    errs.append(f"{agents_rel} Section 1.4 must document SCAR-PROC-160 full plan reading")
+  if "Target 20" not in sec12 or "SCAR-PROC-0161" not in sec12:
+    errs.append(f"{agents_rel} Section 1.2 must include Target 20 and SCAR-PROC-0161")
+  if "SCAR-PROC-0160" not in sec14:
+    errs.append(f"{agents_rel} Section 1.4 must document SCAR-PROC-0160 full plan reading")
   errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.1]", sec11))
   errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.2]", sec12))
   errs.extend(_check_section_simple_english(f"{agents_rel} [Section 1.4]", sec14))
@@ -1210,14 +1210,14 @@ def check_plan_spec_and_bdd_interrogation_contract(
     errs.append(f"{skill_rel} exceeds 24,576-byte budget ({skill_bytes} bytes)")
   if "<brain>" in skill_text:
     errs.append(f"{skill_rel} must not contain '<brain>'")
-  for tok in ("check-plan", "SCAR-PROC-160", "SCAR-PROC-161", "planning.bddMode"):
+  for tok in ("check-plan", "SCAR-PROC-0160", "SCAR-PROC-0161", "planning.bddMode"):
     if tok not in skill_text:
       errs.append(f"{skill_rel} must document '{tok}'")
 
   # 8. All cross-agent adapters
   for adapter_rel in PLAN_SPEC_ADAPTER_FILES:
     ad_text = files_map[adapter_rel]
-    for tok in ("SCAR-PROC-160", "SCAR-PROC-161"):
+    for tok in ("SCAR-PROC-0160", "SCAR-PROC-0161"):
       if tok not in ad_text:
         errs.append(f"{adapter_rel} must document '{tok}'")
 
@@ -1246,17 +1246,17 @@ class TestPlanSpecAndBddInterrogationContract(unittest.TestCase):
     self.assertEqual(check_plan_spec_and_bdd_interrogation_contract(base), [])
 
     mutations = (
-        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "SCAR-PROC-160", "REMOVED_160"),
-        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "SCAR-PROC-161", "REMOVED_161"),
+        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "SCAR-PROC-0160", "REMOVED_160"),
+        ("skills/makeflow/references/09_synthetic_scars_catalog.md", "SCAR-PROC-0161", "REMOVED_161"),
         ("skills/makeflow/references/02_archaeology_and_planning.md", "check-plan", "REMOVED_GATE"),
         ("skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md", "cucumber/docs", "REMOVED_REPO"),
-        ("agents/tdd-worker.md", "SCAR-PROC-160", "REMOVED_160"),
-        ("rules/AGENTS.md", "SCAR-PROC-161", "REMOVED_161"),
-        ("skills/makeflow/SKILL.md", "SCAR-PROC-160", "REMOVED_160"),
+        ("agents/tdd-worker.md", "SCAR-PROC-0160", "REMOVED_160"),
+        ("rules/AGENTS.md", "SCAR-PROC-0161", "REMOVED_161"),
+        ("skills/makeflow/SKILL.md", "SCAR-PROC-0160", "REMOVED_160"),
         *(
             (
                 ad,
-                "SCAR-PROC-160" if idx % 2 == 0 else "SCAR-PROC-161",
+                "SCAR-PROC-0160" if idx % 2 == 0 else "SCAR-PROC-0161",
                 "REMOVED_160" if idx % 2 == 0 else "REMOVED_161",
             )
             for idx, ad in enumerate(CROSS_AGENT_ADAPTER_FILES)
@@ -1483,8 +1483,8 @@ class TestAgentsGraduatedProseContract(unittest.TestCase):
 
     mut_lock = dict(base)
     mut_lock["rules/AGENTS.md"] = base["rules/AGENTS.md"].replace(
-        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)\n",
-        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-124)\nDo not read .workflow/state/gate_entry.json.\n",
+        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)\n",
+        "### 1.14 Black-Box Harness Boundary (SCAR-PROC-0124)\nDo not read .workflow/state/gate_entry.json.\n",
     )
     self.assertTrue(
         any("gate_entry.json" in e for e in check_agents_graduated_prose_contract(mut_lock))
@@ -1573,7 +1573,7 @@ def check_ask_question_two_class_and_context_contract(
         "`content`",
         "`file://`",
         "`tool_calls: []`",
-        "SCAR-HCI-08",
+        "SCAR-HCI-0008",
         "PreToolUse",
         "plain chat",
     ):
@@ -1590,13 +1590,13 @@ def check_ask_question_two_class_and_context_contract(
         )
     )
 
-  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-HCI-08
+  # 2. skills/makeflow/references/scars/tooling_and_hci.md SCAR-HCI-0008
   hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
   hci_text = files_map[hci_rel]
-  if "### SCAR-HCI-08" not in hci_text:
-    errors.append(f"{hci_rel} missing SCAR-HCI-08 section")
+  if "### SCAR-HCI-0008" not in hci_text:
+    errors.append(f"{hci_rel} missing SCAR-HCI-0008 section")
   else:
-    scar_sec = hci_text.split("### SCAR-HCI-08")[1].split("### SCAR-")[0]
+    scar_sec = hci_text.split("### SCAR-HCI-0008")[1].split("### SCAR-")[0]
     req_fields = (
         "Wound",
         "Trap",
@@ -1610,7 +1610,7 @@ def check_ask_question_two_class_and_context_contract(
       val = match.group(1).strip() if match else ""
       extracted[field] = val
       if not val:
-        errors.append(f"{hci_rel} SCAR-HCI-08 missing non-empty '**{field}**:'")
+        errors.append(f"{hci_rel} SCAR-HCI-0008 missing non-empty '**{field}**:'")
     for tok in (
         "`ask_question`",
         "`PLANNER_RESPONSE`",
@@ -1619,11 +1619,11 @@ def check_ask_question_two_class_and_context_contract(
         "plain chat",
     ):
       if tok not in scar_sec:
-        errors.append(f"{hci_rel} SCAR-HCI-08 missing required token '{tok}'")
-    errors.extend(_check_section_simple_english(f"{hci_rel}#SCAR-HCI-08", scar_sec))
+        errors.append(f"{hci_rel} SCAR-HCI-0008 missing required token '{tok}'")
+    errors.extend(_check_section_simple_english(f"{hci_rel}#SCAR-HCI-0008", scar_sec))
     if all(extracted[f] for f in req_fields):
       candidate = {
-          "id": "SCAR-HCI-08",
+          "id": "SCAR-HCI-0008",
           "raw_wound": extracted["Wound"],
           "wound": extracted["Wound"],
           "raw_trap": extracted["Trap"],
@@ -1637,14 +1637,14 @@ def check_ask_question_two_class_and_context_contract(
       errors.extend(ScarCandidateValidator().validate(candidate))
       errors.extend(
           validate_socratic_probe(
-              extracted["Socratic Probe"], scar_id="SCAR-HCI-08"
+              extracted["Socratic Probe"], scar_id="SCAR-HCI-0008"
           )
       )
 
   # 3. skills/makeflow/references/12_request_history_ledger.md
   r12_rel = "skills/makeflow/references/12_request_history_ledger.md"
   r12_text = files_map[r12_rel]
-  for tok in ("SCAR-HCI-08", "`PLANNER_RESPONSE`", "`tool_calls: []`", "`content`"):
+  for tok in ("SCAR-HCI-0008", "`PLANNER_RESPONSE`", "`tool_calls: []`", "`content`"):
     if tok not in r12_text:
       errors.append(f"{r12_rel} missing required GH-322 token '{tok}'")
 
@@ -1656,14 +1656,14 @@ def check_ask_question_two_class_and_context_contract(
       if "## 1. Target 15:" in r02_text and "## 2. Target 20:" in r02_text
       else ""
   )
-  for tok in ("SCAR-HCI-08", "`content`", "`tool_calls: []`"):
+  for tok in ("SCAR-HCI-0008", "`content`", "`tool_calls: []`"):
     if tok not in t15_sec:
       errors.append(f"{r02_rel} Target 15 missing required GH-322 token '{tok}'")
 
   # 5. skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md
   bdd_rel = "skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md"
   bdd_text = files_map[bdd_rel]
-  for tok in ("SCAR-HCI-08", "`PLANNER_RESPONSE`", "`content`"):
+  for tok in ("SCAR-HCI-0008", "`PLANNER_RESPONSE`", "`content`"):
     if tok not in bdd_text:
       errors.append(f"{bdd_rel} missing required GH-322 token '{tok}'")
 
@@ -1675,7 +1675,7 @@ def check_ask_question_two_class_and_context_contract(
       if "### Mode B:" in r01_text and "### Local Ticket Store" in r01_text
       else ""
   )
-  for tok in ("SCAR-HCI-08", "`content`", "`tool_calls: []`"):
+  for tok in ("SCAR-HCI-0008", "`content`", "`tool_calls: []`"):
     if tok not in mode_b_sec:
       errors.append(f"{r01_rel} Mode B missing required GH-322 token '{tok}'")
 
@@ -1683,7 +1683,7 @@ def check_ask_question_two_class_and_context_contract(
 
 
 class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
-  """GH-322: Verifies two-class ask_question guidance, SCAR-HCI-08, and Simple English parity."""
+  """GH-322: Verifies two-class ask_question guidance, SCAR-HCI-0008, and Simple English parity."""
 
   def _load_files(self) -> dict[str, str]:
     loaded: dict[str, str] = {}
@@ -1694,7 +1694,7 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
     return loaded
 
   def test_live_repo_satisfies_ask_question_two_class_contract(self) -> None:
-    """GH-322: Live repository rules, SCAR-HCI-08, and reference manuals satisfy the contract."""
+    """GH-322: Live repository rules, SCAR-HCI-0008, and reference manuals satisfy the contract."""
     errs = check_ask_question_two_class_and_context_contract(self._load_files())
     self.assertEqual(errs, [], f"GH-322 contract violations: {errs}")
 
@@ -1707,12 +1707,12 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
 
     mutations = (
         ("rules/AGENTS.md", "same step", "REMOVED_STEP"),
-        ("rules/AGENTS.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("rules/AGENTS.md", "SCAR-HCI-0008", "REMOVED-SCAR"),
         ("skills/makeflow/references/scars/tooling_and_hci.md", "`PLANNER_RESPONSE`", "`REMOVED_STEP`"),
-        ("skills/makeflow/references/12_request_history_ledger.md", "SCAR-HCI-08", "REMOVED-SCAR"),
-        ("skills/makeflow/references/02_archaeology_and_planning.md", "SCAR-HCI-08", "REMOVED-SCAR"),
-        ("skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md", "SCAR-HCI-08", "REMOVED-SCAR"),
-        ("skills/makeflow/references/01_intake_and_branching.md", "SCAR-HCI-08", "REMOVED-SCAR"),
+        ("skills/makeflow/references/12_request_history_ledger.md", "SCAR-HCI-0008", "REMOVED-SCAR"),
+        ("skills/makeflow/references/02_archaeology_and_planning.md", "SCAR-HCI-0008", "REMOVED-SCAR"),
+        ("skills/makeflow/references/resources/bdd/00_bdd_discovery_and_scenarios.md", "SCAR-HCI-0008", "REMOVED-SCAR"),
+        ("skills/makeflow/references/01_intake_and_branching.md", "SCAR-HCI-0008", "REMOVED-SCAR"),
     )
     for rel, token, repl in mutations:
       with self.subTest(file=rel, mutated=token):
@@ -1725,12 +1725,12 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
             f"Expected rejection when '{token}' mutated in {rel}, got: {errs}",
         )
 
-    # Negative falsification for SCAR-HCI-08 Four-Part Anatomy + Circuit Breaker fields (NBO-1)
+    # Negative falsification for SCAR-HCI-0008 Four-Part Anatomy + Circuit Breaker fields (NBO-1)
     hci_rel = "skills/makeflow/references/scars/tooling_and_hci.md"
     for field in ("Wound", "Trap", "Circuit Breaker", "Permanent Reflex", "Socratic Probe"):
       with self.subTest(missing_scar_field=field):
         mut_field = dict(base)
-        scar_sec = mut_field[hci_rel].split("### SCAR-HCI-08")[1].split("### SCAR-")[0]
+        scar_sec = mut_field[hci_rel].split("### SCAR-HCI-0008")[1].split("### SCAR-")[0]
         replaced_sec = re.sub(
             rf"(?m)^-\s+\*\*{re.escape(field)}\*\*:.*$",
             "",
@@ -1742,13 +1742,13 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
         errs = check_ask_question_two_class_and_context_contract(mut_field)
         self.assertTrue(
             any(f"**{field}**:" in e for e in errs),
-            f"Expected rejection when SCAR-HCI-08 '{field}' removed, got: {errs}",
+            f"Expected rejection when SCAR-HCI-0008 '{field}' removed, got: {errs}",
         )
 
     mut_contraction = dict(base)
     mut_contraction["rules/AGENTS.md"] = mut_contraction["rules/AGENTS.md"].replace(
-        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n",
-        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-102)\n"
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)\n",
+        "### 1.2 Pause Gates, Question Prompts, and Declaration Authority (SCAR-PROC-0102)\n"
         "Don't omit option text.\n",
         1,
     )
@@ -1768,7 +1768,7 @@ class TestAskQuestionTwoClassAndContextContract(unittest.TestCase):
     errs_long = check_ask_question_two_class_and_context_contract(mut_long_reflex)
     self.assertTrue(
         any("20" in e or "word" in e.lower() for e in errs_long),
-        f"Expected >20-word procedural rejection on SCAR-HCI-08 reflex, got: {errs_long}",
+        f"Expected >20-word procedural rejection on SCAR-HCI-0008 reflex, got: {errs_long}",
     )
 
 
@@ -1776,27 +1776,27 @@ class TestWorkflowGateContracts(unittest.TestCase):
   """Unittest wrappers for pause gates, plan lifecycle, comment ingestion, volume triage, and guard denial contracts."""
 
   def test_human_declaration_authority_and_pause_gates(self) -> None:
-    """Verifies all six human pause gates and self-approval bans (SCAR-PROC-102)."""
+    """Verifies all six human pause gates and self-approval bans (SCAR-PROC-0102)."""
     errors = validate_human_declaration_authority_and_pause_gates()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_plan_artifact_lifecycle_and_demotion(self) -> None:
-    """Verifies plan artifact mirroring and demotion invariants (SCAR-PROC-103)."""
+    """Verifies plan artifact mirroring and demotion invariants (SCAR-PROC-0103)."""
     errors = validate_plan_artifact_lifecycle_and_demotion()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_comment_thread_ingestion_scar_proc_107(self) -> None:
-    """Verifies full issue comment ingestion at Target 10 intake (SCAR-PROC-107)."""
+    """Verifies full issue comment ingestion at Target 10 intake (SCAR-PROC-0107)."""
     errors = validate_comment_thread_ingestion_scar_proc_107()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_volume_triage_interview_scar_tool_16(self) -> None:
-    """Verifies volume triage interview invariants (SCAR-TOOL-16)."""
+    """Verifies volume triage interview invariants (SCAR-TOOL-0016)."""
     errors = validate_volume_triage_interview_scar_tool_16()
     self.assertEqual(errors, [], "\n".join(errors))
 
   def test_guard_denial_protocol_scar_proc_124(self) -> None:
-    """Verifies black-box guard denial protocol invariants (SCAR-PROC-124)."""
+    """Verifies black-box guard denial protocol invariants (SCAR-PROC-0124)."""
     errors = validate_guard_denial_protocol_scar_proc_124()
     self.assertEqual(errors, [], "\n".join(errors))
 

@@ -12,7 +12,7 @@ Move through these targets in dependency order:
 - Target 00 (read-init-d): Call `workflow_get_state` first to restore active target, ticket, approvals, and stage reports.
 - Target 10 (ticket-assigned): Record scope and branch `feat/<id>-<slug>`, `fix/<id>-<slug>`, or `feat/local-<n>-<slug>`.
 - Target 15 (archaeology-verified): In supervisor mode, explore paths on demand with `git ls-files --cached --others --exclude-standard` or `repo-tree` (`COUNT_ONLY=1`, `PATH_PREFIX=<dir>`). In read-only subagent mode, use MCP `workflow_repo_tree` (`countOnly`, `pathPrefix`). Scan languages and tests, tag Belnap truth states, and submit `15_archaeology_receipt.json`.
-- Target 20 (approved-plan): Write eight-section `.workflow/state/20_plan.md` (`check-plan`, `SCAR-PROC-160`) and wait for approval.
+- Target 20 (approved-plan): Write eight-section `.workflow/state/20_plan.md` (`check-plan`, `SCAR-PROC-0160`) and wait for approval.
 - Target 30 (implementation-diff): Read `20_plan.md` in full and follow `skills/makeflow/references/resources/tdd/00_index_and_tdd_synthesis.md`. Run `1` slice on trivial fixes or vertical slices for multi-behavior tasks. Refactor after `verify-green`, submit `30_tdd_report.json`, and run `verify-regression` to seal `.workflow/state/30_regression_receipt.json`. Keep `review.allowCriticHermeticTests` set to `false`.
 - Target 40 (adversarial-review): Bypass model switch if `.workflow/config.json` sets `workers` or `"inherit"`. Otherwise prompt to switch to o1 or GPT-4o and pause. Audit the Six Pillars: Intent, Verification, Architecture, Blast Radius, Reviewer Defense, and Immune Defenses. Submit `40_critic_review.json` via `workflow_submit_report` and run `promote-review ROUND=<N>`.
 - Target 42 (triaged-blockers): Present the four-section Blocker Digest and NBOs per `review.nboDisplayFormat` in plain chat. Keep each observation separate from its recommended action. Stop (`tool_calls: []`), never call `ask_question`, and wait for triage.
@@ -30,19 +30,19 @@ Move through these targets in dependency order:
 
 3. BLAST RADIUS CONTROL
 - Read target files before editing, keep edits scoped, and note unrelated issues separately.
-- Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-07`) and use atomic `mkdir` locks (`SCAR-SYS-08`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-07`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-01`).
-- Use `BaseScript` (`SCAR-ARCH-05`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 structural debt triage (`SCAR-ARCH-08`).
-- Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high volume (`SCAR-TOOL-16`).
-- Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-95`). Defer live bug reproduction from Target 15 to Target 30.
-- Treat the Makeflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-124`). Run `make -f .workflow/state/Makefile` targets directly and follow Vector 4 Reflex output on exit code `2`.
-- Persist canonical JSON stage reports via `workflow_submit_report` and verify with `check-report` (`SCAR-ARCH-10`, `SCAR-TOOL-13`, `SCAR-PROC-162`).
-- Finish `ask_question` discovery in Target 15 before writing `20_plan.md` and never call `ask_question` at any pause gate (`SCAR-PROC-161`).
-- On upstream merge or rebase conflicts at any workflow target (`Target 30` through `Target 80`, `SCAR-GIT-20`), stop without altering Git state (`SCAR-GIT-25`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution (forward `git merge origin/main` on open PRs per `SCAR-GIT-18`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-23`). Then run `make test-static` and re-run Target 40 `adversarial-critic` (`SCAR-PROC-105`).
+- Intercept `SIGTERM` and `SIGINT` (`SCAR-SYS-0007`) and use atomic `mkdir` locks (`SCAR-SYS-0008`). For scratch scripts, prefer installed Dart over Python and never install Dart (`SCAR-TOOL-0007`). Write complex scripts to temporary files and pass paths to a runtime interpreter (`SCAR-SH-0001`).
+- Use `BaseScript` (`SCAR-ARCH-0005`) with `lib/` (no shebangs), `scripts/` (thin wrappers), and `tests/`. Enforce polyglot `entrypoints -> library` separation and Target 20 structural debt triage (`SCAR-ARCH-0008`).
+- Never impose arbitrary `--limit` truncation flags. Halt and interview the user on high volume (`SCAR-TOOL-0016`).
+- Honor `workers.<role>.mode`. Enforce Immediate Supervisory Halt (`tool_calls: []`) while phase subagents run (`SCAR-PROC-0095`). Defer live bug reproduction from Target 15 to Target 30.
+- Treat the Makeflow harness as a black box during Target 30 through Target 90 (`SCAR-PROC-0124`). Run `make -f .workflow/state/Makefile` targets directly and follow Vector 4 Reflex output on exit code `2`.
+- Persist canonical JSON stage reports via `workflow_submit_report` and verify with `check-report` (`SCAR-ARCH-0010`, `SCAR-TOOL-0013`, `SCAR-PROC-0162`).
+- Finish `ask_question` discovery in Target 15 before writing `20_plan.md` and never call `ask_question` at any pause gate (`SCAR-PROC-0161`).
+- On upstream merge or rebase conflicts at any workflow target (`Target 30` through `Target 80`, `SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`). Inspect upstream commits and conflicting hunks, then classify trivial/mechanical versus complex/semantic complexity. For complex conflicts, prompt for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. After operator-approved resolution (forward `git merge origin/main` on open PRs per `SCAR-GIT-0018`), run `verify-regression` and re-lock `approved_tree.txt` (`SCAR-GIT-0023`). Then run `make test-static` and re-run Target 40 `adversarial-critic` (`SCAR-PROC-0105`).
 
 4. SIMPLE ENGLISH
 - Write docs, plans, and commit messages in Simple English: short sentences, active voice, and terms defined at first use.
 
-5. HUMAN PAUSE GATES AND DECLARATION AUTHORITY (SCAR-PROC-102)
+5. HUMAN PAUSE GATES AND DECLARATION AUTHORITY (SCAR-PROC-0102)
 - Stop for explicit human approval at all six pause gates. Gates are Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75.
-- Forbid agent self-approval under SCAR-PROC-102.
+- Forbid agent self-approval under SCAR-PROC-0102.
 ```

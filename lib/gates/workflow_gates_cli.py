@@ -645,7 +645,7 @@ def build_workflow_gates_parser(
   """
   parser = SilentArgumentParser(
       prog="workflow_gates.py",
-      description="Deterministic Makefile workflow gate checks emitting Vector 4 Reflexes (SCAR-ARCH-06).",
+      description="Deterministic Makefile workflow gate checks emitting Vector 4 Reflexes (SCAR-ARCH-0006).",
       epilog=(
           "Examples:\n"
           "  python3 scripts/workflow_gates.py init-makefile\n"

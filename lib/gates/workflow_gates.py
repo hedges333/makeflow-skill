@@ -1,8 +1,8 @@
-"""Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06).
+"""Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-0006).
 
 Coordinates all 20 workflow gate subcommands via ``WorkflowGatesScript`` while
 delegating domain logic to cohesive modules under ``lib/`` and preserving
-canonical backward-compatible re-exports and monkeypatch targets (SCAR-API-02).
+canonical backward-compatible re-exports and monkeypatch targets (SCAR-API-0002).
 """
 
 import json
@@ -88,7 +88,7 @@ def inspect_main_sync(repo_root: str) -> Dict[str, Any]:
 
   Forwards ``ephemeral_git_index`` from this module so callers patching
   ``lib.gates.workflow_gates.ephemeral_git_index`` continue to intercept calls
-  (SCAR-API-02).
+  (SCAR-API-0002).
 
   Args:
     repo_root: Workspace Git repository root directory.
@@ -213,7 +213,7 @@ class WorkflowGatesScript(BaseScript):
   def _init_makefile(self) -> int:
     if not os.path.isdir(self.repo_root):
       return self._fail(
-          "GIT-25", "INVALID_WORKSPACE_ROOT",
+          "GIT-0025", "INVALID_WORKSPACE_ROOT",
           f"Workspace directory does not exist: {self.repo_root}",
           "Synthesizing .workflow/state/Makefile outside an existing workspace directory.",
           "Pass an existing Git repository path via --repo-root before running init-makefile.",
@@ -222,7 +222,7 @@ class WorkflowGatesScript(BaseScript):
 
     if resolve_gnu_make() is None:
       return self._fail(
-          "SYS-06", "MISSING_GNU_MAKE",
+          "SYS-0006", "MISSING_GNU_MAKE",
           "No verified GNU Make 3.81+ executable found in MAKE, make, or gmake.",
           "Synthesizing .workflow/state/Makefile without GNU Make 3.81+ installed.",
           GNU_MAKE_INSTALL_HINTS,
@@ -239,7 +239,7 @@ class WorkflowGatesScript(BaseScript):
         f.write(content)
     except OSError as exc:
       return self._fail(
-          "GIT-25", "STATE_MAKEFILE_WRITE_FAILED", f"Could not write {mk_path}: {exc}",
+          "GIT-0025", "STATE_MAKEFILE_WRITE_FAILED", f"Could not write {mk_path}: {exc}",
           "Proceeding without deterministic .workflow/state/Makefile gates.",
           "Check filesystem permissions on .workflow/state/ and re-run init-makefile.",
           target="T00",
@@ -288,7 +288,7 @@ class WorkflowGatesScript(BaseScript):
       if res.failure is not None:
         return self._fail_from(res.failure, default_target="T60")
       return self._fail(
-          "GIT-20", "POST_COMMIT_GATE_FAILED",
+          "GIT-0020", "POST_COMMIT_GATE_FAILED",
           "Post-commit validation failed without a structured GateFailure payload.",
           "Returning exit 0 when post-commit validation reported ok=False.",
           "Inspect HEAD commit message and tree against .workflow/state/approved_tree.txt and re-run check-post-commit.",
@@ -333,7 +333,7 @@ class WorkflowGatesScript(BaseScript):
       if decision.failure is not None:
         return self._fail_from(decision.failure, default_target="T60")
       return self._fail(
-          "GIT-20", "MAIN_SYNC_GATE_FAILED",
+          "GIT-0020", "MAIN_SYNC_GATE_FAILED",
           "Main sync gate failed without a structured GateFailure payload.",
           "Returning exit 0 when main sync gate reported ok=False.",
           "Inspect upstream origin/main sync state and re-run check-main-sync.",
@@ -353,26 +353,26 @@ class WorkflowGatesScript(BaseScript):
       target = "T70"
     if failure is not None:
       return self._fail_from(failure, default_target=target)
-    if "INVALID_PLAN_SPEC" in msg or "SCAR-PROC-160" in msg:
+    if "INVALID_PLAN_SPEC" in msg or "SCAR-PROC-0160" in msg:
       return self._fail_from(build_plan_spec_failure(msg), default_target=target or "T20")
-    if "INVALID_STAGE_REPORT" in msg or "SCAR-PROC-162" in msg:
+    if "INVALID_STAGE_REPORT" in msg or "SCAR-PROC-0162" in msg:
       m_type = re.search(r"INVALID_STAGE_REPORT\s+\(([a-z_]+)\)", msg)
       rtype = m_type.group(1) if m_type else ""
       return self._fail_from(build_report_spec_failure(rtype, msg), default_target=target)
     rules = (
-        ("SCAR-PROC-102", "PROC-102", "PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
+        ("SCAR-PROC-0102", "PROC-0102", "PAUSE_GATE_TURN_BOUNDARY_VIOLATION",
          "Advancing past a human pause gate without explicit human approval in a new turn.",
          "Stop tool calls, present the proposal in chat, and wait for a human USER_INPUT turn."),
-        ("UNAPPROVED_TREE_DRIFT", "GIT-25", "UNAPPROVED_TREE_DRIFT",
+        ("UNAPPROVED_TREE_DRIFT", "GIT-0025", "UNAPPROVED_TREE_DRIFT",
          "Advancing past Target 50 when committed HEAD^{tree} does not match approved_tree.txt.",
          "Verify committed files against approved_tree.txt or return to Target 40 for a fresh review."),
-        ("COMMIT_MESSAGE_DRIFT", "GIT-20", "COMMIT_MESSAGE_DRIFT",
+        ("COMMIT_MESSAGE_DRIFT", "GIT-0020", "COMMIT_MESSAGE_DRIFT",
          "Advancing past Target 50 when HEAD commit message differs from .workflow/state/50_commit_msg.txt.",
          "Amend HEAD with 'git commit --amend -F .workflow/state/50_commit_msg.txt' and retry."),
-        ("INVALID_COMMIT_MESSAGE_CONTRACT", "GIT-20", "INVALID_COMMIT_MESSAGE_CONTRACT",
+        ("INVALID_COMMIT_MESSAGE_CONTRACT", "GIT-0020", "INVALID_COMMIT_MESSAGE_CONTRACT",
          "Advancing past Target 50 when HEAD commit message violates Conventional Commits 1.0.0 or trailer rules.",
          "Fix .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md, amend HEAD with -F, and retry."),
-        ("Required state card", "ARCH-06", "MISSING_REQUIRED_STATE_CARD",
+        ("Required state card", "ARCH-0006", "MISSING_REQUIRED_STATE_CARD",
          "Advancing to the next Makefile target before writing its prerequisite state card.",
          "Write the required prerequisite state card in .workflow/state/ and re-run the target."),
     )
@@ -380,7 +380,7 @@ class WorkflowGatesScript(BaseScript):
       if token in msg:
         return self._fail(scar_id, code, msg, rejected, reflex, target=target)
     return self._fail(
-        "ARCH-06", "INVALID_TARGET_TRANSITION", msg,
+        "ARCH-0006", "INVALID_TARGET_TRANSITION", msg,
         "Executing an out-of-order or unapproved transition in .workflow/state/Makefile.",
         "Inspect .workflow/state/99_next_action.md and run a valid target transition with required approvals.",
         target=target,
@@ -461,7 +461,7 @@ class WorkflowGatesScript(BaseScript):
         _, expected_sub = validate_subproject(self.repo_root, self.subproject)
       except ValueError as exc:
         return self._fail(
-            "TEST-12", "INVALID_SUBPROJECT", str(exc),
+            "TEST-0012", "INVALID_SUBPROJECT", str(exc),
             "Checking regression state against an invalid or escaping subproject path.",
             "Pass a valid subproject path inside the repository via SUBPROJECT or --subproject.",
             target=default_target,
@@ -585,7 +585,7 @@ class WorkflowGatesScript(BaseScript):
       index = RepoTreeCollector(self.repo_root).collect(prefix=self.tree_prefix)
     except RepoTreeError as exc:
       return self._fail(
-          "GIT-25", "REPO_TREE_COLLECTION_FAILED", str(exc),
+          "GIT-0025", "REPO_TREE_COLLECTION_FAILED", str(exc),
           "Collecting Git file tree index outside a valid Git repository or with an invalid path prefix.",
           "Run repo-tree inside a valid Git repository with a repository-relative PATH_PREFIX.",
           target="T15",
@@ -626,14 +626,14 @@ class WorkflowGatesScript(BaseScript):
       outcome = promote_review_round(self.repo_root, self.review_round)
     except ValueError as exc:
       return self._fail(
-          "PROC-89", "INVALID_REVIEW_ROUND", str(exc),
+          "PROC-0089", "INVALID_REVIEW_ROUND", str(exc),
           "Promoting a critic review round without a valid positive integer ROUND.",
           "Run make -f .workflow/state/Makefile promote-review ROUND=<N> with a positive integer N (>= 1).",
           target="T40",
       )
     except FileNotFoundError as exc:
       return self._fail(
-          "PROC-89", "MISSING_REVIEW_ROUND_FILE", str(exc),
+          "PROC-0089", "MISSING_REVIEW_ROUND_FILE", str(exc),
           "Promoting a critic review round whose source file does not exist.",
           (
               "Submit round <N> via MCP workflow_submit_report "
@@ -644,7 +644,7 @@ class WorkflowGatesScript(BaseScript):
       )
     except OSError as exc:
       return self._fail(
-          "SYS-05", "REVIEW_PROMOTION_IO_ERROR", str(exc),
+          "SYS-0005", "REVIEW_PROMOTION_IO_ERROR", str(exc),
           "Failed to read or copy the critic review artifact.",
           "Check file permissions in .workflow/state/ and re-run promote-review ROUND=<N>.",
           target="T40",
@@ -652,7 +652,7 @@ class WorkflowGatesScript(BaseScript):
 
     if not outcome.promoted:
       return self._fail(
-          "PROC-89", "INVALID_CRITIC_REVIEW", "; ".join(outcome.validation.errors),
+          "PROC-0089", "INVALID_CRITIC_REVIEW", "; ".join(outcome.validation.errors),
           "Promoting a critic review missing canonical Six-Pillar headings, prose bodies, or a valid binary VERDICT.",
           (
               "Ensure the critic review payload includes all six canonical "
@@ -679,7 +679,7 @@ class WorkflowGatesScript(BaseScript):
       if outcome.advance_error:
         return self._emit_advance_reflex(outcome.advance_error)
       return self._fail(
-          "PROC-102", "PARKING_GATE_FAILED",
+          "PROC-0102", "PARKING_GATE_FAILED",
           "Parking gate failed without a structured GateFailure payload.",
           "Returning exit 0 when parking gate reported ok=False.",
           "Inspect .workflow/state/70_parking_state.json and retry the parking gate.",

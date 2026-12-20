@@ -6,7 +6,7 @@ and curated permissive lookup links, all 49 Python per-scar JSON files under
 skills/makeflow/data/scars/python/, bundled SQLite registry compilation parity,
 Simple English/probe/keyword/SPDX provenance contracts, negative falsification,
 happy-path FTS5 and MCP workflow_query_scars recall, and isolated upstream sync
-survival (SCAR-TEST-08, SCAR-TEST-45, SCAR-LANG-PYTHON-SYS-0005, SCAR-TEST-50).
+survival (SCAR-TEST-0008, SCAR-TEST-0045, SCAR-LANG-PYTHON-SYS-0005, SCAR-TEST-0050).
 """
 
 import json
@@ -603,11 +603,11 @@ class TestPythonPolyglotIdiomaticDefaults(unittest.TestCase):
     guide = self._read_python_guide()
     for legacy_token in (
         "## Testable Script Pattern (BaseScript)",
-        "SCAR-AST-01",
-        "SCAR-TEST-45",
-        "SCAR-TEST-22",
-        "SCAR-ARCH-05",
-        "SCAR-PROC-159",
+        "SCAR-AST-0001",
+        "SCAR-TEST-0045",
+        "SCAR-TEST-0022",
+        "SCAR-ARCH-0005",
+        "SCAR-PROC-0159",
         "tempfile.TemporaryDirectory()",
     ):
       with self.subTest(legacy_token=legacy_token):
@@ -732,7 +732,7 @@ class TestPythonDomainScarsContractAndDiscovery(unittest.TestCase):
     self.assertEqual(len(python_rows), 50)
     self.assertIn("SCAR-LANG-PYTHON-SYS-0005", [row["id"] for row in python_rows])
 
-    # Negative falsification checks specific diagnostic tokens (SCAR-TEST-50).
+    # Negative falsification checks specific diagnostic tokens (SCAR-TEST-0050).
     sample_id = "SCAR-LANG-PYTHON-ASYNC-0001"
     assert_scar_negative_falsification(
         self, BUNDLED_SCARS_DB, sample_id, validator=validator

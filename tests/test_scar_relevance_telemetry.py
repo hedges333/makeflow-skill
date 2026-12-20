@@ -28,7 +28,7 @@ class TestQueryTermNormalizationAndStageReports(unittest.TestCase):
     self.assertTrue(is_filter_only_query(""))
     self.assertTrue(is_filter_only_query("   \t\n  "))
     self.assertTrue(is_filter_only_query("SCAR-LANG-PYTHON-DB-0001"))
-    self.assertTrue(is_filter_only_query("scar-arch-0022 SCAR-TEST-08"))
+    self.assertTrue(is_filter_only_query("scar-arch-0022 SCAR-TEST-0008"))
 
     self.assertFalse(is_filter_only_query("sqlite locking"))
     self.assertFalse(is_filter_only_query("SCAR-ARCH-0022 wire schema"))

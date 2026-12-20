@@ -1,4 +1,4 @@
-"""Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-06).
+"""Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-0006).
 
 Validates that directory paths in environment variables (such as TMPDIR,
 TEMP, TMP, CACHE_DIR, XDG_CACHE_HOME) exist and are writable before launching
@@ -172,7 +172,7 @@ def sanitize_runtime_env(
 
 
 class EnvPreflightScript(BaseScript):
-  """CLI runner for native runtime environment path pre-flight validation (SCAR-SYS-06, SCAR-ARCH-05)."""
+  """CLI runner for native runtime environment path pre-flight validation (SCAR-SYS-0006, SCAR-ARCH-0005)."""
 
   def __init__(self) -> None:
     """Initializes default path list state for pre-flight checks."""
@@ -188,7 +188,7 @@ class EnvPreflightScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="env_preflight.py",
-        description="Validate runtime environment directory paths exist and are writable (SCAR-SYS-06).",
+        description="Validate runtime environment directory paths exist and are writable (SCAR-SYS-0006).",
         epilog=(
             "Examples:\n"
             "  python3 scripts/env_preflight.py\n"

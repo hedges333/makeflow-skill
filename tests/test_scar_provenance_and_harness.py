@@ -6,7 +6,7 @@ reference_url), upsert/query/maintenance threading, unchanged upstream sync
 behavior, five polyglot language auto-detection rules, reusable hermetic
 contract-test helpers, and licensing/source policy documentation.
 All tests use in-memory SQLite, read-only URI opens, or TemporaryDirectory
-copies with mocked HTTP responses (SCAR-TEST-08, SCAR-TEST-45, SCAR-SYS-05).
+copies with mocked HTTP responses (SCAR-TEST-0008, SCAR-TEST-0045, SCAR-SYS-0005).
 """
 
 import io

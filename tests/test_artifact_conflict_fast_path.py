@@ -279,11 +279,11 @@ class TestArtifactConflictClassification(unittest.TestCase):
     self.assertFalse(decision.ok)
     self.assertIsNotNone(decision.failure)
     assert decision.failure is not None
-    self.assertEqual(decision.failure.scar_id, "GIT-20")
+    self.assertEqual(decision.failure.scar_id, "GIT-0020")
     self.assertEqual(decision.failure.code, "UPSTREAM_MAIN_CONFLICT")
     reflex_lower = decision.failure.reflex.lower()
     self.assertIn("without altering git state", reflex_lower)
-    self.assertIn("scar-git-25", reflex_lower)
+    self.assertIn("scar-git-0025", reflex_lower)
     self.assertIn("git rebase origin/main", reflex_lower)
     self.assertIn("rebuild-artifacts", reflex_lower)
     self.assertIn("relock-artifacts", reflex_lower)
@@ -314,7 +314,7 @@ class TestArtifactConflictClassification(unittest.TestCase):
   def test_format_artifact_conflict_reflex_supports_rebase_and_open_pr_merge_modes(
       self,
   ) -> None:
-    """format_artifact_conflict_reflex emits rebase pre-PR and forward merge on open PRs (SCAR-GIT-18)."""
+    """format_artifact_conflict_reflex emits rebase pre-PR and forward merge on open PRs (SCAR-GIT-0018)."""
     from lib.gates.main_sync import (
         DeterministicArtifactSpec,
         format_artifact_conflict_reflex,
@@ -330,14 +330,14 @@ class TestArtifactConflictClassification(unittest.TestCase):
     )
     self.assertIn("git rebase origin/main", rebase_msg)
     self.assertIn("relock-artifacts", rebase_msg)
-    self.assertIn("SCAR-GIT-25", rebase_msg)
+    self.assertIn("SCAR-GIT-0025", rebase_msg)
 
     merge_msg = format_artifact_conflict_reflex(
         "origin/main", (spec,), integration_mode="merge"
     )
     self.assertIn("git fetch origin main && git merge origin/main", merge_msg)
     self.assertIn("relock-artifacts", merge_msg)
-    self.assertIn("SCAR-GIT-25", merge_msg)
+    self.assertIn("SCAR-GIT-0025", merge_msg)
 
     with self.assertRaises(ValueError):
       format_artifact_conflict_reflex(
@@ -620,7 +620,7 @@ class TestArtifactRelockGate(unittest.TestCase):
       self.assertFalse(ArtifactSyncStateStore(state_dir).exists())
 
   def test_artifact_only_open_pr_merge_fast_path_relocks_in_place(self) -> None:
-    """Open-PR forward git merge origin/main with artifact-only conflict re-locks in place (SCAR-GIT-18)."""
+    """Open-PR forward git merge origin/main with artifact-only conflict re-locks in place (SCAR-GIT-0018)."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.gates.artifact_relock import (
         ArtifactRebuildRequest,
@@ -1271,7 +1271,7 @@ class TestArtifactRelockGate(unittest.TestCase):
   def test_check_main_sync_emits_open_pr_merge_reflex_for_artifact_and_mixed_conflicts(
       self,
   ) -> None:
-    """check-main-sync and evaluate_main_sync_gate emit forward merge at T70-T80 and rebase pre-PR (SCAR-GIT-18)."""
+    """check-main-sync and evaluate_main_sync_gate emit forward merge at T70-T80 and rebase pre-PR (SCAR-GIT-0018)."""
     from lib.active_state import ActiveStateStore, ActiveTargetState
     from lib.gates.artifact_relock import infer_sync_integration_mode
     from lib.gates.main_sync import evaluate_main_sync_gate
@@ -1520,7 +1520,7 @@ class TestArtifactFastPathDocsAndScars(unittest.TestCase):
   def test_scars_git_20_and_git_23_document_deterministic_artifact_fast_path(
       self,
   ) -> None:
-    """SCAR-GIT-20 and SCAR-GIT-23 document sync.deterministicArtifacts, relock-artifacts, and fallback."""
+    """SCAR-GIT-0020 and SCAR-GIT-0023 document sync.deterministicArtifacts, relock-artifacts, and fallback."""
     text = self._read_rel(
         "skills", "makeflow", "references", "scars", "git_and_shell.md"
     )

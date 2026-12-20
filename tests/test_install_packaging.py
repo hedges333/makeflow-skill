@@ -887,7 +887,7 @@ class TestInstallPackagingAllowlist(unittest.TestCase):
       self.assertEqual(os.listdir(str(fx["tmp_dir"])), [])
 
   def test_makefile_validate_failure_emits_doc16_reflex_and_cleans_temp_dir(self):
-    """make validate emits DOC-16 reflex and exits 2 when staged validation fails."""
+    """make validate emits DOC-0016 reflex and exits 2 when staged validation fails."""
     with tempfile.TemporaryDirectory() as base_dir:
       fx = _create_packaging_fixture(base_dir, with_agy=True, validate_exit=1)
       proc = subprocess.run(
@@ -908,7 +908,7 @@ class TestInstallPackagingAllowlist(unittest.TestCase):
           check=False,
       )
       self.assertEqual(proc.returncode, 2, proc.stderr)
-      self.assertIn("DOC-16", proc.stderr)
+      self.assertIn("DOC-0016", proc.stderr)
       self.assertIn("PLUGIN_MANIFEST_VALIDATION_FAILED", proc.stderr)
       calls = _read_agy_calls(str(fx["agy_log"]))
       self.assertEqual(len(calls), 1)

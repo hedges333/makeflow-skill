@@ -457,14 +457,14 @@ def _evaluate_git_tokens_safety(
     if verdict.rule == "git_stash_mutate":
       return (
           False,
-          f"Git stash mutation blocked (SCAR-GIT-31): git stash {verdict.detail}. "
+          f"Git stash mutation blocked (SCAR-GIT-0031): git stash {verdict.detail}. "
           "Keep edits on the feature branch, use an ephemeral git worktree, "
           "or ask the operator.",
       )
     if verdict.rule == "git_autostash":
       return (
           False,
-          f"Git autostash blocked (SCAR-GIT-31): git {verdict.detail}. "
+          f"Git autostash blocked (SCAR-GIT-0031): git {verdict.detail}. "
           "Keep edits on the feature branch, use an ephemeral git worktree, "
           "or ask the operator.",
       )

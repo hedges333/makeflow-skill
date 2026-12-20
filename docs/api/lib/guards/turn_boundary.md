@@ -9,8 +9,8 @@ Declarative target configuration, turn-boundary guard, and subagent halt airlock
 Enforces:
 1. Pause gates (T20, T42, T45, T50, T60, T75) and pause-gated shell commands
    (git commit, git push, gh pr merge) require an intervening human USER_INPUT
-   turn (SCAR-PROC-102).
-2. Deterministic supervisory halt airlock (SCAR-PROC-95) blocking concurrent
+   turn (SCAR-PROC-0102).
+2. Deterministic supervisory halt airlock (SCAR-PROC-0095) blocking concurrent
    Depth-0 supervisor tool calls while Makeflow phase subagents execute.
 
 ## Functions
@@ -140,7 +140,7 @@ Checks if a PLANNER_RESPONSE step entered the specified pause gate.
 Inspects each element of ``step["tool_calls"]`` independently so a
 self-denied bundled call or an advance to another target never masks a
 sibling parallel tool call that enters ``gate`` or writes one of its
-``entryCards`` (SCAR-PROC-102). Preserves optional ``default_state_dir=""``
+``entryCards`` (SCAR-PROC-0102). Preserves optional ``default_state_dir=""``
 for backward compatibility (SCAR-API-0002).
 
 Args:
@@ -172,7 +172,7 @@ Returns the latest active target reached in transcript steps, active_target.json
 
 Ignores ``COMPLETE`` records persisted in ``active_target.json`` by
 ``make finish`` so completed workspaces never trigger ``T80``/``T90``
-post-landing pause-gate exemptions (SCAR-PROC-102).
+post-landing pause-gate exemptions (SCAR-PROC-0102).
 
 Args:
   steps: Iterable of parsed transcript step dictionaries.
@@ -263,7 +263,7 @@ Args:
   workspace_dir: Optional workspace root directory override.
 
 Returns:
-  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08``
+  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-0008``
   ``REVIEW_CHAT_TEMPLATE_VIOLATION`` Vector 4 Reflex when denied.
 
 ### `evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir = None)`
@@ -282,9 +282,9 @@ Returns:
 
 Verifies ask_question is not called at pause gates and has fresh chat context.
 
-Enforces SCAR-PROC-161 (prohibiting ``ask_question`` at pause gates
+Enforces SCAR-PROC-0161 (prohibiting ``ask_question`` at pause gates
 ``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring fresh
+pause-gate entry card in the same turn) and SCAR-HCI-0008 (requiring fresh
 assistant markdown content on the active ``ask_question`` step or in an
 uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
 pre-tool narration). Preserves optional ``state_dir=None`` default for
@@ -355,7 +355,7 @@ Args:
   from_target: Optional source target ID for the ``finish`` transition.
 
 Returns:
-  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08`` Vector 4
+  Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-0008`` Vector 4
   Reflex when denied.
 
 ### `verify_mcp_gate_exit(state_dir, current_target, next_target, transcript_path = '')`
@@ -423,7 +423,7 @@ Returns:
 
 ### `evaluate_subagent_airlock(payload, state_dir)`
 
-Enforces SCAR-PROC-95 deterministic supervisory halt while phase subagents run.
+Enforces SCAR-PROC-0095 deterministic supervisory halt while phase subagents run.
 
 Args:
   payload: PreToolUse hook payload dictionary.

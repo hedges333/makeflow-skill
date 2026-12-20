@@ -32,7 +32,7 @@
   "wound": "Review bots scan touched files and flag widespread pre-existing codebase debt across untouched code. The agent edits dozens of unrelated sites inside the active branch. The pull request swells in size, obscures git history, and stalls review.",
   "trap": "When a bot reports a real flaw, the agent tries to fix every occurrence across the repository. It mixes narrow pull request scope with repository-wide refactoring.",
   "circuit_breaker": null,
-  "reflex": "Keep inline triage fixes strictly surgical on lines or tests directly touched by the active branch. Refuse inline expansion when a finding reflects multi-site pre-existing debt outside the current diff. Search open issues with `gh issue list` first to check for existing duplicates per `SCAR-PROC-108`. Propose a separate follow-up backlog ticket to the human operator and wait for explicit confirmation before filing.",
+  "reflex": "Keep inline triage fixes strictly surgical on lines or tests directly touched by the active branch. Refuse inline expansion when a finding reflects multi-site pre-existing debt outside the current diff. Search open issues with `gh issue list` first to check for existing duplicates per `SCAR-PROC-0108`. Propose a separate follow-up backlog ticket to the human operator and wait for explicit confirmation before filing.",
   "socratic_probe": "Which files sit outside the active pull request diff if you remediate this pre-existing pattern inline? Did you search open issues and ask the operator before proposing a decoupled backlog ticket?",
   "keywords": [
     "review bot triage",
@@ -46,7 +46,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep local containment and systemic debt decoupling. Require open-issue deduplication and explicit human confirmation before creating any backlog ticket per SCAR-PROC-108.",
+  "override_notes": "Keep local containment and systemic debt decoupling. Require open-issue deduplication and explicit human confirmation before creating any backlog ticket per SCAR-PROC-0108.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

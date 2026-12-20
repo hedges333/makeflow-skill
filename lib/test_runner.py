@@ -751,7 +751,7 @@ class ParallelTestRunner:
 
 
 class RunTestsScript(BaseScript):
-  """BaseScript CLI controller for the stdlib parallel test runner (GH-548, SCAR-ARCH-05)."""
+  """BaseScript CLI controller for the stdlib parallel test runner (GH-548, SCAR-ARCH-0005)."""
 
   def __init__(self) -> None:
     """Initializes default runner configuration state."""

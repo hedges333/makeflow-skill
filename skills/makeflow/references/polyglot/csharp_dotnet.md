@@ -52,7 +52,7 @@ Follow three database safety rules in .NET tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `*.csproj` for `<GenerateDocumentationFile>true</GenerateDocumentationFile>` or `docfx.json` at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `*.csproj` for `<GenerateDocumentationFile>true</GenerateDocumentationFile>` or `docfx.json` at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write XML comments using `/// <summary>`, `<param name="...">`, `<returns>`, and `<exception>` tags on public members.
 - **Documentation Tree Assembly Command**: Run `dotnet build -warnaserror:CS1591` or `docfx build --warningsAsErrors` to verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `CS1591` missing XML comment warnings, stale `<param>` names, or broken `<see cref="..."/>` links.

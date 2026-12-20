@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit tests for BaseScript lifecycle (SCAR-ARCH-05)."""
+"""Hermetic unit tests for BaseScript lifecycle (SCAR-ARCH-0005)."""
 
 import ast
 import io
@@ -361,7 +361,7 @@ class TestBaseScript(unittest.TestCase):
 
 
 class TestThreeLayerArchitectureInvariants(unittest.TestCase):
-  """Verifies GH-169 / SCAR-ARCH-05 three-layer separation of lib/, scripts/, and tests/."""
+  """Verifies GH-169 / SCAR-ARCH-0005 three-layer separation of lib/, scripts/, and tests/."""
 
   def test_lib_package_exists_and_has_no_shebangs(self):
     """Verifies lib/__init__.py exists and no file under lib/ (recursively) starts with a shebang (#!)."""

@@ -29,7 +29,7 @@
   "wound": "Repeating push-and-review cycles for automated bot comments wastes tokens, adds PR churn, and triggers repeated pre-push checks. Naive fixes for isolated bot nitpicks introduce new regressions. By Round 3, automated bots often shift from structural findings to speculative warnings or circular style arguments.",
   "trap": "The agent assumes every automated review comment requires another code edit and push until the bot stops commenting. That assumption ignores diminishing returns from automated review bots.",
   "circuit_breaker": null,
-  "reflex": "Cap unattended automated bot remediation loops at two push rounds.\n\n$$\\operatorname{BotRounds} \\le 2$$\n\n1. Stop speculative code edits once automated bot triage reaches Round 3.\n2. Inspect the AST and control flow to verify whether a persistent bot claim is technically valid.\n3. Record the verified finding in Target 70 triage. Post a concise technical defense on the PR when a bot claim is invalid.\n4. Propose a follow-up issue for valid out-of-scope debt only with explicit human confirmation under `SCAR-PROC-108`.\n5. Present the triage summary at the Target 75 landing gate for human steering.\n6. Honor explicit human operator requests for extra verification rounds during supervised sessions under `SCAR-PROC-75`.",
+  "reflex": "Cap unattended automated bot remediation loops at two push rounds.\n\n$$\\operatorname{BotRounds} \\le 2$$\n\n1. Stop speculative code edits once automated bot triage reaches Round 3.\n2. Inspect the AST and control flow to verify whether a persistent bot claim is technically valid.\n3. Record the verified finding in Target 70 triage. Post a concise technical defense on the PR when a bot claim is invalid.\n4. Propose a follow-up issue for valid out-of-scope debt only with explicit human confirmation under `SCAR-PROC-0108`.\n5. Present the triage summary at the Target 75 landing gate for human steering.\n6. Honor explicit human operator requests for extra verification rounds during supervised sessions under `SCAR-PROC-0075`.",
   "socratic_probe": "How many automated bot push rounds have already run on the pull request? When automated bot comments repeat at Round 3, what Target 70 evidence should replace further code edits?",
   "keywords": [
     "Target 70 bot triage",
@@ -43,7 +43,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Replace autonomous Linear ticket filing and Step 15 with Makeflow Target 70/75 triage and explicit human confirmation per SCAR-PROC-108.",
+  "override_notes": "Replace autonomous Linear ticket filing and Step 15 with Makeflow Target 70/75 triage and explicit human confirmation per SCAR-PROC-0108.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

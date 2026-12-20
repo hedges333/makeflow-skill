@@ -46,7 +46,7 @@ Follow three safety rules in C++ tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `Doxyfile` or `CMakeLists.txt` (`find_package(Doxygen)`) and existing header comments before writing code (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `Doxyfile` or `CMakeLists.txt` (`find_package(Doxygen)`) and existing header comments before writing code (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Use `Doxygen` blocks (`/** ... */`) with `@param` and `@return` tags above public declarations in `include/`.
 - **Documentation Tree Assembly Command**: Run `doxygen Doxyfile` with `WARN_AS_ERROR = YES` so missing parameter docs fail the build.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` tags that mismatch function signatures, undocumented public headers, or broken `Doxygen` references.

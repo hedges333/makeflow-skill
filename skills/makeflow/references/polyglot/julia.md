@@ -46,7 +46,7 @@ Follow three isolation rules in Julia tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `docs/make.jl` and `docs/Project.toml` for `Documenter.jl` setup at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `docs/make.jl` and `docs/Project.toml` for `Documenter.jl` setup at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write triple-quoted Julia docstrings with signature headers and examples above exported functions and types.
 - **Documentation Tree Assembly Command**: Run `julia --project=docs docs/make.jl` to build and verify the `Documenter.jl` documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag missing `@docs` blocks in `Documenter.jl`, stale method signatures, or undocumented exported symbols.

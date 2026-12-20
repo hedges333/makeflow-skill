@@ -8,7 +8,7 @@ Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274).
 
 Validates Git working-tree cleanliness, ``.git/info/exclude`` rules, leftover
 state-card hygiene, multi-workspace mutex locks, remote conflict and blocker
-checks, structured ``10_ticket.json`` persistence (SCAR-ARCH-10), and receipt
+checks, structured ``10_ticket.json`` persistence (SCAR-ARCH-0010), and receipt
 archival/cleanup on release.
 
 ## Classes

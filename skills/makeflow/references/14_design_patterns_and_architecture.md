@@ -100,7 +100,7 @@ Game engines include Godot, Haxe Flixel or Heaps, Unity, Unreal, SDL, and Raylib
 
 Procedural CLI scripts and standalone automation utilities often resist clean unit testing. When scripts execute procedural code at the top level or within a monolithic procedural block, test suites are forced to invoke slow OS subprocesses or mutate global variables. Moreover, calling process termination functions (`sys.exit()`, `process.exit()`, `os.Exit()`) inside business logic aborts the test runner itself.
 
-Under `SCAR-ARCH-05`, encapsulate script execution in class objects or runner structures using the classic GoF **Template Method** pattern (`BaseScript`). Separate Python modules into three layers:
+Under `SCAR-ARCH-0005`, encapsulate script execution in class objects or runner structures using the classic GoF **Template Method** pattern (`BaseScript`). Separate Python modules into three layers:
 
 1. Put reusable classes, validators, and `BaseScript` subclasses in `lib/` (such as `lib/base_script.py`) without executable shebang headers.
 2. Keep `scripts/` strictly for thin executable CLI wrappers (`sys.exit(ScriptClass().execute())`) that import from `lib/` and never from peer scripts.
@@ -128,7 +128,7 @@ The Template Method (`execute()`) controls execution flow across five distinct l
 Keep this architecture manual language-agnostic.
 Read the stack-specific `BaseScript` or `Runner` example in each matching polyglot guide.
 
-- **Python**: Read the `BaseScript` example and `SCAR-AST-01` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
+- **Python**: Read the `BaseScript` example and `SCAR-AST-0001` ast-lint note in [`polyglot/python.md`](./polyglot/python.md).
 - **TypeScript**: Read the `BaseScript` example in [`polyglot/typescript.md`](./polyglot/typescript.md).
 - **JavaScript**: Read the `BaseScript` example in [`polyglot/javascript.md`](./polyglot/javascript.md).
 - **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
@@ -143,10 +143,10 @@ Cohesion means grouping closely related responsibilities inside one focused modu
 Plan module decomposition during Target 15 archaeology and Target 20 planning instead of refactoring bloated files late.
 
 1. Keep each new module focused on one domain responsibility with a clear public interface.
-2. Place reusable logic in library layers, thin wrappers in entrypoints, and suites in tests (`SCAR-ARCH-08`).
+2. Place reusable logic in library layers, thin wrappers in entrypoints, and suites in tests (`SCAR-ARCH-0008`).
 3. If a new module mixes unrelated concerns or grows hard to scan, split it into cohesive collaborators.
 4. Avoid speculative base classes and pass-through wrappers that add zero validation or transformation.
-5. If an existing module is oversized, keep edits scoped and flag structural debt at Target 20 (`SCAR-ARCH-08`).
+5. If an existing module is oversized, keep edits scoped and flag structural debt at Target 20 (`SCAR-ARCH-0008`).
 
 ---
 

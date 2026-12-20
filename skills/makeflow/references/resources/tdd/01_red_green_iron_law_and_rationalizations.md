@@ -7,7 +7,7 @@ This module defines the test-first iron law, meaningful Red verification, test a
 
 ## 1. The test-first iron law
 
-Write no production code without a failing test first (`SCAR-TEST-48`).
+Write no production code without a failing test first (`SCAR-TEST-0048`).
 If you write production code before a failing test, delete that production code and start fresh from the failing test.
 Never keep premature production code as a reference while writing tests afterward.
 
@@ -16,7 +16,7 @@ A test that never fails can hide a broken assertion, a wrong mock, or an unexecu
 
 ## 2. Meaningful Red verification
 
-Not every non-zero exit code proves a valid Red phase (`SCAR-TEST-48`).
+Not every non-zero exit code proves a valid Red phase (`SCAR-TEST-0048`).
 Before you run `witness-red`, inspect the test runner failure output carefully:
 
 1. Confirm that the test fails on missing or wrong behavior rather than a syntax error.
@@ -35,8 +35,8 @@ Without a negative case, a misconfigured matcher can pass silently on empty or m
 
 Good unit tests follow the FIRST criteria from `AsiaOstrich/universal-dev-standards`:
 
-- **Fast**: Run pure unit tests in memory in milliseconds so inner loops stay tight (`SCAR-TEST-08`, `SCAR-TEST-09`).
-- **Independent**: Give each test its own fixtures and ephemeral temporary directory so execution order never matters (`SCAR-TEST-45`).
+- **Fast**: Run pure unit tests in memory in milliseconds so inner loops stay tight (`SCAR-TEST-0008`, `SCAR-TEST-0009`).
+- **Independent**: Give each test its own fixtures and ephemeral temporary directory so execution order never matters (`SCAR-TEST-0045`).
 - **Repeatable**: Eliminate live clocks, network calls, and random seeds without fixed injection so runs give identical results.
 - **Self-Validating**: Express pass or fail through explicit assertions rather than manual log inspection.
 - **Timely**: Write each test right before the minimal production slice that satisfies it.
@@ -49,7 +49,7 @@ Structure every test body into three clear visual sections:
 2. **Act**: Invoke the single public seam or command under test.
 3. **Assert**: Check observable outputs, state transitions, or boundary calls with explicit literal values.
 
-Keep each test focused on one behavior with a behavioral domain name (`SCAR-TEST-22`).
+Keep each test focused on one behavior with a behavioral domain name (`SCAR-TEST-0022`).
 If a test name contains `and`, split it into two focused tests.
 
 ## 4. Tests as executable prompts
@@ -62,7 +62,7 @@ The failing test locks the exact defect and prevents speculative fixes in unrela
 ## 5. Agent rationalization counters
 
 Coding agents frequently invent plausible excuses to bypass TDD under time or context pressure.
-Treat every excuse in this table as an immediate stop signal (`SCAR-TEST-48`):
+Treat every excuse in this table as an immediate stop signal (`SCAR-TEST-0048`):
 
 | Agent rationalization | Reality and mandatory counter |
 | :--- | :--- |

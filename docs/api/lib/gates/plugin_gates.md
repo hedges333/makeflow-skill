@@ -8,7 +8,7 @@ Plugin manifest completeness and SKILL.md context-budget gates (GH-274).
 
 Validates that all required Makeflow plugin manifests exist and that
 ``skills/makeflow/SKILL.md`` remains within its context byte ceiling
-(SCAR-PROC-99, SCAR-DOC-16).
+(SCAR-PROC-0099, SCAR-DOC-0016).
 
 ## Functions
 

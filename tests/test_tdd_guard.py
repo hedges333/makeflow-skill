@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit and Make boundary tests for cryptographically anchored TDD receipts (GH-53, SCAR-TEST-12)."""
+"""Hermetic unit and Make boundary tests for cryptographically anchored TDD receipts (GH-53, SCAR-TEST-0012)."""
 
 import io
 import json
@@ -144,7 +144,7 @@ def _seed_required_plugin_files(repo_dir: str) -> None:
 
 
 class TestTddGuardScript(unittest.TestCase):
-  """Hermetic unit tests for TddGuardScript (SCAR-ARCH-05, SCAR-TEST-12)."""
+  """Hermetic unit tests for TddGuardScript (SCAR-ARCH-0005, SCAR-TEST-0012)."""
 
   def test_inherits_base_script_and_isolates_streams(self):
     self.assertTrue(issubclass(TddGuardScript, BaseScript))
@@ -227,7 +227,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] RED_PHASE_PASSED_UNEXPECTEDLY", err.getvalue()
+          "[SCAR-ID: TEST-0012] RED_PHASE_PASSED_UNEXPECTEDLY", err.getvalue()
       )
       self.assertFalse(os.path.exists(_receipt_path(tmpdir)))
 
@@ -262,7 +262,7 @@ class TestTddGuardScript(unittest.TestCase):
             stderr=err,
         )
         self.assertEqual(code, 2, f"Expected exit 2 for --test-dir={bad_dir!r}")
-        self.assertIn("[SCAR-ID: TEST-12]", err.getvalue())
+        self.assertIn("[SCAR-ID: TEST-0012]", err.getvalue())
 
       for empty_cmd in ("", "   "):
         err_cmd = io.StringIO()
@@ -280,7 +280,7 @@ class TestTddGuardScript(unittest.TestCase):
             stderr=err_cmd,
         )
         self.assertEqual(code_cmd, 2)
-        self.assertIn("[SCAR-ID: TEST-12]", err_cmd.getvalue())
+        self.assertIn("[SCAR-ID: TEST-0012]", err_cmd.getvalue())
 
   def test_verify_green_happy_path_and_transient_cache_immunity(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -371,7 +371,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_swap, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] COMMAND_MISMATCH", err_swap.getvalue()
+          "[SCAR-ID: TEST-0012] COMMAND_MISMATCH", err_swap.getvalue()
       )
 
       # 1b. Attempt --test-dir swap
@@ -389,7 +389,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_dir, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_dir.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_dir.getvalue()
       )
 
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -430,7 +430,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_conftest, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_conftest.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_conftest.getvalue()
       )
       self.assertIn("conftest.py", err_conftest.getvalue())
       os.remove(conftest_path)
@@ -450,7 +450,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_mod, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_mod.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_mod.getvalue()
       )
       self.assertIn("test_calc.py", err_mod.getvalue())
 
@@ -464,7 +464,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_del, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_del.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_del.getvalue()
       )
 
       # Restore tracked test file, then test adding a symlink inside tests/
@@ -480,7 +480,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_sym, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_sym.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_sym.getvalue()
       )
       os.unlink(sym_path)
 
@@ -533,7 +533,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_head, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] HEAD_MOVED_DURING_RED_PHASE", err_head.getvalue()
+          "[SCAR-ID: TEST-0012] HEAD_MOVED_DURING_RED_PHASE", err_head.getvalue()
       )
 
       # Explicit --allow-head-move succeeds while preserving forensic collision history
@@ -648,7 +648,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] MISSING_RED_RECEIPT", err_missing.getvalue()
+          "[SCAR-ID: TEST-0012] MISSING_RED_RECEIPT", err_missing.getvalue()
       )
 
       # 2. Malformed JSON receipt
@@ -666,7 +666,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] CORRUPT_RED_RECEIPT", err_malformed.getvalue()
+          "[SCAR-ID: TEST-0012] CORRUPT_RED_RECEIPT", err_malformed.getvalue()
       )
       os.remove(rpath)
 
@@ -699,7 +699,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] GREEN_VERIFICATION_FAILED",
+          "[SCAR-ID: TEST-0012] GREEN_VERIFICATION_FAILED",
           err_still_red.getvalue(),
       )
 
@@ -721,7 +721,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] CORRUPT_RED_RECEIPT", err_seal_cmd.getvalue()
+          "[SCAR-ID: TEST-0012] CORRUPT_RED_RECEIPT", err_seal_cmd.getvalue()
       )
 
       # 5. Direct JSON tampering of test_tree_hash without updating receipt_seal
@@ -740,7 +740,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] CORRUPT_RED_RECEIPT", err_seal_hash.getvalue()
+          "[SCAR-ID: TEST-0012] CORRUPT_RED_RECEIPT", err_seal_hash.getvalue()
       )
 
   def test_json_mode_and_subprocess_error_resilience(self):
@@ -756,7 +756,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(code_json, 2)
       payload = json.loads(err_json.getvalue())
-      self.assertEqual(payload["scar_id"], "SCAR-TEST-12")
+      self.assertEqual(payload["scar_id"], "SCAR-TEST-0012")
       self.assertEqual(payload["violation_code"], "MISSING_RED_RECEIPT")
       self.assertEqual(payload["exit_code"], 2)
 
@@ -785,7 +785,7 @@ class TestTddGuardScript(unittest.TestCase):
         )
         self.assertEqual(code_sh_os, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] TEST_COMMAND_EXECUTION_ERROR",
+            "[SCAR-ID: TEST-0012] TEST_COMMAND_EXECUTION_ERROR",
             err_sh_os.getvalue(),
         )
 
@@ -808,7 +808,7 @@ class TestTddGuardScript(unittest.TestCase):
             stderr=err_os,
         )
         self.assertEqual(code_os, 2)
-        self.assertIn("[SCAR-ID: TEST-12]", err_os.getvalue())
+        self.assertIn("[SCAR-ID: TEST-0012]", err_os.getvalue())
 
   def test_synthesized_state_makefile_end_to_end_integration(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -858,7 +858,7 @@ class TestTddGuardScript(unittest.TestCase):
           check=False,
       )
       self.assertEqual(p_swap.returncode, 2)
-      self.assertIn("[SCAR-ID: TEST-12] COMMAND_MISMATCH", p_swap.stderr)
+      self.assertIn("[SCAR-ID: TEST-0012] COMMAND_MISMATCH", p_swap.stderr)
 
       # Fix src/calc.py and run verify-green via Make
       _fix_calc_bug(tmpdir)
@@ -900,7 +900,7 @@ class TestTddGuardScript(unittest.TestCase):
       self.assertEqual(proc_missing.returncode, 2)
       self.assertEqual(proc_missing.stdout, "")
       self.assertIn(
-          "[SCAR-ID: TEST-12] MISSING_RED_RECEIPT", proc_missing.stderr
+          "[SCAR-ID: TEST-0012] MISSING_RED_RECEIPT", proc_missing.stderr
       )
 
   def _assert_pid_terminated(self, pid: int) -> None:
@@ -952,7 +952,7 @@ class TestTddGuardScript(unittest.TestCase):
         self.assertEqual(code_red, 2)
         self.assertLess(elapsed_red, 3.0)
         self.assertIn(
-            "[SCAR-ID: TEST-12] TEST_COMMAND_EXECUTION_ERROR",
+            "[SCAR-ID: TEST-0012] TEST_COMMAND_EXECUTION_ERROR",
             err_red.getvalue(),
         )
         self.assertTrue(os.path.isfile(red_pid_file))
@@ -1045,7 +1045,7 @@ class TestTddGuardScript(unittest.TestCase):
         self.assertEqual(code_green, 2)
         self.assertLess(elapsed_green, 3.0)
         self.assertIn(
-            "[SCAR-ID: TEST-12] TEST_COMMAND_EXECUTION_ERROR",
+            "[SCAR-ID: TEST-0012] TEST_COMMAND_EXECUTION_ERROR",
             err_green.getvalue(),
         )
         self.assertTrue(os.path.isfile(green_pid_file))
@@ -1356,7 +1356,7 @@ class TestTddGuardScript(unittest.TestCase):
         )
         self.assertEqual(code_col, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] COMMAND_MISMATCH", err_col.getvalue()
+            "[SCAR-ID: TEST-0012] COMMAND_MISMATCH", err_col.getvalue()
         )
         self.assertIn(
             "(receipt rollback write failed: read-only disk)",
@@ -1379,7 +1379,7 @@ class TestTddGuardScript(unittest.TestCase):
         )
         self.assertEqual(code_reg, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GREEN_VERIFICATION_FAILED", err_reg.getvalue()
+            "[SCAR-ID: TEST-0012] GREEN_VERIFICATION_FAILED", err_reg.getvalue()
         )
         self.assertIn(
             "(receipt rollback write failed: read-only disk)",
@@ -1484,7 +1484,7 @@ class TestTddGuardScript(unittest.TestCase):
             rc_hook, 2, f"Expected exit 2 when injecting {rel_hook}"
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_hook.getvalue()
+            "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_hook.getvalue()
         )
         self.assertIn(rel_hook, err_hook.getvalue())
         with open(_receipt_path(tmpdir), "r", encoding="utf-8") as rf:
@@ -1505,7 +1505,7 @@ class TestTddGuardScript(unittest.TestCase):
       expected_log_len += 1
       self.assertEqual(rc_sym, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_sym.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_sym.getvalue()
       )
       self.assertIn(sym_rel, err_sym.getvalue())
 
@@ -1558,7 +1558,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_mod_cf.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_mod_cf.getvalue()
       )
       self.assertIn("conftest.py", err_mod_cf.getvalue())
 
@@ -1574,7 +1574,7 @@ class TestTddGuardScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: TEST-12] EACCES_TEST_TAMPERING", err_del_cf.getvalue()
+          "[SCAR-ID: TEST-0012] EACCES_TEST_TAMPERING", err_del_cf.getvalue()
       )
       self.assertIn("conftest.py", err_del_cf.getvalue())
 
@@ -1800,7 +1800,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_scratch, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
           err_scratch.getvalue(),
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -1828,7 +1828,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_missing, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
           err_missing.getvalue(),
       )
 
@@ -1865,7 +1865,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_late, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
           err_late.getvalue(),
       )
 
@@ -1885,7 +1885,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_tree, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
           err_tree.getvalue(),
       )
 
@@ -1906,7 +1906,7 @@ class TestTddGuardScript(unittest.TestCase):
         )
         self.assertEqual(rc_trav, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+            "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
             err_trav.getvalue(),
         )
 
@@ -1926,7 +1926,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_vg, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE",
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE",
           err_vg.getvalue(),
       )
 
@@ -2003,7 +2003,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_missing, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] TRIVIAL_WITNESS_LINE", err_missing.getvalue()
+          "[SCAR-ID: TEST-0012] TRIVIAL_WITNESS_LINE", err_missing.getvalue()
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
         self.assertFalse(json.load(f)["verified_green"])
@@ -2032,7 +2032,7 @@ class TestTddGuardScript(unittest.TestCase):
         )
         self.assertEqual(rc_mal, 2, f"Expected 2 for cite={mal_cite}")
         self.assertIn(
-            "[SCAR-ID: TEST-12] TRIVIAL_WITNESS_LINE",
+            "[SCAR-ID: TEST-0012] TRIVIAL_WITNESS_LINE",
             err_mal.getvalue(),
         )
 
@@ -2054,7 +2054,7 @@ class TestTddGuardScript(unittest.TestCase):
             rc_triv, 2, f"Expected line {line_no} to be rejected as trivial"
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] TRIVIAL_WITNESS_LINE",
+            "[SCAR-ID: TEST-0012] TRIVIAL_WITNESS_LINE",
             err_triv.getvalue(),
         )
 
@@ -2145,7 +2145,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(rc_moved, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] HEAD_MOVED_DURING_RED_PHASE",
+          "[SCAR-ID: TEST-0012] HEAD_MOVED_DURING_RED_PHASE",
           err_moved.getvalue(),
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -2285,7 +2285,7 @@ class TestTddGuardScript(unittest.TestCase):
       )
       self.assertEqual(p_cite_bad.returncode, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] UNCOMMITTED_WITNESS_FILE", p_cite_bad.stderr
+          "[SCAR-ID: TEST-0012] UNCOMMITTED_WITNESS_FILE", p_cite_bad.stderr
       )
 
       # Fix calc bug and run verify-green via Make with CITE
@@ -2348,7 +2348,7 @@ class TestTddGuardScript(unittest.TestCase):
           stderr=err_seal,
       )
       self.assertEqual(code_tampered, 2)
-      self.assertIn("[SCAR-ID: TEST-12] CORRUPT_RED_RECEIPT", err_seal.getvalue())
+      self.assertIn("[SCAR-ID: TEST-0012] CORRUPT_RED_RECEIPT", err_seal.getvalue())
 
   def test_verify_green_and_citation_detect_governance_toolchain_tampering(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -2409,7 +2409,7 @@ class TestTddGuardScript(unittest.TestCase):
           stderr=err_green,
       )
       self.assertEqual(code_green, 2)
-      self.assertIn("[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED", err_green.getvalue())
+      self.assertIn("[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED", err_green.getvalue())
 
       # Check collision logged in forensic_log and rollback verified_green
       rpath = _receipt_path(tmpdir)
@@ -2427,7 +2427,7 @@ class TestTddGuardScript(unittest.TestCase):
           stderr=err_cite,
       )
       self.assertEqual(code_cite, 2)
-      self.assertIn("[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED", err_cite.getvalue())
+      self.assertIn("[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED", err_cite.getvalue())
 
   def test_non_governance_scripts_modification_allowed_during_green(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -2558,7 +2558,7 @@ class TestTddGuardScript(unittest.TestCase):
           stderr=err_green,
       )
       self.assertEqual(code_green, 2)
-      self.assertIn("[SCAR-ID: ARCH-06] STATE_MAKEFILE_TAMPERED", err_green.getvalue())
+      self.assertIn("[SCAR-ID: ARCH-0006] STATE_MAKEFILE_TAMPERED", err_green.getvalue())
 
       rpath = _receipt_path(tmpdir)
       with open(rpath, "r", encoding="utf-8") as f:
@@ -2566,7 +2566,7 @@ class TestTddGuardScript(unittest.TestCase):
       self.assertFalse(receipt["verified_green"])
       collisions = [c for c in receipt.get("forensic_log", []) if c.get("violation_code") == "STATE_MAKEFILE_TAMPERED"]
       self.assertTrue(collisions, "Expected STATE_MAKEFILE_TAMPERED collision in forensic_log")
-      self.assertEqual(collisions[0].get("scar_id"), "SCAR-ARCH-06")
+      self.assertEqual(collisions[0].get("scar_id"), "SCAR-ARCH-0006")
 
 
 class TestTddGuardMakeEnvSanitization(unittest.TestCase):
@@ -3081,7 +3081,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
 
@@ -3099,7 +3099,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
 
@@ -3118,7 +3118,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       )
       self.assertEqual(rc_del_script, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+          "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
           err_del_script.getvalue(),
       )
 
@@ -3187,7 +3187,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2, f"Expected exit 2 for {sub_args}, got {rc}")
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
 
@@ -3219,7 +3219,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2, f"Expected exit 2 for {sub_args}, got {rc}")
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
 
@@ -3272,7 +3272,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc_green, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_green.getvalue(),
         )
         with open(_receipt_path(consumer_dir), "r", encoding="utf-8") as f:
@@ -3498,7 +3498,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
         self.assertNotIn("witnessed_head_sha", err_buf.getvalue())
@@ -3560,7 +3560,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
         )
         self.assertEqual(rc, 2)
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
         with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -3610,7 +3610,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       )
       self.assertEqual(rc_del, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+          "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
           err_del.getvalue(),
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -3661,7 +3661,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       )
       self.assertEqual(rc_new, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+          "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
           err_new.getvalue(),
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -3742,7 +3742,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
       )
       self.assertEqual(rc_tamper, 2)
       self.assertIn(
-          "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+          "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
           err_tamper.getvalue(),
       )
       with open(_receipt_path(tmpdir), "r", encoding="utf-8") as f:
@@ -3779,7 +3779,7 @@ class TestTddGuardToolchainHashIsolation(unittest.TestCase):
             rc, 2, f"Expected fail-closed exit 2 for receipt={receipt!r}"
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_buf.getvalue(),
         )
         self.assertFalse(receipt["verified_green"])
@@ -4407,7 +4407,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
           )
           self.assertEqual(rc, 2)
           self.assertIn(
-              "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+              "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
               err_buf.getvalue(),
           )
 
@@ -4458,7 +4458,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             2,
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_q.getvalue(),
         )
 
@@ -4479,7 +4479,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             2,
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_post.getvalue(),
         )
 
@@ -4502,7 +4502,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             2,
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_fence.getvalue(),
         )
 
@@ -4566,7 +4566,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             2,
         )
         self.assertIn(
-            "[SCAR-ID: TEST-12] GOVERNANCE_TOOLCHAIN_TAMPERED",
+            "[SCAR-ID: TEST-0012] GOVERNANCE_TOOLCHAIN_TAMPERED",
             err_fail.getvalue(),
         )
 
@@ -4654,7 +4654,7 @@ class TestDualAnchorAndPlanScopedSelfHosting(unittest.TestCase):
             )
             self.assertEqual(rc, 2)
             self.assertIn(
-                "[SCAR-ID: TEST-12] CORRUPT_RED_RECEIPT", err_buf.getvalue()
+                "[SCAR-ID: TEST-0012] CORRUPT_RED_RECEIPT", err_buf.getvalue()
             )
 
 

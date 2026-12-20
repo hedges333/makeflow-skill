@@ -46,7 +46,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep phase-separated local versus remote CI flakiness discrimination and local non-deterministic test quarantine. Remove the incorrect SCAR-PROC-83 Pin-Drop Rule citation and non-existent Target 891 reference, and align remote CI flake reruns with Makeflow Target 70 triage.",
+  "override_notes": "Keep phase-separated local versus remote CI flakiness discrimination and local non-deterministic test quarantine. Remove the incorrect SCAR-PROC-0083 Pin-Drop Rule citation and non-existent Target 891 reference, and align remote CI flake reruns with Makeflow Target 70 triage.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

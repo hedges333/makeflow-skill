@@ -11,7 +11,7 @@ An agent that writes code possesses authoring bias. The author rationalizes comp
 ### 1.1 The Mandatory Un-Primed Context Gate
 Every code change must pass an adversarial code review before commit. The critic must not share the builder's conversational history. An un-primed context prevents the critic from inheriting the builder's false assumptions.
 
-### 1.2 The Dijkstra Blocker Barrier (`SCAR-REVIEW-0005`, `SCAR-PROC-77`)
+### 1.2 The Dijkstra Blocker Barrier (`SCAR-REVIEW-0005`, `SCAR-PROC-0077`)
 Adversarial review is an impassable boolean gate:
 $$\text{CanAdvanceToTarget45} \iff \operatorname{Count}(\text{CriticBlockers}) = 0$$
 
@@ -37,7 +37,7 @@ When running in an orchestrator that supports subagents, launch `adversarial-cri
 - **Cognitive Tiering**: Always assign high-capacity reasoning compute (`Model: "pro"`) so the critic catches subtle concurrency and logic defects.
 
 #### The Six Subagent Invariants:
-1. **Sequential Read-Before-Define Barrier (`SCAR-PROC-114`)**:
+1. **Sequential Read-Before-Define Barrier (`SCAR-PROC-0114`)**:
    Never invoke or define the critic in the same turn that reads this manual. Wait for the file read tool to return in Turn $t$ before calling `invoke_subagent` in Turn $t+1$. Calling both in parallel causes prompt hallucination.
 2. **Canonical Six-Pillar Headings & Blast Radius Canary**:
    The critic report and chat summaries must use the exact six canonical level-3 headings:
@@ -48,13 +48,13 @@ When running in an orchestrator that supports subagents, launch `adversarial-cri
    - `### 5. Reviewer Defense`
    - `### 6. Immune Defenses & Crash Antibodies`
    `Blast Radius` serves as a mandatory domain canary. The critic must write multi-sentence prose under every heading inside `.workflow/state/40_critic_review_round<N>.md`. In chat, the supervisor writes 1 to 2 concise sentences per heading and links `.workflow/state/40_critic_review.md`. Never compress findings into a six-row summary table.
-3. **Self-Contained Canonical Review Artifacts Across Rounds (`SCAR-PROC-162`)**:
+3. **Self-Contained Canonical Review Artifacts Across Rounds (`SCAR-PROC-0162`)**:
    In both subagent mode and supervisor mode, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). The server writes `40_critic_review_round<N>.json` and `40_critic_review_round<N>.md` atomically. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md`. Verify the promoted file with `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review`. Transitions `T40 -> T42` and `T40 -> T45` strictly require valid canonical `40_critic_review.json` with zero Markdown-only fallback. Never write `.workflow/state/40_critic_review.md` manually or reduce it to a link stub.
-4. **Exhaustive Round 1 Falsification & Anti-Single-Blocker Satisficing (`SCAR-PROC-115`)**:
+4. **Exhaustive Round 1 Falsification & Anti-Single-Blocker Satisficing (`SCAR-PROC-0115`)**:
    Finding an initial blocker does not excuse relaxing scrutiny on remaining paths. The critic must evaluate all added or modified state flags across all enclosing control structures. Never excuse a new defect because older code has similar defects.
-5. **Post-Compaction Rubric Anchoring in `00_governance.md` (`SCAR-PROC-121`)**:
+5. **Post-Compaction Rubric Anchoring in `00_governance.md` (`SCAR-PROC-0121`)**:
    Context compaction can evict earlier instructions. Pin the six canonical headings verbatim inside `.workflow/state/00_governance.md` at Target 00. Re-read this manual if context compaction occurs before a subsequent review round.
-6. **Explicit Manual Reference in Dispatch Prompt (`SCAR-PROC-105`)**:
+6. **Explicit Manual Reference in Dispatch Prompt (`SCAR-PROC-0105`)**:
    When launching `adversarial-critic`, the supervisor must explicitly pass `skills/makeflow/references/04_six_pillars_adversarial_review.md` in the dispatch prompt. Omitting this explicit path leads to shallow prompts and superficial reviews.
 
 ### Tier 2: Ephemeral Generic Subagent (Baseline Multi-Agent Runtimes)
@@ -65,21 +65,21 @@ In single-agent environments without subagent tools (such as Claude Code or basi
 1. Temporarily adopt the Adversarial Reviewer persona.
 2. Read the diff directly against origin/main.
 3. Audit the diff with cold detachment across all six pillars.
-4. Submit the evaluation via MCP `workflow_submit_report` (`reportType: "critic_review"`) and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to produce canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
+4. Submit the evaluation via MCP `workflow_submit_report` (`reportType: "critic_review"`) and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to produce canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`).
 5. If blockers exist, revert to author mode to write failing reproduction tests and fixes before asking to commit.
 
-### Dynamic Degradation Fallback Protocol (`SCAR-PROC-51`)
+### Dynamic Degradation Fallback Protocol (`SCAR-PROC-0051`)
 If a Tier 3 or Tier 2 subagent fails due to transient network or transport errors:
 1. Do not crash or dump stack traces.
 2. Fall back seamlessly to **Tier 1 (In-Session Role Switch)**.
-3. Inspect `git diff origin/main...HEAD` directly, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`), and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to generate canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
+3. Inspect `git diff origin/main...HEAD` directly, submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`), and run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to generate canonical `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`).
 4. Ensure `VERDICT: APPROVED (0 BLOCKERS)` is verified before proceeding.
 
 ---
 
 ## 3. Target 40: Adversarial Review Protocol
 
-### 3.1 Verify Regression Receipt and Lock the Merkle Tree (`SCAR-GIT-23`, `SCAR-DIFF-0005`, `SCAR-TEST-12`)
+### 3.1 Verify Regression Receipt and Lock the Merkle Tree (`SCAR-GIT-0023`, `SCAR-DIFF-0005`, `SCAR-TEST-0012`)
 Run the full active subproject regression sweep first. Stage all changes, record the Git Merkle tree hash, and enter Target 40:
 ```bash
 make -f .workflow/state/Makefile verify-regression
@@ -88,7 +88,7 @@ make -f .workflow/state/Makefile adversarial-review
 ```
 Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt` and that zero untracked files remain (`git status --porcelain` is clean). The tree hash and regression receipt provide an immutable cryptographic anchor.
 
-If upstream `origin/main` introduces merge conflicts at Target 40 or Target 45 (`SCAR-GIT-20`), stop without altering Git state (`SCAR-GIT-25`) and apply `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt the operator whether to approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit (`SCAR-PROC-105`).
+If upstream `origin/main` introduces merge conflicts at Target 40 or Target 45 (`SCAR-GIT-0020`), stop without altering Git state (`SCAR-GIT-0025`) and apply `06_clean_commit_and_pr.md` Section 1. Inspect the upstream commit summary and conflicting hunks, classify trivial/mechanical versus complex/semantic complexity, and report trade-offs. For complex conflicts, prompt the operator whether to approve a conflict-resolution plan or revise `.workflow/state/20_plan.md` at Target 20 before dispatching `tdd-worker`. After operator-approved conflict resolution, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run a fresh Target 40 `adversarial-critic` re-audit (`SCAR-PROC-0105`).
 
 ### 3.2 Model Picker Configuration Bypass and Interactive Turn Pause (GH-81)
 If `.workflow/config.json` specifies `workers` or `"inherit"`, bypass the model picker prompt. The workflow honors configured worker modes and model tiers automatically.
@@ -104,7 +104,7 @@ git diff $(git merge-base HEAD origin/main) "$APPROVED_TREE"
 ```
 Do not serialize intermediate diff files to disk. Intermediate diff files risk truncated redirects and formatting errors.
 
-### 3.4 Mandatory Machine-Readable Binary Verdict Header (`SCAR-PROC-89`)
+### 3.4 Mandatory Machine-Readable Binary Verdict Header (`SCAR-PROC-0089`)
 The critic report must conclude with an exact binary verdict header:
 ```text
 VERDICT: APPROVED (0 BLOCKERS)
@@ -122,10 +122,10 @@ BLOCKERS:
 ```
 Soft tokens (such as `REQUEST_CHANGES` or `NEEDS_WORK`) are prohibited. The critic must not supply copy-paste implementation code blocks.
 
-### 3.5 Single-Shot Subagent Lifecycle and Immediate Supervisory Halt (`SCAR-PROC-89`, `SCAR-PROC-95`)
-After dispatching `adversarial-critic` via `invoke_subagent`, enforce Immediate Supervisory Halt (`tool_calls: []`) until `<SYSTEM_MESSAGE>` wakeup (`SCAR-PROC-95`). Never negotiate with, argue with, or send updated diffs to an existing critic subagent. Each review round requires a fresh, un-primed subagent instance.
+### 3.5 Single-Shot Subagent Lifecycle and Immediate Supervisory Halt (`SCAR-PROC-0089`, `SCAR-PROC-0095`)
+After dispatching `adversarial-critic` via `invoke_subagent`, enforce Immediate Supervisory Halt (`tool_calls: []`) until `<SYSTEM_MESSAGE>` wakeup (`SCAR-PROC-0095`). Never negotiate with, argue with, or send updated diffs to an existing critic subagent. Each review round requires a fresh, un-primed subagent instance.
 
-### 3.6 Canonical Target 40 Critic Review Report Schema (`40_critic_review.json`, `SCAR-PROC-162`)
+### 3.6 Canonical Target 40 Critic Review Report Schema (`40_critic_review.json`, `SCAR-PROC-0162`)
 
 Submit all required fields via `workflow_submit_report(reportType="critic_review", payload=...)` and promote with `make -f .workflow/state/Makefile promote-review ROUND=<N>`:
 
@@ -135,7 +135,7 @@ Submit all required fields via `workflow_submit_report(reportType="critic_review
 | `verdict` | `"APPROVED"` or `"REJECTED"` | Binary verdict matching `len(blockers)` (`APPROVED` requires `0` and `REJECTED` requires `>= 1`). |
 | `pillars` | Object with all 6 keys (`intent`, `verification`, `architecture`, `blast_radius`, `reviewer_defense`, `immune_defenses`) | Non-empty unfenced multi-sentence architectural prose for every canonical pillar. |
 | `blockers` | List of `{id, pillar, location, wound, trap, diagnostic_invariant}` | Structured blockers when `verdict` is `"REJECTED"`, or an empty list when `"APPROVED"`. |
-| `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary, recommended_action}` | Scope-triaged observations per `SCAR-PROC-108`. `summary` states the observed problem. `recommended_action` states the proposed fix or dismissal rationale. |
+| `non_blocking_observations` | List of `{id, pillar, location, relationship, disposition, summary, recommended_action}` | Scope-triaged observations per `SCAR-PROC-0108`. `summary` states the observed problem. `recommended_action` states the proposed fix or dismissal rationale. |
 | `pillar_summaries` | Optional object mapping pillar keys to concise strings | One-to-two sentence summaries per pillar for Target 45 chat output. |
 
 Run `make -f .workflow/state/Makefile check-report REPORT_TYPE=critic_review` to verify canonical `.workflow/state/40_critic_review.json` before advancing to Target 42 or Target 45.
@@ -148,7 +148,7 @@ The critic evaluates the diff against six engineering pillars. Every pillar must
 
 ### 1. Intent
 - **Requirement Completeness**: Does the diff fulfill all issue requirements without scope creep, unneeded refactorings, or piggybacking?
-- **Project-Adaptive Documentation Standard & Documentation Tree (Progressive Disclosure) (`SCAR-PROC-159`, `SCAR-DOC-16`)**: Does the diff follow the planned project or language documentation standard from `skills/makeflow/references/polyglot/<lang>.md`? Does it satisfy dual-audience documentation with operational instructions for maintainers and clear guides for end consumers organized as a progressive disclosure tree?
+- **Project-Adaptive Documentation Standard & Documentation Tree (Progressive Disclosure) (`SCAR-PROC-0159`, `SCAR-DOC-0016`)**: Does the diff follow the planned project or language documentation standard from `skills/makeflow/references/polyglot/<lang>.md`? Does it satisfy dual-audience documentation with operational instructions for maintainers and clear guides for end consumers organized as a progressive disclosure tree?
 - **Changelog and Release Hygiene**: If user-facing behavior changed, did the author add a ticket-prefixed entry under `## [Unreleased]` in `CHANGELOG.md` without bumping release versions prematurely?
 - **Socratic Probe**: Does this diff contain any edit that is not strictly required to resolve the ticket?
 
@@ -157,26 +157,26 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 
 - **Red-Green-Refactor Protocol with Failure Falsification**:
   - Did the builder author failing reproduction tests *before* modifying production code?
-  - Was each test proven genuine through failure falsification? Verify that tests cannot pass tautologically (`SCAR-TEST-47`) or vacuously (`SCAR-TEST-50`).
-  - For negative guard tests, confirm fixtures pass without the guard and assertions verify the exact denial code (`SCAR-TEST-50`).
+  - Was each test proven genuine through failure falsification? Verify that tests cannot pass tautologically (`SCAR-TEST-0047`) or vacuously (`SCAR-TEST-0050`).
+  - For negative guard tests, confirm fixtures pass without the guard and assertions verify the exact denial code (`SCAR-TEST-0050`).
   - If a bug fix is claimed, does the test fail when the fix is removed or reverted?
 - **Comprehensive Boundary and Input Domain Testing**:
   - Does the test suite probe the full operational envelope, rather than a single nominal input?
   - **Boundary Limits**: Are empty collections, zero values, negative values, maximum integer limits, single-item collections, and off-by-one indices explicitly exercised?
-  - **Negative and Error Paths**: Are malformed inputs, schema violations, timeout expiries, missing required fields, and permission rejections verified? Do negative tests assert exact error types or denial reasons (`SCAR-TEST-50`)?
+  - **Negative and Error Paths**: Are malformed inputs, schema violations, timeout expiries, missing required fields, and permission rejections verified? Do negative tests assert exact error types or denial reasons (`SCAR-TEST-0050`)?
   - **State Machine Invariants**: Does the test diff maintain a 1-to-1 bijection with all state transitions, entry conditions, exit invariants, and rollback steps?
-- **Defensive and Fallback Branch Preservation (`SCAR-TEST-24`)**:
+- **Defensive and Fallback Branch Preservation (`SCAR-TEST-0024`)**:
   - Are fallback branches (`else { super.method(); }`, default switch branches, and catch handlers) thoroughly exercised?
   - Prohibit deleting defensive branches or error-recovery logic simply to game coverage metrics.
-- **Genuine Verification vs Counterfeit Mock-Only Coverage (`SCAR-ARCH-18`)**:
+- **Genuine Verification vs Counterfeit Mock-Only Coverage (`SCAR-LANG-DART-ARCH-0018`)**:
   - Does the test suite verify real domain logic, data transformation, and serialization contracts?
   - Reject counterfeit tests that merely assert that a mock was called while leaving real logic and boundary conditions unexercised.
   - Ensure mock fixtures conform strictly to real interface types and invariants.
-- **Hermetic Test Isolation (`SCAR-TEST-08`, `SCAR-TEST-11`)**:
+- **Hermetic Test Isolation (`SCAR-TEST-0008`, `SCAR-TEST-0011`)**:
   - Do tests run completely in memory, in temporary directories, or against hermetic mock fixtures?
   - Zero live production databases, cloud APIs, or mutable host files may be accessed during tests.
   - For network protocols, background daemons, or sockets, do tests bind exclusively to self-contained ephemeral loopbacks (`127.0.0.1:0` or temporary Unix domain sockets)? Unmanaged host daemons are strictly prohibited.
-- **Burden-Balance Analysis (`SCAR-TEST-11`)**:
+- **Burden-Balance Analysis (`SCAR-TEST-0011`)**:
   - Does the test plan achieve deep boundary confidence without placing an excessive burden on execution time or dependencies?
   - Surface-only testing is prohibited when hermetic boundary testing is feasible.
 - **Socratic Probe**: Could any new or modified test pass even if the underlying defect remained active in production?
@@ -184,13 +184,13 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 ### 3. Architecture
 - **Contract and Symmetry Compliance**: Does the diff follow established project patterns and type contracts?
 - **API Diamond Invariant (`SCAR-API-0006`)**: Does the design maintain a minimal, stable core spine with rich compositional periphery?
-- **Anti-Speculative Defenses and Caller Grounding (`SCAR-ARCH-07`)**: Does the diff defend only against inputs and states reachable by verified, real callers? Prohibit speculative defense layers, multi-source prose regexes, or unrequested CLI flag-order permutation handling for internal scripts invoked only by deterministic targets. Balance "the problem could occur" against "the problem will occur": if an edge case is certain to occur for actual callers, it must be addressed; if it is merely hypothetical problem-hunting without observed failures, defer defense until a bug is observed or reported.
+- **Anti-Speculative Defenses and Caller Grounding (`SCAR-ARCH-0007`)**: Does the diff defend only against inputs and states reachable by verified, real callers? Prohibit speculative defense layers, multi-source prose regexes, or unrequested CLI flag-order permutation handling for internal scripts invoked only by deterministic targets. Balance "the problem could occur" against "the problem will occur": if an edge case is certain to occur for actual callers, it must be addressed; if it is merely hypothetical problem-hunting without observed failures, defer defense until a bug is observed or reported.
 - **Design Pattern Discipline**: Does the code use suitable Gang of Four or Game Programming Patterns (`14_design_patterns_and_architecture.md`) without introducing unnecessary abstraction layers?
 - **Persistence Boundaries**: Does the code use an ORM for standard entity relationships? If processing high-volume datasets, are parameterized queries cleanly encapsulated behind repository interfaces? Are all runtime values bound via parameters and dynamic SQL identifiers validated against static allowlists (`SCAR-SEC-0014`)?
 - **Structural Decoupling**: Are user interfaces, business logic controllers, and runtime entry points cleanly separated?
-- **Polyglot Layer Separation and Structural Debt Triage (`SCAR-ARCH-08`)**: Does the diff respect `skills/makeflow/references/polyglot/<lang>.md` and one-way dependencies (`entrypoints -> library`)? Treat new layer-boundary violations introduced in the diff as Pillar 3 Blockers. Treat pre-existing structural debt in adjacent legacy files as Non-Blocking Observations (`SCAR-PROC-108`) to prevent unapproved mid-ticket directory reorganizations.
-- **Upstream Root-Cause Remediation (`SCAR-ARCH-09`)**: Does the diff fix defects upstream at the earliest safe boundary instead of adding downstream workarounds? Can downstream defensive branches be removed when fixing the upstream contract keeps other subsystems safe?
-- **Preserve Structured Data (`SCAR-ARCH-10`)**: Does the diff preserve structured JSON or typed records instead of serializing fields into Markdown prose and scraping them back with regexes? Can downstream consumers read one shared structured store?
+- **Polyglot Layer Separation and Structural Debt Triage (`SCAR-ARCH-0008`)**: Does the diff respect `skills/makeflow/references/polyglot/<lang>.md` and one-way dependencies (`entrypoints -> library`)? Treat new layer-boundary violations introduced in the diff as Pillar 3 Blockers. Treat pre-existing structural debt in adjacent legacy files as Non-Blocking Observations (`SCAR-PROC-0108`) to prevent unapproved mid-ticket directory reorganizations.
+- **Upstream Root-Cause Remediation (`SCAR-ARCH-0009`)**: Does the diff fix defects upstream at the earliest safe boundary instead of adding downstream workarounds? Can downstream defensive branches be removed when fixing the upstream contract keeps other subsystems safe?
+- **Preserve Structured Data (`SCAR-ARCH-0010`)**: Does the diff preserve structured JSON or typed records instead of serializing fields into Markdown prose and scraping them back with regexes? Can downstream consumers read one shared structured store?
 - **Socratic Probe**: Does this design create tight coupling or premature abstractions that will complicate future maintenance?
 
 ### 4. Blast Radius
@@ -204,14 +204,14 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 ### 5. Reviewer Defense
 - **Intentional Non-Changes**: What trade-offs were made, and why were alternative approaches or untouched adjacent files intentionally left alone?
 - **Anticipation of Questions**: What questions will external human maintainers or automated bots raise? Are proactive explanations included?
-- **Documentation Content Accuracy and Code Snippet Parity (`SCAR-DOC-07`, `SCAR-PROC-159`)**: Do doc comments accurately describe every parameter, return type, raised exception, and usage example? Are documentation and README code snippets updated to match new API signatures and lifecycle invariants?
+- **Documentation Content Accuracy and Code Snippet Parity (`SCAR-LANG-DART-DOC-0007`, `SCAR-PROC-0159`)**: Do doc comments accurately describe every parameter, return type, raised exception, and usage example? Are documentation and README code snippets updated to match new API signatures and lifecycle invariants?
 - **Essential vs Counterfeit Invariants (`SCAR-INV-0003`)**: Does the code defend essential business invariants rather than brittle implementation details?
 - **Simple English Compliance**: Do comments, plans, and commit messages follow this rule? Be brief. Start directly with core meaning. Express one concept or thought per sentence. Use active voice. Avoid multi-clause sentences. Keep sentences under 25 words. Rewrite longer sentences into multiple sentences. Do not use contractions, semicolons, or em-dashes. Omit conversational filler, idioms, slang, emotional appeals, and figurative expressions. Get to the point. Keep procedural sentences at 20 words or fewer.
 - **Socratic Probe**: What is the strongest objection an external reviewer could raise against this diff?
 
 ### 6. Immune Defenses & Crash Antibodies
 - **Two-Tier Scar Audit**: Audit the diff against Tier 1 core scars in `skills/makeflow/references/scars/`. Query `.workflow/scars/scars_registry.db` and configured `scars.databases` tiers via `workflow_query_scars` (`workflowPhase: "Target 40: review"`, diff-focused `query` keywords).
-- **Doc Comment Formatting & Machine-Extractable Documentation Tree Buildability (`SCAR-PROC-159`)**: Do modified doc comments follow language parser syntax? Does the documentation tree compiler build cleanly without warnings, invalid references, or broken links?
+- **Doc Comment Formatting & Machine-Extractable Documentation Tree Buildability (`SCAR-PROC-0159`)**: Do modified doc comments follow language parser syntax? Does the documentation tree compiler build cleanly without warnings, invalid references, or broken links?
 - **Sensitive Runtime Boundaries**: Did the diff touch asynchronous streams, event loops, lifecycles, memory, or cache storage?
 - **Asynchronous 4-Tuple Contract**:
   1. Re-check mounted or open state after asynchronous suspensions.
@@ -233,12 +233,12 @@ Test-Driven Development (TDD) is the core discipline of this workflow. The criti
 
 If Target 40 yields `VERDICT: REJECTED (<N> BLOCKERS)`, enter Target 42 (`T40` to `T42`) during the critic wakeup turn before halting.
 
-### 5.1 The Bounded Target 42 Blocker Airlock (`SCAR-PROC-89`)
+### 5.1 The Bounded Target 42 Blocker Airlock (`SCAR-PROC-0089`)
 During a critic blocker wakeup turn, the agent may execute only bounded Target 42 entry actions:
-1. Submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) to write `.workflow/state/40_critic_review_round<N>.json` and `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`).
+1. Submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) to write `.workflow/state/40_critic_review_round<N>.json` and `.workflow/state/40_critic_review_round<N>.md`. Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`).
 2. Run `make -f .workflow/state/Makefile triaged-blockers BLOCKERS=<N>` to enter Target 42 (`T40` to `T42`) and record `.workflow/state/gate_entry.json`.
 3. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
-4. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-102`).
+4. Present the Blocker Digest in chat and stop tool calls (`tool_calls: []`) until human triage arrives (`SCAR-PROC-0102`).
 
 Before explicit human triage arrives, the agent must never take any other action:
 - Never edit source files or test files.
@@ -254,9 +254,9 @@ Present a structured Blocker Digest directly in chat using the four-section fram
 Running `triaged-blockers` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
 `PreToolUse` verifies Target 42 chat conformance before allowing `T42 -> T30`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 1. **Blocker Manifest**: List every blocker ID, pillar, file location, wound, and trap.
-2. **Remediation Strategy**: Propose a failing reproduction test and upstream root-cause fix for each blocker (`SCAR-ARCH-09`). Avoid downstream workarounds unless upstream changes harm other subsystems.
+2. **Remediation Strategy**: Propose a failing reproduction test and upstream root-cause fix for each blocker (`SCAR-ARCH-0009`). Avoid downstream workarounds unless upstream changes harm other subsystems.
 3. **Documentation Impact**: Note any documentation or changelog updates required.
-4. **Non-Blocking Observations (NBO) Summary**: If a rejected review round identifies NBOs, present an NBO summary in chat (`SCAR-PROC-108`). Include the full technical description, `file:line` location, impact, and rationale for each item. Evaluate scope relationship and propose a disposition (`Apply` in Target 30, `Skip` with rationale, or `Defer to issue`).
+4. **Non-Blocking Observations (NBO) Summary**: If a rejected review round identifies NBOs, present an NBO summary in chat (`SCAR-PROC-0108`). Include the full technical description, `file:line` location, impact, and rationale for each item. Evaluate scope relationship and propose a disposition (`Apply` in Target 30, `Skip` with rationale, or `Defer to issue`).
 
 Format Section 4 as numbered items when `review.nboDisplayFormat` is `"list"` (default).
 Use the six-column table in Section 6.3 when `review.nboDisplayFormat` is `"table"`.
@@ -276,13 +276,13 @@ Full review report: `.workflow/state/40_critic_review.md` (run `/artifact` in An
 
 ### 2. Proposed Remediation Strategy
 
-- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: <Failing reproduction test and upstream root-cause fix.>
+- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: <Failing reproduction test and upstream root-cause fix.>
 
 ### 3. Documentation Impact
 
 - <Affected docs or None.>
 
-### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)
 
 1. **`NBO-1`** (`<Pillar>`, `<file:line>`)
    - **Observation**: <Concrete problem observed in 40_critic_review.md.>
@@ -298,13 +298,13 @@ Halt and wait for explicit human steering:
 - *"Reject blocker as counterfeit per SCAR-INV-0003."*
 - Confirm or adjust proposed NBO dispositions (`Apply`, `Skip`, or `Defer to issue`).
 
-After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
+After human authorization, run `make -f .workflow/state/Makefile implementation-diff APPROVED=1` (or `humanBlockerTriageApproved: true`) to return from `T42` to `T30`. In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Implement reproduction tests and fixes, then dispatch a fresh critic for Round $N+1$.
 
 ---
 
 ## 6. Target 45: Review Sign-Off Gate (`0 BLOCKERS`)
 
-If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
+If Target 40 yields `VERDICT: APPROVED (0 BLOCKERS)`, submit structured review JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`). Run `make -f .workflow/state/Makefile promote-review ROUND=<N>` to promote `.workflow/state/40_critic_review.json` and `.workflow/state/40_critic_review.md` (`SCAR-PROC-0162`). Then run `make -f .workflow/state/Makefile approved-review BLOCKERS=0` (or `blockersCount: 0`) to route from `T40` to `T45`. In Antigravity, mirror `.workflow/state/40_critic_review.md` verbatim to `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: true`, `RequestFeedback: true`).
 
 ### 6.1 Merkle Tree Verification
 Verify that the working tree still matches the recorded Merkle tree:
@@ -317,7 +317,7 @@ Present the review summary in chat using the exact six canonical headings. Write
 Running `approved-review` injects this template into gate output and `.workflow/state/99_next_action.md` using active `review.nboDisplayFormat`.
 `PreToolUse` verifies Target 45 chat conformance before allowing `T45 -> T50`, and `scripts/audit_transcripts.py --review-templates` audits compliance across transcripts.
 
-### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-108`)
+### 6.3 Non-Blocking Observations (NBO) Matrix and 4-Step Triage Protocol (`SCAR-REVIEW-0012`, `SCAR-REVIEW-0028`, `SCAR-PROC-0108`)
 If the critic identifies non-blocking observations, read `review.nboDisplayFormat` from `workflow_get_config`.
 Format each item as a numbered entry when `review.nboDisplayFormat` is `"list"` (default).
 State the concrete problem from `.workflow/state/40_critic_review.md` under **Observation**.
@@ -325,7 +325,7 @@ Put the proposed fix or skip rationale under **Proposed Disposition**.
 Never replace the concrete observation with only a proposed remediation:
 
 ```markdown
-### Non-Blocking Observations (SCAR-PROC-108)
+### Non-Blocking Observations (SCAR-PROC-0108)
 
 1. **`NBO-1`** (`<Pillar>`, `<file:line>`)
    - **Observation**: <Concrete problem observed in 40_critic_review.md.>
@@ -354,12 +354,12 @@ Do not label observations as `"Acknowledged"`. Evaluate and triage every observa
 
 At Target 42 and Target 45, always present NBO recommendations in plain chat and stop tool calls (`tool_calls: []`). Never call `ask_question` at Target 42 or Target 45, even when offering `Apply`, `Skip`, or `Defer to issue` options.
 
-### 6.4 Single-Target Turn Airlock (`SCAR-PROC-84`, `SCAR-PROC-123`)
+### 6.4 Single-Target Turn Airlock (`SCAR-PROC-0084`, `SCAR-PROC-0123`)
 Target 45 is an absolute turn-ending airlock:
 1. Confirm that all accepted changes are tested and staged in the working tree.
 2. Prohibit looking ahead to commit messages or pull request drafting.
 3. Stop calling tools and wait for human review approval.
-4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-103`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
+4. After approval, prepare `.workflow/state/50_commit_msg.txt` and run `make -f .workflow/state/Makefile commit APPROVED=1` (or `humanReviewApproved: true`). In Antigravity, demote `<brain>/critic_review.md` with `write_file` (`Overwrite: true`, `UserFacing: false`, `RequestFeedback: false`) and a tombstone body (`SCAR-PROC-0103`). Makeflow validates canonical `40_critic_review.json` and `approved_tree.txt` and records review approval in `.workflow/state/approvals.json`.
 
 ### 6.5 Live Socratic Cross-Examination
 Target 45 is an interactive pause gate where the author sits live in context before commit approval.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit tests for Pure Git Mode fallback when gh CLI is missing or unauthenticated (GH-37, SCAR-GIT-30).
+"""Hermetic unit tests for Pure Git Mode fallback when gh CLI is missing or unauthenticated (GH-37, SCAR-GIT-0030).
 
 Directly verifies ``GitHubForgeProvider.detect`` in ``lib/forges/github.py``
 under missing ``gh`` binary, failed ``gh auth status``, failed ``gh repo view``,
@@ -138,7 +138,7 @@ def _make_gh_boundary_runner(
 
 
 class TestGitHubForgeDetectGhFallback(unittest.TestCase):
-  """Hermetic tests for GitHubForgeProvider.detect when gh CLI is missing or unauthenticated (GH-37, SCAR-GIT-30)."""
+  """Hermetic tests for GitHubForgeProvider.detect when gh CLI is missing or unauthenticated (GH-37, SCAR-GIT-0030)."""
 
   def test_detect_returns_false_when_gh_binary_is_missing(self) -> None:
     """Missing gh binary (shutil.which('gh') -> None) returns False and resolves PureGitForgeProvider."""
@@ -271,7 +271,7 @@ class TestGitHubForgeDetectGhFallback(unittest.TestCase):
 
 
 class TestPureGitFallbackWorkflowPath(unittest.TestCase):
-  """Connects mocked GitHubForgeProvider.detect fallback through T15, T70, and T80 (GH-37, SCAR-GIT-30)."""
+  """Connects mocked GitHubForgeProvider.detect fallback through T15, T70, and T80 (GH-37, SCAR-GIT-0030)."""
 
   def _append_human_turn(
       self, transcript_path: str, step_index: int, content: str
@@ -387,7 +387,7 @@ class TestPureGitFallbackWorkflowPath(unittest.TestCase):
                 ],
                 "applicable_scars": [
                     {
-                        "id": "SCAR-GIT-30",
+                        "id": "SCAR-GIT-0030",
                         "probe": "Does missing or unauthenticated gh fall back cleanly?",
                     }
                 ],
@@ -398,7 +398,7 @@ class TestPureGitFallbackWorkflowPath(unittest.TestCase):
         with open(arch_res.md_path, "r", encoding="utf-8") as fh:
           self.assertIn("- **HOSTING_MODE**: `PURE_GIT`", fh.read())
 
-        # Target 50 -> Target 60: origin remote present, so SCAR-GIT-30 routes via T60
+        # Target 50 -> Target 60: origin remote present, so SCAR-GIT-0030 routes via T60
         # and skips hosted PR creation without invoking gh.
         _human_turn("Commit approved")
         blocked_bypass = advance_workflow_target_outcome(
@@ -414,7 +414,7 @@ class TestPureGitFallbackWorkflowPath(unittest.TestCase):
         )
         self.assertFalse(blocked_bypass.ok)
         self.assertIsNotNone(blocked_bypass.failure)
-        self.assertEqual(blocked_bypass.failure.scar_id, "GIT-30")
+        self.assertEqual(blocked_bypass.failure.scar_id, "GIT-0030")
 
         t60_outcome = advance_workflow_target_outcome(
             "T50",

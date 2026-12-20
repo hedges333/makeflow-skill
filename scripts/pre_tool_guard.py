@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-05).
+"""PreToolUse hook CLI entrypoint for Antigravity (SCAR-ARCH-0005).
 
 Delegates all guard logic and fail-open stream handling to
 ``lib.guards.pre_tool_guard.PreToolGuardScript`` while preserving backward-compatible

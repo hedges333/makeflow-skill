@@ -3,8 +3,8 @@
 Enforces:
 1. Pause gates (T20, T42, T45, T50, T60, T75) and pause-gated shell commands
    (git commit, git push, gh pr merge) require an intervening human USER_INPUT
-   turn (SCAR-PROC-102).
-2. Deterministic supervisory halt airlock (SCAR-PROC-95) blocking concurrent
+   turn (SCAR-PROC-0102).
+2. Deterministic supervisory halt airlock (SCAR-PROC-0095) blocking concurrent
    Depth-0 supervisor tool calls while Makeflow phase subagents execute.
 """
 
@@ -1272,7 +1272,7 @@ def step_enters_gate(step, gate, default_state_dir=""):
   Inspects each element of ``step["tool_calls"]`` independently so a
   self-denied bundled call or an advance to another target never masks a
   sibling parallel tool call that enters ``gate`` or writes one of its
-  ``entryCards`` (SCAR-PROC-102). Preserves optional ``default_state_dir=""``
+  ``entryCards`` (SCAR-PROC-0102). Preserves optional ``default_state_dir=""``
   for backward compatibility (SCAR-API-0002).
 
   Args:
@@ -1332,7 +1332,7 @@ def detect_latest_target(steps, state_dir=None):
 
   Ignores ``COMPLETE`` records persisted in ``active_target.json`` by
   ``make finish`` so completed workspaces never trigger ``T80``/``T90``
-  post-landing pause-gate exemptions (SCAR-PROC-102).
+  post-landing pause-gate exemptions (SCAR-PROC-0102).
 
   Args:
     steps: Iterable of parsed transcript step dictionaries.
@@ -1612,7 +1612,7 @@ def evaluate_advance_target_turn_boundary(
           False,
           f"BLOCKED: Transition {current_target} -> {next_target} denied because"
           " no human USER_INPUT turn exists in the transcript"
-          " (SCAR-PROC-102). Stop tool calls and wait for explicit human"
+          " (SCAR-PROC-0102). Stop tool calls and wait for explicit human"
           " approval.",
       )
 
@@ -1622,7 +1622,7 @@ def evaluate_advance_target_turn_boundary(
           f"BLOCKED: Cannot exit pause gate {current_target} -> {next_target}"
           " in the same autonomous turn that entered"
           f" {current_target} without an intervening human USER_INPUT step"
-          " (SCAR-PROC-102). Stop tool calls and wait for human approval.",
+          " (SCAR-PROC-0102). Stop tool calls and wait for human approval.",
       )
 
     for st in steps[last_user_idx + 1 :]:
@@ -1632,7 +1632,7 @@ def evaluate_advance_target_turn_boundary(
             f"BLOCKED: Cannot bundle pause gate {current_target} entry"
             f" and exit transition {current_target} -> {next_target} in the"
             " same autonomous turn without an intervening human USER_INPUT"
-            " step (SCAR-PROC-102).",
+            " step (SCAR-PROC-0102).",
         )
       for adv in _extract_effective_advance_calls(
           st.get("tool_calls") or [], default_state_dir=eff_state_dir
@@ -1646,7 +1646,7 @@ def evaluate_advance_target_turn_boundary(
               f"BLOCKED: Cannot chain {adv['currentTarget']} ->"
               f" {adv['nextTarget']} and pause gate exit {current_target} ->"
               f" {next_target} in a single autonomous turn without an"
-              " intervening human USER_INPUT step (SCAR-PROC-102).",
+              " intervening human USER_INPUT step (SCAR-PROC-0102).",
           )
 
     if (
@@ -1661,7 +1661,7 @@ def evaluate_advance_target_turn_boundary(
           False,
           f"BLOCKED: Cannot exit pause gate {current_target} -> {next_target}"
           " without a new human USER_INPUT turn after gate entry"
-          " (SCAR-PROC-102).",
+          " (SCAR-PROC-0102).",
       )
 
     return True, ""
@@ -1671,7 +1671,7 @@ def evaluate_advance_target_turn_boundary(
         False,
         f"BLOCKED: Cannot exit pause gate {current_target} -> {next_target} in"
         " the same turn it was entered without an intervening human approval"
-        " turn (SCAR-PROC-102).",
+        " turn (SCAR-PROC-0102).",
     )
 
   return True, ""
@@ -1748,7 +1748,7 @@ def evaluate_review_chat_template_boundary(
     workspace_dir: Optional workspace root directory override.
 
   Returns:
-    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08``
+    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-0008``
     ``REVIEW_CHAT_TEMPLATE_VIOLATION`` Vector 4 Reflex when denied.
   """
   if (current_target, next_target) not in (("T42", "T30"), ("T45", "T50")):
@@ -1870,7 +1870,7 @@ def evaluate_review_chat_template_boundary(
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-HCI-08",
+      scar_id="SCAR-HCI-0008",
       violation_code="REVIEW_CHAT_TEMPLATE_VIOLATION",
       trigger=(
           f"Transition {current_target} -> {next_target} was invoked without a "
@@ -1925,7 +1925,7 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
           False,
           f"BLOCKED: Cannot execute pause-gated command for {cmd_gate} in the"
           f" same autonomous turn that entered {cmd_gate} without an"
-          " intervening human USER_INPUT step (SCAR-PROC-102). Stop tool calls"
+          " intervening human USER_INPUT step (SCAR-PROC-0102). Stop tool calls"
           " and wait for human approval.",
       )
 
@@ -1944,7 +1944,7 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
     return (
         False,
         f"BLOCKED: Pause-gated command at {cmd_gate} denied because no human"
-        " USER_INPUT turn exists in the transcript (SCAR-PROC-102). Stop tool"
+        " USER_INPUT turn exists in the transcript (SCAR-PROC-0102). Stop tool"
         " calls and wait for explicit human approval.",
     )
 
@@ -1953,7 +1953,7 @@ def evaluate_command_turn_boundary(cmd_gate, transcript_path, state_dir=None):
         False,
         f"BLOCKED: Cannot execute pause-gated command for {cmd_gate} in the"
         f" same autonomous turn that entered {cmd_gate} without an intervening"
-        " human USER_INPUT step (SCAR-PROC-102). Stop tool calls and wait for"
+        " human USER_INPUT step (SCAR-PROC-0102). Stop tool calls and wait for"
         " human approval.",
     )
 
@@ -2045,7 +2045,7 @@ def _pause_gate_entered_in_turn(turn_steps, default_state_dir=""):
 
 
 def _format_ask_question_pause_gate_reflex(violation_code, trigger):
-  """Formats a SCAR-PROC-161 Vector 4 Reflex denying ask_question at a pause gate.
+  """Formats a SCAR-PROC-0161 Vector 4 Reflex denying ask_question at a pause gate.
 
   Args:
     violation_code: Machine-readable reflex violation code.
@@ -2057,13 +2057,13 @@ def _format_ask_question_pause_gate_reflex(violation_code, trigger):
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-PROC-161",
+      scar_id="SCAR-PROC-0161",
       violation_code=violation_code,
       trigger=trigger,
       rejected=(
           "Calling ask_question at a human pause gate captures CLI/UI focus,"
           " blocks artifact inspection, and risks misinterpreting answers as"
-          " gate approval (SCAR-PROC-161)."
+          " gate approval (SCAR-PROC-0161)."
       ),
       reflex=(
           "Do not call ask_question at pause gates (T20, T42, T45, T50, T60,"
@@ -2083,7 +2083,7 @@ def _is_planner_response_step(step):
   ``"TOOL_RESULT"`` alongside ``source: "MODEL"`` and non-empty command output
   in ``content``. Requiring ``type == "PLANNER_RESPONSE"`` prevents tool
   outputs and typeless entries from spoofing visible assistant chat prose
-  (GH-322, SCAR-ARCH-07).
+  (GH-322, SCAR-ARCH-0007).
 
   Args:
     step: Parsed transcript step dictionary.
@@ -2216,9 +2216,9 @@ def _has_fresh_ask_question_chat_context(steps, last_user_idx, default_state_dir
 def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
   """Verifies ask_question is not called at pause gates and has fresh chat context.
 
-  Enforces SCAR-PROC-161 (prohibiting ``ask_question`` at pause gates
+  Enforces SCAR-PROC-0161 (prohibiting ``ask_question`` at pause gates
   ``T20``, ``T42``, ``T45``, ``T50``, ``T60``, ``T75`` or after writing a
-  pause-gate entry card in the same turn) and SCAR-HCI-08 (requiring fresh
+  pause-gate entry card in the same turn) and SCAR-HCI-0008 (requiring fresh
   assistant markdown content on the active ``ask_question`` step or in an
   uninterrupted prior chat step, excluding ``GENERIC`` tool outputs and stale
   pre-tool narration). Preserves optional ``state_dir=None`` default for
@@ -2278,7 +2278,7 @@ def evaluate_ask_question_turn_boundary(transcript_path, state_dir=None):
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-HCI-08",
+      scar_id="SCAR-HCI-0008",
       violation_code="ASK_QUESTION_WITHOUT_CHAT_CONTEXT",
       trigger=(
           "ask_question was invoked without fresh assistant markdown content"
@@ -2685,7 +2685,7 @@ def evaluate_t90_release_prompt_boundary(
     from_target: Optional source target ID for the ``finish`` transition.
 
   Returns:
-    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-08`` Vector 4
+    Tuple ``(allowed, deny_reason)`` with a formatted ``SCAR-HCI-0008`` Vector 4
     Reflex when denied.
   """
   ws_dir = workspace_dir or ""
@@ -2743,7 +2743,7 @@ def evaluate_t90_release_prompt_boundary(
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-HCI-08",
+      scar_id="SCAR-HCI-0008",
       violation_code="TARGET90_RELEASE_PROMPT_REQUIRED",
       trigger=(
           "Target 90 make finish was invoked without a completed post-T90"
@@ -2751,7 +2751,7 @@ def evaluate_t90_release_prompt_boundary(
       ),
       rejected=(
           "Completing Target 90 before prompting the operator via ask_question"
-          " for a SemVer release decision (SCAR-HCI-08, or opting out via"
+          " for a SemVer release decision (SCAR-HCI-0008, or opting out via"
           " release.promptOnFinish=false)."
       ),
       reflex=(
@@ -2969,7 +2969,7 @@ def _maybe_record_phase_dispatch(
 
 
 def evaluate_subagent_airlock(payload, state_dir):
-  """Enforces SCAR-PROC-95 deterministic supervisory halt while phase subagents run.
+  """Enforces SCAR-PROC-0095 deterministic supervisory halt while phase subagents run.
 
   Args:
     payload: PreToolUse hook payload dictionary.
@@ -3050,7 +3050,7 @@ def evaluate_subagent_airlock(payload, state_dir):
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-PROC-95",
+      scar_id="SCAR-PROC-0095",
       violation_code="CONCURRENT_SUPERVISOR_TOOL_CALL",
       trigger=(
           f"Supervisor invoked '{tool_name}' while Makeflow phase subagent"
@@ -3061,7 +3061,7 @@ def evaluate_subagent_airlock(payload, state_dir):
       rejected=(
           "Bundling or running concurrent Depth-0 supervisor tool calls"
           " alongside an active phase subagent, duplicating worker scans"
-          " and inflating supervisor context (SCAR-PROC-95)."
+          " and inflating supervisor context (SCAR-PROC-0095)."
       ),
       reflex=(
           "Halt supervisor tool execution immediately (`tool_calls: []`) and"

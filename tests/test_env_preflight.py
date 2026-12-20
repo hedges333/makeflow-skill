@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for env_preflight.py (SCAR-SYS-06)."""
+"""Unit tests for env_preflight.py (SCAR-SYS-0006)."""
 
 import os
 import stat

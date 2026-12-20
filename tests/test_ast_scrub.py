@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the structural AST scrubber gate (SCAR-AST-01, GH-56).
+"""Unit tests for the structural AST scrubber gate (SCAR-AST-0001, GH-56).
 
 Verifies AST scrubbing rules for:
 1. Silent exception handlers (bare except:, broad except Exception: with pass/ellipsis/continue).
@@ -463,7 +463,7 @@ class TestAstScrubScriptLifecycle(unittest.TestCase):
       )
       self.assertEqual(code, 2)
       err_output = err.getvalue()
-      self.assertIn("SCAR-ID: AST-01", err_output)
+      self.assertIn("SCAR-ID: AST-0001", err_output)
       self.assertIn("SILENT_EXCEPTION_HANDLER", err_output)
       self.assertIn("TRIGGER (THIS):", err_output)
       self.assertIn("REJECTED (TRAP):", err_output)
@@ -486,8 +486,8 @@ class TestAstScrubScriptLifecycle(unittest.TestCase):
       lines = err.getvalue().strip().splitlines()
       self.assertGreaterEqual(len(lines), 1)
       payload = json.loads(lines[0])
-      self.assertEqual(payload["scar_id"], "SCAR-AST-01")
-      self.assertEqual(payload["short_id"], "AST-01")
+      self.assertEqual(payload["scar_id"], "SCAR-AST-0001")
+      self.assertEqual(payload["short_id"], "AST-0001")
       self.assertEqual(payload["violation_code"], "TRIVIAL_FALLBACK_RETURN")
       self.assertEqual(payload["exit_code"], 2)
 
@@ -907,12 +907,12 @@ class TestAstScrubSubprocessCli(unittest.TestCase):
           timeout=10,
       )
       self.assertEqual(proc.returncode, 2)
-      self.assertIn("SCAR-ID: AST-01", proc.stderr)
+      self.assertIn("SCAR-ID: AST-0001", proc.stderr)
       self.assertIn("PRODUCTION_MOCK_LEAKAGE", proc.stderr)
 
 
 class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
-  """Tests detection of unsafe temp fixtures in test files (SCAR-TEST-45, GH-215)."""
+  """Tests detection of unsafe temp fixtures in test files (SCAR-TEST-0045, GH-215)."""
 
   def setUp(self):
     if ast_scrub is None:
@@ -930,10 +930,10 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
       violations = scrub_source(snippet, filename="tests/test_sample.py")
       self.assertTrue(
           any(
-              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-45"
+              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-0045"
               for v in violations
           ),
-          f"Expected UNSAFE_TEMP_FIXTURE (SCAR-TEST-45) for {snippet!r}, got {violations}",
+          f"Expected UNSAFE_TEMP_FIXTURE (SCAR-TEST-0045) for {snippet!r}, got {violations}",
       )
 
   def test_chained_receiver_temp_method_calls_not_flagged(self):
@@ -958,7 +958,7 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
       violations = scrub_source(snippet, filename="tests/test_sample.py")
       self.assertTrue(
           any(
-              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-45"
+              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-0045"
               for v in violations
           ),
           f"Expected UNSAFE_TEMP_FIXTURE for {snippet!r}, got {violations}",
@@ -993,7 +993,7 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
       violations = scrub_source(snippet, filename="tests/test_sample.py")
       self.assertTrue(
           any(
-              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-45"
+              v.code == "UNSAFE_TEMP_FIXTURE" and v.scar_id == "SCAR-TEST-0045"
               for v in violations
           ),
           f"Expected UNSAFE_TEMP_FIXTURE for {snippet!r}, got {violations}",
@@ -1066,7 +1066,7 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
           stderr=err,
       )
       self.assertEqual(code, 2)
-      self.assertIn("SCAR-ID: TEST-45", err.getvalue())
+      self.assertIn("SCAR-ID: TEST-0045", err.getvalue())
       self.assertIn("UNSAFE_TEMP_FIXTURE", err.getvalue())
 
       out_json = io.StringIO()
@@ -1078,8 +1078,8 @@ class TestAstScrubberUnsafeTempFixtures(unittest.TestCase):
       )
       self.assertEqual(code_json, 2)
       payload = json.loads(err_json.getvalue().strip().splitlines()[0])
-      self.assertEqual(payload["scar_id"], "SCAR-TEST-45")
-      self.assertEqual(payload["short_id"], "TEST-45")
+      self.assertEqual(payload["scar_id"], "SCAR-TEST-0045")
+      self.assertEqual(payload["short_id"], "TEST-0045")
       self.assertEqual(payload["violation_code"], "UNSAFE_TEMP_FIXTURE")
 
   def test_full_repo_tests_directory_passes_ast_scrub_strict(self):

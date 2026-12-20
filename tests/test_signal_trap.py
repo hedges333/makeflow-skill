@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for signal_trap.py (SCAR-SYS-07)."""
+"""Unit tests for signal_trap.py (SCAR-SYS-0007)."""
 
 import os
 import signal
@@ -381,7 +381,7 @@ class TestSignalTrap(unittest.TestCase):
         proc.wait()
 
   def test_cli_description_contains_both_scars(self):
-    """TestCase 16: CLI help description references both SCAR-SYS-07 and SCAR-SYS-08."""
+    """TestCase 16: CLI help description references both SCAR-SYS-0007 and SCAR-SYS-0008."""
     script_path = os.path.join(_SCRIPTS_DIR, "signal_trap.py")
     result = subprocess.run(
         [sys.executable, script_path, "--help"],
@@ -389,8 +389,8 @@ class TestSignalTrap(unittest.TestCase):
         text=True,
         check=True,
     )
-    self.assertIn("SCAR-SYS-07", result.stdout)
-    self.assertIn("SCAR-SYS-08", result.stdout)
+    self.assertIn("SCAR-SYS-0007", result.stdout)
+    self.assertIn("SCAR-SYS-0008", result.stdout)
 
   def test_repeated_signal_force_exit(self):
     """TestCase 17: Second signal during cleanup triggers immediate force-exit."""

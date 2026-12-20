@@ -93,7 +93,7 @@ class TestParkingStateAndStore(unittest.TestCase):
   """Unit tests for ParkingState value object and ParkingStateStore repository (GH-47)."""
 
   def test_lib_parking_state_has_no_shebang_header(self) -> None:
-    """Verifies lib/parking_state.py complies with SCAR-ARCH-05 zero-shebang rule."""
+    """Verifies lib/parking_state.py complies with SCAR-ARCH-0005 zero-shebang rule."""
     mod_path = os.path.join(REPO_ROOT, "lib", "parking_state.py")
     with open(mod_path, "r", encoding="utf-8") as f:
       first_line = f.readline()
@@ -179,7 +179,7 @@ class TestParkingStateAndStore(unittest.TestCase):
   def test_store_load_handles_corrupt_non_utf8_and_non_dict_json_safely(
       self,
   ) -> None:
-    """Failure-injection test ensuring corrupt or malformed JSON returns None (SCAR-TEST-24)."""
+    """Failure-injection test ensuring corrupt or malformed JSON returns None (SCAR-TEST-0024)."""
     with tempfile.TemporaryDirectory() as tmp:
       store = ParkingStateStore(tmp)
       for payload in (b"{broken json", b"[]", b"\xff\xfe\xfd"):
@@ -429,7 +429,7 @@ class TestParkingGatesAndLifecycle(unittest.TestCase):
       self.assertFalse(store.exists())
       self.assertEqual(read_active_target(state_dir)["target"], "T75")
       self.assertFalse(read_active_target(state_dir).get("parked", False))
-      # Mandatory human landing gate recorded (SCAR-PROC-102)
+      # Mandatory human landing gate recorded (SCAR-PROC-0102)
       gate_entry = read_gate_entry(state_dir)
       self.assertIsNotNone(gate_entry)
       self.assertEqual(gate_entry["gate"], "T75")

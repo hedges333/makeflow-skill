@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test suite for pre-flight structural static analysis runner (SCAR-TEST-10)."""
+"""Test suite for pre-flight structural static analysis runner (SCAR-TEST-0010)."""
 
 import io
 import os
@@ -51,7 +51,7 @@ def run_static_check(target_paths, env=None):
 
 
 class TestStaticAnalysis(unittest.TestCase):
-  """Unittest suite for scripts/static_check.py pre-flight checks (SCAR-TEST-10)."""
+  """Unittest suite for scripts/static_check.py pre-flight checks (SCAR-TEST-0010)."""
 
   def setUp(self):
     self.assertTrue(os.path.exists(STATIC_CHECK), f"Missing {STATIC_CHECK}")

@@ -2,7 +2,7 @@
 
 Validates that all required Makeflow plugin manifests exist and that
 ``skills/makeflow/SKILL.md`` remains within its context byte ceiling
-(SCAR-PROC-99, SCAR-DOC-16).
+(SCAR-PROC-0099, SCAR-DOC-0016).
 """
 
 import os
@@ -42,7 +42,7 @@ def check_plugin_files(repo_root: str) -> Optional[GateFailure]:
     return None
   joined = ", ".join(missing)
   return GateFailure(
-      scar_id="DOC-16",
+      scar_id="DOC-0016",
       code="MISSING_REQUIRED_PLUGIN_FILE",
       trigger=f"Missing required plugin file(s) in {repo_root}: {joined}",
       rejected="Packaging or testing an incomplete plugin manifest, skill, or rule ring.",
@@ -67,7 +67,7 @@ def check_skill_budget(
   skill_path = os.path.join(repo_root, skill_rel)
   if not os.path.isfile(skill_path):
     return GateFailure(
-        scar_id="DOC-16",
+        scar_id="DOC-0016",
         code="MISSING_REQUIRED_PLUGIN_FILE",
         trigger=f"Missing {skill_rel} in {repo_root}.",
         rejected="Evaluating skill context budget without skills/makeflow/SKILL.md.",
@@ -77,7 +77,7 @@ def check_skill_budget(
   if actual_bytes <= max_bytes:
     return None
   return GateFailure(
-      scar_id="PROC-99",
+      scar_id="PROC-0099",
       code="SKILL_CONTEXT_CEILING_EXCEEDED",
       trigger=f"{skill_rel} is {actual_bytes} bytes, exceeding ceiling of {max_bytes} bytes.",
       rejected="Packing verbose procedures or negative guardrails into static SKILL.md prose.",
@@ -102,7 +102,7 @@ def check_agents_budget(
   agents_path = os.path.join(repo_root, agents_rel)
   if not os.path.isfile(agents_path):
     return GateFailure(
-        scar_id="DOC-16",
+        scar_id="DOC-0016",
         code="MISSING_REQUIRED_PLUGIN_FILE",
         trigger=f"Missing {agents_rel} in {repo_root}.",
         rejected="Evaluating plugin rule budget without rules/AGENTS.md.",
@@ -112,7 +112,7 @@ def check_agents_budget(
   if actual_bytes <= max_bytes:
     return None
   return GateFailure(
-      scar_id="DOC-16",
+      scar_id="DOC-0016",
       code="AGENTS_CONTEXT_CEILING_EXCEEDED",
       trigger=f"{agents_rel} is {actual_bytes} bytes, exceeding ceiling of {max_bytes} bytes.",
       rejected="Packing verbose details into rules/AGENTS.md beyond the 24000-byte plugin limit.",

@@ -45,7 +45,7 @@
   "wound": "An agent calls `ask_question` with binary approve-or-revise buttons at formal pause gates (Targets 20, 42, 45, 50, 60, and 75). Invoking the tool pulls generation toward bare tool arguments, dropping chat summaries and omitting clickable `file://` links. The operator sees an isolated modal dialog instead of the substantive proposal in chat.",
   "trap": "Models over-apply `ask_question` to every conversational pause, including formal approval gates and single-path proposals. Calling a tool encourages empty chat content (`content: null`) and violates Makeflow pause-gate boundary rules in `AGENTS.md` and `lib/turn_boundary.py`.",
   "circuit_breaker": "HALT! Never call `ask_question` at any of the six pause gates or for single-path approvals. Use `ask_question` only for two or more described alternatives outside pause gates.",
-  "reflex": "Enforce strict separation between formal pause gates and multi-option `ask_question` choices under `SCAR-PROC-161`.\n$$\\operatorname{Invoke}(\\operatorname{ask\\_question}) \\iff T \\notin \\{\\text{T20}, \\text{T42}, \\text{T45}, \\text{T50}, \\text{T60}, \\text{T75}\\} \\land |\\mathcal{A}_{\\text{described}}| \\ge 2$$\n1. Never call `ask_question` at Targets 20, 42, 45, 50, 60, or 75.\n2. At those six pause gates, render the full proposal and clickable `file://` links in chat, then stop with `tool_calls: []`.\n3. Use `ask_question` only outside pause gates when the operator must choose among two or more distinct alternatives.\n4. Render full option details and clickable `file://` or issue links in non-empty chat text alongside every `ask_question` call.\n5. Format options cleanly and prefix the primary option with `(Recommended)`.",
+  "reflex": "Enforce strict separation between formal pause gates and multi-option `ask_question` choices under `SCAR-PROC-0161`.\n$$\\operatorname{Invoke}(\\operatorname{ask\\_question}) \\iff T \\notin \\{\\text{T20}, \\text{T42}, \\text{T45}, \\text{T50}, \\text{T60}, \\text{T75}\\} \\land |\\mathcal{A}_{\\text{described}}| \\ge 2$$\n1. Never call `ask_question` at Targets 20, 42, 45, 50, 60, or 75.\n2. At those six pause gates, render the full proposal and clickable `file://` links in chat, then stop with `tool_calls: []`.\n3. Use `ask_question` only outside pause gates when the operator must choose among two or more distinct alternatives.\n4. Render full option details and clickable `file://` or issue links in non-empty chat text alongside every `ask_question` call.\n5. Format options cleanly and prefix the primary option with `(Recommended)`.",
   "socratic_probe": "If the current step is a Makeflow pause gate or single-path approval, should you halt before calling ask_question? Outside pause gates, are two or more described alternatives rendered in chat with clickable links?",
   "keywords": [
     "ask_question usage rules",
@@ -58,7 +58,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Align with Makeflow SCAR-PROC-161, AGENTS.md, and lib/turn_boundary.py. Restrict ask_question to N >= 2 choices outside all six pause gates (T20, T42, T45, T50, T60, T75) and require non-empty chat content with file:// links.",
+  "override_notes": "Align with Makeflow SCAR-PROC-0161, AGENTS.md, and lib/turn_boundary.py. Restrict ask_question to N >= 2 choices outside all six pause gates (T20, T42, T45, T50, T60, T75) and require non-empty chat content with file:// links.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

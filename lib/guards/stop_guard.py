@@ -1,6 +1,6 @@
 """Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479).
 
-Enforces ``ask_question`` (SCAR-HCI-08) before an agent yields a plain-text
+Enforces ``ask_question`` (SCAR-HCI-0008) before an agent yields a plain-text
 Target 90 SemVer release prompt turn to the operator while keeping legitimate
 pauses, errors, cancellations, background tasks, and continuation loops safe.
 """
@@ -152,11 +152,11 @@ def extract_final_turn_planner_text(
 
 
 def _build_continue_reason() -> str:
-  """Formats the Stop hook continuation instruction referencing SCAR-HCI-08."""
+  """Formats the Stop hook continuation instruction referencing SCAR-HCI-0008."""
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-HCI-08",
+      scar_id="SCAR-HCI-0008",
       violation_code="TARGET90_RELEASE_PROMPT_REQUIRED",
       trigger=(
           "Target 90 turn stopped with zero tool calls after printing SemVer"
@@ -165,7 +165,7 @@ def _build_continue_reason() -> str:
       ),
       rejected=(
           "Yielding a plain-text SemVer release prompt at Target 90 instead of"
-          " presenting a structured ask_question picker (SCAR-HCI-08)."
+          " presenting a structured ask_question picker (SCAR-HCI-0008)."
       ),
       reflex=(
           "Call ask_question now with the four SemVer release options"
@@ -265,7 +265,7 @@ def evaluate_stop_hook(payload: Any) -> Dict[str, str]:
 
 
 class StopGuardScript(BaseScript):
-  """CLI runner for the Antigravity Stop hook guard (GH-479, SCAR-ARCH-05)."""
+  """CLI runner for the Antigravity Stop hook guard (GH-479, SCAR-ARCH-0005)."""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses CLI flags without consuming stdin.
@@ -282,7 +282,7 @@ class StopGuardScript(BaseScript):
         prog="stop_guard.py",
         description=(
             "Stop hook runner enforcing ask_question for Target 90 SemVer"
-            " release prompts (SCAR-HCI-08)."
+            " release prompts (SCAR-HCI-0008)."
         ),
     )
     parser.parse_args(self.raw_args)

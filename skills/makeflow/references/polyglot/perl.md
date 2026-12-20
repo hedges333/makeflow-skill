@@ -45,7 +45,7 @@ Follow three isolation rules in Perl tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `Makefile.PL`, `cpanfile`, or `dist.ini` and existing `.pm` files for POD blocks at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `Makefile.PL`, `cpanfile`, or `dist.ini` and existing `.pm` files for POD blocks at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write Plain Old Documentation using `=head1`, `=over`, `=item`, and `=cut` directives for public subroutines.
 - **Documentation Tree Assembly Command**: Run `podchecker lib/` and `pod2html` to validate POD syntax and build the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag unclosed `=over` blocks, missing `=cut` terminators, or `podchecker` syntax warnings.

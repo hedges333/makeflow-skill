@@ -44,14 +44,14 @@ Follow three isolation rules in Rust tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `Cargo.toml` (`[package.metadata.docs.rs]`) and `src/lib.rs` for `#![warn(missing_docs)]` at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `Cargo.toml` (`[package.metadata.docs.rs]`) and `src/lib.rs` for `#![warn(missing_docs)]` at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `rustdoc` `///` item comments and `//!` module headers with `# Errors`, `# Panics`, and `# Examples` sections.
 - **Documentation Tree Assembly Command**: Run `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` and `cargo test --doc` to verify the tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `pub fn` items returning `Result` without `# Errors`, broken intra-doc links, or failing doctests.
 
 ## Testable Script Pattern (Runner)
 
-Implement the `SCAR-ARCH-05` runner lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) through a trait without calling `std::process::exit` inside business methods.
+Implement the `SCAR-ARCH-0005` runner lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) through a trait without calling `std::process::exit` inside business methods.
 
 ```rust
 use std::io::Write;

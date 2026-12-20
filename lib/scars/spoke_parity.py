@@ -1,16 +1,21 @@
-"""Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492).
+"""Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492, GH-540).
 
 Validates 1-to-1 parity between ``### SCAR-*`` headings across all eight Tier 1
 category spoke files (``skills/makeflow/references/scars/*.md``) and the Master
 Routing Table in ``skills/makeflow/references/09_synthetic_scars_catalog.md``.
-Enforces Four-Part Anatomy completeness, strict Markdown spoke routing links,
-duplicate detection, and a non-empty minimum scar floor without hardcoding an
-exact total count.
+Enforces strict 4-digit padded Tier 1a IDs (``^SCAR-[A-Z0-9]+-\\d{4}$``),
+Four-Part Anatomy completeness, strict Markdown spoke routing links, duplicate
+detection, and a non-empty minimum scar floor without hardcoding an exact total
+count.
 """
 
+import os
 import posixpath
 import re
-from typing import Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, FrozenSet, List, Mapping, Optional, Sequence, Set, Tuple
+
+from lib.config.defaults import PLUGIN_ROOT
+from lib.config.scar_locations import resolve_scar_locations
 
 TIER1_SCAR_SPOKE_FILES: Tuple[str, ...] = (
     "process.md",
@@ -34,12 +39,14 @@ REQUIRED_SCAR_ANATOMY_FIELDS: Tuple[str, ...] = (
 
 _SPOKE_SPLIT_RE = re.compile(r"(?m)(?=^###\s+SCAR-)")
 _SPOKE_HEADING_RE = re.compile(r"^###\s+(SCAR-[A-Z0-9-]+)\b")
+_CANONICAL_TIER1_SCAR_ID_RE = re.compile(r"\ASCAR-[A-Z0-9]+-\d{4}\Z")
 _MASTER_ROUTING_SECTION_RE = re.compile(
     r"(?m)^##\s+(?:\d+\.\s+)?Master Routing Table\b[^\n]*\n?"
 )
 _NEXT_H2_RE = re.compile(r"(?m)^##\s+")
 _CATALOG_ROW_RE = re.compile(r"(?m)^\|\s*`(SCAR-[A-Z0-9-]+)`\s*\|(.*)$")
 _SPOKE_LINK_RE = re.compile(r"\|\s*\[`scars/([^`]+)`\]\(\./scars/([^)]+)\)")
+_CORE_MD_SCAR_IDS_CACHE: Dict[str, FrozenSet[str]] = {}
 
 
 def _iter_spoke_order(
@@ -89,6 +96,11 @@ def _extract_spoke_scars_with_locations(
       if not heading_match:
         continue
       scar_id = heading_match.group(1)
+      if not _CANONICAL_TIER1_SCAR_ID_RE.match(scar_id):
+        errors.append(
+            f"{spoke_rel} heading {scar_id} must use 4-digit padded format"
+            " (SCAR-<DOMAIN>-NNNN)"
+        )
       if scar_id in spoke_map:
         first_spoke = spoke_map[scar_id]
         first_rel = posixpath.join(scars_dir_rel, first_spoke)
@@ -186,6 +198,12 @@ def extract_master_routing_table_scars(
   for match in _CATALOG_ROW_RE.finditer(section_text):
     scar_id = match.group(1)
     row_tail = match.group(2)
+
+    if not _CANONICAL_TIER1_SCAR_ID_RE.match(scar_id):
+      errors.append(
+          f"{catalog_rel} Master Routing Table entry {scar_id} must use"
+          " 4-digit padded format (SCAR-<DOMAIN>-NNNN)"
+      )
 
     if scar_id in catalog_map:
       errors.append(
@@ -295,3 +313,64 @@ def validate_tier1_spoke_catalog_parity(
       )
 
   return errors
+
+
+def extract_core_md_scar_ids_from_files(
+    process_scar_files: Sequence[str],
+) -> Set[str]:
+  """Extract canonical 4-digit Tier 1a Markdown scar IDs from spoke files.
+
+  Uses ``_SPOKE_HEADING_RE`` and ``_CANONICAL_TIER1_SCAR_ID_RE`` so suffixed or
+  malformed headings are rejected consistently across spoke parity, telemetry,
+  and closeout callers.
+
+  Args:
+    process_scar_files: Sequence of Tier 1a category spoke Markdown file paths.
+
+  Returns:
+    Mutable set of uppercase canonical 4-digit Tier 1a Markdown scar IDs.
+  """
+  found: Set[str] = set()
+  for md_path in process_scar_files:
+    if not os.path.isfile(md_path):
+      continue
+    try:
+      with open(md_path, "r", encoding="utf-8") as fh:
+        content = fh.read()
+    except (OSError, UnicodeDecodeError):
+      continue
+    for line in content.splitlines():
+      heading_match = _SPOKE_HEADING_RE.match(line)
+      if not heading_match:
+        continue
+      scar_id = heading_match.group(1).upper()
+      if _CANONICAL_TIER1_SCAR_ID_RE.match(scar_id):
+        found.add(scar_id)
+  return found
+
+
+def load_core_md_scar_ids(
+    plugin_root: Optional[str] = None,
+) -> FrozenSet[str]:
+  """Load canonical 4-digit Tier 1a Markdown process scar IDs from category spokes.
+
+  Caches extracted heading IDs per resolved ``plugin_root`` so telemetry and
+  closeout classifiers avoid repeated disk reads across calls.
+
+  Args:
+    plugin_root: Optional Makeflow plugin root directory override. Defaults to
+      ``lib.config.defaults.PLUGIN_ROOT``.
+
+  Returns:
+    Frozen set of uppercase 4-digit Tier 1a Markdown scar IDs (for example
+    ``SCAR-PROC-0102``).
+  """
+  root = os.path.abspath(plugin_root or PLUGIN_ROOT)
+  cached = _CORE_MD_SCAR_IDS_CACHE.get(root)
+  if cached is not None:
+    return cached
+
+  process_files = resolve_scar_locations(plugin_root=root).process_scar_files
+  result = frozenset(extract_core_md_scar_ids_from_files(process_files))
+  _CORE_MD_SCAR_IDS_CACHE[root] = result
+  return result

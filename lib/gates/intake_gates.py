@@ -2,7 +2,7 @@
 
 Validates Git working-tree cleanliness, ``.git/info/exclude`` rules, leftover
 state-card hygiene, multi-workspace mutex locks, remote conflict and blocker
-checks, structured ``10_ticket.json`` persistence (SCAR-ARCH-10), and receipt
+checks, structured ``10_ticket.json`` persistence (SCAR-ARCH-0010), and receipt
 archival/cleanup on release.
 """
 
@@ -95,7 +95,7 @@ def run_intake_gate(
   status_proc = run_git("status", "--porcelain")
   if status_proc.returncode != 0:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNCLEAN_INTAKE_STATE",
         trigger=f"git status failed in {repo_root}: {(status_proc.stderr or '').strip()}",
         rejected="Starting Target 10 intake outside a valid Git working tree.",
@@ -104,7 +104,7 @@ def run_intake_gate(
   dirty_lines = [ln for ln in status_proc.stdout.splitlines() if ln.strip()]
   if dirty_lines:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNCLEAN_INTAKE_STATE",
         trigger=f"Working tree has uncommitted or untracked files ({len(dirty_lines)} item(s)).",
         rejected="Creating a new ticket branch on a dirty working tree.",
@@ -119,7 +119,7 @@ def run_intake_gate(
   if unexcluded:
     missing_excl = ", ".join(unexcluded)
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNCLEAN_INTAKE_STATE",
         trigger=f"Local workflow path(s) not excluded in Git: {missing_excl}",
         rejected="Allowing Memento state cards or archives to leak into Git commits.",
@@ -151,7 +151,7 @@ def run_intake_gate(
         leftovers = []
     if leftovers:
       return GateFailure(
-          scar_id="GIT-25",
+          scar_id="GIT-0025",
           code="UNCLEAN_INTAKE_STATE",
           trigger=f"Leftover intermediate state file(s) in .workflow/state/: {', '.join(leftovers)}",
           rejected="Starting a new ticket while prior 10_..80_ state cards remain active.",
@@ -220,7 +220,7 @@ def run_intake_gate(
           )
     except ValueError as exc:
       return GateFailure(
-          scar_id="SYS-08",
+          scar_id="SYS-0008",
           code="INVALID_PROVIDER_CONFIG",
           trigger=str(exc),
           rejected="Starting Target 10 intake with an unregistered forge or tracker provider.",
@@ -246,7 +246,7 @@ def run_intake_gate(
       colliding_workspace = sess.get("workspace_path", "unknown")
       colliding_pid = sess.get("pid", "unknown")
       return GateFailure(
-          scar_id="SYS-08",
+          scar_id="SYS-0008",
           code="TICKET_COLLISION_DETECTED",
           trigger=(
               f"Ticket {ticket_id} is actively held by PID {colliding_pid} "
@@ -293,7 +293,7 @@ def run_intake_gate(
           )
 
         return GateFailure(
-            scar_id="SYS-08",
+            scar_id="SYS-0008",
             code="REMOTE_TICKET_COLLISION",
             trigger=trigger_msg,
             rejected=f"Concurrent intake on ticket {ticket_id} with remote assignment or branch.",
@@ -315,7 +315,7 @@ def run_intake_gate(
         else:
           details = f"{dep.get('blocking_count', 0)} open issue(s)"
         return GateFailure(
-            scar_id="SYS-08",
+            scar_id="SYS-0008",
             code="INTAKE_DEPENDENCY_BLOCKED",
             trigger=f"Ticket {ticket_id} is blocked by open upstream issue(s): {details}.",
             rejected=f"Starting intake on ticket {ticket_id} with open blocking dependencies.",
@@ -338,7 +338,7 @@ def run_intake_gate(
             claim_res.get("ref") or ""
         )
         return GateFailure(
-            scar_id="SYS-08",
+            scar_id="SYS-0008",
             code="REMOTE_TICKET_COLLISION",
             trigger=(
                 f"Remote claim ref already exists for ticket {ticket_id}: "

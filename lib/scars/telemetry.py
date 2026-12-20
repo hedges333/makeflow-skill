@@ -13,7 +13,7 @@ import json
 import os
 import re
 import sqlite3
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 import urllib.parse
 
 from lib.config.agent_paths import AgentPathRegistry, PathContext, safe_abspath
@@ -25,6 +25,7 @@ from lib.scars.closeout import (
     ScarMiningReceipt,
 )
 from lib.scars.sanitizer import is_bundled_export_scar_id
+from lib.scars.spoke_parity import load_core_md_scar_ids
 from lib.ticket_state import canonicalize_ticket_id
 
 TELEMETRY_SCHEMA_VERSION = 2
@@ -75,7 +76,11 @@ def _utc_now_iso() -> str:
   return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _classify_scar_tier(scar_id: str) -> str:
+def _classify_scar_tier(
+    scar_id: str,
+    *,
+    core_md_ids: Optional[FrozenSet[str]] = None,
+) -> str:
   """Infer canonical source tier from a scar identifier string."""
   upper = str(scar_id or "").strip().upper()
   if upper.startswith("SCAR-LOCAL-"):
@@ -84,7 +89,8 @@ def _classify_scar_tier(scar_id: str) -> str:
     return "user"
   if upper.startswith("SCAR-CUSTOM-"):
     return "custom"
-  if _CORE_MD_SCAR_ID_RE.fullmatch(upper):
+  active_core = core_md_ids if core_md_ids is not None else load_core_md_scar_ids()
+  if upper in active_core or _CORE_MD_SCAR_ID_RE.fullmatch(upper):
     return "core-md"
   return "bundled"
 
@@ -297,19 +303,10 @@ def _read_sqlite_scar_ids_readonly(db_path: Optional[str]) -> Set[str]:
 
 
 def _read_core_md_scar_ids(process_scar_files: Sequence[str]) -> Set[str]:
-  """Extract canonical Tier 1a core process scar IDs from Markdown spoke files."""
-  found: Set[str] = set()
-  for path in process_scar_files:
-    if not os.path.isfile(path):
-      continue
-    try:
-      with open(path, "r", encoding="utf-8") as fh:
-        content = fh.read()
-    except (OSError, UnicodeDecodeError):
-      continue
-    for match in _CORE_MD_SCAR_ID_RE.findall(content):
-      found.add(match.upper())
-  return found
+  """Extract canonical 4-digit Tier 1a core process scar IDs via spoke_parity."""
+  from lib.scars.spoke_parity import extract_core_md_scar_ids_from_files
+
+  return extract_core_md_scar_ids_from_files(process_scar_files)
 
 
 def collect_known_scars_by_tier(

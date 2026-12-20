@@ -1,4 +1,4 @@
-"""PreToolUse safety hook library for Antigravity (SCAR-ARCH-05).
+"""PreToolUse safety hook library for Antigravity (SCAR-ARCH-0005).
 
 Guards production database commands, destructive Git operations, Makeflow
 governance files, subagent halt airlocks, and milestone pause gates.
@@ -195,7 +195,7 @@ def _is_post_landing_target(state_dir: str, transcript_path: str = "") -> bool:
 
   Reads canonical ``active_target.json`` via ``ActiveStateStore`` first so
   stale or tampered ``99_next_action.md`` files cannot bypass Target 50 commit
-  message validation (SCAR-ARCH-10).
+  message validation (SCAR-ARCH-0010).
 
   Args:
     state_dir: Active ``.workflow/state`` directory path.
@@ -369,7 +369,7 @@ def _validate_pre_tool_commit_tokens(
     flags_str = ", ".join(inv.alternate_message_flags)
     return (
         False,
-        "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Alternate"
+        "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Alternate"
         f" commit message flag(s) ({flags_str}) cannot be validated in"
         " PreToolUse. Write .workflow/state/50_commit_msg.txt and run 'git"
         " commit -F .workflow/state/50_commit_msg.txt'.",
@@ -377,7 +377,7 @@ def _validate_pre_tool_commit_tokens(
   if inv.explicit_edit:
     return (
         False,
-        "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Interactive"
+        "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Interactive"
         " editor flag ('--edit' / '-e') cannot be validated in PreToolUse."
         " Use 'git commit -F .workflow/state/50_commit_msg.txt' without"
         " '--edit' or '-e'.",
@@ -385,7 +385,7 @@ def _validate_pre_tool_commit_tokens(
   if inv.message_file is not None and inv.messages:
     return (
         False,
-        "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Cannot"
+        "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Cannot"
         " combine '-m' / '--message' with '-F' / '--file' in the same 'git"
         " commit' invocation. Use '-F .workflow/state/50_commit_msg.txt'.",
     )
@@ -393,7 +393,7 @@ def _validate_pre_tool_commit_tokens(
     if inv.message_file == "-":
       return (
           False,
-          "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Reading a"
+          "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Reading a"
           " commit message from stdin ('-F -' / '--file=-') cannot be validated"
           " in PreToolUse. Write the message to"
           " .workflow/state/50_commit_msg.txt and run 'git commit -F"
@@ -407,7 +407,7 @@ def _validate_pre_tool_commit_tokens(
     if not os.path.isfile(msg_file_path):
       return (
           False,
-          "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Commit"
+          "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Commit"
           f" message file not found: '{inv.message_file}'. Write"
           " .workflow/state/50_commit_msg.txt before committing.",
       )
@@ -417,7 +417,7 @@ def _validate_pre_tool_commit_tokens(
     except OSError as exc:
       return (
           False,
-          "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Failed to"
+          "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Failed to"
           f" read commit message file '{inv.message_file}': {exc}",
       )
   elif inv.messages:
@@ -427,7 +427,7 @@ def _validate_pre_tool_commit_tokens(
     if head_msg is None:
       return (
           False,
-          "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Could not"
+          "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Could not"
           " read HEAD commit message for 'git commit --amend --no-edit'"
           f" in '{commit_repo_dir}'.",
       )
@@ -435,7 +435,7 @@ def _validate_pre_tool_commit_tokens(
   else:
     return (
         False,
-        "BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: Bare 'git"
+        "BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: Bare 'git"
         " commit' without '-F .workflow/state/50_commit_msg.txt' or a valid"
         " '-m' message cannot be validated. Use 'git commit -F"
         " .workflow/state/50_commit_msg.txt'.",
@@ -453,7 +453,7 @@ def _validate_pre_tool_commit_tokens(
     err_summary = " ".join(val_res.errors)
     return (
         False,
-        f"BLOCKED: [SCAR-GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT: {mode_name}"
+        f"BLOCKED: [SCAR-GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT: {mode_name}"
         f" commit message validation failed: {err_summary} Format"
         " .workflow/state/50_commit_msg.txt per 05_pre_commit_hygiene.md.",
     )
@@ -488,7 +488,7 @@ def _evaluate_git_tokens(
     if verdict.rule == "git_stash_mutate":
       return (
           "deny",
-          "BLOCKED: [SCAR-GIT-31] GIT_STASH_MUTATION_BLOCKED: "
+          "BLOCKED: [SCAR-GIT-0031] GIT_STASH_MUTATION_BLOCKED: "
           f"Blocked 'git stash {verdict.detail}'. Agents must not create or "
           "mutate git stashes. Keep edits on the active feature branch, use an "
           "ephemeral 'git worktree' for isolated verification, or ask the "
@@ -498,7 +498,7 @@ def _evaluate_git_tokens(
     if verdict.rule == "git_autostash":
       return (
           "deny",
-          "BLOCKED: [SCAR-GIT-31] GIT_STASH_MUTATION_BLOCKED: "
+          "BLOCKED: [SCAR-GIT-0031] GIT_STASH_MUTATION_BLOCKED: "
           f"Blocked 'git {verdict.detail}'. Agents must not use --autostash "
           "or autoStash config overrides. Keep edits on the active feature "
           "branch, use an ephemeral 'git worktree' for isolated verification, "
@@ -576,7 +576,7 @@ def _evaluate_git_tokens(
           )
           return (
               "deny",
-              "BLOCKED: [SCAR-GIT-20] UNSQUASHED_WIP_SYNC_COMMIT: Cannot push"
+              "BLOCKED: [SCAR-GIT-0020] UNSQUASHED_WIP_SYNC_COMMIT: Cannot push"
               f" branch with temporary checkpoint commit(s): {subjects}."
               f" {guidance}",
           )
@@ -629,7 +629,7 @@ def _evaluate_git_tokens(
         ):
           return (
               "deny",
-              "BLOCKED: [SCAR-GIT-20] SYNC_IN_PROGRESS: Pre-Target-50 sync"
+              "BLOCKED: [SCAR-GIT-0020] SYNC_IN_PROGRESS: Pre-Target-50 sync"
               " checkpoint mode is active in"
               " .workflow/state/pending_review_actions.json. Only temporary"
               " 'wip(sync): <description>' commits (using -m or -F <file>"
@@ -1391,7 +1391,7 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
       return {
           "decision": "deny",
           "reason": (
-              f"BLOCKED: [SCAR-PROC-102] Cannot bundle pause-gate entry and"
+              f"BLOCKED: [SCAR-PROC-0102] Cannot bundle pause-gate entry and"
               f" downstream transition ({curr_t} -> {next_t}) in one command."
               " Run the gate entry in its own shell call, stop tool calls,"
               " and wait for explicit human approval."
@@ -1400,7 +1400,7 @@ def _validate_advance_calls_guard(adv_calls, default_state_dir, transcript_path)
     return {
         "decision": "deny",
         "reason": (
-            f"BLOCKED: [SCAR-PROC-102] Cannot chain pause-gate exit"
+            f"BLOCKED: [SCAR-PROC-0102] Cannot chain pause-gate exit"
             f" ({curr_t} -> {next_t}) with another target transition in one"
             " shell command. Run each target transition and gated command in"
             " separate shell calls."
@@ -1599,7 +1599,7 @@ def evaluate_tool_call(payload):
     return {
         "decision": "deny",
         "reason": (
-            "BLOCKED: [SCAR-PROC-102] Cannot bundle a gated Git command with"
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle a gated Git command with"
             " a pause-gate target transition in one shell command. Run the"
             " gated Git command and the pause-gate target transition in"
             " separate shell calls."
@@ -1608,7 +1608,7 @@ def evaluate_tool_call(payload):
   if git_res.get("decision") == "deny":
     return git_res
 
-  # 5. Arbitrary output-limit guard (SCAR-TOOL-16)
+  # 5. Arbitrary output-limit guard (SCAR-TOOL-0016)
   output_limit_mode = load_output_limit_mode(payload)
   limit_dec, limit_reason = evaluate_output_limit_safety(
       cmd, mode=output_limit_mode, transcript_path=transcript_path
@@ -1622,7 +1622,7 @@ def evaluate_tool_call(payload):
     return {
         "decision": "deny",
         "reason": (
-            "BLOCKED: [SCAR-PROC-102] Cannot bundle a gated SCAR-TOOL-16"
+            "BLOCKED: [SCAR-PROC-0102] Cannot bundle a gated SCAR-TOOL-0016"
             " output-limit override with a pause-gate target transition in"
             " one shell command. Run the limited command and the pause-gate"
             " target transition in separate shell calls."

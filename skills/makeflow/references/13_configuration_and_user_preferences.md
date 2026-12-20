@@ -21,7 +21,7 @@ When a session starts or `workflow_get_config` runs, Makeflow cascades configura
    - `MAKEFILE_WORKFLOW_PROD_DBS` for comma-separated live database names to block.
    - `MAKEFILE_WORKFLOW_TEST_DBS` for comma-separated safe test database names to allow.
    - `MAKEFILE_WORKFLOW_PROD_HOSTS` for comma-separated live database hosts to block.
-   - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-16` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
+   - `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE` for `SCAR-TOOL-0016` output-limit guard enforcement (`approve` default, `reason` unattended speed-bump, or `strict` no-override).
    - `MAKEFILE_WORKFLOW_SCAR_DBS` for comma-separated SQLite synthetic scar database paths inserted before the bundled database.
    - `MAKEFILE_WORKFLOW_SCAR_QUERY_LIMIT` sets the default cap for `workflow_query_scars` when `limit` is omitted. Default is unlimited (`null`, `0`, or `unlimited`). Set an integer `>= 1` to cap results.
    - `MAKEFILE_WORKFLOW_SCARS_INCLUDE_DORMANT` set to `true` or `false` to control whether `workflow_query_scars` includes dormant scars by default when `includeDormant` and `lifecycle` are omitted (default `true`).
@@ -76,7 +76,7 @@ Canonical defaults in `./default_config.json`:
    - `semgrep.extraRuleDirs`: `[]` (default). List of local Semgrep rule directories or YAML files unioned across user-global, project-local, and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_RULE_DIRS`. Supports `{workspace}`, `{agent_data}`, `{plugin_root}`, `~`, and workspace-relative paths. Makeflow also auto-discovers optional `.workflow/rules/` and `<agent_plugin_data>/rules/` alongside bundled MIT rules offline. Configured paths fail closed if missing.
    - `semgrep.extraConfigs`: `[]` (default). List of opt-in Semgrep Registry packs (`p/...`, `r/...`, `auto`) or local config paths unioned across layers and `MAKEFILE_WORKFLOW_SEMGREP_EXTRA_CONFIGS`.
    - `semgrep.enablePro`: `false` (default). Boolean toggle that passes `--pro` to `semgrep scan` and forwards `SEMGREP_APP_TOKEN` and `SEMGREP_SETTINGS_FILE` when `true`.
-   - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-16` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
+   - `guards.outputLimitMode`: `"approve"` (default). Controls `SCAR-TOOL-0016` shell output-limit enforcement in `lib/guards/output_limit_guard.py`. `"approve"` denies without `MAKEFLOW_LIMIT_REASON` and escalates justified retries to `force_ask`. `"reason"` allows unattended retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local bump or volume check. `"strict"` always denies with zero env-var override. Invalid values fall back safely to `"approve"`.
    - Database guard: blocks standalone `prod` and `production` names automatically.
 
 ### Cross-Agent User-Global Paths
@@ -202,7 +202,7 @@ When your team adds GitHub branch protection or `.github/CODEOWNERS`, opt in ins
 When the user says `"Please add my semgrep libraries to makeflow-skill config"` (or asks to detect local Semgrep rule packs):
 
 1. Run `python3 scripts/discover_semgrep_rules.py --json` to search standard Semgrep cache, home, system, and workspace locations.
-2. Print every discovered library (path, source, layout, rule count, detected languages, and configured status) in plain chat (`SCAR-HCI-08`).
+2. Print every discovered library (path, source, layout, rule count, detected languages, and configured status) in plain chat (`SCAR-HCI-0008`).
 3. Call `ask_question` so the user picks which libraries to add and chooses the target scope: project-local `<workspace>/.workflow/config.json`, user-global `<agent_plugin_data>/config.json` (for example `~/.gemini/antigravity-cli/plugin_data/makeflow/config.json`), or both.
 4. Save the confirmed selections atomically via `python3 scripts/discover_semgrep_rules.py --add <path> --scope <project-local|user-global|both>`.
 

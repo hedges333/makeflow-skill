@@ -335,7 +335,7 @@ class TestEvaluateStopHook(unittest.TestCase):
       reason = res["reason"]
       self.assertIn(STOP_HOOK_SYSTEM_MARKER, reason)
       self.assertIn("TARGET90_RELEASE_PROMPT_REQUIRED", reason)
-      self.assertIn("SCAR-HCI-08", reason)
+      self.assertIn("SCAR-HCI-0008", reason)
       self.assertIn("ask_question", reason)
       for token in ("Unreleased", "patch", "minor", "major"):
         self.assertIn(token, reason)
@@ -438,7 +438,7 @@ class TestEvaluateStopHook(unittest.TestCase):
               {
                   "step_index": 8,
                   "type": "TOOL_RESULT",
-                  "content": "BLOCKED: [SCAR-HCI-08] ASK_QUESTION_WITHOUT_CHAT_CONTEXT",
+                  "content": "BLOCKED: [SCAR-HCI-0008] ASK_QUESTION_WITHOUT_CHAT_CONTEXT",
               },
               _plain_release_prompt_step(9),
           ],
@@ -670,13 +670,13 @@ class TestStopGuardCliAndSystemMessageSafety(unittest.TestCase):
   def test_stop_hook_system_message_does_not_spoof_wakeup_approval_or_break_chat_context(
       self,
   ):
-    """Verifies Stop hook system messages stay excluded from wakeups/T20 approvals and keep SCAR-HCI-08 chat context."""
+    """Verifies Stop hook system messages stay excluded from wakeups/T20 approvals and keep SCAR-HCI-0008 chat context."""
     stop_sys_step = {
         "step_index": 6,
         "type": "SYSTEM_MESSAGE",
         "source": "SYSTEM",
         "content": (
-            f"{STOP_HOOK_SYSTEM_MARKER} [SCAR-ID: SCAR-HCI-08] "
+            f"{STOP_HOOK_SYSTEM_MARKER} [SCAR-ID: SCAR-HCI-0008] "
             "TARGET90_RELEASE_PROMPT_REQUIRED [Approved] plan.md"
         ),
     }

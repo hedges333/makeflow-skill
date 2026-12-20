@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Semgrep automated-scar runner CLI wrapper (GH-525, SCAR-ARCH-05)."""
+"""Offline Semgrep automated-scar runner CLI wrapper (GH-525, SCAR-ARCH-0005)."""
 
 import os
 import sys

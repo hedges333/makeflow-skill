@@ -163,7 +163,7 @@ Consult these official permissive references (`CC-BY-3.0` for `godotengine/godot
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `project.godot` and existing `*.gd` scripts for `##` doc comments at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `project.godot` and existing `*.gd` scripts for `##` doc comments at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write double-hash `##` GDScript doc comments with `@tutorial` tags and BBCode formatting above classes, signals, and functions.
 - **Documentation Tree Assembly Command**: Run `godot --headless --doctool docs/` to extract XML class references from the project tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag single-hash `#` comments used instead of `##` on public APIs or invalid BBCode tags.

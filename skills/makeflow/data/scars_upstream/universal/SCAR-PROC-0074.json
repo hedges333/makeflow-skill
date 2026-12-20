@@ -36,7 +36,7 @@
   "wound": "An agent drops disputed scope from an open pull request without updating remote PR metadata. The PR title and description still describe removed work. When squashed onto `main`, the commit log falsely claims the dropped change landed.",
   "trap": "Agents focus only on local `git diff` and forget remote forge metadata. GitHub builds squash commit titles from the PR title, leaving stale scope permanently in trunk history.",
   "circuit_breaker": null,
-  "reflex": "Update the PR title immediately with `gh pr edit` to match only the surviving branch diff. Remove dropped bullets, arguments, and stale check output from the PR description body. Re-run relevant doc or lint checks and refresh metrics in the PR body. Search open issues with `gh issue list` to deduplicate deferred scope per `SCAR-PROC-108`. Ask the human operator for explicit confirmation before creating any follow-up tracker ticket.",
+  "reflex": "Update the PR title immediately with `gh pr edit` to match only the surviving branch diff. Remove dropped bullets, arguments, and stale check output from the PR description body. Re-run relevant doc or lint checks and refresh metrics in the PR body. Search open issues with `gh issue list` to deduplicate deferred scope per `SCAR-PROC-0108`. Ask the human operator for explicit confirmation before creating any follow-up tracker ticket.",
   "socratic_probe": "Does the remote PR title and description match the surviving diff before a squash merge onto `main`? Did you deduplicate open issues and request operator approval before filing a ticket for dropped scope?",
   "keywords": [
     "gh pr edit title",
@@ -50,7 +50,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Keep PR retitling and description refresh on scope decoupling. Require open-issue deduplication and explicit human confirmation per SCAR-PROC-108 before creating a follow-up ticket.",
+  "override_notes": "Keep PR retitling and description refresh on scope decoupling. Require open-issue deduplication and explicit human confirmation per SCAR-PROC-0108 before creating a follow-up ticket.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

@@ -1,4 +1,4 @@
-"""Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-08).
+"""Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-0008).
 
 Provides atomic directory locking across multiple checkouts of the same repository,
 local session registry tracking, stale process ID recovery, and remote branch/issue
@@ -560,7 +560,7 @@ class WorkspaceMutexScript(BaseScript):
     super().parse_args(args)
     parser = SilentArgumentParser(
         prog="workspace_mutex.py",
-        description="Multi-workspace ticket mutual exclusion and collision detection (SCAR-SYS-08).",
+        description="Multi-workspace ticket mutual exclusion and collision detection (SCAR-SYS-0008).",
         epilog=(
             "Examples:\n"
             "  python3 scripts/workspace_mutex.py acquire --ticket GH-170 --json\n"

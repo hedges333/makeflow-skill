@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-SessionStart hook runner implementing BaseScript (SCAR-ARCH-05).
+SessionStart hook runner implementing BaseScript (SCAR-ARCH-0005).
 
 Reads Memento state cards and user configuration from the active workspace
 and emits a JSON system message payload for Antigravity SessionStart hooks.
@@ -13,7 +13,7 @@ and emits a JSON system message payload for Antigravity SessionStart hooks.
 
 ### `class SessionStartScript(BaseScript)`
 
-CLI runner for the Makeflow SessionStart hook (SCAR-ARCH-05).
+CLI runner for the Makeflow SessionStart hook (SCAR-ARCH-0005).
 
 #### `SessionStartScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 

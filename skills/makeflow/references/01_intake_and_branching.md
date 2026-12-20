@@ -9,7 +9,7 @@ At the start of every turn, inspect `<workspace>/.workflow/state/`:
 1. If `.workflow/state/` does not exist, start at Target 10.
 2. If `.workflow/state/` exists, call MCP `workflow_get_state` first to restore compact structured JSON state (`status`, `active`, `ticket`, `approvals`, `reports`, `parking`, `mainSync`, and `stateFiles`). Read `20_plan.md` or rendered `.md` views only when full narrative context is needed.
 3. Restore the active ticket ID, branch name, approval status, and active target from the JSON state.
-4. If `.workflow/state/70_parking_state.json` marks the session `PARKED` at Target 70, run `make -f .workflow/state/Makefile resume-parked` to check the PR once. If ready, Makeflow clears parking and advances directly to Target 75 (`ready-to-land`) for human landing approval (`SCAR-PROC-102`).
+4. If `.workflow/state/70_parking_state.json` marks the session `PARKED` at Target 70, run `make -f .workflow/state/Makefile resume-parked` to check the PR once. If ready, Makeflow clears parking and advances directly to Target 75 (`ready-to-land`) for human landing approval (`SCAR-PROC-0102`).
 5. If an active ticket is restored, update the terminal tab title to `{dir_name}/: {ticket_number} {issue_tag}`.
 6. If the user only asks for status, print the readerboard in chat and stop.
 
@@ -19,7 +19,7 @@ At the start of every turn, inspect `<workspace>/.workflow/state/`:
 
 When the user provides a task description, issue number, or issue URL, run these steps:
 
-1. Extract the ticket ID and scope from the request. When an issue number or URL is provided, fetch the full discussion thread with `gh issue view <number> --comments` (or API equivalent). Consolidate latest course corrections, design decisions, and scope changes into the ticket description (`SCAR-PROC-107`).
+1. Extract the ticket ID and scope from the request. When an issue number or URL is provided, fetch the full discussion thread with `gh issue view <number> --comments` (or API equivalent). Consolidate latest course corrections, design decisions, and scope changes into the ticket description (`SCAR-PROC-0107`).
 2. Make sure that `git status --short` is clean on the current branch. If uncommitted edits exist, stop and ask the user how to handle them.
 3. Switch to the default branch (`main` or `master`) and pull the latest commits:
    ```bash
@@ -30,7 +30,7 @@ When the user provides a task description, issue number, or issue URL, run these
    python3 <plugin_root>/scripts/workflow_gates.py --repo-root . init-makefile
    ```
 5. Check `.workflow/state/` for leftover `10_`..`80_` cards or `approved_tree.txt` before starting intake. If stale files exist, unlink them or archive them to `.workflow/archive/<old-id>/` per `state.completedCardAction`.
-6. Run `make -f .workflow/state/Makefile check-intake TICKET=<ticket-id>` to verify a clean tree and check blockers. This command acquires the ticket lock (`SCAR-SYS-08`) and saves `.workflow/state/10_ticket.json`. If another workspace holds the ticket, stop intake immediately.
+6. Run `make -f .workflow/state/Makefile check-intake TICKET=<ticket-id>` to verify a clean tree and check blockers. This command acquires the ticket lock (`SCAR-SYS-0008`) and saves `.workflow/state/10_ticket.json`. If another workspace holds the ticket, stop intake immediately.
 7. Create and switch to a feature branch that matches standard Git naming rules:
    - GitHub Bug (`#<number>` or `GH-<number>`): `fix/<number>-<slug>`, for example `fix/42-login-redirect`. Ticket ID is `GH-<number>`.
    - GitHub Feature (`#<number>` or `GH-<number>`): `feat/<number>-<slug>`, for example `feat/101-csv-export`. Ticket ID is `GH-<number>`.
@@ -41,7 +41,7 @@ When the user provides a task description, issue number, or issue URL, run these
 10. Run `make -f .workflow/state/Makefile ticket-assigned` to record Target 10, auto-render `.workflow/state/99_next_action.md`, and refresh the terminal title automatically.
 11. Run `make -f .workflow/state/Makefile archaeology-verified` to advance to Target 15.
 
-### Multi-Workspace Mutual Exclusion (`SCAR-SYS-08`)
+### Multi-Workspace Mutual Exclusion (`SCAR-SYS-0008`)
 
 A mutual exclusion lock prevents two workspaces from using one ticket.
 
@@ -64,7 +64,7 @@ Before you create a branch, acquire the ticket lock:
 2. Never point `WORKFLOW_LOCK_DIR` inside cloud-synced folders such as OneDrive, Dropbox, or iCloud. Cloud sync breaks atomic directory locks and spreads stale PIDs across hosts.
 3. For repo-local overrides (`WORKFLOW_LOCK_DIR=.workflow/locks`), `.workflow/locks/` is ignored in `.gitignore` so lock directories are never committed.
 4. Across separate machines sharing a bare `origin` remote, enable `tracker.enableRemoteClaims: true` (or `MAKEFILE_WORKFLOW_TRACKER_ENABLE_REMOTE_CLAIMS=1`).
-5. When enabled, Target 10 intake atomically pushes a non-force claim ref (`refs/makeflow/claims/local-<N>`) to `origin` without mutating `HEAD` or the working tree (`SCAR-GIT-25`).
+5. When enabled, Target 10 intake atomically pushes a non-force claim ref (`refs/makeflow/claims/local-<N>`) to `origin` without mutating `HEAD` or the working tree (`SCAR-GIT-0025`).
 6. Remote conflict checks and `local_tickets.py list` inspect both live `origin` heads and `refs/makeflow/claims/*` read-only, even when `enableRemoteClaims` is `false`.
 7. Running `release-intake` or closing the local ticket deletes `refs/makeflow/claims/local-<N>` on `origin` when `enableRemoteClaims` is enabled.
 
@@ -112,7 +112,7 @@ When the user asks what to work on next, run these steps:
 2. Exclude issues that already have an active branch, lock, or assignee.
 3. Sort open items by priority label (`P0`, `P1`, `P2`, `P3`, then unlabeled).
 4. For large backlogs or complex candidates, print the full candidate list in plain chat and stop (`tool_calls: []`).
-5. If two or more candidates exist ($N \ge 2$), call `ask_question` so the user can pick one. Print the candidate list and issue links in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`).
+5. If two or more candidates exist ($N \ge 2$), call `ask_question` so the user can pick one. Print the candidate list and issue links in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-0008`).
 
 ### Local Ticket Store (`.workflow/tickets/`)
 

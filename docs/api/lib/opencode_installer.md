@@ -4,9 +4,9 @@
 
 [Back to API Reference](../index.md)
 
-Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05).
+Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-0005).
 
-Stages Makeflow's runtime tree using content-only stream copies (SCAR-SYS-05),
+Stages Makeflow's runtime tree using content-only stream copies (SCAR-SYS-0005),
 installs OpenCode plugin, skill, rules, and subagent files, and merges or
 removes Makeflow entries in ``opencode.json`` without disturbing user settings
 or user-wide SQLite scar databases.
@@ -32,7 +32,7 @@ Attributes:
 
 ### `class InstallOpenCodeScript(BaseScript)`
 
-CLI runner for installing or uninstalling Makeflow in OpenCode (SCAR-ARCH-05).
+CLI runner for installing or uninstalling Makeflow in OpenCode (SCAR-ARCH-0005).
 
 #### `InstallOpenCodeScript.parse_args(self, args: Optional[List[str]] = None) -> None`
 

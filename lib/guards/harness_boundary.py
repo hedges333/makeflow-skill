@@ -1,4 +1,4 @@
-"""Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-124).
+"""Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-0124).
 
 Enforces that during post-plan execution (T30 through T90), the Depth-0
 supervisor treats Makeflow's own governance, hook, gate, and runtime lock
@@ -520,7 +520,7 @@ def _format_harness_boundary_reflex(
     active_target: str,
     category: str,
 ) -> str:
-  """Formats a SCAR-PROC-124 Vector 4 Reflex message for a denied read.
+  """Formats a SCAR-PROC-0124 Vector 4 Reflex message for a denied read.
 
   Args:
     blocked_target: Display path of the blocked governance or lock file.
@@ -538,7 +538,7 @@ def _format_harness_boundary_reflex(
     )
     rejected = (
         "Inspecting live Makeflow runtime lock state during post-plan"
-        " execution breaks the black-box harness boundary (SCAR-PROC-124)."
+        " execution breaks the black-box harness boundary (SCAR-PROC-0124)."
     )
   elif category == "plugin_cache":
     trigger = (
@@ -548,7 +548,7 @@ def _format_harness_boundary_reflex(
     rejected = (
         "Inspecting installed Makeflow hook or gate source files during"
         " post-plan execution breaks the black-box harness boundary"
-        " (SCAR-PROC-124)."
+        " (SCAR-PROC-0124)."
     )
   else:
     trigger = (
@@ -559,7 +559,7 @@ def _format_harness_boundary_reflex(
     rejected = (
         "Reading out-of-scope Makeflow guard, hook, or gate implementation"
         " files while dogfooding instead of treating the workflow harness as"
-        " a black box (SCAR-PROC-124)."
+        " a black box (SCAR-PROC-0124)."
     )
 
   reflex = (
@@ -572,7 +572,7 @@ def _format_harness_boundary_reflex(
   buf = io.StringIO()
   emit_reflex(
       stream=buf,
-      scar_id="SCAR-PROC-124",
+      scar_id="SCAR-PROC-0124",
       violation_code="OUT_OF_SCOPE_HARNESS_INSPECTION",
       trigger=trigger,
       rejected=rejected,
@@ -588,7 +588,7 @@ def evaluate_harness_read_boundary(
 ) -> Tuple[bool, str]:
   """Evaluates a PreToolUse read_file call against the Black-Box Harness Boundary.
 
-  Enforces SCAR-PROC-124 during T30 through T90 for the Depth-0 supervisor:
+  Enforces SCAR-PROC-0124 during T30 through T90 for the Depth-0 supervisor:
   1. Allows pre-implementation targets (T00-T20), inactive/completed sessions,
      and verified child subagents.
   2. Unconditionally denies reads of live runtime lock files
@@ -609,7 +609,7 @@ def evaluate_harness_read_boundary(
 
   Returns:
     Tuple of ``(allowed, deny_reason)`` where ``deny_reason`` is empty when
-    allowed and contains a formatted ``SCAR-PROC-124`` Vector 4 Reflex when
+    allowed and contains a formatted ``SCAR-PROC-0124`` Vector 4 Reflex when
     denied.
   """
   if not isinstance(payload, Mapping):

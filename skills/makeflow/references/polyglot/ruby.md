@@ -48,7 +48,7 @@ Follow three isolation rules in Ruby tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `.yardopts`, `Gemfile`, and `.rubocop.yml` (`Style/Documentation`) for `YARD` or RDoc conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `.yardopts`, `Gemfile`, and `.rubocop.yml` (`Style/Documentation`) for `YARD` or RDoc conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `YARD` comments using `# @param`, `# @return`, `# @raise`, and `# @example` tags above public methods.
 - **Documentation Tree Assembly Command**: Run `bundle exec yard doc --fail-on-warning` and `yard stats --list-undoc` to verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag invalid `@param` names, untyped `@return` tags, or `yard doc` parser warnings.

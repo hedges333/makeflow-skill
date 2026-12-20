@@ -564,7 +564,7 @@ def format_upstream_conflict_reflex(
   operator planning-prompt, regression verification, Merkle tree re-lock, and
   Target 40 critic re-audit sequence across all workflow targets while
   preserving target-appropriate Git integration commands (rebase before PR,
-  forward merge on open PR per SCAR-GIT-18).
+  forward merge on open PR per SCAR-GIT-0018).
 
   Args:
     upstream_ref: Upstream tracking branch reference (for example
@@ -632,7 +632,7 @@ def format_upstream_conflict_reflex(
     integration_step = f"Request explicit operator approval for '{merge_cmd}'."
 
   return (
-      "Stop tool calls without altering Git state (SCAR-GIT-25)."
+      "Stop tool calls without altering Git state (SCAR-GIT-0025)."
       f" {inspect_step}"
       " Classify conflicts as trivial/mechanical or complex/semantic and"
       " report affected hunks and trade-offs to the operator."
@@ -641,10 +641,10 @@ def format_upstream_conflict_reflex(
       " before dispatching tdd-worker."
       f" {integration_step}"
       " After resolving conflicts, run verify-regression, re-lock"
-      " .workflow/state/approved_tree.txt (SCAR-GIT-23), run make test-static,"
+      " .workflow/state/approved_tree.txt (SCAR-GIT-0023), run make test-static,"
       " and re-run Target 40 adversarial review via adversarial-critic with"
       " skills/makeflow/references/04_six_pillars_adversarial_review.md"
-      " (SCAR-PROC-105)."
+      " (SCAR-PROC-0105)."
   )
 
 
@@ -656,7 +656,7 @@ def format_artifact_conflict_reflex(
 ) -> str:
   """Formats the deterministic generated-artifact conflict fast-path reflex (GH-506).
 
-  Preserves ``SCAR-GIT-25`` non-destructive halt and ``SCAR-GIT-18`` open-PR
+  Preserves ``SCAR-GIT-0025`` non-destructive halt and ``SCAR-GIT-0018`` open-PR
   forward merge rules while guiding operators through rebuilding declared
   deterministic artifacts and running ``relock-artifacts`` for verified in-place
   ``approved_tree.txt`` re-lock without Target 40 critic re-audit.
@@ -709,7 +709,7 @@ def format_artifact_conflict_reflex(
     else:
       merge_cmd = f"git fetch origin && git merge {upstream}"
     integration_step = (
-        f"Request explicit operator approval for '{merge_cmd}' (SCAR-GIT-18)."
+        f"Request explicit operator approval for '{merge_cmd}' (SCAR-GIT-0018)."
     )
     finish_step = (
         "stage the rebuilt artifact(s) with 'git add', finish the merge with"
@@ -717,7 +717,7 @@ def format_artifact_conflict_reflex(
     )
 
   return (
-      "Stop tool calls without altering Git state (SCAR-GIT-25)."
+      "Stop tool calls without altering Git state (SCAR-GIT-0025)."
       f" Deterministic generated-artifact conflict fast path detected for [{paths_str}]."
       f" {integration_step}"
       f" During conflict resolution, {rebuild_clause}, {finish_step}, and run"
@@ -727,7 +727,7 @@ def format_artifact_conflict_reflex(
       " .workflow/state/approved_tree.txt in place without Target 40"
       " adversarial-critic re-audit."
       " If any non-artifact file conflicts, any non-artifact blob drifts, or"
-      " any verifier fails, fall back to full SCAR-GIT-20 and SCAR-GIT-23"
+      " any verifier fails, fall back to full SCAR-GIT-0020 and SCAR-GIT-0023"
       " Target 40 adversarial-critic re-audit."
   )
 
@@ -752,7 +752,7 @@ def evaluate_main_sync_gate(
     deterministic_artifacts: Optional sequence of declared deterministic
       artifact specs used to classify artifact-only conflicts.
     integration_mode: Target Git integration mode, either ``"rebase"`` (pre-PR
-      targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-18).
+      targets) or ``"merge"`` (open-PR targets T70, T75, T80 per SCAR-GIT-0018).
 
   Returns:
     A ``MainSyncDecision`` capturing pass/fail state, optional stdout notice,
@@ -804,7 +804,7 @@ def evaluate_main_sync_gate(
         ok=False,
         sync=sync,
         failure=GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="UPSTREAM_MAIN_CONFLICT",
             trigger=(
                 f"Branch conflicts with {upstream_ref} (behind by {behind_count} commit(s); "
@@ -824,7 +824,7 @@ def evaluate_main_sync_gate(
           ok=False,
           sync=sync,
           failure=GateFailure(
-              scar_id="GIT-20",
+              scar_id="GIT-0020",
               code="UPSTREAM_MAIN_BEHIND",
               trigger=(
                   f"Branch is behind {upstream_ref} by {behind_count} commit(s) "
@@ -832,7 +832,7 @@ def evaluate_main_sync_gate(
               ),
               rejected="Proceeding on a stale branch base when strict upstream sync is required.",
               reflex=(
-                  "Ask the human operator whether to rebase onto origin/main (SCAR-GIT-25) "
+                  "Ask the human operator whether to rebase onto origin/main (SCAR-GIT-0025) "
                   "before continuing."
               ),
           ),

@@ -1022,7 +1022,7 @@ class TestSemgrepLibraryDiscoveryAndConfigSaver(unittest.TestCase):
   def test_discover_semgrep_rules_cli_and_thin_wrapper_layer_separation(
       self,
   ) -> None:
-    """Verifies SCAR-ARCH-05 layer separation and DiscoverSemgrepRulesScript JSON discovery + --add."""
+    """Verifies SCAR-ARCH-0005 layer separation and DiscoverSemgrepRulesScript JSON discovery + --add."""
     from lib.guards.semgrep_discovery import DiscoverSemgrepRulesScript
 
     lib_path = os.path.join(REPO_ROOT, "lib", "guards", "semgrep_discovery.py")

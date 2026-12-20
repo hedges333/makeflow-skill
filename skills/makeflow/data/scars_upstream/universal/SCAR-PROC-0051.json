@@ -31,7 +31,7 @@
   "wound": "A dispatched `adversarial-critic` subagent stops due to a socket timeout, network disconnect, or runtime interruption. Silently switching review modes hides the reduced cognitive isolation from the operator. Abandoning the ticket leaves verified code stuck without a clear recovery path.",
   "trap": "Agents either treat a subagent transport interruption as fatal or silently self-authorize a supervisor fallback. Both reactions bypass transparent operator control over review isolation.",
   "circuit_breaker": null,
-  "reflex": "Notify the operator immediately with the exact subagent interruption summary per `SCAR-PROC-124`. Stop tool calls and ask the operator whether to retry `adversarial-critic` or switch to supervisor mode. Require explicit human confirmation before falling back to supervisor review. If the operator approves supervisor mode, audit against `skills/makeflow/references/04_six_pillars_adversarial_review.md`. Submit canonical `.workflow/state/40_critic_review.json` through `workflow_submit_report` before advancing.",
+  "reflex": "Notify the operator immediately with the exact subagent interruption summary per `SCAR-PROC-0124`. Stop tool calls and ask the operator whether to retry `adversarial-critic` or switch to supervisor mode. Require explicit human confirmation before falling back to supervisor review. If the operator approves supervisor mode, audit against `skills/makeflow/references/04_six_pillars_adversarial_review.md`. Submit canonical `.workflow/state/40_critic_review.json` through `workflow_submit_report` before advancing.",
   "socratic_probe": "How does silent supervisor fallback affect review independence when `adversarial-critic` stops mid-run? Did you ask the operator to choose between retrying `adversarial-critic` or switching to supervisor mode?",
   "keywords": [
     "adversarial-critic subagent dispatch",
@@ -45,7 +45,7 @@
   "active": 1,
   "vetted": 1,
   "override": 1,
-  "override_notes": "Replace silent fallback and the ban on prompting the operator with explicit operator notification when an adversarial-critic subagent fails or times out (SCAR-PROC-124). Require operator confirmation to retry the subagent or fall back to supervisor mode while still submitting canonical 40_critic_review.json via workflow_submit_report.",
+  "override_notes": "Replace silent fallback and the ban on prompting the operator with explicit operator notification when an adversarial-critic subagent fails or times out (SCAR-PROC-0124). Require operator confirmation to retry the subagent or fall back to supervisor mode while still submitting canonical 40_critic_review.json via workflow_submit_report.",
   "lifecycle": "active",
   "enforced_by": null,
   "license": null,

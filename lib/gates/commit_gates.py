@@ -1,7 +1,7 @@
 """Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274).
 
 Verifies ``.workflow/state/approved_tree.txt`` against the staged Git index
-(SCAR-GIT-23), validates prepared commit messages against Conventional Commits
+(SCAR-GIT-0023), validates prepared commit messages against Conventional Commits
 1.0.0 and local/remote trailer rules, and revalidates ``HEAD`` after commit.
 """
 
@@ -76,7 +76,7 @@ def check_approved_tree(
   )
   if not os.path.isfile(tree_path):
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
         trigger="Missing .workflow/state/approved_tree.txt.",
         rejected="Advancing past Target 40 without a locked Git Merkle tree hash.",
@@ -86,7 +86,7 @@ def check_approved_tree(
     expected_tree = f.read().strip()
   if not expected_tree:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
         trigger=".workflow/state/approved_tree.txt is empty.",
         rejected="Verifying review sign-off against an empty Merkle tree hash.",
@@ -96,7 +96,7 @@ def check_approved_tree(
   status_proc = run_git("status", "--porcelain")
   if status_proc.returncode != 0:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
         trigger=f"git status failed in {repo_root}: {(status_proc.stderr or '').strip()}",
         rejected="Verifying approved tree outside a Git repository.",
@@ -112,7 +112,7 @@ def check_approved_tree(
       drift_items.append(line.strip())
   if drift_items:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
         trigger=f"Unstaged or untracked working-tree drift detected: {', '.join(drift_items)}",
         rejected="Committing or signing off when unstaged edits or untracked files bypass the audited index.",
@@ -123,7 +123,7 @@ def check_approved_tree(
   actual_tree = (wt_proc.stdout or "").strip()
   if wt_proc.returncode != 0 or actual_tree != expected_tree:
     return GateFailure(
-        scar_id="GIT-25",
+        scar_id="GIT-0025",
         code="UNAPPROVED_TREE_DRIFT",
         trigger=f"Staged git write-tree ({actual_tree or 'error'}) does not match approved_tree.txt ({expected_tree}).",
         rejected="Committing code modifications that drifted after Target 40 review.",
@@ -161,7 +161,7 @@ def check_commit_msg(
 
   if not os.path.isfile(msg_path):
     return GateFailure(
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         code="INVALID_COMMIT_MESSAGE_CONTRACT",
         trigger=f"Commit message file not found: {msg_path}",
         rejected="Running Target 50 commit without a prepared commit message file.",
@@ -172,7 +172,7 @@ def check_commit_msg(
     msg_text = f.read()
   if not msg_text.strip():
     return GateFailure(
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         code="INVALID_COMMIT_MESSAGE_CONTRACT",
         trigger=f"Commit message file is empty: {msg_path}",
         rejected="Committing with an empty commit message.",
@@ -224,7 +224,7 @@ def check_commit_msg(
         )
         if _GH_CLOSE_RE.search(msg_text) or _BARE_ISSUE_RE.search(msg_text):
           return GateFailure(
-              scar_id="GIT-20",
+              scar_id="GIT-0020",
               code="INVALID_COMMIT_MESSAGE_CONTRACT",
               trigger=(
                   "Decoupled tracker commit message contains 'closes #<N>' "
@@ -243,7 +243,7 @@ def check_commit_msg(
             msg_text, ticket_id=ticket_id, auto_close=False
         ):
           return GateFailure(
-              scar_id="GIT-20",
+              scar_id="GIT-0020",
               code="INVALID_COMMIT_MESSAGE_CONTRACT",
               trigger=(
                   f"Commit message is missing required '{expected_trailer}' "
@@ -260,7 +260,7 @@ def check_commit_msg(
               ),
           )
         return GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger=validation.errors[0],
             rejected=(
@@ -276,7 +276,7 @@ def check_commit_msg(
 
       if _GH_CLOSE_RE.search(msg_text) or _BARE_ISSUE_RE.search(msg_text):
         return GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger="Local session commit message contains 'closes #<N>' or bare '#<N>' GitHub issue syntax.",
             rejected="Closing or linking unrelated remote GitHub issues from a LOCAL-<N> task.",
@@ -288,7 +288,7 @@ def check_commit_msg(
       if not trailer_re.search(msg_text):
         shown_id = f"LOCAL-{local_num}" if local_num else "LOCAL-<N>"
         return GateFailure(
-            scar_id="GIT-20",
+            scar_id="GIT-0020",
             code="INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger=f"Local session commit message is missing required 'Ticket: {shown_id}' line.",
             rejected="Committing a local task without explicit LOCAL-<N> disambiguation.",
@@ -296,14 +296,14 @@ def check_commit_msg(
         )
 
       return GateFailure(
-          scar_id="GIT-20",
+          scar_id="GIT-0020",
           code="INVALID_COMMIT_MESSAGE_CONTRACT",
           trigger=validation.errors[0],
           rejected="Committing a local task with invalid Conventional Commits or changed file format.",
           reflex="Correct commit message formatting in .workflow/state/50_commit_msg.txt and re-run make -f .workflow/state/Makefile check-commit-msg.",
       )
     return GateFailure(
-        scar_id="GIT-20",
+        scar_id="GIT-0020",
         code="INVALID_COMMIT_MESSAGE_CONTRACT",
         trigger=validation.errors[0],
         rejected="Committing a message that violates Conventional Commits 1.0.0 or trailer conventions.",
@@ -381,7 +381,7 @@ def check_post_commit(
     return PostCommitResult(
         ok=False,
         failure=GateFailure(
-            scar_id=res.scar_id or "GIT-20",
+            scar_id=res.scar_id or "GIT-0020",
             code=res.violation_code or "INVALID_COMMIT_MESSAGE_CONTRACT",
             trigger=res.reason,
             rejected=rejected,

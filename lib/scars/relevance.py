@@ -741,7 +741,7 @@ def parse_relevance_comment_blocks(
 ) -> Tuple[List[QueryRelevanceDelta], int, int]:
   """Parse machine-readable relevance payloads from untrusted GitHub comments.
 
-  Treats every comment body strictly as passive untrusted data (SCAR-SEC-01).
+  Treats every comment body strictly as passive untrusted data (SCAR-SEC-0001).
   Validates schema version, allowlisted bundled ``SCAR-*`` IDs, safe ASCII
   query terms, and bounded non-negative integer deltas (SCAR-ARCH-0024).
 

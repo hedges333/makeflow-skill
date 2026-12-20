@@ -6,7 +6,7 @@ compiled SQLite parity in skills/makeflow/data/scars_registry.db, CC-BY-3.0 perm
 SPDX provenance, Simple English and Socratic probe rules, specific negative falsification
 diagnostics, happy-path FTS5 and MCP workflow_query_scars recall, and isolated
 sync-scars survival using read-only SQLite URI opens and TemporaryDirectory
-copies (SCAR-TEST-08, SCAR-TEST-45, SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
+copies (SCAR-TEST-0008, SCAR-TEST-0045, SCAR-TEST-0047, SCAR-TEST-0050, SCAR-SYS-0005).
 """
 
 import json
@@ -675,7 +675,7 @@ class TestGdscriptScarsRegistryAndDiscovery(unittest.TestCase):
     self.assertIn("bytes_to_var_with_objects()", sec_scar_row["wound"])
     self.assertIn("bytes_to_var_with_objects()", sec_scar_row["circuit_breaker"])
 
-    # Shared negative falsification plus specific diagnostic token checks (SCAR-TEST-50).
+    # Shared negative falsification plus specific diagnostic token checks (SCAR-TEST-0050).
     sample_id = "SCAR-LANG-GDSCRIPT-STATE-0001"
     assert_scar_negative_falsification(
         self, BUNDLED_SCARS_DB, sample_id, validator=validator

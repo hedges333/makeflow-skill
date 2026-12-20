@@ -242,7 +242,7 @@ class TestTicketStateStore(unittest.TestCase):
       self.assertIsNone(store.load(), f"Expected None for payload {payload!r}")
 
   def test_ticket_state_module_has_no_shebang_or_regex_import(self) -> None:
-    """Verifies SCAR-ARCH-05 (no shebang in lib/) and zero regexes in lib/ticket_state.py."""
+    """Verifies SCAR-ARCH-0005 (no shebang in lib/) and zero regexes in lib/ticket_state.py."""
     mod_path = os.path.join(_REPO_ROOT, "lib", "ticket_state.py")
     with open(mod_path, "r", encoding="utf-8") as f:
       source = f.read()

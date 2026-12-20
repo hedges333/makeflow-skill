@@ -460,7 +460,7 @@ class TestCommitMsgScriptCLI(unittest.TestCase):
           stderr=err,
       )
       self.assertEqual(code, 2)
-      self.assertIn("[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT", err.getvalue())
+      self.assertIn("[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT", err.getvalue())
 
   def test_cli_validate_json_mode(self):
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -643,7 +643,7 @@ _PROSE_QUOTING_GITHUB_RECEIPT = (
 
 
 class TestCommitMsgHostingModeBoundary(unittest.TestCase):
-  """Boundary tests for CommitMsgScript hosting-mode detection (GH-257, SCAR-TOOL-15)."""
+  """Boundary tests for CommitMsgScript hosting-mode detection (GH-257, SCAR-TOOL-0015)."""
 
   def test_cli_validate_and_format_ignore_prose_mentions_in_github_receipt(self):
     """Prose and code-block PURE_GIT mentions must not force local mode in GitHub receipts."""
@@ -920,7 +920,7 @@ class TestWorkflowGatesHostingModeBoundary(unittest.TestCase):
 
 
 class TestReceiptHostingModeParsing(unittest.TestCase):
-  """Unit tests for anchored receipt hosting-mode parser helpers (GH-257, SCAR-TOOL-15)."""
+  """Unit tests for anchored receipt hosting-mode parser helpers (GH-257, SCAR-TOOL-0015)."""
 
   def test_valid_pure_git_metadata_declarations(self):
     """Anchored PURE_GIT metadata declarations across supported Markdown variants return PURE_GIT."""
@@ -1237,7 +1237,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
     self.assertFalse(inv_ae_then_no.explicit_edit)
 
   def test_detect_commit_context_uses_structured_ticket_json_branch_remote_and_receipt(self):
-    """Resolves (is_local, ticket_id) from 10_ticket.json, branch, remote, and receipt (SCAR-ARCH-10)."""
+    """Resolves (is_local, ticket_id) from 10_ticket.json, branch, remote, and receipt (SCAR-ARCH-0010)."""
     from lib.commit_msg import detect_commit_context
     from lib.ticket_state import TicketStateStore
 
@@ -1381,7 +1381,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       )
       bad_res = validate_head_commit(repo, state_dir=state_dir)
       self.assertFalse(bad_res.ok)
-      self.assertEqual(bad_res.scar_id, "GIT-20")
+      self.assertEqual(bad_res.scar_id, "GIT-0020")
       self.assertEqual(bad_res.violation_code, "INVALID_COMMIT_MESSAGE_CONTRACT")
 
       # 2. Valid CC HEAD message that differs from 50_commit_msg.txt fails with drift
@@ -1405,7 +1405,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       )
       drift_res = validate_head_commit(repo, state_dir=state_dir)
       self.assertFalse(drift_res.ok)
-      self.assertEqual(drift_res.scar_id, "GIT-20")
+      self.assertEqual(drift_res.scar_id, "GIT-0020")
       self.assertEqual(drift_res.violation_code, "COMMIT_MESSAGE_DRIFT")
 
       # 3. Matching HEAD message (LF vs CRLF) and matching HEAD^{tree} passes
@@ -1431,7 +1431,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       self.assertTrue(ok_res.ok, ok_res)
       self.assertEqual(ok_res.head_tree, tree_hash)
 
-      # 4. HEAD^{tree} drift fails with SCAR-GIT-25 UNAPPROVED_TREE_DRIFT
+      # 4. HEAD^{tree} drift fails with SCAR-GIT-0025 UNAPPROVED_TREE_DRIFT
       with open(os.path.join(repo, "app.py"), "w", encoding="utf-8") as f:
         f.write("VALUE = 2\n")
       subprocess.run(["git", "add", "app.py"], cwd=repo, check=True)
@@ -1455,7 +1455,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       )
       tree_drift_res = validate_head_commit(repo, state_dir=state_dir)
       self.assertFalse(tree_drift_res.ok)
-      self.assertEqual(tree_drift_res.scar_id, "GIT-25")
+      self.assertEqual(tree_drift_res.scar_id, "GIT-0025")
       self.assertEqual(tree_drift_res.violation_code, "UNAPPROVED_TREE_DRIFT")
 
   def test_read_head_commit_message_unborn_head_and_validate_boundary_cases(self):
@@ -1493,7 +1493,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       )
       unborn_res = validate_head_commit(unborn_repo)
       self.assertFalse(unborn_res.ok)
-      self.assertEqual(unborn_res.scar_id, "GIT-20")
+      self.assertEqual(unborn_res.scar_id, "GIT-0020")
       self.assertEqual(
           unborn_res.violation_code, "INVALID_COMMIT_MESSAGE_CONTRACT"
       )
@@ -1529,10 +1529,10 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
       # Missing 50_commit_msg.txt
       missing_msg_res = validate_head_commit(repo, state_dir=state_dir)
       self.assertFalse(missing_msg_res.ok)
-      self.assertEqual(missing_msg_res.scar_id, "GIT-20")
+      self.assertEqual(missing_msg_res.scar_id, "GIT-0020")
       self.assertEqual(missing_msg_res.violation_code, "COMMIT_MESSAGE_DRIFT")
 
-      # Write custom message file override; missing approved_tree.txt fails with GIT-25
+      # Write custom message file override; missing approved_tree.txt fails with GIT-0025
       custom_msg = os.path.join(repo, "custom_msg.txt")
       with open(custom_msg, "w", encoding="utf-8") as f:
         f.write(approved_msg)
@@ -1540,12 +1540,12 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
           repo, state_dir=state_dir, commit_msg_file="custom_msg.txt"
       )
       self.assertFalse(missing_tree_res.ok)
-      self.assertEqual(missing_tree_res.scar_id, "GIT-25")
+      self.assertEqual(missing_tree_res.scar_id, "GIT-0025")
       self.assertEqual(
           missing_tree_res.violation_code, "UNAPPROVED_TREE_DRIFT"
       )
 
-      # Empty approved_tree.txt fails with GIT-25
+      # Empty approved_tree.txt fails with GIT-0025
       tree_path = os.path.join(state_dir, "approved_tree.txt")
       with open(tree_path, "w", encoding="utf-8") as f:
         f.write("   \n")
@@ -1553,7 +1553,7 @@ class TestCommitInvocationAndPostCommitValidation(unittest.TestCase):
           repo, state_dir=state_dir, commit_msg_file="custom_msg.txt"
       )
       self.assertFalse(empty_tree_res.ok)
-      self.assertEqual(empty_tree_res.scar_id, "GIT-25")
+      self.assertEqual(empty_tree_res.scar_id, "GIT-0025")
       self.assertEqual(empty_tree_res.violation_code, "UNAPPROVED_TREE_DRIFT")
 
       # Valid approved_tree.txt + explicit FILE override passes

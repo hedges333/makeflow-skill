@@ -45,8 +45,8 @@ When manifests appear in multiple directories, record a subproject table in `.wo
 3. Targeted unit test command.
 4. Formatter and linter commands.
 5. Test database isolation method.
-6. **Module Layout and Layer Separation**: How library code, executable entrypoints, and tests are separated compared against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-08`).
-7. **Project Documentation Standard and Tree Assembly (`SCAR-PROC-159`)**: Existing doc comment conventions and generator configs, or the default standard from `skills/makeflow/references/polyglot/<lang>.md`.
+6. **Module Layout and Layer Separation**: How library code, executable entrypoints, and tests are separated compared against `skills/makeflow/references/polyglot/<lang>.md` (`SCAR-ARCH-0008`).
+7. **Project Documentation Standard and Tree Assembly (`SCAR-PROC-0159`)**: Existing doc comment conventions and generator configs, or the default standard from `skills/makeflow/references/polyglot/<lang>.md`.
 
 ## 2. Directory Layout Rules
 
@@ -56,7 +56,7 @@ If a repository mixes multiple languages in the root directory without clear bou
 2. If moving files helps the ticket, propose clear subproject directories (for example `backend/`, `frontend/`, `scripts/`) in `.workflow/state/20_plan.md`.
 3. Never move directories without explicit user approval at Target 20.
 
-Within each subproject, enforce one-way dependencies (`entrypoints -> library`) under `SCAR-ARCH-08` using this three-tier structural posture:
+Within each subproject, enforce one-way dependencies (`entrypoints -> library`) under `SCAR-ARCH-0008` using this three-tier structural posture:
 
 - **Adapt to clean existing layout**: Place files in the subproject's established layers.
 - **Enforce canonical layout for new subprojects or subsystems**: Follow `skills/makeflow/references/polyglot/<lang>.md` (`entrypoints -> library`).

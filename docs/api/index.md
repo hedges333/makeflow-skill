@@ -14,13 +14,13 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 
 | Module | Summary |
 | :--- | :--- |
-| [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-05). |
+| [`lib/__init__.py`](lib/__init__.md) | Shared Makeflow Python library package (GH-169, SCAR-ARCH-0005). |
 | [`lib/active_state.py`](lib/active_state.md) | Canonical active workflow target state modeling and atomic persistence (GH-281). |
 | [`lib/approval_state.py`](lib/approval_state.md) | Canonical JSON approval state modeling and atomic persistence (GH-388). |
-| [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-05). |
+| [`lib/base_script.py`](lib/base_script.md) | Reusable BaseScript template implementing the Template Method pattern (SCAR-ARCH-0005). |
 | [`lib/changelog.py`](lib/changelog.md) | Target 90 changelog bullet formatter, parser, validator, and updater (GH-228). |
 | [`lib/ci_polling.py`](lib/ci_polling.md) | Repository hosting mode discovery and CI quiescence polling facade (GH-213, GH-47, GH-314). |
-| [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-05). |
+| [`lib/commit_msg.py`](lib/commit_msg.md) | Conventional Commits formatter, parser, and validator (GH-112, SCAR-ARCH-0005). |
 | [`lib/config/__init__.py`](lib/config/__init__.md) | Shared configuration, plugin root detection, and Memento state resolution package (GH-169, GH-317). |
 | [`lib/config/agent_paths.py`](lib/config/agent_paths.md) | Canonical cross-agent plugin data, configuration, and scar path registry (GH-117, GH-304, GH-480). |
 | [`lib/config/defaults.py`](lib/config/defaults.md) | Default workflow configuration constants, Make env sanitizer, and model tier mapping (GH-169, GH-317). |
@@ -30,7 +30,7 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/config/planning.py`](lib/config/planning.md) | Target 15 planning BDD mode helpers and atomic JSON persistence (GH-317). |
 | [`lib/config/scar_locations.py`](lib/config/scar_locations.md) | Canonical single source of truth for synthetic scar filesystem locations (GH-304). |
 | [`lib/docgen.py`](lib/docgen.md) | Stdlib AST API documentation generator, docstring auditor, and Markdown link checker (GH-344). |
-| [`lib/env_preflight.py`](lib/env_preflight.md) | Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-06). |
+| [`lib/env_preflight.py`](lib/env_preflight.md) | Native Runtime Environment Path Pre-Flight Utility (SCAR-SYS-0006). |
 | [`lib/forges/__init__.py`](lib/forges/__init__.md) | Pluggable hosted Git forge provider package (GH-314). |
 | [`lib/forges/base.py`](lib/forges/base.md) | Hosted Git forge provider base classes and declarative capabilities (GH-314). |
 | [`lib/forges/github.py`](lib/forges/github.md) | GitHub forge provider encapsulating ``gh`` CLI detection, GraphQL/REST polling, and merges (GH-314). |
@@ -42,49 +42,49 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/gates/intake_gates.py`](lib/gates/intake_gates.md) | Target 10 intake hygiene, release lifecycle, and TDD receipt cleanup (GH-274). |
 | [`lib/gates/main_sync.py`](lib/gates/main_sync.md) | Upstream origin/main divergence inspection and 3-way merge-tree gate (GH-274). |
 | [`lib/gates/parking_gates.py`](lib/gates/parking_gates.md) | Target 70 session parking and resume gate helpers (GH-47, GH-274). |
-| [`lib/gates/plan_validation.py`](lib/gates/plan_validation.md) | Canonical Target 20 implementation plan validator (GH-270, SCAR-PROC-160). |
+| [`lib/gates/plan_validation.py`](lib/gates/plan_validation.md) | Canonical Target 20 implementation plan validator (GH-270, SCAR-PROC-0160). |
 | [`lib/gates/plugin_gates.py`](lib/gates/plugin_gates.md) | Plugin manifest completeness and SKILL.md context-budget gates (GH-274). |
 | [`lib/gates/review_promotion.py`](lib/gates/review_promotion.md) | Critic review validation and promotion library (GH-221, GH-281). |
 | [`lib/gates/state_machine.py`](lib/gates/state_machine.md) | Shared Makefile workflow DAG state machine and readerboard renderer (GH-219). |
 | [`lib/gates/state_makefile.py`](lib/gates/state_makefile.md) | State Makefile synthesis and .git/info/exclude bootstrap helpers (GH-274). |
 | [`lib/gates/sync_gates.py`](lib/gates/sync_gates.md) | Pre-Target-50 commit-and-rebase sync gate orchestration (GH-425). |
 | [`lib/gates/trial_merge.py`](lib/gates/trial_merge.md) | Target 75 ephemeral detached worktree trial-merge verification (GH-343, GH-350, GH-448). |
-| [`lib/gates/workflow_gates.py`](lib/gates/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06). |
+| [`lib/gates/workflow_gates.py`](lib/gates/workflow_gates.md) | Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-0006). |
 | [`lib/gates/workflow_gates_cli.py`](lib/gates/workflow_gates_cli.md) | CLI parser builder and GNU Make environment hydration for workflow_gates (GH-274). |
 | [`lib/git_ancestry.py`](lib/git_ancestry.md) | Bounded read-only Git commit and patch ancestry collector (GH-393). |
 | [`lib/git_index.py`](lib/git_index.md) | Native Git plumbing helper for ephemeral GIT_INDEX_FILE seeding (GH-249). |
 | [`lib/gnu_make.py`](lib/gnu_make.md) | Shared GNU Make 3.81+ detection, gmake fallback, and install guidance (GH-401). |
 | [`lib/guards/__init__.py`](lib/guards/__init__.md) | Runtime safety, PreToolUse and Stop hooks, TDD anchoring, and static analysis guard subpackage (GH-317, GH-479). |
-| [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-01, SCAR-TEST-45, GH-56, GH-215). |
+| [`lib/guards/ast_scrub.py`](lib/guards/ast_scrub.md) | Structural AST scrubber gate (SCAR-AST-0001, SCAR-TEST-0045, GH-56, GH-215). |
 | [`lib/guards/db_safety.py`](lib/guards/db_safety.md) | Structured database connection-target extraction and safety evaluation (GH-384). |
 | [`lib/guards/git_safety.py`](lib/guards/git_safety.md) | Shared Git and GitHub CLI command safety classification helpers (GH-213). |
-| [`lib/guards/harness_boundary.py`](lib/guards/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-124). |
-| [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-16 (GH-521). |
-| [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-05). |
-| [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-12). |
-| [`lib/guards/semgrep_discovery.py`](lib/guards/semgrep_discovery.md) | Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-05). |
-| [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-05). |
+| [`lib/guards/harness_boundary.py`](lib/guards/harness_boundary.md) | Black-box harness boundary guard for Makeflow dogfooding (GH-222, SCAR-PROC-0124). |
+| [`lib/guards/output_limit_guard.py`](lib/guards/output_limit_guard.md) | Deterministic PreToolUse and MCP output-limit guard for SCAR-TOOL-0016 (GH-521). |
+| [`lib/guards/pre_tool_guard.py`](lib/guards/pre_tool_guard.md) | PreToolUse safety hook library for Antigravity (SCAR-ARCH-0005). |
+| [`lib/guards/regression_gate.py`](lib/guards/regression_gate.md) | Deterministic Target 30 full subproject regression gate (GH-233, SCAR-TEST-0012). |
+| [`lib/guards/semgrep_discovery.py`](lib/guards/semgrep_discovery.md) | Bounded system Semgrep rule library discovery and atomic config persistence (GH-528, SCAR-ARCH-0005). |
+| [`lib/guards/semgrep_guard.py`](lib/guards/semgrep_guard.md) | Offline Semgrep automated-scar static check runner (GH-525, SCAR-ARCH-0005). |
 | [`lib/guards/semgrep_rules.py`](lib/guards/semgrep_rules.md) | Canonical Makeflow Semgrep rule discovery, YAML loading, and validation (GH-525). |
-| [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-05). |
-| [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-10). |
+| [`lib/guards/shell_safety.py`](lib/guards/shell_safety.md) | Shared shell command tokenization, database isolation, and Git flag parsing helpers (GH-169, SCAR-ARCH-0005). |
+| [`lib/guards/static_check.py`](lib/guards/static_check.md) | Pre-flight structural static analysis runner (SCAR-TEST-0010). |
 | [`lib/guards/stop_guard.py`](lib/guards/stop_guard.md) | Antigravity Stop hook guard for Target 90 SemVer release prompts (GH-479). |
 | [`lib/guards/target90_guard.py`](lib/guards/target90_guard.md) | Shared Target 90 commit and workspace state detection helpers. |
-| [`lib/guards/tdd_guard.py`](lib/guards/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12). |
+| [`lib/guards/tdd_guard.py`](lib/guards/tdd_guard.md) | Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-0012). |
 | [`lib/guards/turn_boundary.py`](lib/guards/turn_boundary.md) | Declarative target configuration, turn-boundary guard, and subagent halt airlock (GH-186, GH-220). |
 | [`lib/hook_io.py`](lib/hook_io.md) | Zero-dependency leaf helpers for Antigravity hook stdin/stdout payloads (GH-392). |
 | [`lib/local_tickets.py`](lib/local_tickets.md) | Directory-per-ticket local backlog and dependency manager (GH-124). |
-| [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05). |
+| [`lib/opencode_installer.py`](lib/opencode_installer.md) | Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-0005). |
 | [`lib/optional_tools.py`](lib/optional_tools.md) | Zero-subprocess optional static-analysis tool discovery and install guidance (GH-525). |
 | [`lib/parking_state.py`](lib/parking_state.md) | Structured JSON parking state modeling, persistence, and renderers (GH-47). |
 | [`lib/post_tool_use.py`](lib/post_tool_use.md) | PostToolUse hook that restores the Makeflow terminal title (GH-565). |
 | [`lib/pre_invocation.py`](lib/pre_invocation.md) | Deterministic PreInvocation hook for post-compaction state reload (GH-392). |
 | [`lib/python_files.py`](lib/python_files.md) | Shared Python file discovery and ignored directory rules (GH-275). |
 | [`lib/reference_manuals.py`](lib/reference_manuals.md) | Canonical reference manual routing and PLUGIN_ROOT breadcrumb resolution (GH-416). |
-| [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06). |
+| [`lib/reflex.py`](lib/reflex.md) | Vector 4 Reflex emitter library module (SCAR-ARCH-0005, SCAR-ARCH-0006). |
 | [`lib/repo_tree.py`](lib/repo_tree.md) | Repository Git file tree indexer for on-demand exploration (GH-246, GH-514). |
 | [`lib/report_renderers.py`](lib/report_renderers.md) | Pure deterministic Markdown renderers for canonical Makeflow JSON reports (GH-281). |
 | [`lib/review_chat_template.py`](lib/review_chat_template.md) | Target 42 and Target 45 chat display template renderer and validator (GH-410). |
-| [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-05). |
+| [`lib/safe_copy.py`](lib/safe_copy.md) | Safe Cross-User File Promotion Utility (SCAR-SYS-0005). |
 | [`lib/scars/__init__.py`](lib/scars/__init__.md) | Synthetic scars SQLite registry, query engine, indexing, and maintenance subpackage (GH-317). |
 | [`lib/scars/automation.py`](lib/scars/automation.md) | Target 90 session-wide non-enforced scar evaluation and deterministic automation classification. |
 | [`lib/scars/builder.py`](lib/scars/builder.md) | Deterministic per-scar JSON compiler and parity checker for bundled scars (GH-477, GH-507). |
@@ -104,12 +104,12 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/scars/schema.py`](lib/scars/schema.md) | SQLite schema DDL, four-state lifecycle contract, migrations, and tier ID allocation (GH-317, GH-391, GH-531). |
 | [`lib/scars/session.py`](lib/scars/session.md) | Per-ticket synthetic scar session ledger and reminder formatting (GH-317). |
 | [`lib/scars/spans.py`](lib/scars/spans.md) | Pure protected-span extraction and Simple English scar verification helpers (GH-317). |
-| [`lib/scars/spoke_parity.py`](lib/scars/spoke_parity.md) | Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492). |
+| [`lib/scars/spoke_parity.py`](lib/scars/spoke_parity.md) | Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492, GH-540). |
 | [`lib/scars/sync.py`](lib/scars/sync.md) | Single-purpose upstream synthetic scars registry synchronization CLI (GH-209, GH-378, GH-507). |
 | [`lib/scars/telemetry.py`](lib/scars/telemetry.md) | User-local SQLite scar telemetry store for cross-repo exposure, soak, and Tri-Axis tracking (GH-394). |
 | [`lib/scars/upstream_json.py`](lib/scars/upstream_json.md) | Per-scar JSON schema, validator, compiler, atomic store, and exporter for upstream scars (GH-507). |
-| [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-05). |
-| [`lib/signal_trap.py`](lib/signal_trap.md) | POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-07, SCAR-SYS-08). |
+| [`lib/session_start.py`](lib/session_start.md) | SessionStart hook runner implementing BaseScript (SCAR-ARCH-0005). |
+| [`lib/signal_trap.py`](lib/signal_trap.md) | POSIX Signal Trapping for Long-Running Workers (SCAR-SYS-0007, SCAR-SYS-0008). |
 | [`lib/state_reports.py`](lib/state_reports.md) | Canonical JSON subagent report registry, strict schema validators, and atomic dual writer (GH-281). |
 | [`lib/sync_state.py`](lib/sync_state.md) | Structured pre-Target-50 sync checkpoint and pending review action state (GH-425). |
 | [`lib/terminal_title.py`](lib/terminal_title.md) | Dynamically detects terminal capabilities and updates terminal titles (GH-103, GH-113, GH-224). |
@@ -121,4 +121,4 @@ Auto-generated from Python AST definitions and inline PEP 257 docstrings by `mak
 | [`lib/trackers/local.py`](lib/trackers/local.md) | Local file-backed issue tracker provider adapting ``LocalTicketStore`` (GH-314). |
 | [`lib/trackers/registry.py`](lib/trackers/registry.md) | Registry and auto-resolution factory for ``IssueTrackerProvider`` subclasses (GH-314). |
 | [`lib/transcript_audit.py`](lib/transcript_audit.md) | Audit raw agy transcript.jsonl logs for workflow_query_scars usage (GH-365). |
-| [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-08). |
+| [`lib/workspace_mutex.py`](lib/workspace_mutex.md) | Multi-Workspace Ticket Mutual Exclusion and Collision Detection (GH-100, SCAR-SYS-0008). |

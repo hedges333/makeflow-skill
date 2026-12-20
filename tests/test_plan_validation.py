@@ -4,7 +4,7 @@ Covers canonical 8-section Markdown parsing, fenced code block immunity
 (SCAR-LOCAL-DATA-0001), Section 3 required subheadings, Section 2 Given-When-Then
 acceptance criteria, Section 7 Markdown table validation, workflow_gates.py
 check-plan Vector 4 Reflex output, make approved-plan prerequisite enforcement,
-and state_machine.py T15 -> T20 fail-closed validation (SCAR-PROC-160).
+and state_machine.py T15 -> T20 fail-closed validation (SCAR-PROC-0160).
 """
 
 from dataclasses import FrozenInstanceError
@@ -25,7 +25,7 @@ def make_canonical_plan_markdown() -> str:
   """Builds a valid canonical 8-section 20_plan.md document for tests.
 
   Returns:
-    Valid canonical Markdown text satisfying SCAR-PROC-160.
+    Valid canonical Markdown text satisfying SCAR-PROC-0160.
   """
   return (
       "# Target 20 Implementation Plan: GH-270\n\n"
@@ -38,7 +38,7 @@ def make_canonical_plan_markdown() -> str:
       "- **Then** validation returns exit code 0.\n\n"
       "## 3. Target Subprojects, Planned File Edits, and Layer Posture\n\n"
       "- **Target Subproject**: Root Python plugin.\n"
-      "- **Layer Posture (`SCAR-ARCH-08`)**: Adapt to clean existing layout.\n\n"
+      "- **Layer Posture (`SCAR-ARCH-0008`)**: Adapt to clean existing layout.\n\n"
       "### Specific Edits to Existing Files\n\n"
       "| File Path | Layer Role | Planned Specific Edits |\n"
       "| :--- | :--- | :--- |\n"
@@ -69,10 +69,10 @@ def make_canonical_plan_markdown() -> str:
 
 
 class TestPlanValidationModule(unittest.TestCase):
-  """Direct unit tests for lib/gates/plan_validation.py (GH-270, SCAR-PROC-160)."""
+  """Direct unit tests for lib/gates/plan_validation.py (GH-270, SCAR-PROC-0160)."""
 
   def test_lib_plan_validation_has_no_shebang_and_frozen_result(self) -> None:
-    """Verifies SCAR-ARCH-05 no-shebang rule and immutable PlanValidationResult."""
+    """Verifies SCAR-ARCH-0005 no-shebang rule and immutable PlanValidationResult."""
     from lib.gates.plan_validation import (
         CANONICAL_PLAN_HEADINGS,
         REQUIRED_SECTION3_SUBHEADINGS,
@@ -717,7 +717,7 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
       os.makedirs(state_dir)
       plan_path = os.path.join(state_dir, "20_plan.md")
 
-      # Invalid stub plan -> exit 2 with SCAR-PROC-160 INVALID_PLAN_SPEC
+      # Invalid stub plan -> exit 2 with SCAR-PROC-0160 INVALID_PLAN_SPEC
       with open(plan_path, "w", encoding="utf-8") as fh:
         fh.write("# Plan\n\nJust a stub.\n")
       out_fail, err_fail = io.StringIO(), io.StringIO()
@@ -727,7 +727,7 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
           stderr=err_fail,
       )
       self.assertEqual(rc_fail, 2)
-      self.assertIn("[SCAR-ID: PROC-160]", err_fail.getvalue())
+      self.assertIn("[SCAR-ID: PROC-0160]", err_fail.getvalue())
       self.assertIn("INVALID_PLAN_SPEC", err_fail.getvalue())
 
       # Valid canonical plan -> exit 0 and valid JSON payload with --json
@@ -792,7 +792,7 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
           state_dir=state_dir,
       )
       self.assertFalse(ok_sm)
-      self.assertIn("SCAR-PROC-160", msg_sm)
+      self.assertIn("SCAR-PROC-0160", msg_sm)
       self.assertIn("INVALID_PLAN_SPEC", msg_sm)
 
       # Synthesize Makefile and run `make approved-plan` -> fails with exit 2 on stub plan
@@ -811,7 +811,7 @@ class TestPlanValidationGatesAndStateMachine(unittest.TestCase):
           check=False,
       )
       self.assertEqual(proc_bad.returncode, 2, proc_bad.stdout + proc_bad.stderr)
-      self.assertIn("PROC-160", proc_bad.stderr)
+      self.assertIn("PROC-0160", proc_bad.stderr)
       self.assertIn("INVALID_PLAN_SPEC", proc_bad.stderr)
 
       # Replace with valid canonical plan -> `make approved-plan` succeeds with exit 0

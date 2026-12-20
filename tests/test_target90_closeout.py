@@ -129,7 +129,7 @@ class TestTarget90CloseoutEngine(unittest.TestCase):
               "test_commands_run": [
                   {"command": "unittest", "exit_code": 0, "phase": "green"}
               ],
-              "applied_scars": ["SCAR-PROC-102", "SCAR-WIRE-0001"],
+              "applied_scars": ["SCAR-PROC-0102", "SCAR-WIRE-0001"],
               "summary": "Implemented closeout.",
           },
       )
@@ -164,8 +164,8 @@ class TestTarget90CloseoutEngine(unittest.TestCase):
       self.assertEqual(exposed_by_id["SCAR-WIRE-0001"].exposure_kind, "queried")
       self.assertEqual(exposed_by_id["SCAR-LOCAL-DATA-0001"].source_tier, "project")
       self.assertEqual(exposed_by_id["SCAR-USER-API-0003"].source_tier, "user")
-      self.assertEqual(exposed_by_id["SCAR-PROC-102"].source_tier, "core-md")
-      self.assertEqual(exposed_by_id["SCAR-PROC-102"].exposure_kind, "cited")
+      self.assertEqual(exposed_by_id["SCAR-PROC-0102"].source_tier, "core-md")
+      self.assertEqual(exposed_by_id["SCAR-PROC-0102"].exposure_kind, "cited")
       self.assertIn("D < N * C", report.automation_prompt)
       self.assertIn("D < N * C", report.to_dict()["automationPrompt"])
       self.assertNotIn("graduationPrompt", report.to_dict())
@@ -845,7 +845,7 @@ class TestTarget90PerCandidateTriageCoverage(unittest.TestCase):
           transcript_path, state_dir=state_dir, expected_question_count=2
       )
       self.assertFalse(ok_gen)
-      self.assertIn("SCAR-ID: HCI-08", reason_gen)
+      self.assertIn("SCAR-ID: HCI-0008", reason_gen)
       self.assertIn("TRIGGER (THIS):", reason_gen)
       self.assertIn("REFLEX (ACTION):", reason_gen)
       self.assertIn("1 of 2", reason_gen)
@@ -1806,7 +1806,7 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
             transcript_path=transcript_path,
         )
       self.assertEqual(ctx_cov.exception.exit_code, 2)
-      self.assertIn("SCAR-ID: HCI-08", str(ctx_cov.exception))
+      self.assertIn("SCAR-ID: HCI-0008", str(ctx_cov.exception))
       self.assertIn("1 of 2", str(ctx_cov.exception))
 
   def test_all_already_handled_closeout_omits_ask_question_and_validates_evidence(
@@ -2648,6 +2648,126 @@ class TestTarget90SimpleEnglishAndPreTriage(unittest.TestCase):
               ("SCAR-LOCAL-TOOL-0016", "axis1", "hybrid"),
           ],
       )
+
+
+class TestFourDigitCloseoutExposure(unittest.TestCase):
+  """Verifies 4-digit Tier 1a closeout citation, trigger, and queried tier disambiguation (GH-540)."""
+
+  def test_extract_exposed_scars_handles_four_digit_core_md_queried_and_triggered(
+      self,
+  ) -> None:
+    """4-digit Tier 1a citations and reflexes map to core-md while loaded SQLite scars stay bundled."""
+    from lib.scars.closeout import _extract_exposed_scars
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      _write_json(
+          os.path.join(state_dir, "loaded_scars.json"),
+          {
+              "ticketId": "GH-540",
+              "loadedIds": ["SCAR-PROC-0102", "SCAR-WIRE-0001"],
+          },
+      )
+      _write_json(
+          os.path.join(state_dir, "30_tdd_report.json"),
+          {
+              "ticket_id": "GH-540",
+              "changed_files": ["lib/scars/closeout.py"],
+              "test_commands_run": [
+                  {"command": "unittest", "exit_code": 0, "phase": "green"}
+              ],
+              "applied_scars": [
+                  "SCAR-TEST-0008",
+                  "SCAR-PROC-0102",
+                  "SCAR-ARCH-0022",
+              ],
+              "summary": "4-digit closeout test.",
+          },
+      )
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "tool call denied by pre-tool hook: "
+                      "[SCAR-ID: TOOL-0016] ARBITRARY_OUTPUT_LIMIT_BLOCKED\n"
+                      "TRIGGER (THIS): limit flag\n"
+                  ),
+              },
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "tool call denied by pre-tool hook: "
+                      "[SCAR-ID: GIT-25] LEGACY_SHORT_REFLEX\n"
+                      "TRIGGER (THIS): legacy hook\n"
+                  ),
+              },
+          ],
+      )
+
+      entries = _extract_exposed_scars(state_dir, transcript_path=transcript_path)
+      by_id = {e.scar_id: e for e in entries}
+
+      # Queried via workflow_query_scars stays bundled even when ID collides with a Tier 1a ID
+      self.assertEqual(by_id["SCAR-PROC-0102"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-PROC-0102"].exposure_kind, "queried")
+      self.assertEqual(by_id["SCAR-WIRE-0001"].source_tier, "bundled")
+      # Cited Tier 1a 4-digit ID (not in loaded_scars.json) classifies as core-md
+      self.assertEqual(by_id["SCAR-TEST-0008"].source_tier, "core-md")
+      self.assertEqual(by_id["SCAR-TEST-0008"].exposure_kind, "cited")
+      # Cited non-Tier-1a 4-digit ID classifies as bundled
+      self.assertEqual(by_id["SCAR-ARCH-0022"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-ARCH-0022"].exposure_kind, "cited")
+      # Triggered 4-digit and legacy 2-digit reflexes both classify as core-md
+      self.assertEqual(by_id["SCAR-TOOL-0016"].source_tier, "core-md")
+      self.assertEqual(by_id["SCAR-TOOL-0016"].exposure_kind, "triggered")
+      self.assertEqual(by_id["SCAR-GIT-25"].source_tier, "core-md")
+      self.assertEqual(by_id["SCAR-GIT-25"].exposure_kind, "triggered")
+
+  def test_triggered_denial_does_not_misclassify_non_tier1a_four_digit_bundled_scars(
+      self,
+  ) -> None:
+    """Non-Tier-1a 4-digit bundled scars inside denial steps classify as bundled, not core-md."""
+    from lib.scars.closeout import _extract_exposed_scars
+
+    with tempfile.TemporaryDirectory() as ws_dir:
+      state_dir = os.path.join(ws_dir, ".workflow", "state")
+      os.makedirs(state_dir)
+      transcript_path = os.path.join(ws_dir, "transcript.jsonl")
+      _write_jsonl(
+          transcript_path,
+          [
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "tool call denied by pre-tool hook: "
+                      "[SCAR-ID: TEST-0010] SEMGREP_RULE_VIOLATION\n"
+                      "TRIGGER (THIS): [SCAR-SEC-0014] dynamic SQL query detected\n"
+                  ),
+              },
+              {
+                  "type": "TOOL_RESULT",
+                  "content": (
+                      "BLOCKED: Sanity envelope violated per SCAR-ARCH-0024 and SCAR-ARCH-0022\n"
+                  ),
+              },
+          ],
+      )
+
+      entries = _extract_exposed_scars(state_dir, transcript_path=transcript_path)
+      by_id = {e.scar_id: e for e in entries}
+
+      self.assertEqual(by_id["SCAR-TEST-0010"].source_tier, "core-md")
+      self.assertEqual(by_id["SCAR-TEST-0010"].exposure_kind, "triggered")
+      self.assertEqual(by_id["SCAR-SEC-0014"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-SEC-0014"].exposure_kind, "triggered")
+      self.assertEqual(by_id["SCAR-ARCH-0024"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-ARCH-0024"].exposure_kind, "triggered")
+      self.assertEqual(by_id["SCAR-ARCH-0022"].source_tier, "bundled")
+      self.assertEqual(by_id["SCAR-ARCH-0022"].exposure_kind, "triggered")
 
 
 if __name__ == "__main__":

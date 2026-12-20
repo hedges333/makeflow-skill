@@ -47,13 +47,13 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
 
 ### 2. Proposed Remediation Strategy
 
-- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: Add fence tracking in the line scanner with a failing Red unit test first.
+- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: Add fence tracking in the line scanner with a failing Red unit test first.
 
 ### 3. Documentation Impact
 
 - None.
 
-### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)
 
 1. **`NBO-1`** (`Reviewer Defense`, `lib/foo.py:10`)
    - **Observation**: Module docstring omits error conditions.
@@ -75,13 +75,13 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
 
 ### 2. Proposed Remediation Strategy
 
-- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: Guard empty text before parsing sections.
+- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: Guard empty text before parsing sections.
 
 ### 3. Documentation Impact
 
 - Update `docs/usage.md` with Target 42 validation note.
 
-### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)
 
 | # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -101,13 +101,13 @@ Full review report: `.workflow/state/40_critic_review.md`
 
 ### 2. Proposed Remediation Strategy
 
-- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: Add missing target branch and unit tests.
+- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: Add missing target branch and unit tests.
 
 ### 3. Documentation Impact
 
 - None.
 
-### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)
 
 - None.
 """
@@ -132,7 +132,7 @@ Trade-offs and intentional non-changes are documented clearly in Simple English.
 ### 6. Immune Defenses & Crash Antibodies
 Fence-aware line scanning and fail-open hook handling prevent runtime failures.
 
-### Non-Blocking Observations (SCAR-PROC-108)
+### Non-Blocking Observations (SCAR-PROC-0108)
 
 1. **`NBO-1`** (`Architecture`, `lib/foo.py:22`)
    - **Observation**: Constant tuple could be sorted alphabetically.
@@ -161,7 +161,7 @@ Docstrings and guides align with implementation.
 ### 6. Immune Defenses & Crash Antibodies
 Exception handling and bounds checks hold under edge inputs.
 
-### Non-Blocking Observations (SCAR-PROC-108)
+### Non-Blocking Observations (SCAR-PROC-0108)
 
 | # | Observation | Location | Impact & Rationale | Scope Relationship | Proposed Disposition |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -485,7 +485,7 @@ class TestReviewChatTemplateRendererAndValidator(unittest.TestCase):
     ):
       t45_zero_heading = (
           _VALID_T45_NO_NBOS
-          + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+          + "\n### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
           + notice
           + "\n\nPlease reply to approve advancing to Target 50."
       )
@@ -1285,7 +1285,7 @@ class TestPreToolUseReviewChatTemplateGuard(unittest.TestCase):
     )
     t45_zero_nbo_chat = (
         _VALID_T45_NO_NBOS
-        + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+        + "\n### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
         + "- None. (0 non-blocking observations in canonical 40_critic_review.json.)\n\n"
         + "Please reply to approve advancing to Target 50."
     )
@@ -1295,7 +1295,7 @@ class TestPreToolUseReviewChatTemplateGuard(unittest.TestCase):
     )
     t45_incomplete_list_chat = (
         _VALID_T45_NO_NBOS
-        + "\n### Non-Blocking Observations (SCAR-PROC-108)\n\n"
+        + "\n### Non-Blocking Observations (SCAR-PROC-0108)\n\n"
         + "1. **`NBO-1`** (`Reviewer Defense`, `lib/sample.py:2`)\n"
         + "   - **Observation**: Missing docstring note."
     )
@@ -1557,7 +1557,7 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
 
 - None.
 
-### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)
+### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)
 
 - None. (0 non-blocking observations in canonical 40_critic_review.json.)
 """
@@ -1597,7 +1597,7 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
                   "type": "GENERIC",
                   "content": (
                       "Created At: 2026-12-10T01:00:00Z\n"
-                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-95]\n"
+                      "tool call denied by pre-tool hook: BLOCKED: [SCAR-ID: PROC-0095]\n"
                   ),
               },
               # 2. Failed with exit code 2 (for example before promote-review) -> must NOT count
@@ -1620,7 +1620,7 @@ Full review report: [40_critic_review.md](file:///repo/.workflow/state/40_critic
                   "content": (
                       "Command exited with code 2.\n\n"
                       "Command output:\n"
-                      "[SCAR-ID: PROC-162] INVALID_STAGE_REPORT\n"
+                      "[SCAR-ID: PROC-0162] INVALID_STAGE_REPORT\n"
                   ),
               },
               # 3. Clean retry succeeds and emits compliant Blocker Digest

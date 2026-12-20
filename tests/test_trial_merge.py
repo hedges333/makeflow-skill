@@ -5,8 +5,8 @@ Covers lib/gates/main_sync.py SHA reporting and lib/gates/trial_merge.py ephemer
 git worktree verification, receipt caching and staleness invalidation, semantic
 conflict detection on BEHIND_CLEAN branches, fail-closed missing regression
 command handling, SignalTrap/exception worktree cleanup, and live workspace
-immutability (SCAR-GIT-0018, SCAR-GIT-20, SCAR-GIT-23, SCAR-GIT-25,
-SCAR-SYS-07, SCAR-TEST-08, SCAR-TEST-45).
+immutability (SCAR-GIT-0018, SCAR-GIT-0020, SCAR-GIT-0023, SCAR-GIT-0025,
+SCAR-SYS-0007, SCAR-TEST-0008, SCAR-TEST-0045).
 """
 
 import io
@@ -311,7 +311,7 @@ class TestTrialMergeEngine(unittest.TestCase):
       self.assertEqual(decision.status, "SEMANTIC_CONFLICT")
       self.assertIsNotNone(decision.failure)
       self.assertEqual(decision.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
-      self.assertEqual(decision.failure.scar_id, "GIT-18")
+      self.assertEqual(decision.failure.scar_id, "GIT-0018")
       self.assertIn("git merge origin/main", decision.failure.reflex)
       self.assertIn("shared.py", decision.upstream_delta)
       self.assertFalse(os.path.exists(receipt_path))
@@ -379,7 +379,7 @@ class TestTrialMergeEngine(unittest.TestCase):
   def test_signal_trap_and_exception_cleanup_leaves_zero_orphaned_worktrees(
       self,
   ) -> None:
-    """Verify interrupted or raising trial-merge runs always remove ephemeral worktrees (SCAR-SYS-07)."""
+    """Verify interrupted or raising trial-merge runs always remove ephemeral worktrees (SCAR-SYS-0007)."""
     with tempfile.TemporaryDirectory() as tmpdir:
       repos = _create_bare_and_clone_repo(tmpdir)
       work = repos["work"]
@@ -410,7 +410,7 @@ class TestTrialMergeEngine(unittest.TestCase):
   def test_real_sigint_during_regression_blocks_receipt_and_kills_child(
       self,
   ) -> None:
-    """Verify a real SIGINT never yields a verified receipt or a live child (SCAR-SYS-07)."""
+    """Verify a real SIGINT never yields a verified receipt or a live child (SCAR-SYS-0007)."""
     with tempfile.TemporaryDirectory() as tmpdir:
       pid_file = os.path.join(tmpdir, "regression.pid")
       repos = _create_bare_and_clone_repo(
@@ -1141,11 +1141,11 @@ class TestTrialMergeTransitionWiring(unittest.TestCase):
       self.assertIn("MISSING_REGRESSION_COMMAND", msg)
 
   def test_behind_clean_notice_keeps_scar_git_18_reference(self) -> None:
-    """Verify the open-PR notice mentions the trial-merge and keeps SCAR-GIT-18."""
+    """Verify the open-PR notice mentions the trial-merge and keeps SCAR-GIT-0018."""
     from lib.gates.state_machine import _format_behind_clean_notice
 
     text = _format_behind_clean_notice("T70", "T75", "origin/main", 2)
-    self.assertIn("SCAR-GIT-18", text)
+    self.assertIn("SCAR-GIT-0018", text)
     self.assertIn("trial-merge", text)
 
   def test_make_advance_timeout_for_t75_and_t80_uses_regression_timeout(
@@ -1261,7 +1261,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
 
       self.assertEqual(rc, 2)
       payload = json.loads(err.getvalue())
-      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-0018")
       self.assertEqual(payload["violation_code"], "MISSING_REGRESSION_COMMAND")
       self.assertIn("testing.regressionCommand", payload["reflex"])
       self.assertNotIn("git merge origin/main", payload["reflex"])
@@ -1312,7 +1312,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
 
       self.assertEqual(rc, 2)
       payload = json.loads(err.getvalue())
-      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-0018")
       self.assertEqual(payload["violation_code"], "TRIAL_MERGE_WORKTREE_ERROR")
       self.assertIn("Inspect git worktree state and permissions", payload["reflex"])
       self.assertNotIn("rewind T30 -> T40", payload["reflex"])
@@ -1352,7 +1352,7 @@ class TestTrialMergeStructuredReflexPropagation(unittest.TestCase):
 
       self.assertEqual(rc, 2)
       payload = json.loads(err.getvalue())
-      self.assertEqual(payload["scar_id"], "SCAR-GIT-18")
+      self.assertEqual(payload["scar_id"], "SCAR-GIT-0018")
       self.assertEqual(payload["violation_code"], "TRIAL_MERGE_SEMANTIC_CONFLICT")
       self.assertIn("git merge origin/main", payload["reflex"])
       self.assertIn("Target 40 adversarial review", payload["reflex"])

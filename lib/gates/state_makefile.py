@@ -162,7 +162,7 @@ def generate_state_makefile(repo_root: str) -> str:
   )
   recipes = _workflow_target_recipes(gates_script, quoted_root)
   return (
-      "# Synthesized by workflow_gates.py init-makefile (SCAR-ARCH-06, SCAR-TEST-12)\n"
+      "# Synthesized by workflow_gates.py init-makefile (SCAR-ARCH-0006, SCAR-TEST-0012)\n"
       "PYTHON ?= python3\n"
       "FROM ?=\n"
       "TO ?=\n"

@@ -48,14 +48,14 @@ Follow three isolation rules in TypeScript tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `typedoc.json`, `tsdoc.json`, and `package.json` doc scripts at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `typedoc.json`, `tsdoc.json`, and `package.json` doc scripts at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `TSDoc` blocks (`/** @param @returns @throws @example */`) on exported functions, classes, and interfaces.
 - **Documentation Tree Assembly Command**: Run `npx typedoc --treatWarningsAsErrors` to build API docs and catch broken symbol links.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `@param` tags duplicating TypeScript types in `TSDoc`, stale parameter names, or undocumented exports.
 
 ## Testable Script Pattern (BaseScript)
 
-Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable TypeScript `BaseScript` class.
+Implement the `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable TypeScript `BaseScript` class.
 
 ```typescript
 import { Writable } from 'node:stream';

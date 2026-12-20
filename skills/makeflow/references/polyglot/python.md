@@ -38,25 +38,25 @@ Follow five isolation rules in Python tests:
 2. For PostgreSQL or MySQL integration tests, set `TEST_DATABASE_URL=postgres://user:pass@localhost:5432/<app>_test`.
 3. Never point `DATABASE_URL` to staging or production hosts.
 4. Mock external HTTP requests with `pytest-mock` or `unittest.mock`.
-5. Use `tempfile.TemporaryDirectory()` for temporary files (`SCAR-TEST-45`). Never hardcode `/tmp/` writes or rely on manual `mkdtemp` or `NamedTemporaryFile(delete=False)` cleanup.
+5. Use `tempfile.TemporaryDirectory()` for temporary files (`SCAR-TEST-0045`). Never hardcode `/tmp/` writes or rely on manual `mkdtemp` or `NamedTemporaryFile(delete=False)` cleanup.
 
 ## Idiomatic Directory and Module Structure
 
-- **Library and Domain Layer**: Place reusable modules in `src/<pkg>/` or `lib/` with `__init__.py` and zero executable shebang headers (`SCAR-ARCH-05`).
+- **Library and Domain Layer**: Place reusable modules in `src/<pkg>/` or `lib/` with `__init__.py` and zero executable shebang headers (`SCAR-ARCH-0005`).
 - **Executable Entrypoints and Controllers**: Place thin CLI wrappers in `scripts/` subclassing `BaseScript` and delegating `run()` to `lib/` without cross-script imports.
-- **Test Suite Placement and Naming**: Place suites in `tests/test_*.py` with behavioral domain names (`SCAR-TEST-22`) so `pytest` and `unittest` discover them automatically.
+- **Test Suite Placement and Naming**: Place suites in `tests/test_*.py` with behavioral domain names (`SCAR-TEST-0022`) so `pytest` and `unittest` discover them automatically.
 - **Structural Anti-Patterns to Flag at Target 15**: Flag peer script imports (`from scripts.other import ...`), shebangs inside `lib/`, or unguarded module-level side effects.
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `docs/conf.py`, `mkdocs.yml`, or `pyproject.toml` (`[tool.ruff.lint.pydocstyle]`) for docstring conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `docs/conf.py`, `mkdocs.yml`, or `pyproject.toml` (`[tool.ruff.lint.pydocstyle]`) for docstring conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `PEP 257` docstrings (Google, NumPy, or Sphinx style) documenting `Args:`, `Returns:`, and `Raises:`.
 - **Documentation Tree Assembly Command**: Run `sphinx-build -W -b html docs/ docs/_build/html` or `mkdocs build --strict` to verify the documentation tree.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `Args:` or `Raises:` sections that mismatch function signatures or mixed docstring styles.
 
 ## Testable Script Pattern (BaseScript)
 
-Implement the `SCAR-ARCH-05` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable `BaseScript` class.
+Implement the `SCAR-ARCH-0005` Template Method lifecycle from [`14_design_patterns_and_architecture.md`](../14_design_patterns_and_architecture.md) in a reusable `BaseScript` class.
 
 ```python
 import sys
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     sys.exit(BaseScript().execute())
 ```
 
-Calling `self.stderr.write(...)` inside `except Exception as exc:` logs the error and satisfies `SCAR-AST-01` (the structural syntax tree check). Run `make -f .workflow/state/Makefile ast-lint` directly without inspecting `scripts/ast_scrub.py`.
+Calling `self.stderr.write(...)` inside `except Exception as exc:` logs the error and satisfies `SCAR-AST-0001` (the structural syntax tree check). Run `make -f .workflow/state/Makefile ast-lint` directly without inspecting `scripts/ast_scrub.py`.
 
 ## Idiomatic Design Defaults
 
@@ -140,7 +140,7 @@ Apply these practical defaults alongside strict `ruff check`, `mypy`, or `pyrigh
 - Pass `encoding="utf-8"` explicitly to every text `open()`, `Path.read_text()`, and `Path.write_text()` call (`PEP 597`).
 - Acquire files, locks, sockets, and database connections through context managers (`with`) or `contextlib.ExitStack`.
 - Resolve untrusted paths with `(base / rel).resolve()` and verify `target.is_relative_to(base.resolve())` before file access.
-- Use `tempfile.TemporaryDirectory()` for scratch files and close handles before handing paths to external readers (`SCAR-TEST-45`).
+- Use `tempfile.TemporaryDirectory()` for scratch files and close handles before handing paths to external readers (`SCAR-TEST-0045`).
 - Pass `filter="data"` to `tarfile.extractall()` and validate `zipfile` member paths against the extraction root.
 - Copy files across system users with `shutil.copyfile` instead of `shutil.copy2` (`SCAR-LANG-PYTHON-SYS-0005`).
 - Write large file updates atomically by writing to a sibling temp file, flushing, and calling `os.replace()`.
@@ -172,8 +172,8 @@ Apply these practical defaults alongside strict `ruff check`, `mypy`, or `pyrigh
 - Pass explicit `argv` lists with `shell=False` to `subprocess.run()` and place `--` before dynamic positional operands.
 - Drain subprocess pipes with `subprocess.run(..., capture_output=True, timeout=...)` or `Popen.communicate()`, never `Popen.wait()`.
 - Pass a minimal allowlisted `env` mapping when spawning external tools so ambient `os.environ` secrets stay isolated.
-- Guard multithreaded subprocess registries with `threading.RLock` and broadcast `SIGTERM` under one shared `time.monotonic()` deadline (`SCAR-SYS-09`).
-- Never pass `preexec_fn` (such as `PR_SET_PDEATHSIG`) to `Popen` inside multithreaded Python worker pools (`SCAR-SYS-09`).
+- Guard multithreaded subprocess registries with `threading.RLock` and broadcast `SIGTERM` under one shared `time.monotonic()` deadline (`SCAR-SYS-0009`).
+- Never pass `preexec_fn` (such as `PR_SET_PDEATHSIG`) to `Popen` inside multithreaded Python worker pools (`SCAR-SYS-0009`).
 - Never deserialize untrusted data with `pickle`, `marshal`, or `shelve`. Use JSON or explicit schema formats instead.
 - Generate API keys, session IDs, and nonces with `secrets.token_urlsafe()` or `secrets.token_hex()`, never `random`.
 - Compare tokens, API keys, and HMAC signatures with `hmac.compare_digest()` to prevent timing side channels.
@@ -205,9 +205,9 @@ Apply these practical defaults alongside strict `ruff check`, `mypy`, or `pyrigh
 - Run `ruff check`, `mypy` or `pyright`, and `pytest -v -x` (or `unittest -v -f`) in fast inner loops.
 - Patch imported dependencies at their lookup site with `unittest.mock.patch(..., autospec=True)` or inject test doubles.
 - Run tests with `PYTHONWARNDEFAULTENCODING=1` and `PYTHONWARNINGS=default` to catch locale and deprecation issues early.
-- Keep unit tests hermetic using in-memory SQLite, `tempfile.TemporaryDirectory()`, and mocked network boundaries (`SCAR-TEST-08`).
+- Keep unit tests hermetic using in-memory SQLite, `tempfile.TemporaryDirectory()`, and mocked network boundaries (`SCAR-TEST-0008`).
 - Use `copy.deepcopy()` or fresh factory helpers per test case so shared fixtures never bleed state across tests.
-- Write concrete failure-mode assertions checking specific error types and messages rather than bare non-empty checks (`SCAR-TEST-50`).
+- Write concrete failure-mode assertions checking specific error types and messages rather than bare non-empty checks (`SCAR-TEST-0050`).
 
 ### Authoritative Lookup Resources
 

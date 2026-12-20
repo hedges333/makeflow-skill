@@ -391,7 +391,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
       )
 
       # query='SCAR-ARCH-09' matches only original_id='SCAR-ARCH-09', never ss_id (GH-418)
-      by_query = query_scars(fs["bundled_db"], query="SCAR-ARCH-09", limit=10)
+      by_query = query_scars(fs["bundled_db"], query="SCAR-ARCH-0009", limit=10)
       self.assertEqual(
           {r["id"] for r in by_query},
           {"SCAR-ARCH-0009"},
@@ -427,7 +427,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
 
       tiered_query = query_scars(
           [fs["project_db"], fs["bundled_db"]],
-          query="SCAR-ARCH-09",
+          query="SCAR-ARCH-0009",
           limit=10,
       )
       self.assertEqual([r["id"] for r in tiered_query], ["SCAR-ARCH-0009"])
@@ -507,7 +507,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
     finally:
       conn.close()
 
-    res_09 = query_scars(real_bundled, query="SCAR-ARCH-09", limit=10)
+    res_09 = query_scars(real_bundled, query="SCAR-ARCH-0009", limit=10)
     ids_09 = {r["id"] for r in res_09}
     self.assertIn("SCAR-ARCH-0009", ids_09)
     self.assertNotIn("SCAR-LANG-DART-ARCH-0009", ids_09)
@@ -518,7 +518,7 @@ class TestMultiTierSqliteScarDiscovery(unittest.TestCase):
     self.assertNotIn("ssId", res_dart_09[0])
     self.assertNotIn("ss_id", res_dart_09[0])
 
-    res_10 = query_scars(real_bundled, query="SCAR-ARCH-10", limit=10)
+    res_10 = query_scars(real_bundled, query="SCAR-ARCH-0010", limit=10)
     ids_10 = {r["id"] for r in res_10}
     self.assertIn("SCAR-ARCH-0010", ids_10)
     self.assertNotIn("SCAR-LANG-DART-ARCH-0010", ids_10)

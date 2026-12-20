@@ -46,7 +46,7 @@ Follow three isolation rules in D tests:
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `dub.json` (`ddoxFilterArgs`) or `.ddoc` macro files for project conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `dub.json` (`ddoxFilterArgs`) or `.ddoc` macro files for project conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `Ddoc` comments (`///` or `/** ... */`) with `Params:`, `Returns:`, and `Throws:` sections on exported symbols.
 - **Documentation Tree Assembly Command**: Run `dub build --build=docs` or `dmd -D` to assemble the package documentation tree cleanly.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag `Params:` entries that do not match parameter names or undocumented public symbols in `source/`.

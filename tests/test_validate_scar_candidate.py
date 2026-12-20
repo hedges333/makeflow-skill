@@ -4,7 +4,7 @@
 Validates synthetic scar prose against Simple English rules, contraction bans,
 sentence word count limits, standalone math/code sentence splitting, byte-for-byte
 span preservation, and Socratic probe rules. Zero socket or external daemon
-dependencies (SCAR-TEST-08, SCAR-TEST-11).
+dependencies (SCAR-TEST-0008, SCAR-TEST-0011).
 """
 
 import os
@@ -27,7 +27,7 @@ from lib.scars.candidate import (
 )
 
 
-def _make_valid_candidate(scar_id: str = "SCAR-PROC-99") -> dict:
+def _make_valid_candidate(scar_id: str = "SCAR-PROC-0099") -> dict:
   """Build a valid synthetic scar candidate dictionary for testing."""
   return {
       "id": scar_id,
@@ -524,7 +524,7 @@ class TestScarCandidateValidator(unittest.TestCase):
     )
 
   def test_execution_time_budget(self) -> None:
-    """Verify 10 candidate validations finish well under 100 ms (SCAR-TEST-11)."""
+    """Verify 10 candidate validations finish well under 100 ms (SCAR-TEST-0011)."""
     candidate = _make_valid_candidate()
     start = time.perf_counter()
     for _ in range(10):

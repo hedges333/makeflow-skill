@@ -77,10 +77,10 @@ See [`adapters/opencode/opencode.json`](../adapters/opencode/opencode.json) for 
 
 The ESM plugin [`adapters/opencode/plugins/makeflow.js`](../adapters/opencode/plugins/makeflow.js) delegates every safety decision to Makeflow's Python guard authority with zero duplicated rules:
 
-1. **`tool.execute.before`**: Sends `bash`, `read`, `write`, `edit`, `patch`, `question`, `task`, and `makeflow_workflow_advance_target` calls to `scripts/pre_tool_guard.py`. Throws an error on `"decision": "deny"`. This blocks destructive Git commands, live production databases, unauthorized governance writes, and out-of-scope harness reads (`SCAR-PROC-124`). It also blocks pause-gate `question` calls (`SCAR-PROC-161`) and same-turn pause-gate exits (`SCAR-PROC-102`).
+1. **`tool.execute.before`**: Sends `bash`, `read`, `write`, `edit`, `patch`, `question`, `task`, and `makeflow_workflow_advance_target` calls to `scripts/pre_tool_guard.py`. Throws an error on `"decision": "deny"`. This blocks destructive Git commands, live production databases, unauthorized governance writes, and out-of-scope harness reads (`SCAR-PROC-0124`). It also blocks pause-gate `question` calls (`SCAR-PROC-0161`) and same-turn pause-gate exits (`SCAR-PROC-0102`).
 2. **`chat.message`**: Flushes assistant prose to the per-session JSONL transcript before recording each human turn. Makeflow then verifies intervening human approvals before exiting Target 20, Target 42, Target 45, Target 50, Target 60, and Target 75.
 3. **`permission.ask`**: Runs `pre_tool_guard.py` in read-only mode. Maps `"deny"` to `"deny"` and `"force_ask"` (`git commit`, `git push`, `git rebase`, `gh pr merge`) to `"ask"`.
-4. **`tool.execute.after`**: Records completed `question` responses and appends subagent wakeup steps when phase `task` workers finish (`SCAR-PROC-95`).
+4. **`tool.execute.after`**: Records completed `question` responses and appends subagent wakeup steps when phase `task` workers finish (`SCAR-PROC-0095`).
 5. **`experimental.chat.system.transform`**: Runs `scripts/session_start.py` once per session to inject active ticket state, configuration summary, and phase manual breadcrumbs.
 6. **`experimental.session.compacting`**: Appends a `CHECKPOINT` boundary and runs `scripts/pre_invocation.py` so context compaction preserves active target and approval reminders.
 

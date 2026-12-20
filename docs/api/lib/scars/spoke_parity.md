@@ -4,14 +4,15 @@
 
 [Back to API Reference](../../index.md)
 
-Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492).
+Bidirectional parity validation for Tier 1 Markdown scar spokes and catalog (GH-492, GH-540).
 
 Validates 1-to-1 parity between ``### SCAR-*`` headings across all eight Tier 1
 category spoke files (``skills/makeflow/references/scars/*.md``) and the Master
 Routing Table in ``skills/makeflow/references/09_synthetic_scars_catalog.md``.
-Enforces Four-Part Anatomy completeness, strict Markdown spoke routing links,
-duplicate detection, and a non-empty minimum scar floor without hardcoding an
-exact total count.
+Enforces strict 4-digit padded Tier 1a IDs (``^SCAR-[A-Z0-9]+-\d{4}$``),
+Four-Part Anatomy completeness, strict Markdown spoke routing links, duplicate
+detection, and a non-empty minimum scar floor without hardcoding an exact total
+count.
 
 ## Functions
 
@@ -66,3 +67,32 @@ Args:
 
 Returns:
   List of diagnostic error strings. Empty list when all invariants hold.
+
+### `extract_core_md_scar_ids_from_files(process_scar_files: Sequence[str]) -> Set[str]`
+
+Extract canonical 4-digit Tier 1a Markdown scar IDs from spoke files.
+
+Uses ``_SPOKE_HEADING_RE`` and ``_CANONICAL_TIER1_SCAR_ID_RE`` so suffixed or
+malformed headings are rejected consistently across spoke parity, telemetry,
+and closeout callers.
+
+Args:
+  process_scar_files: Sequence of Tier 1a category spoke Markdown file paths.
+
+Returns:
+  Mutable set of uppercase canonical 4-digit Tier 1a Markdown scar IDs.
+
+### `load_core_md_scar_ids(plugin_root: Optional[str] = None) -> FrozenSet[str]`
+
+Load canonical 4-digit Tier 1a Markdown process scar IDs from category spokes.
+
+Caches extracted heading IDs per resolved ``plugin_root`` so telemetry and
+closeout classifiers avoid repeated disk reads across calls.
+
+Args:
+  plugin_root: Optional Makeflow plugin root directory override. Defaults to
+    ``lib.config.defaults.PLUGIN_ROOT``.
+
+Returns:
+  Frozen set of uppercase 4-digit Tier 1a Markdown scar IDs (for example
+  ``SCAR-PROC-0102``).

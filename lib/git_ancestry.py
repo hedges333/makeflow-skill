@@ -640,7 +640,7 @@ def run_git_ancestry_gate(
   except (GitAncestryError, ValueError) as exc:
     return (
         GateFailure(
-            scar_id="GIT-25",
+            scar_id="GIT-0025",
             code="GIT_ANCESTRY_COLLECTION_FAILED",
             trigger=str(exc),
             rejected=(

@@ -4,7 +4,7 @@
 
 [Back to API Reference](../index.md)
 
-Vector 4 Reflex emitter library module (SCAR-ARCH-05, SCAR-ARCH-06).
+Vector 4 Reflex emitter library module (SCAR-ARCH-0005, SCAR-ARCH-0006).
 
 Emits actionable runtime recovery directives on stderr (text or JSON) and returns
 exit code 2 so deterministic Make and Python gates guide agent self-correction
@@ -17,7 +17,7 @@ without inflating static SKILL.md context.
 Canonical Vector 4 Reflex failure payload returned by deterministic gates.
 
 Attributes:
-  scar_id: Synthetic scar identifier (for example ``GIT-25`` or ``PROC-99``).
+  scar_id: Synthetic scar identifier (for example ``GIT-0025`` or ``PROC-0099``).
   code: Machine-readable violation code.
   trigger: Concrete condition that triggered the gate failure.
   rejected: Action or trap rejected by the gate.
@@ -53,7 +53,7 @@ Returns:
 
 ### `normalize_scar_id(raw_scar_id: str) -> Tuple[str, str]`
 
-Normalizes ``SCAR-PROC-99`` or ``PROC-99`` to ``('SCAR-PROC-99', 'PROC-99')``.
+Normalizes ``SCAR-PROC-0099`` or ``PROC-0099`` to ``('SCAR-PROC-0099', 'PROC-0099')``.
 
 Args:
   raw_scar_id: Raw scar identifier string with or without ``SCAR-`` prefix.

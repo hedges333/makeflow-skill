@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Pre-flight structural static analysis runner (SCAR-TEST-10).
+Pre-flight structural static analysis runner (SCAR-TEST-0010).
 
 Discovers structural syntax errors and undefined symbols before test execution.
 Uses ruff or flake8 if available. Falls back to Python standard library AST.
@@ -13,7 +13,7 @@ Uses ruff or flake8 if available. Falls back to Python standard library AST.
 
 ### `class StaticCheckScript(BaseScript)`
 
-CLI runner for pre-flight structural static analysis (SCAR-TEST-10, SCAR-ARCH-05).
+CLI runner for pre-flight structural static analysis (SCAR-TEST-0010, SCAR-ARCH-0005).
 
 #### `StaticCheckScript.__init__(self) -> None`
 

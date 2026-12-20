@@ -42,7 +42,7 @@
   "reflex": null,
   "socratic_probe": null,
   "keywords": [
-    "SCAR-GENUI-7",
+    "SCAR-GENUI-0007",
     "bloc_signals_genui",
     "bloc_signals_genui_flutter",
     "activeSurfaceId",
@@ -66,7 +66,7 @@
     "branch",
     "omitting",
     "componentsModel.all.isEmpty",
-    "SCAR-GENUI-05",
+    "SCAR-GENUI-0005",
     "getSurfaceReady",
     "targetId",
     "SurfaceTreeRenderer",

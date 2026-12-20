@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenCode native Makeflow installer CLI wrapper (GH-480, SCAR-ARCH-05)."""
+"""OpenCode native Makeflow installer CLI wrapper (GH-480, SCAR-ARCH-0005)."""
 
 import os
 import sys

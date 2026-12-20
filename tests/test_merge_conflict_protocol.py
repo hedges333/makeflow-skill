@@ -34,7 +34,7 @@ def _assert_uniform_conflict_reflex(
   lower = reflex.lower()
   required_substrings = (
       "without altering git state",
-      "scar-git-25",
+      "scar-git-0025",
       "git log --oneline --stat head..",
       "conflicting hunks",
       "trivial/mechanical",
@@ -47,12 +47,12 @@ def _assert_uniform_conflict_reflex(
       expected_git_cmd.lower(),
       "verify-regression",
       "approved_tree.txt",
-      "scar-git-23",
+      "scar-git-0023",
       "make test-static",
       "target 40 adversarial review",
       "adversarial-critic",
       "skills/makeflow/references/04_six_pillars_adversarial_review.md",
-      "scar-proc-105",
+      "scar-proc-0105",
   )
   for token in required_substrings:
     test_case.assertIn(token, lower, f"Missing '{token}' in reflex: {reflex}")
@@ -166,7 +166,7 @@ def extract_phase_manual_conflict_section(rel_path: str, text: str) -> str:
   if rel_path.endswith("08_subagent_orchestration.md"):
     return _extract_required_match(
         text,
-        r"On any merge conflict \(`SCAR-GIT-20`\)[^\n]*",
+        r"On any merge conflict \(`SCAR-GIT-0020`\)[^\n]*",
         rel_path,
         flags=re.MULTILINE,
     )
@@ -193,16 +193,16 @@ def validate_canonical_conflict_manual(text: str) -> List[str]:
       ("tdd-worker", "require inspection and complexity-gating before dispatching tdd-worker"),
       ("verify-regression", "require verify-regression after conflict resolution"),
       ("approved_tree.txt", "require re-locking approved_tree.txt"),
-      ("scar-git-23", "cite SCAR-GIT-23 on Merkle tree re-lock"),
+      ("scar-git-0023", "cite SCAR-GIT-0023 on Merkle tree re-lock"),
       ("make test-static", "require make test-static before re-audit"),
       ("adversarial-critic", "require Target 40 adversarial-critic re-audit"),
       (
           "skills/makeflow/references/04_six_pillars_adversarial_review.md",
           "preserve explicit Six Pillars manual path",
       ),
-      ("scar-proc-105", "cite SCAR-PROC-105"),
-      ("scar-git-25", "cite SCAR-GIT-25"),
-      ("scar-git-18", "preserve SCAR-GIT-18 open-PR merge rule"),
+      ("scar-proc-0105", "cite SCAR-PROC-0105"),
+      ("scar-git-0025", "cite SCAR-GIT-0025"),
+      ("scar-git-0018", "preserve SCAR-GIT-0018 open-PR merge rule"),
   )
   for token, desc in required:
     if token not in lower:
@@ -240,10 +240,10 @@ def validate_governance_conflict_summary(section_text: str, label: str) -> List[
       ("semantic", "define complex/semantic conflict tier"),
       ("conflict-resolution plan", "require complex-conflict planning prompt"),
       ("20_plan.md", "reference 20_plan.md revision option on complex conflicts"),
-      ("scar-git-25", "require SCAR-GIT-25 operator approval without altering Git state"),
+      ("scar-git-0025", "require SCAR-GIT-0025 operator approval without altering Git state"),
       ("verify-regression", "require verify-regression after conflict resolution"),
       ("approved_tree.txt", "require re-locking approved_tree.txt"),
-      ("scar-git-23", "cite SCAR-GIT-23"),
+      ("scar-git-0023", "cite SCAR-GIT-0023"),
       ("adversarial-critic", "require adversarial-critic re-audit"),
       ("target 40", "require Target 40 re-audit"),
   )
@@ -275,8 +275,8 @@ def validate_phase_manual_conflict_alignment(section_text: str, label: str) -> L
   errors: List[str] = []
   lower = section_text.lower()
   required = (
-      ("scar-git-20", "cite SCAR-GIT-20"),
-      ("scar-git-25", "cite SCAR-GIT-25 without altering Git state"),
+      ("scar-git-0020", "cite SCAR-GIT-0020"),
+      ("scar-git-0025", "cite SCAR-GIT-0025 without altering Git state"),
       ("conflicting hunks", "require inspecting conflicting hunks"),
       ("trivial", "mention trivial/mechanical tier"),
       ("mechanical", "mention trivial/mechanical tier"),
@@ -286,7 +286,7 @@ def validate_phase_manual_conflict_alignment(section_text: str, label: str) -> L
       ("20_plan.md", "mention 20_plan.md revision option"),
       ("verify-regression", "mention verify-regression"),
       ("approved_tree.txt", "mention approved_tree.txt re-lock"),
-      ("scar-git-23", "cite SCAR-GIT-23"),
+      ("scar-git-0023", "cite SCAR-GIT-0023"),
       ("target 40", "mention Target 40 re-audit"),
       ("adversarial-critic", "mention adversarial-critic re-audit"),
   )
@@ -299,7 +299,7 @@ def validate_phase_manual_conflict_alignment(section_text: str, label: str) -> L
 
 
 class TestRuntimeConflictReflexAlignment(unittest.TestCase):
-  """Tests uniform SCAR-GIT-20 / GH-326 conflict reflexes across all workflow gates."""
+  """Tests uniform SCAR-GIT-0020 / GH-326 conflict reflexes across all workflow gates."""
 
   def test_format_upstream_conflict_reflex_modes_boundaries_and_validation(
       self,
@@ -374,7 +374,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
     })
     self.assertFalse(decision.ok)
     self.assertIsNotNone(decision.failure)
-    self.assertEqual(decision.failure.scar_id, "GIT-20")
+    self.assertEqual(decision.failure.scar_id, "GIT-0020")
     self.assertEqual(decision.failure.code, "UPSTREAM_MAIN_CONFLICT")
     _assert_uniform_conflict_reflex(
         self,
@@ -431,7 +431,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
             )
             self.assertFalse(outcome.ok)
             self.assertIsNotNone(outcome.failure)
-            self.assertEqual(outcome.failure.scar_id, "GIT-20")
+            self.assertEqual(outcome.failure.scar_id, "GIT-0020")
             self.assertEqual(outcome.failure.code, "UPSTREAM_MAIN_CONFLICT")
             _assert_uniform_conflict_reflex(
                 self,
@@ -456,7 +456,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
       )
     self.assertFalse(decision.ok)
     self.assertIsNotNone(decision.failure)
-    self.assertEqual(decision.failure.scar_id, "GIT-20")
+    self.assertEqual(decision.failure.scar_id, "GIT-0020")
     self.assertEqual(decision.failure.code, "UPSTREAM_MAIN_CONFLICT")
     _assert_uniform_conflict_reflex(
         self,
@@ -497,7 +497,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
     self.assertFalse(decision.ok)
     self.assertEqual(decision.status, "WORKTREE_ERROR")
     self.assertIsNotNone(decision.failure)
-    self.assertEqual(decision.failure.scar_id, "GIT-18")
+    self.assertEqual(decision.failure.scar_id, "GIT-0018")
     self.assertEqual(decision.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
     _assert_uniform_conflict_reflex(
         self,
@@ -538,7 +538,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
     self.assertFalse(decision.ok)
     self.assertEqual(decision.status, "WORKTREE_ERROR")
     self.assertIsNotNone(decision.failure)
-    self.assertEqual(decision.failure.scar_id, "GIT-18")
+    self.assertEqual(decision.failure.scar_id, "GIT-0018")
     self.assertEqual(decision.failure.code, "TRIAL_MERGE_WORKTREE_ERROR")
     _assert_uniform_conflict_reflex(
         self,
@@ -586,7 +586,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
     self.assertFalse(decision.ok)
     self.assertEqual(decision.status, "SEMANTIC_CONFLICT")
     self.assertIsNotNone(decision.failure)
-    self.assertEqual(decision.failure.scar_id, "GIT-18")
+    self.assertEqual(decision.failure.scar_id, "GIT-0018")
     self.assertEqual(decision.failure.code, "TRIAL_MERGE_SEMANTIC_CONFLICT")
     _assert_uniform_conflict_reflex(
         self,
@@ -597,7 +597,7 @@ class TestRuntimeConflictReflexAlignment(unittest.TestCase):
 
 
 class TestCoreGovernanceConflictContracts(unittest.TestCase):
-  """Scoped contract and full-file negative-falsification tests for core manuals and SCAR-GIT-20/23."""
+  """Scoped contract and full-file negative-falsification tests for core manuals and SCAR-GIT-0020/23."""
 
   def test_clean_commit_manual_documents_workflow_wide_conflict_sequence(
       self,
@@ -607,7 +607,7 @@ class TestCoreGovernanceConflictContracts(unittest.TestCase):
     self.assertEqual(validate_canonical_conflict_manual(text), [])
 
   def test_skill_agents_scars_and_usage_align_on_conflict_sequence(self) -> None:
-    """Scoped conflict sections in SKILL.md, AGENTS.md 1.10, SCAR-GIT-20/23, and docs/usage.md align."""
+    """Scoped conflict sections in SKILL.md, AGENTS.md 1.10, SCAR-GIT-0020/23, and docs/usage.md align."""
     skill_section = extract_skill_conflict_section(
         _read_repo_file("skills/makeflow/SKILL.md")
     )
@@ -630,23 +630,23 @@ class TestCoreGovernanceConflictContracts(unittest.TestCase):
 
     scar_text = _read_repo_file("skills/makeflow/references/scars/git_and_shell.md")
     self.assertIn(
-        "| `SCAR-GIT-20` | Pre-Push Merge Check and Workflow-Wide Conflict Inspection |",
+        "| `SCAR-GIT-0020` | Pre-Push Merge Check and Workflow-Wide Conflict Inspection |",
         scar_text,
-        "SCAR-GIT-20 summary table row must match its section heading",
+        "SCAR-GIT-0020 summary table row must match its section heading",
     )
-    sec20 = extract_scar_section(scar_text, "SCAR-GIT-20")
+    sec20 = extract_scar_section(scar_text, "SCAR-GIT-0020")
     self.assertEqual(
-        validate_governance_conflict_summary(sec20, "SCAR-GIT-20"),
+        validate_governance_conflict_summary(sec20, "SCAR-GIT-0020"),
         [],
     )
-    sec23 = extract_scar_section(scar_text, "SCAR-GIT-23").lower()
+    sec23 = extract_scar_section(scar_text, "SCAR-GIT-0023").lower()
     self.assertIn("verify-regression", sec23)
     self.assertTrue(
         any(
             tok in sec23
             for tok in ("any target", "any workflow target", "all targets")
         ),
-        "SCAR-GIT-23 must apply Merkle tree re-lock and re-audit at any workflow target",
+        "SCAR-GIT-0023 must apply Merkle tree re-lock and re-audit at any workflow target",
     )
 
     usage_section = extract_usage_conflict_section(
@@ -699,7 +699,7 @@ class TestCoreGovernanceConflictContracts(unittest.TestCase):
     self.assertTrue(orch_section)
     broken_orch = full_orch.replace(
         orch_section,
-        "On any merge conflict (`SCAR-GIT-20`), check hunks and verify-regression, then autonomously rebase.",
+        "On any merge conflict (`SCAR-GIT-0020`), check hunks and verify-regression, then autonomously rebase.",
     )
     broken_orch_errs = validate_phase_manual_conflict_alignment(
         extract_phase_manual_conflict_section(
@@ -774,8 +774,8 @@ class TestCrossAgentAdapterConflictContracts(unittest.TestCase):
 
     missing_plan_prompt = (
         "On upstream merge or rebase conflicts at any workflow target (Target 30 through Target 80), "
-        "stop without altering Git state (SCAR-GIT-25), inspect conflicting hunks, classify trivial/mechanical "
-        "vs complex/semantic conflicts, run verify-regression, re-lock approved_tree.txt (SCAR-GIT-23), "
+        "stop without altering Git state (SCAR-GIT-0025), inspect conflicting hunks, classify trivial/mechanical "
+        "vs complex/semantic conflicts, run verify-regression, re-lock approved_tree.txt (SCAR-GIT-0023), "
         "and re-run Target 40 adversarial-critic."
     )
     errs = validate_governance_conflict_summary(

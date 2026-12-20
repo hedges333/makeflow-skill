@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-06)."""
+"""Environment Path Pre-Flight Validator CLI entrypoint (SCAR-SYS-0006)."""
 
 import os
 import sys

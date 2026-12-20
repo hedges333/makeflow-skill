@@ -6,7 +6,7 @@ permissive reference links, SQLite metadata auto-detection without universal
 false positives, sqlite -> sql parent inheritance with zero reverse leakage,
 and all 23 bundled SCAR-LANG-SQLITE-* rows in
 skills/makeflow/data/scars_registry.db using read-only SQLite URI opens and
-isolated TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45,
+isolated TemporaryDirectory copies (SCAR-TEST-0008, SCAR-TEST-0045,
 SCAR-LANG-PYTHON-SYS-0005).
 """
 

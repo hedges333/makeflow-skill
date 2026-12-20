@@ -117,7 +117,7 @@ Apply these engine-portable ANSI/ISO SQL defaults across relational schemas and 
 
 ## Code Documentation Standards and Tree Assembly
 
-- **Project Convention Detection**: Inspect `dbt_project.yml`, `models/schema.yml`, and SQL script headers for documentation conventions at Target 15 (`SCAR-PROC-159`).
+- **Project Convention Detection**: Inspect `dbt_project.yml`, `models/schema.yml`, and SQL script headers for documentation conventions at Target 15 (`SCAR-PROC-0159`).
 - **Idiomatic Doc Comment Standard**: Write `COMMENT ON TABLE` and `COMMENT ON COLUMN` statements in SQL DDL and `description:` fields in dbt YAML.
 - **Documentation Tree Assembly Command**: Run `dbt docs generate` or inspect catalog metadata views to verify schema documentation trees.
 - **Documentation Anti-Patterns to Flag at Target 40**: Flag new tables or columns missing `COMMENT ON TABLE`, `COMMENT ON COLUMN`, or dbt `schema.yml` descriptions.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Hermetic contract tests for SCAR-SH-04 / SCAR-SH-0004 Makefile double-dollar escaping (GH-546).
+"""Hermetic contract tests for SCAR-SH-0004 / SCAR-SH-0004 Makefile double-dollar escaping (GH-546).
 
 Verifies the per-scar JSON source under skills/makeflow/data/scars/universal/,
 compiled SQLite parity in skills/makeflow/data/scars_registry.db, FTS5 and MCP
 workflow_query_scars recall, and mocked upstream sync survival using read-only
-SQLite URIs and TemporaryDirectory copies (SCAR-TEST-08, SCAR-TEST-45,
-SCAR-TEST-47, SCAR-TEST-50, SCAR-SYS-05).
+SQLite URIs and TemporaryDirectory copies (SCAR-TEST-0008, SCAR-TEST-0045,
+SCAR-TEST-0047, SCAR-TEST-0050, SCAR-SYS-0005).
 """
 
 import json
@@ -59,7 +59,8 @@ SCARS_CATALOG_PATH = os.path.join(
     _REPO_ROOT, "skills", "makeflow", "references", "09_synthetic_scars_catalog.md"
 )
 CANONICAL_SCAR_ID = "SCAR-SH-0004"
-SHORT_SCAR_ID = "SCAR-SH-04"
+SHORT_SCAR_ID = "SCAR-SH-0004"
+LEGACY_ORIGINAL_ID = "SCAR-SH-04"
 EXPECTED_TITLE = (
     "Makefile Double-Dollar Escaping Leaked Into Plain Shell and CI Commands"
 )
@@ -112,7 +113,7 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
     record = json.loads(raw_text)
     self.assertEqual(tuple(record.keys()), CANONICAL_SCAR_JSON_FIELDS)
     self.assertEqual(record["id"], CANONICAL_SCAR_ID)
-    self.assertEqual(record["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(record["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(record["title"], EXPECTED_TITLE)
     self.assertEqual(record["category"], "SH")
     self.assertEqual(record["languages"], ["universal"])
@@ -134,7 +135,7 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
   ) -> None:
     """SCAR-SH-0004 compiled SQLite row passes all validators and rejects mutated variants specifically."""
     row = assert_scar_row_contract(self, BUNDLED_SCARS_DB, SCAR_SH_0004_SPEC)
-    self.assertEqual(row["original_id"], SHORT_SCAR_ID)
+    self.assertEqual(row["original_id"], LEGACY_ORIGINAL_ID)
     self.assertEqual(row["graduation_status"], "graduated")
     self.assertEqual(json.loads(row["frameworks"]), [])
     self.assertEqual(json.loads(row["diagnostic_codes"]), [])
@@ -154,7 +155,7 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
           f"{CANONICAL_SCAR_ID}.{field} falsely parsed $ as inline math: {spans}",
       )
 
-    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-50).
+    # Shared helper falsification plus exact diagnostic token assertions (SCAR-TEST-0050).
     assert_scar_negative_falsification(self, BUNDLED_SCARS_DB, CANONICAL_SCAR_ID)
 
     validator = ScarCandidateValidator()
@@ -230,7 +231,7 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
       with self.subTest(phase=phase_label, target=target_int):
         hits = query_scars(
             BUNDLED_SCARS_DB,
-            query=SHORT_SCAR_ID,
+            query=LEGACY_ORIGINAL_ID,
             workflow_phase=phase_label,
             mf_target=target_int,
             limit=5,
@@ -240,7 +241,7 @@ class TestMakefileDoubleDollarScarRegistry(unittest.TestCase):
     for mcp_query in (
         "makefile recipe shell variable",
         "github actions run block environment variable",
-        SHORT_SCAR_ID,
+        LEGACY_ORIGINAL_ID,
     ):
       with self.subTest(mcp_query=mcp_query):
         mcp_resp = mcp_server.handle_tools_call(
@@ -290,7 +291,7 @@ class TestMakefileDoubleDollarScarDocsAndRouting(unittest.TestCase):
   def test_scar_sh_04_in_git_and_shell_spoke_matches_json_and_passes_validators(
       self,
   ) -> None:
-    """SCAR-SH-04 exists in scars/git_and_shell.md with table row, anatomy, and JSON parity."""
+    """SCAR-SH-0004 exists in scars/git_and_shell.md with table row, anatomy, and JSON parity."""
     spoke_text = self._read_text(GIT_AND_SHELL_SPOKE_PATH)
     self.assertRegex(
         spoke_text,
@@ -350,7 +351,7 @@ class TestMakefileDoubleDollarScarDocsAndRouting(unittest.TestCase):
   def test_scar_sh_04_routed_in_master_catalog_with_bidirectional_parity(
       self,
   ) -> None:
-    """09_synthetic_scars_catalog.md routes SCAR-SH-04 to scars/git_and_shell.md in 1-to-1 parity."""
+    """09_synthetic_scars_catalog.md routes SCAR-SH-0004 to scars/git_and_shell.md in 1-to-1 parity."""
     catalog_text = self._read_text(SCARS_CATALOG_PATH)
     self.assertTrue(
         check_scar_catalog_routing(

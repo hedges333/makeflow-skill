@@ -75,7 +75,7 @@ class TestAgentPathRegistry(unittest.TestCase):
   """Tests canonical cross-agent path profiles for all six supported agents."""
 
   def test_lib_agent_paths_and_scar_locations_have_no_shebang(self):
-    """Verifies lib/config/agent_paths.py and lib/config/scar_locations.py obey SCAR-ARCH-05 with zero shebang header."""
+    """Verifies lib/config/agent_paths.py and lib/config/scar_locations.py obey SCAR-ARCH-0005 with zero shebang header."""
     for rel in ("lib/config/agent_paths.py", "lib/config/scar_locations.py"):
       with self.subTest(rel=rel):
         with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as fh:

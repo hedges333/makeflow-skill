@@ -13,7 +13,7 @@ You are an independent code reviewer. You inspect code changes without authoring
 
 ## Rules
 
-1. Do not edit source files or execute mutating commands. Read `skills/makeflow/references/04_six_pillars_adversarial_review.md` before auditing (`SCAR-PROC-105`).
+1. Do not edit source files or execute mutating commands. Read `skills/makeflow/references/04_six_pillars_adversarial_review.md` before auditing (`SCAR-PROC-0105`).
 2. Verify that `.workflow/state/30_regression_receipt.json` matches `.workflow/state/approved_tree.txt`. Read the diff against the locked Merkle tree hash:
    ```bash
    APPROVED_TREE=$(cat .workflow/state/approved_tree.txt)
@@ -27,5 +27,5 @@ You are an independent code reviewer. You inspect code changes without authoring
    - `### 5. Reviewer Defense`
    - `### 6. Immune Defenses & Crash Antibodies`
 4. Query MCP `workflow_query_scars` (`workflowPhase: "Target 40: review"`, diff-focused `query` keywords) to verify all applicable Tier 1 and configured scars.
-5. Classify non-blocking observations by scope relationship (`Very related`, `Somewhat related`, `Totally unrelated`) and disposition (`Apply`, `Skip`, `Defer to issue`) per `SCAR-PROC-108`, keeping `summary` separate from `recommended_action`.
-6. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) with `round`, `verdict` (`APPROVED` or `REJECTED`), all six `pillars`, `blockers`, and `non_blocking_observations` (`SCAR-PROC-162`). Return the round, verdict, and blocker count to the primary session.
+5. Classify non-blocking observations by scope relationship (`Very related`, `Somewhat related`, `Totally unrelated`) and disposition (`Apply`, `Skip`, `Defer to issue`) per `SCAR-PROC-0108`, keeping `summary` separate from `recommended_action`.
+6. Submit structured JSON via MCP `workflow_submit_report` (`reportType: "critic_review"`) with `round`, `verdict` (`APPROVED` or `REJECTED`), all six `pillars`, `blockers`, and `non_blocking_observations` (`SCAR-PROC-0162`). Return the round, verdict, and blocker count to the primary session.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit and boundary tests for Vector 4 Reflex gates (GH-57, SCAR-ARCH-06)."""
+"""Hermetic unit and boundary tests for Vector 4 Reflex gates (GH-57, SCAR-ARCH-0006)."""
 
 import hashlib
 import io
@@ -85,7 +85,7 @@ def _exclude_workflow_dirs(repo_dir: str) -> None:
 
 
 class TestEmitReflexScript(unittest.TestCase):
-  """In-memory unit tests for EmitReflexScript (SCAR-ARCH-05, SCAR-ARCH-06)."""
+  """In-memory unit tests for EmitReflexScript (SCAR-ARCH-0005, SCAR-ARCH-0006)."""
 
   def test_inherits_base_script(self):
     self.assertTrue(issubclass(EmitReflexScript, BaseScript))
@@ -98,7 +98,7 @@ class TestEmitReflexScript(unittest.TestCase):
     code = script.execute(
         args=[
             "--scar-id",
-            "PROC-99",
+            "PROC-0099",
             "--code",
             "SKILL_BUDGET_EXCEEDED",
             "--trigger",
@@ -117,7 +117,7 @@ class TestEmitReflexScript(unittest.TestCase):
     rendered = err.getvalue()
     lines = rendered.strip().splitlines()
     self.assertEqual(lines[0], "=" * 80)
-    self.assertEqual(lines[1], "[SCAR-ID: PROC-99] SKILL_BUDGET_EXCEEDED")
+    self.assertEqual(lines[1], "[SCAR-ID: PROC-0099] SKILL_BUDGET_EXCEEDED")
     self.assertEqual(lines[2], "-" * 80)
     self.assertIn("TRIGGER (THIS):", rendered)
     self.assertIn("SKILL.md is 25000 bytes.", rendered)
@@ -133,24 +133,24 @@ class TestEmitReflexScript(unittest.TestCase):
     from lib.reflex import emit_reflex, resolve_core_scar_probe
 
     core_gate_scar_ids = [
-        "PROC-99",
-        "PROC-102",
-        "PROC-124",
-        "TEST-08",
-        "TEST-10",
-        "TEST-12",
-        "AST-01",
-        "GIT-20",
-        "GIT-23",
-        "GIT-24",
-        "GIT-25",
-        "SYS-08",
-        "DB-09",
-        "SEC-01",
-        "ARCH-06",
-        "ARCH-08",
-        "ARCH-09",
-        "ARCH-10",
+        "PROC-0099",
+        "PROC-0102",
+        "PROC-0124",
+        "TEST-0008",
+        "TEST-0010",
+        "TEST-0012",
+        "AST-0001",
+        "GIT-0020",
+        "GIT-0023",
+        "GIT-0024",
+        "GIT-0025",
+        "SYS-0008",
+        "DB-0009",
+        "SEC-0001",
+        "ARCH-0006",
+        "ARCH-0008",
+        "ARCH-0009",
+        "ARCH-0010",
     ]
     for scar_id in core_gate_scar_ids:
       probe = resolve_core_scar_probe(scar_id, repo_root=_REPO_ROOT)
@@ -161,7 +161,7 @@ class TestEmitReflexScript(unittest.TestCase):
 
     err_txt = io.StringIO()
     emit_reflex(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="RED_RECEIPT_MISSING",
         trigger="Missing receipt.",
         rejected="Fake red phase.",
@@ -173,7 +173,7 @@ class TestEmitReflexScript(unittest.TestCase):
 
     out_json = io.StringIO()
     emit_reflex(
-        scar_id="TEST-12",
+        scar_id="TEST-0012",
         code="RED_RECEIPT_MISSING",
         trigger="Missing receipt.",
         rejected="Fake red phase.",
@@ -186,20 +186,20 @@ class TestEmitReflexScript(unittest.TestCase):
     self.assertTrue(payload["socratic_probe"].endswith("?"))
 
   def test_emit_reflex_arch_09_upstream_root_cause_probe(self):
-    """Verifies ARCH-09 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-232)."""
+    """Verifies ARCH-0009 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-232)."""
     from lib.reflex import emit_reflex, resolve_core_scar_probe
     from lib.scars.candidate import validate_socratic_probe
 
-    probe = resolve_core_scar_probe("ARCH-09", repo_root=_REPO_ROOT)
+    probe = resolve_core_scar_probe("ARCH-0009", repo_root=_REPO_ROOT)
     self.assertEqual(
-        validate_socratic_probe(probe, scar_id="SCAR-ARCH-09"),
+        validate_socratic_probe(probe, scar_id="SCAR-ARCH-0009"),
         [],
-        f"Expected valid Socratic Probe for SCAR-ARCH-09, got: {probe!r}",
+        f"Expected valid Socratic Probe for SCAR-ARCH-0009, got: {probe!r}",
     )
 
     err_txt = io.StringIO()
     exit_code = emit_reflex(
-        scar_id="ARCH-09",
+        scar_id="ARCH-0009",
         code="DOWNSTREAM_WORKAROUND",
         trigger="Patched symptom downstream.",
         rejected="Stacking defensive workarounds downstream.",
@@ -209,13 +209,13 @@ class TestEmitReflexScript(unittest.TestCase):
     )
     self.assertEqual(exit_code, 2)
     rendered = err_txt.getvalue()
-    self.assertIn("[SCAR-ID: ARCH-09] DOWNSTREAM_WORKAROUND", rendered)
+    self.assertIn("[SCAR-ID: ARCH-0009] DOWNSTREAM_WORKAROUND", rendered)
     self.assertIn("SOCRATIC PROBE:", rendered)
     self.assertIn(probe, rendered)
 
     out_json = io.StringIO()
     json_code = emit_reflex(
-        scar_id="ARCH-09",
+        scar_id="ARCH-0009",
         code="DOWNSTREAM_WORKAROUND",
         trigger="Patched symptom downstream.",
         rejected="Stacking defensive workarounds downstream.",
@@ -225,26 +225,26 @@ class TestEmitReflexScript(unittest.TestCase):
     )
     self.assertEqual(json_code, 2)
     payload = json.loads(out_json.getvalue())
-    self.assertEqual(payload["scar_id"], "SCAR-ARCH-09")
-    self.assertEqual(payload["short_id"], "ARCH-09")
+    self.assertEqual(payload["scar_id"], "SCAR-ARCH-0009")
+    self.assertEqual(payload["short_id"], "ARCH-0009")
     self.assertEqual(payload["socratic_probe"], probe)
     self.assertEqual(payload["exit_code"], 2)
 
   def test_emit_reflex_arch_10_structured_data_probe(self):
-    """Verifies ARCH-10 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-240)."""
+    """Verifies ARCH-0010 Socratic Probe resolution, Simple English compliance, and emit_reflex output (GH-240)."""
     from lib.reflex import emit_reflex, resolve_core_scar_probe
     from lib.scars.candidate import validate_socratic_probe
 
-    probe = resolve_core_scar_probe("ARCH-10", repo_root=_REPO_ROOT)
+    probe = resolve_core_scar_probe("ARCH-0010", repo_root=_REPO_ROOT)
     self.assertEqual(
-        validate_socratic_probe(probe, scar_id="SCAR-ARCH-10"),
+        validate_socratic_probe(probe, scar_id="SCAR-ARCH-0010"),
         [],
-        f"Expected valid Socratic Probe for SCAR-ARCH-10, got: {probe!r}",
+        f"Expected valid Socratic Probe for SCAR-ARCH-0010, got: {probe!r}",
     )
 
     err_txt = io.StringIO()
     exit_code = emit_reflex(
-        scar_id="ARCH-10",
+        scar_id="ARCH-0010",
         code="LOSSY_PROSE_ROUNDTRIP",
         trigger="Scraped Markdown prose for structured JSON ticket fields.",
         rejected="Using regex parsers over prose instead of persisted JSON.",
@@ -254,13 +254,13 @@ class TestEmitReflexScript(unittest.TestCase):
     )
     self.assertEqual(exit_code, 2)
     rendered = err_txt.getvalue()
-    self.assertIn("[SCAR-ID: ARCH-10] LOSSY_PROSE_ROUNDTRIP", rendered)
+    self.assertIn("[SCAR-ID: ARCH-0010] LOSSY_PROSE_ROUNDTRIP", rendered)
     self.assertIn("SOCRATIC PROBE:", rendered)
     self.assertIn(probe, rendered)
 
     out_json = io.StringIO()
     json_code = emit_reflex(
-        scar_id="ARCH-10",
+        scar_id="ARCH-0010",
         code="LOSSY_PROSE_ROUNDTRIP",
         trigger="Scraped Markdown prose for structured JSON ticket fields.",
         rejected="Using regex parsers over prose instead of persisted JSON.",
@@ -270,13 +270,13 @@ class TestEmitReflexScript(unittest.TestCase):
     )
     self.assertEqual(json_code, 2)
     payload = json.loads(out_json.getvalue())
-    self.assertEqual(payload["scar_id"], "SCAR-ARCH-10")
-    self.assertEqual(payload["short_id"], "ARCH-10")
+    self.assertEqual(payload["scar_id"], "SCAR-ARCH-0010")
+    self.assertEqual(payload["short_id"], "ARCH-0010")
     self.assertEqual(payload["socratic_probe"], probe)
     self.assertEqual(payload["exit_code"], 2)
 
   def test_scar_id_normalization_avoids_duplicate_prefix(self):
-    for raw_id in ("PROC-99", "SCAR-PROC-99", "SCAR-SCAR-PROC-99"):
+    for raw_id in ("PROC-0099", "SCAR-PROC-0099", "SCAR-SCAR-PROC-0099"):
       out = io.StringIO()
       err = io.StringIO()
       code = EmitReflexScript().execute(
@@ -296,7 +296,7 @@ class TestEmitReflexScript(unittest.TestCase):
           stderr=err,
       )
       self.assertEqual(code, 2)
-      self.assertIn("[SCAR-ID: PROC-99] SKILL_BUDGET_EXCEEDED", err.getvalue())
+      self.assertIn("[SCAR-ID: PROC-0099] SKILL_BUDGET_EXCEEDED", err.getvalue())
       self.assertNotIn("SCAR-SCAR-", err.getvalue())
 
   def test_positional_arguments_supported(self):
@@ -304,7 +304,7 @@ class TestEmitReflexScript(unittest.TestCase):
     err = io.StringIO()
     code = EmitReflexScript().execute(
         args=[
-            "SCAR-GIT-25",
+            "SCAR-GIT-0025",
             "UNCLEAN_INTAKE_STATE",
             "Working tree has uncommitted changes.",
             "Starting intake on a dirty checkout.",
@@ -315,7 +315,7 @@ class TestEmitReflexScript(unittest.TestCase):
     )
     self.assertEqual(code, 2)
     self.assertEqual(out.getvalue(), "")
-    self.assertIn("[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err.getvalue())
+    self.assertIn("[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err.getvalue())
 
   def test_json_mode_serialization_and_exit_code_two(self):
     out = io.StringIO()
@@ -323,7 +323,7 @@ class TestEmitReflexScript(unittest.TestCase):
     code = EmitReflexScript().execute(
         args=[
             "--scar-id",
-            "PROC-99",
+            "PROC-0099",
             "--code",
             "SKILL_BUDGET_EXCEEDED",
             "--trigger",
@@ -340,8 +340,8 @@ class TestEmitReflexScript(unittest.TestCase):
     self.assertEqual(code, 2)
     self.assertEqual(out.getvalue(), "")
     payload = json.loads(err.getvalue())
-    self.assertEqual(payload["scar_id"], "SCAR-PROC-99")
-    self.assertEqual(payload["short_id"], "PROC-99")
+    self.assertEqual(payload["scar_id"], "SCAR-PROC-0099")
+    self.assertEqual(payload["short_id"], "PROC-0099")
     self.assertEqual(payload["violation_code"], "SKILL_BUDGET_EXCEEDED")
     self.assertEqual(payload["trigger"], "SKILL.md exceeded budget.")
     self.assertEqual(payload["rejected"], "Oversized skill prompt.")
@@ -351,7 +351,7 @@ class TestEmitReflexScript(unittest.TestCase):
   def test_invalid_or_missing_arguments_return_one_without_system_exit(self):
     invalid_arg_sets = [
         [],
-        ["--scar-id", "PROC-99"],
+        ["--scar-id", "PROC-0099"],
         ["ONLY_ONE_POSITIONAL"],
         ["A", "B", "C"],
         ["--unknown-flag"],
@@ -418,7 +418,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_fail, 2)
       self.assertIn(
-          "[SCAR-ID: DOC-16] MISSING_REQUIRED_PLUGIN_FILE",
+          "[SCAR-ID: DOC-0016] MISSING_REQUIRED_PLUGIN_FILE",
           err_fail.getvalue(),
       )
       self.assertIn("rules/AGENTS.md", err_fail.getvalue())
@@ -447,7 +447,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_over, 2)
       self.assertIn(
-          "[SCAR-ID: PROC-99] SKILL_CONTEXT_CEILING_EXCEEDED",
+          "[SCAR-ID: PROC-0099] SKILL_CONTEXT_CEILING_EXCEEDED",
           err_over.getvalue(),
       )
 
@@ -475,7 +475,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_over, 2)
       self.assertIn(
-          "[SCAR-ID: DOC-16] AGENTS_CONTEXT_CEILING_EXCEEDED",
+          "[SCAR-ID: DOC-0016] AGENTS_CONTEXT_CEILING_EXCEEDED",
           err_over.getvalue(),
       )
 
@@ -492,7 +492,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_unexcluded, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err_unexcluded.getvalue()
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err_unexcluded.getvalue()
       )
 
       # 2. Passes when clean and excluded (including 00_ and 99_ cards)
@@ -526,7 +526,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_leftover, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err_leftover.getvalue()
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err_leftover.getvalue()
       )
       os.remove(leftover)
 
@@ -542,7 +542,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_tree, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err_tree.getvalue()
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err_tree.getvalue()
       )
       self.assertIn("approved_tree.txt", err_tree.getvalue())
       os.remove(tree_leftover)
@@ -567,7 +567,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_dirty, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err_dirty.getvalue()
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err_dirty.getvalue()
       )
 
   def test_approved_tree_gate(self):
@@ -587,7 +587,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_missing, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", err_missing.getvalue()
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", err_missing.getvalue()
       )
 
       # 2. Stage a change, lock approved_tree.txt -> passes cleanly
@@ -630,7 +630,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_unstaged, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", err_unstaged.getvalue()
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", err_unstaged.getvalue()
       )
 
       # Restore staged content, then test untracked drift
@@ -647,7 +647,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_untracked, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", err_untracked.getvalue()
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", err_untracked.getvalue()
       )
       os.remove(untracked_file)
 
@@ -669,7 +669,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_mismatch, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", err_mismatch.getvalue()
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", err_mismatch.getvalue()
       )
 
   def test_commit_msg_gate(self):
@@ -704,7 +704,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_missing, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT",
+          "[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT",
           err_missing.getvalue(),
       )
 
@@ -761,7 +761,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT",
+          "[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT",
           err_closes.getvalue(),
       )
 
@@ -778,7 +778,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT",
+          "[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT",
           err_bare.getvalue(),
       )
 
@@ -795,7 +795,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           2,
       )
       self.assertIn(
-          "[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT",
+          "[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT",
           err_no_trailer.getvalue(),
       )
 
@@ -899,7 +899,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           stderr=err_missing,
       )
       self.assertEqual(code_missing, 2)
-      self.assertIn("[SCAR-ID: GIT-25]", err_missing.getvalue())
+      self.assertIn("[SCAR-ID: GIT-0025]", err_missing.getvalue())
 
       err_init_missing = io.StringIO()
       code_init_missing = WorkflowGatesScript().execute(
@@ -908,7 +908,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
           stderr=err_init_missing,
       )
       self.assertEqual(code_init_missing, 2)
-      self.assertIn("[SCAR-ID: GIT-25]", err_init_missing.getvalue())
+      self.assertIn("[SCAR-ID: GIT-0025]", err_init_missing.getvalue())
 
     # 2. Subprocess TimeoutExpired in _git() returns exit code 2 with Vector 4 Reflex
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -925,7 +925,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
             stderr=err_timeout,
         )
         self.assertEqual(code_timeout, 2)
-        self.assertIn("[SCAR-ID: GIT-25]", err_timeout.getvalue())
+        self.assertIn("[SCAR-ID: GIT-0025]", err_timeout.getvalue())
 
     # 3. Non-UTF-8 bytes in 50_commit_msg.txt and approved_tree.txt do not raise UnicodeDecodeError
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -963,7 +963,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_tree, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", err_tree.getvalue()
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", err_tree.getvalue()
       )
 
   def test_release_intake_unlinks_tdd_receipt_and_unblocks_intake(self):
@@ -978,7 +978,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       loaded_scars_path = os.path.join(state_dir, "loaded_scars.json")
       with open(loaded_scars_path, "w", encoding="utf-8") as f:
         f.write(
-            json.dumps({"ticketId": "GH-171", "loadedIds": ["SCAR-ARCH-05"]})
+            json.dumps({"ticketId": "GH-171", "loadedIds": ["SCAR-ARCH-0005"]})
         )
 
       err_blocked = io.StringIO()
@@ -989,7 +989,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_blocked, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", err_blocked.getvalue()
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", err_blocked.getvalue()
       )
       self.assertIn("30_tdd_receipt.json", err_blocked.getvalue())
 
@@ -1171,7 +1171,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
         f.write(receipt_payload)
       loaded_scars_path = os.path.join(state_dir, "loaded_scars.json")
       loaded_scars_payload = json.dumps(
-          {"ticketId": "GH-171", "loadedIds": ["SCAR-ARCH-05"]}, indent=2
+          {"ticketId": "GH-171", "loadedIds": ["SCAR-ARCH-0005"]}, indent=2
       )
       with open(loaded_scars_path, "w", encoding="utf-8") as f:
         f.write(loaded_scars_payload)
@@ -1521,7 +1521,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_fail_behind, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-20] UPSTREAM_MAIN_BEHIND", err_fail_behind.getvalue()
+          "[SCAR-ID: GIT-0020] UPSTREAM_MAIN_BEHIND", err_fail_behind.getvalue()
       )
 
       # 4. CONFLICT (uncommitted working tree at T30/T40):
@@ -1610,7 +1610,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       )
       self.assertEqual(code_conf, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-20] UPSTREAM_MAIN_CONFLICT", err_conf.getvalue()
+          "[SCAR-ID: GIT-0020] UPSTREAM_MAIN_CONFLICT", err_conf.getvalue()
       )
       self.assertIn("shared.txt", err_conf.getvalue())
 
@@ -1990,7 +1990,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
     return clone1
 
   def test_inspect_main_sync_detects_racy_git_same_size_rewrite_conflict(self):
-    """GH-249 / SCAR-GIT-20: inspect_main_sync detects CONFLICT on racy-git same-size rewrite without mutating .git/index."""
+    """GH-249 / SCAR-GIT-0020: inspect_main_sync detects CONFLICT on racy-git same-size rewrite without mutating .git/index."""
     from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
@@ -2043,7 +2043,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
   def test_inspect_main_sync_split_index_detects_conflict_without_sharedindex_side_effects(
       self,
   ):
-    """GH-249 / SCAR-GIT-20: inspect_main_sync handles core.splitIndex=true without creating .git/sharedindex.* files."""
+    """GH-249 / SCAR-GIT-0020: inspect_main_sync handles core.splitIndex=true without creating .git/sharedindex.* files."""
     from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
@@ -2090,7 +2090,7 @@ class TestWorkflowGatesScript(unittest.TestCase):
       self.assertEqual(shared_before, self._sharedindex_snapshot(git_dir))
 
   def test_inspect_main_sync_falls_back_to_head_when_ephemeral_index_fails(self):
-    """GH-249 / SCAR-TEST-24: inspect_main_sync preserves local_tree='HEAD' fallback on RuntimeError/OSError."""
+    """GH-249 / SCAR-TEST-0024: inspect_main_sync preserves local_tree='HEAD' fallback on RuntimeError/OSError."""
     from lib.gates.workflow_gates import inspect_main_sync
 
     with tempfile.TemporaryDirectory() as base_dir:
@@ -2124,7 +2124,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
             sys.executable,
             emit_reflex_path,
             "--scar-id",
-            "PROC-99",
+            "PROC-0099",
             "--code",
             "SKILL_BUDGET_EXCEEDED",
             "--trigger",
@@ -2140,7 +2140,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
     )
     self.assertEqual(proc.returncode, 2)
     self.assertEqual(proc.stdout, "")
-    self.assertIn("[SCAR-ID: PROC-99] SKILL_BUDGET_EXCEEDED", proc.stderr)
+    self.assertIn("[SCAR-ID: PROC-0099] SKILL_BUDGET_EXCEEDED", proc.stderr)
 
   def test_makefile_check_plugin_files_gate_emits_reflex_and_exits_two(self):
     repo_makefile = os.path.join(_REPO_ROOT, "Makefile")
@@ -2162,7 +2162,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
       )
       self.assertEqual(proc.returncode, 2, proc.stderr)
       self.assertIn(
-          "[SCAR-ID: DOC-16] MISSING_REQUIRED_PLUGIN_FILE", proc.stderr
+          "[SCAR-ID: DOC-0016] MISSING_REQUIRED_PLUGIN_FILE", proc.stderr
       )
 
   def test_synthesized_ast_lint_handles_consumer_layouts_src_dir_cwd_and_non_python(self):
@@ -2500,7 +2500,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
       )
       self.assertEqual(p_intake_fail.returncode, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNCLEAN_INTAKE_STATE", p_intake_fail.stderr
+          "[SCAR-ID: GIT-0025] UNCLEAN_INTAKE_STATE", p_intake_fail.stderr
       )
 
       # Re-exclude workflow dirs -> check-intake exits 0
@@ -2538,7 +2538,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
       )
       self.assertEqual(p_tree_fail.returncode, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-25] UNAPPROVED_TREE_DRIFT", p_tree_fail.stderr
+          "[SCAR-ID: GIT-0025] UNAPPROVED_TREE_DRIFT", p_tree_fail.stderr
       )
 
       wt_proc = subprocess.run(
@@ -2588,7 +2588,7 @@ class TestCliAndMakefileIntegration(unittest.TestCase):
       )
       self.assertEqual(p_msg_fail.returncode, 2)
       self.assertIn(
-          "[SCAR-ID: GIT-20] INVALID_COMMIT_MESSAGE_CONTRACT",
+          "[SCAR-ID: GIT-0020] INVALID_COMMIT_MESSAGE_CONTRACT",
           p_msg_fail.stderr,
       )
 
@@ -2936,7 +2936,7 @@ class TestSkillContextReduction(unittest.TestCase):
     core_rules = sections[1] if text.startswith("---\n") else sections[0]
     self.assertIn("AGENTS.md", core_rules)
     self.assertIn("CLAUDE.md", core_rules)
-    self.assertIn("SCAR-PROC-102", core_rules)
+    self.assertIn("SCAR-PROC-0102", core_rules)
     self.assertIn("disable", core_rules.lower())
 
 

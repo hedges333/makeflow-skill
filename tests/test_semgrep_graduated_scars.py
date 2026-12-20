@@ -400,7 +400,7 @@ class TestSemgrepRuleDirectoryAndValidator(unittest.TestCase):
   def test_validator_rejects_bad_yaml_non_mit_mismatch_duplicates_and_dangling_scars(
       self,
   ) -> None:
-    """Negative validation tests verify specific diagnostic reasons (SCAR-TEST-50)."""
+    """Negative validation tests verify specific diagnostic reasons (SCAR-TEST-0050)."""
     from lib.guards.semgrep_rules import (
         YamlParseError,
         detect_yaml_parser,
@@ -1188,7 +1188,7 @@ class TestSemgrepRunnerAndCli(unittest.TestCase):
       self.assertEqual(neg_res.findings, ())
 
   def test_thin_cli_wrapper_and_no_shebang_in_lib_modules(self) -> None:
-    """Enforces SCAR-ARCH-05 layer separation across new lib/ and scripts/ modules."""
+    """Enforces SCAR-ARCH-0005 layer separation across new lib/ and scripts/ modules."""
     import ast
 
     for rel_lib in (
@@ -1831,7 +1831,7 @@ class TestMakefileAndStateMakefileWiring(unittest.TestCase):
         self.assertFalse(res.skipped)
         self.assertTrue(res.ok, res.errors)
 
-        # Negative falsification (SCAR-TEST-50): dangling semgrep rule is rejected for automated and hybrid
+        # Negative falsification (SCAR-TEST-0050): dangling semgrep rule is rejected for automated and hybrid
         known_dangling = {
             "SCAR-LANG-PYTHON-SEC-0001": {
                 "id": "SCAR-LANG-PYTHON-SEC-0001",

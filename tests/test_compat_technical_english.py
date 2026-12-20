@@ -860,7 +860,7 @@ def validate_open_technical_english_specs():
         )
     )
 
-  # In-memory negative falsification checks (SCAR-TEST-11)
+  # In-memory negative falsification checks (SCAR-TEST-0011)
   dict_rows = "\n".join(
       f"| word_{i} | simple_{i} |" for i in range(40)
   )
@@ -1102,7 +1102,7 @@ def validate_open_technical_english_specs():
         "Negative falsification failed: reintroduced language spec directory pointer in SKILL.md was not rejected"
     )
 
-  # GH-157 in-memory baseline and 6 negative falsification checks (SCAR-TEST-11)
+  # GH-157 in-memory baseline and 6 negative falsification checks (SCAR-TEST-0011)
   nom_required = (
       "make an adjustment",
       "perform an allocation",
@@ -1407,7 +1407,7 @@ def validate_open_technical_english_specs():
         "Negative falsification failed: < 30 NASA SP-7084 lookup table rows was not rejected"
     )
 
-  # GH-156 in-memory baseline and 7 negative falsification checks (SCAR-TEST-11)
+  # GH-156 in-memory baseline and 7 negative falsification checks (SCAR-TEST-0011)
   del_required = (
       "it is important to note that",
       "in order to ensure that",

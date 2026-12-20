@@ -7,20 +7,21 @@ full scratch SQLite compilation and dual-tree read-only parity checks
 (lib/scars/builder.py), upstream sync JSON round-trips (lib/scars/sync.py),
 and interactive maintenance CLI JSON read/write/rename/automate/finalize flows
 (lib/scars/maintenance.py) using TemporaryDirectory fixtures and read-only
-SQLite URI opens (SCAR-TEST-08, SCAR-TEST-45, SCAR-SYS-05, SCAR-ARCH-05).
+SQLite URI opens (SCAR-TEST-0008, SCAR-TEST-0045, SCAR-SYS-0005, SCAR-ARCH-0005).
 """
 
 import ast
 import io
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
 import tempfile
 import unittest
 import urllib.error
-from typing import Any, Dict
+from typing import Any, Dict, Tuple
 from unittest import mock
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1976,6 +1977,91 @@ class TestRound1BlockerAndNboRegressions(unittest.TestCase):
             stderr=sync_err,
         )
       self.assertEqual(sync_rc, 0, sync_err.getvalue())
+
+
+class TestUpstreamDerivedProseFourDigitIds(unittest.TestCase):
+  """Verifies 4-digit scar IDs in derived JSON prose, override_notes, and keywords (GH-540)."""
+
+  _SUB4_SCAR_RE = re.compile(r"\bSCAR-(?:[A-Z0-9]+-)+(\d{1,3})\b")
+  _DISPLAY_MATH_RE = re.compile(r"\$\$[\s\S]+?\$\$")
+  _INLINE_MATH_RE = re.compile(r"(?<!\$)\$(?!\$)([^\$\n]+?)(?<!\$)\$(?!\$)")
+
+  @classmethod
+  def _strip_math_spans(cls, text: str) -> str:
+    """Mask protected LaTeX math spans while preserving inline code and prose."""
+    masked = cls._DISPLAY_MATH_RE.sub(" __DISPLAY_MATH__ ", text or "")
+    return cls._INLINE_MATH_RE.sub(" __INLINE_MATH__ ", masked)
+
+  def test_derived_prose_override_notes_and_keywords_use_four_digit_ids(self) -> None:
+    """All Makeflow and upstream derived prose (outside override=0 math spans) use 4-digit IDs."""
+    mf_dir = os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars")
+    up_dir = os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_upstream")
+    db_path = os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_registry.db")
+
+    offenders = []
+    for root_dir, is_upstream in ((mf_dir, False), (up_dir, True)):
+      for dirpath, _, filenames in os.walk(root_dir):
+        for fname in sorted(filenames):
+          if not fname.endswith(".json") or fname == "_sync_meta.json":
+            continue
+          fpath = os.path.join(dirpath, fname)
+          with open(fpath, "r", encoding="utf-8") as fh:
+            rec = json.load(fh)
+          override_flag = int(rec.get("override") or 0) if is_upstream else 1
+          for field in ("wound", "trap", "circuit_breaker", "reflex", "socratic_probe"):
+            val = rec.get(field)
+            if not isinstance(val, str) or not val:
+              continue
+            check_text = self._strip_math_spans(val) if (is_upstream and override_flag == 0) else val
+            hits = [m.group(0) for m in self._SUB4_SCAR_RE.finditer(check_text)]
+            if hits:
+              offenders.append((fname, field, hits))
+          if is_upstream:
+            notes = rec.get("override_notes")
+            if isinstance(notes, str) and notes:
+              hits = [m.group(0) for m in self._SUB4_SCAR_RE.finditer(notes)]
+              if hits:
+                offenders.append((fname, "override_notes", hits))
+          for kw in rec.get("keywords") or ():
+            if isinstance(kw, str):
+              hits = [m.group(0) for m in self._SUB4_SCAR_RE.finditer(kw)]
+              if hits:
+                offenders.append((fname, "keywords", hits))
+
+    self.assertEqual(offenders, [], f"Found <4-digit scar citations: {offenders[:15]}")
+
+    parity = check_scars_db_parity(db_path, mf_dir, upstream_dir=up_dir)
+    self.assertTrue(parity.in_sync, parity.to_dict())
+
+  def test_protected_override_zero_math_spans_are_byte_identical_to_raw_reflex(
+      self,
+  ) -> None:
+    """The 5 override=0 records with <4-digit IDs inside LaTeX math spans stay byte-identical to raw_reflex."""
+    up_dir = os.path.join(_REPO_ROOT, "skills", "makeflow", "data", "scars_upstream")
+    protected_relpaths = (
+        os.path.join("dart", "SCAR-LANG-DART-ERR-0003.json"),
+        os.path.join("universal", "SCAR-PROC-0130.json"),
+        os.path.join("universal", "SCAR-PROC-0131.json"),
+        os.path.join("universal", "SCAR-PROC-0132.json"),
+        os.path.join("universal", "SCAR-REVIEW-0027.json"),
+    )
+
+    def _extract_math_spans(text: str) -> Tuple[str, ...]:
+      display = self._DISPLAY_MATH_RE.findall(text or "")
+      stripped = self._DISPLAY_MATH_RE.sub("", text or "")
+      inline = [m.group(0) for m in self._INLINE_MATH_RE.finditer(stripped)]
+      return tuple(display + inline)
+
+    for rel in protected_relpaths:
+      fpath = os.path.join(up_dir, rel)
+      with self.subTest(file=rel):
+        with open(fpath, "r", encoding="utf-8") as fh:
+          rec = json.load(fh)
+        self.assertEqual(int(rec.get("override") or 0), 0)
+        reflex_spans = _extract_math_spans(rec.get("reflex", ""))
+        raw_spans = _extract_math_spans(rec.get("raw_reflex", ""))
+        self.assertGreater(len(raw_spans), 0)
+        self.assertEqual(reflex_spans, raw_spans)
 
 
 if __name__ == "__main__":

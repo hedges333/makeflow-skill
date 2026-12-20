@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit and boundary tests for the Black-Box Harness Boundary guard (GH-222, SCAR-PROC-124)."""
+"""Hermetic unit and boundary tests for the Black-Box Harness Boundary guard (GH-222, SCAR-PROC-0124)."""
 
 import contextlib
 import json
@@ -218,7 +218,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
             self.assertFalse(
                 ok, f"Expected deny during {tid} for {target_file}"
             )
-            self.assertIn("[SCAR-ID: PROC-124]", reason)
+            self.assertIn("[SCAR-ID: PROC-0124]", reason)
             self.assertIn(tid, reason)
 
       # Completed 99_next_action.md unlocks even if a stale active_target.json remains
@@ -254,7 +254,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       self.assertTrue(ok, f"Expected allow without state_dir, got {reason}")
 
   def test_out_of_scope_governance_files_denied_with_vector_4_reflex(self):
-    """Denies out-of-scope Depth-0 reads across guarded Makeflow files with SCAR-PROC-124 reflex."""
+    """Denies out-of-scope Depth-0 reads across guarded Makeflow files with SCAR-PROC-0124 reflex."""
     with _isolated_env(), tempfile.TemporaryDirectory() as ws_dir:
       state_dir = _init_makeflow_checkout(
           ws_dir, target="T30", plan_text="# Plan\n\nEdit `README.md` only.\n"
@@ -293,7 +293,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           )
           self.assertFalse(ok, f"Expected deny for out-of-scope {rel}")
           for token in (
-              "[SCAR-ID: PROC-124]",
+              "[SCAR-ID: PROC-0124]",
               "OUT_OF_SCOPE_HARNESS_INSPECTION",
               "TRIGGER (THIS):",
               "REJECTED (TRAP):",
@@ -356,7 +356,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertFalse(
               ok, f"Expected unconditional deny for runtime lock {rel}"
           )
-          self.assertIn("[SCAR-ID: PROC-124]", reason)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason)
           self.assertIn("OUT_OF_SCOPE_HARNESS_INSPECTION", reason)
           self.assertIn("make -f .workflow/state/Makefile", reason)
 
@@ -441,7 +441,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertFalse(
               ok, f"Expected deny for unlisted/substring-trap {rel}, got allow"
           )
-          self.assertIn("[SCAR-ID: PROC-124]", reason)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_git_diff_staged_untracked_and_branch_committed_allowlist(self):
     """Allows unstaged, staged, untracked, and main...HEAD committed files even when absent from 20_plan.md."""
@@ -505,7 +505,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           [ws_dir],
       )
       self.assertFalse(ok, "Expected untouched lib/guards/turn_boundary.py to stay denied")
-      self.assertIn("[SCAR-ID: PROC-124]", reason)
+      self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_child_subagent_isolation_and_empty_supervisor_cid_guard(self):
     """Allows verified child subagents while denying Depth-0 supervisor and empty supervisorConversationId."""
@@ -542,7 +542,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
             [ws_dir],
         )
         self.assertFalse(ok, f"Expected supervisor deny for {target_file}")
-        self.assertIn("[SCAR-ID: PROC-124]", reason)
+        self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
       # Missing conversationId stays denied
       ok, _ = evaluate_harness_read_boundary(
@@ -570,7 +570,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           ok,
           "Empty supervisorConversationId must not falsely classify caller as child",
       )
-      self.assertIn("[SCAR-ID: PROC-124]", reason)
+      self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_external_consumer_repo_isolation_and_plugin_cache_denial(self):
     """Allows consumer repos' own lib/scripts files during T30 while denying installed plugin cache internals."""
@@ -646,7 +646,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertFalse(
               ok, f"Expected plugin cache deny for {cache_file}"
           )
-          self.assertIn("[SCAR-ID: PROC-124]", reason)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason)
           self.assertIn("OUT_OF_SCOPE_HARNESS_INSPECTION", reason)
 
       # Always-readable docs inside plugin cache remain allowed
@@ -703,7 +703,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertFalse(
               ok, f"Expected normalized/symlink deny for {raw_target!r}"
           )
-          self.assertIn("[SCAR-ID: PROC-124]", reason)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
       ok, reason = evaluate_harness_read_boundary(
           _read_payload(ws_dir, readme_link), state_dir, [ws_dir]
@@ -822,7 +822,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       self.assertFalse(
           ok, "Expected deny for makeflow plugin cache without plugin.json"
       )
-      self.assertIn("[SCAR-ID: PROC-124]", reason)
+      self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
       makeflow_with_manifest_dir = os.path.join(
           fake_home, ".gemini", "plugins", "makeflow-dev"
@@ -843,7 +843,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       self.assertFalse(
           ok, "Expected deny for makeflow plugin cache with plugin.json"
       )
-      self.assertIn("[SCAR-ID: PROC-124]", reason)
+      self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_git_origin_main_fallback_when_local_main_ref_absent(self):
     """Allows committed HEAD edits relative to origin/main when local main branch is absent (NBO-3)."""
@@ -890,7 +890,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
       self.assertFalse(
           ok, "Expected untouched lib/guards/turn_boundary.py to stay denied"
       )
-      self.assertIn("[SCAR-ID: PROC-124]", reason)
+      self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_empty_workspace_paths_falls_back_to_cwd_resolution(self):
     """Falls back to cwd resolution when workspace_paths contains only empty strings (NBO-4)."""
@@ -916,7 +916,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
                 ok,
                 f"Expected deny for relative governance path with workspace_paths={empty_ws!r}",
             )
-            self.assertIn("[SCAR-ID: PROC-124]", reason)
+            self.assertIn("[SCAR-ID: PROC-0124]", reason)
 
   def test_mcp_server_transitive_internals_guarded_at_t30_with_scope_escapes(
       self,
@@ -944,7 +944,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
               [ws_dir],
           )
           self.assertFalse(ok, f"Expected deny for out-of-scope {rel}")
-          self.assertIn("[SCAR-ID: PROC-124]", reason)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason)
           self.assertIn("OUT_OF_SCOPE_HARNESS_INSPECTION", reason)
           self.assertIn(rel, reason)
 
@@ -1032,7 +1032,7 @@ class TestBlackBoxHarnessBoundary(unittest.TestCase):
           self.assertFalse(
               ok_sup, f"Expected supervisor deny for clean {rel}"
           )
-          self.assertIn("[SCAR-ID: PROC-124]", reason_sup)
+          self.assertIn("[SCAR-ID: PROC-0124]", reason_sup)
 
   def test_plan_path_helpers_reexported_from_plan_validation(self):
     """GH-331 / SCAR-API-0002: harness_boundary re-exports canonical plan helpers from lib.gates.plan_validation."""

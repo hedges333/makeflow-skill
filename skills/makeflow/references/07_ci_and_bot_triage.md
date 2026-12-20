@@ -8,7 +8,7 @@ This manual covers remote CI checks, review bot triage, the human landing gate, 
 
 After opening a pull request, do not merge right away. Wait for remote continuous integration (CI) workflows and review bots to finish.
 
-### 1.1 Worker Mode Dispatch and Asynchronous Subagent Delegation (`SCAR-PROC-95`, `SCAR-PROC-53`)
+### 1.1 Worker Mode Dispatch and Asynchronous Subagent Delegation (`SCAR-PROC-0095`, `SCAR-PROC-0053`)
 
 Check `workers["triage-worker"].mode` (default `"supervisor"`):
 
@@ -25,16 +25,16 @@ Check `workers["triage-worker"].mode` (default `"supervisor"`):
    `triage-worker` monitors CI completion and review bot comments in its isolated worker session using `workflow_poll_ci` or `gh pr view`.
 5. **Reactive Wakeup**:
    When CI is green and quiescence is satisfied (or if bot comments need triage), `triage-worker` classifies findings and notifies the supervisor via `send_message`. The platform delivers a reactive wakeup to resume the supervisor turn cleanly.
-6. **Card Persistence (`SCAR-PROC-162`)**:
+6. **Card Persistence (`SCAR-PROC-0162`)**:
    Submit structured JSON via MCP `workflow_submit_report` (`reportType: "bot_triage"`) in both supervisor mode and subagent mode. The server writes `.workflow/state/70_bot_triage.json` and renders `.workflow/state/70_bot_triage.md` atomically. Verify with `make -f .workflow/state/Makefile check-report REPORT_TYPE=bot_triage`. Transition `T70 -> T75` (`ready-to-land`) strictly requires valid canonical `70_bot_triage.json` declaring `ready_to_land: true` with zero Markdown-only fallback.
 
-### 1.1.1 Canonical Target 70 Bot Triage Report Schema (`70_bot_triage.json`, `SCAR-PROC-162`)
+### 1.1.1 Canonical Target 70 Bot Triage Report Schema (`70_bot_triage.json`, `SCAR-PROC-0162`)
 
 Submit all seven fields via `workflow_submit_report(reportType="bot_triage", payload=...)`:
 
 | Field | Type and Adequacy Rule | Purpose |
 | :--- | :--- | :--- |
-| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Active repository hosting mode (`SCAR-GIT-30`). |
+| `hosting_mode` | `"GITHUB"` or `"PURE_GIT"` | Active repository hosting mode (`SCAR-GIT-0030`). |
 | `pr_number` | Positive integer (`>= 1`) or `null` | Pull request number in GitHub mode, or `null` in Pure Git Mode. |
 | `ci_status` | `"PASSING"`, `"FAILING"`, or `"PENDING"` | Latest CI check status. |
 | `quiescence_satisfied` | Boolean | `true` only after the configured quiescence window finishes cleanly. |
@@ -78,7 +78,7 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 
 #### Always-On PR-Branch Firewalling
 1. `workflow_poll_ci` queries a single pull request and its HEAD commit (`commits(last: 1)`) using `gh api graphql`.
-2. This PR scope firewalls `CheckRun`, legacy `StatusContext`, comments, reviews, and threads inside the active branch (`SCAR-PROC-107`).
+2. This PR scope firewalls `CheckRun`, legacy `StatusContext`, comments, reviews, and threads inside the active branch (`SCAR-PROC-0107`).
 3. If PR `headRefName` does not match `expectedBranch` (or the local non-default Git branch), polling returns `ciStatus: "ERROR"` and `branchMismatch: true`.
 
 #### Sole Developer Default vs Team Opt-In
@@ -93,10 +93,10 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 3. The gate writes `70_parking_state.json`, submits canonical `70_bot_triage.json` (`ready_to_land: false`, `session_status: "PARKED"`), and prints a Parking Receipt.
 4. Stop tool calls after printing the Parking Receipt.
 5. On demand at Target 00, run `make -f .workflow/state/Makefile resume-parked` to probe the pull request once (`max_wait_sec=1`):
-   - If ready, Makeflow clears parking and submits canonical `70_bot_triage.json` (`ready_to_land: true`, `session_status: "READY_TO_LAND"`). It then advances `T70 -> T75` for human landing approval (`SCAR-PROC-102`).
+   - If ready, Makeflow clears parking and submits canonical `70_bot_triage.json` (`ready_to_land: true`, `session_status: "READY_TO_LAND"`). It then advances `T70 -> T75` for human landing approval (`SCAR-PROC-0102`).
    - If remediation is required, or if the pull request is merged or closed, Makeflow clears parking. It persists canonical `70_bot_triage.json` (`ready_to_land: false`) and prints recovery steps.
    - If still waiting, Makeflow refreshes `70_parking_state.json`, `70_bot_triage.json`, `70_bot_triage.md`, and `99_next_action.md`. It then prints an updated Parking Receipt.
-6. For optional cron polling, set `ci.parkingCronExpression` (for example `"*/30 * * * *"`) and call `schedule(CronExpression=...)`. If repeated timer conflicts occur, yield immediately (`SCAR-PROC-138`) and use Target 00 resumption.
+6. For optional cron polling, set `ci.parkingCronExpression` (for example `"*/30 * * * *"`) and call `schedule(CronExpression=...)`. If repeated timer conflicts occur, yield immediately (`SCAR-PROC-0138`) and use Target 00 resumption.
 
 ---
 
@@ -104,7 +104,7 @@ Makeflow preserves zero-wait sole-developer behavior by default while supporting
 
 Target 75 is a mandatory human pause gate.
 
-1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In Pure Git Mode (`SCAR-GIT-30`), verify that local test suites pass with `make all`.
+1. In GitHub mode, verify that `gh pr view` reports `mergeable: "MERGEABLE"` and `mergeStateStatus: "CLEAN"`. In Pure Git Mode (`SCAR-GIT-0030`), verify that local test suites pass with `make all`.
 2. Print the CI status summary (or local test sweep evidence in Pure Git Mode) and resolved bot comment count in chat.
 3. Print the 7-criteria review policy table:
    - Security impact.
@@ -116,8 +116,8 @@ Target 75 is a mandatory human pause gate.
    - Test coverage.
 4. Stop tool calls (`tool_calls: []`) and wait for `human-landing-approval`. After approval, run `make -f .workflow/state/Makefile land APPROVED=1` (or `humanLandingApproved: true`) to advance to Target 80. Run `make -f .workflow/state/Makefile land APPROVED=1` in its own shell call without `&&`.
 5. If branch protection forbids direct push, commit ledger and `CHANGELOG.md` updates on the feature branch before requesting landing approval.
-6. If the pull request is `BEHIND_CLEAN`, the `ready-to-land` and `land` targets run a trial-merge of `HEAD` and `origin/main` (`SCAR-GIT-18`). You can also run `make -f .workflow/state/Makefile verify-trial-merge`. The gate prunes stale `.git/worktrees/` entries before checkout, disables host Git hooks with `-c core.hooksPath=/dev/null`, and disables GPG commit signing with `-c commit.gpgsign=false`. It merges in a temporary detached `git worktree` and unlinks configured symlinks before removing the worktree. It seals `.workflow/state/75_trial_merge_receipt.json` for the commit pair and active trial-merge settings. If `origin/main` moves or settings change, the receipt is stale and the gate runs again.
-7. The trial-merge needs a regression command. If none is set, the gate stops with `MISSING_REGRESSION_COMMAND`. Repositories with gitignored dependencies can set `testing.trialMergeSymlinkPaths` or `testing.trialMergeSetupCommand` in `.workflow/config.json`. Invalid symlink paths or failing setup commands stop with `TRIAL_MERGE_WORKTREE_ERROR`. Fix `.workflow/config.json` and re-run `verify-trial-merge`. If textual or semantic conflicts occur at Target 70, Target 75, or Target 80 (`SCAR-GIT-20`, `TRIAL_MERGE_SEMANTIC_CONFLICT`), stop without altering Git state (`SCAR-GIT-25`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect upstream commits, conflicting hunks, and failing trial-merge output. Classify conflicts as trivial/mechanical or complex/semantic and report trade-offs. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. Request approval for forward `git merge origin/main` (never rebase an open pull request per `SCAR-GIT-18`). Fix the conflict in Target 30, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-23`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-105`). For `MISSING_REGRESSION_COMMAND`, ask the operator before merging `origin/main` or configuring `testing.regressionCommand`.
+6. If the pull request is `BEHIND_CLEAN`, the `ready-to-land` and `land` targets run a trial-merge of `HEAD` and `origin/main` (`SCAR-GIT-0018`). You can also run `make -f .workflow/state/Makefile verify-trial-merge`. The gate prunes stale `.git/worktrees/` entries before checkout, disables host Git hooks with `-c core.hooksPath=/dev/null`, and disables GPG commit signing with `-c commit.gpgsign=false`. It merges in a temporary detached `git worktree` and unlinks configured symlinks before removing the worktree. It seals `.workflow/state/75_trial_merge_receipt.json` for the commit pair and active trial-merge settings. If `origin/main` moves or settings change, the receipt is stale and the gate runs again.
+7. The trial-merge needs a regression command. If none is set, the gate stops with `MISSING_REGRESSION_COMMAND`. Repositories with gitignored dependencies can set `testing.trialMergeSymlinkPaths` or `testing.trialMergeSetupCommand` in `.workflow/config.json`. Invalid symlink paths or failing setup commands stop with `TRIAL_MERGE_WORKTREE_ERROR`. Fix `.workflow/config.json` and re-run `verify-trial-merge`. If textual or semantic conflicts occur at Target 70, Target 75, or Target 80 (`SCAR-GIT-0020`, `TRIAL_MERGE_SEMANTIC_CONFLICT`), stop without altering Git state (`SCAR-GIT-0025`) and follow `06_clean_commit_and_pr.md` Section 1. Inspect upstream commits, conflicting hunks, and failing trial-merge output. Classify conflicts as trivial/mechanical or complex/semantic and report trade-offs. For complex conflicts, prompt the operator for a conflict-resolution plan or `20_plan.md` revision before dispatching `tdd-worker`. Request approval for forward `git merge origin/main` (never rebase an open pull request per `SCAR-GIT-0018`). Fix the conflict in Target 30, run `verify-regression`, re-lock `.workflow/state/approved_tree.txt` (`SCAR-GIT-0023`), run `make test-static`, and run Target 40 `adversarial-critic` (`SCAR-PROC-0105`). For `MISSING_REGRESSION_COMMAND`, ask the operator before merging `origin/main` or configuring `testing.regressionCommand`.
 
 ---
 
@@ -130,7 +130,7 @@ After the user approves landing, merge the changes and clean up local Git state:
    gh pr merge <PR_NUMBER> --squash --delete-branch
    ```
    Verify that the linked GitHub issue is closed.
-2. In Pure Git Mode (`SCAR-GIT-30`), switch to `main` and squash-merge the ticket branch:
+2. In Pure Git Mode (`SCAR-GIT-0030`), switch to `main` and squash-merge the ticket branch:
    ```bash
    git checkout main && git merge --squash <branch>
    git commit -F .workflow/state/50_commit_msg.txt
@@ -140,9 +140,9 @@ After the user approves landing, merge the changes and clean up local Git state:
    git push origin main && git pull --ff-only
    ```
    After Target 90 updates `.workflow/history.json`, `CHANGELOG.md`, and `.workflow/tickets/LOCAL-<N>.json`, push `main` again so other clones see the closed ticket. If zero remotes exist, skip push and pull steps.
-4. Verify the squashed commit on `main`. Because `git merge --squash` creates one new commit without merge parents, `git branch -d` fails (`not fully merged`). Request operator confirmation under `SCAR-GIT-25`, then force-delete the local ticket branch:
+4. Verify the squashed commit on `main`. Because `git merge --squash` creates one new commit without merge parents, `git branch -d` fails (`not fully merged`). Request operator confirmation under `SCAR-GIT-0025`, then force-delete the local ticket branch:
    ```bash
    git branch -D <branch>
    ```
-5. Release the intake lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-08`). When `tracker.enableRemoteClaims` is `true`, `release-intake` and `scripts/local_tickets.py close` delete the `refs/makeflow/claims/local-<N>` claim ref on `origin`.
+5. Release the intake lock by running `make -f .workflow/state/Makefile release-intake` (`SCAR-SYS-0008`). When `tracker.enableRemoteClaims` is `true`, `release-intake` and `scripts/local_tickets.py close` delete the `refs/makeflow/claims/local-<N>` claim ref on `origin`.
 6. Run `make -f .workflow/state/Makefile codified-scars-consolidated` to enter Target 90. Run `make -f .workflow/state/Makefile land APPROVED=1`, `gh pr merge`, and `make -f .workflow/state/Makefile codified-scars-consolidated` in separate shell calls without `&&`.

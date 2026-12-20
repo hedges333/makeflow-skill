@@ -208,7 +208,7 @@ Args:
 Returns:
   Concise directive instructing the agent to translate retrospective items
   into Simple English, separate Actionable versus Already handled buckets,
-  and complete Target 90 triage and closeout in compliance with SCAR-HCI-08
+  and complete Target 90 triage and closeout in compliance with SCAR-HCI-0008
   (GH-414, GH-427).
 
 ### `render_target90_briefing(report: CloseoutAuditReport) -> str`
@@ -281,7 +281,7 @@ Reuses ``summarize_completed_ask_question_steps()`` in
 non-triage pickers for storage-tier, config-scope, and upstream-sharing).
 When lesson-triage ``ask_question`` is used, rejects collapsed prompts
 answering fewer than ``expected_question_count`` items with a
-``SCAR-HCI-08`` Vector 4 Reflex. Preserves Class 1 plain-chat human replies
+``SCAR-HCI-0008`` Vector 4 Reflex. Preserves Class 1 plain-chat human replies
 when no lesson-triage ``ask_question`` completed (GH-414).
 
 Args:

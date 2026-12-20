@@ -7,7 +7,7 @@
 Merkle tree lock, Conventional Commit message, and post-commit gates (GH-274).
 
 Verifies ``.workflow/state/approved_tree.txt`` against the staged Git index
-(SCAR-GIT-23), validates prepared commit messages against Conventional Commits
+(SCAR-GIT-0023), validates prepared commit messages against Conventional Commits
 1.0.0 and local/remote trailer rules, and revalidates ``HEAD`` after commit.
 
 ## Classes

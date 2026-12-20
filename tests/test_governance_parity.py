@@ -36,7 +36,7 @@ _TDD_DOC_RELPATH = os.path.join(
     "skills", "makeflow", "references", "03_tdd_and_code_quality.md"
 )
 _ANCHORED_HEADING_RE = re.compile(
-    r"^### Anchored TDD Receipts \(`SCAR-TEST-12`\)\s*$", re.MULTILINE
+    r"^### Anchored TDD Receipts \(`SCAR-TEST-0012`\)\s*$", re.MULTILINE
 )
 _NEXT_HEADING_RE = re.compile(r"^#{2,6}\s+", re.MULTILINE)
 _CORE_LEAD_RE = re.compile(r"core governance files:[ \t]*", re.IGNORECASE)
@@ -55,7 +55,7 @@ _LOCAL_GOVERNANCE_ROOTS = ("lib", "scripts", "mcp")
 
 
 def _extract_anchored_receipts_section(doc_text: str) -> str:
-  """Extracts the `### Anchored TDD Receipts (SCAR-TEST-12)` section body.
+  """Extracts the `### Anchored TDD Receipts (SCAR-TEST-0012)` section body.
 
   Args:
     doc_text: Full Markdown contents of `03_tdd_and_code_quality.md`.
@@ -69,7 +69,7 @@ def _extract_anchored_receipts_section(doc_text: str) -> str:
   heading_match = _ANCHORED_HEADING_RE.search(doc_text)
   if heading_match is None:
     raise ValueError(
-        "Missing heading '### Anchored TDD Receipts (`SCAR-TEST-12`)'."
+        "Missing heading '### Anchored TDD Receipts (`SCAR-TEST-0012`)'."
     )
   section_start = heading_match.end()
   next_heading = _NEXT_HEADING_RE.search(doc_text, section_start)
@@ -82,7 +82,7 @@ def _parse_documented_core_governance_files(doc_text: str) -> List[str]:
   """Parses documented `CORE_GOVERNANCE_FILES` paths from Markdown.
 
   Supports both the legacy inline comma-separated sentence and the canonical
-  bullet-list format under `### Anchored TDD Receipts (SCAR-TEST-12)`.
+  bullet-list format under `### Anchored TDD Receipts (SCAR-TEST-0012)`.
 
   Args:
     doc_text: Full Markdown contents of `03_tdd_and_code_quality.md`.
@@ -549,7 +549,7 @@ class TestGovernanceParity(unittest.TestCase):
     self.assertEqual(
         shebang_violations,
         [],
-        f"Library governance modules must not contain shebangs (SCAR-ARCH-08): {shebang_violations}",
+        f"Library governance modules must not contain shebangs (SCAR-ARCH-0008): {shebang_violations}",
     )
 
   def test_core_governance_files_are_closed_under_top_level_imports(self) -> None:
@@ -703,7 +703,7 @@ class TestGovernanceParity(unittest.TestCase):
     }
 
     inline_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "The seal also hashes core governance files: `scripts/tdd_guard.py`, "
         "`lib/guards/tdd_guard.py`, and `lib/stale_guard.py`. "
         "The tree hash ignores `conftest.py`.\n\n"
@@ -714,7 +714,7 @@ class TestGovernanceParity(unittest.TestCase):
     self.assertEqual(set(inline_parsed) - expected, {"lib/stale_guard.py"})
 
     bullet_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "The seal also hashes these core governance files:\n\n"
         "- `scripts/tdd_guard.py`\n"
         "- `lib/guards/tdd_guard.py`\n"
@@ -736,21 +736,21 @@ class TestGovernanceParity(unittest.TestCase):
       _extract_anchored_receipts_section("# Unrelated Heading\n\nBody text.\n")
 
     missing_lead_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "This section omits the expected lead-in sentence.\n"
     )
     with self.assertRaisesRegex(ValueError, "lead-in"):
       _parse_documented_core_governance_files(missing_lead_doc)
 
     malformed_inline_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "The seal also hashes core governance files: lib/guards/tdd_guard.py without backticks.\n"
     )
     with self.assertRaisesRegex(ValueError, "inline core governance file list"):
       _parse_documented_core_governance_files(malformed_inline_doc)
 
     zero_bullets_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "The seal also hashes these core governance files:\n\n"
         "The tree hash ignores `conftest.py`.\n"
     )
@@ -758,7 +758,7 @@ class TestGovernanceParity(unittest.TestCase):
       _parse_documented_core_governance_files(zero_bullets_doc)
 
     missing_protected_doc = (
-        "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+        "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
         "The hook blocks direct writes to governance files.\n"
     )
     with self.assertRaisesRegex(ValueError, "Protected targets include"):
@@ -770,24 +770,24 @@ class TestGovernanceParity(unittest.TestCase):
     """Verifies malformed bullet lines raise ValueError instead of terminating silently (GH-296)."""
     cases = {
         "trailing_unquoted": (
-            "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+            "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
             "The seal also hashes these core governance files:\n\n"
             "- `scripts/tdd_guard.py`\n"
             "- lib/unquoted.py\n"
         ),
         "trailing_extra_prose": (
-            "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+            "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
             "The seal also hashes these core governance files:\n\n"
             "- `scripts/tdd_guard.py`\n"
             "- `lib/a.py` extra prose\n"
         ),
         "leading_unquoted": (
-            "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+            "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
             "The seal also hashes these core governance files:\n\n"
             "- lib/unquoted.py\n"
         ),
         "asterisk_unquoted": (
-            "### Anchored TDD Receipts (`SCAR-TEST-12`)\n\n"
+            "### Anchored TDD Receipts (`SCAR-TEST-0012`)\n\n"
             "The seal also hashes these core governance files:\n\n"
             "- `scripts/tdd_guard.py`\n"
             "* lib/unquoted.py\n"

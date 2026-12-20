@@ -4,11 +4,11 @@
 
 [Back to API Reference](../../index.md)
 
-Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-06).
+Deterministic workflow gate facade emitting Vector 4 Reflexes (GH-57, GH-274, SCAR-ARCH-0006).
 
 Coordinates all 20 workflow gate subcommands via ``WorkflowGatesScript`` while
 delegating domain logic to cohesive modules under ``lib/`` and preserving
-canonical backward-compatible re-exports and monkeypatch targets (SCAR-API-02).
+canonical backward-compatible re-exports and monkeypatch targets (SCAR-API-0002).
 
 ## Classes
 
@@ -45,7 +45,7 @@ Inspects local upstream origin/main divergence and 3-way merge conflicts without
 
 Forwards ``ephemeral_git_index`` from this module so callers patching
 ``lib.gates.workflow_gates.ephemeral_git_index`` continue to intercept calls
-(SCAR-API-02).
+(SCAR-API-0002).
 
 Args:
   repo_root: Workspace Git repository root directory.

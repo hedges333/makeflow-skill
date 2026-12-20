@@ -1,7 +1,7 @@
 """Null-Object Pure Git forge provider for local and generic Git remotes (GH-314).
 
 Provides zero-API-call fallback behavior for repositories without a hosted
-code-review forge or CLI authentication (SCAR-GIT-30), relying exclusively on
+code-review forge or CLI authentication (SCAR-GIT-0030), relying exclusively on
 raw local ``git`` commands.
 """
 
@@ -292,7 +292,7 @@ class PureGitForgeProvider(GitForgeProvider):
     ``git -c commit.gpgsign=false commit-tree`` without touching ``HEAD``,
     local branches, the index, or the working tree, then pushes it non-force
     with ``-c core.hooksPath=<os.devnull>`` and ``-c push.gpgsign=false`` to
-    ``refs/makeflow/claims/local-<N>`` (SCAR-GIT-25). Because each claim commit
+    ``refs/makeflow/claims/local-<N>`` (SCAR-GIT-0025). Because each claim commit
     is a unique root commit, non-force push atomically rejects any pre-existing
     claim commit and never uploads unpushed local commits or files.
 

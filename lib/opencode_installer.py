@@ -1,6 +1,6 @@
-"""Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-05).
+"""Non-destructive OpenCode installer and uninstaller for Makeflow (GH-480, SCAR-ARCH-0005).
 
-Stages Makeflow's runtime tree using content-only stream copies (SCAR-SYS-05),
+Stages Makeflow's runtime tree using content-only stream copies (SCAR-SYS-0005),
 installs OpenCode plugin, skill, rules, and subagent files, and merges or
 removes Makeflow entries in ``opencode.json`` without disturbing user settings
 or user-wide SQLite scar databases.
@@ -135,7 +135,7 @@ def _should_skip_file(filename: str) -> bool:
 
 
 def _copy_file_stream(src_file: str, dst_file: str) -> None:
-  """Copies file bytes safely using shutil.copyfile without copystat (SCAR-SYS-05)."""
+  """Copies file bytes safely using shutil.copyfile without copystat (SCAR-SYS-0005)."""
   os.makedirs(os.path.dirname(dst_file), exist_ok=True)
   shutil.copyfile(src_file, dst_file)
 
@@ -458,7 +458,7 @@ def uninstall_opencode(
 
 
 class InstallOpenCodeScript(BaseScript):
-  """CLI runner for installing or uninstalling Makeflow in OpenCode (SCAR-ARCH-05)."""
+  """CLI runner for installing or uninstalling Makeflow in OpenCode (SCAR-ARCH-0005)."""
 
   def parse_args(self, args: Optional[List[str]] = None) -> None:
     """Parses OpenCode installer CLI arguments.

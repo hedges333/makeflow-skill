@@ -45,7 +45,7 @@ Configure `planning.bddMode` in `.workflow/config.json`, `<agent_plugin_data>/co
 ### Target 15 BDD prompt flow
 
 1. If config sets a concrete mode (`adaptive`, `full_gherkin`, or `planning_only`), run that mode directly without calling `ask_question`.
-2. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode` returns `True`), call `ask_question` with two questions. Print concise BDD mode descriptions in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-08`):
+2. If `planning.bddMode` is unset (`""`) or `ask` (`should_prompt_planning_bdd_mode` returns `True`), call `ask_question` with two questions. Print concise BDD mode descriptions in chat `content` on that `PLANNER_RESPONSE` step (`SCAR-HCI-0008`):
    - **Question 1**: Ask which concrete BDD mode (`adaptive`, `full_gherkin`, or `planning_only`) to run in this turn.
    - **Question 2**: Ask whether to save this choice, save `ask` (ask every time), or do not save any choice.
 3. If the user chooses to save this choice or save `ask`, ask for storage scope (`project-local`, `user-global`, or `both`). Save the selected value with `save_planning_bdd_mode`.
@@ -73,7 +73,7 @@ Reject four common BDD traps during Target 20 planning and Target 40 review:
 1. **Imperative script coupling**: Listing low-level button IDs or SQL statements instead of user-visible outcomes.
 2. **Compound multi-action scenarios**: Chaining unrelated `When` and `Then` blocks inside one bloated scenario.
 3. **Hidden preconditions**: Omitting required fixture or state setup from the `Given` clause.
-4. **Pause-gate interrogation**: Calling `ask_question` after entering Target 20 instead of completing discovery in Target 15 (`SCAR-PROC-161`).
+4. **Pause-gate interrogation**: Calling `ask_question` after entering Target 20 instead of completing discovery in Target 15 (`SCAR-PROC-0161`).
 
 ## 6. Source attribution and license table
 

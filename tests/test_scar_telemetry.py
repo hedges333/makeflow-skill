@@ -282,7 +282,7 @@ class TestMaintainScarsSoakAndStats(unittest.TestCase):
       )
       os.makedirs(spokes_dir, exist_ok=True)
       with open(os.path.join(spokes_dir, "process.md"), "w", encoding="utf-8") as fh:
-        fh.write("## SCAR-PROC-102\n## SCAR-GIT-25\n")
+        fh.write("### SCAR-PROC-0102: Human Declaration Authority\n### SCAR-GIT-0025: Destructive Guards\n")
       bundled_db = os.path.join(
           plugin_root, "skills", "makeflow", "data", "scars_registry.db"
       )
@@ -316,7 +316,7 @@ class TestMaintainScarsSoakAndStats(unittest.TestCase):
           regret_signal_count=0,
           scars_exposed=(
               {"scarId": "SCAR-WIRE-0001", "sourceTier": "bundled", "exposureKind": "queried"},
-              {"scarId": "SCAR-PROC-102", "sourceTier": "core-md", "exposureKind": "cited"},
+              {"scarId": "SCAR-PROC-0102", "sourceTier": "core-md", "exposureKind": "cited"},
               {"scarId": "SCAR-LOCAL-DB-0001", "sourceTier": "project", "exposureKind": "queried"},
           ),
           critic_rounds=1,
@@ -447,10 +447,10 @@ class TestMaintainScarsSoakAndStats(unittest.TestCase):
       )
       self.assertEqual(rc_md, 0, msg=err_md.getvalue())
       md_stats = json.loads(out_md.getvalue())
-      self.assertEqual([s["scarId"] for s in md_stats["scars"]], ["SCAR-PROC-102"])
+      self.assertEqual([s["scarId"] for s in md_stats["scars"]], ["SCAR-PROC-0102"])
       self.assertEqual(
           md_stats["zeroExposureScars"],
-          [{"scarId": "SCAR-GIT-25", "sourceTier": "core-md"}],
+          [{"scarId": "SCAR-GIT-0025", "sourceTier": "core-md"}],
       )
 
       # 5. Unknown ticket soak fails cleanly
@@ -802,6 +802,55 @@ class TestPlainEnglishTarget90Briefing(unittest.TestCase):
       self.assertIn("Zero issues were caught", zero_brief)
       self.assertNotIn("D < N * C", zero_brief)
       self.assertNotIn("regret signal", zero_brief.lower())
+
+
+class TestFourDigitCoreMdTelemetry(unittest.TestCase):
+  """Verifies 4-digit Tier 1a core-md classification and legacy fallback (GH-540)."""
+
+  def test_classify_scar_tier_distinguishes_four_digit_core_md_and_bundled(self) -> None:
+    """4-digit Tier 1a IDs classify as core-md while non-spoke 4-digit IDs stay bundled."""
+    from lib.scars.telemetry import _classify_scar_tier, collect_known_scars_by_tier
+
+    self.assertEqual(_classify_scar_tier("SCAR-PROC-0102"), "core-md")
+    self.assertEqual(_classify_scar_tier("SCAR-TEST-0008"), "core-md")
+    self.assertEqual(_classify_scar_tier("SCAR-GIT-0025"), "core-md")
+    self.assertEqual(_classify_scar_tier("SCAR-WIRE-0001"), "bundled")
+    self.assertEqual(_classify_scar_tier("SCAR-LANG-PYTHON-DB-0001"), "bundled")
+    self.assertEqual(_classify_scar_tier("SCAR-LOCAL-DB-0001"), "project")
+    self.assertEqual(_classify_scar_tier("SCAR-USER-API-0001"), "user")
+    self.assertEqual(_classify_scar_tier("SCAR-CUSTOM-SEC-0001"), "custom")
+    # Legacy 2-digit and 3-digit rows from pre-GH-540 telemetry still classify as core-md
+    self.assertEqual(_classify_scar_tier("SCAR-PROC-102"), "core-md")
+    self.assertEqual(_classify_scar_tier("SCAR-GIT-25"), "core-md")
+
+    with tempfile.TemporaryDirectory() as tmp_root:
+      known = collect_known_scars_by_tier(
+          home_dir=tmp_root,
+          plugin_root=REPO_ROOT,
+          bundled_db_override=os.path.join(tmp_root, "missing.db"),
+      )
+      self.assertIn("SCAR-PROC-0102", known["core-md"])
+      self.assertIn("SCAR-TEST-0050", known["core-md"])
+      self.assertNotIn("SCAR-PROC-102", known["core-md"])
+
+  def test_read_core_md_scar_ids_rejects_malformed_suffixed_headings(self) -> None:
+    """_read_core_md_scar_ids delegates to spoke_parity and ignores suffixed headings."""
+    from lib.scars import telemetry
+
+    self.assertFalse(
+        hasattr(telemetry, "_CORE_MD_HEADING_RE"),
+        "telemetry.py must reuse spoke_parity parser instead of duplicating _CORE_MD_HEADING_RE",
+    )
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      spoke_path = os.path.join(tmp_dir, "process.md")
+      with open(spoke_path, "w", encoding="utf-8") as fh:
+        fh.write(
+            "### SCAR-PROC-0102: Valid Heading\n"
+            "### SCAR-PROC-0103-EXTRA: Malformed Suffix Heading\n"
+            "### SCAR-PROC-99: Legacy Short Heading\n"
+        )
+      found = telemetry._read_core_md_scar_ids([spoke_path])
+      self.assertEqual(found, {"SCAR-PROC-0102"})
 
 
 if __name__ == "__main__":

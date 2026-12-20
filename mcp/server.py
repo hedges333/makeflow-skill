@@ -374,7 +374,7 @@ def handle_tools_list(request_id):
               "Checks a shell command or connection string to make sure that"
               " it does not connect to a production database, run a"
               " destructive Git command, or impose unapproved arbitrary"
-              " output limits or truncation flags (SCAR-TOOL-16)."
+              " output limits or truncation flags (SCAR-TOOL-0016)."
           ),
           "inputSchema": {
               "type": "object",
@@ -677,7 +677,7 @@ def handle_tools_list(request_id):
                       "type": "object",
                       "description": (
                           "Structured JSON report matching reportType schema "
-                          "(SCAR-PROC-162). "
+                          "(SCAR-PROC-0162). "
                           "archaeology: ticket_id, hosting_mode (GITHUB|PURE_GIT), "
                           "subprojects (list[str]), belnap_facts (>=1 {claim, truth_state, evidence}), "
                           "testing_strategy ({failure_mechanism, burden_balance, scenarios (>=1)}), "

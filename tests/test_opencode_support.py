@@ -161,14 +161,14 @@ class TestOpenCodeGuardToolParity(unittest.TestCase):
               payload, state_dir, workspace_paths=[ws_dir]
           )
           self.assertFalse(allowed)
-          self.assertIn("SCAR-PROC-124", reason)
+          self.assertIn("SCAR-PROC-0124", reason)
 
           decision = evaluate_tool_call(payload)
           self.assertEqual(decision["decision"], "deny")
-          self.assertIn("SCAR-PROC-124", decision["reason"])
+          self.assertIn("SCAR-PROC-0124", decision["reason"])
 
   def test_question_tool_blocked_at_pause_gate(self) -> None:
-    """OpenCode question tool is denied at pause gate T20 under SCAR-PROC-161."""
+    """OpenCode question tool is denied at pause gate T20 under SCAR-PROC-0161."""
     with tempfile.TemporaryDirectory() as ws_dir:
       self._init_active_state(ws_dir, "T20", "approved-plan")
       res = evaluate_tool_call({
@@ -179,7 +179,7 @@ class TestOpenCodeGuardToolParity(unittest.TestCase):
           "workspacePaths": [ws_dir],
       })
       self.assertEqual(res["decision"], "deny")
-      self.assertIn("SCAR-PROC-161", res["reason"])
+      self.assertIn("SCAR-PROC-0161", res["reason"])
 
   def test_extract_advance_target_calls_recognizes_opencode_mcp_tool_name(
       self,
@@ -256,7 +256,7 @@ class TestOpenCodeGuardToolParity(unittest.TestCase):
           state_dir,
       )
       self.assertFalse(blocked)
-      self.assertIn("SCAR-PROC-95", block_reason)
+      self.assertIn("SCAR-PROC-0095", block_reason)
 
       # Wakeup step releases the airlock
       with open(transcript_path, "a", encoding="utf-8") as handle:
@@ -487,7 +487,7 @@ await assert.rejects(
     {{ tool: "makeflow_workflow_advance_target", sessionID: "sess-1", callID: "c4" }},
     {{ args: {{ currentTarget: "T20", nextTarget: "T30", evidence: {{ humanPlanApproved: true }}, workspaceDir: {json.dumps(ws_dir)} }} }}
   ),
-  /SCAR-PROC-102/
+  /SCAR-PROC-0102/
 );
 
 // 5. After human chat.message turn, T20->T30 is allowed
@@ -527,7 +527,7 @@ await assert.rejects(
     {{ tool: "read", sessionID: "sess-1", callID: "c7" }},
     {{ args: {{ filePath: {json.dumps(os.path.join(ws_dir, "README.md"))} }} }}
   ),
-  /SCAR-PROC-95/
+  /SCAR-PROC-0095/
 );
 await hooks["tool.execute.after"](
   {{ tool: "task", sessionID: "sess-1", callID: "c6", args: {{ subagent_type: "adversarial-critic" }} }},
@@ -798,7 +798,7 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
     self.assertTrue(os.path.isfile(agents_md_path), f"Missing {agents_md_path}")
     with open(agents_md_path, "r", encoding="utf-8") as fh:
       agents_text = fh.read()
-    self.assertIn("SCAR-PROC-102", agents_text)
+    self.assertIn("SCAR-PROC-0102", agents_text)
     self.assertNotIn("<brain>", agents_text)
     self.assertIn("~/.config/opencode/plugin_data/makeflow/config.json", agents_text)
 
@@ -841,7 +841,7 @@ class TestOpenCodeAdaptersAndInstaller(unittest.TestCase):
   def test_lib_opencode_installer_has_no_shebang_and_cli_is_thin_wrapper(
       self,
   ) -> None:
-    """lib/opencode_installer.py obeys SCAR-ARCH-05 with zero shebang and scripts/install_opencode.py delegates."""
+    """lib/opencode_installer.py obeys SCAR-ARCH-0005 with zero shebang and scripts/install_opencode.py delegates."""
     lib_path = os.path.join(REPO_ROOT, "lib", "opencode_installer.py")
     cli_path = os.path.join(REPO_ROOT, "scripts", "install_opencode.py")
     self.assertTrue(os.path.isfile(lib_path), f"Missing {lib_path}")

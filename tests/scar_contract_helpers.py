@@ -5,7 +5,7 @@ double for mocked upstream registry synchronization, an immutable
 ``ScarContractSpec`` value object, and composable assertion helpers covering
 schema validation, happy-path keywords, SPDX license and provenance checks,
 FTS5 recall, isolated ``sync-scars`` survival, and maintainer pending
-cleanliness (SCAR-TEST-08, SCAR-TEST-45, SCAR-SYS-05, SCAR-ARCH-0022).
+cleanliness (SCAR-TEST-0008, SCAR-TEST-0045, SCAR-SYS-0005, SCAR-ARCH-0022).
 """
 
 from dataclasses import dataclass
@@ -458,8 +458,8 @@ def assert_scars_survive_upstream_sync(
   """Verify ``SyncSyntheticScarsScript`` preserves Makeflow scars on an isolated copy.
 
   Copies ``db_path`` into a ``tempfile.TemporaryDirectory`` using
-  ``shutil.copyfile`` (SCAR-SYS-05, SCAR-TEST-45) and runs a mocked sync with
-  zero network traffic (SCAR-TEST-08).
+  ``shutil.copyfile`` (SCAR-SYS-0005, SCAR-TEST-0045) and runs a mocked sync with
+  zero network traffic (SCAR-TEST-0008).
 
   Args:
     test_case: Active ``unittest.TestCase`` providing assertion methods.

@@ -73,7 +73,7 @@ Returns:
 
 ### `class RunTestsScript(BaseScript)`
 
-BaseScript CLI controller for the stdlib parallel test runner (GH-548, SCAR-ARCH-05).
+BaseScript CLI controller for the stdlib parallel test runner (GH-548, SCAR-ARCH-0005).
 
 #### `RunTestsScript.__init__(self) -> None`
 

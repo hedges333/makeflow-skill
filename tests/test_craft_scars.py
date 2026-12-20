@@ -3,7 +3,7 @@
 
 Verifies SCAR-CRAFT-0005 through SCAR-CRAFT-0012 in
 skills/makeflow/data/scars_registry.db using read-only SQLite URI opens
-and isolated temporary copies (SCAR-TEST-08, SCAR-TEST-45,
+and isolated temporary copies (SCAR-TEST-0008, SCAR-TEST-0045,
 SCAR-LANG-PYTHON-SYS-0005).
 """
 

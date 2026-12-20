@@ -116,7 +116,7 @@ class TestShellSafetyLineContinuations(unittest.TestCase):
     )
 
   def test_preprocess_and_expand_comment_anti_bypass_and_midword_hash(self):
-    """Terminates # comments at newline even after backslash and keeps mid-word # (GH-279, SCAR-SH-03)."""
+    """Terminates # comments at newline even after backslash and keeps mid-word # (GH-279, SCAR-SH-0003)."""
     # Trailing backslash inside a # comment must NEVER swallow the next line.
     self.assertEqual(
         shell_safety._expand_shell_subcommands(

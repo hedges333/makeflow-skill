@@ -4,7 +4,7 @@
 
 [Back to API Reference](../../index.md)
 
-Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-12).
+Cryptographically anchored TDD Red-to-Green guard (GH-53, SCAR-TEST-0012).
 
 Seals witnessed Git HEAD SHA, deterministic test directory tree hash (including
 untracked files, symlinks, and ancestor autoload hooks), and exact test command

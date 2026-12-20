@@ -191,12 +191,12 @@ export MAKEFLOW_DISABLE_TERMINAL_TITLE="0"
 
 ---
 
-## Output-Limit Guard Modes (`guards.outputLimitMode`, `SCAR-TOOL-16`)
+## Output-Limit Guard Modes (`guards.outputLimitMode`, `SCAR-TOOL-0016`)
 
 `PreToolUse` (`lib/guards/output_limit_guard.py`) and MCP `workflow_safety_check` intercept unapproved `--limit`, `-L`, piped `head`/`tail`, bounded `git log`, and inline SQL `LIMIT` queries. Standalone file `head`/`tail` reads and `| tail -n +K` header skips remain allowed. Configure enforcement via `guards.outputLimitMode` or `MAKEFILE_WORKFLOW_GUARDS_OUTPUT_LIMIT_MODE`:
 
 - `"approve"` (default): Denies commands without `MAKEFLOW_LIMIT_REASON`, then escalates retries carrying a non-trivial `MAKEFLOW_LIMIT_REASON` to `force_ask` displaying the rationale for operator approval.
-- `"reason"` (unattended opt-in): Denies autopilot limits first. Allows retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local `SCAR-TOOL-16` bump or volume check (`wc`, `ls`, `du`, `stat`, `SELECT COUNT`).
+- `"reason"` (unattended opt-in): Denies autopilot limits first. Allows retries with a non-trivial `MAKEFLOW_LIMIT_REASON` after a turn-local `SCAR-TOOL-0016` bump or volume check (`wc`, `ls`, `du`, `stat`, `SELECT COUNT`).
 - `"strict"`: Always denies arbitrary limits with zero environment-variable override.
 
 ---
@@ -293,7 +293,7 @@ Repositories that commit deterministic build outputs (such as `skills/makeflow/d
 - `rebuildCmd`: Optional single-line command run by `make -f .workflow/state/Makefile rebuild-artifacts` during an active artifact-only conflict.
 - `verifyCmd`: Required read-only single-line parity command that exits 0 without changing workspace files.
 
-When every `origin/main` conflict matches a declared artifact, Makeflow still requires operator approval (`SCAR-GIT-25`) before rebase or merge.
+When every `origin/main` conflict matches a declared artifact, Makeflow still requires operator approval (`SCAR-GIT-0025`) before rebase or merge.
 Rebuild the artifact, finish the rebase or merge, and run `make -f .workflow/state/Makefile relock-artifacts`.
 That gate re-locks `approved_tree.txt`, `approvals.json`, and `active_target.json` in place only after four checks pass.
 It verifies artifact-only conflicts, zero non-artifact blob drift, passing `verifyCmd`, and passing `verify-regression`.

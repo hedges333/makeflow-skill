@@ -253,13 +253,13 @@ def render_t42_chat_template(
       "",
       "### 2. Proposed Remediation Strategy",
       "",
-      "- **`BLOCKER-1` fix (`SCAR-ARCH-09`)**: <Failing reproduction test and upstream root-cause fix.>",
+      "- **`BLOCKER-1` fix (`SCAR-ARCH-0009`)**: <Failing reproduction test and upstream root-cause fix.>",
       "",
       "### 3. Documentation Impact",
       "",
       "- <Affected docs or None.>",
       "",
-      "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-108`)",
+      "### 4. Non-Blocking Observations (NBO) Summary (`SCAR-PROC-0108`)",
       "",
       *_render_nbo_block(fmt, has_nbos=has_nbos),
   ]
@@ -300,7 +300,7 @@ def render_t45_chat_template(
         "Non-Blocking Observations: None (0 NBOs in canonical 40_critic_review.json)."
     )
   else:
-    lines.append("### Non-Blocking Observations (SCAR-PROC-108)")
+    lines.append("### Non-Blocking Observations (SCAR-PROC-0108)")
     lines.append("")
     lines.extend(_render_nbo_block(fmt, has_nbos=has_nbos))
   return "\n".join(lines)
