@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0004",
+  "original_id": null,
+  "title": "Microtask Starvation From Recursive `process.nextTick()` Queuing",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deferring recursive callbacks or chunked async work in Node.js",
+  "wound": "Recursively scheduling callbacks with `process.nextTick()` drains the entire nextTick queue before Node.js enters I/O poll or timer phases. Network sockets, timers, and shutdown signals starve indefinitely.",
+  "trap": "Developers treat `process.nextTick()` as a general yield mechanism equivalent to `setImmediate()`.",
+  "circuit_breaker": "If recursive or iterative scheduling calls `process.nextTick()` in a loop, stop and switch to `setImmediate()`.",
+  "reflex": "Use `setImmediate()` to yield recursive or chunked work back to the I/O event loop. Reserve `process.nextTick()` strictly for one-shot constructor listener setup.",
+  "socratic_probe": "Can recursive `process.nextTick()` callbacks starve Node.js I/O and timer phases? Did you stop to yield with `setImmediate()` instead?",
+  "keywords": [
+    "nodejs process nextTick vs setImmediate",
+    "yield event loop chunked work",
+    "defer callback nodejs event loop",
+    "recursive async scheduling nodejs",
+    "microtask queue scheduling javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Understanding process.nextTick)",
+  "reference_url": "https://nodejs.org/en/learn/asynchronous-work/understanding-processnexttick",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

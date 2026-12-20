@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-STORAGE-0002",
+  "original_id": null,
+  "title": "Non-Atomic Direct `fs.writeFile()` Overwrites Truncating State on Mid-Write Crashes",
+  "category": "STORAGE",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Persisting JSON configuration, metadata, checkpoints, or state files on disk in Node.js",
+  "wound": "Calling `fs.promises.writeFile(target, data)` truncates the existing file immediately before writing new bytes. A process interruption or concurrent reader sees a zero-byte or half-written file.",
+  "trap": "Developers assume `fs.writeFile()` replaces existing file contents atomically in one step.",
+  "circuit_breaker": "If durable config or state files are overwritten directly with `fs.writeFile()`, halt and use temp-file write plus `fs.rename()`.",
+  "reflex": "Write bytes to a unique temporary file in the same directory and call `fileHandle.sync()`. Close the handle, then call `fs.promises.rename()`.",
+  "socratic_probe": "Will interrupting `fs.writeFile()` leave a truncated or zero-byte state file on disk? Did you halt to sync a sibling temp file and call `fs.rename()`?",
+  "keywords": [
+    "nodejs save json state file",
+    "atomic file write rename nodejs",
+    "fs promises writeFile config persistence",
+    "filehandle sync durable write nodejs",
+    "update checkpoint file safely nodejs",
+    "replace file atomically same directory"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (File System filehandle.sync)",
+  "reference_url": "https://nodejs.org/api/fs.html#filehandlesync",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

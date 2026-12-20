@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-REGEX-0002",
+  "original_id": null,
+  "title": "Stateful `RegExp` `lastIndex` Drift on Reused Global (`/g`) or Sticky (`/y`) Patterns",
+  "category": "REGEX",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reusing module-level `RegExp` constants with `/g` or `/y` flags in `.test()` or `.exec()` calls in JavaScript",
+  "wound": "Calling `.test()` or `.exec()` on a shared `/g` or `/y` `RegExp` mutates `regex.lastIndex` after each match. Subsequent calls start mid-string and alternate unpredictably between `true` and `false`.",
+  "trap": "Developers hoist `/pattern/g` to a module constant for speed and reuse it across validation functions.",
+  "circuit_breaker": "If a shared constant `RegExp` has `/g` or `/y` flags and enters `.test()` or `.exec()`, stop and remove the flag.",
+  "reflex": "Omit `/g` and `/y` on validation predicates. When scanning all matches, use `str.matchAll(new RegExp(pattern, 'gu'))` or a fresh local instance.",
+  "socratic_probe": "Will calling `.test()` on a shared `/g` or `/y` `RegExp` mutate `lastIndex` across calls? Did you stop to omit `/g` or construct fresh instances?",
+  "keywords": [
+    "javascript shared regexp constant",
+    "RegExp test global flag",
+    "matchAll iterate regex matches",
+    "reusable validation regex javascript",
+    "regexp sticky flag exec",
+    "regex lastIndex state javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "eslint-plugin-regexp Rule Rationale (regexp/no-useless-flag)",
+  "reference_url": "https://ota-meshi.github.io/eslint-plugin-regexp/rules/no-useless-flag.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

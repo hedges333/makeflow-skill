@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-NET-0001",
+  "original_id": null,
+  "title": "Global `fetch()` Omitting Timeouts, Skipping `response.ok`, and Leaving Bodies Unconsumed",
+  "category": "NET",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TimeoutError",
+    "AbortError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP calls with global `fetch()` in Node.js or browser JavaScript",
+  "wound": "`fetch()` resolves normally on HTTP 404 or 500 responses instead of rejecting and has no default timeout. Leaving `response.body` unread or uncancelled also holds underlying keep-alive sockets busy.",
+  "trap": "Developers treat `fetch()` like Axios assuming HTTP 4xx and 5xx responses reject automatically and timeouts are built in.",
+  "circuit_breaker": "If a `fetch()` call omits `AbortSignal.timeout()`, skips `response.ok`, or drops `response.body`, halt and add all three guards.",
+  "reflex": "Pass `{ signal: AbortSignal.timeout(ms) }` to `fetch()`, verify `response.ok`, and consume the body or await `response.body?.cancel()` on non-OK paths.",
+  "socratic_probe": "Does every `fetch()` call set `AbortSignal.timeout()`, check `response.ok`, and consume or cancel `response.body`? Did you halt if any guard is missing?",
+  "keywords": [
+    "nodejs global fetch http request",
+    "AbortSignal timeout fetch request",
+    "check fetch response ok status",
+    "cancel fetch response body stream",
+    "outbound http client nodejs",
+    "undici fetch keep alive pool"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Globals fetch)",
+  "reference_url": "https://nodejs.org/api/globals.html#fetch",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-API-0002",
+  "original_id": null,
+  "title": "`Array.prototype.sort()` Default Lexicographical Ordering and In-Place Mutation",
+  "category": "API",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sorting numeric arrays or sorting caller-owned arrays in JavaScript",
+  "wound": "Calling `numbers.sort()` without a comparator converts values to strings and sorts `10` before `2`. Calling `.sort()` directly also mutates the caller array in place.",
+  "trap": "Developers expect `Array.prototype.sort()` to sort numbers numerically and return a fresh sorted copy.",
+  "circuit_breaker": "If code calls `.sort()` on numbers without a comparator or mutates an input array, stop and fix both.",
+  "reflex": "Pass an explicit comparator `(a, b) => a - b` for finite numbers. Use `arr.toSorted(compareFn)` or `[...arr].sort(compareFn)` to keep inputs immutable.",
+  "socratic_probe": "Does calling `Array.prototype.sort()` without a comparator sort numbers as strings and mutate input arrays? Did you halt to pass a comparator with `toSorted()`?",
+  "keywords": [
+    "javascript sort numbers array",
+    "Array prototype sort comparator",
+    "immutable array sorting javascript",
+    "Array toSorted numeric order",
+    "sort array ascending descending",
+    "copy array before sorting"
+  ],
+  "license": "MIT",
+  "reference_source": "Airbnb JavaScript Style Guide (Arrays)",
+  "reference_url": "https://github.com/airbnb/javascript#arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

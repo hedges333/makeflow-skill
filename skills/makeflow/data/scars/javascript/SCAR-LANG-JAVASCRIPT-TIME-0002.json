@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-TIME-0002",
+  "original_id": null,
+  "title": "Wall-Clock `Date.now()` Skew Breaking Elapsed Durations, Deadlines, and Backoffs",
+  "category": "TIME",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring elapsed latencies, cache TTLs, rate-limit windows, or retry deadlines in JavaScript and Node.js",
+  "wound": "Subtracting `Date.now()` timestamps yields negative or jumped durations whenever NTP clock adjustments or container clock steps shift wall time. Deadlines expire early or stall indefinitely.",
+  "trap": "Developers use `Date.now()` for both wall-clock timestamps and elapsed duration arithmetic.",
+  "circuit_breaker": "If elapsed duration, timeout, or TTL logic subtracts `Date.now()` values, stop and switch to a monotonic clock.",
+  "reflex": "Measure elapsed durations and deadlines with `performance.now()` or `process.hrtime.bigint()`. Reserve `Date.now()` strictly for calendar timestamps and audit logs.",
+  "socratic_probe": "Can an NTP clock adjustment break elapsed duration or deadline math built on `Date.now()`? Did you halt to measure with `performance.now()` or `process.hrtime.bigint()`?",
+  "keywords": [
+    "javascript measure elapsed time duration",
+    "performance now vs Date now",
+    "nodejs process hrtime bigint",
+    "monotonic deadline timeout javascript",
+    "cache ttl elapsed milliseconds nodejs",
+    "retry backoff elapsed clock javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Performance Timing performance.now)",
+  "reference_url": "https://nodejs.org/api/perf_hooks.html#performancenow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ERR-0002",
+  "original_id": null,
+  "title": "Unhandled `EventEmitter` Error Events Terminating the Node.js Process",
+  "category": "ERR",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ERR_UNHANDLED_ERROR"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating Node.js `EventEmitter` instances, sockets, HTTP clients, streams, or child processes",
+  "wound": "When any `EventEmitter` emits `'error'` without a registered `'error'` listener, Node.js throws the payload as an uncaught exception and terminates the entire process.",
+  "trap": "Developers attach `'data'` or `'message'` listeners on emitters while omitting an `'error'` listener because the happy path never emits one.",
+  "circuit_breaker": "If code constructs a Node.js emitter, stream, socket, or child process without an `'error'` handler or `pipeline()`, stop immediately.",
+  "reflex": "Attach an `'error'` listener synchronously on creation, or manage streams through `stream.promises.pipeline()` and `events.once()` with `AbortSignal`.",
+  "socratic_probe": "Does every `EventEmitter`, socket, and child process have a synchronous `'error'` listener or `pipeline()` guard? Did you stop to bind one on creation?",
+  "keywords": [
+    "nodejs EventEmitter listener setup",
+    "net socket event listeners nodejs",
+    "child process spawn event listeners",
+    "events once AbortSignal nodejs",
+    "stream event listener registration",
+    "nodejs emitter lifecycle handling"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Events Error Events)",
+  "reference_url": "https://nodejs.org/api/events.html#error-events",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

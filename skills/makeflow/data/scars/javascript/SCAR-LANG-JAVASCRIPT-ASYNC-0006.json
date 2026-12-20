@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ASYNC-0006",
+  "original_id": null,
+  "title": "Active `setInterval()` Timers and Open Handles Blocking Graceful Process Exit",
+  "category": "ASYNC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating background `setInterval()` or `setTimeout()` timers in Node.js services, CLIs, and test helpers",
+  "wound": "Active Node.js timers keep the event loop alive indefinitely after main work finishes. CLI commands, worker scripts, and `node:test` suites hang until an external timeout kills them.",
+  "trap": "Developers assume background timers stop automatically when the main async function returns.",
+  "circuit_breaker": "If a timer runs in the background without explicit teardown, stop and clear it on shutdown or call `.unref()`.",
+  "reflex": "Store every timer handle and call `clearInterval()` or `clearTimeout()` in cleanup hooks. Call `timer.unref()` on optional background maintenance timers.",
+  "socratic_probe": "Will an active `setInterval()` or `setTimeout()` keep the Node.js event loop alive after work finishes? Did you stop to clear timers or call `timer.unref()`?",
+  "keywords": [
+    "nodejs setInterval background timer",
+    "timeout unref graceful shutdown",
+    "clearInterval cleanup hook nodejs",
+    "nodejs test runner process exit",
+    "keep alive timer ref unref"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Timers timeout.unref)",
+  "reference_url": "https://nodejs.org/api/timers.html#timeoutunref",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

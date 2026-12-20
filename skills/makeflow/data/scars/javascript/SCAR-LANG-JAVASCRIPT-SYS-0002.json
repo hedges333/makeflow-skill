@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SYS-0002",
+  "original_id": null,
+  "title": "Immediate `process.exit()` Truncating Buffered Logs, Streams, and Cleanup Handlers",
+  "category": "SYS",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning non-zero status codes from Node.js CLIs, workers, and graceful shutdown handlers",
+  "wound": "Calling `process.exit(1)` halts the V8 process immediately before buffered `stdout` or `stderr` pipes flush and before pending async cleanup finishes. Diagnostic output disappears and test runners abort.",
+  "trap": "Developers call `process.exit(code)` inside CLI helpers or catch blocks to terminate quickly.",
+  "circuit_breaker": "If library code or CLI handlers call `process.exit()` before flushing streams and closing resources, halt and use `process.exitCode`.",
+  "reflex": "Return exit codes from `BaseScript.run()` and assign `process.exitCode = code` at the entrypoint. Close servers, DB pools, and timers so Node.js exits naturally.",
+  "socratic_probe": "Will calling `process.exit()` drop buffered log output or skip async cleanup? Did you halt to set `process.exitCode` and drain open handles?",
+  "keywords": [
+    "nodejs cli exit code",
+    "process exitCode vs process exit",
+    "graceful shutdown flush stdout nodejs",
+    "return status code cli script",
+    "close http server SIGTERM nodejs",
+    "BaseScript execute exit code javascript"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Process process.exitCode)",
+  "reference_url": "https://nodejs.org/api/process.html#processexitcode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

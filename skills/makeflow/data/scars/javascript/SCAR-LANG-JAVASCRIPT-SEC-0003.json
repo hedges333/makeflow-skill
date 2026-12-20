@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-SEC-0003",
+  "original_id": null,
+  "title": "Timing Side Channels Comparing Secrets With `===` Instead of `crypto.timingSafeEqual()`",
+  "category": "SEC",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "RangeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Verifying HMAC webhook signatures, API keys, or password hashes in Node.js JavaScript",
+  "wound": "Comparing secret strings or buffers with `===` exits on the first differing byte. Attackers measure response timing across probes to forge valid signatures byte by byte.",
+  "trap": "Developers verify computed HMAC hex strings with standard strict equality (`expected === provided`).",
+  "circuit_breaker": "If code compares secrets, tokens, or HMAC digests with `===` or `Buffer.equals()`, halt and switch to `crypto.timingSafeEqual()`.",
+  "reflex": "Decode both digests into equal-length `Buffer` values and compare them with `crypto.timingSafeEqual(a, b)` after checking equal byte lengths.",
+  "socratic_probe": "Does webhook signature or token verification compare digests with `===`? Did you halt to compare equal-length buffers with `crypto.timingSafeEqual()`?",
+  "keywords": [
+    "nodejs verify webhook hmac signature",
+    "crypto timingSafeEqual buffer comparison",
+    "constant time api key check",
+    "compare sha256 digest nodejs",
+    "authenticate bearer token javascript",
+    "equal length buffer comparison crypto"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Crypto timingSafeEqual)",
+  "reference_url": "https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

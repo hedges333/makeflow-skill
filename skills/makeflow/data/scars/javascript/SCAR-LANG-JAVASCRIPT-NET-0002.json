@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-NET-0002",
+  "original_id": null,
+  "title": "Unbounded HTTP Request Bodies and Missing Server Header or Request Timeouts",
+  "category": "NET",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing `node:http` or `node:https` servers and streaming request body parsers in Node.js",
+  "wound": "Concatenating incoming `req` chunks without a maximum byte cap lets a single client exhaust V8 heap memory. Disabling `headersTimeout` or `requestTimeout` lets slow clients pin sockets open indefinitely.",
+  "trap": "Developers read `for await (const chunk of req)` into an array assuming reverse proxies enforce every payload and timeout bound.",
+  "circuit_breaker": "If an HTTP server reads request bodies without a byte cap or disables server timeouts, halt and set limits.",
+  "reflex": "Track cumulative `chunk.length` while reading `req` and destroy the stream with HTTP 413 above the cap. Keep finite `headersTimeout` and `requestTimeout` configured.",
+  "socratic_probe": "Can a single oversized or slow HTTP request exhaust server memory or sockets? Did you halt to enforce a byte cap and explicit server timeouts?",
+  "keywords": [
+    "nodejs http createServer request body",
+    "read IncomingMessage chunks nodejs",
+    "http server requestTimeout headersTimeout",
+    "limit request payload size nodejs",
+    "nodejs http server hardening",
+    "streaming json body parser nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (HTTP Server requestTimeout)",
+  "reference_url": "https://nodejs.org/api/http.html#serverrequesttimeout",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

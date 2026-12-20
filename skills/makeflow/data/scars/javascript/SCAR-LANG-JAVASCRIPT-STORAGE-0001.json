@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-STORAGE-0001",
+  "original_id": null,
+  "title": "Check-Then-Act `fs.existsSync()` and `fs.access()` Race Conditions Before File Open",
+  "category": "STORAGE",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ENOENT",
+    "EEXIST"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking file existence before reading, creating lockfiles, or writing files in Node.js",
+  "wound": "Calling `fs.existsSync(path)` or `fs.promises.access(path)` before `fs.open()` or `fs.writeFile()` creates a race window. Another process can delete, create, or swap a symlink between the check and action.",
+  "trap": "Developers guard file reads or exclusive file creation with an upfront existence check instead of handling OS status codes directly.",
+  "circuit_breaker": "If code calls `fs.existsSync()` or `fs.access()` before opening or creating a file, stop and open directly.",
+  "reflex": "Call `fs.promises.open()`, `readFile()`, or `mkdir(..., { recursive: true })` directly with flags like `'wx'`. Handle `err.code === 'ENOENT'` or `'EEXIST'` explicitly.",
+  "socratic_probe": "Can another process alter the path between `fs.existsSync()` and `fs.open()`? Did you stop to open with atomic flags and handle `ENOENT` or `EEXIST`?",
+  "keywords": [
+    "nodejs check file exists before read",
+    "fs promises access vs open",
+    "atomic exclusive file creation wx",
+    "nodejs create directory if missing",
+    "handle ENOENT EEXIST fs promises",
+    "nodejs lockfile creation fs open"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (File System fsPromises.access)",
+  "reference_url": "https://nodejs.org/api/fs.html#fspromisesaccesspath-mode",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

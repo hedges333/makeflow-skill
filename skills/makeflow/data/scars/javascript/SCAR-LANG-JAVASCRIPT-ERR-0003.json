@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-ERR-0003",
+  "original_id": null,
+  "title": "Throwing Non-Error Primitives and Dropping `Error.cause` Chains When Rethrowing",
+  "category": "ERR",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Throwing domain exceptions or wrapping caught exceptions at service boundaries in JavaScript",
+  "wound": "Throwing plain strings or objects strips stack traces and breaks `err instanceof Error` checks. Rethrowing `new Error(msg)` without `{ cause: err }` erases upstream diagnostic codes and root stacks.",
+  "trap": "Developers throw string messages in helper functions or wrap caught exceptions with `new Error(msg)` without preserving `cause`.",
+  "circuit_breaker": "If code throws a non-`Error` value or wraps a caught exception without `{ cause: err }`, stop and fix the constructor.",
+  "reflex": "Always throw `new Error(msg)` or an `Error` subclass. Preserve root exceptions with `new DomainError(msg, { cause: err })` when rethrowing.",
+  "socratic_probe": "Does any throw site emit a string or drop `{ cause: err }` when wrapping exceptions? Did you halt to preserve `Error` instances and `cause` chains?",
+  "keywords": [
+    "javascript custom exception class",
+    "wrap caught exception with cause",
+    "throw domain exception javascript",
+    "preserve stack trace rethrow nodejs",
+    "instanceof check catch block",
+    "structured exception chaining javascript"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Google JavaScript Style Guide (Exceptions)",
+  "reference_url": "https://google.github.io/styleguide/jsguide.html#features-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

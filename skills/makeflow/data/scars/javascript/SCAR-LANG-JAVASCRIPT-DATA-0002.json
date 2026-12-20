@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-DATA-0002",
+  "original_id": null,
+  "title": "`JSON.stringify()` Silently Dropping `undefined` Keys and Throwing on `BigInt` or Cycles",
+  "category": "DATA",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "TypeError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing domain objects containing `BigInt`, `Map`, `Set`, `undefined`, or graph references with `JSON.stringify()` in JavaScript",
+  "wound": "`JSON.stringify()` silently omits `undefined` keys, serializes `Map` and `Set` as `{}`, and turns `NaN` into `null`. Passing `BigInt` values or circular objects throws `TypeError`.",
+  "trap": "Developers pass rich runtime objects directly to `JSON.stringify()` assuming lossless round-trip serialization.",
+  "circuit_breaker": "If code serializes `BigInt`, `Map`, `Set`, or cyclic objects with `JSON.stringify()`, stop and add an explicit DTO serializer.",
+  "reflex": "Convert `BigInt` to strings and `Map` or `Set` to plain entries inside an explicit DTO serializer. Validate finite numbers before calling `JSON.stringify()`.",
+  "socratic_probe": "Could `JSON.stringify()` drop `undefined` fields, empty a `Map`, or throw `TypeError` on `BigInt`? Did you halt to build an explicit DTO serializer?",
+  "keywords": [
+    "JSON stringify BigInt javascript",
+    "serialize Map Set to JSON",
+    "javascript DTO JSON serialization",
+    "JSON stringify undefined properties",
+    "v8 serialize vs JSON stringify",
+    "circular object JSON serialization"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (V8 Serialization API)",
+  "reference_url": "https://nodejs.org/api/v8.html#serialization-api",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-JAVASCRIPT-REGEX-0001",
+  "original_id": null,
+  "title": "Catastrophic Regular Expression Backtracking Freezing the Node.js Event Loop",
+  "category": "REGEX",
+  "languages": [
+    "javascript"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing regular expressions that validate or parse untrusted external strings in JavaScript",
+  "wound": "Patterns with nested or overlapping quantifiers like `(a+)+$` trigger exponential backtracking in V8. One short crafted input freezes the single Node.js event loop thread for minutes.",
+  "trap": "Developers copy complex validation regexes for emails, URLs, or markdown without auditing backtracking complexity or input length bounds.",
+  "circuit_breaker": "If a regex on untrusted input uses nested quantifiers or ambiguous alternations without length limits, halt and simplify.",
+  "reflex": "Cap untrusted input length before regex matching. Replace nested quantifiers with linear character classes, `new URL()`, or linear-time RE2 engines.",
+  "socratic_probe": "Could crafted untrusted input trigger exponential backtracking on a regular expression? Did you halt to bound input length and remove nested quantifiers?",
+  "keywords": [
+    "javascript regex validate user input",
+    "nodejs regular expression performance",
+    "parse url email regex javascript",
+    "linear time regex validation",
+    "nested quantifiers regex pattern",
+    "validate untrusted string nodejs"
+  ],
+  "license": "MIT",
+  "reference_source": "Node.js Official Documentation (Security Best Practices ReDoS)",
+  "reference_url": "https://nodejs.org/en/learn/getting-started/security-best-practices#regular-expression-denial-of-service-redos",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
