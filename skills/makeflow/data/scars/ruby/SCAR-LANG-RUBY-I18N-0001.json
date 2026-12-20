@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-I18N-0001",
+  "original_id": null,
+  "title": "String#force_encoding Re-Labeling Bytes Without Transcoding vs String#encode",
+  "category": "I18N",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Encoding::CompatibilityError",
+    "Encoding::InvalidByteSequenceError",
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading files, HTTP responses, or external text streams with differing encodings in Ruby",
+  "wound": "Calling `str.force_encoding(\"UTF-8\")` changes only the encoding tag without converting bytes. Non-UTF-8 bytes later trigger `ArgumentError: invalid byte sequence in UTF-8` or `Encoding::CompatibilityError` in regexes and JSON.",
+  "trap": "Developers call `force_encoding(\"UTF-8\")` on `ASCII-8BIT` or `ISO-8859-1` inputs assuming Ruby transcodes the bytes cleanly.",
+  "circuit_breaker": "If code calls `force_encoding(\"UTF-8\")` on external bytes without verifying encoding, stop and use `encode` or explicit I/O encoding.",
+  "reflex": "Open external files with explicit encoding (`File.open(path, \"r:UTF-8\")`). Transcode foreign encodings with `encode(\"UTF-8\")` and verify `valid_encoding?` at ingress boundaries.",
+  "socratic_probe": "Does `force_encoding(\"UTF-8\")` re-label non-UTF-8 bytes without transcoding raw bytes? Did you halt to set explicit I/O encoding or call `String#encode(\"UTF-8\")` with `valid_encoding?`?",
+  "keywords": [
+    "ruby force_encoding vs encode",
+    "ruby UTF-8 string encoding",
+    "ruby File.open external encoding",
+    "ruby ASCII-8BIT binary string",
+    "ruby valid_encoding? check"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/encodings_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

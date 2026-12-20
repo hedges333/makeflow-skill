@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-DATA-0004",
+  "original_id": null,
+  "title": "Bang Mutation Methods Returning nil When Receiver Is Unchanged",
+  "category": "DATA",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NoMethodError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Transforming Ruby strings or arrays with bang methods (gsub!, strip!, downcase!, compact!, uniq!, chomp!)",
+  "wound": "Core bang methods such as `strip!`, `gsub!`, `downcase!`, `compact!`, and `uniq!` return `nil` when no change occurs. Chaining or assigning their return value raises `NoMethodError` or drops data.",
+  "trap": "Developers chain `name.strip!.downcase!` or assign `clean = text.gsub!(/\\s+/, \" \")` assuming bang methods always return the receiver.",
+  "circuit_breaker": "If code chains a bang method or assigns a bang method return value, stop and use non-bang methods.",
+  "reflex": "Use non-bang functional methods (`strip.downcase`, `gsub`, `compact`, `uniq`) in chains and assignments. Call bang methods only as standalone statements on owned mutable objects.",
+  "socratic_probe": "What does `strip!` or `gsub!` return when the input string already matches? Did you stop to use non-bang methods inside method chains and assignments?",
+  "keywords": [
+    "ruby strip! downcase!",
+    "ruby gsub! return value",
+    "ruby compact! uniq! chain",
+    "ruby in-place string normalization",
+    "ruby bang method chaining",
+    "ruby chomp! assignment"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/String.html#method-i-gsub-21",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

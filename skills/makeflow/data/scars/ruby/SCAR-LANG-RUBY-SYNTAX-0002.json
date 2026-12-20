@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-SYNTAX-0002",
+  "original_id": null,
+  "title": "Proc.new and proc Non-Local return and Lenient Arity vs lambda",
+  "category": "SYNTAX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "LocalJumpError",
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing callable objects, callbacks, or strategy closures in Ruby",
+  "wound": "Calling `return` inside `Proc.new` or `proc` exits the enclosing lexical method or raises `LocalJumpError` when invoked later. Non-lambda procs also drop extra arguments or fill missing ones with `nil`.",
+  "trap": "Developers build stored callbacks with `proc { |x| return nil unless x }` assuming `return` exits only the callback and arguments are checked.",
+  "circuit_breaker": "If a stored callback uses `proc` or `Proc.new` with `return` or strict arity, stop and switch to `->` lambda.",
+  "reflex": "Construct stored callables with stabby lambdas (`->(x) { ... }`) or `lambda` so `return` stays local and arity mismatches raise `ArgumentError`.",
+  "socratic_probe": "Will `return` inside a stored `proc` raise `LocalJumpError` or exit the outer method? Did you stop to use a `->` lambda for strict arity and local returns?",
+  "keywords": [
+    "ruby proc vs lambda",
+    "ruby stabby lambda callback",
+    "ruby callable strategy object",
+    "ruby Proc.new return",
+    "ruby closure arity check"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Proc.html#class-Proc-label-Lambda+and+non-lambda+semantics",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

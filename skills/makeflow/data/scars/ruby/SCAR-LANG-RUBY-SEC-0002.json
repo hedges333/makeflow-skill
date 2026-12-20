@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-SEC-0002",
+  "original_id": null,
+  "title": "Shell Command Injection via Kernel#open, Backticks, and String system Calls",
+  "category": "SEC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening files by path or spawning external commands in Ruby",
+  "wound": "`Kernel#open(\"|cmd\")` executes a subprocess whenever a path starts with `|`. Single-string `system`, `IO.popen`, and backticks invoke `/bin/sh` and expand shell metacharacters from arguments.",
+  "trap": "Developers call `open(path)` to read files or interpolate arguments into `` `git show #{ref}` `` and `system(\"convert #{file}\")`.",
+  "circuit_breaker": "If code calls `Kernel#open` on a variable path or passes an interpolated string to `system`, backticks, or `IO.popen`, stop immediately.",
+  "reflex": "Open files strictly with `File.open` or `URI.open`. Spawn subprocesses with `Open3.capture3(\"cmd\", arg)` or `system([\"cmd\", \"cmd\"], arg)` argument arrays.",
+  "socratic_probe": "Does `Kernel#open` or single-string `system` pass untrusted input through `/bin/sh` or pipe parsing? Did you stop to use `File.open` and `Open3.capture3` arrays?",
+  "keywords": [
+    "ruby Open3.capture3 subprocess",
+    "ruby File.open vs Kernel#open",
+    "ruby system command arguments",
+    "ruby IO.popen array",
+    "ruby run external cli tool",
+    "ruby URI.open"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/security_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-CONC-0001",
+  "original_id": null,
+  "title": "Non-Atomic Check-Then-Act and Collection Mutation Under Ruby GVL",
+  "category": "CONC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing caches, counters, hashes, or arrays across Puma, Sidekiq, or Thread.new workers in Ruby",
+  "wound": "Ruby's GVL does not make compound Ruby operations atomic. Context switches occur between bytecode instructions and I/O calls, so `@count += 1` or `cache[k] ||= build` loses updates and corrupts shared state.",
+  "trap": "Developers rely on MRI's GVL to guard shared class caches or counters without locks, breaking under thread switches and JRuby/TruffleRuby.",
+  "circuit_breaker": "If Ruby threads mutate shared caches, counters, or collections without locks, stop and synchronize access.",
+  "reflex": "Guard shared mutable state with `Thread::Mutex#synchronize`, coordinate work via `Thread::Queue`, or use `concurrent-ruby` atomic and thread-safe maps.",
+  "socratic_probe": "Can a thread context switch interleave `@count += 1` or `cache[k] ||= build` despite Ruby's GVL? Did you halt to guard shared state with `Mutex#synchronize` or `Thread::Queue`?",
+  "keywords": [
+    "ruby thread safety GVL",
+    "ruby Mutex synchronize shared cache",
+    "ruby Puma Sidekiq shared state",
+    "ruby Thread::Queue worker pool",
+    "ruby memoize class variable threads"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Thread.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

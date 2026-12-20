@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-DB-0002",
+  "original_id": null,
+  "title": "ActiveRecord after_save Firing Before Commit and Bulk Writes Skipping Callbacks",
+  "category": "DB",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [
+    "rails",
+    "activerecord"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enqueuing background jobs, webhooks, or cache invalidations from ActiveRecord model lifecycles",
+  "wound": "Enqueuing Sidekiq jobs or webhooks inside `after_save` or `after_create` runs before the SQL transaction commits. Workers read missing or stale rows, or execute after a rollback. Bulk `update_all` and `delete_all` skip callbacks entirely.",
+  "trap": "Developers enqueue async jobs in `after_create` assuming the row is already visible to other connections, or expect `update_all` to fire model callbacks.",
+  "circuit_breaker": "If `after_save`, `after_create`, or `after_update` enqueues background jobs or external I/O, stop and move them to `after_commit`.",
+  "reflex": "Dispatch external side effects only inside `after_commit` (`after_create_commit`) or after the transaction exits. Document and handle skipped callbacks whenever using `update_all` or `delete_all`.",
+  "socratic_probe": "Can a background worker execute before the SQL transaction commits if enqueued inside `after_save`? Did you halt to move side effects to `after_commit` or post-transaction service calls?",
+  "keywords": [
+    "activerecord after_save vs after_commit",
+    "rails enqueue job after create",
+    "activerecord after_create_commit",
+    "activerecord callback ordering",
+    "activerecord update_all delete_all callbacks"
+  ],
+  "license": "MIT",
+  "reference_source": "Ruby on Rails API Documentation (rails/rails)",
+  "reference_url": "https://api.rubyonrails.org/classes/ActiveRecord/Callbacks.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

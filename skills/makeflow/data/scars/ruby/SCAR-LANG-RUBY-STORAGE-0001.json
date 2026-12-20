@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-STORAGE-0001",
+  "original_id": null,
+  "title": "Non-Atomic Direct File.write Truncation and Unclosed Tempfile Descriptor Retention",
+  "category": "STORAGE",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Errno::EMFILE",
+    "Errno::EXDEV"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Persisting durable state or config files and creating temporary files in Ruby",
+  "wound": "`File.write(path, data)` truncates the destination immediately so a crash leaves partial or empty files. Calling `Tempfile.new` without `close!` retains open file descriptors until garbage collection.",
+  "trap": "Developers write state files directly with `File.write` or allocate `Tempfile.new` without block-scoped cleanup, triggering `EMFILE` under load.",
+  "circuit_breaker": "If durable state files overwrite targets directly or `Tempfile.new` lacks guaranteed `close!` cleanup, stop and fix the write path.",
+  "reflex": "Write durable files to a same-directory temporary file, call `flush` and `fsync`, close it, and call `File.rename`. Always use `Tempfile.create` or `ensure { tmp.close! }`.",
+  "socratic_probe": "Could a process interruption mid-write leave a truncated state file or unclosed `Tempfile` descriptors? Did you stop to use same-directory `Tempfile.create`, `fsync`, and `File.rename`?",
+  "keywords": [
+    "ruby atomic file write rename",
+    "ruby Tempfile.create cleanup",
+    "ruby File.write durable config",
+    "ruby Tempfile close unlink",
+    "ruby fsync File.rename"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Tempfile.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

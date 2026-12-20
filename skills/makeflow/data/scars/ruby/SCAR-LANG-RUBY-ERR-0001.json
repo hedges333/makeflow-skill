@@ -1,0 +1,53 @@
+{
+  "id": "SCAR-LANG-RUBY-ERR-0001",
+  "original_id": null,
+  "title": "Rescuing Exception Swallowing Signals, Interrupts, and Runtime Faults",
+  "category": "ERR",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "StandardError",
+    "SignalException",
+    "Interrupt",
+    "SystemExit",
+    "NoMemoryError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing exception handlers or dynamic rescue clauses in Ruby applications and libraries",
+  "wound": "Rescuing `Exception` or a custom subclass of `Exception` catches `SignalException`, `Interrupt`, `SystemExit`, and `NoMemoryError`. Processes ignore `SIGTERM` and mask syntax or memory faults.",
+  "trap": "Developers rescue `Exception` or pass dynamic exception lists including `Exception` to catch every possible failure in background workers.",
+  "circuit_breaker": "If a `rescue` clause catches `Exception` or a custom class inherits from `Exception`, stop immediately.",
+  "reflex": "Rescue specific `StandardError` subclasses or bare `rescue` (which defaults to `StandardError`). Inherit custom errors from `StandardError`.",
+  "socratic_probe": "Will a broad `rescue Exception` swallow `SignalException` or `NoMemoryError` during shutdown? Did you halt to rescue `StandardError` subclasses instead?",
+  "keywords": [
+    "ruby rescue clause",
+    "ruby exception hierarchy",
+    "custom ruby exception class",
+    "ruby background worker rescue",
+    "ruby graceful shutdown SIGTERM",
+    "begin rescue ensure block"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/exceptions_md.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

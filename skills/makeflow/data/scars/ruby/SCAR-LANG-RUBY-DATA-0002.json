@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-DATA-0002",
+  "original_id": null,
+  "title": "Shallow dup, clone, and freeze Leaving Nested Collections Mutable and Aliased",
+  "category": "DATA",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FrozenError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Cloning nested Ruby hashes, arrays, or freezing constant configuration structures",
+  "wound": "`Object#dup` and `Object#clone` copy only the outer container, leaving nested hashes and arrays aliased. Calling `freeze` on an outer constant array leaves inner items mutable.",
+  "trap": "Developers call `config.dup` or `DEFAULTS = { roles: [\"admin\"] }.freeze` assuming nested objects become isolated or deeply immutable.",
+  "circuit_breaker": "",
+  "reflex": "Deep-copy nested mutable hashes and arrays explicitly via recursive transformation. Deep-freeze nested constant collections or model immutable values with `Data.define`.",
+  "socratic_probe": "Do nested arrays or hashes inside a `dup` snapshot or frozen constant remain shared and mutable? Can `Data.define` or deep freezing isolate nested state?",
+  "keywords": [
+    "ruby dup vs clone",
+    "ruby deep copy hash",
+    "ruby freeze constant hash",
+    "ruby Data.define immutable",
+    "ruby clone nested array",
+    "ruby constant collection freeze"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Object.html#method-i-dup",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

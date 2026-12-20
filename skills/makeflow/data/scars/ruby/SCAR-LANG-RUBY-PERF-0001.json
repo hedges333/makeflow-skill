@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-PERF-0001",
+  "original_id": null,
+  "title": "Unbounded Dynamic Symbol Creation via to_sym and Immortal Symbols",
+  "category": "PERF",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting external JSON keys, HTTP parameters, or user strings to Ruby symbols",
+  "wound": "Calling `to_sym` on unbounded user strings churns Ruby's global symbol table. Any symbol passed to `define_method`, `instance_variable_set`, `const_set`, or C extensions becomes immortal and stays pinned forever.",
+  "trap": "Developers call `JSON.parse(body, symbolize_names: true)` or `params.transform_keys(&:to_sym)` on untrusted external payloads.",
+  "circuit_breaker": "If untrusted external keys are converted with `to_sym` or `symbolize_names: true`, stop and keep string keys or use an allowlist.",
+  "reflex": "Keep untrusted JSON and HTTP keys as strings or translate known keys through an explicit frozen allowlist mapping.",
+  "socratic_probe": "Could untrusted JSON keys trigger unbounded `to_sym` churn or immortal symbols? Did you halt to keep string keys or use a fixed key allowlist?",
+  "keywords": [
+    "ruby JSON.parse symbolize_names",
+    "ruby String#to_sym",
+    "ruby hash symbol keys vs string keys",
+    "ruby transform_keys to_sym",
+    "ruby parse untrusted json keys"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Symbol.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUBY-SYNTAX-0003",
+  "original_id": null,
+  "title": "Ruby 3 Keyword Argument Separation and Wrapper Forwarding (... and **kwargs)",
+  "category": "SYNTAX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ArgumentError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Delegating arguments across Ruby 3+ wrapper methods, decorators, or method_missing",
+  "wound": "Ruby 3 separates positional hashes from keyword arguments. Forwarding only `*args` to a keyword-accepting target passes a positional `Hash` and raises `ArgumentError`.",
+  "trap": "Developers write legacy `def wrap(*args, &block); target(*args, &block); end` wrappers or pass an options `Hash` variable without `**`.",
+  "circuit_breaker": "If a Ruby 3 wrapper forwards `*args` without `**kwargs` or passes a `Hash` to keywords, stop and fix forwarding.",
+  "reflex": "Use Ruby 3 argument forwarding (`def wrap(...); target(...); end`) or explicit `(*args, **kwargs, &block)`. Splat dynamic keyword hashes with `**opts`.",
+  "socratic_probe": "Will forwarding `*args` without `**kwargs` pass a positional `Hash` into keyword parameters in Ruby 3? Did you halt to use `(...)` or `**opts`?",
+  "keywords": [
+    "ruby 3 keyword arguments",
+    "ruby delegate wrapper forwarding",
+    "ruby double splat **kwargs",
+    "ruby method_missing forwarding",
+    "ruby triple dot ... forwarding"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/syntax/calling_methods_rdoc.html#label-Keyword+Arguments",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

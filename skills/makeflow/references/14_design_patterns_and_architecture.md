@@ -134,6 +134,7 @@ Read the stack-specific `BaseScript` or `Runner` example in each matching polygl
 - **Go**: Read the `Runner` interface example in [`polyglot/go.md`](./polyglot/go.md).
 - **Rust**: Read the `Runner` trait example in [`polyglot/rust.md`](./polyglot/rust.md).
 - **Dart**: Read the `BaseScript` example in [`polyglot/dart_flutter.md`](./polyglot/dart_flutter.md).
+- **Ruby**: Read the `BaseScript` example in [`polyglot/ruby.md`](./polyglot/ruby.md).
 
 ---
 

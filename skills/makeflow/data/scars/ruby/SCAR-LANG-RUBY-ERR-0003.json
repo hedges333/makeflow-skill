@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-ERR-0003",
+  "original_id": null,
+  "title": "Timeout.timeout Interrupting Non-Reentrant Critical Sections and Teardown",
+  "category": "ERR",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Timeout::Error"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Enforcing execution or I/O deadlines on Ruby network, database, or locked operations",
+  "wound": "`Timeout.timeout` spawns a background thread that injects `Timeout::Error` via `Thread#raise` at arbitrary bytecode boundaries. It aborts `ensure` blocks and corrupts sockets, mutexes, and connection pools.",
+  "trap": "Developers wrap HTTP clients, SQL queries, or file operations in `Timeout.timeout` instead of configuring driver-level deadlines.",
+  "circuit_breaker": "If code wraps I/O, locks, or database transactions inside `Timeout.timeout`, stop and switch to native timeouts.",
+  "reflex": "Configure native library deadlines such as `open_timeout`, `read_timeout`, `write_timeout`, `IO#timeout`, or database `statement_timeout`. Reserve `Timeout.timeout` for pure isolated computations only.",
+  "socratic_probe": "Can `Timeout.timeout` inject `Thread#raise` inside socket cleanup or mutex teardown? Did you stop to configure native driver or `IO#timeout` deadlines?",
+  "keywords": [
+    "ruby Timeout.timeout",
+    "ruby io timeout deadline",
+    "ruby http request timeout",
+    "ruby database query timeout",
+    "IO#timeout ruby",
+    "ruby operation deadline"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Timeout.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

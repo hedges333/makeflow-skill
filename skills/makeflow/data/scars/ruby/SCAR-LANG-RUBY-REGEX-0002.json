@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-REGEX-0002",
+  "original_id": null,
+  "title": "String#gsub and String#sub Interpreting Backreferences in Dynamic Replacements",
+  "category": "REGEX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Replacing matched substrings using dynamic or user-provided replacement text in Ruby",
+  "wound": "Passing a replacement string argument to `String#gsub` or `String#sub` expands `\\1`, `\\&`, `\\'`, `` \\` ``, and `\\+` as regex match sequences. Dynamic paths, URLs, or passwords get silently corrupted.",
+  "trap": "Developers call `template.gsub(\"{{val}}\", user_text)` assuming the second string argument is inserted literally.",
+  "circuit_breaker": "If `gsub` or `sub` takes a dynamic replacement string argument, stop and switch to block form.",
+  "reflex": "Use block form (`str.gsub(pattern) { replacement }`) or a replacement `Hash` whenever replacement text is dynamic, literal, or untrusted.",
+  "socratic_probe": "What happens if dynamic replacement text in `String#gsub` contains `\\&` or `\\1`? Did you halt to switch to block form `gsub(pattern) { replacement }`?",
+  "keywords": [
+    "ruby String#gsub replacement",
+    "ruby String#sub dynamic string",
+    "ruby template placeholder replace",
+    "ruby gsub block form",
+    "ruby literal string substitution"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/String.html#method-i-gsub",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

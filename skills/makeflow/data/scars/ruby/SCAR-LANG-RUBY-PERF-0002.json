@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUBY-PERF-0002",
+  "original_id": null,
+  "title": "Eager Full-File Reads and Intermediate Array Chains on Large Datasets",
+  "category": "PERF",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NoMemoryError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Processing large files, CSV exports, logs, or big collections in Ruby",
+  "wound": "Calling `File.read`, `File.readlines`, or eager `select.map.reject` chains on huge inputs allocates the full dataset plus multiple intermediate arrays in Ruby heap memory, causing OOM kills.",
+  "trap": "Developers load an entire file with `File.readlines(path).map { ... }` because small unit fixtures hide heap growth.",
+  "circuit_breaker": "",
+  "reflex": "Stream large files line-by-line with `File.foreach(path)` or `CSV.foreach(path)`. Chain `each.lazy.select.map` when transforming large or unbounded enumerables.",
+  "socratic_probe": "Will `File.readlines` or eager `select.map` chains materialize full multi-gigabyte inputs in heap? Can `File.foreach` and `Enumerator::Lazy` stream records in constant memory?",
+  "keywords": [
+    "ruby File.foreach stream file",
+    "ruby Enumerator::Lazy pipeline",
+    "ruby CSV.foreach large file",
+    "ruby process large log file",
+    "ruby streaming enumerable transform"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Enumerator/Lazy.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

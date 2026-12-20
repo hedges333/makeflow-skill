@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-SEC-0001",
+  "original_id": null,
+  "title": "Unsafe Deserialization via Marshal.load and YAML.unsafe_load on Untrusted Data",
+  "category": "SEC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Psych::DisallowedClass"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing serialized sessions, caches, webhooks, or config files in Ruby",
+  "wound": "`Marshal.load` and `YAML.unsafe_load` (or legacy `YAML.load`) instantiate arbitrary Ruby classes and execute gadget chains during deserialization, granting remote code execution from untrusted payloads.",
+  "trap": "Developers serialize cached objects or cookies with `Marshal` or load external YAML files with `YAML.unsafe_load` for convenience.",
+  "circuit_breaker": "If untrusted input reaches `Marshal.load`, `YAML.unsafe_load`, or `Psych.unsafe_load`, stop immediately.",
+  "reflex": "Parse external payloads with `JSON.parse` or `YAML.safe_load` using explicit `permitted_classes:` and `aliases: false`. Keep `Marshal` strictly for trusted ephemeral process data.",
+  "socratic_probe": "Can an attacker control bytes passed to `Marshal.load` or `YAML.unsafe_load`? Did you halt to parse with `JSON.parse` or `YAML.safe_load`?",
+  "keywords": [
+    "ruby YAML.safe_load",
+    "ruby Psych.safe_load permitted_classes",
+    "ruby Marshal.load serialization",
+    "ruby parse yaml config",
+    "ruby cache object serialization",
+    "ruby JSON.parse external payload"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/security_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

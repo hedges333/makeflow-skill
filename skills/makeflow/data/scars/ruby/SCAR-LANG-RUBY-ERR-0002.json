@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-ERR-0002",
+  "original_id": null,
+  "title": "Explicit return, break, or next Inside ensure Suppressing Active Exceptions",
+  "category": "ERR",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing cleanup logic inside Ruby ensure blocks",
+  "wound": "Executing `return`, `break`, or `next` inside an `ensure` block silently discards any active exception raised in the `begin` body. Callers receive a normal value after a real failure.",
+  "trap": "Developers write `return result` inside `ensure` to guarantee a return value after closing a resource.",
+  "circuit_breaker": "If an `ensure` block contains `return`, `break`, or `next`, stop and remove the jump statement.",
+  "reflex": "Restrict `ensure` blocks strictly to cleanup actions such as closing handles or unlocking mutexes. Return values from the main body instead.",
+  "socratic_probe": "Could an explicit `return` inside `ensure` silence an active exception from the `begin` block? Did you halt to keep only cleanup inside `ensure`?",
+  "keywords": [
+    "ruby ensure block cleanup",
+    "begin rescue ensure return value",
+    "ruby resource teardown ensure",
+    "ruby finally block return",
+    "close handle in ensure"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/exceptions_md.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
