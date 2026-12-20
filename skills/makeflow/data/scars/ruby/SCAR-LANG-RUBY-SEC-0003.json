@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-SEC-0003",
+  "original_id": null,
+  "title": "Timing Side Channels Comparing Secrets with == and Generating Tokens with Random",
+  "category": "SEC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Verifying HMAC webhook signatures, API keys, or generating security tokens in Ruby",
+  "wound": "Comparing secret strings with `==` short-circuits on the first differing byte and leaks timing data. Generating tokens with `Random` or `rand` uses a predictable Mersenne Twister PRNG.",
+  "trap": "Developers check `signature == expected` and generate session tokens with `Array.new(32) { rand(36).to_s(36) }.join`.",
+  "circuit_breaker": "If code compares secrets with `==` or generates tokens with `rand` or `Random`, stop immediately.",
+  "reflex": "Compare equal-length HMAC digests with `OpenSSL.fixed_length_secure_compare` (or `ActiveSupport::SecurityUtils.secure_compare`). Generate all tokens and nonces with `SecureRandom.hex` or `SecureRandom.urlsafe_base64`.",
+  "socratic_probe": "Does webhook signature verification compare digests with `==` or generate tokens with `Random`? Did you halt to use `OpenSSL.fixed_length_secure_compare` and `SecureRandom`?",
+  "keywords": [
+    "ruby OpenSSL.fixed_length_secure_compare",
+    "ruby SecureRandom token",
+    "ruby verify hmac webhook signature",
+    "ruby api key comparison",
+    "ruby ActiveSupport::SecurityUtils.secure_compare",
+    "ruby generate session nonce"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/OpenSSL.html#method-c-fixed_length_secure_compare",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

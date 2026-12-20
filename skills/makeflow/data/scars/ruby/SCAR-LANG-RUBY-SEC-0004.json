@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-SEC-0004",
+  "original_id": null,
+  "title": "Unvalidated Dynamic Dispatch via send, public_send, and const_get",
+  "category": "SEC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Routing dynamic method calls or instantiating classes from request parameters or config strings in Ruby",
+  "wound": "Calling `send(user_input)`, `public_send(user_input)`, or `Object.const_get(name)` lets callers invoke private methods (`eval`, `system`) or instantiate unrelated constants across the Ruby VM.",
+  "trap": "Developers map action names or strategy class names directly into `send` or `const_get` to avoid a lookup table.",
+  "circuit_breaker": "If external input flows into `send`, `public_send`, or `const_get`, stop and replace dynamic dispatch with a frozen allowlist.",
+  "reflex": "Map allowed action strings or type names explicitly through a frozen `Hash` of callables or classes using `Hash#fetch`.",
+  "socratic_probe": "Could an untrusted string reach `send`, `public_send`, or `const_get` directly? Did you stop to dispatch through a frozen allowlist `Hash`?",
+  "keywords": [
+    "ruby public_send dynamic dispatch",
+    "ruby const_get factory",
+    "ruby dynamic method call",
+    "ruby strategy lookup hash",
+    "ruby class instantiation from string"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/security_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

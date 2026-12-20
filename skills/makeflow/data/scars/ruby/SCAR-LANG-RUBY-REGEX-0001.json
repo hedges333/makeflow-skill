@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUBY-REGEX-0001",
+  "original_id": null,
+  "title": "Catastrophic Regex Backtracking Without Regexp.timeout or Linear-Time Verification",
+  "category": "REGEX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Regexp::TimeoutError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching untrusted or user-supplied strings against Ruby regular expressions",
+  "wound": "Nested quantifiers or overlapping alternations cause exponential backtracking on crafted strings. Without `Regexp.timeout`, one request locks a Ruby worker thread indefinitely.",
+  "trap": "Developers write complex validation regexes with `(a+)+` or `(\\w+\\s?)+` and assume Ruby matches all patterns in linear time.",
+  "circuit_breaker": "If an untrusted input matches a regex containing nested quantifiers or without `Regexp.timeout`, stop and harden the pattern.",
+  "reflex": "Set a bounded global `Regexp.timeout` (Ruby 3.2+) and cap input length. Prefer possessive quantifiers or atomic groups and verify `Regexp.linear_time?(re)`.",
+  "socratic_probe": "Does `Regexp.linear_time?` return true for every untrusted-input regex? Did you stop to set `Regexp.timeout` and bound input length?",
+  "keywords": [
+    "ruby Regexp.timeout",
+    "ruby Regexp.linear_time?",
+    "ruby regular expression validation",
+    "ruby possessive quantifier atomic group",
+    "ruby untrusted text regex matching"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Regexp.html#method-c-timeout-3D",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-ARCH-0002",
+  "original_id": null,
+  "title": "Class Variables (@@var) Shared Across Entire Inheritance Hierarchies",
+  "category": "ARCH",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing per-class configuration or registry state in Ruby class hierarchies",
+  "wound": "Ruby shares `@@class_var` across the defining class and every subclass. Setting `@@timeout = 5` inside one subclass silently overwrites the parent class and every sibling subclass.",
+  "trap": "Developers write `@@config` expecting each subclass to inherit an isolated copy of the class setting.",
+  "circuit_breaker": "If a class defines a `@@` class variable, stop and replace it with a class instance variable (`@var`).",
+  "reflex": "Store per-class state in class instance variables (`class << self; attr_accessor :config; end`) or pass configuration through object composition.",
+  "socratic_probe": "Could reassigning a `@@` class variable in one subclass overwrite sibling subclasses? Did you stop to replace `@@` with class instance variables or composition?",
+  "keywords": [
+    "ruby class variable @@",
+    "ruby class instance variable",
+    "ruby subclass configuration inheritance",
+    "ruby class << self attr_accessor",
+    "ruby per-class state"
+  ],
+  "license": "CC-BY-3.0",
+  "reference_source": "Community Ruby Style Guide (rubocop/ruby-style-guide)",
+  "reference_url": "https://rubystyle.guide/#no-class-vars",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

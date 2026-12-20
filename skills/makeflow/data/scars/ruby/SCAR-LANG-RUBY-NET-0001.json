@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-NET-0001",
+  "original_id": null,
+  "title": "Net::HTTP Unbounded Total Deadlines, Unclosed Sockets, and VERIFY_NONE TLS Bypass",
+  "category": "NET",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Net::OpenTimeout",
+    "Net::ReadTimeout",
+    "OpenSSL::SSL::SSLError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Making outbound HTTP or HTTPS calls with Ruby Net::HTTP client",
+  "wound": "Default `Net::HTTP` calls wait 60 seconds per phase without a bounded total deadline, exhausting Puma and Sidekiq worker threads under stalled upstreams. Setting `OpenSSL::SSL::VERIFY_NONE` enables silent man-in-the-middle interception.",
+  "trap": "Developers call `Net::HTTP.get(uri)` without explicit timeouts or disable TLS verification (`VERIFY_NONE`) to bypass local certificate issues.",
+  "circuit_breaker": "If `Net::HTTP` omits explicit timeouts or sets `OpenSSL::SSL::VERIFY_NONE`, stop immediately.",
+  "reflex": "Use block-form `Net::HTTP.start` with `use_ssl: true`, `OpenSSL::SSL::VERIFY_PEER`, and explicit bounded `open_timeout`, `read_timeout`, and `write_timeout` options.",
+  "socratic_probe": "Does every outbound `Net::HTTP` call enforce bounded `open_timeout`, `read_timeout`, and `write_timeout` with `VERIFY_PEER`? Did you halt before using `Net::HTTP.get` or `VERIFY_NONE`?",
+  "keywords": [
+    "ruby Net::HTTP.start timeouts",
+    "ruby open_timeout read_timeout write_timeout",
+    "ruby HTTPS SSL VERIFY_PEER",
+    "ruby outbound http client",
+    "ruby Net::HTTP persistent connection"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Net/HTTP.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

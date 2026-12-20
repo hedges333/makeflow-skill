@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-CONC-0002",
+  "original_id": null,
+  "title": "Thread.current[key] Fiber-Local Scope vs thread_variable_set Cross-Request Leakage",
+  "category": "CONC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing per-request tenant, user, or trace context in pooled Ruby web or job servers",
+  "wound": "`Thread.current[:key]` is Fiber-local and invisible inside child fibers, while `Thread.current.thread_variable_set` persists across pooled Puma or Sidekiq requests unless cleared in `ensure`, exposing prior-tenant data.",
+  "trap": "Developers store current tenant or auth state in `Thread.current[:user]` and forget fiber isolation or pooled thread cleanup on exceptions.",
+  "circuit_breaker": "If request-scoped context is stored in `Thread.current` without `ensure` reset, stop and pass context explicitly or wrap cleanup in `ensure`.",
+  "reflex": "Pass request context as explicit method parameters. When thread or fiber locals are unavoidable, choose `[]` vs `thread_variable_set` deliberately and restore previous values inside `ensure`.",
+  "socratic_probe": "Will pooled Puma or Sidekiq threads carry stale `Thread.current` tenant state into the next request after an exception? Did you stop to pass context explicitly or clear `Thread.current` in `ensure`?",
+  "keywords": [
+    "ruby Thread.current request context",
+    "ruby thread_variable_set vs []",
+    "ruby fiber local storage",
+    "ruby Puma Sidekiq current tenant",
+    "ruby ActiveSupport::CurrentAttributes"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Thread.html#method-i-5B-5D",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

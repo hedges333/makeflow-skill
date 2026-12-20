@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-ARCH-0001",
+  "original_id": null,
+  "title": "Global Core-Class Monkey-Patching Leaking Across Gems vs Lexically Scoped Refinements",
+  "category": "ARCH",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Extending built-in Ruby classes (String, Hash, Array, Object) or third-party gem classes",
+  "wound": "Reopening core classes globally alters method behavior for every loaded gem and application file. Colliding method names break unrelated libraries unpredictably depending on require order.",
+  "trap": "Developers reopen `class String` or `class Hash` directly to add a convenience helper used in one subsystem.",
+  "circuit_breaker": "If code reopens a Ruby core or third-party gem class globally, stop and use a module helper, decorator, or refinement.",
+  "reflex": "Extract helper functions into a namespaced module or decorator object. When core-class syntax is required, scope changes with `refine` and lexical `using`.",
+  "socratic_probe": "Will reopening a core class globally collide with gems loaded in the same Ruby process? Did you halt to use a module helper, decorator, or lexical `refine`?",
+  "keywords": [
+    "ruby monkey patch core class",
+    "ruby refine using refinements",
+    "ruby extend String Hash helper",
+    "ruby decorator wrapper class",
+    "ruby open class extension"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/syntax/refinements_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-REGEX-0003",
+  "original_id": null,
+  "title": "Multiline ^ and $ Regex Anchors Bypassed by Newlines Instead of \\A and \\z",
+  "category": "REGEX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Validating identifiers, URLs, emails, or single-line fields with Ruby regular expressions",
+  "wound": "In Ruby, `^` and `$` always match line boundaries, and `\\Z` allows a trailing newline. A validation regex like `/^[a-z]+$/` accepts `\"ok\\n<script>alert(1)</script>\"`.",
+  "trap": "Developers carry over `^` and `$` habits from JavaScript or Python and assume they anchor the entire string in Ruby.",
+  "circuit_breaker": "If a Ruby whole-string validation regex uses `^`, `$`, or `\\Z`, stop and replace them with `\\A` and `\\z`.",
+  "reflex": "Anchor whole-string Ruby validation patterns strictly with `\\A` at the start and `\\z` at the end. Reserve `^` and `$` for intentional line-by-line parsing.",
+  "socratic_probe": "Could an embedded or trailing newline bypass `^`, `$`, or `\\Z` in a Ruby validation regex? Did you stop to anchor with `\\A` and `\\z`?",
+  "keywords": [
+    "ruby regex anchor whole string",
+    "ruby \\A \\z validation",
+    "ruby url format regex",
+    "ruby email identifier regex",
+    "ruby multiline regex anchor"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Regexp.html#class-Regexp-label-Anchors",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

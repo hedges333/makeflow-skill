@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-RUBY-DATA-0005",
+  "original_id": null,
+  "title": "Mutating String Literals Under frozen_string_literal and Chilled Strings",
+  "category": "DATA",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "FrozenError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accumulating or mutating strings in files with frozen_string_literal true or Ruby 3.4+ chilled literals",
+  "wound": "Appending with `<<`, `concat`, `gsub!`, or `force_encoding` on a string literal raises `FrozenError` under `# frozen_string_literal: true`. Edge-case branches fail only in production.",
+  "trap": "Developers initialize string builders with `buf = \"\"` and append `buf << chunk`, forgetting that literals are frozen.",
+  "circuit_breaker": "",
+  "reflex": "Allocate mutable string buffers explicitly with `String.new(capacity: n)` or `+\"...\"`. Prefer building large output via `Array#join` or `StringIO`.",
+  "socratic_probe": "Could an edge branch call `<<` or `force_encoding` on a frozen string literal? Should the accumulator use `String.new` or `Array#join` instead?",
+  "keywords": [
+    "frozen_string_literal true",
+    "ruby string buffer builder",
+    "ruby String.new capacity",
+    "ruby unary plus mutable string",
+    "ruby string append <<",
+    "ruby Array#join string building"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/syntax/comments_rdoc.html#label-frozen_string_literal+Directive",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

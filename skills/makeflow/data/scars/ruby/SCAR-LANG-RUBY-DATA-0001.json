@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-DATA-0001",
+  "original_id": null,
+  "title": "Shared Mutable Default Object in Hash.new(obj) and Array.new(n, obj)",
+  "category": "DATA",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing Ruby Hash or Array collections with default mutable containers",
+  "wound": "`Hash.new([])` and `Array.new(n, {})` return the exact same object instance for every missing key or index. Mutating one slot corrupts every other key or slot silently.",
+  "trap": "Developers pass a literal container like `[]` or `{}` to `Hash.new` or `Array.new` expecting a fresh copy per entry.",
+  "circuit_breaker": "If `Hash.new` or `Array.new` receives a mutable default object argument, stop and replace it with a block.",
+  "reflex": "Allocate fresh defaults per key or index using `Hash.new { |h, k| h[k] = [] }` and `Array.new(n) { {} }`.",
+  "socratic_probe": "Will `Hash.new([])` or `Array.new(n, {})` share one mutable container across all keys or indices? Did you stop to allocate fresh containers in a block?",
+  "keywords": [
+    "Hash.new default value",
+    "Array.new initial value",
+    "ruby hash of arrays",
+    "ruby matrix array initialization",
+    "ruby grouping hash default",
+    "ruby nested collection initialization"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Hash.html#method-c-new",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

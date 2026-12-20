@@ -1,0 +1,54 @@
+{
+  "id": "SCAR-LANG-RUBY-DB-0001",
+  "original_id": null,
+  "title": "ActiveRecord N+1 Queries and Preloaded Association Cache Bypass",
+  "category": "DB",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [
+    "rails",
+    "activerecord"
+  ],
+  "diagnostic_codes": [
+    "ActiveRecord::StrictLoadingViolationError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Querying and iterating ActiveRecord associations in Ruby on Rails applications",
+  "wound": "Reading an unpreloaded association inside a loop fires one SQL query per record. Calling `.count`, `.where`, or `.order` on an already-preloaded association bypasses memory and re-triggers N+1 SQL queries.",
+  "trap": "Developers add `includes(:comments)` and then call `post.comments.count` or `post.comments.where(active: true)` inside the loop, defeating eager loading.",
+  "circuit_breaker": "If a loop reads unpreloaded ActiveRecord associations or runs SQL methods on preloaded collections, stop and fix the query.",
+  "reflex": "Eager-load associations with `includes`, `preload`, or `eager_load`. Use `.size` or Ruby `.select` on loaded records and enable `strict_loading` in tests.",
+  "socratic_probe": "Does calling `.count` or `.where` inside the loop bypass the `includes` cache and fire N+1 queries? Did you halt to use `preload`, `.size`, and `strict_loading`?",
+  "keywords": [
+    "activerecord includes preload eager_load",
+    "rails association loop query",
+    "activerecord strict_loading",
+    "rails association count vs size",
+    "activerecord eager loading associations"
+  ],
+  "license": "MIT",
+  "reference_source": "Ruby on Rails API Documentation (rails/rails)",
+  "reference_url": "https://api.rubyonrails.org/classes/ActiveRecord/QueryMethods.html#method-i-includes",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

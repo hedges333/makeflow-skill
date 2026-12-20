@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-MATH-0001",
+  "original_id": null,
+  "title": "Binary Float Precision Drift in Currency and BigDecimal Construction From Float",
+  "category": "MATH",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing monetary, tax, pricing, or exact decimal calculations in Ruby",
+  "wound": "Ruby `Float` uses IEEE-754 binary arithmetic where `0.1 + 0.2 != 0.3`. Passing a `Float` into `BigDecimal(0.1, 16)` preserves binary rounding noise across financial ledgers.",
+  "trap": "Developers store prices as `Float` or construct `BigDecimal` from parsed JSON floats instead of strings or integer minor units.",
+  "circuit_breaker": "If billing math uses `Float` or constructs `BigDecimal` from a `Float`, stop and use integers or string `BigDecimal`.",
+  "reflex": "Store money as integer minor units (cents) or construct `BigDecimal` strictly from strings or integers (`BigDecimal(\"19.95\")`).",
+  "socratic_probe": "Does any pricing or ledger calculation use Ruby `Float` or pass a `Float` into `BigDecimal`? Did you stop to use integer cents or `BigDecimal(\"...\")` strings?",
+  "keywords": [
+    "ruby BigDecimal currency money",
+    "ruby financial calculation precision",
+    "ruby integer cents billing",
+    "ruby exact decimal arithmetic",
+    "ruby BigDecimal from string"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby BigDecimal Documentation (ruby/bigdecimal)",
+  "reference_url": "https://ruby.github.io/bigdecimal/BigDecimal.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

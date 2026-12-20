@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-RUBY-ARCH-0003",
+  "original_id": null,
+  "title": "Compact Namespace Definitions (class A::B) Omitting Outer Lexical Constant Lookup",
+  "category": "ARCH",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NameError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining namespaced Ruby classes and modules that reference sibling constants",
+  "wound": "Writing `class Billing::Invoice` omits `Billing` from `Module.nesting`. Unqualified references to `Tax` inside `Invoice` skip `Billing::Tax` and silently resolve to top-level `::Tax` or raise `NameError`.",
+  "trap": "Developers use compact `class A::B` notation assuming Ruby searches module `A` automatically for sibling constants.",
+  "circuit_breaker": "",
+  "reflex": "Nest module and class blocks explicitly (`module Billing; class Invoice`) whenever referencing sibling constants, or qualify constants explicitly from root (`::Billing::Tax`).",
+  "socratic_probe": "Does compact `class A::B` omit `A` from `Module.nesting` when resolving sibling constants? Will explicit `module A; class B` nesting prevent top-level constant shadowing?",
+  "keywords": [
+    "ruby Module.nesting constant lookup",
+    "ruby compact class namespace A::B",
+    "ruby nested module class definition",
+    "ruby sibling constant resolution",
+    "ruby top-level constant shadowing"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/syntax/modules_and_classes_rdoc.html#label-Nesting",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

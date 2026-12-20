@@ -1,0 +1,55 @@
+{
+  "id": "SCAR-LANG-RUBY-DB-0003",
+  "original_id": null,
+  "title": "ActiveRecord Nested Transactions Requiring requires_new for Savepoint Rollback",
+  "category": "DB",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [
+    "rails",
+    "activerecord"
+  ],
+  "diagnostic_codes": [
+    "ActiveRecord::Rollback",
+    "ActiveRecord::StatementInvalid"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Nesting ActiveRecord::Base.transaction blocks or rescuing database exceptions inside transactions",
+  "wound": "A nested `transaction` block without `requires_new: true` merges into the outer transaction. Raising `ActiveRecord::Rollback` inside the inner block is swallowed without rolling back inner writes.",
+  "trap": "Developers nest `Model.transaction` blocks expecting independent rollback behavior or rescue `StatementInvalid` in PostgreSQL without a savepoint, leaving the transaction aborted.",
+  "circuit_breaker": "If a nested ActiveRecord `transaction` relies on `ActiveRecord::Rollback` or rescues SQL errors without `requires_new: true`, stop immediately.",
+  "reflex": "Pass `requires_new: true` on nested `transaction` blocks that require savepoint isolation. Never rescue database statement exceptions inside an outer transaction without a savepoint.",
+  "socratic_probe": "Will raising `ActiveRecord::Rollback` inside a nested transaction without `requires_new: true` leave inner writes committed? Did you halt to enable `requires_new: true` savepoints?",
+  "keywords": [
+    "activerecord nested transaction requires_new",
+    "activerecord ActiveRecord::Rollback",
+    "rails transaction savepoint",
+    "activerecord rescue StatementInvalid transaction",
+    "rails database transaction block"
+  ],
+  "license": "MIT",
+  "reference_source": "Ruby on Rails API Documentation (rails/rails)",
+  "reference_url": "https://api.rubyonrails.org/classes/ActiveRecord/Transactions/ClassMethods.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

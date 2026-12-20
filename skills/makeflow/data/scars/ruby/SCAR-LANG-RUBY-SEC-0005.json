@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-RUBY-SEC-0005",
+  "original_id": null,
+  "title": "Path Traversal and Prefix Collision in File.join and File.expand_path",
+  "category": "SEC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames or archive entries beneath a base directory in Ruby",
+  "wound": "`File.join(base, rel)` allows `..` traversal, and checking `path.start_with?(base)` without a trailing `File::SEPARATOR` permits sibling directory escape like `/srv/data_secret` matching `/srv/data`. Symlinks also escape containment.",
+  "trap": "Developers join paths with `File.join` or check `File.expand_path(target).start_with?(base)` without trailing separator or symlink resolution.",
+  "circuit_breaker": "If user-supplied paths join a base directory without canonical `realpath` and trailing separator containment checks, stop immediately.",
+  "reflex": "Resolve the base with `File.realpath(base)` and target with `File.realpath` (or `File.expand_path` on new files). Assert `target.start_with?(root + File::SEPARATOR)`.",
+  "socratic_probe": "Could a `..` segment, symlink, or sibling prefix bypass `File.join` containment? Did you stop to check `File.realpath` with a trailing `File::SEPARATOR`?",
+  "keywords": [
+    "ruby File.join path",
+    "ruby File.expand_path containment",
+    "ruby File.realpath directory check",
+    "ruby Pathname safe file read",
+    "ruby resolve user upload path"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/File.html#method-c-realpath",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-TIME-0001",
+  "original_id": null,
+  "title": "Wall-Clock Time.now Jumps in Elapsed Duration Measurements Instead of CLOCK_MONOTONIC",
+  "category": "TIME",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring elapsed latencies, retry budgets, or deadline timers in Ruby",
+  "wound": "Subtracting `Time.now - started_at` breaks whenever NTP or clock adjustments shift the system wall clock backward or forward, producing negative latencies or premature timeouts.",
+  "trap": "Developers measure request duration or loop deadlines with `Time.now` because it is familiar for timestamps.",
+  "circuit_breaker": "If code measures elapsed intervals or deadlines using `Time.now`, stop and switch to `Process.clock_gettime(Process::CLOCK_MONOTONIC)`.",
+  "reflex": "Compute elapsed durations and retry deadlines with `Process.clock_gettime(Process::CLOCK_MONOTONIC)`. Reserve `Time.now.utc` for calendar timestamps.",
+  "socratic_probe": "Could an NTP wall-clock step distort elapsed time measured with `Time.now`? Did you halt to use `Process.clock_gettime(Process::CLOCK_MONOTONIC)` for durations and deadlines?",
+  "keywords": [
+    "ruby Process.clock_gettime CLOCK_MONOTONIC",
+    "ruby measure elapsed duration",
+    "ruby request latency timer",
+    "ruby retry deadline timer",
+    "ruby Time.now vs monotonic clock"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Process.html#method-c-clock_gettime",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

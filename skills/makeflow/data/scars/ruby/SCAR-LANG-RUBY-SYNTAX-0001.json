@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-RUBY-SYNTAX-0001",
+  "original_id": null,
+  "title": "Operator Precedence Trap Between and/or and Assignment vs &&/||",
+  "category": "SYNTAX",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing boolean expressions, fallback assignments, or chained conditionals in Ruby",
+  "wound": "Ruby gives `and`, `or`, and `not` lower precedence than `=`. Writing `user = find_cached or load_db` parses as `(user = find_cached) or load_db` and discards `load_db` from `user`.",
+  "trap": "Developers treat `and` and `or` as readable synonyms for `&&` and `||` inside assignments and return expressions.",
+  "circuit_breaker": "If an assignment or boolean predicate uses `and`, `or`, or `not`, stop and replace them with `&&`, `||`, or `!`.",
+  "reflex": "Use `&&`, `||`, and `!` for all boolean expressions and fallback assignments. Use explicit `if` or `unless` statements for control flow.",
+  "socratic_probe": "Does `=` bind tighter than `and` or `or` in your assignment expression? Did you halt to replace `and` and `or` with `&&`, `||`, or `if`?",
+  "keywords": [
+    "ruby and or vs && ||",
+    "ruby operator precedence assignment",
+    "ruby fallback value assignment",
+    "ruby boolean expression operators",
+    "ruby control flow or"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/syntax/precedence_rdoc.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

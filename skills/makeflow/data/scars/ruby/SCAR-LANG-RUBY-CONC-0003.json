@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-RUBY-CONC-0003",
+  "original_id": null,
+  "title": "Passing Unshareable Mutable Objects or Outer State Across Ractor Boundaries",
+  "category": "CONC",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "Ractor::IsolationError"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing parallel CPU workloads with Ruby Ractor actors",
+  "wound": "Accessing non-shareable constants, class variables, or captured outer variables inside a `Ractor` raises `Ractor::IsolationError`. Sending mutable objects triggers expensive deep copies unexpectedly.",
+  "trap": "Developers spawn `Ractor.new` blocks that read mutable module registries or pass large unfrozen hashes without `make_shareable` or `move: true`.",
+  "circuit_breaker": "If a `Ractor` references mutable outer state or sends large mutable payloads without `Ractor.make_shareable` or `move: true`, stop and isolate inputs.",
+  "reflex": "Pass explicit arguments into `Ractor.new`, freeze shared constants with `Ractor.make_shareable`, and pass `move: true` when transferring exclusive ownership of large payloads.",
+  "socratic_probe": "Does the `Ractor` block read any unshareable constant or outer mutable object? Did you halt to freeze inputs with `Ractor.make_shareable` or transfer ownership with `move: true`?",
+  "keywords": [
+    "ruby Ractor parallel execution",
+    "ruby Ractor.make_shareable",
+    "ruby Ractor send move true",
+    "ruby Ractor actor isolation",
+    "ruby parallel CPU worker"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Ractor.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

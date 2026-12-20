@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-RUBY-DATA-0003",
+  "original_id": null,
+  "title": "Mutating Non-String Hash Keys After Insertion Breaking Lookup Invariants",
+  "category": "DATA",
+  "languages": [
+    "ruby"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using Array, Hash, Struct, or custom objects as Ruby Hash or Set keys",
+  "wound": "Ruby copies and freezes unfrozen `String` keys automatically, but stores other mutable keys by reference. Mutating an `Array` or custom key after insertion makes lookup return `nil`.",
+  "trap": "Developers assume Ruby protects every `Hash` key like `String` keys or define `eql?` without matching `hash` on immutable fields.",
+  "circuit_breaker": "If a mutable object enters a `Hash` or `Set` as a key, stop and freeze it or use immutable values.",
+  "reflex": "Use `Symbol`, frozen `String`, `Integer`, or `Data.define` keys. Freeze composite keys before insertion and pair `eql?` with `hash` over immutable fields only.",
+  "socratic_probe": "Could mutating an `Array` or custom `Hash` key alter its bucket hash after insertion? Did you halt to freeze composite keys or use `Data.define`?",
+  "keywords": [
+    "ruby hash key object",
+    "ruby custom eql? hash",
+    "ruby array as hash key",
+    "ruby Set custom object",
+    "ruby Hash#rehash",
+    "ruby composite lookup key"
+  ],
+  "license": "BSD-2-Clause",
+  "reference_source": "Official Ruby Documentation (ruby/ruby)",
+  "reference_url": "https://docs.ruby-lang.org/en/master/Hash.html#class-Hash-label-Hash+Keys",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
