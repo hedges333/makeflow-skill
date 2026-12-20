@@ -95,6 +95,40 @@ def _classify_scar_tier(
   return "bundled"
 
 
+def _resolve_axis_tier(
+    scar_id: Optional[str],
+    explicit_tier: str,
+    tiers_by_scar: Dict[str, List[str]],
+    *,
+    core_md_ids: Optional[FrozenSet[str]] = None,
+) -> Optional[str]:
+  """Resolve canonical ``source_tier`` for an ``axis_events`` row without misattribution.
+
+  Args:
+    scar_id: Normalized uppercase scar identifier, or ``None`` for run-level rows.
+    explicit_tier: Lowercase explicit tier supplied by the caller or triage entry.
+    tiers_by_scar: Mapping from uppercase scar ID to deduplicated exposed tiers
+      observed in the current run.
+    core_md_ids: Optional preloaded Tier 1a core-md scar ID set.
+
+  Returns:
+    Explicit valid ``source_tier`` when provided, the sole exposed tier when
+    unambiguous, ``None`` when ``scar_id`` is absent or exposed across multiple
+    colliding tiers without explicit disambiguation, or ``_classify_scar_tier``
+    fallback when ``scar_id`` was not exposed in the run.
+  """
+  if explicit_tier in VALID_SOURCE_TIERS:
+    return explicit_tier
+  if not scar_id:
+    return None
+  exposed_tiers = tiers_by_scar.get(scar_id, ())
+  if len(exposed_tiers) == 1:
+    return exposed_tiers[0]
+  if len(exposed_tiers) > 1:
+    return None
+  return _classify_scar_tier(scar_id, core_md_ids=core_md_ids)
+
+
 def compute_repo_fingerprint(workspace_dir: str) -> str:
   """Compute a non-reversible local SHA-256 fingerprint for a workspace directory.
 
@@ -745,9 +779,10 @@ class ScarTelemetryStore:
         else self._deterministic_run_id(clean_fp, raw_ticket, completed_at)
     )
 
+    core_md_ids = load_core_md_scar_ids()
     exposures: List[Tuple[str, str, str]] = []
     seen_exposures: Set[Tuple[str, str, str]] = set()
-    tier_by_scar: Dict[str, str] = {}
+    tiers_by_scar: Dict[str, List[str]] = {}
     for item in receipt.scars_exposed:
       if not isinstance(item, dict):
         continue
@@ -757,12 +792,18 @@ class ScarTelemetryStore:
       raw_tier = str(
           item.get("sourceTier") or item.get("source_tier") or ""
       ).strip().lower()
-      tier = raw_tier if raw_tier in VALID_SOURCE_TIERS else _classify_scar_tier(sid)
+      tier = (
+          raw_tier
+          if raw_tier in VALID_SOURCE_TIERS
+          else _classify_scar_tier(sid, core_md_ids=core_md_ids)
+      )
       raw_kind = str(
           item.get("exposureKind") or item.get("exposure_kind") or "queried"
       ).strip().lower()
       kind = raw_kind if raw_kind in VALID_EXPOSURE_KINDS else "queried"
-      tier_by_scar.setdefault(sid, tier)
+      tier_list = tiers_by_scar.setdefault(sid, [])
+      if tier not in tier_list:
+        tier_list.append(tier)
       key = (sid, tier, kind)
       if key not in seen_exposures:
         seen_exposures.add(key)
@@ -772,7 +813,13 @@ class ScarTelemetryStore:
       if not isinstance(raw_cited, str) or not raw_cited.strip():
         continue
       sid = raw_cited.strip().upper()
-      tier = tier_by_scar.get(sid, _classify_scar_tier(sid))
+      exposed_tiers = tiers_by_scar.get(sid, ())
+      if len(exposed_tiers) == 1:
+        tier = exposed_tiers[0]
+      elif len(exposed_tiers) > 1:
+        continue
+      else:
+        tier = _classify_scar_tier(sid, core_md_ids=core_md_ids)
       key = (sid, tier, "cited")
       if key not in seen_exposures:
         seen_exposures.add(key)
@@ -780,9 +827,9 @@ class ScarTelemetryStore:
 
     axis_rows: List[Tuple[Optional[str], Optional[str], str, str, str]] = []
     first_axis: Optional[str] = None
-    scar_axis_by_key: Dict[Tuple[str, str], str] = {}
+    scar_entry_by_key: Dict[Tuple[str, str], Tuple[int, str, str]] = {}
     scar_id_disps = ("saved", "hybrid", "automated")
-    for entry in receipt.axis_triage:
+    for idx, entry in enumerate(receipt.axis_triage):
       ax = str(entry.get("axis") or "").strip().lower()
       if ax in VALID_TRI_AXIS:
         if first_axis is None:
@@ -793,11 +840,18 @@ class ScarTelemetryStore:
         entry_sid = str(
             entry.get("scarId") or entry.get("scar_id") or ""
         ).strip().upper()
+        entry_tier = str(
+            entry.get("sourceTier") or entry.get("source_tier") or ""
+        ).strip().lower()
         if entry_sid and entry_disp in scar_id_disps:
-          scar_axis_by_key.setdefault((entry_disp, entry_sid), ax)
+          valid_tier = entry_tier if entry_tier in VALID_SOURCE_TIERS else ""
+          scar_entry_by_key.setdefault(
+              (entry_disp, entry_sid), (idx, ax, valid_tier)
+          )
     primary_axis = first_axis or "axis1"
 
     recorded_scar_keys: Set[Tuple[str, str]] = set()
+    consumed_triage_indices: Set[int] = set()
     for disp_key, id_seq in (
         ("saved", receipt.saved_scar_ids),
         ("hybrid", receipt.hybrid_scar_ids),
@@ -806,11 +860,22 @@ class ScarTelemetryStore:
       for sid in id_seq:
         norm_sid = sid.strip().upper()
         if norm_sid:
-          ax_val = scar_axis_by_key.get((disp_key, norm_sid), primary_axis)
+          matched_entry = scar_entry_by_key.get((disp_key, norm_sid))
+          if matched_entry is not None:
+            matched_idx, ax_val, explicit_tier = matched_entry
+            consumed_triage_indices.add(matched_idx)
+          else:
+            ax_val, explicit_tier = primary_axis, ""
+          tier_val = _resolve_axis_tier(
+              norm_sid,
+              explicit_tier,
+              tiers_by_scar,
+              core_md_ids=core_md_ids,
+          )
           axis_rows.append(
               (
                   norm_sid,
-                  _classify_scar_tier(norm_sid),
+                  tier_val,
                   ax_val,
                   disp_key,
                   completed_at,
@@ -818,7 +883,9 @@ class ScarTelemetryStore:
           )
           recorded_scar_keys.add((disp_key, norm_sid))
 
-    for entry in receipt.axis_triage:
+    for idx, entry in enumerate(receipt.axis_triage):
+      if idx in consumed_triage_indices:
+        continue
       ax = str(entry.get("axis") or "").strip().lower()
       if ax not in VALID_TRI_AXIS:
         continue
@@ -826,19 +893,19 @@ class ScarTelemetryStore:
       if disp not in VALID_AXIS_DISPOSITIONS:
         continue
       raw_sid = str(entry.get("scarId") or entry.get("scar_id") or "").strip().upper()
-      if disp in scar_id_disps and (
-          (raw_sid and (disp, raw_sid) in recorded_scar_keys)
-          or (not raw_sid and any(k[0] == disp for k in recorded_scar_keys))
+      if disp in scar_id_disps and not raw_sid and any(
+          k[0] == disp for k in recorded_scar_keys
       ):
         continue
-      sid_val = raw_sid if raw_sid else None
       raw_tier = str(
           entry.get("sourceTier") or entry.get("source_tier") or ""
       ).strip().lower()
-      tier_val = (
-          raw_tier
-          if raw_tier in VALID_SOURCE_TIERS
-          else (_classify_scar_tier(sid_val) if sid_val else None)
+      sid_val = raw_sid if raw_sid else None
+      tier_val = _resolve_axis_tier(
+          sid_val,
+          raw_tier,
+          tiers_by_scar,
+          core_md_ids=core_md_ids,
       )
       axis_rows.append((sid_val, tier_val, ax, disp, completed_at))
 
@@ -977,8 +1044,6 @@ class ScarTelemetryStore:
             f"{', '.join(VALID_SOURCE_TIERS)}."
         )
       norm_tier = cand_tier
-    elif norm_sid is not None:
-      norm_tier = _classify_scar_tier(norm_sid)
 
     ts = recorded_at or _utc_now_iso()
     conn = self._connect_rw()
@@ -987,6 +1052,24 @@ class ScarTelemetryStore:
       cur.execute("SELECT 1 FROM ticket_runs WHERE run_id = ?", (run_id,))
       if cur.fetchone() is None:
         raise ValueError(f"Telemetry run '{run_id}' does not exist.")
+      if norm_tier is None and norm_sid is not None:
+        cur.execute(
+            "SELECT DISTINCT LOWER(TRIM(source_tier)) FROM scar_exposures "
+            "WHERE run_id = ? AND scar_id = ?",
+            (run_id, norm_sid),
+        )
+        exposed_tiers = list(
+            dict.fromkeys(
+                str(row[0]).strip().lower()
+                for row in cur.fetchall()
+                if row and str(row[0] or "").strip()
+            )
+        )
+        norm_tier = _resolve_axis_tier(
+            norm_sid,
+            "",
+            {norm_sid: exposed_tiers} if exposed_tiers else {},
+        )
       cur.execute(
           """
           INSERT INTO axis_events (
@@ -1281,9 +1364,10 @@ class ScarTelemetryStore:
           for ev_sid, ev_tier, ax, _ in events:
             if ax != target_ax:
               continue
-            if ev_tier is not None and ev_tier != source_tier:
-              continue
-            if ev_sid is None or ev_sid == scar_id:
+            if ev_sid is None:
+              if ev_tier is None or ev_tier == source_tier:
+                return True
+            elif ev_sid == scar_id and ev_tier == source_tier:
               return True
           return False
 
