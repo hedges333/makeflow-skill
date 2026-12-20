@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-SYS-0002",
+  "original_id": null,
+  "title": "Truncating `fgetc` or `getchar` Return Values Into `char` Breaking `EOF` Detection",
+  "category": "SYS",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading streams byte-by-byte with `fgetc`, `getc`, `getchar`, or `getopt` in C",
+  "wound": "Storing `fgetc()` in `char c` truncates `int` return values. On signed `char` platforms, byte `0xFF` terminates reading early as `EOF` (`-1`). On unsigned `char` platforms (like ARM Linux), `c != EOF` loops forever.",
+  "trap": "Developers declare `char c = getchar();` because the loop processes characters, missing that `EOF` requires `int` width.",
+  "circuit_breaker": "If `fgetc`, `getc`, `getchar`, or `getopt` stores its result in `char` instead of `int`, halt immediately.",
+  "reflex": "Always store `fgetc`, `getc`, `getchar`, and `getopt` results in `int c` and compare against `EOF` or `-1` before narrowing to `unsigned char`.",
+  "socratic_probe": "Does this loop store `fgetc`, `getchar`, or `getopt` in `char` instead of `int`? Did you halt to declare the variable `int`?",
+  "keywords": [
+    "c fgetc getchar loop",
+    "read file byte by byte c",
+    "getopt return value loop c",
+    "c eof check stream",
+    "arm unsigned char portability c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/FIO34-C.+Distinguish+between+characters+read+from+a+file+and+EOF+or+WEOF",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-SYNTAX-0002",
+  "original_id": null,
+  "title": "Unsequenced Side Effects on One Object and Unspecified Function-Argument Evaluation Order",
+  "category": "SYNTAX",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing compound expressions with `++`/`--`, assignments, or stateful function calls inside one statement or argument list in C",
+  "wound": "Modifying and reading the same scalar without a sequence point (`a[i] = i++`, `f(x++, x)`) is undefined behavior. Function arguments evaluate in unspecified order, so `f(read_u16(s), read_u16(s))` swaps fields between GCC and Clang.",
+  "trap": "Developers chain `++` operators or stateful stream readers inside one function call assuming left-to-right evaluation.",
+  "circuit_breaker": "If one expression mutates a reused variable or calls multiple stateful readers as arguments, halt and split statements.",
+  "reflex": "Assign each stateful read or increment to its own local variable in separate statements before calling functions or indexing arrays.",
+  "socratic_probe": "Does this call or expression depend on left-to-right argument order or combine `++` with another access? Did you halt to split statements explicitly?",
+  "keywords": [
+    "c function argument evaluation order",
+    "c increment expression sequence point",
+    "stream reader function arguments c",
+    "c compound expression side effects",
+    "parser read next token c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/EXP30-C.+Do+not+depend+on+the+order+of+evaluation+for+side+effects",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

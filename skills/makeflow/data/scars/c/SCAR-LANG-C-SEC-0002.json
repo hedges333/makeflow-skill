@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0002",
+  "original_id": null,
+  "title": "`strncpy` Missing NUL Termination and Unbounded Tail Zero-Padding",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Copying bounded strings into fixed-size character arrays in C",
+  "wound": "Calling `strncpy(dst, src, sizeof(dst))` omits the trailing `'\\0'` whenever `strlen(src) >= sizeof(dst)`, causing later string reads to scan past the buffer. It also zero-fills the entire remaining buffer.",
+  "trap": "Developers treat `strncpy` as a drop-in bounded string copy function that always writes a NUL terminator.",
+  "circuit_breaker": "If code copies C strings with `strncpy`, halt and replace it with explicit length-checked copying.",
+  "reflex": "Copy bounded strings with `strnlen` plus `memcpy` and write `dst[copy_len] = '\\0'`, or use `snprintf` and verify truncation.",
+  "socratic_probe": "Will `strncpy` omit the NUL terminator when source length meets destination capacity? Did you halt to use bounded `memcpy` with explicit `'\\0'`?",
+  "keywords": [
+    "c bounded string copy",
+    "strncpy fixed buffer",
+    "copy string into char array",
+    "null terminated string copy c",
+    "strnlen memcpy string"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/STR32-C.+Do+not+pass+a+non-null-terminated+character+sequence+to+a+library+function+that+expects+a+string",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

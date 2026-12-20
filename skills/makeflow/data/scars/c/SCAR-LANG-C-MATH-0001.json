@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-MATH-0001",
+  "original_id": null,
+  "title": "Signed Integer Overflow Undefined Behavior and Eliminated Post-Hoc Bounds Checks",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing signed integer addition, subtraction, or multiplication on external sizes, offsets, or counters in C",
+  "wound": "Signed integer overflow triggers undefined behavior in C. Optimizing compilers assume overflow never occurs and delete post-overflow checks like `a + b < a`, letting bounds checks pass silently.",
+  "trap": "Developers test signed overflow after adding values, assuming two's-complement wraparound behaves deterministically under `-O2` optimization.",
+  "circuit_breaker": "If signed arithmetic checks overflow after executing `a + b` or `a * b`, halt and move checks before the operation.",
+  "reflex": "Check both operand signs before computing (`(b > 0 && a > INT_MAX - b)` or `(b < 0 && a < INT_MIN - b)`), or use C23 `<stdckdint.h>` `ckd_add` and `ckd_mul`. Test arithmetic boundaries under `-fsanitize=undefined`.",
+  "socratic_probe": "Could optimizing compilers delete a post-addition signed overflow check here? Did you halt to validate signed bounds before the operation?",
+  "keywords": [
+    "c signed integer addition",
+    "bounds check int max",
+    "stdckdint ckd_add ckd_mul",
+    "integer range validation c",
+    "signed arithmetic offset calculation"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/INT32-C.+Ensure+that+operations+on+signed+integers+do+not+result+in+overflow",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

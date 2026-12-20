@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-SYNTAX-0003",
+  "original_id": null,
+  "title": "Side Effects and Required Runtime Checks Placed Inside `assert()` Stripped Under `-DNDEBUG`",
+  "category": "SYNTAX",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using `<assert.h>` assertions to check return values, state transitions, or external inputs in C",
+  "wound": "Compiling release builds with `-DNDEBUG` removes every `assert(...)` call completely. Code like `assert(init_db() == 0)` or `assert(len <= max_len)` skips initialization and disables security checks in production.",
+  "trap": "Developers wrap mutating calls or external-input validation inside `assert()` because local test builds keep `NDEBUG` undefined.",
+  "circuit_breaker": "If `assert()` wraps a mutating call or validates runtime input, halt and move the check into permanent control flow.",
+  "reflex": "Keep `assert()` strictly side-effect-free for internal developer invariants. Execute every mutating call and runtime validation in explicit `if (...)` branches that survive `-DNDEBUG`.",
+  "socratic_probe": "Will compiling with `-DNDEBUG` remove a required side effect or runtime guard inside `assert()`? Did you halt to use an explicit `if` check?",
+  "keywords": [
+    "c assert macro release build",
+    "c runtime invariant check",
+    "assert function return value c",
+    "c defensive validation check",
+    "c release build macro"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM / Clang-Tidy Documentation (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/assert-side-effect.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

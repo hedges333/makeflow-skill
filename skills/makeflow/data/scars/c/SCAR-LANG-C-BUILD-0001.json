@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-BUILD-0001",
+  "original_id": null,
+  "title": "Declaring Reserved Identifiers Starting With `_` Followed by Uppercase or Double Underscore",
+  "category": "BUILD",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Naming header include guards, internal macros, file-scope helpers, or struct tags in C headers and sources",
+  "wound": "Identifiers starting with `__` or `_` followed by an uppercase letter (such as `_MY_HEADER_H` or `__UTIL_H`) are reserved by ISO C. Collisions with libc or compiler macros silently break builds across platforms and toolchain upgrades.",
+  "trap": "Developers prefix header include guards or private macro names with `_` or `__` by habit because `-Wall -Wextra` does not warn on reserved identifiers.",
+  "circuit_breaker": "If a header guard, macro, or symbol starts with `__` or `_` plus an uppercase letter, halt and rename it.",
+  "reflex": "Name header guards after the package and path without leading underscores (`PKG_MODULE_H_INCLUDED`). Use trailing underscores or module prefixes for internal identifiers.",
+  "socratic_probe": "Does any header guard, macro, or symbol begin with `__` or `_` followed by an uppercase letter? Did you halt to remove the reserved leading underscore?",
+  "keywords": [
+    "c header include guard naming",
+    "c internal macro naming convention",
+    "c private identifier prefix",
+    "c portable header guard",
+    "c standard library symbol naming"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/DCL37-C.+Do+not+declare+or+define+a+reserved+identifier",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

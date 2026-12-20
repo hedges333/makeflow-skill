@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0002",
+  "original_id": null,
+  "title": "Comparing or Serializing Structs With `memcmp` or Raw Writes Including Padding Bytes",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing two C structs for equality, hashing structs, or writing structs to disk, sockets, or IPC",
+  "wound": "Alignment padding bytes inside C structs hold indeterminate stack or heap contents even after every field is assigned. Calling `memcmp(&a, &b, sizeof(a))` reports false inequality, and raw `write()` leaks uninitialized memory.",
+  "trap": "Developers use `memcmp` as a quick struct equality check or serialize a struct directly to a socket assuming field assignment initializes the entire object.",
+  "circuit_breaker": "If code compares structs with `memcmp` or writes raw structs to external I/O, halt and operate field by field.",
+  "reflex": "Write an explicit field-by-field comparator function for structs. Serialize fixed wire formats field by field, or zero-fill padding explicitly with `memset` before hashing.",
+  "socratic_probe": "Do struct alignment padding bytes hold indeterminate values during `memcmp` or serialization? Did you halt to compare and serialize fields explicitly?",
+  "keywords": [
+    "c struct equality compare",
+    "memcmp struct c",
+    "serialize c struct to buffer",
+    "c struct alignment padding",
+    "hash struct bytes c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/EXP42-C.+Do+not+compare+padding+data",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

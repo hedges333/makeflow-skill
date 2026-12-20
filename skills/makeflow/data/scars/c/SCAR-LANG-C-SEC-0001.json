@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0001",
+  "original_id": null,
+  "title": "Strict Aliasing Violations and Incompatible Pointer Casts in Type Punning",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reinterpreting raw byte buffers, floats, or network packets as typed values or structs in C",
+  "wound": "Dereferencing a pointer cast to an incompatible type like `*(uint32_t *)buf` violates strict aliasing and alignment rules. Optimizing compilers reorder loads and silently read stale values.",
+  "trap": "Developers cast `uint8_t *` or `float *` buffers directly to `uint32_t *` for perceived zero-copy speed, expecting compilers to emit simple memory loads.",
+  "circuit_breaker": "If code casts a pointer to an unrelated non-character type and dereferences it, halt and replace the cast with `memcpy`.",
+  "reflex": "Copy bytes into a properly typed local variable using `memcpy(&val, buf, sizeof(val))`. Optimizing compilers lower fixed-size `memcpy` into a single register load.",
+  "socratic_probe": "Does this pointer cast access an object through an incompatible or unaligned type? Did you halt to copy through `memcpy` instead?",
+  "keywords": [
+    "c type punning float uint32",
+    "parse binary packet buffer c",
+    "read uint32 from byte array",
+    "c strict aliasing memcpy",
+    "network byte order deserialization c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/EXP39-C.+Do+not+access+a+variable+through+a+pointer+of+an+incompatible+type",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

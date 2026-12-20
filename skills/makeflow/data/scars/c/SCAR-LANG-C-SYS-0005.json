@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-C-SYS-0005",
+  "original_id": null,
+  "title": "Time-of-Check to Time-of-Use (`TOCTOU`) File Races Using `access` or `stat` Before `open`",
+  "category": "SYS",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Checking file existence, permissions, or ownership before opening or creating files on shared filesystems in C",
+  "wound": "Calling `access(path, ...)` or `stat(path, ...)` before `open(path, ...)` creates a race window where another process swaps `path` for a symlink, letting privileged code overwrite arbitrary files.",
+  "trap": "Developers check file metadata by path string first before opening the file descriptor, assuming the path resolves to the same inode across both syscalls.",
+  "circuit_breaker": "If code validates a path with `access()` or `stat()` before calling `open()` or `fopen()`, halt immediately.",
+  "reflex": "Open the descriptor first with atomic flags (`O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC`), then inspect metadata via `fstat(fd, &st)` on the open handle.",
+  "socratic_probe": "Can another process replace this pathname between `stat` or `access` and `open`? Did you halt to open with `O_NOFOLLOW` and inspect via `fstat`?",
+  "keywords": [
+    "posix stat before open c",
+    "c create file securely",
+    "o_creat o_excl o_nofollow",
+    "fstat open file descriptor c",
+    "check file exists before open c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/FIO45-C.+Avoid+TOCTOU+race+conditions+while+accessing+files",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

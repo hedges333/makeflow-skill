@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0007",
+  "original_id": null,
+  "title": "Interleaving Reads and Writes on Update (`r+`/`w+`) `FILE *` Streams Without Seeking or Flushing",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing both input (`fread`, `fgets`) and output (`fwrite`, `fprintf`) on the same `FILE *` opened with `+` update mode in C",
+  "wound": "Switching directly between `fread` and `fwrite` on a `\"r+\"` or `\"w+\"` stream invokes undefined behavior under ISO C. Stdio buffers then write at wrong offsets or drop bytes silently.",
+  "trap": "Developers alternate `fread` and `fwrite` on an update stream assuming stdio synchronizes its internal read and write buffers automatically.",
+  "circuit_breaker": "If an update `FILE *` stream switches between input and output without an intervening seek or flush, halt immediately.",
+  "reflex": "Call `fflush`, `fseek`, `fsetpos`, or `rewind` before switching from output to input. Call `fseek`, `fsetpos`, or `rewind` before switching from input to output.",
+  "socratic_probe": "Does this update `FILE *` stream switch between reading and writing without positioning or flushing? Did you halt to call `fseek` before writing and `fflush` or `fseek` before reading?",
+  "keywords": [
+    "c fopen r+ read write",
+    "stdio fread fwrite update stream",
+    "fseek fflush file stream c",
+    "in place file update c",
+    "c binary file record update"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/FIO39-C.+Do+not+alternately+input+and+output+from+a+stream+without+an+intervening+flush+or+positioning+call",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0003",
+  "original_id": null,
+  "title": "`snprintf` Truncation Return Value Used Directly for Buffer Offset Advancement",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Appending formatted text sequentially into a fixed buffer using `snprintf` or `vsnprintf` in C",
+  "wound": "`snprintf` returns the character count that would have been written without truncation, or a negative value on encoding failure. Writing `pos += snprintf(buf + pos, cap - pos, ...)` pushes `pos` past `cap` and underflows `cap - pos`.",
+  "trap": "Developers assume `snprintf` returns the exact number of bytes actually stored inside the destination buffer.",
+  "circuit_breaker": "If code adds `snprintf` return values directly to a cursor without checking `< 0` and `>= remaining`, halt immediately.",
+  "reflex": "Store `int n = snprintf(buf + pos, rem, ...)`. Reject `n < 0` or `(size_t)n >= rem` before advancing `pos += (size_t)n`.",
+  "socratic_probe": "What happens to `cap - pos` if `snprintf` truncates or returns a negative code? Did you halt to verify `n >= 0` and `(size_t)n < rem`?",
+  "keywords": [
+    "snprintf append buffer loop",
+    "c format string cursor",
+    "vsnprintf remaining buffer size",
+    "build formatted string c",
+    "snprintf return value check"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/STR31-C.+Guarantee+that+storage+for+strings+has+sufficient+space+for+character+data+and+the+null+terminator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

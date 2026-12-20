@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-C-SYS-0001",
+  "original_id": null,
+  "title": "Calling Non-Async-Signal-Safe Functions Inside POSIX Signal Handlers",
+  "category": "SYS",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [
+    "SIGTERM",
+    "SIGINT"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing `sigaction` or `signal` handlers for `SIGINT`, `SIGTERM`, `SIGCHLD`, or timers in C",
+  "wound": "Calling `printf`, `fprintf`, `malloc`, `free`, `syslog`, or `pthread_mutex_lock` inside a signal handler re-enters interrupted libc locks, permanently freezing the process or corrupting the heap.",
+  "trap": "Developers log shutdown notices or free resources directly inside a `SIGTERM` handler because simple tests rarely interrupt mid-`malloc`.",
+  "circuit_breaker": "If a POSIX signal handler calls stdio, heap allocation, or mutex locks, halt immediately.",
+  "reflex": "Set only a `volatile sig_atomic_t` flag or call async-signal-safe `write()` on a self-pipe inside the handler. Save and restore `errno` around any handler syscall.",
+  "socratic_probe": "Does this signal handler invoke any non-async-signal-safe call like `printf`, `malloc`, or locks? Did you halt to set a `volatile sig_atomic_t` flag or self-pipe?",
+  "keywords": [
+    "c sigaction signal handler",
+    "posix sigterm sigint handler c",
+    "sig_atomic_t shutdown flag c",
+    "self pipe trick signal c",
+    "async signal safe handler c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/SIG30-C.+Call+only+asynchronous-safe+functions+within+signal+handlers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

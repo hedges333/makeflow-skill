@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0005",
+  "original_id": null,
+  "title": "Applying `sizeof` to Decayed Array Parameters or Pointer Variables Instead of Pointees",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing element counts, clearing buffers with `memset`, or sizing `malloc` allocations in C functions",
+  "wound": "Function parameters declared as `int arr[16]` decay to `int *`, so `sizeof(arr)` returns pointer size (8 bytes) instead of array size. Writing `malloc(n * sizeof(ptr))` or `memset(p, 0, sizeof(p))` under-allocates or clears only 8 bytes.",
+  "trap": "Developers use `sizeof(buf)` inside helper functions or write `sizeof(ptr)` instead of `sizeof(*ptr)` when sizing allocations.",
+  "circuit_breaker": "If `sizeof` is applied to a pointer or array parameter to compute buffer byte length, halt immediately.",
+  "reflex": "Pass explicit `(ptr, len)` parameters to every array helper. Size allocations and clears with `sizeof(*ptr)` rather than `sizeof(ptr)` or duplicated type names.",
+  "socratic_probe": "Does `sizeof` evaluate a decayed pointer parameter or pointer variable instead of the pointee? Did you halt to pass explicit lengths and use `sizeof(*ptr)`?",
+  "keywords": [
+    "c sizeof array parameter",
+    "malloc sizeof pointer c",
+    "memset struct pointer size",
+    "c array length helper",
+    "pass buffer ptr len c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/ARR01-C.+Do+not+apply+the+sizeof+operator+to+a+pointer+when+taking+the+size+of+an+array",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

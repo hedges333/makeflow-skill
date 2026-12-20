@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-CONC-0003",
+  "original_id": null,
+  "title": "Data Races From Concurrent Writes to Adjacent Struct Bit-Fields Sharing One Memory Location",
+  "category": "CONC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing independent per-thread flags or counters as adjacent bit-fields inside one C struct",
+  "wound": "Adjacent non-zero-width bit-fields occupy a single C memory location updated via non-atomic read-modify-write instructions. Two threads writing separate bit-fields in the same struct silently clobber each other's bits.",
+  "trap": "Developers assume distinct named fields in a struct can be mutated independently by different threads without locking.",
+  "circuit_breaker": "If multiple threads mutate separate bit-fields inside the same struct without shared synchronization, halt immediately.",
+  "reflex": "Guard shared bit-field structs with one mutex or use separate atomic fields. Otherwise insert a zero-width bit-field (`unsigned int : 0;`) between them.",
+  "socratic_probe": "Could two threads concurrently modify adjacent bit-fields sharing the same memory word? Did you halt to separate memory locations or lock the struct?",
+  "keywords": [
+    "c struct bit field flags",
+    "multithreaded struct fields c",
+    "adjacent bitfields shared struct",
+    "c compact flags struct",
+    "zero width bitfield separator"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/CON32-C.+Prevent+data+races+when+accessing+bit-fields+from+multiple+threads",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

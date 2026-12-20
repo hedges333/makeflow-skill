@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-API-0001",
+  "original_id": null,
+  "title": "Passing Signed `char` Directly to `<ctype.h>` Classification and Case Functions",
+  "category": "API",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling `isspace`, `isdigit`, `isalpha`, `isalnum`, `tolower`, or `toupper` on characters from `char *` strings in C",
+  "wound": "`<ctype.h>` functions accept only `EOF` or values representable as `unsigned char`. Passing a negative signed `char` (such as any UTF-8 byte `>= 0x80`) indexes negatively into libc lookup tables, triggering undefined behavior.",
+  "trap": "Developers pass `str[i]` of type `char` directly into `isspace(str[i])` or `tolower(str[i])`, which works on ASCII tests and breaks on UTF-8 or high bytes.",
+  "circuit_breaker": "If a `<ctype.h>` call receives a plain `char` argument without an `(unsigned char)` cast, halt and add the cast.",
+  "reflex": "Always cast `char` values via `(unsigned char)c` before passing them to any `<ctype.h>` function (`isspace((unsigned char)str[i])`).",
+  "socratic_probe": "Could a UTF-8 or high byte become negative when passed as plain `char` to `<ctype.h>`? Did you halt to cast via `(unsigned char)`?",
+  "keywords": [
+    "c isspace isdigit tolower",
+    "ctype character classification c",
+    "parse ascii token c",
+    "trim whitespace string c",
+    "case insensitive compare c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/STR37-C.+Arguments+to+character-handling+functions+must+be+representable+as+an+unsigned+char",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

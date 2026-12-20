@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-C-SEC-0004",
+  "original_id": null,
+  "title": "`realloc` Overwriting the Original Pointer and Zero-Size `realloc` Portability Trap",
+  "category": "SEC",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Growing or shrinking dynamically allocated buffers with `realloc` in C",
+  "wound": "Writing `ptr = realloc(ptr, new_size)` overwrites `ptr` with `NULL` when allocation cannot grow, permanently losing the still-allocated original block. Calling `realloc(ptr, 0)` is undefined behavior in C23 and inconsistent across libc platforms.",
+  "trap": "Developers reassign `ptr` directly from `realloc` or call `realloc(ptr, 0)` as shorthand for freeing a buffer.",
+  "circuit_breaker": "If `realloc` assigns directly into the original pointer or accepts `new_size == 0`, halt and use a temporary pointer.",
+  "reflex": "Handle `new_size == 0` with explicit `free(ptr)` and `ptr = NULL`. Assign `void *tmp = realloc(ptr, new_size)` and overwrite `ptr` only when `tmp != NULL`.",
+  "socratic_probe": "If `realloc` returns `NULL`, does the original pointer survive for cleanup? Did you halt to use a temporary pointer and reject zero-size `realloc`?",
+  "keywords": [
+    "c dynamic array resize",
+    "realloc grow buffer",
+    "resize heap allocation c",
+    "dynamic vector push c",
+    "realloc temporary pointer"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM / Clang-Tidy Documentation (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/suspicious-realloc-usage.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

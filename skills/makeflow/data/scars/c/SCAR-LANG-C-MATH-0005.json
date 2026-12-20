@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-MATH-0005",
+  "original_id": null,
+  "title": "Unsigned Integer Wraparound in Allocation Size and Remaining-Space Math",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing heap allocation sizes (`count * sizeof(T)`), header plus payload lengths, or remaining buffer space with `size_t` in C",
+  "wound": "Unsigned `size_t` multiplication `count * sizeof(T)` or subtraction `cap - offset` wraps silently modulo $2^{64}$, allocating a tiny heap buffer that immediately overflows on subsequent writes.",
+  "trap": "Developers rely on unsigned arithmetic never being undefined behavior and forget that silent wraparound turns huge counts into small allocations.",
+  "circuit_breaker": "If `malloc` or `realloc` multiplies untrusted counts or subtracts `size_t` lengths without wrap checks, halt immediately.",
+  "reflex": "Use `calloc(count, sizeof(*ptr))` or verify `count <= SIZE_MAX / sizeof(*ptr)` before allocating. Verify `offset <= cap` before computing `cap - offset`.",
+  "socratic_probe": "Could `count * sizeof(*ptr)` or `cap - offset` wrap silently in `size_t`? Did you halt to check `SIZE_MAX` or call `calloc`?",
+  "keywords": [
+    "malloc count sizeof allocation",
+    "size_t allocation calculation",
+    "calloc array allocation c",
+    "remaining buffer space subtraction",
+    "unsigned size calculation c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/INT30-C.+Ensure+that+unsigned+integer+operations+do+not+wrap",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

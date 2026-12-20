@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-C-MATH-0003",
+  "original_id": null,
+  "title": "Implicit Signed-to-Unsigned Promotion Bypassing Buffer Bounds Checks",
+  "category": "MATH",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing or combining signed integers (`int`, `ssize_t`, `ptrdiff_t`) with unsigned `size_t` lengths in C",
+  "wound": "Usual arithmetic conversions promote negative signed values to huge `size_t` integers when compared or added with unsigned operands, bypassing `len < max_len` guards and triggering massive copies.",
+  "trap": "Developers pass `ssize_t` or `int` lengths directly into comparisons against `size_t` capacities without rejecting negative values first.",
+  "circuit_breaker": "If an expression mixes signed and unsigned integers inside a bounds check or size calculation, halt and align types.",
+  "reflex": "Reject `val < 0` explicitly before casting a signed length to `size_t`. Keep buffer lengths, counts, and loop indices in `size_t` consistently.",
+  "socratic_probe": "Could a negative signed length convert to a huge `size_t` inside this comparison? Did you halt to reject negatives before casting?",
+  "keywords": [
+    "ssize_t to size_t conversion",
+    "c buffer length comparison",
+    "signed unsigned bounds check c",
+    "c integer conversion rules",
+    "array index size_t loop"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/INT02-C.+Understand+integer+conversion+rules",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-C-SYS-0004",
+  "original_id": null,
+  "title": "Missing `O_CLOEXEC` Across `fork`/`exec` and Unhandled `EINTR` or Short `read`/`write` Loops",
+  "category": "SYS",
+  "languages": [
+    "c"
+  ],
+  "frameworks": [
+    "posix"
+  ],
+  "diagnostic_codes": [
+    "EINTR"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening file descriptors or sockets with `open`/`socket`/`pipe2` and transferring data with `read`/`write` in POSIX C",
+  "wound": "Descriptors opened without `O_CLOEXEC` (`SOCK_CLOEXEC`, `fopen(..., \"re\")`) stay open across `exec`, exposing locks, sockets, and secrets to child processes. Single `read`/`write` calls return partial counts or `EINTR`, silently truncating payloads.",
+  "trap": "Developers assume `write(fd, buf, len)` sends all `len` bytes in one call and forget that child `exec` inherits open descriptors by default.",
+  "circuit_breaker": "If POSIX C code opens descriptors without `O_CLOEXEC` or assumes one `read`/`write` transfers the full buffer, halt immediately.",
+  "reflex": "Pass `O_CLOEXEC` (`SOCK_CLOEXEC`, `pipe2(..., O_CLOEXEC)`, `fopen` `\"e\"`) atomically on open. Wrap `read` and `write` in loops handling `EINTR` and partial byte counts.",
+  "socratic_probe": "Could child `exec` inherit this open descriptor or could `EINTR` truncate a single `read`/`write`? Did you halt to set `O_CLOEXEC` and loop short transfers?",
+  "keywords": [
+    "posix open read write c",
+    "c file descriptor fork exec",
+    "o_cloexec sock_cloexec pipe2",
+    "handle eintr partial write c",
+    "full read write loop c"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/c/FIO42-C.+Close+files+when+they+are+no+longer+needed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
