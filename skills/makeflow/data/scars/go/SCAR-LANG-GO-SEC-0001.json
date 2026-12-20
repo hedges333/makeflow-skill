@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-SEC-0001",
+  "original_id": null,
+  "title": "Predictable `math/rand` Security Tokens and Timing-Unsafe `==` Secret Checks",
+  "category": "SEC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating session tokens, API keys, nonces, or verifying HMAC signatures and secrets in Go",
+  "wound": "`math/rand` and `math/rand/v2` generate predictable pseudo-random outputs unsuitable for secrets. Comparing digests or API tokens with `==` or `bytes.Equal` short-circuits on the first mismatch byte, exposing timing side channels.",
+  "trap": "Developers import `math/rand` for token strings or compare computed HMAC signatures with `bytes.Equal` or string `==`.",
+  "circuit_breaker": "If tokens use `math/rand` or secret checks use `==`, stop and switch to `crypto/rand` and `crypto/subtle`.",
+  "reflex": "Generate all keys, nonces, and tokens with `crypto/rand` (`rand.Read` or `rand.Text`). Verify HMACs and secrets strictly with `subtle.ConstantTimeCompare` or `hmac.Equal`.",
+  "socratic_probe": "Does token generation use `crypto/rand` and secret verification use `subtle.ConstantTimeCompare` or `hmac.Equal`? Should you halt and replace `math/rand` or `==`?",
+  "keywords": [
+    "golang generate token secret",
+    "go crypto rand bytes",
+    "golang hmac signature verify",
+    "go subtle ConstantTimeCompare",
+    "golang api key comparison",
+    "go random nonce generation"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library crypto/rand Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/crypto/rand",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

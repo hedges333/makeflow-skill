@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-CONC-0005",
+  "original_id": null,
+  "title": "Closing a Channel From Consumers or Multiple Producers Causing Send Panic",
+  "category": "CONC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Shutting down fan-in channels, worker queues, or event streams shared across multiple Go goroutines",
+  "wound": "Sending on a closed channel or closing an already closed channel triggers a runtime panic. Closing from a consumer or one of several producers creates race windows where active senders panic.",
+  "trap": "Developers close a shared channel from the receiver side to signal cancellation or let each producer close the channel on exit.",
+  "circuit_breaker": "If a receiver or one of multiple concurrent senders calls `close(ch)`, stop and move ownership to a single coordinator.",
+  "reflex": "Close a channel strictly from its sole sender or after a `sync.WaitGroup` confirms all senders exited. Signal consumer cancellation through `context.Context` or a separate `done` channel.",
+  "socratic_probe": "Which single owner guarantees no goroutine sends to this channel after `close()`? Should you stop and signal cancellation via `context.Context` instead?",
+  "keywords": [
+    "golang close channel",
+    "go multi producer channel",
+    "golang fan in channel shutdown",
+    "go channel ownership",
+    "golang signal cancellation channel",
+    "go worker queue close"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Language Specification (golang/go)",
+  "reference_url": "https://go.dev/ref/spec#Close",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

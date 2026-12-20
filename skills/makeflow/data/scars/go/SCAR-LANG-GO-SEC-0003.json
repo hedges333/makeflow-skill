@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-SEC-0003",
+  "original_id": null,
+  "title": "Directory Traversal Through `filepath.Join` and Symlinks on Untrusted Paths",
+  "category": "SEC",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames, archive entries, or HTTP path parameters beneath a base directory in Go",
+  "wound": "`filepath.Join(base, userPath)` calls `filepath.Clean` and resolves `../` segments outside `base`. Even checking `strings.HasPrefix(target, base)` fails on sibling prefix names like `/srv/data2` or symlinks pointing outside `base`.",
+  "trap": "Developers assume `filepath.Join(base, filepath.Clean(rel))` confines file access inside `base`.",
+  "circuit_breaker": "If untrusted paths join onto a base directory without `os.Root` or canonical `filepath.Rel` containment, stop and enforce boundary checks.",
+  "reflex": "Confine file access with `os.OpenRoot(base)` (Go 1.24+) so the kernel blocks traversal and symlink escapes. On earlier Go versions, resolve symlinks with `filepath.EvalSymlinks` and reject any `filepath.Rel` result starting with `..`.",
+  "socratic_probe": "Can `../` segments, sibling prefixes, or symlinks escape `base` during `filepath.Join`? Should you stop and confine reads through `os.OpenRoot` or `filepath.Rel`?",
+  "keywords": [
+    "golang filepath Join untrusted path",
+    "go os OpenRoot directory",
+    "golang filepath Rel containment",
+    "go serve user file path",
+    "golang archive zip path extraction",
+    "go filepath Clean base directory"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library os.Root Documentation (golang/go)",
+  "reference_url": "https://pkg.go.dev/os#Root",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

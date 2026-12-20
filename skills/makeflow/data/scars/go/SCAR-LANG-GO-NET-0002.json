@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-GO-NET-0002",
+  "original_id": null,
+  "title": "Unclosed or Undrained `http.Response.Body` Blocking TCP Keep-Alive Connection Reuse",
+  "category": "NET",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Consuming `net/http` client responses, including non-2xx status checks and HEAD or empty-body paths",
+  "wound": "Leaving `resp.Body` open leaks sockets and goroutines, even on non-200 status codes. Closing `resp.Body` without draining unread bytes prevents `http.Transport` from reusing the underlying TCP keep-alive connection.",
+  "trap": "Developers return early when `resp.StatusCode != http.StatusOK` before `defer resp.Body.Close()`, or close the body without draining small trailing payloads.",
+  "circuit_breaker": "If `http.Client.Do` returns a response whose `Body` is not closed on every path, stop and add `defer resp.Body.Close()`.",
+  "reflex": "Call `defer resp.Body.Close()` immediately after verifying `err == nil`, before checking status codes. Drain bounded residual bytes with `io.Copy(io.Discard, io.LimitReader(resp.Body, limit))` before closing to keep pooling active.",
+  "socratic_probe": "Does every path after `client.Do` drain bounded bytes and close `resp.Body` even on non-200 status codes? Should you stop and place `defer resp.Body.Close()` right after `err == nil`?",
+  "keywords": [
+    "golang http Response Body Close",
+    "go http keep alive connection reuse",
+    "golang client Do status check",
+    "go io Discard LimitReader body",
+    "golang http connection pool"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library net/http Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/net/http#Client.Do",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

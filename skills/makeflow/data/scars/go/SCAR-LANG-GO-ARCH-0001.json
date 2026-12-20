@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-ARCH-0001",
+  "original_id": null,
+  "title": "Mutable Package Globals and `init()` Side Effects Breaking Test Isolation",
+  "category": "ARCH",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Structuring Go packages, constructors, configuration loading, and startup wiring",
+  "wound": "Reading files, dialing networks, or mutating package-level singletons inside `init()` creates hidden import-order failures and cross-test state contamination. Tests cannot run with `t.Parallel()` when handlers share mutable package globals.",
+  "trap": "Developers use package-level variables and `init()` blocks to avoid passing dependencies through struct constructors.",
+  "circuit_breaker": "If a package does I/O in `init()` or mutates package globals, stop and inject dependencies via constructors.",
+  "reflex": "Inject clocks, clients, loggers, and repositories into struct constructors (`NewService(...)`) instead of package globals. Keep `init()` empty or limited to deterministic pure registration with zero I/O.",
+  "socratic_probe": "Does this package perform I/O inside `init()` or mutate global variables that block `t.Parallel()`? Should you stop and inject dependencies via a constructor?",
+  "keywords": [
+    "golang package init function",
+    "go dependency injection constructor",
+    "golang avoid mutable global",
+    "go NewService wiring",
+    "golang testable package design",
+    "go singleton vs constructor"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Uber Go Style Guide (uber-go/guide)",
+  "reference_url": "https://github.com/uber-go/guide/blob/master/style.md#avoid-mutable-globals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

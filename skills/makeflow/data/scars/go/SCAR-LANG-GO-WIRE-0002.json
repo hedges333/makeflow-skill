@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-GO-WIRE-0002",
+  "original_id": null,
+  "title": "Permissive `encoding/json` Decoding Ignoring Unknown Fields and Trailing Data",
+  "category": "WIRE",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding HTTP request bodies, config files, or strict wire payloads with `encoding/json`",
+  "wound": "`json.Unmarshal` silently drops unknown keys, masking misspelled configuration or API fields. Calling `json.NewDecoder(r).Decode(&v)` once also ignores trailing garbage bytes or a second concatenated JSON object.",
+  "trap": "Developers call `json.NewDecoder(r.Body).Decode(&req)` assuming strict single-object schema validation and bounded body reads happen automatically.",
+  "circuit_breaker": "If an endpoint or config parser decodes strict JSON without `DisallowUnknownFields`, size limits, or trailing-token checks, stop and harden decoding.",
+  "reflex": "Wrap request bodies in `http.MaxBytesReader`, configure `dec.DisallowUnknownFields()` for strict schemas, and verify a second `dec.Decode` returns `io.EOF`.",
+  "socratic_probe": "Could a misspelled field or trailing JSON object slip past `json.NewDecoder.Decode`? Should you stop to enable `DisallowUnknownFields`, `http.MaxBytesReader`, and an `io.EOF` check?",
+  "keywords": [
+    "golang json decode request body",
+    "go encoding json strict schema",
+    "golang DisallowUnknownFields",
+    "go http MaxBytesReader json",
+    "golang json NewDecoder EOF",
+    "go config json unmarshal"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library encoding/json Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/encoding/json#Decoder.DisallowUnknownFields",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

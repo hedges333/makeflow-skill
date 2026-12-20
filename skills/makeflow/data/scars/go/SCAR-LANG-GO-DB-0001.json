@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-GO-DB-0001",
+  "original_id": null,
+  "title": "Unclosed `sql.Rows` Pinning Pool Connections and Missing `rows.Err()` Verification",
+  "category": "DB",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Querying relational databases with `database/sql` `QueryContext` and iterating `sql.Rows`",
+  "wound": "Returning early from `for rows.Next()` without `defer rows.Close()` keeps the underlying database connection checked out from the pool. Omitting `rows.Err()` after the loop silently treats mid-stream network drops as complete result sets.",
+  "trap": "Developers assume `rows.Next()` returning `false` always means normal end-of-results and releases the connection on every exit path.",
+  "circuit_breaker": "If `QueryContext` lacks `defer rows.Close()` or omits `rows.Err()` after the `Next()` loop, stop and add both.",
+  "reflex": "Place `defer rows.Close()` immediately after `db.QueryContext` succeeds. Always check `if err := rows.Err(); err != nil` right after `for rows.Next()` exits.",
+  "socratic_probe": "Does every `QueryContext` call defer `rows.Close()` and inspect `rows.Err()` after `for rows.Next()`? Should you stop and add both guards?",
+  "keywords": [
+    "golang database sql QueryContext",
+    "go sql Rows Next Scan",
+    "golang rows Close rows Err",
+    "go database connection pool rows",
+    "golang sql iteration pattern"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Standard Library database/sql Package (golang/go)",
+  "reference_url": "https://pkg.go.dev/database/sql#Rows.Err",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

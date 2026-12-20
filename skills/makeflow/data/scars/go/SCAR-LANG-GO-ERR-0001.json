@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-GO-ERR-0001",
+  "original_id": null,
+  "title": "Checking Wrapped Errors With `==` or String Matching Instead of `errors.Is` and `errors.As`",
+  "category": "ERR",
+  "languages": [
+    "go"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Inspecting returned sentinel errors or custom error types across layered Go packages",
+  "wound": "Direct comparison `err == sql.ErrNoRows` or type assertions `err.(*os.PathError)` return `false` as soon as an inner layer wraps the error with `fmt.Errorf(\"...: %w\", err)`. Matching `err.Error()` strings breaks whenever message wording changes.",
+  "trap": "Developers write `if err == io.EOF` or `strings.Contains(err.Error(), ...)` instead of unwrapping the error chain.",
+  "circuit_breaker": "If code checks a wrapped `err` with `==`, type assertion, or strings, stop and use `errors.Is` or `errors.As`.",
+  "reflex": "Wrap caller-inspectable errors with `fmt.Errorf(\"context: %w\", err)`. Inspect sentinels with `errors.Is(err, target)` and extract custom types with `errors.As(err, &target)`.",
+  "socratic_probe": "Will wrapping with `fmt.Errorf` break your `err == target` or type assertion check? Should you stop and inspect with `errors.Is` or `errors.As`?",
+  "keywords": [
+    "golang wrapped err check",
+    "go sentinel err matching",
+    "golang fmt wrap %w",
+    "go sql ErrNoRows check",
+    "golang custom err extraction",
+    "go err chain inspection"
+  ],
+  "license": "BSD-3-Clause",
+  "reference_source": "Go Blog Working with Errors in Go 1.13 (golang/go)",
+  "reference_url": "https://go.dev/blog/go1.13-errors",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
