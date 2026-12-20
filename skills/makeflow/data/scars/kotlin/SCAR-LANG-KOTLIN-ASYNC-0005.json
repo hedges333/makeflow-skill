@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0005",
+  "original_id": null,
+  "title": "Calling async Without coroutineScope Leaving Sibling Failures Unhandled Before await",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running parallel suspend operations with async and awaiting their Deferred results",
+  "wound": "Launching `async` on an outer scope without `coroutineScope` leaves sibling tasks running when one task throws before `await()`.",
+  "trap": "Developers call `scope.async` inside a helper function and await each `Deferred` sequentially without a structured `coroutineScope` boundary.",
+  "circuit_breaker": "If parallel `async` calls execute outside a `coroutineScope` or `supervisorScope` block, stop and wrap them in `coroutineScope`.",
+  "reflex": "Wrap parallel `async` builders inside `coroutineScope { ... }` so any thrown exception cancels sibling tasks cleanly.",
+  "socratic_probe": "Will sibling `async` tasks keep running if an earlier call throws before `await()`? Did you stop to wrap them in `coroutineScope`?",
+  "keywords": [
+    "kotlin async coroutineScope await",
+    "kotlin parallel async suspend",
+    "kotlin concurrent decomposition deferred",
+    "kotlin awaitAll structured concurrency",
+    "kotlin multiple async calls"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Composing Suspending Functions)",
+  "reference_url": "https://kotlinlang.org/docs/composing-suspending-functions.html#structured-concurrency-with-async",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-KOTLIN-WIRE-0002",
+  "original_id": null,
+  "title": "Incomplete SerializersModule or Open Polymorphic Hierarchy in kotlinx.serialization",
+  "category": "WIRE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.serialization"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Serializing polymorphic interfaces or open class hierarchies with kotlinx.serialization",
+  "wound": "Serializing an open interface or unregistered subclass throws `SerializationException` at runtime because `kotlinx.serialization` does not use runtime classpath scanning.",
+  "trap": "Developers mark an `interface` or `open class` `@Serializable` without sealing the hierarchy or registering every subtype in `SerializersModule`.",
+  "circuit_breaker": "If polymorphic serialization targets an open interface without a `SerializersModule`, stop and use a `sealed` hierarchy or register subtypes.",
+  "reflex": "Prefer `sealed interface` or `sealed class` for closed polymorphic payloads, and register open subtypes explicitly in `Json { serializersModule = ... }`.",
+  "socratic_probe": "Are all polymorphic subtypes closed under a `sealed` hierarchy or registered in `SerializersModule`? Did you stop to register open subtypes?",
+  "keywords": [
+    "kotlinx serialization SerializersModule polymorphic",
+    "kotlin sealed serialization",
+    "kotlin polymorphic json subclass",
+    "kotlinx serialization interface serializer",
+    "kotlin polymorphic discriminator"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Serialization Guide (Polymorphism)",
+  "reference_url": "https://kotlinlang.org/docs/serialization.html#polymorphism",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

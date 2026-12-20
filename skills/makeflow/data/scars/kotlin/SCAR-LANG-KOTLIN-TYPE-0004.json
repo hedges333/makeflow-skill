@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TYPE-0004",
+  "original_id": null,
+  "title": "reified Type Parameters Losing Nested Generic Type Arguments on JVM",
+  "category": "TYPE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using inline reified type parameters for JSON deserialization or generic type checks like is List<String>",
+  "wound": "JVM type erasure strips nested type arguments from `reified T`, so `T::class` sees only raw `List` and cannot distinguish `List<String>` from `List<Int>`.",
+  "trap": "Developers use `inline fun <reified T> parse()` with `T::class.java` to deserialize parameterized collections like `List<Order>`.",
+  "circuit_breaker": "If `reified T` inspects `T::class` for parameterized generic types like `List<Foo>`, stop and use `typeOf<T>()` or explicit `KSerializer`.",
+  "reflex": "Capture full parameterized type graphs with `typeOf<T>()`, explicit `KType`, or `serializer<T>()` instead of raw `T::class`.",
+  "socratic_probe": "Does `T::class` erase nested type arguments when `reified T` is `List<Order>`? Did you stop to capture full type metadata via `typeOf<T>()`?",
+  "keywords": [
+    "kotlin reified generic typeOf",
+    "kotlin inline reified List erasure",
+    "kotlin KType generic deserialization",
+    "kotlin reified T class jvm erasure",
+    "kotlin serializer reified generic"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Generics - Type Erasure and Reified Parameters)",
+  "reference_url": "https://kotlinlang.org/docs/generics.html#type-erasure",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

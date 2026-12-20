@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0005",
+  "original_id": null,
+  "title": "Exposing MutableList Through Read-Only List Reference Without Defensive Copy",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing incoming List parameters or returning internal MutableList fields as read-only List properties",
+  "wound": "Kotlin `List` is a read-only view rather than deeply immutable, so callers can mutate the backing `MutableList` or downcast and corrupt internal state.",
+  "trap": "Developers return an internal `MutableList` directly through a `val items: List<T>` getter or store a caller-supplied `List` without copying.",
+  "circuit_breaker": "If a class stores or exposes a backing `MutableList` without calling `.toList()`, stop and take a defensive copy.",
+  "reflex": "Copy incoming collections with `.toList()` or `.toMap()` at construction and return `.toList()` snapshots from getters.",
+  "socratic_probe": "Can external callers mutate an internal `MutableList` aliased through a read-only `List` property? Did you stop to snapshot collections with `.toList()`?",
+  "keywords": [
+    "kotlin MutableList exposed as List",
+    "kotlin defensive copy toList",
+    "kotlin read only List vs immutable",
+    "kotlin encapsulate MutableList property",
+    "kotlin collection snapshot getter"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Collections Overview - Read-Only vs Mutable)",
+  "reference_url": "https://kotlinlang.org/docs/collections-overview.html#collection-types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

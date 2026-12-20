@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0001",
+  "original_id": null,
+  "title": "data class With Array or ByteArray Properties Using Reference Equality",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Kotlin data classes containing Array, ByteArray, IntArray, or primitive array properties",
+  "wound": "Compiler-generated `equals` and `hashCode` compare `Array` and `ByteArray` properties by reference identity, causing equal payloads to compare unequal.",
+  "trap": "Developers add a `ByteArray` or `Array<String>` field to a `data class` assuming structural content comparison is automatic.",
+  "circuit_breaker": "If a `data class` holds an `Array` or `ByteArray` without custom equality, stop and override `equals` and `hashCode`.",
+  "reflex": "Replace `Array` fields with immutable `List` when possible, or override `equals` and `hashCode` using `contentEquals` and `contentHashCode`.",
+  "socratic_probe": "Does a `data class` hold an `Array` or `ByteArray` without custom `contentEquals` and `contentHashCode`? Did you stop to override equality or switch to `List`?",
+  "keywords": [
+    "kotlin data class ByteArray equals",
+    "kotlin data class Array hashCode",
+    "kotlin contentEquals contentHashCode",
+    "kotlin data class binary payload",
+    "kotlin data class array property"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Arrays - Compare Arrays)",
+  "reference_url": "https://kotlinlang.org/docs/arrays.html#compare-arrays",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

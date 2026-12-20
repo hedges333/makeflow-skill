@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0010",
+  "original_id": null,
+  "title": "Calling runBlocking Inside a suspend Function or Event-Loop Thread",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Bridging between blocking and suspending Kotlin code inside services, tests, or UI threads",
+  "wound": "Calling `runBlocking` inside a `suspend` function or bounded dispatcher thread blocks the underlying worker thread and can stall the pool.",
+  "trap": "Developers insert `runBlocking { ... }` inside a coroutine or callback to invoke a `suspend` helper synchronously.",
+  "circuit_breaker": "If `runBlocking` appears inside a `suspend` function or shared dispatcher thread, stop and propagate `suspend` instead.",
+  "reflex": "Restrict `runBlocking` strictly to `main()` entrypoints and top-level bridges. Propagate `suspend` everywhere else.",
+  "socratic_probe": "Does `runBlocking` block a dispatcher or event-loop thread inside a `suspend` call chain? Did you stop to propagate `suspend` directly?",
+  "keywords": [
+    "kotlin runBlocking inside suspend",
+    "kotlin coroutine bridge runBlocking",
+    "kotlin main runBlocking entrypoint",
+    "kotlin call suspend from blocking",
+    "kotlin dispatcher thread blocking"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (runBlocking API Reference)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/run-blocking.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

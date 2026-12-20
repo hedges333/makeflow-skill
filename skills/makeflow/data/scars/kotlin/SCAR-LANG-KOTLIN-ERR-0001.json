@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ERR-0001",
+  "original_id": null,
+  "title": "Using Not-Null Assertion Operator on External or Concurrent Nullable Values",
+  "category": "ERR",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unwrapping nullable properties, map lookups, or API responses in Kotlin",
+  "wound": "Using `!!` on nullable external inputs or mutable shared properties throws an uninformative `NullPointerException` with zero domain context.",
+  "trap": "Developers append `!!` after checking a mutable `var` or map lookup assuming the value stays non-null across threads or inputs.",
+  "circuit_breaker": "If `!!` unwraps external input, map lookups, or mutable state, stop and replace `!!` with `?:`, `?.let`, or `requireNotNull`.",
+  "reflex": "Unwrap nullable values with Elvis defaults (`?:`), safe calls (`?.`), or `requireNotNull(value) { \"context\" }` carrying diagnostic messages.",
+  "socratic_probe": "Can external input or concurrent mutation make a `!!` assertion throw an uninformative `NullPointerException`? Did you stop to use `requireNotNull` or `?:`?",
+  "keywords": [
+    "kotlin not-null assertion operator",
+    "kotlin requireNotNull checkNotNull",
+    "kotlin safe call elvis operator",
+    "kotlin unwrap nullable property",
+    "kotlin avoid bang bang operator"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Null Safety - The !! Operator)",
+  "reference_url": "https://kotlinlang.org/docs/null-safety.html#not-null-assertion-operator",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

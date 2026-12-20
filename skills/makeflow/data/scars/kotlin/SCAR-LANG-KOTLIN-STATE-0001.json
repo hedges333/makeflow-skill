@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-STATE-0001",
+  "original_id": null,
+  "title": "In-Place Mutation Inside MutableStateFlow Suppressing Collector Emissions",
+  "category": "STATE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Updating state objects or lists held inside a Kotlin MutableStateFlow",
+  "wound": "`MutableStateFlow` compares new values with `equals()`, so mutating an object or `MutableList` in place looks equal to the previous reference and emits nothing.",
+  "trap": "Developers mutate `stateFlow.value.items.add(x)` and reassign the same list reference expecting collectors to observe the change.",
+  "circuit_breaker": "If code mutates a `MutableStateFlow` payload in place instead of emitting a new immutable copy, stop and use `.update { ... }`.",
+  "reflex": "Store immutable `data class` snapshots in `MutableStateFlow` and emit fresh copies atomically via `stateFlow.update { it.copy(...) }`.",
+  "socratic_probe": "Will in-place mutation inside `MutableStateFlow` satisfy `equals()` and skip collector notifications? Did you stop to emit a fresh copy via `.update`?",
+  "keywords": [
+    "kotlin MutableStateFlow update immutable",
+    "kotlin StateFlow equality conflation",
+    "kotlin StateFlow MutableList collector",
+    "kotlin StateFlow copy atomic update",
+    "kotlin reactive state holder StateFlow"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (StateFlow API Reference)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-state-flow/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

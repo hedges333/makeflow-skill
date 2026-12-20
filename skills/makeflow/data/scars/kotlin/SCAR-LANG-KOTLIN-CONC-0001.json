@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-CONC-0001",
+  "original_id": null,
+  "title": "Holding synchronized or ReentrantLock Across a suspend Point",
+  "category": "CONC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing shared mutable state inside Kotlin suspend functions and coroutines",
+  "wound": "Holding a `ReentrantLock` across a `suspend` point resumes on a different thread and throws `IllegalMonitorStateException` when unlocking.",
+  "trap": "Developers lock a Java `ReentrantLock` before calling a `suspend` function or block dispatcher threads with `synchronized`.",
+  "circuit_breaker": "If a `ReentrantLock` or `synchronized` block wraps a `suspend` call, stop and switch to `Mutex` or a confined dispatcher.",
+  "reflex": "Use `kotlinx.coroutines.sync.Mutex.withLock` or a single-threaded `limitedParallelism(1)` dispatcher to guard state across suspension points.",
+  "socratic_probe": "Can a coroutine holding `ReentrantLock` resume on another thread after suspension? Did you stop to use `Mutex.withLock` or confined dispatchers?",
+  "keywords": [
+    "kotlin synchronized suspend",
+    "kotlin ReentrantLock coroutine",
+    "kotlin Mutex withLock suspend",
+    "kotlin coroutine thread confinement",
+    "kotlin lock across suspension point"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Shared Mutable State and Concurrency)",
+  "reference_url": "https://kotlinlang.org/docs/shared-mutable-state-and-concurrency.html#mutual-exclusion",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

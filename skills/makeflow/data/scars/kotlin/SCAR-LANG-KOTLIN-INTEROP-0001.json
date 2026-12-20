@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-INTEROP-0001",
+  "original_id": null,
+  "title": "Unannotated Java Platform Types Injecting Null Into Non-Null Kotlin Code",
+  "category": "INTEROP",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling unannotated Java libraries or exposing Java return values from public Kotlin APIs",
+  "wound": "Unannotated Java return values arrive as platform types (`T!`) that bypass compile-time null checks and throw `NullPointerException` deep inside non-null Kotlin code.",
+  "trap": "Developers rely on type inference (`val user = javaRepo.find(id)`) or public expression bodies returning Java platform types directly.",
+  "circuit_breaker": "If an unannotated Java call enters Kotlin without explicit null typing, stop and type the boundary explicitly.",
+  "reflex": "Declare explicit `T?` types at Java call sites. Handle nulls with `?.` or `?:`, and annotate Java with JSpecify `@NullMarked`.",
+  "socratic_probe": "Can an unannotated Java platform type (`T!`) return `null` into inferred Kotlin properties? Did you stop to declare an explicit `T?` type at the boundary?",
+  "keywords": [
+    "kotlin java platform type null",
+    "kotlin explicit type java interop",
+    "kotlin calling java null safety",
+    "kotlin JSpecify NullMarked Nullable",
+    "kotlin public api platform type"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Calling Java From Kotlin - Null-Safety and Platform Types)",
+  "reference_url": "https://kotlinlang.org/docs/java-interop.html#null-safety-and-platform-types",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

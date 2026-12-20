@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0014",
+  "original_id": null,
+  "title": "Flow.catch Only Handling Upstream Exceptions and Missing Collector Failures",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Placing a catch operator on a Kotlin Flow before calling collect",
+  "wound": "`Flow.catch` enforces exception transparency and intercepts only upstream operators, leaving any exception thrown inside `collect { ... }` uncaught.",
+  "trap": "Developers chain `.catch { handle(it) }.collect { process(it) }` expecting `catch` to guard failures inside `process(it)`.",
+  "circuit_breaker": "If `collect { ... }` performs throwing logic downstream of `.catch { ... }`, stop and move logic into `.onEach` before `.catch`.",
+  "reflex": "Place throwing consumer logic inside `.onEach { ... }` above `.catch { ... }` and terminate the flow with parameterless `.collect()`.",
+  "socratic_probe": "Can exceptions inside `collect { ... }` bypass an upstream `.catch` operator completely? Did you stop to move processing into `.onEach` before `.catch`?",
+  "keywords": [
+    "kotlin flow catch operator collect",
+    "kotlin flow onEach catch upstream",
+    "kotlin flow exception transparency",
+    "kotlin flow declarative exception handling",
+    "kotlin catch downstream collector"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Asynchronous Flow - Transparent Catch)",
+  "reference_url": "https://kotlinlang.org/docs/flow.html#transparent-catch",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0009",
+  "original_id": null,
+  "title": "Converting Cold Flow to SharedFlow or StateFlow With Eager Sharing or Unbounded Replay",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting cold Kotlin Flows into hot StateFlow or SharedFlow streams via stateIn or shareIn",
+  "wound": "Using `SharingStarted.Eagerly` or a large `replay` buffer keeps upstream producers active with zero subscribers and retains memory indefinitely.",
+  "trap": "Developers pass `SharingStarted.Eagerly` or high `replay` counts to `shareIn` and `stateIn` without considering subscriber lifecycles.",
+  "circuit_breaker": "If `stateIn` or `shareIn` uses `SharingStarted.Eagerly` or unbounded `replay` for UI or request streams, stop and switch to `WhileSubscribed`.",
+  "reflex": "Use `SharingStarted.WhileSubscribed(stopTimeoutMillis)` and keep `replay` counts minimal and explicitly bounded.",
+  "socratic_probe": "Will `SharingStarted.Eagerly` or a large `replay` keep upstream flows alive without subscribers? Did you stop to configure `WhileSubscribed`?",
+  "keywords": [
+    "kotlin stateIn shareIn SharingStarted",
+    "kotlin SharedFlow replay",
+    "kotlin StateFlow WhileSubscribed",
+    "kotlin cold flow to hot flow",
+    "kotlin shareIn buffer configuration"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (SharedFlow and StateFlow)",
+  "reference_url": "https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/share-in.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

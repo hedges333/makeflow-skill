@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TYPE-0002",
+  "original_id": null,
+  "title": "Reading open Properties or Calling open Methods Inside Base Class init Blocks",
+  "category": "TYPE",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing open or abstract Kotlin base classes with init blocks or property initializers",
+  "wound": "Base class `init` blocks execute before subclass constructors run, so overridden `open` properties return `null` or zero even when typed non-null.",
+  "trap": "Developers call an `open` or `abstract` method or read an `open val` inside a base class `init` block.",
+  "circuit_breaker": "If a base `init` block reads an `open` or `abstract` member, stop and pass values via constructor parameters.",
+  "reflex": "Pass subclass configuration explicitly through base constructor parameters and keep base `init` blocks strictly on `final` or `private` members.",
+  "socratic_probe": "Does the base class `init` block read an `open` property before the subclass constructor finishes? Did you stop to pass values through constructor parameters?",
+  "keywords": [
+    "kotlin open property init block",
+    "kotlin base class constructor override",
+    "kotlin abstract class init order",
+    "kotlin derived class initialization order",
+    "kotlin superclass init open method"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Inheritance - Derived Class Initialization Order)",
+  "reference_url": "https://kotlinlang.org/docs/inheritance.html#derived-class-initialization-order",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

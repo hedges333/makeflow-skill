@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-INTEROP-0002",
+  "original_id": null,
+  "title": "Kotlin Exceptions Unchecked in Java Callers Without @Throws Annotation",
+  "category": "INTEROP",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Throwing IOException or other Java checked exceptions from Kotlin functions consumed by Java code",
+  "wound": "Java callers cannot write `catch (IOException e)` around a Kotlin function unless `@Throws(IOException::class)` emits the JVM `throws` clause.",
+  "trap": "Developers throw `IOException` from a Kotlin library function assuming Java callers can catch checked exceptions automatically.",
+  "circuit_breaker": "If a Java-facing Kotlin function throws a Java checked exception without `@Throws`, stop and add `@Throws`.",
+  "reflex": "Annotate every Java-facing Kotlin function that throws checked exceptions with `@Throws(ExceptionType::class)` so Java callers compile cleanly.",
+  "socratic_probe": "Will Java callers fail to compile when catching a checked exception thrown by a Kotlin method? Did you stop to annotate the method with `@Throws`?",
+  "keywords": [
+    "kotlin Throws annotation java",
+    "kotlin checked exception java caller",
+    "kotlin IOException java interop",
+    "kotlin calling kotlin from java exceptions",
+    "kotlin jvm throws signature"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Calling Kotlin From Java - Checked Exceptions)",
+  "reference_url": "https://kotlinlang.org/docs/java-to-kotlin-interop.html#checked-exceptions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

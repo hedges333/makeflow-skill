@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-SEC-0001",
+  "original_id": null,
+  "title": "Auto-Generated data class toString Exposing Secrets or PII in Logs",
+  "category": "SEC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing passwords, API keys, OAuth tokens, or PII inside Kotlin data classes",
+  "wound": "The compiler-generated `data class` `toString()` prints every primary constructor property in plaintext, exposing secrets whenever objects enter logs or exceptions.",
+  "trap": "Developers store `password`, `apiKey`, or `accessToken` in a `data class` without overriding `toString()` or wrapping secrets.",
+  "circuit_breaker": "If a `data class` holds credentials, tokens, or PII without a redacting `toString()`, stop and override `toString()`.",
+  "reflex": "Override `toString()` to mask secret fields (`***`), or wrap credentials in a dedicated `Secret` value type whose `toString()` redacts content.",
+  "socratic_probe": "Will the generated `data class` `toString()` print passwords or API tokens into application logs? Did you stop to override `toString()` with redaction?",
+  "keywords": [
+    "kotlin data class toString secret",
+    "kotlin redact password token logging",
+    "kotlin data class credentials PII",
+    "kotlin override toString sensitive data",
+    "kotlin secret value class redaction"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Data Classes)",
+  "reference_url": "https://kotlinlang.org/docs/data-classes.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

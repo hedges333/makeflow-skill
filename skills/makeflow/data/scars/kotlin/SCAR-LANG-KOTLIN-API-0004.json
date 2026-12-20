@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-API-0004",
+  "original_id": null,
+  "title": "Passing Unescaped Regex Strings to String.split Instead of Char or Literal Delimiters",
+  "category": "API",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Splitting delimited strings in Kotlin with dots, pipes, or dynamic separators",
+  "wound": "Passing a `Regex` built from an unescaped separator like `\".\"` or `\"|\"` matches every character and produces empty tokens instead of splitting literally.",
+  "trap": "Developers write `host.split(Regex(\".\"))` or convert dynamic separators to `Regex` instead of using Kotlin literal `String.split(Char)`.",
+  "circuit_breaker": "If `String.split` constructs a `Regex` for a literal separator without `Regex.escape()`, stop and pass a `Char` or literal `String`.",
+  "reflex": "Pass `Char` (`'.'`) or literal `String` delimiters directly to Kotlin `String.split()`, or escape dynamic patterns with `Regex.escape()`.",
+  "socratic_probe": "Will passing an unescaped `.` or `|` inside `Regex` match every character during `String.split`? Did you stop to pass a `Char` or `Regex.escape()`?",
+  "keywords": [
+    "kotlin String split Regex delimiter",
+    "kotlin split Char literal",
+    "kotlin Regex escape separator",
+    "kotlin split dot pipe string",
+    "kotlin string tokenization delimiter"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (CharSequence.split)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.text/split.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

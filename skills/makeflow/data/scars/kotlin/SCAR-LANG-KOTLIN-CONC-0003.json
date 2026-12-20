@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-CONC-0003",
+  "original_id": null,
+  "title": "Mutating Shared MutableList or MutableMap From Concurrent Coroutines Without Synchronization",
+  "category": "CONC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Collecting results or updating caches inside parallel Kotlin coroutines on multi-threaded dispatchers",
+  "wound": "Concurrent mutations to standard `MutableList` or `MutableMap` instances corrupt internal backing arrays and lose updates on multi-threaded dispatchers.",
+  "trap": "Developers write to a shared `mutableListOf()` or `mutableMapOf()` from multiple `launch` blocks assuming coroutines run sequentially.",
+  "circuit_breaker": "If multiple coroutines mutate one `MutableList` or `MutableMap` without synchronization, stop and confine writes or return values.",
+  "reflex": "Return immutable values from `async` tasks and combine results on the caller, or guard shared maps with `ConcurrentHashMap` or `Mutex`.",
+  "socratic_probe": "Can parallel coroutines on `Dispatchers.Default` mutate a shared `MutableList` simultaneously? Did you stop to synchronize or return immutable results?",
+  "keywords": [
+    "kotlin coroutine shared MutableList",
+    "kotlin concurrent MutableMap",
+    "kotlin parallel launch shared state",
+    "kotlin coroutine safe collection",
+    "kotlin ConcurrentHashMap coroutine"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Shared Mutable State and Concurrency)",
+  "reference_url": "https://kotlinlang.org/docs/shared-mutable-state-and-concurrency.html#the-problem",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

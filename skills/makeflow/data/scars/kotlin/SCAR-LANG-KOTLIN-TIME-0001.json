@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-TIME-0001",
+  "original_id": null,
+  "title": "Measuring Elapsed Intervals With System.currentTimeMillis Instead of TimeSource.Monotonic",
+  "category": "TIME",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring latency, retry deadlines, cache TTLs, or timeouts in Kotlin",
+  "wound": "Wall-clock `System.currentTimeMillis()` jumps backward or forward on NTP syncs and clock adjustments, producing negative durations or premature timeouts.",
+  "trap": "Developers compute `System.currentTimeMillis() - start` for elapsed metrics or deadline loops instead of using Kotlin monotonic time sources.",
+  "circuit_breaker": "If elapsed time or deadline checks subtract `System.currentTimeMillis()`, stop and switch to `TimeSource.Monotonic.markNow()`.",
+  "reflex": "Measure elapsed intervals with `TimeSource.Monotonic.markNow().elapsedNow()` or `measureTime`, and inject `TimeSource` for deterministic unit tests.",
+  "socratic_probe": "Could an NTP wall-clock jump skew `System.currentTimeMillis()` latency or timeout calculations? Did you stop to switch to `TimeSource.Monotonic`?",
+  "keywords": [
+    "kotlin TimeSource Monotonic markNow",
+    "kotlin elapsed Duration currentTimeMillis",
+    "kotlin measureTime measureTimedValue",
+    "kotlin monotonic clock timeout",
+    "kotlin Duration elapsedNow deadline"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (TimeSource.Monotonic)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-time-source/-monotonic/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

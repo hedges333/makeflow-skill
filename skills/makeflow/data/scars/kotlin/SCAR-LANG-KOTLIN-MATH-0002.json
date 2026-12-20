@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-MATH-0002",
+  "original_id": null,
+  "title": "IEEE 754 Double and Float Equality Changing Semantics When Boxed as Any or Inside Collections",
+  "category": "MATH",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing Double or Float values in generic collections, Set lookups, Map keys, or Any comparisons in Kotlin",
+  "wound": "Statically typed `Double` uses IEEE 754 (`-0.0 == 0.0`, `NaN != NaN`), while boxed `Any` or `Set<Double>` uses total order (`-0.0 != 0.0`, `NaN == NaN`).",
+  "trap": "Developers put `Double` values into a `Set` or compare generic `T` numbers assuming primitive IEEE 754 equality rules hold.",
+  "circuit_breaker": "If `Double` or `Float` values enter `Map` keys, `Set` collections, or `Any` checks, stop and normalize `-0.0` and `NaN`.",
+  "reflex": "Reject `isNaN()` inputs at boundaries, normalize `-0.0` with `if (x == 0.0) 0.0 else x`, and avoid floating-point `Map` keys.",
+  "socratic_probe": "Can boxing `Double` inside `Any` or `Set<Double>` flip `-0.0` and `NaN` equality results? Did you stop to normalize `-0.0` and guard `isNaN()`?",
+  "keywords": [
+    "kotlin Double NaN boxed collection",
+    "kotlin Float negative zero Any equality",
+    "kotlin floating point comparison spec",
+    "kotlin Double Set Map key",
+    "kotlin IEEE 754 total order"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Numbers - Floating-Point Numbers Comparison)",
+  "reference_url": "https://kotlinlang.org/docs/numbers.html#floating-point-numbers-comparison",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

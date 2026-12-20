@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0011",
+  "original_id": null,
+  "title": "Losing Resource Cleanup When withTimeoutOrNull Cancels a Suspending Allocation",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Acquiring sockets, files, or closeable handles inside withTimeout or withTimeoutOrNull blocks",
+  "wound": "When `withTimeoutOrNull` cancels right after a resource opens, the return value becomes `null` and the open handle never closes.",
+  "trap": "Developers return an acquired `Closeable` resource from `withTimeoutOrNull` and close the handle only after checking for non-null.",
+  "circuit_breaker": "If a resource is allocated inside `withTimeout` or `withTimeoutOrNull` without `finally` cleanup, stop and store the handle outside.",
+  "reflex": "Hold the resource reference outside the timeout block and close the handle inside a `finally` block regardless of timeout.",
+  "socratic_probe": "Can `withTimeoutOrNull` return `null` right after acquiring a handle and skip closing? Did you stop to release the handle in `finally`?",
+  "keywords": [
+    "kotlin withTimeoutOrNull resource",
+    "kotlin coroutine timeout close",
+    "kotlin withTimeout finally cleanup",
+    "kotlin suspending timeout cancellation",
+    "kotlin timeout closeable handle"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Asynchronous Timeout and Resources)",
+  "reference_url": "https://kotlinlang.org/docs/cancellation-and-timeouts.html#asynchronous-timeout-and-resources",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

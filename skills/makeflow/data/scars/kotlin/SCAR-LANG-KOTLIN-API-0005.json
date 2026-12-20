@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-API-0005",
+  "original_id": null,
+  "title": "Non-Atomic MutableMap.getOrPut Under Concurrent Access",
+  "category": "API",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Populating a ConcurrentHashMap or shared cache from multiple threads using Kotlin stdlib getOrPut",
+  "wound": "Kotlin `MutableMap.getOrPut` performs separate `get` and `put` calls, so concurrent threads run `defaultValue` multiple times and overwrite sibling entries.",
+  "trap": "Developers call `concurrentMap.getOrPut(key) { createExpensiveResource() }` expecting atomic `computeIfAbsent` semantics.",
+  "circuit_breaker": "If `getOrPut` is called on a `ConcurrentMap` or shared cache, stop and replace `getOrPut` with `computeIfAbsent`.",
+  "reflex": "Call `ConcurrentMap.computeIfAbsent(key) { ... }` directly for atomic single-execution cache population across threads.",
+  "socratic_probe": "Can two threads run `MutableMap.getOrPut` simultaneously and overwrite each other on a `ConcurrentHashMap`? Did you stop to use `computeIfAbsent`?",
+  "keywords": [
+    "kotlin MutableMap getOrPut ConcurrentHashMap",
+    "kotlin computeIfAbsent map",
+    "kotlin concurrent cache population",
+    "kotlin ConcurrentMap getOrPut atomicity",
+    "kotlin thread safe map cache"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Standard Library Documentation (MutableMap.getOrPut)",
+  "reference_url": "https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/get-or-put.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

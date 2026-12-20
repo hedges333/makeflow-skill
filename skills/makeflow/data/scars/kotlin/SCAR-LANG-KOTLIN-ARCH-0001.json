@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ARCH-0001",
+  "original_id": null,
+  "title": "Declaring suspend fun With a CoroutineScope Receiver Breaking Structured Concurrency",
+  "category": "ARCH",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Kotlin coroutine helper functions that launch background work or compose suspending calls",
+  "wound": "Combining `suspend` with a `CoroutineScope` receiver creates ambiguous scope ownership where launched children can outlive callers or attach to unexpected jobs.",
+  "trap": "Developers write `suspend fun CoroutineScope.sync()` to call both `launch` and suspending APIs inside one helper method.",
+  "circuit_breaker": "If a function combines `suspend` with a `CoroutineScope` receiver, stop and split suspension from concurrent launching.",
+  "reflex": "Write `suspend fun` without a `CoroutineScope` receiver using `coroutineScope { ... }`, or define non-suspending `CoroutineScope` launcher extensions.",
+  "socratic_probe": "Does combining `suspend` with a `CoroutineScope` receiver obscure job ownership and cancellation? Did you stop to separate `coroutineScope` from launchers?",
+  "keywords": [
+    "kotlin suspend fun CoroutineScope receiver",
+    "kotlin CoroutineScope extension function",
+    "kotlin coroutineScope builder vs receiver",
+    "kotlin structured concurrency function signature",
+    "kotlin launch inside suspend function"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Detekt Coroutines Rule Set (SuspendFunWithCoroutineScopeReceiver)",
+  "reference_url": "https://detekt.dev/docs/rules/coroutines/#suspendfunwithcoroutinescopereceiver",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

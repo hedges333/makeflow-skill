@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-KOTLIN-ASYNC-0003",
+  "original_id": null,
+  "title": "Blocking I/O or CPU Loops on Dispatchers.Main or Dispatchers.Default Without withContext",
+  "category": "ASYNC",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "kotlinx.coroutines"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Executing JDBC queries, file I/O, or heavy computation inside Kotlin suspend functions",
+  "wound": "Running blocking sockets or disk reads on `Dispatchers.Main` freezes UI frames and starves the bounded CPU pool on `Dispatchers.Default`.",
+  "trap": "Developers invoke blocking Java I/O APIs directly inside a `suspend` function assuming the `suspend` modifier makes calls non-blocking.",
+  "circuit_breaker": "If a `suspend` function runs blocking I/O on `Dispatchers.Main` or `Dispatchers.Default`, stop and wrap calls in `withContext`.",
+  "reflex": "Inject `CoroutineDispatcher` and switch blocking I/O to `Dispatchers.IO` or CPU work to `Dispatchers.Default` with `withContext`.",
+  "socratic_probe": "Does a blocking JDBC or file call run directly on `Dispatchers.Main` or `Dispatchers.Default`? Did you stop to switch dispatchers with `withContext`?",
+  "keywords": [
+    "kotlin Dispatchers.Default withContext",
+    "kotlin Dispatchers.IO blocking",
+    "kotlin suspend blocking io",
+    "kotlin inject CoroutineDispatcher",
+    "kotlin main safe suspend function"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Coroutines Documentation (Coroutine Context and Dispatchers)",
+  "reference_url": "https://kotlinlang.org/docs/coroutine-context-and-dispatchers.html#dispatchers-and-threads",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

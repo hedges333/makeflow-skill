@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DATA-0006",
+  "original_id": null,
+  "title": "Positional Destructuring of data class Coupling Callers to Constructor Property Order",
+  "category": "DATA",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Destructuring Kotlin data classes with multiple same-typed properties across module boundaries",
+  "wound": "Reordering primary constructor parameters on a `data class` silently swaps `component1()` and `component2()` values at destructuring call sites with matching types.",
+  "trap": "Developers destructure large `data class` records with `val (first, second, third) = record` where several fields share `String` or `Int` types.",
+  "circuit_breaker": "If positional destructuring unpacks a multi-field `data class` with same-typed fields, stop and access properties by name.",
+  "reflex": "Access properties explicitly by name on domain `data class` models and reserve positional destructuring for tiny tuples like `Pair` or `Map.Entry`.",
+  "socratic_probe": "Would reordering primary constructor parameters silently swap values at a positional destructuring site? Did you stop to read properties by name?",
+  "keywords": [
+    "kotlin data class destructuring componentN",
+    "kotlin positional destructuring",
+    "kotlin refactor data class constructor order",
+    "kotlin destructuring declaration safety",
+    "kotlin data class named property access"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Language Documentation (Destructuring Declarations)",
+  "reference_url": "https://kotlinlang.org/docs/destructuring-declarations.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

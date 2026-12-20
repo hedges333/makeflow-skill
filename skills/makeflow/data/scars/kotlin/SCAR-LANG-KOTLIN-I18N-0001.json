@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-KOTLIN-I18N-0001",
+  "original_id": null,
+  "title": "Implicit Default Locale in String.format and Legacy Case Conversions Corrupting Protocol Strings",
+  "category": "I18N",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting numbers, headers, SQL tokens, or case-normalized strings with String.format, format(), or Locale.getDefault() in Kotlin",
+  "wound": "Default JVM locale makes `String.format(\"%.2f\", n)` emit commas and `lowercase(Locale.getDefault())` emit dotless Turkish `i`, corrupting JSON, HTTP, and SQL.",
+  "trap": "Developers call `String.format(\"%.2f\", value)`, `\"%.2f\".format(value)`, or deprecated `toLowerCase()` on protocol strings without `Locale.ROOT`.",
+  "circuit_breaker": "If `String.format`, `\"%...\".format`, or `Locale.getDefault()` formats technical strings without `Locale.ROOT`, stop and specify `Locale.ROOT`.",
+  "reflex": "Pass `Locale.ROOT` to `String.format(Locale.ROOT, ...)` and `\"%...\".format(Locale.ROOT, ...)`. Use parameterless Kotlin 1.5+ `lowercase()` and `uppercase()`.",
+  "socratic_probe": "Will Turkish or European JVM locales alter decimal separators or casing in `String.format` calls? Did you stop to pass `Locale.ROOT` explicitly?",
+  "keywords": [
+    "kotlin String format Locale ROOT",
+    "kotlin format Locale getDefault",
+    "kotlin ImplicitDefaultLocale detekt",
+    "kotlin decimal formatting protocol string",
+    "kotlin locale independent formatting"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Detekt Potential Bugs Rule Set (ImplicitDefaultLocale)",
+  "reference_url": "https://detekt.dev/docs/rules/potential-bugs/#implicitdefaultlocale",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

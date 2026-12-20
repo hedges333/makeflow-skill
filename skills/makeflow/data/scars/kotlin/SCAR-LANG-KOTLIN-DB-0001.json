@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-KOTLIN-DB-0001",
+  "original_id": null,
+  "title": "Using data class or final Kotlin Classes for JPA and Hibernate Entities",
+  "category": "DB",
+  "languages": [
+    "kotlin"
+  ],
+  "frameworks": [
+    "jpa",
+    "hibernate"
+  ],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mapping Kotlin classes as JPA or Hibernate @Entity models in Spring or JVM backend services",
+  "wound": "Kotlin `data class` entities break Hibernate lazy proxies due to `final` classes, trigger recursive `toString()` fetches, and change `hashCode()` after ID generation.",
+  "trap": "Developers annotate a Kotlin `data class` with `@Entity` without enabling `kotlin-jpa` and `kotlin-allopen` or writing stable identity equality.",
+  "circuit_breaker": "If a JPA `@Entity` is a `data class` or lacks `kotlin-jpa` and `kotlin-allopen`, stop and use a plain open class.",
+  "reflex": "Enable `kotlin-jpa` and `kotlin-allopen` for `@Entity` classes, avoid `data class`, and implement stable `equals` and `hashCode` without lazy relations.",
+  "socratic_probe": "Will a `data class` JPA `@Entity` break Hibernate lazy proxies or mutate `hashCode` after persist? Did you stop to use an open class with `kotlin-jpa`?",
+  "keywords": [
+    "kotlin jpa entity data class",
+    "kotlin hibernate allopen proxy",
+    "kotlin jpa noarg plugin entity",
+    "kotlin entity equals hashCode id",
+    "kotlin spring data jpa entity"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Kotlin Compiler Plugins Documentation (No-Arg and JPA Plugin Support)",
+  "reference_url": "https://kotlinlang.org/docs/no-arg-plugin.html#jpa-support",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
