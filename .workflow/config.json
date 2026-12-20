@@ -37,7 +37,7 @@
   },
   "ci": {
     "pollIntervalSeconds": 30,
-    "quiescenceSeconds": 60,
+    "quiescenceSeconds": 10,
     "enablePeerReviews": false,
     "minApprovals": 0,
     "requireCodeOwnerReviews": false,
