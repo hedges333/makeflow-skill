@@ -104,6 +104,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-498: Add PostgreSQL child-dialect registration, polyglot guide, and 26 synthetic scars compiled into skills/makeflow/data/scars_registry.db.
 - GH-327: Add SCAR-SYS-09 and Python SQLite scar SCAR-LANG-PYTHON-SYS-0006 covering parallel worker SIGTERM broadcast and multithreaded subprocess shutdown.
 - GH-520: Add per-query scar relevance feedback, schema v2 telemetry persistence, Target 90 keyword preview comments, and maintainer keyword-feedback aggregation.
+- GH-450: Add JavaScript idiomatic design defaults, 40 synthetic scars, rebuilt scars_registry.db, and hermetic contract tests.
 
 ### Changed
 
