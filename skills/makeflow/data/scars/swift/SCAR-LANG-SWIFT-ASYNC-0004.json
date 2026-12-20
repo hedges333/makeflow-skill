@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-ASYNC-0004",
+  "original_id": null,
+  "title": "Unbounded Child Task Accumulation in `withTaskGroup` Without Draining Completed Results",
+  "category": "ASYNC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Submitting many child tasks inside a long-lived or high-volume Swift `withTaskGroup` or `withThrowingTaskGroup` loop",
+  "wound": "A `TaskGroup` retains completed child task results until the caller drains them with `next()`. Adding tasks in an unbounded loop without draining exhausts memory even after child tasks finish.",
+  "trap": "Developers enqueue thousands of items with `group.addTask` before reading results, or run a server accept loop inside `withTaskGroup` instead of `withDiscardingTaskGroup`.",
+  "circuit_breaker": "If a `withTaskGroup` loop adds tasks without bounded concurrency or `await group.next()` draining, stop and cap active children.",
+  "reflex": "Bound concurrency by awaiting `group.next()` whenever active child count hits the limit. Use `withDiscardingTaskGroup` for long-lived loops that discard child results.",
+  "socratic_probe": "When must you halt on a `withTaskGroup` loop calling `addTask` repeatedly? Does your group drain via `group.next()` or use `withDiscardingTaskGroup`?",
+  "keywords": [
+    "swift withtaskgroup addtask",
+    "swift throwingtaskgroup concurrency limit",
+    "swift taskgroup next drain",
+    "swift withdiscardingtaskgroup",
+    "swift parallel batch taskgroup",
+    "swift structured concurrency fanout"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0381: DiscardingTaskGroups (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0381-discarding-task-groups.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

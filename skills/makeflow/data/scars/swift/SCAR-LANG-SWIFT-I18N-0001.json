@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-I18N-0001",
+  "original_id": null,
+  "title": "Confusing `String.count` Grapheme Clusters With UTF-8 Byte Length or UTF-16 `NSRange` Offsets",
+  "category": "I18N",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring Swift string byte limits, bridging `NSRange` with `NSString` or `NSRegularExpression`, or indexing text in loops",
+  "wound": "`String.count` scans extended grapheme clusters in `O(n)` time and differs from UTF-8 byte counts and UTF-16 `NSRange` lengths. Passing `String.count` to `NSRange` truncates emoji text or triggers out-of-bounds traps.",
+  "trap": "Developers pass `NSRange(location: 0, length: str.count)` to Foundation APIs or check `str.count <= maxBytes` when enforcing UTF-8 storage limits.",
+  "circuit_breaker": "If code passes `String.count` to `NSRange` or byte-quota checks, stop and select `utf16.count` or `utf8.count`.",
+  "reflex": "Use `string.utf8.count` for byte quotas and `NSRange(string.startIndex..., in: string)` with `Range(nsRange, in: string)` when bridging `NSString` APIs.",
+  "socratic_probe": "When must you halt on passing `String.count` into `NSRange` or UTF-8 byte checks? Does `Range(nsRange, in: string)` convert UTF-16 offsets safely?",
+  "keywords": [
+    "swift string count utf8",
+    "swift nsrange string index",
+    "swift grapheme cluster length",
+    "swift utf16 nsstring bridge",
+    "swift string byte quota",
+    "swift unicode character indexing"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Strings and Characters (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

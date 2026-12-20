@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-TYPE-0004",
+  "original_id": null,
+  "title": "Double-Optional `T??` Confusion and `Dictionary` `nil` Assignment Removing Keys Instead of Storing `nil`",
+  "category": "TYPE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing optional values in Swift `[Key: Value?]` dictionaries or working with nested `Optional<Optional<T>>` results",
+  "wound": "Assigning `dict[key] = nil` on `[String: Int?]` removes `key` completely instead of storing `.some(nil)`. Callers checking key presence or JSON null patches then drop explicit null fields silently.",
+  "trap": "Developers declare `var cache: [String: Value?] = [:]` and write `cache[key] = nil` expecting the dictionary to retain the key mapped to `nil`.",
+  "circuit_breaker": "If code assigns `nil` via subscript on a `[Key: Value?]` dictionary to store a null entry, stop and use `updateValue`.",
+  "reflex": "Call `dict.updateValue(nil, forKey: key)` or assign `Optional<Value>.none` explicitly (`dict[key] = .some(nil)`). Prefer a dedicated enum over `[Key: Value?]` for patch state.",
+  "socratic_probe": "When must you halt on `dict[key] = nil` for a Swift `[Key: Value?]` dictionary? Should you call `updateValue(nil, forKey:)` or model state with an enum?",
+  "keywords": [
+    "swift dictionary optional value nil",
+    "swift double optional updatevalue",
+    "swift optional value dictionary subscript",
+    "swift nested optional some none",
+    "swift dictionary remove key nil",
+    "swift json null patch dictionary"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Collection Types - Dictionaries (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/collectiontypes/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-TYPE-0002",
+  "original_id": null,
+  "title": "Protocol Extension Method Shadowing Dispatching Statically Instead of Through Protocol Witnesses",
+  "category": "TYPE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Providing default method implementations in a Swift `protocol extension` that conforming types are expected to customize",
+  "wound": "Methods declared only in a `protocol extension` and omitted from the `protocol` body dispatch statically. Calling them through a protocol existential or generic constraint silently invokes the extension default and ignores concrete implementations.",
+  "trap": "Developers add helper methods in a `protocol extension` and implement the same method name on conforming structs expecting polymorphic dynamic dispatch.",
+  "circuit_breaker": "If a conforming type redefines a method that appears only in a `protocol extension`, stop and declare it in the `protocol`.",
+  "reflex": "Declare every customizable method as a requirement inside the `protocol` body, then provide its default in the `protocol extension`. Keep non-overridable helpers clearly distinct.",
+  "socratic_probe": "When must you halt when a conforming Swift type redefines a `protocol extension` method? Is that method declared inside the `protocol` witness table?",
+  "keywords": [
+    "swift protocol extension default method",
+    "swift protocol witness dispatch",
+    "swift protocol extension override",
+    "swift protocol oriented polymorphism",
+    "swift generic protocol constraint",
+    "swift protocol customization point"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Protocols (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/protocols/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

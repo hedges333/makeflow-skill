@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-STORAGE-0001",
+  "original_id": null,
+  "title": "Non-Atomic `Data.write(to:)` Leaving Truncated Files on Process Crash or Power Loss",
+  "category": "STORAGE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Persisting configuration files, JSON state, or caches to disk in Swift using `Data.write(to:)` or `String.write(to:atomically:encoding:)`",
+  "wound": "Calling `data.write(to: url)` without `.atomic` overwrites the destination file in place. If the process terminates or disk space runs out mid-write, the file stays half-written and corrupts subsequent restarts.",
+  "trap": "Developers call `try data.write(to: fileURL)` with default empty options assuming Foundation always writes through a temporary staging file.",
+  "circuit_breaker": "If durable state writes call `Data.write(to:)` without `.atomic` or `atomically: true`, stop and enable atomic replacement.",
+  "reflex": "Pass `options: .atomic` to `Data.write(to:options:)` (or `atomically: true` for `String.write`) so writes stage to a sibling file and rename atomically.",
+  "socratic_probe": "When must you halt on `Data.write(to:)` without `.atomic` for durable Swift files? What happens to saved state if the process terminates mid-write?",
+  "keywords": [
+    "swift data write atomic",
+    "swift file persistence write options",
+    "swift atomic file save",
+    "swift string write atomically",
+    "swift json file save disk",
+    "swift durable config file write"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Foundation: Atomic Data Writing Options (swiftlang/swift-foundation, Apache-2.0)",
+  "reference_url": "https://github.com/swiftlang/swift-foundation/blob/main/README.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

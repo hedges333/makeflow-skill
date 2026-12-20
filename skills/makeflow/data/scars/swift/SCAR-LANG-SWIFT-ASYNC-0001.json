@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-ASYNC-0001",
+  "original_id": null,
+  "title": "Unstructured `Task` and `Task.detached` Lifetimes Outliving Callers and Escaping Structured Cancellation",
+  "category": "ASYNC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Spawning background asynchronous work inside Swift controllers, services, or views using `Task { ... }` or `Task.detached`",
+  "wound": "Unstructured `Task` and `Task.detached` instances do not inherit parent cancellation automatically. They keep executing after views dismiss or controllers deallocate, mutating stale state and consuming resources.",
+  "trap": "Developers spawn fire-and-forget `Task { ... }` blocks inside methods or button handlers without storing the returned `Task` handle for cancellation.",
+  "circuit_breaker": "If code spawns `Task { ... }` or `Task.detached` without storing a cancellable handle or using structured concurrency, stop.",
+  "reflex": "Use `async let` or `withTaskGroup` inside async scopes. Store unstructured `Task` handles on the owner and call `cancel()` during teardown or `deinit`.",
+  "socratic_probe": "When must you halt on a fire-and-forget `Task` or `Task.detached` block? Which owning lifecycle cancels that `Task` handle when the caller finishes?",
+  "keywords": [
+    "swift unstructured task",
+    "swift task detached",
+    "swift task cancellation lifecycle",
+    "swift spawn background task",
+    "swift task handle deinit",
+    "swift structured concurrency"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Concurrency (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

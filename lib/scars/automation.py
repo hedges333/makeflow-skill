@@ -82,6 +82,7 @@ _NATIVE_LINTER_HINTS: Dict[str, str] = {
     "sql": "SQLFluff rule",
     "java": "Error Prone or Checkstyle rule",
     "kotlin": "detekt or ktlint rule",
+    "swift": "SwiftLint rule or Swift 6 compiler diagnostic",
     "csharp": "Roslyn analyzer rule",
     "dotnet": "Roslyn analyzer rule",
     "cpp": "clang-tidy check",

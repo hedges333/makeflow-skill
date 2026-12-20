@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-REGEX-0001",
+  "original_id": null,
+  "title": "Recompiling Dynamic `Regex` Objects Inside Hot Loops and Backtracking Risk on Untrusted Text",
+  "category": "REGEX",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing untrusted strings with Swift `Regex`, `RegexBuilder`, or `NSRegularExpression` inside request handlers or loops",
+  "wound": "Constructing `try Regex(pattern)` inside a loop recompiles bytecode on every iteration. Nested quantifiers on untrusted input also trigger exponential backtracking that stalls worker threads indefinitely.",
+  "trap": "Developers write `try Regex(pattern)` inline inside per-line loops or accept nested `+`/`*` quantifiers without possessive or atomic matching semantics.",
+  "circuit_breaker": "If code compiles `Regex(pattern)` inside a loop or matches untrusted text with nested quantifiers, stop and precompile safely.",
+  "reflex": "Prefer compile-time `/.../` regex literals or static precompiled `Regex` constants. Bound input length and use `.repetitionBehavior(.possessive)` or atomic groups on untrusted text.",
+  "socratic_probe": "When must you halt on dynamic `Regex` compilation inside a Swift loop or nested quantifiers on untrusted text? Have you precompiled the pattern and bounded input?",
+  "keywords": [
+    "swift regex literal builder",
+    "swift regex matching loop",
+    "swift regex atomic group",
+    "swift repetitionbehavior possessive",
+    "swift nsregularexpression untrusted input",
+    "swift precompiled regex static"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0350: Regex Type and Overview (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0350-regex-type-overview.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

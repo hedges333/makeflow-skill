@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-MATH-0001",
+  "original_id": null,
+  "title": "Overflow Operators (`&+`, `&-`, `&*`) and `Int(truncatingIfNeeded:)` Silently Wrapping Values",
+  "category": "MATH",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing integer arithmetic, buffer size calculations, or narrowing integer conversions in Swift",
+  "wound": "Wrapping operators (`&+`, `&-`, `&*`) and `Int(truncatingIfNeeded:)` bypass Swift overflow traps silently. Negative balances, wrapped buffer sizes, and truncated 64-bit IDs then corrupt allocations and authorization checks.",
+  "trap": "Developers reach for `&+` or `Int(truncatingIfNeeded:)` to avoid overflow traps on untrusted sizes or C integer interop instead of validating bounds.",
+  "circuit_breaker": "If untrusted sizes, counters, or IDs use `&+`, `&-`, `&*`, or `truncatingIfNeeded:`, stop and validate ranges.",
+  "reflex": "Use standard checked operators (`+`, `-`, `*`), `addingReportingOverflow`, and `Int(exactly:)` for narrowing conversions. Reserve wrapping operators strictly for explicit modular or bitwise algorithms.",
+  "socratic_probe": "When must you halt on `&+` or `Int(truncatingIfNeeded:)` in Swift? Does `Int(exactly:)` or `addingReportingOverflow` validate untrusted sizes before conversion?",
+  "keywords": [
+    "swift overflow operator",
+    "swift int truncatingifneeded",
+    "swift int exact initializer",
+    "swift addingreportingoverflow",
+    "swift integer width conversion",
+    "swift arithmetic bounds check"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Advanced Operators (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/advancedoperators/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

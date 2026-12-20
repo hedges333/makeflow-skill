@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-SEC-0002",
+  "original_id": null,
+  "title": "Unstandardized `URL.appendingPathComponent` Allowing `..` and Symlink Path Traversal",
+  "category": "SEC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Joining untrusted relative filenames, archive entries, or request paths onto a base directory `URL` in Swift",
+  "wound": "Calling `baseURL.appendingPathComponent(userInput)` preserves `..` parent segments and symlinks. Crafted inputs escape `baseURL` to read or overwrite arbitrary files on disk.",
+  "trap": "Developers assume `URL.appendingPathComponent` confines resolved paths strictly beneath the receiver directory.",
+  "circuit_breaker": "If untrusted path input enters `appendingPathComponent` without canonical containment checks, stop and verify base directory bounds.",
+  "reflex": "Resolve both paths via `standardizedFileURL.resolvingSymlinksInPath()`. Verify the target path starts with the slash-terminated canonical base directory path before opening files.",
+  "socratic_probe": "When must you halt on `URL.appendingPathComponent` with untrusted Swift path input? Does `standardizedFileURL.resolvingSymlinksInPath()` stay inside the slash-terminated base directory?",
+  "keywords": [
+    "swift url appendingpathcomponent",
+    "swift standardizedfileurl resolving",
+    "swift filemanager base directory",
+    "swift url path containment",
+    "swift sandbox file path join",
+    "swift resolving symlinks in path"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Foundation: URL Path Standardization and File Operations (swiftlang/swift-foundation, Apache-2.0)",
+  "reference_url": "https://github.com/swiftlang/swift-foundation/blob/main/README.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

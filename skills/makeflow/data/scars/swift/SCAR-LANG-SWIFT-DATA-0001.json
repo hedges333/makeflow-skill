@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-DATA-0001",
+  "original_id": null,
+  "title": "Mutable Reference-Type Properties Inside `struct` Breaking Value Semantics Across Copies",
+  "category": "DATA",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining Swift `struct` value types that store class instances, `NSMutable*` objects, or custom heap buffers",
+  "wound": "Copying a `struct` only copies its reference pointer when a stored property is a `class`. Mutating that inner reference silently alters every sibling copy and breaks `let` immutability.",
+  "trap": "Developers wrap a mutable `class` or Foundation reference buffer inside a `struct` assuming Swift automatically deep-copies all stored properties.",
+  "circuit_breaker": "If a `struct` holds a mutable `class` property without copy-on-write cloning, stop and restore value semantics.",
+  "reflex": "Replace mutable class fields inside structs with value types. When heap storage is needed, guard every mutation with `isKnownUniquelyReferenced(&storage)` and clone on shared access.",
+  "socratic_probe": "When must you halt on a Swift `struct` containing a mutable `class` property? Does every mutating method check `isKnownUniquelyReferenced` before modifying shared storage?",
+  "keywords": [
+    "swift struct reference property",
+    "swift copy on write isknownuniquelyreferenced",
+    "swift value semantics struct",
+    "swift struct containing class",
+    "swift struct vs class design",
+    "swift custom value type buffer"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Structures and Classes (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

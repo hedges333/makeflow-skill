@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-ASYNC-0003",
+  "original_id": null,
+  "title": "Resuming `CheckedContinuation` or `UnsafeContinuation` Zero Times or Multiple Times",
+  "category": "ASYNC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Bridging completion-handler or delegate APIs into Swift `async` functions with `withCheckedContinuation` or `withUnsafeContinuation`",
+  "wound": "Skipping `continuation.resume(...)` on an early return hangs the awaiting task forever. Resuming a continuation twice triggers a fatal trap on `CheckedContinuation` or undefined behavior on `UnsafeContinuation`.",
+  "trap": "Developers write `guard` exits inside callback bridges without resuming the continuation, or bridge delegate methods that fire multiple times directly to `resume`.",
+  "circuit_breaker": "If any branch inside `withCheckedContinuation` can skip `resume` or invoke `resume` twice, stop and enforce single resumption.",
+  "reflex": "Prefer `withCheckedContinuation` and `withCheckedThrowingContinuation` over unsafe variants. Ensure every control-flow path calls `resume` exactly once using a single guarded state transition.",
+  "socratic_probe": "When must you halt on a `withCheckedContinuation` callback bridge? Does every early `guard` return and delegate callback guarantee `resume` executes strictly once?",
+  "keywords": [
+    "swift withcheckedcontinuation",
+    "swift withcheckedthrowingcontinuation",
+    "swift bridge callback async",
+    "swift unsafe continuation resume",
+    "swift completion handler async",
+    "swift delegate to async"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0300: Continuations for Interfacing Async Tasks with Synchronous Code (swiftlang/swift-evolution, Apache-2.0)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0300-continuation.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

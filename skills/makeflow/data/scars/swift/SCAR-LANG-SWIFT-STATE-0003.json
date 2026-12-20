@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-STATE-0003",
+  "original_id": null,
+  "title": "Strong Delegate Properties and Parent-Child Reference Graphs Creating ARC Retain Cycles",
+  "category": "STATE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining delegate protocols, coordinator back-references, or bidirectional parent-child links between Swift classes",
+  "wound": "A strong parent-to-child reference paired with a strong `delegate` or `parent` back-reference forms a cycle. Neither class instance ever deallocates.",
+  "trap": "Developers declare a delegate protocol without `: AnyObject` and store `var delegate: MyDelegate?` strongly because Swift forbids `weak` on unconstrained protocols.",
+  "circuit_breaker": "If a class stores a delegate or parent back-reference without `weak`, stop and constrain the protocol to `AnyObject`.",
+  "reflex": "Constrain class delegate protocols with `: AnyObject` and declare delegate properties `weak var`. Keep ownership trees strictly one-way from parent to child.",
+  "socratic_probe": "When must you halt on a Swift `delegate` or `parent` property lacking `weak`? Does the delegate protocol constrain conformance with `AnyObject`?",
+  "keywords": [
+    "swift weak var delegate",
+    "swift delegate protocol anyobject",
+    "swift parent child class reference",
+    "swift bidirectional object graph",
+    "swift coordinator delegate pattern",
+    "swift arc class ownership"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Automatic Reference Counting (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

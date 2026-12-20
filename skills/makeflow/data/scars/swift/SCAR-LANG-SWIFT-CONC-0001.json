@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-CONC-0001",
+  "original_id": null,
+  "title": "Actor Reentrancy Invalidating Pre-Suspension Invariants Across `await`",
+  "category": "CONC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing Swift `actor` methods that read or check mutable state before an `await` suspension point and mutate state after resuming",
+  "wound": "Another task can enter a Swift `actor` during any `await` suspension and mutate stored properties. Pre-suspension checks then become stale, causing duplicate downloads, double debits, or overwritten entries.",
+  "trap": "Developers assume a Swift `actor` holds an exclusive non-reentrant lock from method entry until return, including across `await` calls.",
+  "circuit_breaker": "If an `actor` method reads state before `await` and writes state after resuming, stop and re-check invariants.",
+  "reflex": "Perform state transitions synchronously inside `actor` methods before calling `await`. Re-validate all assumptions after resuming, or store an in-progress `Task` handle.",
+  "socratic_probe": "When must you halt on a Swift `actor` method that mutates state after `await`? What interleaving task can alter `actor` properties during suspension?",
+  "keywords": [
+    "swift actor await",
+    "swift actor state mutation",
+    "swift actor cache download",
+    "swift actor reentrancy",
+    "swift actor isolated state",
+    "swift concurrency actor method"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0306: Actors (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0306-actors.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

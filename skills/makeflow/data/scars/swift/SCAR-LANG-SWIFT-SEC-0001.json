@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-SEC-0001",
+  "original_id": null,
+  "title": "Timing-Leaky `==` Secret Comparisons Instead of Constant-Time Byte Verification",
+  "category": "SEC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Verifying API keys, HMAC tags, webhook signatures, or shared secrets in Swift using `String` or `Data` equality",
+  "wound": "Standard `String` and `Data` `==` comparisons short-circuit on the first mismatched byte. Attackers can measure response timing differences to forge valid HMAC digests or bearer tokens.",
+  "trap": "Developers compare hex-encoded HMAC signatures or raw token bytes using `expected == provided` because `Equatable` compiles cleanly without warnings.",
+  "circuit_breaker": "If code compares secret tokens, API keys, or HMAC digests with `==`, stop and switch to constant-time verification.",
+  "reflex": "Use `HMAC.isValidAuthenticationCode` or `CryptoKit` `Digest` equality backed by constant-time comparison. For raw byte buffers, XOR every byte without early return.",
+  "socratic_probe": "When must you halt on `==` when checking a Swift token or HMAC signature? Does verification compare digests in constant time without early exit?",
+  "keywords": [
+    "swift constant time token compare",
+    "swift hmac signature verification",
+    "swift crypto digest compare",
+    "swift api key authentication check",
+    "swift webhook signature validation",
+    "swift cryptokit authentication code"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Apple Swift Crypto: Constant-Time Digest and HMAC Verification (apple/swift-crypto, Apache-2.0)",
+  "reference_url": "https://github.com/apple/swift-crypto/blob/main/README.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

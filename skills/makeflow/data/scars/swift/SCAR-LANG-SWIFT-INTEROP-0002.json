@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-INTEROP-0002",
+  "original_id": null,
+  "title": "Unaligned or Type-Punning `assumingMemoryBound(to:)` Violating Swift Strict Pointer Aliasing",
+  "category": "INTEROP",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding binary packets, file headers, or C structs from `UnsafeRawPointer` or `UnsafeRawBufferPointer` in Swift",
+  "wound": "Calling `assumingMemoryBound(to:)` or `load(fromByteOffset:as:)` on unbound or unaligned raw bytes violates Swift strict pointer aliasing. It triggers undefined behavior or alignment traps at runtime.",
+  "trap": "Developers cast `UnsafeRawBufferPointer` bytes directly to multi-byte structs with `assumingMemoryBound(to:)` or `load(as:)` as in C.",
+  "circuit_breaker": "If code calls `assumingMemoryBound(to:)` or `load(as:)` on arbitrary raw bytes, stop and use `loadUnaligned(fromByteOffset:as:)`.",
+  "reflex": "Read trivial binary values from raw byte buffers using `loadUnaligned(fromByteOffset:as:)`. Use `bindMemory(to:capacity:)` only when initializing fresh raw memory with verified alignment.",
+  "socratic_probe": "When must you halt on `assumingMemoryBound(to:)` or `load(as:)` over raw Swift byte buffers? Does `loadUnaligned(fromByteOffset:as:)` handle arbitrary packet alignment safely?",
+  "keywords": [
+    "swift assumingmemorybound",
+    "swift bindmemory loadunaligned",
+    "swift unsaferawpointer type punning",
+    "swift binary protocol decoding",
+    "swift raw buffer alignment",
+    "swift pointer memory binding"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0349: Unaligned Loads and Stores from Raw Memory (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0349-unaligned-loads-and-stores.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

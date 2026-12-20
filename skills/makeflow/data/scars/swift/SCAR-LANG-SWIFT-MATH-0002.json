@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-MATH-0002",
+  "original_id": null,
+  "title": "Binary `Double` Precision Drift and `NaN` Comparison Hazards in Financial and Sorting Logic",
+  "category": "MATH",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Computing monetary totals with `Double` or sorting `Double` collections that may contain `Double.nan`",
+  "wound": "IEEE 754 binary `Double` cannot represent base-10 fractions like `0.1` exactly, causing penny drift in ledgers. Sorting arrays containing `Double.nan` with `<` also violates strict weak ordering and can trap.",
+  "trap": "Developers store prices in `Double` or call `values.sort()` on untrusted floating-point metrics without filtering `isNaN` values.",
+  "circuit_breaker": "If monetary math uses `Double` or sorting passes unvalidated floats into `<`, stop and switch to `Decimal` or `isNaN` guards.",
+  "reflex": "Store currency in `Decimal` or integer minor units. Filter or partition `isNaN` values, or compare with `isTotallyOrdered(belowOrEqualTo:)` when sorting floats.",
+  "socratic_probe": "When must you halt on `Double` in financial totals or untrusted Swift sorts? Have you used `Decimal` for currency and filtered `isNaN` before sorting?",
+  "keywords": [
+    "swift decimal vs double",
+    "swift floating point nan sort",
+    "swift monetary calculation decimal",
+    "swift istotallyordered floating point",
+    "swift double precision rounding",
+    "swift currency integer minor units"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0067: Enhanced Floating Point Protocols (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0067-floating-point-protocols.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
