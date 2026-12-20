@@ -115,6 +115,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-462: Add 37 vetted Swift synthetic scars, compiled scars_registry.db, expanded polyglot/swift.md defaults, Swift linter hint, and 10 hermetic contract tests.
 - GH-578: Add 32 vetted .NET synthetic scars, expand polyglot/dotnet.md with BaseScript and Idiomatic Design Defaults, rebuild scars_registry.db, and add 11 hermetic contract tests in tests/test_dotnet_scars.py.
 - GH-459: Add 42 Scala synthetic scars, rebuilt scars_registry.db, expanded scala.md with BaseScript and 65 idiomatic defaults, and 10 hermetic contract tests.
+- GH-458: Add 58 Apache-2.0 Kotlin synthetic scars and rebuild scars_registry.db. Expand kotlin.md with static analysis, BaseScript, 72 idiomatic defaults, 7 links, and 8 contract tests.
 
 ### Changed
 
