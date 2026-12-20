@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-DATA-0001",
+  "original_id": null,
+  "title": "Overriding equals() Without a Consistent hashCode() Contract",
+  "category": "DATA",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing value objects or keys for HashMap, HashSet, or ConcurrentHashMap in Java",
+  "wound": "Overriding `equals()` without matching `hashCode()` routes logically equal objects to distinct hash buckets, causing `HashMap.get()` and `Set.contains()` to miss existing entries.",
+  "trap": "Developers write a custom `equals()` method on a domain class and forget `hashCode()` or include mismatched fields between both methods.",
+  "circuit_breaker": "If a class overrides `equals()` without deriving `hashCode()` from the exact same fields, stop and align both methods.",
+  "reflex": "Use Java `record` types for immutable value keys, or generate matching `equals()` and `hashCode()` from identical immutable fields.",
+  "socratic_probe": "Do `equals()` and `hashCode()` inspect the exact same immutable fields on the key class? Did you stop to convert value objects to Java `record`s?",
+  "keywords": [
+    "java override equals hashcode",
+    "hashmap custom key class java",
+    "java record value object",
+    "objects hash equals contract java",
+    "hashset domain key lookup java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (MET09-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/MET09-J.+Classes+that+define+an+equals%28%29+method+must+also+define+a+hashCode%28%29+method",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

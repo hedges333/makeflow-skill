@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-API-0003",
+  "original_id": null,
+  "title": "String.split(regex) Silently Dropping Trailing Empty Fields",
+  "category": "API",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ArrayIndexOutOfBoundsException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Parsing delimited records, CSV rows, or protocol headers with String.split() in Java",
+  "wound": "Calling `String.split(\",\")` without a negative limit discards trailing empty fields silently and misaligns positional column indexes.",
+  "trap": "Developers assume one-argument `String.split(delimiter)` preserves every empty slot after the final delimiter and takes a literal string.",
+  "circuit_breaker": "If parsing positional delimited text with one-argument `String.split()`, stop and pass `-1` plus a quoted pattern.",
+  "reflex": "Pass `-1` as the limit (`line.split(Pattern.quote(delim), -1)`) or use a dedicated CSV parser for structured rows.",
+  "socratic_probe": "Will one-argument `String.split()` drop trailing empty columns or treat dots as regex wildcards? Did you stop to pass `-1`?",
+  "keywords": [
+    "java string split trailing empty",
+    "string split limit negative one",
+    "parse delimited line java",
+    "pattern quote delimiter split",
+    "java csv split columns"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (StringSplitter)",
+  "reference_url": "https://errorprone.info/bugpattern/StringSplitter",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

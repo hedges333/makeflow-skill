@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-ASYNC-0001",
+  "original_id": null,
+  "title": "Silent Task Failures in Unobserved ExecutorService.submit() Futures",
+  "category": "ASYNC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "ExecutionException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Dispatching background Runnable or Callable work to a Java ExecutorService",
+  "wound": "Calling `ExecutorService.submit()` captures uncaught exceptions inside the returned `Future`, bypassing `UncaughtExceptionHandler` and hiding task failures completely when discarded.",
+  "trap": "Developers call `executor.submit(runnable)` as fire-and-forget background work expecting thread exception handlers or stderr logs to surface exceptions.",
+  "circuit_breaker": "If code ignores the `Future` returned by `ExecutorService.submit()`, stop and inspect or handle exceptions explicitly.",
+  "reflex": "Call `future.get()` with timeout, attach explicit error logging inside the task wrapper, or override `ThreadPoolExecutor.afterExecute()`.",
+  "socratic_probe": "Will an uncaught exception inside `ExecutorService.submit()` vanish inside an unread `Future`? Did you stop to observe the `Future` or log in `afterExecute()`?",
+  "keywords": [
+    "java executorservice submit runnable",
+    "background task thread pool java",
+    "threadpoolexecutor afterexecute handler",
+    "java future get timeout",
+    "fire and forget executor java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (TPS03-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/TPS03-J.+Ensure+that+tasks+executing+in+a+thread+pool+do+not+fail+silently",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-CONC-0001",
+  "original_id": null,
+  "title": "ThreadLocal Cross-Request State Pollution and Retention in Pooled Threads",
+  "category": "CONC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing per-request auth context, correlation IDs, or formatters in ThreadLocal with Java thread pools",
+  "wound": "Pooled worker threads keep `ThreadLocal` values after a task ends, exposing one user context to the next request and pinning objects in memory.",
+  "trap": "Developers set a `ThreadLocal` at request entry without clearing it inside a `finally` block or store `ThreadLocal` in non-static instance fields.",
+  "circuit_breaker": "If code calls `ThreadLocal.set()` in a pooled thread without `finally { threadLocal.remove(); }`, stop and add cleanup.",
+  "reflex": "Declare `ThreadLocal` fields `private static final` and clear values in `finally` with `remove()`. Prefer explicit context arguments or `ScopedValue`.",
+  "socratic_probe": "Could a pooled worker thread carry stale `ThreadLocal` context into the next request? Did you stop to clear `ThreadLocal.remove()` in `finally`?",
+  "keywords": [
+    "java threadlocal thread pool",
+    "request context threadlocal java",
+    "java threadlocal remove finally",
+    "scopedvalue vs threadlocal java",
+    "mdc correlation id thread pool"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (TPS04-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/TPS04-J.+Ensure+ThreadLocal+variables+are+reinitialized+when+using+thread+pools",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

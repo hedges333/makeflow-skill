@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVA-STORAGE-0003",
+  "original_id": null,
+  "title": "Unbounded Zip Bomb Decompression in ZipInputStream",
+  "category": "STORAGE",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IOException",
+    "OutOfMemoryError"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decompressing untrusted ZIP or GZIP archives using ZipInputStream or GZIPInputStream in Java",
+  "wound": "Reading untrusted `ZipInputStream` entries without tracking actual uncompressed byte counts and entry counts lets tiny crafted archives fill server disk or memory.",
+  "trap": "Developers trust the spoofable `ZipEntry.getSize()` header value or call `transferTo()` with no upper byte limit.",
+  "circuit_breaker": "If `ZipInputStream` or `GZIPInputStream` extracts untrusted archives without live byte-count and entry-count caps, halt and add limits.",
+  "reflex": "Count actual decompressed bytes while streaming untrusted archives. Enforce maximum entry count, total uncompressed bytes, and compression ratio.",
+  "socratic_probe": "Does `ZipInputStream` extraction trust `ZipEntry.getSize()` instead of counting actual streamed bytes? Did you halt to enforce byte, entry, and ratio limits?",
+  "keywords": [
+    "java zipinputstream extract archive",
+    "gzipinputstream decompress stream java",
+    "zipentry getsize validation java",
+    "bounded stream copy java",
+    "java unzip untrusted file"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (IDS04-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/IDS04-J.+Safely+extract+files+from+ZipInputStream",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

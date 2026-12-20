@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-MATH-0002",
+  "original_id": null,
+  "title": "Scale-Sensitive BigDecimal.equals() Failing Numeric Value Comparisons",
+  "category": "MATH",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Comparing BigDecimal amounts or storing BigDecimal values in HashSet, HashMap, or TreeSet in Java",
+  "wound": "`BigDecimal.equals()` compares both numeric value and decimal scale, so `new BigDecimal(\"1.0\").equals(new BigDecimal(\"1.00\"))` returns `false` and breaks map keys and assertions.",
+  "trap": "Developers compare monetary `BigDecimal` values with `.equals()` or put unnormalized `BigDecimal` instances into `HashMap` or `HashSet`.",
+  "circuit_breaker": "If code compares `BigDecimal` numeric values with `.equals()`, stop and use `compareTo() == 0`.",
+  "reflex": "Compare `BigDecimal` values with `a.compareTo(b) == 0`. Normalize scale with `setScale()` before using `BigDecimal` as a map key.",
+  "socratic_probe": "Will `BigDecimal.equals()` reject numerically identical amounts that differ in trailing zeros (`1.0` vs `1.00`)? Did you stop to use `compareTo() == 0`?",
+  "keywords": [
+    "java bigdecimal compare values",
+    "bigdecimal equals vs compareto",
+    "compare monetary amounts java",
+    "bigdecimal scale normalization java",
+    "bigdecimal hashset hashmap key"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (BigDecimalEquals)",
+  "reference_url": "https://errorprone.info/bugpattern/BigDecimalEquals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

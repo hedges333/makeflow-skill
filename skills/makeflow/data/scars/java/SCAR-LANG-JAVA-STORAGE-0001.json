@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-STORAGE-0001",
+  "original_id": null,
+  "title": "Unclosed I/O Handles and Files.lines() Streams Outside Try-With-Resources",
+  "category": "STORAGE",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IOException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Opening files, JDBC connections, sockets, or NIO directory streams (Files.lines(), Files.walk(), Files.list()) in Java",
+  "wound": "Leaving `InputStream`, `Connection`, or `Files.lines()`/`Files.walk()` streams outside `try-with-resources` retains open OS file descriptors until JVM processes hit file-handle exhaustion.",
+  "trap": "Developers assume `Stream` instances returned by `Files.lines()` or `Files.walk()` auto-close after terminal collection like in-memory collection streams.",
+  "circuit_breaker": "If any `AutoCloseable`, `Files.lines()`, `Files.walk()`, or `Files.list()` handle opens outside `try-with-resources`, stop and wrap it.",
+  "reflex": "Open every `AutoCloseable` resource and I/O-backed `Stream` inside a `try-with-resources` header so closing runs deterministically on exit.",
+  "socratic_probe": "Does every `Files.lines()`, `Files.walk()`, `Connection`, and stream open inside `try-with-resources`? Did you stop to wrap I/O-backed `Stream`s explicitly?",
+  "keywords": [
+    "java files lines stream",
+    "java files walk list directory",
+    "try with resources autocloseable java",
+    "jdbc connection resultset close java",
+    "read text file lines java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (FIO04-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/FIO04-J.+Release+resources+when+they+are+no+longer+needed",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

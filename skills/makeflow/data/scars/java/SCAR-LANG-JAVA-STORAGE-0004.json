@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-STORAGE-0004",
+  "original_id": null,
+  "title": "Partial InputStream.read(byte[]) Buffer Reads and Premature Byte/Char EOF Casts",
+  "category": "STORAGE",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "EOFException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading binary frames, fixed headers, or raw streams via InputStream.read() or Reader.read() in Java",
+  "wound": "Assuming one `InputStream.read(buf)` fills the entire array leaves trailing zero bytes on partial reads. Casting `read()` to `byte` or `char` before checking `-1` causes infinite loops or false EOF.",
+  "trap": "Developers discard the byte count returned by `read(byte[])` or assign `byte b = (byte) in.read()` directly inside a loop condition.",
+  "circuit_breaker": "If stream code ignores `read(byte[])` return counts or casts `read()` before comparing `-1`, stop and fix the loop.",
+  "reflex": "Capture `int n = in.read(...)`, check `n != -1` before casting or slicing, or use `readNBytes()`, `readAllBytes()`, and `DataInputStream.readFully()`.",
+  "socratic_probe": "Could a partial network read leave unfilled bytes in the buffer or could premature casting hide `-1` EOF? Did you stop to use `readNBytes()` or check `int n != -1`?",
+  "keywords": [
+    "java inputstream read byte array",
+    "java readnbytes readallbytes",
+    "datainputstream readfully java",
+    "reader read loop eof java",
+    "binary frame inputstream java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (FIO10-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/FIO10-J.+Ensure+the+array+is+filled+when+using+read%28%29+to+fill+an+array",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

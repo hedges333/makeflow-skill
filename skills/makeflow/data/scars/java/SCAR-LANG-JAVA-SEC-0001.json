@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-JAVA-SEC-0001",
+  "original_id": null,
+  "title": "Remote Code Execution via Untrusted ObjectInputStream Native Java Deserialization",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "InvalidClassException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Deserializing binary streams, cache entries, session cookies, or RPC payloads in Java",
+  "wound": "Calling `ObjectInputStream.readObject()` on untrusted byte streams executes arbitrary classpath gadget chains before type casting runs, enabling remote code execution.",
+  "trap": "Developers deserialize external blobs with `ObjectInputStream` assuming casting the result to an expected class restricts instantiated types.",
+  "circuit_breaker": "If `ObjectInputStream.readObject()` reads untrusted or network-origin bytes, halt and switch to JSON or Protobuf.",
+  "reflex": "Serialize cross-boundary data with explicit JSON or Protobuf schemas. If legacy `ObjectInputStream` is unavoidable, enforce a strict allowlist `ObjectInputFilter`.",
+  "socratic_probe": "Does `ObjectInputStream.readObject()` parse bytes from any untrusted source without a strict allowlist? Did you halt to replace native serialization with JSON or `ObjectInputFilter`?",
+  "keywords": [
+    "java objectinputstream readobject",
+    "java serializable binary payload",
+    "objectinputfilter allowlist java",
+    "deserialize cache session java",
+    "java json protobuf serialization"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (SER12-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/SER12-J.+Prevent+deserialization+of+untrusted+data",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

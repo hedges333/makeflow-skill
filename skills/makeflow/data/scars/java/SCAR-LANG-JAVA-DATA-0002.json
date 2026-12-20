@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-DATA-0002",
+  "original_id": null,
+  "title": "Mutating Key Fields After Insertion Into HashMap or HashSet",
+  "category": "DATA",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing domain entities or mutable objects as keys in HashMap, HashSet, or TreeMap in Java",
+  "wound": "Mutating a field read by `hashCode()`, `equals()`, or `compareTo()` after insertion strands the entry in an unreachable bucket and prevents removal.",
+  "trap": "Developers use mutable JPA entities or setters-enabled POJOs as `HashSet` elements or `HashMap` keys.",
+  "circuit_breaker": "If any field used in `hashCode()` or `equals()` can mutate after map insertion, stop and use an immutable key.",
+  "reflex": "Key hash and tree collections strictly on immutable `record`s, `final` value fields, or stable immutable IDs.",
+  "socratic_probe": "Can any setter mutate a field used by `hashCode()` or `equals()` while the object sits in a `HashMap`? Did you stop to key on an immutable `record`?",
+  "keywords": [
+    "java hashmap mutable key",
+    "hashset entity key java",
+    "immutable map key record java",
+    "jpa entity equals hashcode",
+    "treemap comparator key mutation java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (MET08-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/MET08-J.+Preserve+the+equality+contract+when+overriding+the+equals%28%29+method",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-TIME-0002",
+  "original_id": null,
+  "title": "Implicit System Timezone Dependence in java.time Calls and Clock Omission",
+  "category": "TIME",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading current dates, converting Instant to local dates, or testing time-dependent business rules in Java",
+  "wound": "Calling `LocalDate.now()`, `LocalDateTime.now()`, or `ZoneId.systemDefault()` shifts day cutoffs and billing boundaries silently whenever servers run in different host timezones.",
+  "trap": "Developers call zero-argument `.now()` factories assuming every production host and CI runner shares UTC.",
+  "circuit_breaker": "If business logic calls zero-argument `LocalDate.now()`, `ZonedDateTime.now()`, or `ZoneId.systemDefault()`, stop and pass an explicit `Clock` or `ZoneId`.",
+  "reflex": "Inject `java.time.Clock` into services and pass explicit `ZoneOffset.UTC` or domain `ZoneId` values on every `java.time` conversion.",
+  "socratic_probe": "Will `LocalDate.now()` or `ZoneId.systemDefault()` produce different dates across host timezones? Did you stop to inject `Clock` and pass explicit `ZoneId`?",
+  "keywords": [
+    "java localdate now timezone",
+    "inject java time clock test",
+    "zoneoffset utc conversion java",
+    "instant to localdate zoneid java",
+    "deterministic time service java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (JavaTimeDefaultTimeZone)",
+  "reference_url": "https://errorprone.info/bugpattern/JavaTimeDefaultTimeZone",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

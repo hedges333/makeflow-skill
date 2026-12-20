@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-TIME-0001",
+  "original_id": null,
+  "title": "Concurrent Corruption From Shared SimpleDateFormat and Mutable java.util.Date",
+  "category": "TIME",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "NumberFormatException",
+    "ParseException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Formatting or parsing timestamps and storing dates in multi-threaded Java applications",
+  "wound": "Sharing a `static SimpleDateFormat` across threads mutates its internal `Calendar`, producing wrong dates silently or throwing `NumberFormatException` under concurrency.",
+  "trap": "Developers declare `private static final SimpleDateFormat` constants to avoid allocation overhead and keep mutable `java.util.Date` fields in models.",
+  "circuit_breaker": "If code shares `SimpleDateFormat` or `DateFormat` across threads or models new fields with `java.util.Date`, stop and migrate to `java.time`.",
+  "reflex": "Use immutable thread-safe `DateTimeFormatter` constants with `Instant`, `LocalDate`, `OffsetDateTime`, or `ZonedDateTime`.",
+  "socratic_probe": "Does any shared constant hold a mutable `SimpleDateFormat` or `DateFormat` across threads? Did you stop to switch to immutable `DateTimeFormatter` and `java.time`?",
+  "keywords": [
+    "java format parse timestamp",
+    "datetimeformatter vs simpledateformat java",
+    "java time instant localdate",
+    "iso 8601 date parsing java",
+    "thread safe date formatter java"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Google Error Prone Bug Patterns (DateFormatConstant)",
+  "reference_url": "https://errorprone.info/bugpattern/DateFormatConstant",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

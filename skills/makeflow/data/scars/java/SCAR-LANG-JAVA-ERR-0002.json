@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-ERR-0002",
+  "original_id": null,
+  "title": "Abrupt return, break, or throw Inside a finally Block Masking Original Exceptions",
+  "category": "ERR",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing cleanup logic in Java finally blocks",
+  "wound": "Executing `return`, `break`, `continue`, or throwing an uncaught exception inside `finally` discards the active exception and stack trace from the `try` block.",
+  "trap": "Developers put fallback `return` statements or unguarded `.close()` calls inside `finally` blocks instead of `try-with-resources`.",
+  "circuit_breaker": "If a `finally` block contains `return`, `break`, `continue`, or unguarded throwing calls, stop and remove abrupt exits.",
+  "reflex": "Keep `finally` blocks strictly for non-returning cleanup and use `try-with-resources` so close exceptions attach via `addSuppressed()`.",
+  "socratic_probe": "Could a `return` or throwing call inside `finally` suppress the real `try` block exception? Did you stop to switch to `try-with-resources`?",
+  "keywords": [
+    "java finally block cleanup",
+    "return inside finally java",
+    "try with resources suppressed exception",
+    "java finally block return cleanup",
+    "close resource in finally java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (ERR04-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/ERR04-J.+Do+not+complete+abruptly+from+a+finally+block",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

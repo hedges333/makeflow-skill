@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-I18N-0001",
+  "original_id": null,
+  "title": "Platform-Default Charset Dependence in String.getBytes(), FileReader, and InputStreamReader",
+  "category": "I18N",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Converting between String and byte[] or reading and writing text files in Java",
+  "wound": "Calling `String.getBytes()`, `new String(bytes)`, `FileReader`, or `FileWriter` without an explicit `Charset` corrupts non-ASCII characters across JVMs with differing default encodings.",
+  "trap": "Developers rely on single-argument string and reader constructors assuming UTF-8 holds across every OS, container, and JDK version.",
+  "circuit_breaker": "If byte-to-text conversion or file I/O omits an explicit `StandardCharsets` constant, stop and pass `StandardCharsets.UTF_8`.",
+  "reflex": "Pass `StandardCharsets.UTF_8` explicitly to `getBytes()`, `new String()`, `Files.readString()`, `Files.newBufferedReader()`, and `InputStreamReader`.",
+  "socratic_probe": "Does any `String.getBytes()`, `FileReader`, or `InputStreamReader` call depend on the JVM default charset? Did you stop to pass `StandardCharsets.UTF_8`?",
+  "keywords": [
+    "java string getbytes utf8",
+    "standardcharsets utf8 filereader java",
+    "java bytes to string encoding",
+    "files newbufferedreader charset java",
+    "inputstreamreader explicit charset java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (STR04-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/STR04-J.+Use+compatible+character+encodings+when+communicating+string+data+between+JVMs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

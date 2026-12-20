@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-SEC-0003",
+  "original_id": null,
+  "title": "Predictable Security Tokens Generated With java.util.Random Instead of SecureRandom",
+  "category": "SEC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Generating API keys, session IDs, CSRF tokens, password reset links, or cryptographic IVs in Java",
+  "wound": "`java.util.Random` and `ThreadLocalRandom` use non-cryptographic generators whose internal state attackers can recover from two observed outputs to forge future tokens.",
+  "trap": "Developers use `new Random()` or `ThreadLocalRandom.current()` to generate tokens and nonces because both appear in general Java utilities.",
+  "circuit_breaker": "If security tokens, session IDs, or nonces use `Random` or `ThreadLocalRandom`, halt and switch to `SecureRandom`.",
+  "reflex": "Generate all security-sensitive random bytes and IVs using `java.security.SecureRandom` with OS entropy and never hardcode static seeds.",
+  "socratic_probe": "Does any token, session ID, or IV generator use `java.util.Random` or a fixed seed? Did you halt to switch to `SecureRandom`?",
+  "keywords": [
+    "java generate api token",
+    "securerandom session id java",
+    "java random nonce iv",
+    "generate password reset token java",
+    "threadlocalrandom vs securerandom java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (MSC02-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/MSC02-J.+Generate+strong+random+numbers",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

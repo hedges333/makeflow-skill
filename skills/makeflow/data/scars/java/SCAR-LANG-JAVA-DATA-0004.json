@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-JAVA-DATA-0004",
+  "original_id": null,
+  "title": "Storing Caller-Owned Mutable Inputs Without Constructor Defensive Copies",
+  "category": "DATA",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Accepting mutable collections, arrays, or Date arguments into Java constructors, records, or security validators",
+  "wound": "Assigning caller-owned mutable lists or arrays directly allows callers to alter entries after constructor validation, creating TOCTOU invariant violations.",
+  "trap": "Developers validate incoming lists or arrays first and then store the original reference directly in a `final` field or compact `record` constructor.",
+  "circuit_breaker": "If a constructor or compact `record` constructor stores an uncopied mutable collection or array, stop and copy before validating.",
+  "reflex": "Copy incoming inputs first with `List.copyOf()`, `Map.copyOf()`, or `array.clone()`, then validate invariants on the private copy.",
+  "socratic_probe": "Could a caller mutate an argument `List` or array after constructor validation completes? Did you stop to copy with `List.copyOf()` before validating?",
+  "keywords": [
+    "java record compact constructor copy",
+    "defensive copy constructor parameter java",
+    "validate incoming list java",
+    "defensive copy before validate java",
+    "java immutable domain constructor"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (OBJ06-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/OBJ06-J.+Defensively+copy+mutable+inputs+and+mutable+internal+components",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

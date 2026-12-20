@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-JAVA-REGEX-0001",
+  "original_id": null,
+  "title": "Unsanitized Untrusted Input Compiled Into Java Pattern Regular Expressions",
+  "category": "REGEX",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "PatternSyntaxException"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Matching user search strings or dynamic filters with java.util.regex.Pattern or String.matches() in Java",
+  "wound": "Interpolating untrusted text directly into `Pattern.compile()` or `String.replaceAll()` enables regex injection and exponential backtracking CPU exhaustion on `java.util.regex`.",
+  "trap": "Developers build dynamic regexes by concatenating user terms without `Pattern.quote()` or compile user-supplied regexes directly.",
+  "circuit_breaker": "If untrusted input enters `Pattern.compile()`, `String.matches()`, or `replaceAll()` unquoted, stop and escape or use literal matching.",
+  "reflex": "Wrap literal terms in `Pattern.quote()`, prefer `String.contains()` or `String.replace()`, and bound input lengths before running complex patterns.",
+  "socratic_probe": "Could untrusted input inject regex metacharacters or backtracking quantifiers into `Pattern.compile()`? Did you stop to apply `Pattern.quote()` or `String.contains()`?",
+  "keywords": [
+    "java pattern compile user input",
+    "pattern quote literal regex java",
+    "java string replace vs replaceall",
+    "dynamic search pattern java",
+    "java regex input validation"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (IDS08-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/IDS08-J.+Sanitize+untrusted+data+included+in+a+regular+expression",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

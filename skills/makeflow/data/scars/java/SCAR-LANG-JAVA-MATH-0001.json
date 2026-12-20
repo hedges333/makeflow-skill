@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-MATH-0001",
+  "original_id": null,
+  "title": "Imprecise Binary Float Conversion in new BigDecimal(double)",
+  "category": "MATH",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing java.math.BigDecimal values for currency, rates, or exact decimal math in Java",
+  "wound": "Passing a `double` to `new BigDecimal(0.1)` preserves the binary IEEE-754 approximation `0.10000000000000000555...` and corrupts financial totals and rounding.",
+  "trap": "Developers pass `double` literals or floating-point variables to `new BigDecimal(double)` expecting exact decimal representation.",
+  "circuit_breaker": "If code calls `new BigDecimal(double)` with a floating-point literal or variable, stop and switch to `String` or `BigDecimal.valueOf()`.",
+  "reflex": "Construct `BigDecimal` from exact decimal strings (`new BigDecimal(\"0.1\")`), integers, or `BigDecimal.valueOf(double)` with explicit `RoundingMode`.",
+  "socratic_probe": "Does `new BigDecimal(double)` capture an inexact IEEE-754 binary fraction? Did you stop to construct `BigDecimal` from a `String` or `BigDecimal.valueOf()`?",
+  "keywords": [
+    "java bigdecimal currency math",
+    "bigdecimal string constructor java",
+    "bigdecimal valueof vs new bigdecimal",
+    "exact decimal arithmetic java",
+    "bigdecimal roundingmode divide java"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (NUM10-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/NUM10-J.+Do+not+construct+BigDecimal+objects+from+floating-point+literals",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

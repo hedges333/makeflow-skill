@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-JAVA-CONC-0002",
+  "original_id": null,
+  "title": "Blocking I/O Inside synchronized Blocks Pinning Java 21-23 Virtual Thread Carriers",
+  "category": "CONC",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing network calls, database queries, or blocking waits inside locks on Java 21 through 23 virtual threads",
+  "wound": "Holding a `synchronized` monitor during blocking I/O pins Java 21 through 23 virtual threads to OS carrier threads, exhausting the carrier pool and stalling throughput.",
+  "trap": "Developers wrap socket calls, JDBC queries, or long blocking operations inside `synchronized` methods assuming virtual threads unmount automatically on every JVM.",
+  "circuit_breaker": "If a `synchronized` block wraps blocking I/O or lock contention on Java 21 through 23 virtual threads, stop and refactor.",
+  "reflex": "Move blocking I/O outside locks entirely. Where mutual exclusion must span blocking calls on JDK 21 to 23, use `ReentrantLock`.",
+  "socratic_probe": "Does any `synchronized` block hold a monitor across blocking I/O on Java 21 through 23 virtual threads? Did you stop to hoist I/O out or use `ReentrantLock`?",
+  "keywords": [
+    "java 21 virtual threads synchronized",
+    "virtual thread blocking io synchronized",
+    "reentrantlock vs synchronized virtual thread",
+    "blocking io inside synchronized java",
+    "jdk 21 virtual thread pool"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (LCK09-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/LCK09-J.+Do+not+perform+operations+that+can+block+while+holding+a+lock",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

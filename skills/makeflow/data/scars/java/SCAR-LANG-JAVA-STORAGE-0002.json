@@ -1,0 +1,52 @@
+{
+  "id": "SCAR-LANG-JAVA-STORAGE-0002",
+  "original_id": null,
+  "title": "Path Traversal From Uncanonicalized File Paths and Zip Slip Extraction",
+  "category": "STORAGE",
+  "languages": [
+    "java"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "IOException",
+    "SecurityException"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Resolving user-supplied filenames or extracting ZipEntry paths beneath a base directory in Java",
+  "wound": "Resolving untrusted filenames or `ZipEntry.getName()` without canonical containment checks allows `../` segments or absolute paths to overwrite arbitrary files outside the base directory.",
+  "trap": "Developers call `baseDir.resolve(userPath)` or check `rawPath.contains(\"..\")` instead of verifying the normalized canonical `Path` prefix.",
+  "circuit_breaker": "If untrusted file paths or `ZipEntry` names resolve without `normalize().startsWith(canonicalBase)`, halt and add containment checks.",
+  "reflex": "Canonicalize both paths (`base = root.toAbsolutePath().normalize()` and `target = base.resolve(entry).normalize()`) and assert `target.startsWith(base)` before I/O.",
+  "socratic_probe": "Could a `../` or absolute `ZipEntry` path escape the target directory after `base.resolve()`? Did you halt to verify `target.normalize().startsWith(base)`?",
+  "keywords": [
+    "java path resolve user filename",
+    "java extract zipentry directory",
+    "path normalize startsWith containment java",
+    "validate file upload path java",
+    "java nio canonical path check"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT Oracle Coding Standard for Java (FIO16-J)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/java/FIO16-J.+Canonicalize+path+names+before+validating+them",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
