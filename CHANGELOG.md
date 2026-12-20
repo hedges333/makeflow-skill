@@ -109,6 +109,7 @@ Historical ticket records before the first tagged release live in `.workflow/his
 - GH-453: Add Rust Idiomatic Design Defaults, 31 vetted Rust synthetic scars, rebuilt scars_registry.db, and 9 hermetic contract tests in tests/test_rust_scars.py.
 - GH-463: Add 35 Ruby synthetic scars, idiomatic Ruby defaults, Ruby BaseScript pattern, and 8 hermetic contract tests.
 - GH-451: Add 35 TypeScript synthetic scars, idiomatic defaults in typescript.md, rebuilt scars_registry.db, and 9 hermetic contract tests.
+- GH-455: Add 38 vetted C synthetic scars, C Idiomatic Design Defaults and permissive links in c.md, rebuilt scars_registry.db, and 9 hermetic contract tests in tests/test_c_scars.py.
 
 ### Changed
 
