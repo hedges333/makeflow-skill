@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0009",
+  "original_id": null,
+  "title": "Creating Multiple `std::shared_ptr` Control Blocks From One Raw Pointer or `this`",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "std::bad_weak_ptr"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing a `std::shared_ptr` from `this` inside a member function or from an existing raw pointer",
+  "wound": "Constructing `std::shared_ptr<T>(this)` or wrapping one raw pointer twice allocates two independent reference-count control blocks. When the first hits zero, it deletes the object under the second.",
+  "trap": "Developers pass `std::shared_ptr<Widget>(this)` to an async callback from inside a `Widget` method.",
+  "circuit_breaker": "If `std::shared_ptr<T>(this)` or a raw pointer wraps an already managed object, halt and use `std::enable_shared_from_this<T>`.",
+  "reflex": "Inherit publicly from `std::enable_shared_from_this<T>`, allocate via `std::make_shared<T>`, and call `shared_from_this()` or `weak_from_this()`.",
+  "socratic_probe": "Could constructing `std::shared_ptr` from `this` or a raw pointer create a second control block? Did you halt to use `shared_from_this()`?",
+  "keywords": [
+    "cpp shared_ptr from this pointer",
+    "enable_shared_from_this control block",
+    "pass this to async callback cpp",
+    "wrap raw pointer shared_ptr cpp",
+    "weak_from_this member method cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/MEM56-CPP.+Do+not+store+an+already-owned+pointer+value+in+an+unrelated+smart+pointer",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

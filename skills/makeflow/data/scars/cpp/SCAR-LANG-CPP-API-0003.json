@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0003",
+  "original_id": null,
+  "title": "Using Moved-From C++ Objects Without Reassigning or Re-Establishing Valid State",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Continuing to read, mutate, or dereference a C++ object after passing it to `std::move()`",
+  "wound": "Standard library types leave moved-from objects in a valid but unspecified state. Reading size, contents, or dereferencing a moved-from `std::unique_ptr` or container causes logic bugs or null dereference.",
+  "trap": "Developers log `item.name()` after `queue.push(std::move(item))` or move a loop-outer variable on every iteration without reinitializing it.",
+  "circuit_breaker": "If code reads or uses a variable after `std::move(var)` without reassigning it, halt and reorder or reinitialize.",
+  "reflex": "Restrict post-move operations to destruction or full reassignment, and declare loop variables inside the loop body.",
+  "socratic_probe": "Could this statement read or dereference a moved-from object before reassignment? Did you halt to reorder or reinitialize it?",
+  "keywords": [
+    "cpp reuse moved from variable",
+    "use object after std move",
+    "moved from container state cpp",
+    "log object after push move cpp",
+    "std unique_ptr after move cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/EXP63-CPP.+Do+not+rely+on+the+value+of+a+moved-from+object",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

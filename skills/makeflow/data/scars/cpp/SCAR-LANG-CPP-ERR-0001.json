@@ -1,0 +1,48 @@
+{
+  "id": "SCAR-LANG-CPP-ERR-0001",
+  "original_id": null,
+  "title": "Throwing Exceptions From Destructors or `noexcept` Boundaries Triggering `std::terminate`",
+  "category": "ERR",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Performing I/O flush, close, or logging inside C++ destructors or `noexcept` functions",
+  "wound": "Destructors are implicitly `noexcept` since C++11. Allowing any exception to escape a destructor or `noexcept` function invokes `std::terminate()` immediately without unwinding.",
+  "trap": "Developers call a throwing `flush()` or `commit()` inside `~Transaction()` instead of catching exceptions or exposing an explicit `close()`.",
+  "circuit_breaker": "If a destructor or `noexcept` function calls a throwing API without a `try`/`catch (...)` boundary, halt and trap it.",
+  "reflex": "Expose an explicit throwing `close()` or `flush()` method, and wrap fallback destructor cleanup inside `try { ... } catch (...) {}`.",
+  "socratic_probe": "Could a throwing call escape this destructor or `noexcept` function and invoke `std::terminate`? Did you halt to catch it?",
+  "keywords": [
+    "cpp throw exception in destructor",
+    "noexcept function exception propagation",
+    "raii destructor flush close cpp",
+    "std terminate unwinding destructor cpp",
+    "non throwing cleanup method cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/DCL57-CPP.+Do+not+let+exceptions+escape+from+destructors+or+deallocation+functions",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

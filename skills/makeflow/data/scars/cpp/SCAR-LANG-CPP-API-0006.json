@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0006",
+  "original_id": null,
+  "title": "Non-Strict-Weak-Ordering Comparators Passed to `std::sort` or Ordered Containers",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Supplying a custom comparator lambda or functor to `std::sort`, `std::set`, `std::map`, or `std::priority_queue`",
+  "wound": "STL ordering algorithms require strict weak ordering where `comp(a, a)` is always `false`. Returning `<=` or `>=` causes `std::sort` to walk past container bounds into undefined behavior.",
+  "trap": "Developers write `[](const auto& a, const auto& b) { return a.score <= b.score; }` or compare floating-point `NaN` values without total ordering.",
+  "circuit_breaker": "If a custom STL comparator uses `<=`, `>=`, or unguarded `NaN` floats, halt and enforce strict `<` or `>`.",
+  "reflex": "Return `false` when elements are equivalent using strict `<`, `>`, or `std::tie(a.x, a.y) < std::tie(b.x, b.y)`.",
+  "socratic_probe": "Does this comparator return `false` when `a` and `b` are equivalent? Did you halt to replace `<=` with strict `<`?",
+  "keywords": [
+    "cpp std sort custom comparator",
+    "strict weak ordering std set map",
+    "std priority_queue comparator lambda cpp",
+    "sort struct multiple fields std tie",
+    "custom ordering stl algorithm cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CTR57-CPP.+Provide+a+valid+ordering+predicate",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

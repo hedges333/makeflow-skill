@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-TYPE-0002",
+  "original_id": null,
+  "title": "Unconstrained Forwarding-Reference Constructors Hijacking Copy Construction",
+  "category": "TYPE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Adding a `template <typename T> Foo(T&& arg)` perfect-forwarding constructor to a C++ class",
+  "wound": "When copying a non-`const` lvalue `Foo`, `Foo(T&&)` deduces `Foo&` and beats `Foo(const Foo&)` as a better overload match. Copy construction silently invokes the forwarding template instead.",
+  "trap": "Developers write a generic forwarding constructor without constraining `std::remove_cvref_t<T>` away from `Foo` and its derived types.",
+  "circuit_breaker": "If a class defines an unconstrained `template <typename T> Class(T&&)` constructor, halt and add a C++20 `requires` constraint.",
+  "reflex": "Constrain forwarding constructors with `requires (!std::same_as<std::remove_cvref_t<T>, Foo>)` (or `!std::is_base_of_v<Foo, std::decay_t<T>>`).",
+  "socratic_probe": "Will this `T&&` template constructor outrank `Foo(const Foo&)` for non-`const` copies? Did you halt to constrain `T` with `requires`?",
+  "keywords": [
+    "cpp forwarding reference template constructor",
+    "universal reference constructor constraint",
+    "std forward constructor requires cpp20",
+    "perfect forwarding constructor copy cpp",
+    "remove_cvref_t template constructor cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/bugprone/forwarding-reference-overload.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

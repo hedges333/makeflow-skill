@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0005",
+  "original_id": null,
+  "title": "Broken Double-Checked Locking Without `std::call_once` or Acquire-Release Atomics",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing lazy thread-safe initialization or cached singletons in C++",
+  "wound": "Checking a plain pointer or `bool` outside a mutex before locking creates a data race. Compilers and CPUs can publish the pointer before constructor stores become visible.",
+  "trap": "Developers hand-roll double-checked locking with a non-atomic pointer to avoid taking a mutex on every read.",
+  "circuit_breaker": "If lazy initialization reads a non-atomic flag outside a mutex, halt and replace it with `std::call_once` or a local `static`.",
+  "reflex": "Use C++11 function-local `static` initialization or `std::call_once(flag, init_fn)` instead of manual double-checked locking.",
+  "socratic_probe": "Could a reader observe a partially constructed object from unsynchronized double-checked locking? Did you halt to use `std::call_once`?",
+  "keywords": [
+    "cpp lazy thread safe initialization",
+    "std call_once once_flag singleton",
+    "magic statics thread safe cpp11",
+    "double checked locking atomic cpp",
+    "concurrent lazy cache init cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp110-do-not-write-your-own-double-checked-locking-for-initialization",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

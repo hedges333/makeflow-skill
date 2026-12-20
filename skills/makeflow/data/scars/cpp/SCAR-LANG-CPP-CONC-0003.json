@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0003",
+  "original_id": null,
+  "title": "Acquiring Multiple `std::mutex` Locks in Inconsistent Order Without `std::scoped_lock`",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Locking two or more `std::mutex` instances during transfers, swaps, or cross-object updates in C++",
+  "wound": "Acquiring `a.mtx` then `b.mtx` in one thread while another acquires `b.mtx` then `a.mtx` stalls both threads permanently.",
+  "trap": "Developers write two sequential `std::lock_guard` statements inside `transfer(Account& from, Account& to)` without a simultaneous lock algorithm.",
+  "circuit_breaker": "If a function locks two or more mutexes sequentially with separate guards, halt and replace them with `std::scoped_lock`.",
+  "reflex": "Lock multiple mutexes atomically with `std::scoped_lock lock(m1, m2);` (or `std::lock` plus `std::adopt_lock`).",
+  "socratic_probe": "Could two threads lock these `std::mutex` instances in opposite orders? Did you halt to lock both with `std::scoped_lock`?",
+  "keywords": [
+    "cpp lock multiple mutexes scoped_lock",
+    "acquire two mutexes std lock",
+    "mutex ordering swap transfer cpp",
+    "std adopt_lock unique_lock cpp",
+    "multi mutex synchronization cpp17"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CON53-CPP.+Avoid+deadlock+by+locking+in+a+predefined+order",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

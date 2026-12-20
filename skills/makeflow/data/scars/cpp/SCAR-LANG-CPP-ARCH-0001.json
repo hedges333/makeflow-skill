@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0001",
+  "original_id": null,
+  "title": "Static Initialization Order Fiasco Across C++ Translation Units",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining namespace-scope or class-static C++ objects that read another global object during startup",
+  "wound": "C++ does not define the dynamic initialization order of non-local static objects across translation units. Reading an uninitialized global object during startup triggers undefined behavior.",
+  "trap": "Developers declare `static` registries or configuration globals in separate `.cpp` files and assume link order matches initialization order.",
+  "circuit_breaker": "If a non-local `static` constructor reads another translation unit global, halt and switch to a function-local `static` accessor.",
+  "reflex": "Return a reference from a Construct-On-First-Use function-local `static`, or mark constant globals `constexpr` or `constinit`.",
+  "socratic_probe": "Could a global constructor read another translation unit static before initialization? Did you halt to use Construct-On-First-Use or `constinit`?",
+  "keywords": [
+    "cpp global static object initialization",
+    "construct on first use local static",
+    "constinit global variable cpp",
+    "cross translation unit static registry",
+    "namespace scope global object cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i22-avoid-complex-initialization-of-global-objects",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

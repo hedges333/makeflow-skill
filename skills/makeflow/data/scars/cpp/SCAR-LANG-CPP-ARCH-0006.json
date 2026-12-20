@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0006",
+  "original_id": null,
+  "title": "Cyclic `std::shared_ptr` Ownership Graphs Preventing Resource Destruction",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Modeling parent-child trees, observer callbacks, or bidirectional graphs with `std::shared_ptr` in C++",
+  "wound": "Two objects holding `std::shared_ptr` references to each other keep their reference counts above zero forever. Their destructors never run.",
+  "trap": "Developers store `std::shared_ptr<Parent>` inside child nodes or capture `shared_from_this()` inside a callback stored on the same object.",
+  "circuit_breaker": "If a back-reference, observer, or cache holds a `std::shared_ptr` to an owner, halt and replace it with `std::weak_ptr`.",
+  "reflex": "Store `std::weak_ptr<T>` for non-owning back-links and call `weak.lock()` before accessing the target object.",
+  "socratic_probe": "Can `std::shared_ptr` links form a cycle between owner and observer? Did you halt to replace back-links with `std::weak_ptr`?",
+  "keywords": [
+    "cpp shared_ptr parent child graph",
+    "weak_ptr observer graph cpp",
+    "shared_ptr tree back pointer cpp",
+    "shared_from_this callback storage cpp",
+    "bidirectional reference smart pointer cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r24-use-stdweak_ptr-to-break-cycles-of-shared_ptrs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

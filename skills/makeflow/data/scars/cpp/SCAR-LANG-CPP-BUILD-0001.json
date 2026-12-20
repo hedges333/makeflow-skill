@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-BUILD-0001",
+  "original_id": null,
+  "title": "One Definition Rule (ODR) Violations From Non-Inline Header Definitions or Mismatched Macros",
+  "category": "BUILD",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Defining functions, constants, or conditionally compiled struct layouts in shared C++ headers",
+  "wound": "Non-inline definitions in headers cause duplicate symbol linker errors. Struct layouts altered by per-target `#ifdef` macros cause silent ODR undefined behavior and ABI corruption across translation units.",
+  "trap": "Developers put helper definitions in `.hpp` without `inline` or guard class fields with `#ifdef DEBUG` compiled inconsistently across targets.",
+  "circuit_breaker": "If a shared header defines non-inline symbols or macro-conditional struct layouts, halt and make definitions `inline` or macro-invariant.",
+  "reflex": "Mark header-defined functions and constants `inline` or `constexpr`, and keep struct layouts identical across all translation units.",
+  "socratic_probe": "Could per-target `#ifdef` flags or non-inline header definitions violate the One Definition Rule? Did you halt to keep layouts invariant?",
+  "keywords": [
+    "cpp one definition rule inline header",
+    "header function definition multiple tu",
+    "inline constexpr header variable cpp17",
+    "ifdef struct layout abi mismatch cpp",
+    "duplicate symbol header definition cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/DCL60-CPP.+Obey+the+one-definition+rule",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

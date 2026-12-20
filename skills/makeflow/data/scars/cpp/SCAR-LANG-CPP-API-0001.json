@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0001",
+  "original_id": null,
+  "title": "Returning `std::move(local)` Blocking Named Return Value Optimization (NRVO)",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Returning a local non-reference object by value from a C++ function",
+  "wound": "Writing `return std::move(result);` changes the return expression from a local variable name to an rvalue reference. That prevents NRVO copy elision and forces a move or copy.",
+  "trap": "Developers wrap local return values in `std::move()` believing it accelerates returning large containers or strings.",
+  "circuit_breaker": "If a function returns `std::move(local)` for a matching local value type, halt and return `local` directly.",
+  "reflex": "Write `return local;` directly so the compiler applies NRVO copy elision or implicit move automatically.",
+  "socratic_probe": "Does wrapping `local` in `std::move()` prevent NRVO copy elision on return? Did you halt to return `local` directly?",
+  "keywords": [
+    "cpp return std move local variable",
+    "named return value optimization nrvo",
+    "return vector string by value cpp",
+    "copy elision return statement cpp",
+    "factory function return value cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f48-dont-return-stdmovelocal",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

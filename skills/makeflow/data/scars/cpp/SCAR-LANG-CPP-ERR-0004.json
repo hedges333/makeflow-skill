@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-ERR-0004",
+  "original_id": null,
+  "title": "Raw `new` Expressions Inside Function Arguments Losing Allocations on Sibling Exceptions",
+  "category": "ERR",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Constructing smart pointers inline inside multi-argument C++ function calls",
+  "wound": "When a function call mixes raw `new` with sibling calls, a sibling exception can leave the raw `new` pointer unreleased.",
+  "trap": "Developers pass raw `new Foo()` alongside `compute_id()`, call `std::shared_ptr<Foo>(new Foo(), make_deleter())`, or mix raw `new` in pre-C++17 calls.",
+  "circuit_breaker": "If raw `new` appears inside a function argument list, halt and replace it with `std::make_unique` or `std::make_shared`.",
+  "reflex": "Allocate smart pointers exclusively via `std::make_unique<T>(...)` or `std::make_shared<T>(...)`, or bind custom-deleter pointers in standalone statements.",
+  "socratic_probe": "Could a sibling argument throw before this raw `new` pointer binds to a smart pointer? Did you halt to use `std::make_unique`?",
+  "keywords": [
+    "cpp make_unique function argument",
+    "smart pointer construction make_shared",
+    "exception safe allocation cpp",
+    "unique_ptr custom deleter statement cpp",
+    "avoid raw new in arguments cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r22-use-make_shared-to-make-shared_ptrs",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

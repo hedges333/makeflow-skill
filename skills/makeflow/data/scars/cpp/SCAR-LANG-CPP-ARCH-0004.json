@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-CPP-ARCH-0004",
+  "original_id": null,
+  "title": "Calling Virtual Member Functions Inside C++ Constructors or Destructors",
+  "category": "ARCH",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "SIGABRT"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Initializing or tearing down a polymorphic C++ class hierarchy with virtual hooks",
+  "wound": "During base construction and destruction, the dynamic type is the base class. Virtual calls dispatch statically to base implementations or invoke pure virtual traps.",
+  "trap": "Developers call a virtual `init()` or `shutdown()` hook inside a base constructor or destructor expecting derived overrides to execute.",
+  "circuit_breaker": "If a constructor or destructor calls a virtual method directly or through a helper, halt and move hook execution out.",
+  "reflex": "Use a static factory function for post-construction hooks, or pass configuration data directly to the base constructor.",
+  "socratic_probe": "Will a virtual call inside `Base` construction dispatch to `Base` instead of `Derived`? Did you halt to use a factory?",
+  "keywords": [
+    "cpp virtual function in constructor",
+    "base constructor calling virtual init",
+    "virtual hook in destructor cpp",
+    "two phase initialization factory cpp",
+    "polymorphic base setup cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c82-dont-call-virtual-functions-in-constructors-and-destructors",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

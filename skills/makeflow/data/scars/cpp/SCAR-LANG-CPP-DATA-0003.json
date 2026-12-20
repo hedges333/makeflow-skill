@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0003",
+  "original_id": null,
+  "title": "Dangling Temporary References Inside Range-Based `for` Loop Expressions",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Iterating over a sub-object returned by reference from a temporary in a C++17 or C++20 range-based `for` loop",
+  "wound": "Before C++23, range-based `for` extends only the outermost expression lifetime. Chained calls like `for (auto& x : make_obj().items())` destroy the temporary `make_obj()` before iteration starts.",
+  "trap": "Developers chain a factory function with a reference-returning accessor directly inside a range-based `for` header.",
+  "circuit_breaker": "If a range-based `for` chains a getter on a temporary, halt and bind the temporary to a local.",
+  "reflex": "Bind the owning object first (`auto obj = make_obj();`) or use a C++20 range-for init statement (`for (auto obj = make_obj(); auto& x : obj.items())`).",
+  "socratic_probe": "Does the chained temporary inside this range-based `for` expire before the loop body runs? Did you halt to bind a named local?",
+  "keywords": [
+    "cpp range based for temporary",
+    "range for loop chained getter",
+    "range for init statement cpp20",
+    "iterate subobject getter cpp",
+    "range based for lifetime cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#prolifetime-lifetime-safety-profile",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

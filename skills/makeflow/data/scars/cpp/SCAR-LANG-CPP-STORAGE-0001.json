@@ -1,0 +1,51 @@
+{
+  "id": "SCAR-LANG-CPP-STORAGE-0001",
+  "original_id": null,
+  "title": "Alternating Reads and Writes on Bidirectional `std::fstream` Without Seeking or Flushing",
+  "category": "STORAGE",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [
+    "std::ios_base::failure"
+  ],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Reading and writing on the same `std::fstream` opened with `std::ios::in | std::ios::out` in C++",
+  "wound": "Switching a bidirectional `std::fstream` directly between input and output leaves internal buffer cursors desynchronized. Data writes silently at wrong offsets or sets stream state flags.",
+  "trap": "Developers read a header record from `std::fstream` via `getline` or `read` and immediately call `write` or `<<` without positioning.",
+  "circuit_breaker": "If a `std::fstream` switches between read and write without `seekp`, `seekg`, or `flush`, halt and add the positioning call.",
+  "reflex": "Call `seekp` or `seekg` before writing after a read, and call `flush` or `seekg` before reading after a write.",
+  "socratic_probe": "Does this `std::fstream` switch between reading and writing without `seekp`, `seekg`, or `flush`? Did you halt to position the stream?",
+  "keywords": [
+    "cpp fstream read write seekg seekp",
+    "bidirectional file stream flush cpp",
+    "std ios in out fstream update cpp",
+    "in place file update fstream cpp",
+    "fstream buffer position synchronization cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/FIO50-CPP.+Do+not+alternately+input+and+output+from+a+file+stream+without+an+intervening+positioning+call",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

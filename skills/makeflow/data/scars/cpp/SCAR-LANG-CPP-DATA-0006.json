@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-DATA-0006",
+  "original_id": null,
+  "title": "`std::vector` Reallocation Invalidating Live Iterators, Pointers, and References",
+  "category": "DATA",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Appending or inserting into a `std::vector` while holding references, pointers, or iterators to existing elements",
+  "wound": "When `push_back`, `emplace_back`, or `insert` exceeds `capacity()`, `std::vector` reallocates and frees the old buffer. Every held reference, pointer, and iterator dangles immediately.",
+  "trap": "Developers write `vec.emplace_back(vec[0])` or cache `auto& item = vec.back();` across another `emplace_back()` call.",
+  "circuit_breaker": "If code holds a `std::vector` reference, pointer, or iterator across a growing operation, halt and store an index or copy.",
+  "reflex": "Store integer indices across `std::vector` growth, copy values before `emplace_back()`, or use `std::deque` when reference stability is required.",
+  "socratic_probe": "Could `push_back()` or `emplace_back()` reallocate `std::vector` while this element reference stays live? Did you halt to use an index?",
+  "keywords": [
+    "cpp vector emplace_back reference element",
+    "std vector iterator emplace_back",
+    "vector reserve capacity reference stability",
+    "append vector element from self cpp",
+    "std deque stable element reference cpp"
+  ],
+  "license": "CC-BY-4.0",
+  "reference_source": "SEI CERT C++ Coding Standard (cmu-sei)",
+  "reference_url": "https://wiki.sei.cmu.edu/confluence/display/cplusplus/CTR51-CPP.+Use+valid+references%2C+pointers%2C+and+iterators+to+reference+elements+of+a+container",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

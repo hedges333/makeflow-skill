@@ -1,0 +1,49 @@
+{
+  "id": "SCAR-LANG-CPP-API-0002",
+  "original_id": null,
+  "title": "Applying `std::move` to `const` Objects Silently Falling Back to Deep Copy",
+  "category": "API",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Moving values into sinks, constructors, or containers from `const` locals or `const T&` parameters",
+  "wound": "`std::move` on a `const T` produces `const T&&`, which cannot bind to `T&&` move constructors. Overload resolution silently selects the `const T&` copy constructor instead.",
+  "trap": "Developers mark a local variable `const std::string text = ...;` and later pass `std::move(text)` expecting zero-copy transfer.",
+  "circuit_breaker": "If `std::move` is applied to a `const` variable or `const&` parameter, halt and remove `const` or take by value.",
+  "reflex": "Keep variables that will be moved non-`const`, and accept sink parameters by value (`T param`) before moving into members.",
+  "socratic_probe": "Will `std::move` on this `const` object silently invoke a deep copy instead of moving? Did you halt to remove `const`?",
+  "keywords": [
+    "cpp std move const object",
+    "move const string vector parameter",
+    "sink parameter move constructor cpp",
+    "const rvalue reference copy fallback",
+    "zero copy transfer std move cpp"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "LLVM Clang-Tidy C++ Checks (llvm/llvm-project)",
+  "reference_url": "https://clang.llvm.org/extra/clang-tidy/checks/performance/move-const-arg.html",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

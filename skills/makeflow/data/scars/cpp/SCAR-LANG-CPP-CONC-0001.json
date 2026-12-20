@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0001",
+  "original_id": null,
+  "title": "Escaping Lambda `[&]` or `[this]` Captures Outliving Stack Frames or Destroyed Objects",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Passing C++ lambdas to threads, async executors, timers, or stored `std::function` callbacks",
+  "wound": "Default reference capture `[&]` and `[=]` (which implicitly captures `this` by pointer) dangle once the enclosing scope or object ends. Asynchronous invocation then reads freed memory.",
+  "trap": "Developers write `[&]` or `[this]` on a callback posted to a thread pool or event loop.",
+  "circuit_breaker": "If an escaping or asynchronous lambda uses `[&]`, `[=]`, or raw `[this]`, halt and capture explicit owning values.",
+  "reflex": "List explicit value captures (`[val, self = shared_from_this()]`) or `[weak = weak_from_this()]` for every callback that outlives its scope.",
+  "socratic_probe": "Can this lambda execute after its enclosing stack frame or `this` object is destroyed? Did you halt to capture explicit values?",
+  "keywords": [
+    "cpp lambda capture by reference async",
+    "lambda capture this callback lifetime",
+    "post lambda to thread pool cpp",
+    "std function stored callback capture cpp",
+    "weak_from_this lambda capture cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f53-avoid-capturing-by-reference-in-lambdas-that-will-be-used-non-locally-including-returned-stored-on-the-heap-or-passed-to-another-thread",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

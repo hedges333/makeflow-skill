@@ -1,0 +1,46 @@
+{
+  "id": "SCAR-LANG-CPP-CONC-0009",
+  "original_id": null,
+  "title": "Concurrent Unsynchronized Reads and Writes to One `std::shared_ptr` Instance",
+  "category": "CONC",
+  "languages": [
+    "cpp"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Sharing and replacing a `std::shared_ptr<T>` member or global configuration pointer across threads in C++",
+  "wound": "Only the `std::shared_ptr` control block reference count is atomic. Reading and reassigning the same `std::shared_ptr` instance concurrently from two threads triggers a data race.",
+  "trap": "Developers assume `std::shared_ptr` is completely thread-safe and hot-swap a shared `config_` pointer while reader threads copy `config_` without locking.",
+  "circuit_breaker": "If multiple threads read and mutate the same `std::shared_ptr` object without synchronization, halt and guard it.",
+  "reflex": "Guard shared `std::shared_ptr` instances with a `std::mutex` (copying a local handle under lock) or use C++20 `std::atomic<std::shared_ptr<T>>`.",
+  "socratic_probe": "Can one thread reassign this `std::shared_ptr` member while another thread copies it? Did you halt to protect it with a mutex or `std::atomic`?",
+  "keywords": [
+    "cpp shared_ptr concurrent read write",
+    "atomic shared_ptr multithread replace",
+    "hot swap shared_ptr config cpp",
+    "shared_ptr control block thread safety cpp",
+    "concurrent copy reset shared_ptr cpp"
+  ],
+  "license": "MIT",
+  "reference_source": "C++ Core Guidelines (isocpp/CppCoreGuidelines)",
+  "reference_url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp2-avoid-data-races",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
