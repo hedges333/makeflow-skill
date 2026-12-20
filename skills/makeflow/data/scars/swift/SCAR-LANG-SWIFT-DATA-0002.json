@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-DATA-0002",
+  "original_id": null,
+  "title": "Inconsistent `Equatable` and `Hashable` Implementations Breaking `Dictionary` and `Set` Lookups",
+  "category": "DATA",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Implementing custom `==` or `hash(into:)` on Swift types used as `Dictionary` keys or `Set` elements",
+  "wound": "If two equal instances produce different `Hasher` digests, `Set` and `Dictionary` lookups miss existing entries and store duplicates. Mutating hashed fields on class keys also strands entries.",
+  "trap": "Developers write a custom `==` comparing a subset of properties while leaving synthesized `hash(into:)` hashing every stored property.",
+  "circuit_breaker": "If custom `==` and `hash(into:)` inspect different properties or hash mutable class fields, stop and align them.",
+  "reflex": "Feed the exact same immutable properties compared in `==` into `hasher.combine(...)` inside `hash(into:)`. Prefer immutable value types for `Dictionary` keys.",
+  "socratic_probe": "When must you halt on a custom Swift `Equatable` and `Hashable` conformance? Do `==` and `hash(into:)` combine the exact same immutable fields?",
+  "keywords": [
+    "swift custom hashable equatable",
+    "swift hash into hasher",
+    "swift dictionary key hashable",
+    "swift set element equality",
+    "swift hasher combine",
+    "swift equatable synthesis"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0206: Hashable Enhancements (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0206-hashable-enhancements.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-DATA-0003",
+  "original_id": null,
+  "title": "Indexing `ArraySlice` From Zero Instead of `startIndex` Causing Out-of-Bounds Traps",
+  "category": "DATA",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Slicing Swift arrays with `dropFirst()`, range subscripts (`arr[2...]`), or writing generic functions over `Collection` and `ArraySlice`",
+  "wound": "`ArraySlice` preserves the original indices of its parent `Array` rather than rebasing to zero. Accessing `slice[0]` on `array.dropFirst()` traps immediately at runtime with an out-of-range index.",
+  "trap": "Developers treat `ArraySlice` or `Data` slices like zero-indexed arrays and subscript with `0` or `0..<slice.count`.",
+  "circuit_breaker": "If code subscripts an `ArraySlice`, `Data`, or generic `Collection` with integer `0`, stop and use `startIndex`.",
+  "reflex": "Access slice bounds via `startIndex`, `endIndex`, `indices`, `first`, or `index(startIndex, offsetBy:)`. Convert to `Array(slice)` only when zero-based indexing is required.",
+  "socratic_probe": "When must you halt on integer zero subscripting of a Swift `ArraySlice` or `Data` slice? Does your loop iterate over `slice.indices` or `startIndex`?",
+  "keywords": [
+    "swift arrayslice index",
+    "swift collection startindex indices",
+    "swift dropfirst slice subscript",
+    "swift data slice indexing",
+    "swift generic collection index",
+    "swift array range slice"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Collection Types (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/collectiontypes/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

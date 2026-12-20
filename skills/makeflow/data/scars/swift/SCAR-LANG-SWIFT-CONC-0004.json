@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-CONC-0004",
+  "original_id": null,
+  "title": "Blocking `@MainActor` With Heavy Synchronous Work and Ignoring `nonisolated` Executor Hopping",
+  "category": "CONC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Running JSON parsing, image decoding, encryption, or synchronous file reads inside `@MainActor` classes or calling `nonisolated` async helpers",
+  "wound": "Running synchronous CPU or I/O loops inside `@MainActor` methods blocks the main thread and drops UI frames. Conversely, expecting `nonisolated async` helpers to stay on `@MainActor` violates thread assumptions.",
+  "trap": "Developers annotate entire view models or coordinators `@MainActor` and execute heavy synchronous decoders inline, assuming `async` keywords automatically move work off the main thread.",
+  "circuit_breaker": "If a `@MainActor` method runs heavy synchronous decoding, compression, or disk I/O inline, stop and offload it.",
+  "reflex": "Keep `@MainActor` methods limited to fast state updates and UI coordination. Move heavy work into a dedicated `actor` or `nonisolated` async function returning `Sendable` results.",
+  "socratic_probe": "When must you halt on heavy synchronous work inside a `@MainActor` Swift method? Which dedicated `actor` or `nonisolated` async helper handles the CPU work?",
+  "keywords": [
+    "swift mainactor async function",
+    "swift nonisolated executor hopping",
+    "swift global actor main thread",
+    "swift offload work mainactor",
+    "swift viewmodel mainactor performance",
+    "swift actor executor isolation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0316: Global Actors (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0316-global-actors.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

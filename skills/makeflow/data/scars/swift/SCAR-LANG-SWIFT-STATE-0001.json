@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-STATE-0001",
+  "original_id": null,
+  "title": "Strong Reference Retain Cycles in Escaping Closures Missing `[weak self]`",
+  "category": "STATE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Storing escaping closures, timer callbacks, or observer handlers on Swift reference types (`class` or `actor`)",
+  "wound": "A stored escaping closure that captures `self` strongly creates a retain cycle. Automatic Reference Counting never reaches zero, so both objects stay allocated forever.",
+  "trap": "Developers write `self.update()` inside stored `@escaping` closures or observers without a capture list because the compiler only asks for explicit `self`.",
+  "circuit_breaker": "If a stored escaping closure or repeating observer captures `self` strongly on a class, stop and add `[weak self]`.",
+  "reflex": "Capture `[weak self]` in stored escaping closures and unwrap safely with `guard let self else { return }`. Pass value copies when only properties are needed.",
+  "socratic_probe": "When must you halt on an `@escaping` closure capturing `self` inside a Swift class? Does the owner retain that closure or callback directly?",
+  "keywords": [
+    "swift escaping closure self",
+    "swift weak self capture list",
+    "swift closure property arc",
+    "swift observer callback closure",
+    "swift guard let self",
+    "swift automatic reference counting closure"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Automatic Reference Counting (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

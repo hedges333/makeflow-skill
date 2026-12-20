@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-CONC-0002",
+  "original_id": null,
+  "title": "Blocking the Cooperative Thread Pool With Semaphores, Locks, or Synchronous I/O Inside Async Tasks",
+  "category": "CONC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Synchronizing shared resources or calling blocking primitives inside Swift `async` functions or `Task` blocks",
+  "wound": "Swift concurrency runs on a fixed cooperative thread pool sized to CPU cores. Calling `DispatchSemaphore.wait()`, holding locks across `await`, or running blocking I/O starves all tasks and freezes execution.",
+  "trap": "Developers bridge legacy synchronous locks or semaphores inside `async` methods assuming the runtime spawns extra threads like GCD queues.",
+  "circuit_breaker": "If an `async` function calls `DispatchSemaphore.wait()`, `NSCondition.wait()`, or holds a lock across `await`, stop immediately.",
+  "reflex": "Replace blocking waits with `actor` isolation, `withCheckedContinuation`, or async APIs. Keep short synchronous locks strictly outside `await` suspension points.",
+  "socratic_probe": "When must you halt on `DispatchSemaphore.wait()` or locks inside a Swift `async` task? How will the cooperative thread pool make forward progress under load?",
+  "keywords": [
+    "swift dispatchsemaphore async",
+    "swift cooperative thread pool",
+    "swift async lock synchronization",
+    "swift nslock await",
+    "swift blocking io async task",
+    "swift concurrency forward progress"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Migrating to Swift 6: Runtime Behavior and Cooperative Pool (swiftlang/swift-migration-guide, Apache-2.0)",
+  "reference_url": "https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/runtimebehavior",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

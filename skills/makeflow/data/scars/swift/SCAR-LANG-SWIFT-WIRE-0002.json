@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-WIRE-0002",
+  "original_id": null,
+  "title": "Missing Explicit `CodingKeys` or Custom `init(from:)` Breaking Forward Schema Evolution",
+  "category": "WIRE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Refactoring persisted or API-facing Swift `Codable` structs, renaming properties, or adding computed cache fields",
+  "wound": "Without an explicit `CodingKeys` enum, renaming a Swift stored property silently renames its serialized wire key. Existing cached files and older API payloads then stop decoding or drop stored fields.",
+  "trap": "Developers refactor `Codable` struct property names using IDE rename tools without realizing synthesized `CodingKeys` couples wire keys directly to Swift identifiers.",
+  "circuit_breaker": "",
+  "reflex": "Declare an explicit `enum CodingKeys: String, CodingKey` on persisted and wire-boundary `Codable` types. Keep fixture round-trip tests pinned to canonical JSON payloads.",
+  "socratic_probe": "Will renaming a stored property on this `Codable` struct alter its serialized wire key? Does an explicit `CodingKeys` enum decouple Swift identifiers from wire names?",
+  "keywords": [
+    "swift codingkeys enum",
+    "swift codable custom init from decoder",
+    "swift codable schema evolution",
+    "swift codable refactoring rename",
+    "swift json wire contract",
+    "swift codable round trip"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0167: Swift Encoders (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0167-swift-encoders.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

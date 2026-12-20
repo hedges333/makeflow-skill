@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-DATA-0004",
+  "original_id": null,
+  "title": "Storing Long-Lived `Substring` Slices That Pin Entire Backing `String` Buffers in Memory",
+  "category": "DATA",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Splitting large logs, CSV payloads, or network responses with `String.split`, `prefix`, or range slicing and storing results in models or caches",
+  "wound": "A Swift `Substring` shares the entire heap storage of its parent `String`. Retaining one small `Substring` token in a long-lived struct or cache keeps the whole multi-megabyte source string allocated.",
+  "trap": "Developers store `[Substring]` fields on model structs or caches directly after calling `line.split(separator: \",\")` to avoid copying.",
+  "circuit_breaker": "If a long-lived struct, cache, or collection stores `Substring` values sliced from large strings, stop and convert them.",
+  "reflex": "Use `Substring` strictly for short-lived parsing steps. Copy retained tokens into independent `String(substring)` instances before storing them in models or caches.",
+  "socratic_probe": "When must you halt on storing a Swift `Substring` in a long-lived model or cache? Does converting with `String(slice)` release the large parent buffer?",
+  "keywords": [
+    "swift substring memory buffer",
+    "swift string split substring",
+    "swift substring copy string",
+    "swift log parsing substring",
+    "swift string slice retention",
+    "swift substring vs string"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Strings and Characters - Substrings (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

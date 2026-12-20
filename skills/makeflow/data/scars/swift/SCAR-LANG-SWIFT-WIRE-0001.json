@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-WIRE-0001",
+  "original_id": null,
+  "title": "Synthesized `Codable` Silent Decoding Drift From Optional Defaults, Enum Raw Values, and Key Strategies",
+  "category": "WIRE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Decoding external JSON or wire payloads using Swift synthesized `Codable`, `JSONDecoder`, default property values, or `RawRepresentable` enums",
+  "wound": "Synthesized `Decodable` ignores Swift default values on missing non-optional keys and throws on unknown server enums. Mismatched optional keys also decode silently as `nil`.",
+  "trap": "Developers rely on synthesized `Codable` with `var retries = 3` or `convertFromSnakeCase` assuming missing fields use Swift defaults and unknown enum cases degrade gracefully.",
+  "circuit_breaker": "If external payloads decode into synthesized `Codable` types with default values or closed enums, stop and verify decoding behavior.",
+  "reflex": "Write custom `init(from:)` using `decodeIfPresent` for explicit defaults and add an `unknown(String)` fallback on external enums. Test missing and unknown keys.",
+  "socratic_probe": "When must you halt on synthesized `Codable` decoding external JSON? How does `init(from:)` handle missing defaulted keys, key strategy mismatches, and new enum values?",
+  "keywords": [
+    "swift codable jsondecoder",
+    "swift codable keydecodingstrategy",
+    "swift codable enum default value",
+    "swift decodable decodeifpresent",
+    "swift json parsing model",
+    "swift codable property default"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0166: Swift Archival and Serialization (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0166-swift-archival-serialization.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

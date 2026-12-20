@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-CONC-0003",
+  "original_id": null,
+  "title": "Unchecked `@unchecked Sendable` and `nonisolated(unsafe)` Suppressing Data-Race Diagnostics Without Synchronization",
+  "category": "CONC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Conforming mutable Swift reference types to `Sendable` or annotating global variables under Swift 6 concurrency checking",
+  "wound": "Marking a mutable class `@unchecked Sendable` or a global `nonisolated(unsafe)` silences compiler diagnostics while leaving unsynchronized concurrent writes that corrupt memory at runtime.",
+  "trap": "Developers add `@unchecked Sendable` or `nonisolated(unsafe)` to clear Swift 6 compiler diagnostics quickly without adding internal locking or actor isolation.",
+  "circuit_breaker": "If code adds `@unchecked Sendable` or `nonisolated(unsafe)` without an internal lock or immutable proof, stop and redesign.",
+  "reflex": "Use value types, `actor` isolation, or `Mutex` for shared mutable state. Apply `@unchecked Sendable` only on `final` classes with documented internal synchronization.",
+  "socratic_probe": "When must you halt before adding `@unchecked Sendable` or `nonisolated(unsafe)` to silence Swift 6 checks? What concrete lock or actor guarantees thread-safe access?",
+  "keywords": [
+    "swift unchecked sendable",
+    "swift nonisolated unsafe",
+    "swift sendable class conformance",
+    "swift 6 strict concurrency",
+    "swift shared mutable state",
+    "swift global variable concurrency"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Migrating to Swift 6: Data Race Safety Strategy (swiftlang/swift-migration-guide, Apache-2.0)",
+  "reference_url": "https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/dataracesafety",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

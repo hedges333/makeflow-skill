@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-TYPE-0001",
+  "original_id": null,
+  "title": "Force-Unwrapping (`!`), `try!`, and Implicitly Unwrapped Optionals Trapping on External Data",
+  "category": "TYPE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Unwrapping Swift optionals, parsing URLs or numbers, or declaring `T!` properties on runtime or user-supplied inputs",
+  "wound": "Evaluating `!`, `try!`, `as!`, or an uninitialized `T!` property on `nil` terminates the Swift process immediately. Callers receive no recovery path.",
+  "trap": "Developers write `URL(string: input)!`, `dict[key]!`, or `try! decoder.decode(...)` because happy-path inputs succeed during local runs.",
+  "circuit_breaker": "If production code uses `!`, `try!`, `as!`, or `T!` on external or runtime inputs, stop and unwrap safely.",
+  "reflex": "Bind optionals with `guard let`, `if let`, or `??`, and propagate failures with `throws`. Reserve `XCTUnwrap` and `#require` for test assertions.",
+  "socratic_probe": "When must you halt on `!`, `try!`, or `T!` in production Swift code? Can external input or timing produce `nil` at that boundary?",
+  "keywords": [
+    "swift optional guard let",
+    "swift optional binding unwrap",
+    "swift implicitly unwrapped optional",
+    "swift url string initializer",
+    "swift safe type casting",
+    "swift try catch propagation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: The Basics - Optionals (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-SYNTAX-0001",
+  "original_id": null,
+  "title": "`defer` Executing in LIFO Order at Enclosing Block Exit Rather Than Function Return",
+  "category": "SYNTAX",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Placing `defer` cleanup blocks inside Swift `if`, `do`, or `for` scopes, or registering multiple `defer` statements in one scope",
+  "wound": "Unlike Go, Swift executes `defer` when leaving the nearest enclosing lexical block (`if`, `do`, or each `for` iteration) in LIFO reverse order. Resources acquired inside an `if` block close before subsequent function code uses them.",
+  "trap": "Developers write `if let handle = open() { defer { handle.close() } ... }` and expect cleanup to wait until the enclosing function returns, or assume multiple `defer` blocks run top to bottom.",
+  "circuit_breaker": "If `defer` sits inside a narrow `if` or `do` scope for a function-wide resource, stop and hoist it.",
+  "reflex": "Place each `defer` statement immediately after acquisition in the exact lexical scope owning that resource. Register cleanups in acquisition order so LIFO teardown releases children before parents.",
+  "socratic_probe": "When must you halt on a Swift `defer` inside an `if` or `do` block? Does the enclosing lexical scope match the intended resource lifetime and LIFO order?",
+  "keywords": [
+    "swift defer loop scope",
+    "swift defer lifo order",
+    "swift defer cleanup block",
+    "swift defer if block exit",
+    "swift resource teardown defer",
+    "swift defer multiple statements"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Control Flow - Deferred Actions (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/controlflow/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

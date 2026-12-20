@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-API-0001",
+  "original_id": null,
+  "title": "Silent `nil` Flattening With `try?` Masking Recoverable Errors",
+  "category": "API",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Calling throwing Swift functions for I/O, JSON decoding, database writes, or authentication",
+  "wound": "Wrapping a throwing call in `try?` discards the thrown `Error` completely and converts permission denials, disk-full failures, and corrupt payloads into indistinguishable `nil` values.",
+  "trap": "Developers write `guard let item = try? loadItem() else { return }` to avoid writing `do`/`catch` or marking enclosing functions `throws`.",
+  "circuit_breaker": "If `try?` discards an actionable I/O, decoding, or auth failure silently, stop and use `do`/`catch` or `throws`.",
+  "reflex": "Propagate throwing calls with `try` or handle concrete cases in `do`/`catch`. Use `try?` only when absence and failure are truly identical.",
+  "socratic_probe": "When must you halt on `try?` around a throwing Swift call? Does converting that thrown `Error` into `nil` hide an actionable fault from callers?",
+  "keywords": [
+    "swift try optional handling",
+    "swift do catch throwing function",
+    "swift typed throws propagation",
+    "swift throwing api propagation",
+    "swift result catching",
+    "swift throwing io decoding"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Error Handling (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

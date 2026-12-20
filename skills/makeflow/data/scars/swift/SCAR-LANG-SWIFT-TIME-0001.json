@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-TIME-0001",
+  "original_id": null,
+  "title": "Measuring Elapsed Durations With Wall-Clock `Date()` Instead of `ContinuousClock` or `SuspendingClock`",
+  "category": "TIME",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Measuring latency, enforcing timeouts, rate-limiting, or scheduling retry deadlines in Swift",
+  "wound": "`Date()` reads wall-clock time, which jumps forward or backward during NTP syncs and manual clock adjustments. Subtracting `Date()` timestamps yields negative durations or expires timeouts prematurely.",
+  "trap": "Developers record `let start = Date()` and compute `Date().timeIntervalSince(start)` for elapsed benchmarks, caches, and retry deadlines.",
+  "circuit_breaker": "If elapsed time, cache TTLs, or timeouts subtract wall-clock `Date()` values, stop and switch to `ContinuousClock`.",
+  "reflex": "Use `ContinuousClock().measure { ... }` or `ContinuousClock.now` for monotonic durations and deadlines. Reserve `Date` strictly for calendar timestamps and display formatting.",
+  "socratic_probe": "When must you halt on subtracting wall-clock `Date()` values for Swift timeouts or durations? Will `ContinuousClock` or `SuspendingClock` guarantee monotonic elapsed intervals?",
+  "keywords": [
+    "swift continuousclock measure",
+    "swift elapsed time duration",
+    "swift suspendingclock timeout",
+    "swift monotonic clock instant",
+    "swift date timeintervalsince",
+    "swift retry deadline clock"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0329: Clock, Instant, and Duration (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0329-clock-instant-duration.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

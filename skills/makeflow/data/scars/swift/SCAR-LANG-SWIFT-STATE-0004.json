@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-STATE-0004",
+  "original_id": null,
+  "title": "Unbounded `AsyncStream` Buffering Without Explicit `BufferingPolicy` or `onTermination` Cleanup",
+  "category": "STATE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Creating Swift `AsyncStream` or `AsyncThrowingStream` event bridges from push producers, timers, or notification centers",
+  "wound": "`AsyncStream` defaults to `.unbounded` buffering. A fast producer outpacing a slow consumer grows memory without limit, and omitting `continuation.onTermination` leaves underlying observers running after cancellation.",
+  "trap": "Developers construct `AsyncStream { continuation in ... }` using the default initializer without configuring a bounded `bufferingPolicy` or registering `onTermination`.",
+  "circuit_breaker": "If an `AsyncStream` wraps a push producer with default `.unbounded` buffering or omits `onTermination`, stop and bound it.",
+  "reflex": "Specify `bufferingPolicy: .bufferingNewest(n)` or `.bufferingOldest(n)` explicitly on `AsyncStream`. Register `continuation.onTermination` to stop timers, sockets, or notification observers immediately.",
+  "socratic_probe": "When must you halt on a push-based `AsyncStream` using default buffering? How does `continuation.onTermination` clean up the underlying observer when consumers cancel?",
+  "keywords": [
+    "swift asyncstream bufferingpolicy",
+    "swift asyncstream ontermination",
+    "swift asyncthrowingstream continuation",
+    "swift asyncsequence push producer",
+    "swift stream backpressure",
+    "swift notification asyncstream"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0314: AsyncStream and AsyncThrowingStream (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0314-async-streams.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

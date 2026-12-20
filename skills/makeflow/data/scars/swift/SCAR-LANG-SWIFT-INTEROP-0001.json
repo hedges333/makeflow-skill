@@ -1,0 +1,50 @@
+{
+  "id": "SCAR-LANG-SWIFT-INTEROP-0001",
+  "original_id": null,
+  "title": "Escaping `UnsafePointer` or `UnsafeBufferPointer` Beyond `withUnsafeBytes` Closure Scope",
+  "category": "INTEROP",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    15,
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 15: archaeology",
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Interfacing Swift `Data`, `Array`, or `String` buffers with C libraries via `withUnsafeBytes`, `withUnsafeBufferPointer`, or `withCString`",
+  "wound": "Pointers passed into `withUnsafeBytes` or `withCString` are valid only until that closure returns. Storing or returning the pointer yields a dangling address that reads freed memory or corrupts the heap.",
+  "trap": "Developers return `baseAddress` from `withUnsafeBytes { $0.baseAddress }` or store the pointer in a C struct used asynchronously after the closure exits.",
+  "circuit_breaker": "If any `Unsafe*Pointer` escapes its `withUnsafe*` closure scope, stop and copy bytes or keep work inside the closure.",
+  "reflex": "Consume `UnsafePointer` values strictly inside the `withUnsafe*` closure. For asynchronous C APIs, allocate explicit managed storage or copy into an owned buffer with deterministic deallocation.",
+  "socratic_probe": "When must you halt on a Swift `UnsafePointer` returning from or stored outside `withUnsafeBytes`? Does the backing buffer stay alive for the entire C call?",
+  "keywords": [
+    "swift withunsafebytes pointer",
+    "swift unsafebufferpointer lifetime",
+    "swift c interop pointer scope",
+    "swift withcstring baseaddress",
+    "swift unsafe raw buffer pointer",
+    "swift data c library bridge"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0107: UnsafeRawPointer API (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0107-unsaferawpointer.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-PERF-0001",
+  "original_id": null,
+  "title": "Hidden Copy-on-Write Buffer Cloning and Quadratic Collection Reallocation in Hot Loops",
+  "category": "PERF",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Mutating nested `Array` or `Dictionary` values inside tight Swift loops or growing large buffers incrementally",
+  "wound": "Extracting a collection from a `Dictionary` into a local `var`, mutating it, and writing it back leaves two buffer references live. Every iteration then triggers a full `O(n)` copy-on-write clone, turning linear loops quadratic.",
+  "trap": "Developers write `var list = dict[key] ?? []; list.append(x); dict[key] = list` instead of mutating in place via the `default:` subscript.",
+  "circuit_breaker": "",
+  "reflex": "Mutate nested dictionary collections in place using `dict[key, default: []].append(x)`. Call `reserveCapacity(_:)` before large loops when final element count is known.",
+  "socratic_probe": "Does copying a nested collection into a local `var` before mutating trigger a full copy-on-write buffer clone? Can `dict[key, default: []]` mutate in place?",
+  "keywords": [
+    "swift array reservecapacity",
+    "swift dictionary default subscript",
+    "swift copy on write performance",
+    "swift nested collection mutation",
+    "swift buffer reallocation loop",
+    "swift collection in place update"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Collection Types (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/collectiontypes/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

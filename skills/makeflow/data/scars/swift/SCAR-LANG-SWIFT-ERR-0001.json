@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-ERR-0001",
+  "original_id": null,
+  "title": "Calling `fatalError()` or `preconditionFailure()` on Recoverable External Input or I/O Failures",
+  "category": "ERR",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Handling malformed input, missing files, invalid network responses, or unexpected enum data in Swift libraries and apps",
+  "wound": "Calling `fatalError()` or `preconditionFailure()` aborts the host process unrecoverably. Any malformed network payload, corrupted cache file, or bad CLI flag then brings down the entire application or server.",
+  "trap": "Developers leave `fatalError(\"Invalid state\")` inside `else` or `default` branches reachable from external data instead of returning a typed `Error`.",
+  "circuit_breaker": "If `fatalError()` or `preconditionFailure()` lies on a path reachable from user, file, or network input, stop and throw an error.",
+  "reflex": "Return `throws`, `Result`, or `nil` for every recoverable external failure. Reserve `precondition` and `fatalError` strictly for unrecoverable programmer invariants.",
+  "socratic_probe": "When must you halt on `fatalError()` or `preconditionFailure()` in Swift? Can any external file, CLI argument, or network payload reach that branch?",
+  "keywords": [
+    "swift precondition invariant",
+    "swift throwing function result type",
+    "swift recoverable runtime handling",
+    "swift assert vs precondition",
+    "swift library api validation",
+    "swift server input validation"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Error Handling (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

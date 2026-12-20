@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-STATE-0005",
+  "original_id": null,
+  "title": "Implicit Strong `self` Retention Inside Long-Lived `Task` Loops Preventing `deinit`",
+  "category": "STATE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Starting a stored `Task { ... }` inside a Swift class or actor that awaits an indefinite `AsyncStream`, timer, or notification sequence",
+  "wound": "An unstructured `Task` captures `self` strongly until its body finishes. When the task awaits an infinite `for await` stream and relies on `deinit` to cancel itself, `deinit` never runs.",
+  "trap": "Developers store `self.loopTask = Task { for await event in stream { self.handle(event) } }` and cancel `loopTask` only inside `deinit`.",
+  "circuit_breaker": "If a stored `Task` iterates a long-lived `AsyncSequence` while capturing `self` strongly, stop and break the cycle.",
+  "reflex": "Capture `[weak self]` inside long-lived `Task` loops and exit cleanly when `self` becomes `nil`. Cancel stored tasks in an explicit lifecycle teardown method.",
+  "socratic_probe": "When must you halt on a stored Swift `Task` loop capturing `self` strongly? Can `deinit` ever execute while that `for await` loop retains `self`?",
+  "keywords": [
+    "swift task self capture loop",
+    "swift for await task deinit",
+    "swift task weak self stream",
+    "swift notification asyncsequence task",
+    "swift stored task retain cycle",
+    "swift async loop owner lifecycle"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0304: Structured Concurrency (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

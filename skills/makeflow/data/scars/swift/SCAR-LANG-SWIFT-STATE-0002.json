@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-STATE-0002",
+  "original_id": null,
+  "title": "`unowned` Reference Captures Trapping With Fatal Crashes After Target Deallocation",
+  "category": "STATE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Using `[unowned self]` or `unowned var` in Swift asynchronous closures, network callbacks, or class back-references",
+  "wound": "Accessing an `unowned` reference after its target instance deallocates triggers an unrecoverable runtime trap. Asynchronous callbacks, delayed timers, or user navigation frequently outlive the captured object.",
+  "trap": "Developers pick `[unowned self]` over `[weak self]` inside escaping callbacks simply to avoid writing `guard let self` optional unwrapping.",
+  "circuit_breaker": "If an asynchronous or externally retained closure uses `[unowned self]`, stop and replace it with `[weak self]`.",
+  "reflex": "Default to `[weak self]` with `guard let self else { return }`. Reserve `unowned` strictly for proven same-or-longer lifetime relationships where deallocation order is guaranteed.",
+  "socratic_probe": "When must you halt on `[unowned self]` inside an asynchronous Swift closure? Can the captured instance deallocate before the callback executes?",
+  "keywords": [
+    "swift unowned self closure",
+    "swift unowned vs weak",
+    "swift capture list lifetime",
+    "swift arc unowned reference",
+    "swift async callback capture",
+    "swift closure memory management"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "The Swift Programming Language: Automatic Reference Counting (swiftlang/swift-book, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

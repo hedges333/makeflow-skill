@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-ASYNC-0002",
+  "original_id": null,
+  "title": "Long-Running Async Loops Ignoring `Task.checkCancellation()` and `withTaskCancellationHandler` Cleanup",
+  "category": "ASYNC",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Writing long-running Swift `async` loops, batch processors, or wrappers around cancellable callback operations",
+  "wound": "Swift task cancellation is strictly cooperative. Calling `task.cancel()` only sets a flag, so loops that never check cancellation keep burning CPU and holding handles indefinitely.",
+  "trap": "Developers assume calling `task.cancel()` preempts an active Swift `Task` immediately without explicit checks or cancellation handlers.",
+  "circuit_breaker": "If a long `async` loop or callback wrapper omits `Task.checkCancellation()` or `withTaskCancellationHandler`, stop and add checks.",
+  "reflex": "Call `try Task.checkCancellation()` or check `Task.isCancelled` on each loop iteration. Wrap cancellable callback operations in `withTaskCancellationHandler` for immediate teardown.",
+  "socratic_probe": "When must you halt on a long Swift `async` loop that lacks cancellation checks? How does `withTaskCancellationHandler` stop an underlying callback immediately?",
+  "keywords": [
+    "swift task checkcancellation",
+    "swift withtaskcancellationhandler",
+    "swift cooperative cancellation loop",
+    "swift task iscancelled",
+    "swift cancel async operation",
+    "swift async batch processing"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0304: Structured Concurrency (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0304-structured-concurrency.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}

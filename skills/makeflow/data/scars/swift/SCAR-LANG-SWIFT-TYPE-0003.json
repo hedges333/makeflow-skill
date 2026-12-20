@@ -1,0 +1,47 @@
+{
+  "id": "SCAR-LANG-SWIFT-TYPE-0003",
+  "original_id": null,
+  "title": "Existential `any Protocol` Boxing Overhead and Lost Static Type Identity Versus Opaque `some Protocol`",
+  "category": "TYPE",
+  "languages": [
+    "swift"
+  ],
+  "frameworks": [],
+  "diagnostic_codes": [],
+  "mf_targets": [
+    20,
+    30,
+    40
+  ],
+  "workflow_phases": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "ss_targets": [
+    "Target 20: plan",
+    "Target 30: tdd",
+    "Target 40: review"
+  ],
+  "applies_when": "Designing Swift function parameters, return types, or properties constrained by protocols",
+  "wound": "Using existential `any Protocol` boxes values dynamically, blocks compiler specialization, and erases underlying type identity. Callers then lose `Equatable` or associated-type guarantees and pay heap allocations on large structs.",
+  "trap": "Developers write `any Protocol` on every parameter and return signature by habit from older Swift instead of using opaque `some Protocol`.",
+  "circuit_breaker": "",
+  "reflex": "Default to `some Protocol` (or generic `<T: Protocol>`) for parameters and return types. Reserve `any Protocol` strictly for heterogeneous collections or runtime-swapped storage.",
+  "socratic_probe": "Does this Swift API require heterogeneous runtime storage (`any Protocol`)? Will opaque `some Protocol` preserve static type identity and specialization?",
+  "keywords": [
+    "swift some vs any protocol",
+    "swift opaque return type",
+    "swift existential protocol parameter",
+    "swift protocol generics performance",
+    "swift primary associated type",
+    "swift protocol api design"
+  ],
+  "license": "Apache-2.0",
+  "reference_source": "Swift Evolution SE-0335: Introduce Existential any (swiftlang/swift-evolution, Apache-2.0 with Swift Runtime Library Exception)",
+  "reference_url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0335-existential-any.md",
+  "lifecycle": "active",
+  "enforced_by": null,
+  "active": 1,
+  "vetted": 1
+}
